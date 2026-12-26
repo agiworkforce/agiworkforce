@@ -8,6 +8,7 @@ import { __resetSubsystemHealthForTests } from '../core/subsystemHealth';
 import { __resetStartupWorkForTests } from '../core/startupWork';
 import { ChatEditorPanel } from '../providers/chatEditorPanel';
 import { AccountMemoryStore } from '../memory/accountMemoryStore';
+import { Config } from '../platform/config';
 type ScanModule0 = typeof import('../features/device-registry');
 type ScanModule1 = typeof import('../integrations/tierResolver');
 
@@ -122,6 +123,37 @@ describe('background work waits for the user to reach for AGI', () => {
     openTheChatView();
 
     expect(memoryRefresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the chat view again when a reload cut off a turn in it, and not otherwise', async () => {
+    const shown = () =>
+      vi
+        .mocked(vscode.commands.executeCommand)
+        .mock.calls.filter(([command]) => command === 'agi-workforce.sidebar.focus');
+    const context = new vscode.ExtensionContext();
+    const record = {
+      threadId: 'cut-1',
+      at: Date.now(),
+      agentMode: 'auto',
+      editAutomatically: false,
+      ranInBypass: false,
+      approvalOpen: true,
+      continued: false,
+    };
+    await context.workspaceState.update('agiWorkforce.interruptedTurn.sidebar', {
+      ...record,
+      at: Date.now() - 61 * 60_000,
+    });
+    activate(context);
+    expect(shown()).toEqual([]);
+
+    await context.workspaceState.update('agiWorkforce.interruptedTurn.sidebar', record);
+    const off = vi.spyOn(Config, 'continueAfterReload').mockReturnValue(false);
+    activate(context);
+    expect(shown()).toEqual([]);
+    off.mockRestore();
+    activate(context);
+    expect(shown()).toEqual([['agi-workforce.sidebar.focus', { preserveFocus: true }]]);
   });
 
   it('starts them when the activity-bar view is opened', () => {

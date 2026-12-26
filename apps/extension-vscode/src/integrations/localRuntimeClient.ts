@@ -6,12 +6,16 @@ import { parseAgentEventDelta } from '@agiworkforce/cloud-contracts';
 import { cliEnvironment } from './serviceEnvironment';
 import { DEVELOPER_SESSION_TABLE } from '@agiworkforce/types/protocol';
 import type {
+  AgentListResponse,
+  EditorAnswer,
+  EditorQuery,
   AgentEventApprovalRiskLevel,
   AgentEventEnvelope,
   BackgroundCommandListResponse,
   BackgroundCommandReadResponse,
   CheckpointDiffResponse,
   CheckpointFileResponse,
+  CheckpointSectionsResponse,
   CheckpointListResponse,
   ChildTaskStopParams,
   ChildTaskStopResponse,
@@ -222,10 +226,12 @@ const capabilitiesSchema = z.object({
   workspaceFileRecoveryBrowser: z.boolean().optional(),
   workspaceTerminal: z.boolean().optional(),
   backgroundCommands: z.boolean().optional(),
+  backgroundCommandDetach: z.boolean().optional(),
   instructions: z.boolean().optional(),
   skills: z.boolean().optional(),
   plugins: z.boolean().optional(),
   hooks: z.boolean().optional(),
+  agents: z.boolean().optional(),
   settings: z.boolean().optional(),
   settingsInstructions: z.boolean().optional(),
   worktreeApplyReview: z.boolean().optional(),
@@ -269,6 +275,19 @@ const capabilitiesSchema = z.object({
   requireShellApproval: z.boolean().optional(),
   reasoningEffortLadder: z.boolean().optional(),
   mcpSetEnabled: z.boolean().optional(),
+  editorContext: z.boolean().optional(),
+  cloudProjectInstructions: z.boolean().optional(),
+});
+
+const editorRequestSchema = z.object({
+  threadId: z.string().min(1),
+  turnId: z.string().min(1),
+  requestId: z.string().min(1),
+  query: z.discriminatedUnion('kind', [
+    z.object({ kind: z.literal('problems'), path: z.string().optional() }),
+    z.object({ kind: z.literal('openTabs') }),
+    z.object({ kind: z.literal('terminalCommands'), limit: z.number().int().positive() }),
+  ]),
 });
 
 const worktreeSummarySchema = z.object({
@@ -547,6 +566,14 @@ const checkpointDiffSchema = z.object({
   ),
   outsideFiles: z.array(z.string().max(4_096)).max(10_000).optional(),
 }) satisfies z.ZodType<CheckpointDiffResponse>;
+
+const checkpointSectionsSchema = z.object({
+  applied: z.array(z.string().max(4_096)).max(10_000),
+  conflicted: z
+    .array(z.object({ path: z.string().max(4_096), reason: z.string().max(20_000) }))
+    .max(10_000),
+  preview: z.boolean(),
+}) satisfies z.ZodType<CheckpointSectionsResponse>;
 
 const checkpointFileSchema = z.object({
   threadId: z.string(),
@@ -954,6 +981,21 @@ const hookListResponseSchema = z.object({
     )
     .max(2_000),
 });
+const agentListResponseSchema = z.object({
+  agents: z
+    .array(
+      z.object({
+        name: z.string().max(200),
+        description: z.string().max(8_192),
+        scope: z.enum(['project', 'user', 'plugin']),
+        path: z.string().min(1).max(16_384),
+        tools: z.array(z.string().max(200)).max(1_000).optional(),
+        trusted: z.boolean(),
+        overridden: z.boolean(),
+      }),
+    )
+    .max(2_000),
+});
 const lenient = <T extends z.ZodTypeAny>(schema: T) => schema.optional().catch(undefined);
 /**
  * What the host asks before a project or plugin MCP server may start. The launch details are
@@ -1221,6 +1263,36 @@ const approvalQuestionSchema = z
   .nullish()
   .catch(undefined);
 
+/** What an approval shows beyond its text. A field that does not parse is left out, never guessed. */
+const approvalShownFields = {
+  command: z.string().max(100_000).optional().catch(undefined),
+  fileChanges: z
+    .array(
+      z.object({
+        path: z.string().min(1).max(8_192),
+        oldText: z.string().max(1_000_000).nullable(),
+        newText: z.string().max(1_000_000),
+      }),
+    )
+    .optional()
+    .catch(undefined),
+  askReason: z
+    .enum([
+      'permission_mode',
+      'policy_rule',
+      'saved_rule',
+      'untrusted_folder',
+      'protected_path',
+      'outside_folder',
+      'sensitive_file',
+      'repeated_action',
+      'agent_request',
+      'always_asks',
+    ])
+    .optional()
+    .catch(undefined),
+} as const;
+
 const approvalRequestedEventSchema = z.object({
   threadId: z.string().min(1),
   turnId: z.string().min(1),
@@ -1238,6 +1310,7 @@ const approvalRequestedEventSchema = z.object({
   alwaysAllowSaved: z.boolean().optional().catch(undefined),
   requiresExplicitDecision: z.boolean().optional().catch(undefined),
   question: approvalQuestionSchema,
+  ...approvalShownFields,
 });
 const threadReconnectResponseSchema = z.object({
   activeTurn: z
@@ -1258,6 +1331,7 @@ const threadReconnectResponseSchema = z.object({
             alwaysAllowSaved: z.boolean().optional().catch(undefined),
             requiresExplicitDecision: z.boolean().optional().catch(undefined),
             question: approvalQuestionSchema,
+            ...approvalShownFields,
           }),
         )
         .default([]),
@@ -1726,6 +1800,11 @@ export interface LocalRuntimeClientOptions {
   cwd: string;
   clientVersion: string;
   environmentLabel?: string;
+  /**
+   * Answers what a turn asks about this window. Given here and not to one chat,
+   * so every turn of this runtime has it, whoever started it.
+   */
+  answerEditor?: (query: EditorQuery, cwd: string) => Promise<EditorAnswer>;
   /** The AGI service the editor is signed in to; the CLI is pointed at the same one. */
   serviceOrigin?: () => string;
   spawn?: SpawnLocalRuntime;
@@ -2057,6 +2136,27 @@ export class LocalRuntimeClient {
   }
 
   /**
+   * Reverses what one turn did to these files and nothing else. A file that has moved on from the
+   * turn is reported as conflicted and left as it is. With `preview` nothing changes.
+   */
+  async revertTurnFiles(
+    threadId: string,
+    turnId: string,
+    paths: readonly string[],
+    preview: boolean,
+  ): Promise<CheckpointSectionsResponse> {
+    const connection = await this.readyConnection();
+    return checkpointSectionsSchema.parse(
+      await connection.request(DEVELOPER_SESSION_TABLE.methods.CHECKPOINT_REVERT, {
+        threadId,
+        turnId,
+        sections: paths.map((path) => ({ path })),
+        preview,
+      }),
+    );
+  }
+
+  /**
    * Restores the files of a turn, and with `restore` its conversation, from the turn checkpoints:
    * only what this chat's own tools wrote unless `alsoRestore` names more. With `preview` nothing
    * changes and the answer sorts every file that differs into the groups a person chooses from.
@@ -2224,6 +2324,16 @@ export class LocalRuntimeClient {
     );
   }
 
+  async detachBackgroundCommand(
+    threadId: string,
+    toolCallId: string,
+  ): Promise<BackgroundCommandReadResponse> {
+    const connection = await this.readyConnection();
+    return backgroundCommandOutputSchema.parse(
+      await connection.request('backgroundCommand/detach', { threadId, toolCallId }),
+    );
+  }
+
   async steerTurn(params: TurnSteerParams): Promise<TurnSummary> {
     const connection = await this.readyConnection();
     this.assertPermissionAuthority();
@@ -2363,6 +2473,13 @@ export class LocalRuntimeClient {
     return hookListResponseSchema.parse(
       await connection.request('hooks/list', {}),
     ) as HookListResponse;
+  }
+
+  async listAgents(): Promise<AgentListResponse> {
+    const connection = await this.readyConnection();
+    return agentListResponseSchema.parse(
+      await connection.request('agents/list', {}),
+    ) as AgentListResponse;
   }
 
   async installSkill(source: string): Promise<SkillListResponse> {
@@ -2687,6 +2804,7 @@ export class LocalRuntimeClient {
           title: PRODUCT_NAMES.code,
           version: this.options.clientVersion,
         },
+        ...(this.options.answerEditor === undefined ? {} : { editorContext: true }),
         protocolVersion: SUPPORTED_PROTOCOL_VERSION,
       })
       .catch((error: unknown) => {
@@ -2734,6 +2852,23 @@ export class LocalRuntimeClient {
       throw new Error('Installed AGI CLI does not support the required developer-session protocol');
     }
     return result;
+  }
+
+  private async answerEditorRequest(connection: JsonlConnection, params: unknown): Promise<void> {
+    const parsed = editorRequestSchema.safeParse(params);
+    const answerEditor = this.options.answerEditor;
+    if (!parsed.success || answerEditor === undefined) return;
+    const { query, ...request } = parsed.data;
+    const answer = await answerEditor(query as EditorQuery, this.options.cwd).catch(
+      (): EditorAnswer => ({
+        kind: 'unavailable',
+        reason: 'This window could not read what was asked for.',
+      }),
+    );
+    // The turn may have ended or stopped waiting; it then goes on without this.
+    await connection
+      .request(DEVELOPER_SESSION_TABLE.methods.EDITOR_RESPOND, { ...request, answer })
+      .catch(() => undefined);
   }
 
   private async readyConnection(): Promise<JsonlConnection> {
@@ -2823,6 +2958,10 @@ export class LocalRuntimeClient {
     );
     this.connection = connection;
     connection.onNotification((notification) => {
+      if (notification.method === DEVELOPER_SESSION_TABLE.notifications.EDITOR_REQUESTED) {
+        void this.answerEditorRequest(connection, notification.params);
+        return;
+      }
       for (const listener of this.notificationListeners) listener(notification);
       const event = parseRuntimeEvent(notification);
       if (event !== undefined) {

@@ -126,29 +126,29 @@ const SIDES: readonly Side[] = [
 ];
 
 const SPECIFICATIONS = [
-  { k: 'Engine', v: 'Electron shell over the hosted app · native helpers in Swift' },
-  { k: 'Platforms', v: 'macOS, Apple silicon and Intel · Windows not published' },
+  { k: 'Engine', v: 'Electron shell over the hosted app, native helpers in Swift' },
+  { k: 'Platforms', v: 'macOS, Apple silicon and Intel. Windows is not published' },
   {
     k: 'Account',
-    v: 'Your AGI account · sign-in in the browser · tokens encrypted with the system keychain',
+    v: 'Your AGI account, sign-in in the browser, tokens encrypted with the system keychain',
   },
-  { k: 'Inference', v: 'Cloud · no local-model or provider-key entry' },
-  { k: 'Local access', v: 'Approved folders and programs · each grant is explicit' },
+  { k: 'Inference', v: 'Cloud, no local-model or provider-key entry' },
+  { k: 'Local access', v: 'Approved folders and programs, each grant is explicit' },
   {
     k: 'Computer use',
-    v: 'macOS · screen capture and input · Screen Recording and Accessibility permissions',
+    v: 'macOS, screen capture and input, with Screen Recording and Accessibility permissions',
   },
   { k: 'Browser', v: 'Pairs with the Chrome extension over a local bridge' },
-  { k: 'Shortcuts', v: 'Quick Ask · screenshot to chat · dictation · launch at login' },
+  { k: 'Shortcuts', v: 'Quick Ask, screenshot to chat, dictation, launch at login' },
   {
     k: 'Signing',
-    v: 'Developer ID signed · hardened runtime · notarized and stapled per architecture',
+    v: 'Developer ID signed, hardened runtime, notarized and stapled per architecture',
   },
   {
     k: 'Updates',
-    v: 'The app checks the release API every day and downloads a signed update in the background · it installs when you choose Relaunch to update or the next time the app starts',
+    v: 'The app checks the release API every day and downloads a signed update in the background. It installs when you choose Relaunch to update or the next time the app starts',
   },
-  { k: 'Windows', v: 'Installer not published · no release date announced' },
+  { k: 'Windows', v: 'Installer not published, no release date announced' },
 ];
 
 export default function DesktopPage() {

@@ -67,7 +67,7 @@ const WHILE_YOU_WAIT = [
     href: WEB_ENTRY_HREF,
   },
   {
-    meta: `Free · ${SURFACE_NAMES.cli} ${SURFACE_STATUS.cli.toLowerCase()}`,
+    meta: `Free, with the ${SURFACE_NAMES.cli} ${SURFACE_STATUS.cli.toLowerCase()}`,
     title: 'Run locally',
     body: 'Free forever, offline-capable, and never silently routed to the cloud.',
     href: '/local',

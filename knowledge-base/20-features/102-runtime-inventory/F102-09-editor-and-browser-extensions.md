@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F102-09 Editor and browser extensions
 
@@ -51,7 +52,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Use cases**
 
-- Select code in VS Code and use 'Code: Explain Selection'.
+- Select code in VS Code and use 'AGI Code: Explain Selection'.
 - Open the 'AGI Code' activity bar view and ask for a fix.
 - In Chrome, open the side panel with Alt+Shift+K (Command+Shift+K on Mac) and ask a question about the page.
 - Approve a site once and let the agent fill a form there.
@@ -60,7 +61,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- VS Code: activity bar container titled 'AGI Code' with a webview view named 'AGI Code' (apps/extension-vscode/package.json:953-971). Commands start with 'Code:' such as 'Code: Open Chat' and 'Code: Restart Local Runtime' (package.json:~140-170).
+- VS Code: activity bar container titled 'AGI Code' with a webview view named 'AGI Code' (apps/extension-vscode/package.json:953-971). Commands start with 'AGI Code:' such as 'AGI Code: Open Chat' and 'AGI Code: Restart Local Runtime' (package.json:~140-170).
 - Chrome: toolbar button 'AGI Extension' (manifest.json action default_title), side panel (manifest.json side_panel), options page, keyboard shortcut Alt+Shift+K, capture shortcut Alt+Shift+Y (manifest.json commands).
 - Web, Desktop, Mobile, CLI: not this feature.
 
@@ -275,7 +276,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 **Where to look when it fails**
 
-- VS Code: 'Code: Check the CLI in This Environment' and 'Code: Restart Local Runtime' commands; developer output channel (chatSetup.ts registerDeveloperOutput); subsystem health (core/subsystemHealth.ts).
+- VS Code: 'AGI Code: Check the CLI in This Environment' and 'AGI Code: Restart Local Runtime' commands; developer output channel (chatSetup.ts registerDeveloperOutput); subsystem health (core/subsystemHealth.ts).
 - Chrome: errors 'Site access was not granted...', 'The original browser site changed.', 'Tab not found.' (background.ts:8455-8460; tabAuthority.ts:70-75); logger messages 'Site access could not be reconciled'.
 
 **Hands-on test plans**

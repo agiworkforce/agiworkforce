@@ -198,14 +198,6 @@
     padding-block-end: 0.75rem;
   }
 
-  .guide:hover :global(.s-arrow) > svg:first-child {
-    transform: translateX(115%);
-  }
-
-  .guide:hover :global(.s-arrow) > svg:last-child {
-    transform: none;
-  }
-
   .list h3 a:hover {
     color: var(--s-link);
   }

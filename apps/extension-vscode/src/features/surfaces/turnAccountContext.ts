@@ -1,6 +1,8 @@
 import type * as vscode from 'vscode';
 import type { ThreadAccountStanding, ThreadSummary, TurnStartParams } from '@agiworkforce/types';
-import { getActiveCloudProject, type ActiveCloudProject } from '../projects/activeProject';
+import type { LocalRuntimeClient } from '../../integrations/localRuntimeClient';
+import type { ProjectAddedBy } from '../instructions/customInstructions';
+import { readActiveCloudProject, type ActiveCloudProject } from '../projects/activeProject';
 import type { MemoryFact } from '../../memory/memoryStore';
 import { t } from '../../l10n';
 import { accountStandingForTurns, type AccountMismatch } from './accountAccess';
@@ -40,8 +42,10 @@ export async function resolveTurnAccountContext(
   secrets: vscode.SecretStorage,
   adapter: CliCapabilityAdapter,
 ): Promise<TurnAccountContext> {
-  const appliedProject = getActiveCloudProject(workspaceState);
-  const standing = await accountStandingForTurns(secrets, adapter);
+  const [appliedProject, standing] = await Promise.all([
+    readActiveCloudProject(workspaceState, secrets),
+    accountStandingForTurns(secrets, adapter),
+  ]);
   const withheldFor: TurnWithholding | undefined =
     standing.kind === 'clear'
       ? undefined
@@ -101,18 +105,25 @@ export function copyBringsChatBack(standing: ThreadAccountStanding): boolean {
   return standing.kind === 'not_shown' || standing.kind === 'not_in_project';
 }
 
+export async function projectAddedBy(
+  runtime: Pick<LocalRuntimeClient, 'offers'>,
+  trustMode: ThreadSummary['trustMode'] | undefined,
+): Promise<ProjectAddedBy | undefined> {
+  if (trustMode !== 'managed') return undefined;
+  return (await runtime.offers('cloudProjectInstructions')) ? 'runtime' : 'server';
+}
+
 /**
- * What a turn says of its project. On a managed turn the runtime adds the instructions whenever
- * the server does not; every other turn has them in its prelude (see `buildTurnPrelude`).
+ * What a turn says of its project. The runtime reads the instructions on a managed turn only. It
+ * takes an id without them for an editor that cannot say why a project was left out, so they go
+ * with every id, empty when the project has none.
  */
 export function projectTurnParams(
   project: ActiveCloudProject | undefined,
-  trustMode: ThreadSummary['trustMode'] | undefined,
 ): Pick<TurnStartParams, 'cloudProjectId' | 'cloudProjectInstructions'> {
-  if (project === undefined) return {};
-  return trustMode === 'managed' && project.instructions.trim() !== ''
-    ? { cloudProjectId: project.id, cloudProjectInstructions: project.instructions }
-    : { cloudProjectId: project.id };
+  return project === undefined
+    ? {}
+    : { cloudProjectId: project.id, cloudProjectInstructions: project.instructions };
 }
 
 /** The editor account's memory for a turn: none while the turn is withheld from. */

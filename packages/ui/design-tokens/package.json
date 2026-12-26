@@ -8,7 +8,12 @@
     ".": "./src/index.ts",
     "./chat.css": "./src/chat.css",
     "./chrome-side-panel.webp": "./assets/chrome-side-panel.webp",
+    "./example-stays/garden.webp": "./assets/example-stays/garden.webp",
+    "./example-stays/loft.webp": "./assets/example-stays/loft.webp",
+    "./example-stays/river.webp": "./assets/example-stays/river.webp",
+    "./example-stays/terrace.webp": "./assets/example-stays/terrace.webp",
     "./foundation.css": "./src/foundation.css",
+    "./mona-sans.css": "./src/mona-sans.css",
     "./tailwind.css": "./src/tailwind.css"
   },
   "main": "./src/index.ts",

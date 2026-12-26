@@ -242,8 +242,8 @@
     "notifications": "알림",
     "helpAndAbout": "도움말 및 정보",
     "usageRemaining": "남은 사용량",
-    "usageRemainingValue": "남은 사용량 · {{value}}",
-    "usageRemainingChecking": "남은 사용량 · 확인 중…",
-    "usageRemainingUnavailable": "남은 사용량 · 사용할 수 없음"
+    "usageRemainingValue": "남은 사용량, {{value}}",
+    "usageRemainingChecking": "남은 사용량, 확인 중…",
+    "usageRemainingUnavailable": "남은 사용량, 사용할 수 없음"
   }
 }

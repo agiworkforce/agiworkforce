@@ -36,7 +36,7 @@ export default function DeepResearchPage() {
       <DeepResearch
         ids={IDS}
         title="Deep research that shows its sources"
-        lead="Ask a question that needs real reading. You approve the plan, it gathers from the web, and you get a report with links you can check."
+        lead="Ask a question that takes a lot of reading. You approve the plan, it gathers from the web, and you get a report with links you can check."
         slate={`${PRODUCT_NAMES.chat} on the web. ${SURFACE_STATUS.web}. The question and the plan are an example.`}
         actions={[
           { href: webEntryHref('/chat'), label: 'Open chat' },

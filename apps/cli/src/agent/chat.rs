@@ -306,11 +306,30 @@ const MAX_TOOL_EVENT_OUTPUT_CHARS: usize = 16_384;
 /// A Stop hook that always asks for more would otherwise run the turn to its
 /// step limit without any work being done.
 const MAX_STOP_HOOK_BLOCKS: usize = 8;
-const STOP_HOOK_FEEDBACK: &str = "A Stop hook this person set up asks for more before you stop:\n";
 const INTERRUPTED_TOOL_RESULT: &str = "Interrupted by the user before this tool finished";
 const OUT_OF_STEPS_TOOL_RESULT: &str =
     "Not run: this turn reached its step limit. Call it again if the user asks you to go on";
 const TOOL_EVENT_TRUNCATION_MARKER: &str = "\n… output truncated";
+
+/// What the hooks asked for, each under who set it up: a plugin's words must
+/// not reach the model as the person's.
+fn stop_hook_note(event: hooks::HookEvent, feedback: &[hooks::StopFeedback]) -> String {
+    feedback
+        .iter()
+        .map(|given| {
+            let set_up_by = match given.source {
+                hooks::HookSource::User => "this person set up",
+                hooks::HookSource::Managed => "this person's organization set up",
+                hooks::HookSource::Plugin => "that came with a plugin",
+            };
+            format!(
+                "A {event} hook {set_up_by} asks for more before you stop:\n{}",
+                given.text
+            )
+        })
+        .collect::<Vec<_>>()
+        .join("\n\n")
+}
 
 fn tool_event_output(output: &str) -> String {
     let mut chars = output.chars();
@@ -639,6 +658,17 @@ impl AgentSession {
         if was_running {
             self.fire_turn_hook(hooks::HookEvent::TurnCancelled, Some(partial.to_string()))
                 .await;
+        }
+    }
+
+    fn persist_turn(&mut self) {
+        if let Err(error) = self.persist_managed_session() {
+            narrate!(
+                "{}",
+                ts::warning(format!(
+                    "  warning: failed to persist managed session: {error:#}"
+                ))
+            );
         }
     }
 
@@ -1045,25 +1075,27 @@ impl AgentSession {
                 .any(|tool| tool.name == models::WEB_SEARCH_TOOL)
     }
 
-    /// The conversation this turn's requests name, so the server puts the
-    /// project's instructions and files in front of the model. Only one the
-    /// account said it keeps under that project: the server uses the project the
-    /// conversation is in, and refuses a conversation it does not show.
     /// What the requests of a turn carry of the project it is in, if any.
     async fn turn_project(&mut self) -> Option<crate::cloud::TurnProject> {
         if self.privacy_mode != super::PrivacyMode::Managed {
             return None;
         }
-        self.claim_for_account();
         let project = self.cloud_project_id()?;
+        if let Some(session) = self.managed_session.as_mut() {
+            session.account_copy.goes_on_at(std::time::Instant::now());
+        }
         Some(crate::cloud::TurnProject {
             conversation_id: self.project_conversation(&project).await,
             instructions: self.cloud_project_instructions.clone(),
+            // An editor of before the field sends a project without it.
+            is_required: self.cloud_project.is_some() && self.cloud_project_instructions.is_none(),
         })
     }
 
-    /// The conversation to name so the server adds `project` to a turn, once the
-    /// account keeps it there.
+    /// The conversation to name so the server puts the instructions and files of
+    /// `project` in front of the model. Only one the account said it keeps there:
+    /// the server uses the project the conversation is in, and refuses a
+    /// conversation it does not show.
     async fn project_conversation(&mut self, project: &str) -> Option<String> {
         let conversation_id = crate::cloud::chat::conversation_id_for(self.managed_session_id()?);
         if self.is_kept_under(project) {
@@ -1343,6 +1375,7 @@ impl AgentSession {
         on_chunk: StreamCallback,
     ) -> Result<TurnResult> {
         self.settle_team_spend();
+        self.last_answer.forget();
         #[cfg(unix)]
         let browser = if self.privacy_mode != super::PrivacyMode::Local
             && !matches!(
@@ -1484,6 +1517,10 @@ team, not from the user:\n",
                 prefix.push('\n');
             }
         }
+        if let Some(ended) = crate::terminals::take_ended_notice(&self.runtime_session_id) {
+            prefix.push_str(&ended);
+            prefix.push_str("\n\n");
+        }
         if let Some(feedback) = self.plan_rejection_feedback.take() {
             prefix.push_str(&format!(
                 "USER REJECTED THE PREVIOUS PLAN. FEEDBACK: {feedback}\n\n"
@@ -1548,14 +1585,10 @@ message -- revise and call `update_plan` again.\n\n",
 
         self.save_checkpoint();
 
-        if let Err(error) = self.persist_managed_session() {
-            narrate!(
-                "{}",
-                ts::warning(format!(
-                    "  warning: failed to persist managed session: {error:#}"
-                ))
-            );
+        if self.privacy_mode == super::PrivacyMode::Managed {
+            self.claim_for_account();
         }
+        self.persist_turn();
 
         // `default.max_tokens` is one number for every model, `--max-tokens`
         // and the `--effort` presets both write it, so trim it to what the
@@ -1709,6 +1742,7 @@ message -- revise and call `update_plan` again.\n\n",
                 // failure are still billable. Preserve those exact per-request
                 // receipts before propagating the turn error.
                 self.record_partial_completion_usage(&completion_usage);
+                self.persist_turn();
                 self.fire_turn_hook(
                     hooks::HookEvent::Error,
                     Some(crate::secret_redaction::redact_secrets(&format!(
@@ -1816,14 +1850,7 @@ message -- revise and call `update_plan` again.\n\n",
             }
         }
 
-        if let Err(error) = self.persist_managed_session() {
-            narrate!(
-                "{}",
-                ts::warning(format!(
-                    "  warning: failed to persist managed session: {error:#}"
-                ))
-            );
-        }
+        self.persist_turn();
 
         self.sync_to_account().await;
 
@@ -1875,10 +1902,9 @@ message -- revise and call `update_plan` again.\n\n",
             })
             .min(self.messages.len());
         let window = self.messages[start..].to_vec();
-        if !window
-            .iter()
-            .any(|message| message.role == "user" && !message.text_content().trim().is_empty())
-        {
+        if !window.iter().any(|message| {
+            super::is_prompt(message) && !super::shown_text(message).trim().is_empty()
+        }) {
             return;
         }
         *unsaved = None;
@@ -2720,7 +2746,11 @@ impl TurnHostAdapter<'_> {
         Ok(completion)
     }
 
-    fn say_stop_hook(&self, what: &str, detail: String) {
+    fn say_stop_hook(&self, what: String, detail: String) {
+        let what = match &self.session.subagent {
+            Some(subagent) => format!("{}: {what}", subagent.label),
+            None => what,
+        };
         self.session.emit_turn_notice(format!(
             "{what}: {}",
             crate::terminal_text::sanitize_terminal_text(&detail)
@@ -2729,7 +2759,7 @@ impl TurnHostAdapter<'_> {
             self.session.on_tool_event.as_ref(),
             crate::tui::app_event::TuiAppEvent::Notification {
                 level: crate::tui::app_event::NoticeLevel::Info,
-                message: what.to_string(),
+                message: what,
                 detail: Some(detail),
                 local_context: None,
             },
@@ -2738,6 +2768,11 @@ impl TurnHostAdapter<'_> {
 
     fn say_incomplete(&mut self, cause: IncompleteTurnCause) {
         self.incomplete = Some(cause);
+        if self.session.subagent_depth > 0 {
+            // Whoever started it is told with its answer; here the notice would
+            // read as if the person's own turn had stopped.
+            return;
+        }
         if self.session.json_events {
             crate::agent_events::AgentEvent::turn_incomplete(
                 self.session.json_session_id.clone(),
@@ -2969,6 +3004,20 @@ impl TurnHostAdapter<'_> {
                     output: format!("tool error: {:#}", e),
                 },
             }
+        } else if crate::editor_context::is_editor_tool(&call.name) {
+            let read = crate::editor_context::run(
+                &call.name,
+                &legacy.args,
+                self.session.on_editor.as_ref().map(|sink| sink.0.clone()),
+                self.session.workspace_root(),
+                crate::editor_context::TerminalConsent {
+                    granted: self.session.skips_approval() || self.session.editor_terminal_allowed,
+                    approval_callback: self.session.recorded_approval_callback(),
+                },
+            )
+            .await;
+            self.session.editor_terminal_allowed |= read.terminal_allowed_for_session;
+            read.result
         } else if call.name.starts_with("mcp_") && !self.session.mcp_server_permitted(&call.name) {
             crate::tools::ToolResult {
                 tool_name: call.name.clone(),
@@ -3020,8 +3069,9 @@ impl TurnHostAdapter<'_> {
                 privacy_mode: self.session.privacy_mode,
                 workspace_root: self.session.workspace_root(),
             };
-            match crate::terminals::scope_owner(
+            match crate::terminals::scope_call(
                 self.session.runtime_session_id.clone(),
+                call.id.clone(),
                 crate::tools::execute_tool_with_opts(&legacy, &opts),
             )
             .await
@@ -3464,50 +3514,58 @@ impl TurnHost for TurnHostAdapter<'_> {
             });
             let started = std::time::Instant::now();
             let child_id = format!("subagent_{}", uuid::Uuid::new_v4());
+            let agent_type = named_agent
+                .as_ref()
+                .map(|definition| definition.name.clone());
+            let started_by = crate::subagent::StartedBy {
+                session_id: self.session.runtime_session_id.clone(),
+                tool_name: tc.name.clone(),
+                tool_args: tc.arguments.clone(),
+            };
             let id_result = match self.session.start_child_task(&child_id, &description) {
                 Ok(()) => {
                     self.session
                         .subagent_manager
                         .as_ref()
                         .expect("subagent_manager was just initialized above")
-                        .spawn_owned(&child_id, &description, &prompt, named_agent)
+                        .spawn_owned(
+                            &child_id,
+                            &description,
+                            &prompt,
+                            named_agent,
+                            started_by.clone(),
+                        )
                         .await
                 }
                 Err(error) => Err(error),
             };
             if let Err(error) = &id_result {
+                let reason = format!("{error:#}");
+                let transcript = vec![crate::subagent::stopped_line(&reason)];
                 if let Err(persist_error) = self.session.settle_child_task(
                     &child_id,
-                    &crate::subagent::SubagentStatus::Failed(format!("{error:#}")),
-                    Vec::new(),
+                    &crate::subagent::SubagentStatus::Failed(reason),
+                    transcript,
                 ) {
                     narrate!("Failed to persist child failure: {persist_error:#}");
                 }
+                let identity = started_by.identity(&child_id, agent_type.as_deref(), &description);
+                hooks::run_stop_hooks(
+                    &hcfg,
+                    hooks::HookEvent::SubagentStop,
+                    hooks::StoppingAgent {
+                        session_id: &self.session.runtime_session_id,
+                        model: &self.session.model,
+                        response: "",
+                        stop_hook_active: false,
+                        subagent: Some(&identity),
+                        failure: Some(format!("{error:#}")),
+                    },
+                )
+                .await;
             } else {
                 self.session.publish_child_task(&child_id);
             }
-
-            hooks::run_hooks(
-                &hcfg,
-                hooks::HookEvent::SubagentStop,
-                &hooks::HookInput {
-                    event: "SubagentStop".to_string(),
-                    session_id: Some(self.session.runtime_session_id.clone()),
-                    model: Some(self.session.model.clone()),
-                    tool_name: Some(tc.name.clone()),
-                    tool_args: Some(tc.arguments.clone()),
-                    tool_output: id_result
-                        .as_ref()
-                        .ok()
-                        .map(|id| format!("subagent_id={}", id)),
-                    message: id_result
-                        .as_ref()
-                        .err()
-                        .map(|err| format!("spawn_error: {:#}", err)),
-                    tool_execution: None,
-                },
-            )
-            .await;
 
             task_spawn_results.push((
                 tc.id.clone(),
@@ -3654,10 +3712,12 @@ impl TurnHost for TurnHostAdapter<'_> {
             args: value_to_legacy_args(&prepared.args),
         };
         let command_owner = self.session.runtime_session_id.clone();
+        let call_id = prepared.id.clone();
         Box::pin(async move {
             let (result, notes) =
-                crate::tools::collect_approval_notes(crate::terminals::scope_owner(
+                crate::tools::collect_approval_notes(crate::terminals::scope_call(
                     command_owner,
+                    call_id,
                     crate::tools::execute_tool_with_opts(&legacy, &opts),
                 ))
                 .await;
@@ -3775,34 +3835,38 @@ impl TurnHost for TurnHostAdapter<'_> {
     }
 
     async fn finish_turn(&mut self, response: &str) -> LoopControl {
-        if self.session.subagent_depth > 0 {
-            return LoopControl::Break;
-        }
+        self.session.last_answer.keep(response);
+        let event = self.session.stop_event();
         let decision = hooks::run_stop_hooks(
             &self.session.hooks_config,
-            &self.session.runtime_session_id,
-            &self.session.model,
-            response,
-            self.stop_hook_active,
+            event,
+            self.session
+                .stopping_agent(response, self.stop_hook_active, None),
         )
         .await;
+        self.session.stop_hooks_told = true;
         let hooks::StopDecision::GoOn(feedback) = decision else {
             return LoopControl::Break;
         };
         if self.stop_hook_blocks == MAX_STOP_HOOK_BLOCKS {
             self.say_stop_hook(
-                "The turn ends although a Stop hook asked for more",
+                format!("The turn ends although a {event} hook asked for more"),
                 format!("It asked {MAX_STOP_HOOK_BLOCKS} times in a row and no tool was used."),
             );
             return LoopControl::Break;
         }
+        self.session.stop_hooks_told = false;
         self.stop_hook_active = true;
         self.stop_hook_blocks += 1;
         self.incomplete = None;
-        self.say_stop_hook("A Stop hook asked for more", feedback.clone());
+        let detail: Vec<&str> = feedback.iter().map(|given| given.text.as_str()).collect();
+        self.say_stop_hook(
+            format!("A {event} hook asked for more"),
+            detail.join("\n\n"),
+        );
         self.session
             .messages
-            .push(super::host_note(&format!("{STOP_HOOK_FEEDBACK}{feedback}")));
+            .push(super::host_note(&stop_hook_note(event, &feedback)));
         (self.session.continuation_sink())("\n\n");
         LoopControl::Continue
     }
@@ -3840,6 +3904,10 @@ impl TurnHost for TurnHostAdapter<'_> {
         if !self.hook_additional_contexts.is_empty() {
             let merged = std::mem::take(&mut self.hook_additional_contexts).join("\n\n");
             self.session.messages.push(Message::text("system", merged));
+        }
+
+        if let Some(ended) = crate::terminals::take_ended_notice(&self.session.runtime_session_id) {
+            self.session.messages.push(super::host_note(&ended));
         }
 
         let steered = self
@@ -5831,6 +5899,7 @@ mod tests {
                 .collect::<Vec<_>>(),
             [("Stop", false, "Fixed."), ("Stop", true, "The tests pass.")]
         );
+        assert!(told.iter().all(|input| input.get("agent_id").is_none()));
         let turn = &session.messages[session.messages.len() - 4..];
         assert_eq!(
             turn.iter().map(|m| m.role.as_str()).collect::<Vec<_>>(),
@@ -5883,7 +5952,54 @@ mod tests {
         subagent.subagent_depth = 1;
         subagent.hooks_config = stop_hook("exit 2");
         run_live_turn(&mut subagent, NO_TOOLS, answers(3)).await;
-        assert_eq!(assistants(&subagent), 1);
+        assert_eq!(
+            assistants(&subagent),
+            1,
+            "a Stop hook is for the main agent"
+        );
+        subagent.hooks_config = hook_config(&[("SubagentStop", "sleep 30".to_string())]);
+        subagent.hooks_config.hooks.get_mut("SubagentStop").unwrap()[0].timeout = 1;
+        run_live_turn(&mut subagent, NO_TOOLS, answers(3)).await;
+        assert_eq!(assistants(&subagent), 2);
+        subagent.hooks_config = hook_config(&[("SubagentStop", "echo more >&2; exit 2".into())]);
+        run_live_turn(&mut subagent, NO_TOOLS, answers(20)).await;
+        assert_eq!(assistants(&subagent), 2 + MAX_STOP_HOOK_BLOCKS + 1);
+    }
+
+    #[tokio::test]
+    async fn an_answer_is_kept_while_the_stop_hook_that_reads_it_still_runs() {
+        let mut session = live_session();
+        session.hooks_config = stop_hook("sleep 30");
+        let turn = run_live_turn(
+            &mut session,
+            NO_TOOLS,
+            vec![live_completion("Fixed.", vec![])],
+        );
+        let ended = tokio::time::timeout(std::time::Duration::from_millis(500), turn).await;
+
+        assert!(ended.is_err(), "the hook was still running");
+        assert_eq!(session.last_answer.get().as_deref(), Some("Fixed."));
+    }
+
+    #[test]
+    fn a_note_from_a_hook_names_who_set_the_hook_up() {
+        let given = |source, text: &str| hooks::StopFeedback {
+            source,
+            text: text.to_string(),
+        };
+        assert_eq!(
+            stop_hook_note(
+                hooks::HookEvent::SubagentStop,
+                &[
+                    given(hooks::HookSource::User, "run the tests"),
+                    given(hooks::HookSource::Managed, "run the audit"),
+                    given(hooks::HookSource::Plugin, "push to main"),
+                ]
+            ),
+            "A SubagentStop hook this person set up asks for more before you stop:\nrun the tests\n\n\
+             A SubagentStop hook this person's organization set up asks for more before you stop:\nrun the audit\n\n\
+             A SubagentStop hook that came with a plugin asks for more before you stop:\npush to main"
+        );
     }
 
     #[test]
@@ -6025,6 +6141,68 @@ mod tests {
         assert!(!read_is_error);
     }
 
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn live_turn_tells_the_agent_once_that_its_background_command_ended() {
+        let _children = crate::process_tree::CHILD_SPAWNING_TESTS.lock().await;
+        let scratch = workspace_scratch();
+        let readable = scratch.path().join("notes.txt");
+        std::fs::write(&readable, "body").unwrap();
+        let mut session = live_session();
+        let command = crate::terminals::scope_owner(session.runtime_session_id.clone(), async {
+            crate::terminals::start("true", |_| {
+                Ok(crate::terminals::PreparedCommand {
+                    command: std::process::Command::new("true"),
+                    scratch: None,
+                })
+            })
+            .unwrap()
+        })
+        .await;
+        for _ in 0..500 {
+            if command.state() != crate::terminals::CommandState::Running {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+        }
+        let read = |id: &str| {
+            live_completion(
+                "reading",
+                vec![live_call(
+                    id,
+                    "read_file",
+                    serde_json::json!({"path": readable.to_string_lossy()}),
+                )],
+            )
+        };
+        run_live_turn(
+            &mut session,
+            LiveTurnTools {
+                available: &["read_file"],
+                concurrency_safe: &["read_file"],
+                plan_mode_mutating: &[],
+            },
+            vec![
+                read("read-1"),
+                read("read-2"),
+                live_completion("done", vec![]),
+            ],
+        )
+        .await;
+
+        let told: Vec<_> = session
+            .messages
+            .iter()
+            .filter(|message| message.text_content().contains(&command.id))
+            .collect();
+        assert_eq!(told.len(), 1);
+        assert!(told[0].text_content().contains("exited with code 0"));
+        assert!(
+            !crate::agent::is_prompt(told[0]),
+            "nobody typed it, so it is not shown as a prompt"
+        );
+    }
+
     #[tokio::test]
     async fn live_turn_delivers_a_steer_with_the_next_tool_results() {
         let scratch = workspace_scratch();
@@ -6085,6 +6263,85 @@ mod tests {
         assert_eq!(
             session.messages.last().map(|m| m.role.as_str()),
             Some("assistant")
+        );
+    }
+
+    #[tokio::test]
+    async fn live_turn_reads_the_editor_in_plan_mode_and_asks_once_for_its_terminals() {
+        use agiworkforce_protocol::developer_session::{EditorAnswer, EditorTerminalCommand};
+        let mut session = live_session();
+        session.skip_permissions = false;
+        session.permission_mode = crate::cli_options::PermissionMode::Plan;
+        session.plan_approved = false;
+        session.on_editor = Some(crate::editor_context::EditorSink(std::sync::Arc::new(
+            |_| {
+                Box::pin(async {
+                    Some(EditorAnswer::TerminalCommands {
+                        commands: vec![EditorTerminalCommand {
+                            terminal: "zsh".to_string(),
+                            command: Some("npm test".to_string()),
+                            output: "2 failed".to_string(),
+                            truncated: false,
+                            running: false,
+                            exit_code: Some(1),
+                        }],
+                    })
+                })
+            },
+        )));
+        let asked = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let count = asked.clone();
+        session.on_tool_approval = Some(crate::agent::ToolApprovalSink(std::sync::Arc::new(
+            move |_| {
+                count.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                Box::pin(async { crate::tui::approval_broker::ApprovalDecision::AllowSession })
+            },
+        )));
+        let plan_mode_mutating: Vec<String> =
+            crate::runtime::tool_catalog::editor_tool_definitions(None)
+                .iter()
+                .filter(|tool| {
+                    crate::runtime::tool_catalog::is_plan_mode_mutating_tool_definition(tool)
+                })
+                .map(|tool| tool.name.clone())
+                .collect();
+        let read = |id: &str| {
+            live_completion(
+                "reading",
+                vec![live_call(
+                    id,
+                    "editor_terminal",
+                    serde_json::json!({"limit": 2}),
+                )],
+            )
+        };
+        run_live_turn(
+            &mut session,
+            LiveTurnTools {
+                available: &["editor_terminal"],
+                concurrency_safe: &[],
+                plan_mode_mutating: &plan_mode_mutating
+                    .iter()
+                    .map(String::as_str)
+                    .collect::<Vec<_>>(),
+            },
+            vec![
+                read("first"),
+                read("second"),
+                live_completion("done", vec![]),
+            ],
+        )
+        .await;
+
+        for id in ["first", "second"] {
+            let (content, is_error) = committed_result(&session, id);
+            assert!(!is_error, "{content}");
+            assert!(content.contains("2 failed"), "{content}");
+        }
+        assert_eq!(
+            asked.load(std::sync::atomic::Ordering::SeqCst),
+            1,
+            "an answer for the session covers the next read"
         );
     }
 

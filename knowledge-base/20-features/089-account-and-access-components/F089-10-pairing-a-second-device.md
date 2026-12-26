@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F089-10 Pairing a second device
 
@@ -54,7 +55,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - A developer starts Remote Control on the desktop web app, shows a QR, and approves a phone to read diffs and steer a session.
 - The CLI starts a pairing and prints a QR for the phone.
-- The VS Code extension asks for a pairing and shows a prompt naming the phone before it can steer sessions (apps/extension-vscode/src/features/remote-control/remoteControlService.ts:87-92).
+- The VS Code extension has the code to ask for a pairing and to show a prompt naming the phone before it can steer sessions, but its command only says 'Remote Control is coming soon.' today (apps/extension-vscode/src/features/remote-control/remoteControlService.ts:87-92).
 - A phone enters a typed code on its own and claims it through the gateway.
 
 ## 2. User experience
@@ -64,7 +65,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web (also the Electron desktop window): section headed 'Remote Control' with text 'Pair your phone to follow Code sessions running on this computer: approve steps, read diffs, test results and new files, and steer the next turn.' (apps/web/features/desktop-host/components/RemoteControlSection.tsx:37-39).
 - Mobile: Settings screen titled 'Remote control' (apps/mobile/app/(app)/settings/remote-control.tsx:181), but it renders 'FeatureUnavailable' with feature 'Remote' because the companion flag is false (remote-control.tsx:131; apps/mobile/lib/v1FeatureFlags.ts:16).
 - CLI: remote control module starts a pairing against /api/pair/initiate and prints a QR (apps/cli/src/remote_control/mod.rs:24,241-280; claude_parity.rs:1834).
-- VS Code: remote-control feature service (apps/extension-vscode/src/features/remote-control/remoteControlService.ts).
+- VS Code: command 'AGI Code: Remote Control', which today only says 'Remote Control is coming soon.' (apps/extension-vscode/src/features/remote-control/index.ts:182-186); the service behind it is apps/extension-vscode/src/features/remote-control/remoteControlService.ts.
 - Tauri desktop store also calls /api/pair/initiate (apps/desktop/src/stores/connectionStore.ts:692). Chrome extension: no pairing code found.
 
 **Before you start**
@@ -124,6 +125,7 @@ From reading the code. Not a test result.
 
 - Mobile Remote control screen is switched off in v1: companion flag false (apps/mobile/lib/v1FeatureFlags.ts:16; remote-control.tsx:131).
 - The chat 'dispatch' flag is also false (v1FeatureFlags.ts:12).
+- VS Code: no phone can be paired today. The command AGI Code: Remote Control only shows 'Remote Control is coming soon.' while REMOTE_CONTROL_RELEASE_STATE is 'coming_soon' (apps/extension-vscode/src/features/remote-control/index.ts:182-186; packages/contracts/types/src/remote-control-release.ts:16).
 
 **Not available**
 

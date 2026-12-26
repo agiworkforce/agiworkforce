@@ -85,14 +85,14 @@
   border-radius: var(--corner-overlay);
   background: var(--s-card);
   box-shadow:
-    0 0 0 1px var(--s-field),
+    0 0 0 1px var(--s-line),
     var(--s-lift-panel);
   transition: box-shadow var(--s-quick) linear;
 }
 
 .composer:focus-within {
   box-shadow:
-    0 0 0 2px var(--s-mark),
+    0 0 0 1px var(--s-line-strong),
     var(--s-lift-panel);
 }
 

@@ -18,7 +18,7 @@ function approval(question?: { text: string; options: string[] }): ExtToWebviewM
 }
 
 function host() {
-  return { reveal: vi.fn(), respond: vi.fn() };
+  return { reveal: vi.fn(), respond: vi.fn(), hasKeyboard: vi.fn(() => false) };
 }
 
 async function flush(): Promise<void> {
@@ -66,6 +66,29 @@ describe('background session notifications', () => {
     ]);
     expect(sessionHost.respond).not.toHaveBeenCalled();
     expect(sessionHost.reveal).toHaveBeenCalledOnce();
+  });
+
+  it('tells a screen reader user who is in the editor that a question waits', async () => {
+    (vscode.window.state as { focused: boolean }).focused = true;
+    vi.mocked(vscode.workspace.getConfiguration).mockReturnValueOnce({
+      get: (key: string) => (key === 'accessibilitySupport' ? 'on' : undefined),
+    } as unknown as vscode.WorkspaceConfiguration);
+    const sessionHost = host();
+    vi.mocked(vscode.window.showWarningMessage).mockResolvedValue('Open chat' as never);
+
+    alertSessionActivity(approval(), sessionHost);
+    await flush();
+    expect(vi.mocked(vscode.window.showWarningMessage).mock.calls).toEqual([
+      [expect.stringContaining('Which branch?'), 'Open chat'],
+    ]);
+    expect(sessionHost.reveal).toHaveBeenCalledOnce();
+    expect(sessionHost.respond).not.toHaveBeenCalled();
+
+    vi.mocked(vscode.window.showWarningMessage).mockClear();
+    sessionHost.hasKeyboard.mockReturnValue(true);
+    alertSessionActivity(approval(), sessionHost);
+    alertSessionActivity({ type: 'error', payload: { message: 'No' } }, host());
+    expect(vscode.window.showWarningMessage).not.toHaveBeenCalled();
   });
 
   it('stays silent while the editor is focused', () => {

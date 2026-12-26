@@ -282,7 +282,7 @@ describe('in-page panel UI', () => {
     controller.setReturnFocus(returnButton);
     controller.open();
 
-    expect(shadow.querySelector('.agi-provider-pill')?.textContent).toBe('Managed Cloud · Auto');
+    expect(shadow.querySelector('.agi-provider-pill')?.textContent).toBe('Cloud, Auto');
     expect(shadow.querySelector('.agi-disclosure')?.textContent).toContain('AGI Managed Cloud');
     expect(shadow.querySelector('.agi-disclosure')?.textContent).toContain(
       'Each response replaces the previous one',

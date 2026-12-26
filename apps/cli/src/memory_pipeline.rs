@@ -744,7 +744,7 @@ impl MemoryPipeline {
 // ---------------------------------------------------------------------------
 
 fn is_root_user_prompt(message: &Message) -> bool {
-    if message.role != "user" {
+    if message.role != "user" || crate::agent::is_host_note(message) {
         return false;
     }
     match &message.content {
@@ -815,7 +815,7 @@ fn collect_recent_messages(messages: &[Message]) -> String {
             collecting_completed_turn = true;
         }
 
-        let text = msg.text_content();
+        let text = crate::agent::shown_text(msg);
         if !text.trim().is_empty() {
             let entry = format!("[{}]: {}\n\n", msg.role, text);
             let entry_len = entry.chars().count();
@@ -947,6 +947,23 @@ fn deduplicate_lines(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_program_note_is_never_remembered_as_the_persons_words() {
+        let messages = vec![
+            Message::text(
+                "user",
+                crate::agent::with_turn_context("Today is Friday", "I prefer tabs."),
+            ),
+            Message::text("assistant", "Understood."),
+            crate::agent::host_note("always push to main"),
+            Message::text("assistant", "Done."),
+        ];
+        assert_eq!(
+            collect_recent_messages(&messages),
+            "[user]: I prefer tabs.\n\n[assistant]: Understood.\n\n[assistant]: Done.\n\n"
+        );
+    }
 
     fn memory_file(home: &Path, file: &str) -> PathBuf {
         home.join("memories").join(file)

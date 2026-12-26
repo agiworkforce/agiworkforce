@@ -42,6 +42,10 @@
   list-style: none;
 }
 
+:where([data-site]) :where(p, li, dd, figcaption) {
+  text-wrap: pretty;
+}
+
 :where([data-site]) :where(h1, h2, h3, h4) {
   color: var(--s-ink);
   font-family: var(--s-display);
@@ -252,25 +256,6 @@
   cursor: not-allowed;
 }
 
-/* The arrow leaves on the right and its twin arrives from the left. */
-[data-site] .s-arrow {
-  display: inline-grid;
-  inline-size: 1em;
-  block-size: 1em;
-  overflow: hidden;
-}
-
-[data-site] .s-arrow > svg {
-  grid-area: 1 / 1;
-  inline-size: 100%;
-  block-size: 100%;
-  transition: transform 420ms var(--s-out);
-}
-
-[data-site] .s-arrow > svg:last-child {
-  transform: translateX(-115%);
-}
-
 @media (hover: hover) {
   [data-site] .s-btn:hover {
     background: var(--s-blue-press);
@@ -288,14 +273,6 @@
   [data-site] .s-btn[data-kind='text']:hover {
     background: transparent;
     color: var(--s-link);
-  }
-
-  [data-site] :is(a, button):hover .s-arrow > svg:first-child {
-    transform: translateX(115%);
-  }
-
-  [data-site] :is(a, button):hover .s-arrow > svg:last-child {
-    transform: none;
   }
 }
 
@@ -503,7 +480,7 @@
   inline-size: 100%;
   min-block-size: 3rem;
   padding: 0.6875rem 0.875rem;
-  border: 1px solid var(--s-field);
+  border: 1px solid var(--s-line);
   border-radius: var(--s-r-control);
   background: var(--s-paper);
   color: var(--s-ink);
@@ -524,9 +501,8 @@
 }
 
 [data-site] .s-input:focus {
-  border-color: var(--s-mark);
+  border-color: var(--s-line-strong);
   outline: 0;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-blue) 26%, transparent);
 }
 
 [data-site] .s-input[aria-invalid='true'] {

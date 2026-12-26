@@ -115,7 +115,7 @@ describe('ConversationTreeProvider', () => {
     const item = new ConversationTreeItem(summary);
 
     expect(item.label).toBe('Session one');
-    expect(item.tooltip).toBe('model-1 · /workspace/a');
+    expect(item.tooltip).toBe('model-1, /workspace/a');
     expect(item.contextValue).toBe('conversation');
     expect(item.command).toEqual(
       expect.objectContaining({

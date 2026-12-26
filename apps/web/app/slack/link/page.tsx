@@ -11,7 +11,6 @@ import {
   type ManagedCloudSlackLinkPreview,
 } from '@agiworkforce/cloud-contracts';
 
-import { Arrow } from '@/features/site/components/Action';
 import { EntryPage } from '@/features/site/entry/EntryPage';
 import { LinkedCard, type LinkState } from '@/features/site/entry/LinkedCard';
 import { AGI_END } from '@/features/site/entry/EndMarks';
@@ -168,7 +167,6 @@ function SlackLinkForm() {
             onClick={() => router.push(SETTINGS_PATH)}
           >
             Manage in Settings
-            <Arrow />
           </button>
         </Settled>
       </>,

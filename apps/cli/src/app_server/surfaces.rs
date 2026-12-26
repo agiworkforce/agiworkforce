@@ -7,25 +7,27 @@
 use agiworkforce_app_server::DeveloperSessionHostError;
 use agiworkforce_command_registry::{CommandSource, RegistryCommand};
 use agiworkforce_protocol::developer_session::{
-    CommandSourceKind, ContextInstructionsResponse, DeveloperAgentMode, DeveloperReasoningEffort,
-    HookAddParams, HookConfigScope, HookListResponse, HookRemoveParams, HookSummary,
-    InstructionFile, InstructionFileKind, LocalModelProvider, LocalServerHealth, LocalServerStatus,
-    McpAddParams, McpPromptArgumentSummary, McpPromptSummary, McpRemoteTransport,
-    McpResourceSummary, McpServerConfiguredStatus, McpServerInspectResponse, McpServerListResponse,
-    McpServerParams, McpServerScope, McpServerSummary, McpServerTestResponse,
-    McpServerToolsResponse, McpToolSummary, MemoryAddParams, MemoryAddResponse, MemoryScope,
-    PermissionRule, PermissionRuleDecision, PermissionRuleKind, PermissionRulesResponse,
-    PermissionsAddParams, PermissionsListResponse, PluginInstallParams, PluginListResponse,
-    PluginRemoveParams, PluginScope, PluginSettingSetParams, PluginSettingSummary,
-    PluginSettingsResponse, PluginSummary, PluginUpdateResponse, ProviderKeySummary,
-    ProvidersListResponse, SavedPermission, SavedPermissionDecision, SavedPermissionKind,
-    SettingsReadResponse, SettingsWriteParams, SkillCatalogScope, SkillConsentParams,
-    SkillConsentResponse, SkillInstallParams, SkillListResponse, SkillRemoveParams, SkillSummary,
+    AgentCatalogScope, AgentListResponse, AgentSummary, CommandSourceKind,
+    ContextInstructionsResponse, DeveloperAgentMode, DeveloperReasoningEffort, HookAddParams,
+    HookConfigScope, HookListResponse, HookRemoveParams, HookSummary, InstructionFile,
+    InstructionFileKind, LocalModelProvider, LocalServerHealth, LocalServerStatus, McpAddParams,
+    McpPromptArgumentSummary, McpPromptSummary, McpRemoteTransport, McpResourceSummary,
+    McpServerConfiguredStatus, McpServerInspectResponse, McpServerListResponse, McpServerParams,
+    McpServerScope, McpServerSummary, McpServerTestResponse, McpServerToolsResponse,
+    McpToolSummary, MemoryAddParams, MemoryAddResponse, MemoryScope, PermissionRule,
+    PermissionRuleDecision, PermissionRuleKind, PermissionRulesResponse, PermissionsAddParams,
+    PermissionsListResponse, PluginInstallParams, PluginListResponse, PluginRemoveParams,
+    PluginScope, PluginSettingSetParams, PluginSettingSummary, PluginSettingsResponse,
+    PluginSummary, PluginUpdateResponse, ProviderKeySummary, ProvidersListResponse,
+    SavedPermission, SavedPermissionDecision, SavedPermissionKind, SettingsReadResponse,
+    SettingsWriteParams, SkillCatalogScope, SkillConsentParams, SkillConsentResponse,
+    SkillInstallParams, SkillListResponse, SkillRemoveParams, SkillSummary,
     SlashCommandListResponse, SlashCommandResultKind, SlashCommandRunResponse, SlashCommandSummary,
     TrustListResponse, TrustedFolder,
 };
 use std::path::{Path, PathBuf};
 
+use crate::agents::AgentOrigin;
 use crate::command_registry::registry_from_builtins_skills_and_prompts;
 use crate::config::CliConfig;
 use crate::features::hooks::hooks;
@@ -459,6 +461,35 @@ pub fn list_hooks(workspace_root: &Path) -> HookListResponse {
     }
 
     HookListResponse { hooks: summaries }
+}
+
+const MAX_LISTED_AGENTS: usize = 500;
+const MAX_AGENT_DESCRIPTION_CHARS: usize = 1_000;
+
+pub fn list_agents(workspace_root: &Path) -> AgentListResponse {
+    let agents = crate::agents::catalog_agents(workspace_root)
+        .into_iter()
+        .take(MAX_LISTED_AGENTS)
+        .map(|entry| AgentSummary {
+            name: entry.agent.name.chars().take(200).collect(),
+            description: entry
+                .agent
+                .description
+                .chars()
+                .take(MAX_AGENT_DESCRIPTION_CHARS)
+                .collect(),
+            scope: match entry.origin {
+                AgentOrigin::Project => AgentCatalogScope::Project,
+                AgentOrigin::User => AgentCatalogScope::User,
+                AgentOrigin::Plugin => AgentCatalogScope::Plugin,
+            },
+            path: display(&entry.agent.path),
+            tools: entry.agent.tools.filter(|tools| !tools.is_empty()),
+            trusted: entry.trusted,
+            overridden: entry.overridden,
+        })
+        .collect();
+    AgentListResponse { agents }
 }
 
 // ---------------------------------------------------------------------------
@@ -1560,6 +1591,16 @@ pub fn workflow_command(text: &str) -> Result<Option<String>, DeveloperSessionHo
     )
 }
 
+/// The built-in command that `name` names, whether by its own name or another.
+fn canonical_command(name: &str) -> std::borrow::Cow<'_, str> {
+    crate::command_registry::builtin_slash_registry_commands()
+        .into_iter()
+        .find(|command| command.matches_name(name))
+        .map_or(std::borrow::Cow::Borrowed(name), |command| {
+            std::borrow::Cow::Owned(command.name)
+        })
+}
+
 /// What follows `/command`, which cannot run without it.
 fn command_argument(
     text: &str,
@@ -1570,7 +1611,7 @@ fn command_argument(
     let (typed, argument) = invocation
         .split_once(char::is_whitespace)
         .unwrap_or((invocation, ""));
-    if typed.strip_prefix('/') != Some(command) {
+    if typed.strip_prefix('/').map(canonical_command).as_deref() != Some(command) {
         return Ok(None);
     }
     match argument.trim() {
@@ -1728,7 +1769,15 @@ mod tests {
             .expect("expands")
             .expect("a workflow");
         assert_eq!(staged, crate::subagent::workflow_prompt("tidy the docs"));
-        assert!(workflow_command("/workflows").expect("other").is_none());
+        assert_eq!(
+            workflow_command("/workflows tidy the docs")
+                .expect("expands")
+                .as_ref(),
+            Some(&staged),
+            "the other name the command list gives"
+        );
+        assert!(workflow_command("/workflows").is_err(), "it needs a goal");
+        assert!(workflow_command("/workflowed x").expect("other").is_none());
         let listed = list_commands(&std::env::temp_dir());
         let workflow = listed
             .commands

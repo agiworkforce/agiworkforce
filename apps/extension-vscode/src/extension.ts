@@ -51,13 +51,16 @@ import { setupCommands } from './core/commandSetup';
 import { announceExtensionUpdate, announceMissingNativeChat } from './core/hostNotices';
 import { markInUse, whenInUse } from './core/startupWork';
 import { registerSessionAutoArchive } from './features/trees/sessionAutoArchive';
+import { hasRecentCutOffTurn, setWindowClosing } from './features/sidebar-webview/interruptedTurn';
 import { trackLastTextEditor } from './platform/lastTextEditor';
+import { answerEditorQuery } from './data/editorAnswers';
 import { activateProductAnalytics } from './features/analytics/productAnalytics';
 import { LocalRuntimeClient } from './integrations/localRuntimeClient';
 import { LocalRuntimePool } from './integrations/localRuntimePool';
 import { refreshAccountTierCache, watchAccountTierInvalidation } from './integrations/tierResolver';
 import { getExtensionVersion } from './platform/version';
 import { describeRemoteEnvironment } from './platform/remoteEnvironment';
+import { openedFromNotice } from './platform/selfOpenedQuestion';
 import { ChatEditorPanel } from './providers/chatEditorPanel';
 import {
   buildPullRequestReviewPrompt,
@@ -82,6 +85,7 @@ function reportBootFailure(subsystem: string, err: unknown, impact: string): voi
 }
 
 export function activate(context: vscode.ExtensionContext): void {
+  setWindowClosing(false);
   initializeAgentModeConsent(context);
   keepAccountComparisonsIn(context.globalState);
 
@@ -136,6 +140,7 @@ export function activate(context: vscode.ExtensionContext): void {
         workspaceConsentAtMs: () => workspaceConsent.consentAtMs(cwd),
         serviceOrigin: getCloudWebOrigin,
         cwd,
+        answerEditor: answerEditorQuery,
         clientVersion: getExtensionVersion(),
         ...(remoteEnvironment.kind === 'local'
           ? {}
@@ -314,13 +319,16 @@ export function activate(context: vscode.ExtensionContext): void {
     ChatEditorPanel.refreshRuntimeStatus();
     conversationTreeProvider?.refresh();
   };
-  let permissionRestartPrompt: Promise<void> | undefined;
-  function offerPermissionRuntimeRestart(): Promise<void> {
-    if (permissionRestartPrompt !== undefined) return permissionRestartPrompt;
-    if (!localRuntimes.requiresPermissionRestart()) return Promise.resolve();
-    const prompt = (async () => {
+  let latestRestartOffer = 0;
+  async function offerPermissionRuntimeRestart(): Promise<void> {
+    if (!localRuntimes.requiresPermissionRestart()) return;
+    const offer = ++latestRestartOffer;
+    const question = 'Apply the changed agent permissions?';
+    try {
+      if (!(await openedFromNotice(question)) || offer !== latestRestartOffer) return;
+      if (!localRuntimes.requiresPermissionRestart()) return;
       const choice = await vscode.window.showWarningMessage(
-        'Apply the changed agent permissions?',
+        question,
         {
           modal: true,
           detail: `Restarting stops running local turns in this window and applies the current permission consent. New turns and steering are blocked until the restart finishes. Cancel keeps running turns and their interruption and approval controls available. You can restart later with ${PRODUCT_NAMES.code}: Restart Local Runtime.`,
@@ -338,14 +346,9 @@ export function activate(context: vscode.ExtensionContext): void {
       } finally {
         refreshRuntimeSurfaces();
       }
-    })();
-    permissionRestartPrompt = prompt;
-    void prompt
-      .finally(() => {
-        if (permissionRestartPrompt === prompt) permissionRestartPrompt = undefined;
-      })
-      .catch((error: unknown) => recordFailure('permission-runtime-restart', error));
-    return prompt;
+    } catch (error) {
+      recordFailure('permission-runtime-restart', error);
+    }
   }
 
   context.subscriptions.push(
@@ -393,9 +396,13 @@ export function activate(context: vscode.ExtensionContext): void {
         contextPanelProvider: chat.contextPanelProvider,
         memoryTreeProvider: chat.memoryTreeProvider,
         diffDecorationProvider: providers.diffDecorationProvider,
+        agentEditMarks: providers.agentEditMarks,
         diagnosticsProvider: providers.diagnosticsProvider,
       });
       void resumePendingDeveloperSession(context.globalState);
+      if (vscode.workspace.isTrusted && hasRecentCutOffTurn(context.workspaceState, 'sidebar')) {
+        void vscode.commands.executeCommand('agi-workforce.sidebar.focus', { preserveFocus: true });
+      }
     } catch (err) {
       reportBootFailure(
         'commands',
@@ -530,6 +537,7 @@ export function activate(context: vscode.ExtensionContext): void {
 }
 
 export async function deactivate(): Promise<void> {
+  setWindowClosing(true);
   const localRuntimes = activeLocalRuntimes;
   activeLocalRuntimes = undefined;
   await localRuntimes?.shutdownAll();

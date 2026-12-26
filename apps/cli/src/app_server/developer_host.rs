@@ -12,27 +12,27 @@ use agiworkforce_protocol::agent_events::{
 use agiworkforce_protocol::developer_session::{
     agent_event_notification, method, task_state_notification, AccountLoginOutcome,
     AccountLoginResponse, AccountLoginWaitParams, AccountLoginWaitResponse, AccountStatusParams,
-    AccountStatusResponse, AccountTokenResponse, ActiveTurnSnapshot, AppServerCapabilities,
-    AppServerClientInfo, AppServerNotification, ApprovalRequestedNotification,
-    ApprovalResponseParams, CheckpointDiffResponse, CheckpointListResponse,
-    CheckpointSectionsParams, CheckpointSectionsResponse, CheckpointTurnParams,
-    ChildTaskStopParams, ChildTaskStopResponse, ChildTaskTranscriptParams,
+    AccountStatusResponse, AccountTokenResponse, ActiveTurnSnapshot, AgentListResponse,
+    AppServerCapabilities, AppServerClientInfo, AppServerNotification,
+    ApprovalRequestedNotification, ApprovalResponseParams, CheckpointDiffResponse,
+    CheckpointListResponse, CheckpointSectionsParams, CheckpointSectionsResponse,
+    CheckpointTurnParams, ChildTaskStopParams, ChildTaskStopResponse, ChildTaskTranscriptParams,
     ChildTaskTranscriptResponse, ContextInstructionsParams, ContextInstructionsResponse,
     DeveloperAgentMode, DeveloperApprovalOutcome, DeveloperChildTaskState, DeveloperMessage,
     DeveloperReasoningEffort, DeveloperRoutingProfile, DeveloperRoutingTaskType,
     DeveloperSessionApproval, DeveloperSessionHandoff, DeveloperSessionSource,
-    DeveloperSessionTrustMode, DeveloperSessionWriter, DeveloperSessionWriterChange,
-    GitPullRequestParams, GitPullRequestPlanParams, GitPullRequestPlanResponse,
-    GitPullRequestResponse, HandoffAdmission, HandoffAdmissionContext, HandoffEnvironment,
-    HandoffLastTurn, HandoffLocalResource, HandoffRefusal, HandoffTurnState, HookAddParams,
-    HookListResponse, HookRemoveParams, HostModelSummary, LocalModelListResponse,
-    LocalModelProvider, LocalModelSummary, ManagedWorktreeCreateParams,
-    ManagedWorktreeListResponse, ManagedWorktreeSummary, McpAddParams, McpApprovalGrantParams,
-    McpApprovalReadParams, McpApprovalRequest, McpAuthRequiredNotification, McpLoginParams,
-    McpLoginResponse, McpServerConfiguredStatus, McpServerInspectResponse, McpServerListResponse,
-    McpServerParams, McpServerScope, McpServerTestResponse, McpServerToolsResponse,
-    McpSetEnabledParams, MemoryAddParams, MemoryAddResponse, ModelListParams,
-    PendingApprovalSnapshot, PendingUserInputSnapshot, PermissionRulesResponse,
+    DeveloperSessionTrustMode, DeveloperSessionWriter, DeveloperSessionWriterChange, EditorAnswer,
+    EditorQuery, EditorRequestedParams, EditorRespondParams, GitPullRequestParams,
+    GitPullRequestPlanParams, GitPullRequestPlanResponse, GitPullRequestResponse, HandoffAdmission,
+    HandoffAdmissionContext, HandoffEnvironment, HandoffLastTurn, HandoffLocalResource,
+    HandoffRefusal, HandoffTurnState, HookAddParams, HookListResponse, HookRemoveParams,
+    HostModelSummary, LocalModelListResponse, LocalModelProvider, LocalModelSummary,
+    ManagedWorktreeCreateParams, ManagedWorktreeListResponse, ManagedWorktreeSummary, McpAddParams,
+    McpApprovalGrantParams, McpApprovalReadParams, McpApprovalRequest, McpAuthRequiredNotification,
+    McpLoginParams, McpLoginResponse, McpServerConfiguredStatus, McpServerInspectResponse,
+    McpServerListResponse, McpServerParams, McpServerScope, McpServerTestResponse,
+    McpServerToolsResponse, McpSetEnabledParams, MemoryAddParams, MemoryAddResponse,
+    ModelListParams, PendingApprovalSnapshot, PendingUserInputSnapshot, PermissionRulesResponse,
     PermissionsAddParams, PermissionsListResponse, PermissionsRemoveParams, PlanDecideParams,
     PlanDecision, PluginInstallParams, PluginListResponse, PluginRemoveParams,
     PluginSetEnabledParams, PluginSettingSetParams, PluginSettingsReadParams,
@@ -294,6 +294,7 @@ struct RunningTurn {
     process_owner: crate::process_tree::ProcessTreeOwner,
     child_tasks: Arc<StdMutex<ActiveChildTasks>>,
     prompt_hooks: Option<Arc<PromptHooks>>,
+    workflow_blocker: Option<&'static str>,
 }
 
 struct PromptHooks {
@@ -428,6 +429,24 @@ fn approval_from_plugin(scope: McpServerScope) -> Result<bool, DeveloperSessionH
 
 /// Offer children only while their owner can persist lifecycle and route approvals.
 fn withhold_subagent_tools(workspace_root: &Path, agent: &mut AgentSession) {
+    let can_ask = agent.on_tool_approval.is_some();
+    withhold_subagent_tools_given(workspace_root, agent, can_ask);
+}
+
+/// Why no workflow can start in the turn being set up. The way to ask for
+/// approval is installed only while a turn runs, so the subagent tools it will
+/// offer are still withheld here.
+fn next_turn_workflow_blocker(
+    workspace_root: &Path,
+    agent: &mut AgentSession,
+) -> Option<&'static str> {
+    withhold_subagent_tools_given(workspace_root, agent, true);
+    let blocker = crate::subagent::workflow_blocker(agent);
+    withhold_subagent_tools(workspace_root, agent);
+    blocker
+}
+
+fn withhold_subagent_tools_given(workspace_root: &Path, agent: &mut AgentSession, can_ask: bool) {
     let policy = PolicyEngine::load_workspace(workspace_root);
     let mut disallowed = agent.disallowed_tools.clone();
     for injected in agent.host_subagent_withheld.drain(..) {
@@ -440,7 +459,7 @@ fn withhold_subagent_tools(workspace_root: &Path, agent: &mut AgentSession) {
             policy.evaluate(tool, "") == PolicyDecision::Deny
         });
         let routable = agent.skips_approval()
-            || (agent.on_tool_approval.is_some()
+            || (can_ask
                 && agent.can_own_child_tasks()
                 && agent.checkpoint_file_authority().is_some());
         if (denied_by_policy || !routable) && !disallowed.iter().any(|spec| spec == tool) {
@@ -591,6 +610,16 @@ struct PendingUserInput {
 
 type PendingUserInputs = Arc<Mutex<HashMap<String, PendingUserInput>>>;
 
+/// A question waiting on `editor/respond`. Dropping it tells the tool that the
+/// editor did not answer.
+struct PendingEditorRequest {
+    thread_id: String,
+    turn_id: String,
+    responder: oneshot::Sender<EditorAnswer>,
+}
+
+type PendingEditorRequests = Arc<Mutex<HashMap<String, PendingEditorRequest>>>;
+
 /// Canonical local developer runtime shared by the CLI and VS Code.
 pub struct CliDeveloperSessionHost {
     config: Arc<CliConfig>,
@@ -608,6 +637,7 @@ pub struct CliDeveloperSessionHost {
     steering: Arc<Mutex<HashMap<String, Vec<PreparedInput>>>>,
     pending_approvals: Arc<Mutex<HashMap<String, PendingApproval>>>,
     pending_user_inputs: PendingUserInputs,
+    pending_editor_requests: PendingEditorRequests,
     notifications: broadcast::Sender<AppServerNotification>,
     shutdown_started: Arc<AtomicBool>,
     lifecycle: Arc<RwLock<()>>,
@@ -859,6 +889,7 @@ impl CliDeveloperSessionHost {
             steering: Arc::new(Mutex::new(HashMap::new())),
             pending_approvals: Arc::new(Mutex::new(HashMap::new())),
             pending_user_inputs: Arc::new(Mutex::new(HashMap::new())),
+            pending_editor_requests: Arc::default(),
             notifications,
             shutdown_started: Arc::new(AtomicBool::new(false)),
             lifecycle: Arc::new(RwLock::new(())),
@@ -1031,7 +1062,7 @@ impl CliDeveloperSessionHost {
         .await
         .ok()?
         .ok()?;
-        Some(self.resolved_summary(resolved).await)
+        Some(self.opened_summary(resolved.summary).await)
     }
 
     async fn worktree_with_thread(
@@ -1205,6 +1236,7 @@ impl CliDeveloperSessionHost {
             workspace_file_recovery_browser: cfg!(unix),
             workspace_terminal: cfg!(unix),
             background_commands: true,
+            background_command_detach: true,
             worktrees: true,
             models: true,
             account: true,
@@ -1230,6 +1262,7 @@ impl CliDeveloperSessionHost {
             skills: true,
             plugins: true,
             hooks: true,
+            agents: true,
             settings: true,
             settings_instructions: cfg!(unix),
             worktree_apply_review: cfg!(unix),
@@ -1273,6 +1306,8 @@ impl CliDeveloperSessionHost {
             require_shell_approval: true,
             reasoning_effort_ladder: true,
             mcp_set_enabled: true,
+            editor_context: true,
+            cloud_project_instructions: true,
         }
     }
 
@@ -1815,9 +1850,9 @@ impl CliDeveloperSessionHost {
     /// One thread, for a client that opens it. Only this says how the thread
     /// stands with the account: that needs the sign-in, which a list would read
     /// once for each row.
-    async fn resolved_summary(&self, resolved: ResolvedManagedSessionReference) -> ThreadSummary {
-        let answer = resolved.summary.account_answer.clone();
-        let mut thread = self.thread_summary(resolved.summary).await;
+    async fn opened_summary(&self, summary: ManagedSessionSummary) -> ThreadSummary {
+        let answer = summary.account_answer.clone();
+        let mut thread = self.thread_summary(summary).await;
         if thread.trust_mode == DeveloperSessionTrustMode::Managed {
             thread.account_standing = answer.and_then(|answer| {
                 let owner = crate::cloud::signed_in_owner()?;
@@ -1986,7 +2021,7 @@ impl CliDeveloperSessionHost {
                 .await
                 .map_err(internal_error)?
                 .map_err(not_found_error)?;
-        Ok(self.resolved_summary(resolved).await)
+        Ok(self.opened_summary(resolved.summary).await)
     }
 
     async fn persisted_session_path(
@@ -2117,6 +2152,7 @@ impl CliDeveloperSessionHost {
 
     async fn cancel_pending_approvals(&self, turn_id: &str) {
         drop_pending_user_inputs(&self.pending_user_inputs, Some(turn_id)).await;
+        drop_pending_editor_requests(&self.pending_editor_requests, Some(turn_id)).await;
         let mut pending = self.pending_approvals.lock().await;
         let ids: Vec<_> = pending
             .iter()
@@ -2513,14 +2549,21 @@ impl CliDeveloperSessionHost {
     ) -> Result<usize, DeveloperSessionHostError> {
         let store = self.store.clone();
         let source_id = thread_id.to_string();
-        let source = tokio::task::spawn_blocking(move || {
+        let (source, log) = tokio::task::spawn_blocking(move || {
             let resolved = resolve_execution_session(&store, &source_id)?;
-            load_resolved_session(&resolved)
+            let log = crate::agent::CheckpointLog::beside(&resolved.path);
+            anyhow::Ok((load_resolved_session(&resolved)?, log))
         })
         .await
         .map_err(internal_error)?
         .map_err(not_found_error)?;
-        let starts = review::turn_starts(&self.workspace_root, thread_id, &source.messages).await;
+        let starts = review::turn_starts(
+            &self.workspace_root,
+            thread_id,
+            &source.messages,
+            log.checkpoints(),
+        )
+        .await;
         turn_start_index(&starts, turn_id)
             .and_then(|start| {
                 let span = source.addressable_span(start)?;
@@ -2780,6 +2823,24 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
         let command = self.owned_background_command(params).await?;
         crate::terminals::stop(&command).await;
         Ok(command.developer_snapshot())
+    }
+
+    async fn background_command_detach(
+        &self,
+        params: BackgroundCommandDetachParams,
+    ) -> Result<BackgroundCommandReadResponse, DeveloperSessionHostError> {
+        let _admission = self.admit_request().await?;
+        if !self.sessions.lock().await.contains_key(&params.thread_id) {
+            self.validate_thread_ownership(&params.thread_id).await?;
+        }
+        crate::terminals::detach(&params.thread_id, &params.tool_call_id)
+            .await
+            .map(|command| command.developer_snapshot())
+            .ok_or_else(|| {
+                DeveloperSessionHostError::not_found(
+                    "This command is not running, so there is nothing to move to the background",
+                )
+            })
     }
 
     async fn workspace_files_list(
@@ -3132,7 +3193,7 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
         .await
         .map_err(internal_error)?
         .map_err(internal_error)?;
-        let summary = self.resolved_summary(resolved).await;
+        let summary = self.opened_summary(resolved.summary).await;
         self.emit(
             method::THREAD_STARTED,
             serde_json::json!({ "thread": summary }),
@@ -3237,8 +3298,15 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
         let _thread_files = self.thread_files(&params.thread_id).lock_owned().await;
         let (path, fingerprint, managed) = self.read_session_file(&params.thread_id).await?;
         let summary = ManagedSessionSummary::from_session(&managed, path.clone());
-        self.cache_agent(path, fingerprint, managed).await?;
-        Ok(self.thread_summary(summary).await)
+        let agent = self.cache_agent(path, fingerprint, managed).await?;
+        // A turn that is running holds the agent, and its own requests say
+        // whether the project is there.
+        if let Ok(mut agent) = agent.try_lock() {
+            if let Some(session) = agent.managed_session.as_mut() {
+                session.account_copy.was_opened_again();
+            }
+        }
+        Ok(self.opened_summary(summary).await)
     }
 
     async fn read_thread(
@@ -3252,22 +3320,28 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
         self.adopt_account_conversation(&params.thread_id).await;
         let store = self.store.clone();
         let thread_id = params.thread_id;
-        let (resolved, session) = tokio::task::spawn_blocking(move || {
+        let (resolved, session, log) = tokio::task::spawn_blocking(move || {
             let reference = ManagedSessionReference::SessionId(thread_id);
             let resolved = store.resolve(reference)?;
             let session = load_resolved_session(&resolved)?;
+            let log = crate::agent::CheckpointLog::beside(&resolved.path);
             let resolved = ResolvedManagedSessionReference {
                 summary: ManagedSessionSummary::from_session(&session, resolved.path.clone()),
                 ..resolved
             };
-            anyhow::Ok((resolved, session))
+            anyhow::Ok((resolved, session, log))
         })
         .await
         .map_err(internal_error)?
         .map_err(not_found_error)?;
         self.validate_session_workspace(&session)?;
-        let turn_starts =
-            review::turn_starts(&self.workspace_root, &session.session_id, &session.messages).await;
+        let turn_starts = review::turn_starts(
+            &self.workspace_root,
+            &session.session_id,
+            &session.messages,
+            log.checkpoints(),
+        )
+        .await;
         let shown = session.shown_messages();
         let context_indices = session.context_indices_of_shown();
         let spans = session.addressable_spans();
@@ -3298,7 +3372,7 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
             let context_index = context_indices.get(*shown_index).copied().flatten();
             let projected = DeveloperMessage {
                 role: message.role.clone(),
-                text: crate::agent::user_words(&message.text_content()).to_string(),
+                text: crate::agent::shown_text(message),
                 index: context_index
                     .and_then(|context_index| transcript_indices.get(context_index).copied())
                     .flatten(),
@@ -3339,7 +3413,7 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                     .map(|task| session.developer_child_task(task))
                     .collect(),
             ),
-            thread: self.resolved_summary(resolved).await,
+            thread: self.opened_summary(resolved.summary).await,
             messages: messages_newest_first,
             transcript_truncated,
             approvals,
@@ -3428,7 +3502,7 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
         })
         .await
         .map_err(internal_error)??;
-        let summary = self.resolved_summary(resolved).await;
+        let summary = self.opened_summary(resolved.summary).await;
         self.emit(
             method::THREAD_FORKED,
             serde_json::json!({ "thread": summary }),
@@ -3466,9 +3540,13 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
         agent.validate_privacy_boundary().map_err(invalid_request)?;
         let keep = match params.from_turn_id.as_deref() {
             Some(turn_id) => {
-                let starts =
-                    review::turn_starts(&self.workspace_root, &params.thread_id, &agent.messages)
-                        .await;
+                let starts = review::turn_starts(
+                    &self.workspace_root,
+                    &params.thread_id,
+                    &agent.messages,
+                    agent.checkpoint_log.checkpoints(),
+                )
+                .await;
                 let start = turn_start_index(&starts, turn_id).filter(|start| {
                     agent.managed_session.as_ref().is_none_or(|stored| {
                         stored
@@ -3678,7 +3756,7 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                 .await
                 .map_err(internal_error)?
                 .map_err(not_found_error)?;
-        let thread = self.resolved_summary(resolved).await;
+        let thread = self.opened_summary(resolved.summary).await;
         self.emit(
             agiworkforce_protocol::developer_session::method::THREAD_RENAMED,
             serde_json::json!({ "threadId": params.thread_id, "title": title }),
@@ -4074,7 +4152,7 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                         .map(|title| format!("{title} (fork)")),
                 );
                 branch.set_title(named);
-                self.store.save(&branch).map_err(internal_error)?;
+                self.store.save_fork(&branch).map_err(internal_error)?;
                 Some(branch.session_id)
             } else {
                 None
@@ -4320,7 +4398,7 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
         .map_err(internal_error)?
         .map_err(not_found_error)?;
         Ok(ThreadReconnectResponse {
-            thread: self.resolved_summary(resolved).await,
+            thread: self.opened_summary(resolved.summary).await,
             active_turn,
         })
     }
@@ -4483,7 +4561,7 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
             None => None,
         };
         let mut refused_turn: Option<anyhow::Error> = None;
-        {
+        let workflow_blocker = {
             let mut agent = session.lock().await;
             let snapshot = TurnSetupSnapshot::capture(&agent);
             let setup_result = (|| {
@@ -4578,11 +4656,8 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                     agent.apply_tool_filters(&allowed, &disallowed);
                     self.apply_subagent_boundary_policy(&mut agent);
                 }
-                if let Some(reason) = prepared
-                    .workflow
-                    .then(|| crate::subagent::workflow_blocker(&agent))
-                    .flatten()
-                {
+                let workflow_blocker = next_turn_workflow_blocker(&self.workspace_root, &mut agent);
+                if let Some(reason) = workflow_blocker.filter(|_| prepared.workflow) {
                     return Err(DeveloperSessionHostError::invalid_request(reason));
                 }
                 agent.max_turns = max_turns;
@@ -4622,15 +4697,19 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                 agent
                     .persist_developer_turn_writer(Some(self.writer.id.clone()))
                     .map_err(internal_error)?;
-                Ok(())
+                Ok(workflow_blocker)
             })();
-            if let Err(error) = setup_result {
-                snapshot.restore(&mut agent);
-                return Err(error);
-            }
+            let workflow_blocker = match setup_result {
+                Ok(workflow_blocker) => workflow_blocker,
+                Err(error) => {
+                    snapshot.restore(&mut agent);
+                    return Err(error);
+                }
+            };
             agent.hooks_config = hooks_config;
             self.apply_subagent_boundary_policy(&mut agent);
-        }
+            workflow_blocker
+        };
 
         let (turn_model, prompt_hooks) = {
             let agent = session.lock().await;
@@ -4670,6 +4749,8 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
         let task_pending = self.pending_approvals.clone();
         let task_user_inputs = self.pending_user_inputs.clone();
         let task_answers_user_input = client.answers_user_input;
+        let task_editor_requests = self.pending_editor_requests.clone();
+        let task_answers_editor = client.answers_editor;
         let task_partial = partial.clone();
         let task_thread_id = thread_id.clone();
         let task_turn_id = turn_id.clone();
@@ -4834,6 +4915,9 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                 .await
             };
 
+            task_session.lock().await.prompt_turn =
+                checkpointed.then(|| crate::agent::PromptTurn::Began(task_turn_id.clone()));
+
             let mut follow_up = false;
             while let Some(input) = next_input {
                 let mut agent = task_session.lock().await;
@@ -4891,6 +4975,15 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                         task_turn_id.clone(),
                         task_user_inputs.clone(),
                         task_notifications.clone(),
+                    ))
+                });
+                agent.on_editor = task_answers_editor.then(|| {
+                    crate::editor_context::EditorSink(editor_callback(
+                        task_thread_id.clone(),
+                        task_turn_id.clone(),
+                        task_editor_requests.clone(),
+                        task_notifications.clone(),
+                        crate::editor_context::ANSWER_TIMEOUT,
                     ))
                 });
                 agent.on_tool_event = Some(ToolEventSink(mcp_sign_in_tracking(
@@ -4961,6 +5054,7 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                 agent.on_continuation_chunk = None;
                 agent.on_fallback = None;
                 agent.on_steer = None;
+                agent.on_editor = None;
 
                 match result {
                     Ok(turn) => {
@@ -5063,6 +5157,7 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
             }
             drop(pending);
             drop_pending_user_inputs(&task_user_inputs, Some(task_turn_id.as_str())).await;
+            drop_pending_editor_requests(&task_editor_requests, Some(task_turn_id.as_str())).await;
 
             // A turn may resolve credentials more than once. Its failure does
             // not identify the rejected token, so do not mutate the current login.
@@ -5219,6 +5314,7 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                 process_owner,
                 child_tasks,
                 prompt_hooks: Some(prompt_hooks),
+                workflow_blocker,
             },
         );
         if let Some(client_turn_id) = client_turn_id.as_deref() {
@@ -5283,6 +5379,9 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
             return Err(DeveloperSessionHostError::conflict(
                 "The active turn does not match expectedTurnId",
             ));
+        }
+        if let Some(reason) = turn.workflow_blocker.filter(|_| prepared.workflow) {
+            return Err(DeveloperSessionHostError::invalid_request(reason));
         }
         let turn_id = params
             .expected_turn_id
@@ -5617,6 +5716,28 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                     "Approval request ended before the response was delivered",
                 )
             })
+    }
+
+    async fn respond_to_editor_request(
+        &self,
+        params: EditorRespondParams,
+    ) -> Result<(), DeveloperSessionHostError> {
+        let _admission = self.admit_request().await?;
+        let mut requests = self.pending_editor_requests.lock().await;
+        let gone = || {
+            DeveloperSessionHostError::not_found(
+                "The agent is no longer waiting for this from the editor",
+            )
+        };
+        let pending = requests.get(&params.request_id).ok_or_else(gone)?;
+        if pending.thread_id != params.thread_id || pending.turn_id != params.turn_id {
+            return Err(DeveloperSessionHostError::invalid_request(
+                "Answer thread or turn does not match what the editor was asked",
+            ));
+        }
+        let pending = requests.remove(&params.request_id).ok_or_else(gone)?;
+        drop(requests);
+        pending.responder.send(params.answer).map_err(|_| gone())
     }
 
     async fn respond_to_user_input(
@@ -6119,6 +6240,11 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
     async fn list_hooks(&self) -> Result<HookListResponse, DeveloperSessionHostError> {
         let _guard = self.admit_request().await?;
         Ok(surfaces::list_hooks(&self.workspace_root))
+    }
+
+    async fn list_agents(&self) -> Result<AgentListResponse, DeveloperSessionHostError> {
+        let _guard = self.admit_request().await?;
+        Ok(surfaces::list_agents(&self.workspace_root))
     }
 
     async fn read_settings(&self) -> Result<SettingsReadResponse, DeveloperSessionHostError> {
@@ -6726,28 +6852,31 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
             self.refuse_foreign_writer(&params.thread_id, &path, "reverted")?;
         }
         // Cut from the turns the file holds now, or saving the shorter
-        // conversation would drop what another process added to it.
-        let brought_messages = restores_conversation
-            && self
-                .refresh_from_disk(&params.thread_id, &session, false)
-                .await?;
+        // conversation would drop what another process added to it. The
+        // checkpoints a client chose from were read from that file too, so an
+        // index names another prompt until this copy has them.
+        let brought_messages = self
+            .refresh_from_disk(&params.thread_id, &session, false)
+            .await?;
         let mut params = params;
+        let mut chosen_prompt = None;
         if let Some(index) = params.checkpoint_index {
-            let message_count = session
+            let index = index as usize;
+            let prompt = session
                 .lock()
                 .await
                 .checkpoint_log
                 .checkpoints()
-                .get(index as usize)
-                .map(|checkpoint| checkpoint.message_count)
+                .get(index)
+                .cloned()
                 .ok_or_else(|| {
                     DeveloperSessionHostError::not_found(
                         "That checkpoint is no longer in this session.",
                     )
                 })?;
             params.turn_id =
-                review::turn_at_message(&self.workspace_root, &params.thread_id, message_count)
-                    .await?;
+                review::turn_of_prompt(&self.workspace_root, &params.thread_id, &prompt).await?;
+            chosen_prompt = Some(index);
         }
         let target =
             review::rewind_target(&self.workspace_root, &params.thread_id, &params.turn_id).await?;
@@ -6795,7 +6924,10 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
             None
         };
         if let (Some(mark), false) = (&mark, params.preview) {
-            agent.take_back_to(mark.message_count);
+            let kept = chosen_prompt
+                .or_else(|| agent.checkpoint_log.beginning_of(&params.turn_id))
+                .unwrap_or_else(|| agent.checkpoint_log.kept_by_cut_to(mark.message_count));
+            agent.take_back_with_checkpoints(mark.message_count, kept);
             agent.persist_managed_session().map_err(internal_error)?;
             agent.remove_taken_back();
         }
@@ -6848,6 +6980,7 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                 .send(ApprovalReply::decided(ApprovalDecision::Cancel));
         }
         drop_pending_user_inputs(&self.pending_user_inputs, None).await;
+        drop_pending_editor_requests(&self.pending_editor_requests, None).await;
 
         let setup_runs = std::mem::take(&mut *self.setup_runs.lock().await);
         let process_owners = running_turns
@@ -7797,6 +7930,62 @@ fn user_input_callback(
     })
 }
 
+/// Ask the client's editor and wait for `editor/respond`, but never longer than
+/// `wait`: a window that reloads or closes must not hold the turn.
+fn editor_callback(
+    thread_id: String,
+    turn_id: String,
+    pending: PendingEditorRequests,
+    notifications: broadcast::Sender<AppServerNotification>,
+    wait: std::time::Duration,
+) -> crate::editor_context::EditorCallback {
+    Arc::new(move |query: EditorQuery| {
+        let thread_id = thread_id.clone();
+        let turn_id = turn_id.clone();
+        let pending = pending.clone();
+        let notifications = notifications.clone();
+        Box::pin(async move {
+            let request_id = Uuid::new_v4().to_string();
+            let (responder, answer) = oneshot::channel();
+            pending.lock().await.insert(
+                request_id.clone(),
+                PendingEditorRequest {
+                    thread_id: thread_id.clone(),
+                    turn_id: turn_id.clone(),
+                    responder,
+                },
+            );
+            let asked = AppServerNotification::new(
+                method::EDITOR_REQUESTED,
+                &EditorRequestedParams {
+                    thread_id,
+                    turn_id,
+                    request_id: request_id.clone(),
+                    query,
+                },
+            )
+            .is_ok_and(|notification| notifications.send(notification).is_ok());
+            let answered = if asked {
+                tokio::time::timeout(wait, answer)
+                    .await
+                    .ok()
+                    .and_then(Result::ok)
+            } else {
+                None
+            };
+            pending.lock().await.remove(&request_id);
+            answered
+        })
+    })
+}
+
+async fn drop_pending_editor_requests(pending: &PendingEditorRequests, turn_id: Option<&str>) {
+    pending
+        .lock()
+        .await
+        .retain(|_, request| turn_id.is_some_and(|turn_id| request.turn_id != turn_id));
+}
+
 async fn drop_pending_user_inputs(pending: &PendingUserInputs, turn_id: Option<&str>) {
     pending
         .lock()
@@ -8355,7 +8544,7 @@ fn content_block_from_data_url(
 fn validated_project_instructions(
     instructions: Option<&str>,
 ) -> Result<Option<String>, DeveloperSessionHostError> {
-    let Some(instructions) = instructions.filter(|text| !text.trim().is_empty()) else {
+    let Some(instructions) = instructions else {
         return Ok(None);
     };
     let most = crate::cloud::projects::api::contract().instructions_max_length;
@@ -8393,17 +8582,21 @@ fn validated_tool_filter(
     ))
 }
 
-fn turn_start_index(starts: &[(usize, String)], turn_id: &str) -> Option<usize> {
+fn turn_start_index(starts: &[review::TurnStart], turn_id: &str) -> Option<usize> {
     starts
         .iter()
-        .find(|(_, id)| id == turn_id)
+        .find(|(_, id)| id.as_deref() == Some(turn_id))
         .map(|(start, _)| *start)
 }
 
 /// How many messages a conversation keeps through the turn that starts at
 /// `start`: everything before the next turn, and never past the end of
 /// `span`, the stretch around it that no summary rewrote.
-fn messages_through_turn(starts: &[(usize, String)], start: usize, span: (usize, usize)) -> usize {
+fn messages_through_turn(
+    starts: &[review::TurnStart],
+    start: usize,
+    span: (usize, usize),
+) -> usize {
     starts
         .iter()
         .map(|(next, _)| *next)
@@ -8418,7 +8611,7 @@ fn messages_through_turn(starts: &[(usize, String)], start: usize, span: (usize,
 /// always does, and a message added after the summary must never be taken
 /// for part of that turn.
 fn turn_in_span(
-    starts: &[(usize, String)],
+    starts: &[review::TurnStart],
     span: (usize, usize),
     context_index: usize,
 ) -> Option<String> {
@@ -10015,6 +10208,539 @@ mod tests {
         }
     }
 
+    /// A thread on a scripted local model that answers "write <text>" by
+    /// putting that text in `notes.txt`, and never ends its answer to
+    /// "write forever", so every prompt, turn and saved file
+    /// is one the host recorded itself.
+    struct WritingThread {
+        host: CliDeveloperSessionHost,
+        id: String,
+        notes: PathBuf,
+        server: tokio::task::JoinHandle<()>,
+        _workspace: tempfile::TempDir,
+        _store: tempfile::TempDir,
+    }
+
+    impl Drop for WritingThread {
+        fn drop(&mut self) {
+            self.server.abort();
+        }
+    }
+
+    async fn writes_what_it_is_told(
+        axum::Json(request): axum::Json<serde_json::Value>,
+    ) -> axum::Json<serde_json::Value> {
+        let messages = request["messages"].as_array().cloned().unwrap_or_default();
+        let results = messages
+            .iter()
+            .rev()
+            .take_while(|message| message["role"] != "user")
+            .filter(|message| message["role"] == "tool")
+            .count();
+        let asked = messages
+            .iter()
+            .rev()
+            .find(|message| message["role"] == "user")
+            .and_then(|message| message["content"].as_str())
+            .and_then(|content| content.rsplit("write ").next())
+            .unwrap_or_default();
+        let call = |name: &str, arguments: serde_json::Value| {
+            serde_json::json!({
+                "role": "assistant",
+                "content": "",
+                "tool_calls": [{ "function": { "name": name, "arguments": arguments } }],
+            })
+        };
+        let message = match results {
+            0 => call("read_file", serde_json::json!({ "path": "notes.txt" })),
+            1 => call(
+                "write_file",
+                serde_json::json!({ "path": "notes.txt", "content": asked.trim() }),
+            ),
+            _ if asked.trim() == "forever" => std::future::pending().await,
+            _ => serde_json::json!({ "role": "assistant", "content": "done" }),
+        };
+        axum::Json(serde_json::json!({ "message": message, "done": true }))
+    }
+
+    impl WritingThread {
+        async fn start() -> Self {
+            let (base, server) = crate::local_models::tests::serve_local_fixture(
+                crate::local_models::tests::ollama_fixture(&[(
+                    "chat-fixture:latest",
+                    &["completion", "tools"],
+                )])
+                .route("/api/chat", axum::routing::post(writes_what_it_is_told)),
+            )
+            .await;
+            let (host, _, workspace, store) = local_thread_host(&base);
+            git_repo(workspace.path());
+            let notes = workspace
+                .path()
+                .canonicalize()
+                .expect("canonical")
+                .join("notes.txt");
+            std::fs::write(&notes, "original").expect("notes");
+            let thread = host
+                .start_thread(local_thread_params(&workspace, None), vscode_client())
+                .await
+                .expect("a local thread");
+            Self {
+                host,
+                id: thread.id,
+                notes,
+                server,
+                _workspace: workspace,
+                _store: store,
+            }
+        }
+
+        fn notes(&self) -> String {
+            std::fs::read_to_string(&self.notes).expect("notes")
+        }
+
+        async fn begin(&self, text: &str) -> String {
+            self.host
+                .start_turn(TurnStartParams {
+                    agent_mode: Some(DeveloperAgentMode::Auto),
+                    ..turn_params(&self.id, &format!("write {text}"))
+                })
+                .await
+                .expect("start the turn")
+                .id
+        }
+
+        /// Runs one whole turn that writes `text`, and returns its id.
+        async fn write(&self, text: &str) -> String {
+            let mut events = self.host.subscribe();
+            let turn_id = self.begin(text).await;
+            tokio::time::timeout(std::time::Duration::from_secs(60), async {
+                loop {
+                    match events.recv().await {
+                        Ok(event) if event.method == method::TURN_COMPLETED => break,
+                        Ok(event) => assert_ne!(event.method, method::TURN_FAILED, "{event:?}"),
+                        Err(broadcast::error::RecvError::Lagged(_)) => {}
+                        Err(error) => panic!("no end of the turn: {error}"),
+                    }
+                }
+            })
+            .await
+            .expect("the turn ends");
+            assert_eq!(self.notes(), text);
+            turn_id
+        }
+
+        async fn path(&self) -> PathBuf {
+            self.host
+                .persisted_session_path(&self.id)
+                .await
+                .expect("session file")
+        }
+
+        /// What `/rewind` lists, as a place in the list for each word written.
+        async fn prompts(&self) -> Vec<String> {
+            self.host
+                .list_checkpoints(ThreadIdParams {
+                    thread_id: self.id.clone(),
+                })
+                .await
+                .expect("checkpoints")
+                .checkpoints
+                .into_iter()
+                .map(|checkpoint| {
+                    let said = crate::agent::user_words(&checkpoint.prompt).to_string();
+                    said.trim_start_matches("write ").to_string()
+                })
+                .collect()
+        }
+
+        async fn index_of(&self, text: &str) -> u32 {
+            let prompts = self.prompts().await;
+            let index = prompts.iter().position(|prompt| prompt == text);
+            u32::try_from(index.expect("a listed prompt")).expect("a small list")
+        }
+
+        /// The prompts and answers of the conversation, with each one's turn.
+        async fn said(&self) -> Vec<(String, Option<String>)> {
+            self.host
+                .read_thread(ThreadIdParams {
+                    thread_id: self.id.clone(),
+                })
+                .await
+                .expect("read")
+                .messages
+                .into_iter()
+                .filter(|message| message.role == "user" && message.text.starts_with("write "))
+                .map(|message| (message.text, message.turn_id))
+                .collect()
+        }
+
+        async fn revert(
+            &self,
+            text: &str,
+            restore: ThreadRevertRestore,
+        ) -> Result<ThreadRevertResponse, DeveloperSessionHostError> {
+            let checkpoint_index = Some(self.index_of(text).await);
+            self.host
+                .revert_thread(ThreadRevertParams {
+                    thread_id: self.id.clone(),
+                    turn_id: String::new(),
+                    preview: false,
+                    restore,
+                    also_restore: None,
+                    checkpoint_index,
+                })
+                .await
+        }
+
+        async fn rewind(&self, text: &str, restore: ThreadRewindRestore) {
+            let checkpoint_index = Some(self.index_of(text).await);
+            self.host
+                .rewind_thread(ThreadRewindParams {
+                    thread_id: self.id.clone(),
+                    checkpoint_index,
+                    message_index: None,
+                    restore: Some(restore),
+                })
+                .await
+                .expect("rewind");
+        }
+
+        /// A terminal opens the chat, takes the conversation back to before
+        /// `rewound`, and has `text` written there instead.
+        async fn terminal_writes_instead_of(&self, rewound: &str, text: &str) {
+            let index = self.index_of(rewound).await as usize;
+            let path = self.path().await;
+            let authority = Some(&self.host.workspace_file_authority);
+            let mut log = crate::agent::CheckpointLog::beside(&path);
+            let mut session = ManagedSession::load_from_path(&path).expect("session");
+            let start = log.checkpoints()[index].message_count;
+            log.truncate(index);
+            session.messages.truncate(start);
+            let prompt = format!("write {text}");
+            session
+                .messages
+                .push(crate::models::Message::text("user", prompt.clone()));
+            log.push(start, prompt, crate::agent::PromptTurn::Unrecorded);
+            log.capture(&self.notes, authority);
+            std::fs::write(&self.notes, text).expect("the terminal writes");
+            log.note_written(std::slice::from_ref(&self.notes), authority);
+            session
+                .messages
+                .push(crate::models::Message::text("assistant", "done"));
+            self.host.store.save(&session).expect("the terminal saves");
+        }
+
+        /// Takes out of the saved prompts what older versions did not write.
+        async fn forget_the_turns_of_prompts(&self) {
+            let index = crate::runtime::session_control::checkpoint_dir(&self.path().await)
+                .join("index.json");
+            let mut saved: serde_json::Value =
+                serde_json::from_slice(&std::fs::read(&index).expect("index")).expect("json");
+            for checkpoint in saved["checkpoints"].as_array_mut().expect("checkpoints") {
+                let checkpoint = checkpoint.as_object_mut().expect("a checkpoint");
+                checkpoint.remove("turn").expect("a recorded turn");
+            }
+            std::fs::write(&index, saved.to_string()).expect("index");
+            self.host.sessions.lock().await.clear();
+        }
+    }
+
+    macro_rules! in_an_isolated_home {
+        ($test:literal) => {
+            if crate::tier_cache::test_fixture::rerun_in_isolated_home(concat!(
+                "app_server::developer_host::tests::",
+                $test
+            )) {
+                return;
+            }
+        };
+    }
+
+    #[tokio::test]
+    async fn restoring_code_after_a_conversation_rewind_returns_the_text_before_the_new_prompt() {
+        in_an_isolated_home!(
+            "restoring_code_after_a_conversation_rewind_returns_the_text_before_the_new_prompt"
+        );
+        for restore in [ThreadRevertRestore::Code, ThreadRevertRestore::Both] {
+            let thread = WritingThread::start().await;
+            let alpha = thread.write("alpha").await;
+            thread.write("beta").await;
+            thread
+                .rewind("beta", ThreadRewindRestore::Conversation)
+                .await;
+            assert_eq!(thread.notes(), "beta");
+            let gamma = thread.write("gamma").await;
+
+            let outcome = thread.revert("gamma", restore).await.expect("restore");
+
+            assert_eq!(thread.notes(), "beta", "{restore:?}");
+            assert_eq!(outcome.turn_id, gamma);
+            let mut said = vec![("write alpha".to_string(), Some(alpha))];
+            if restore == ThreadRevertRestore::Code {
+                said.push(("write gamma".to_string(), None));
+            }
+            assert_eq!(
+                thread.said().await,
+                said,
+                "a prompt whose saved files went was shown with another turn's changes"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn restoring_code_twice_never_reaches_an_earlier_turn_that_began_at_the_same_place() {
+        in_an_isolated_home!(
+            "restoring_code_twice_never_reaches_an_earlier_turn_that_began_at_the_same_place"
+        );
+        let thread = WritingThread::start().await;
+        thread.write("alpha").await;
+        thread.write("beta").await;
+        thread
+            .rewind("beta", ThreadRewindRestore::Conversation)
+            .await;
+        thread.write("gamma").await;
+        let restored = thread.revert("gamma", ThreadRevertRestore::Code).await;
+        restored.expect("the first restore");
+
+        let again = thread.revert("gamma", ThreadRevertRestore::Code).await;
+
+        assert_eq!(thread.notes(), "beta");
+        let refused = again.expect_err("gamma's saved files went with the first restore");
+        assert_ne!(
+            refused.code(),
+            DeveloperSessionHostError::not_found("").code(),
+            "a client rewinds file by file unless the checkpoint itself is gone"
+        );
+        thread.rewind("gamma", ThreadRewindRestore::Code).await;
+        assert_eq!(thread.notes(), "beta");
+    }
+
+    #[tokio::test]
+    async fn a_second_conversation_rewind_leaves_each_prompt_with_its_own_files() {
+        in_an_isolated_home!("a_second_conversation_rewind_leaves_each_prompt_with_its_own_files");
+        let thread = WritingThread::start().await;
+        thread.write("alpha").await;
+        thread.write("beta").await;
+        thread
+            .rewind("beta", ThreadRewindRestore::Conversation)
+            .await;
+        thread.write("gamma").await;
+        thread
+            .rewind("gamma", ThreadRewindRestore::Conversation)
+            .await;
+        thread.write("delta").await;
+
+        thread
+            .revert("delta", ThreadRevertRestore::Code)
+            .await
+            .expect("restore delta");
+        assert_eq!(thread.notes(), "gamma");
+        thread
+            .revert("alpha", ThreadRevertRestore::Code)
+            .await
+            .expect("restore alpha");
+        assert_eq!(thread.notes(), "original");
+    }
+
+    #[tokio::test]
+    async fn reverting_the_conversation_takes_the_prompts_that_went_off_the_list() {
+        in_an_isolated_home!("reverting_the_conversation_takes_the_prompts_that_went_off_the_list");
+        for by_index in [true, false] {
+            let thread = WritingThread::start().await;
+            thread.write("alpha").await;
+            let beta = thread.write("beta").await;
+            thread.write("gamma").await;
+
+            if by_index {
+                thread
+                    .revert("beta", ThreadRevertRestore::Both)
+                    .await
+                    .expect("revert");
+            } else {
+                let mut params = revert_to_turn_two(&thread.id, false);
+                params.turn_id = beta;
+                params.restore = ThreadRevertRestore::Both;
+                thread.host.revert_thread(params).await.expect("revert");
+            }
+
+            assert_eq!(thread.notes(), "alpha");
+            assert_eq!(thread.prompts().await, ["alpha"], "by index: {by_index}");
+            thread.write("delta").await;
+            assert_eq!(thread.prompts().await, ["alpha", "delta"]);
+            thread
+                .revert("delta", ThreadRevertRestore::Code)
+                .await
+                .expect("restore delta");
+            assert_eq!(thread.notes(), "alpha");
+        }
+    }
+
+    #[tokio::test]
+    async fn a_terminals_prompt_never_takes_the_files_of_the_turn_it_replaced() {
+        in_an_isolated_home!("a_terminals_prompt_never_takes_the_files_of_the_turn_it_replaced");
+        let thread = WritingThread::start().await;
+        let alpha = thread.write("alpha").await;
+        thread.write("beta").await;
+        thread.terminal_writes_instead_of("beta", "gamma").await;
+
+        assert_eq!(
+            thread.said().await,
+            [
+                ("write alpha".to_string(), Some(alpha.clone())),
+                ("write gamma".to_string(), None),
+            ],
+            "the terminal's prompt was shown with the changes of a turn that is gone"
+        );
+        let fork = thread
+            .host
+            .fork_thread(
+                serde_json::from_value(serde_json::json!({
+                    "threadId": thread.id,
+                    "throughTurnId": alpha,
+                }))
+                .expect("fork params"),
+                vscode_client(),
+            )
+            .await
+            .expect("fork through alpha");
+        let forked = thread
+            .host
+            .store
+            .load(ManagedSessionReference::SessionId(fork.id))
+            .expect("the fork");
+        assert!(!forked
+            .messages
+            .iter()
+            .any(|message| message.text_content().contains("write gamma")));
+
+        let restored = thread.revert("gamma", ThreadRevertRestore::Code).await;
+
+        assert_eq!(thread.notes(), "gamma");
+        restored.expect_err("no turn saved the files before the terminal's prompt");
+        thread.rewind("gamma", ThreadRewindRestore::Code).await;
+        assert_eq!(thread.notes(), "beta");
+    }
+
+    #[tokio::test]
+    async fn a_prompt_sent_after_a_summary_keeps_its_own_files() {
+        in_an_isolated_home!("a_prompt_sent_after_a_summary_keeps_its_own_files");
+        let thread = WritingThread::start().await;
+        thread.write("alpha").await;
+        thread.write("beta").await;
+        {
+            let session = thread.host.load_agent(&thread.id).await.expect("agent");
+            let mut agent = session.lock().await;
+            let began = agent.checkpoint_log.checkpoints()[1].message_count;
+            let before = agent.messages.clone();
+            let mut after: Vec<_> = before
+                .iter()
+                .take_while(|message| message.role == "system")
+                .cloned()
+                .collect();
+            while after.len() < began {
+                after.push(crate::models::Message::text("assistant", "a summary"));
+            }
+            agent
+                .managed_session
+                .as_mut()
+                .expect("managed session")
+                .record_compaction(&before, &after);
+            agent.messages = after;
+            agent.persist_managed_session().expect("persist");
+        }
+        thread.write("gamma").await;
+
+        thread
+            .revert("gamma", ThreadRevertRestore::Code)
+            .await
+            .expect("restore gamma");
+        assert_eq!(thread.notes(), "beta");
+        thread
+            .revert("beta", ThreadRevertRestore::Code)
+            .await
+            .expect("restore beta");
+        assert_eq!(thread.notes(), "alpha");
+    }
+
+    #[tokio::test]
+    async fn a_chat_saved_by_an_older_version_restores_the_text_before_each_prompt() {
+        in_an_isolated_home!(
+            "a_chat_saved_by_an_older_version_restores_the_text_before_each_prompt"
+        );
+        let thread = WritingThread::start().await;
+        thread.write("opening").await;
+        thread.write("alpha").await;
+        thread.write("beta").await;
+        thread
+            .rewind("beta", ThreadRewindRestore::Conversation)
+            .await;
+        thread.write("gamma").await;
+        thread.forget_the_turns_of_prompts().await;
+
+        thread
+            .revert("gamma", ThreadRevertRestore::Code)
+            .await
+            .expect("restore gamma");
+        assert_eq!(thread.notes(), "beta");
+        let again = thread.revert("gamma", ThreadRevertRestore::Code).await;
+        assert_eq!(thread.notes(), "beta");
+        again.expect_err("gamma's saved files went with the first restore");
+        thread
+            .revert("alpha", ThreadRevertRestore::Code)
+            .await
+            .expect("restore alpha");
+        assert_eq!(thread.notes(), "opening");
+    }
+
+    #[tokio::test]
+    async fn restoring_code_from_a_stopped_turn_takes_back_only_what_it_wrote() {
+        in_an_isolated_home!("restoring_code_from_a_stopped_turn_takes_back_only_what_it_wrote");
+        let thread = WritingThread::start().await;
+        thread.write("alpha").await;
+        let turn_id = thread.begin("forever").await;
+        tokio::time::timeout(std::time::Duration::from_secs(60), async {
+            while thread.notes() != "forever" {
+                tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+            }
+        })
+        .await
+        .expect("the turn writes");
+        thread
+            .host
+            .interrupt_turn(TurnInterruptParams {
+                thread_id: thread.id.clone(),
+                turn_id,
+            })
+            .await
+            .expect("stop the turn");
+
+        thread
+            .revert("forever", ThreadRevertRestore::Code)
+            .await
+            .expect_err("a stopped turn cannot say which changes were its own");
+        assert_eq!(thread.notes(), "forever");
+        thread.rewind("forever", ThreadRewindRestore::Code).await;
+        assert_eq!(thread.notes(), "alpha");
+    }
+
+    #[test]
+    fn an_approved_plan_runs_in_the_mode_the_next_turn_names() {
+        use crate::cli_options::PermissionMode;
+
+        let mut agent = test_agent();
+        apply_agent_controls(&mut agent, Some(DeveloperAgentMode::Plan), None).expect("plan");
+        assert!(agent.plan_mode && !agent.auto_approve_safe);
+        agent.plan_approved = true;
+
+        apply_agent_controls(&mut agent, Some(DeveloperAgentMode::Plan), None).expect("plan");
+        assert!(agent.plan_approved && !agent.auto_approve_safe);
+
+        apply_agent_controls(&mut agent, Some(DeveloperAgentMode::Auto), None).expect("auto");
+        assert_eq!(agent.permission_mode, PermissionMode::AcceptEdits);
+        assert!(!agent.plan_mode && agent.auto_approve_safe && !agent.skip_permissions);
+    }
+
     #[tokio::test]
     async fn a_revert_or_rewind_is_refused_at_once_while_the_thread_is_summarized() {
         let workspace = tempdir().expect("workspace");
@@ -10296,7 +11022,10 @@ mod tests {
 
     #[test]
     fn summarizing_from_a_turn_keeps_every_message_before_it() {
-        let starts = vec![(1, "turn-a".to_string()), (4, "turn-b".to_string())];
+        let starts = vec![
+            (1, Some("turn-a".to_string())),
+            (4, Some("turn-b".to_string())),
+        ];
 
         assert_eq!(turn_start_index(&starts, "turn-a"), Some(1));
         assert_eq!(turn_start_index(&starts, "turn-b"), Some(4));
@@ -10309,7 +11038,10 @@ mod tests {
 
     #[test]
     fn a_fork_through_a_turn_keeps_the_messages_before_the_next_one() {
-        let starts = vec![(1, "turn-a".to_string()), (4, "turn-b".to_string())];
+        let starts = vec![
+            (1, Some("turn-a".to_string())),
+            (4, Some("turn-b".to_string())),
+        ];
 
         assert_eq!(messages_through_turn(&starts, 1, (0, 9)), 4);
         assert_eq!(messages_through_turn(&starts, 4, (0, 9)), 9);
@@ -10340,7 +11072,7 @@ mod tests {
         // Turn a's mark covers only the system prompt, which the summary
         // kept, so it still checks out. Turn c took its mark before the
         // summary ran inside its own send, so it no longer does.
-        let starts = vec![(1, "turn-a".to_string())];
+        let starts = vec![(1, Some("turn-a".to_string()))];
 
         let spans = stored.addressable_spans();
         let label = |context_index: usize| {
@@ -10354,7 +11086,10 @@ mod tests {
         assert_eq!(label(5), None);
         assert_eq!(label(2), None);
 
-        let later = vec![(1, "turn-a".to_string()), (6, "turn-d".to_string())];
+        let later = vec![
+            (1, Some("turn-a".to_string())),
+            (6, Some("turn-d".to_string())),
+        ];
         stored.messages.push(crate_message("d1"));
         let spans = stored.addressable_spans();
         assert_eq!(
@@ -10486,6 +11221,7 @@ mod tests {
                 process_owner: crate::process_tree::ProcessTreeOwner::new(),
                 child_tasks: Default::default(),
                 prompt_hooks: None,
+                workflow_blocker: None,
             },
         );
 
@@ -10542,6 +11278,7 @@ mod tests {
                 process_owner: crate::process_tree::ProcessTreeOwner::new(),
                 child_tasks: Default::default(),
                 prompt_hooks: None,
+                workflow_blocker: None,
             },
         );
 
@@ -10735,6 +11472,7 @@ mod tests {
                 process_owner: crate::process_tree::ProcessTreeOwner::new(),
                 child_tasks: Default::default(),
                 prompt_hooks: None,
+                workflow_blocker: None,
             },
         );
 
@@ -11499,6 +12237,7 @@ mod tests {
         let host = boundary_host(workspace.path(), store.path());
         assert!(host.capabilities().reasoning_effort_ladder);
         assert!(host.capabilities().mcp_set_enabled);
+        assert!(host.capabilities().cloud_project_instructions);
     }
 
     #[test]
@@ -12844,6 +13583,84 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn the_editor_is_asked_by_a_notification_and_resumes_the_tool_with_its_answer() {
+        let workspace = tempdir().expect("workspace");
+        let store = tempdir().expect("store");
+        let host = boundary_host(workspace.path(), store.path());
+        let mut receiver = host.notifications.subscribe();
+        let callback = editor_callback(
+            "thread-1".to_string(),
+            "turn-1".to_string(),
+            host.pending_editor_requests.clone(),
+            host.notifications.clone(),
+            std::time::Duration::from_secs(30),
+        );
+        let waiter = tokio::spawn(async move { callback(EditorQuery::OpenTabs).await });
+        let notification = receiver.recv().await.expect("editor notification");
+        assert_eq!(notification.method, "editor/requested");
+        let asked: EditorRequestedParams =
+            serde_json::from_value(notification.params).expect("typed request");
+        assert_eq!(asked.query, EditorQuery::OpenTabs);
+
+        let answer = EditorAnswer::Unavailable {
+            reason: "busy".to_string(),
+        };
+        let respond = |turn_id: &str| EditorRespondParams {
+            thread_id: "thread-1".to_string(),
+            turn_id: turn_id.to_string(),
+            request_id: asked.request_id.clone(),
+            answer: answer.clone(),
+        };
+        assert!(
+            host.respond_to_editor_request(respond("turn-2"))
+                .await
+                .is_err(),
+            "an answer for another turn is refused"
+        );
+        host.respond_to_editor_request(respond("turn-1"))
+            .await
+            .expect("the answer of the asked turn");
+        assert_eq!(waiter.await.expect("waiter"), Some(answer.clone()));
+        assert!(host
+            .respond_to_editor_request(respond("turn-1"))
+            .await
+            .is_err());
+    }
+
+    #[tokio::test]
+    async fn an_editor_that_never_answers_or_goes_away_does_not_hold_the_turn() {
+        let pending: PendingEditorRequests = Arc::default();
+        let (notifications, mut receiver) = broadcast::channel(8);
+        let ask = |wait| {
+            editor_callback(
+                "thread-1".to_string(),
+                "turn-1".to_string(),
+                pending.clone(),
+                notifications.clone(),
+                wait,
+            )(EditorQuery::OpenTabs)
+        };
+        let silent = tokio::time::timeout(
+            std::time::Duration::from_secs(20),
+            ask(std::time::Duration::from_millis(20)),
+        )
+        .await
+        .expect("a silent editor is given up on");
+        assert_eq!(silent, None);
+        assert!(pending.lock().await.is_empty());
+        let _ = receiver.recv().await;
+
+        let waiter = tokio::spawn(ask(std::time::Duration::from_secs(600)));
+        let _ = receiver.recv().await;
+        drop_pending_editor_requests(&pending, Some("turn-1")).await;
+        let stopped = tokio::time::timeout(std::time::Duration::from_secs(20), waiter)
+            .await
+            .expect("a stopped turn lets go at once")
+            .expect("waiter");
+        assert_eq!(stopped, None);
+    }
+
+    #[tokio::test]
     async fn a_structured_answer_must_fit_the_question_that_was_asked() {
         let workspace = tempdir().expect("workspace");
         let store = tempdir().expect("store");
@@ -12994,6 +13811,7 @@ mod tests {
                 process_owner,
                 child_tasks: Default::default(),
                 prompt_hooks: None,
+                workflow_blocker: None,
             },
         );
         let mut notifications = host.subscribe();
@@ -13153,6 +13971,7 @@ mod tests {
                 process_owner,
                 child_tasks: Default::default(),
                 prompt_hooks: None,
+                workflow_blocker: None,
             },
         );
         host.interrupt_turn(TurnInterruptParams { thread_id, turn_id })
@@ -13246,6 +14065,7 @@ mod tests {
                 process_owner,
                 child_tasks: Default::default(),
                 prompt_hooks: None,
+                workflow_blocker: None,
             },
         );
 
@@ -13328,6 +14148,7 @@ mod tests {
                 process_owner,
                 child_tasks: Default::default(),
                 prompt_hooks: None,
+                workflow_blocker: None,
             },
         );
 
@@ -13386,6 +14207,7 @@ mod tests {
                 process_owner: crate::process_tree::ProcessTreeOwner::new(),
                 child_tasks: Default::default(),
                 prompt_hooks: None,
+                workflow_blocker: None,
             },
         );
 
@@ -14375,8 +15197,12 @@ mod tests {
         assert_eq!(child.privacy_mode, agent.privacy_mode);
     }
 
-    #[tokio::test]
-    async fn a_workflow_needs_a_goal_and_a_chat_that_may_change_files() {
+    async fn workflow_host() -> (
+        CliDeveloperSessionHost,
+        ThreadSummary,
+        tempfile::TempDir,
+        tempfile::TempDir,
+    ) {
         let workspace = tempdir().expect("workspace");
         let store_dir = tempdir().expect("store");
         let mut config = CliConfig::default();
@@ -14405,7 +15231,33 @@ mod tests {
             )
             .await
             .expect("start thread");
+        (host, thread, workspace, store_dir)
+    }
 
+    fn workflow_turn(thread_id: &str, cwd: &Path) -> TurnStartParams {
+        TurnStartParams {
+            thread_id: thread_id.to_string(),
+            input: vec![text_input("/workflow tidy the docs")],
+            model: None,
+            routing_task_type: None,
+            cwd: Some(cwd.display().to_string()),
+            agent_mode: Some(DeveloperAgentMode::Plan),
+            require_shell_approval: false,
+            reasoning_effort: None,
+            context_files: None,
+            client_turn_id: None,
+            max_turns: None,
+            routing_profile: None,
+            cloud_project_id: None,
+            cloud_project_instructions: None,
+            allowed_tools: None,
+            disallowed_tools: None,
+        }
+    }
+
+    #[tokio::test]
+    async fn a_workflow_needs_a_goal_and_a_chat_that_may_change_files() {
+        let (host, thread, workspace, _store) = workflow_host().await;
         let staged = host
             .prepare_input(vec![text_input("/workflow tidy the docs")])
             .expect("staged");
@@ -14417,25 +15269,12 @@ mod tests {
         for (text, expected) in [
             ("/workflow", crate::subagent::WORKFLOW_USAGE),
             ("/workflow tidy the docs", "Plan mode is on"),
+            ("/workflows tidy the docs", "Plan mode is on"),
         ] {
             let error = host
                 .start_turn(TurnStartParams {
-                    thread_id: thread.id.clone(),
                     input: vec![text_input(text)],
-                    model: None,
-                    routing_task_type: None,
-                    cwd: Some(workspace.path().display().to_string()),
-                    agent_mode: Some(DeveloperAgentMode::Plan),
-                    require_shell_approval: false,
-                    reasoning_effort: None,
-                    context_files: None,
-                    client_turn_id: None,
-                    max_turns: None,
-                    routing_profile: None,
-                    cloud_project_id: None,
-                    cloud_project_instructions: None,
-                    allowed_tools: None,
-                    disallowed_tools: None,
+                    ..workflow_turn(&thread.id, workspace.path())
                 })
                 .await
                 .expect_err(text)
@@ -14443,6 +15282,98 @@ mod tests {
             assert!(error.contains(expected), "{text}: {error}");
         }
         assert!(host.running_turns.lock().await.is_empty());
+    }
+
+    #[tokio::test]
+    async fn a_workflow_is_refused_only_for_what_the_person_turned_off() {
+        let (host, thread, workspace, _store) = workflow_host().await;
+        let too_long =
+            "x".repeat(crate::cloud::projects::api::contract().instructions_max_length + 1);
+        let refusal = |disallowed_tools: Option<Vec<String>>| {
+            let params = TurnStartParams {
+                agent_mode: Some(DeveloperAgentMode::Auto),
+                // Refused after the workflow is judged, so no turn runs here.
+                cloud_project_instructions: Some(too_long.clone()),
+                disallowed_tools,
+                ..workflow_turn(&thread.id, workspace.path())
+            };
+            let host = &host;
+            async move {
+                host.start_turn(params)
+                    .await
+                    .expect_err("refused")
+                    .to_string()
+            }
+        };
+
+        let judged_first = "instructions are longer than";
+        for filter in [None, Some(Vec::new()), Some(vec!["web_fetch".to_string()])] {
+            let reason = refusal(filter.clone()).await;
+            assert!(reason.contains(judged_first), "{filter:?}: {reason}");
+        }
+        let agent = host.sessions.lock().await[&thread.id].clone();
+        host.apply_subagent_boundary_policy(&mut *agent.lock().await);
+        let reason = refusal(None).await;
+        assert!(
+            reason.contains(judged_first),
+            "after a refused turn: {reason}"
+        );
+
+        let reason = refusal(Some(vec!["task".to_string()])).await;
+        assert!(reason.contains("The task tool is turned off"), "{reason}");
+        assert!(
+            agent
+                .lock()
+                .await
+                .disallowed_tools
+                .iter()
+                .any(|tool| tool == "task"),
+            "between turns nobody can approve what a subagent asks"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_workflow_steered_into_a_turn_that_cannot_run_one_is_refused() {
+        let (host, thread, _workspace, _store) = workflow_host().await;
+        let reason =
+            "Plan mode is on. Approve the plan or leave Plan mode, then run /workflow again.";
+        for blocker in [Some(reason), None] {
+            host.running_turns.lock().await.insert(
+                thread.id.clone(),
+                RunningTurn {
+                    turn_id: "turn".to_string(),
+                    handle: tokio::spawn(async {}),
+                    partial: Arc::new(StdMutex::new(PartialOutput::default())),
+                    event_sequence: Arc::new(StdMutex::new(0)),
+                    process_owner: crate::process_tree::ProcessTreeOwner::new(),
+                    child_tasks: Default::default(),
+                    prompt_hooks: None,
+                    workflow_blocker: blocker,
+                },
+            );
+            for text in [
+                "/workflow tidy the docs",
+                "/workflows tidy the docs",
+                "go on",
+            ] {
+                let steered = host
+                    .steer_turn(TurnSteerParams {
+                        thread_id: thread.id.clone(),
+                        input: vec![text_input(text)],
+                        expected_turn_id: None,
+                    })
+                    .await
+                    .map(|_| ())
+                    .map_err(|error| error.to_string());
+                match blocker.filter(|_| text != "go on") {
+                    Some(reason) => {
+                        let refused = steered.expect_err(text);
+                        assert!(refused.contains(reason), "{text}: {refused}");
+                    }
+                    None => steered.expect(text),
+                }
+            }
+        }
     }
 
     #[tokio::test]
@@ -14489,6 +15420,7 @@ mod tests {
                         process_owner: crate::process_tree::ProcessTreeOwner::new(),
                         child_tasks: Default::default(),
                         prompt_hooks: None,
+                        workflow_blocker: None,
                     },
                 );
             }
@@ -14593,6 +15525,7 @@ mod tests {
                 process_owner,
                 child_tasks: Default::default(),
                 prompt_hooks: None,
+                workflow_blocker: None,
             },
         );
 
@@ -14630,6 +15563,7 @@ mod tests {
                 process_owner,
                 child_tasks: Default::default(),
                 prompt_hooks: None,
+                workflow_blocker: None,
             },
         );
 
@@ -14672,6 +15606,56 @@ mod tests {
             .await
             .expect("start thread");
         (host, thread)
+    }
+
+    #[tokio::test]
+    async fn an_opened_thread_says_how_it_stands_and_asks_for_its_project_again() {
+        use crate::platform::runtime::account_copy::Whereabouts;
+        use agiworkforce_protocol::developer_session::ThreadAccountStanding;
+
+        if crate::tier_cache::test_fixture::rerun_in_isolated_home(
+            "app_server::developer_host::tests::an_opened_thread_says_how_it_stands_and_asks_for_its_project_again",
+        ) {
+            return;
+        }
+        crate::tier_cache::test_fixture::sign_in_with_plan(&crate::tier_cache::UserTier::Premium);
+        let owner = crate::cloud::signed_in_owner().expect("signed in");
+        let workspace = tempdir().expect("workspace");
+        let store = tempdir().expect("store");
+        let (host, thread) = managed_thread(workspace.path(), store.path()).await;
+        let agent = host.load_agent(&thread.id).await.expect("the open thread");
+        {
+            let mut agent = agent.lock().await;
+            let copy = &mut agent.managed_session.as_mut().unwrap().account_copy;
+            copy.is_shown_to(&owner, Some("work".to_string()));
+            copy.has_no_project(&owner, "work");
+            agent.persist_managed_session().expect("saved");
+            assert!(!agent.is_kept_under("work"));
+        }
+
+        let params = || ThreadIdParams {
+            thread_id: thread.id.clone(),
+        };
+        let read = host.read_thread(params()).await.expect("read").thread;
+        let resumed = host.resume_thread(params()).await.expect("resumed");
+        let standing = Some(ThreadAccountStanding::ProjectUnavailable {
+            project_id: "work".to_string(),
+        });
+        assert_eq!(resumed.account_standing, standing);
+        assert_eq!(resumed.account_standing, read.account_standing);
+
+        let agent = agent.lock().await;
+        assert!(agent.is_kept_under("work"), "the next message asks for it");
+        let copy = &agent.managed_session.as_ref().unwrap().account_copy;
+        assert_eq!(copy.seen_from(&owner), Whereabouts::Shown);
+    }
+
+    #[test]
+    fn a_project_without_instructions_is_told_from_an_editor_that_does_not_send_them() {
+        let taken = |sent| validated_project_instructions(sent).expect("taken");
+        assert_eq!(taken(None), None);
+        assert_eq!(taken(Some("")).as_deref(), Some(""));
+        assert_eq!(taken(Some("Be brief.")).as_deref(), Some("Be brief."));
     }
 
     #[test]
@@ -15264,6 +16248,7 @@ mod tests {
                 process_owner: crate::process_tree::ProcessTreeOwner::new(),
                 child_tasks: Default::default(),
                 prompt_hooks: None,
+                workflow_blocker: None,
             },
         );
         remember_client_turn(
@@ -15358,6 +16343,7 @@ mod tests {
                 process_owner: crate::process_tree::ProcessTreeOwner::new(),
                 child_tasks: Default::default(),
                 prompt_hooks: None,
+                workflow_blocker: None,
             },
         );
         let (responder, _decision) = oneshot::channel();
@@ -15454,6 +16440,7 @@ mod tests {
                 process_owner: crate::process_tree::ProcessTreeOwner::new(),
                 child_tasks: Default::default(),
                 prompt_hooks: None,
+                workflow_blocker: None,
             },
         );
         assert_eq!(
@@ -15596,6 +16583,7 @@ mod tests {
             process_owner: crate::process_tree::ProcessTreeOwner::new(),
             child_tasks: Default::default(),
             prompt_hooks: None,
+            workflow_blocker: None,
         }
     }
 

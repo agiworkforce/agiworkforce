@@ -165,6 +165,19 @@ const V8_RESULTS = {
       },
     ],
   },
+  'agents/list': {
+    agents: [
+      {
+        name: 'reviewer',
+        description: 'Reads a change',
+        scope: 'project',
+        path: '/workspace/.agiworkforce/agents/reviewer.md',
+        tools: ['read_file'],
+        trusted: false,
+        overridden: false,
+      },
+    ],
+  },
   'settings/read': {
     defaultModel: SYNTHETIC_RUNTIME_MODEL_ID,
     defaultEffort: 'high',
@@ -219,6 +232,7 @@ function fakeRuntime(
     createdBy?: string;
     threadStatus?: string;
     threadPin?: boolean;
+    cloudProjectInstructions?: boolean;
     accountStanding?: unknown;
     childTasks?: unknown;
     /** Fixed replies by method, ahead of every default. */
@@ -293,6 +307,7 @@ function fakeRuntime(
                   worktrees: false,
                   models: true,
                   ...(options.threadPin ? { threadPin: true } : {}),
+                  ...(options.cloudProjectInstructions ? { cloudProjectInstructions: true } : {}),
                 },
                 ...options.initializeExtra,
               }
@@ -309,6 +324,9 @@ function fakeRuntime(
                   updatedAt: '2026-07-14T00:00:00Z',
                   createdBy: 'vscode',
                   status: 'idle',
+                  ...(options.accountStanding === undefined
+                    ? {}
+                    : { accountStanding: options.accountStanding }),
                 },
               }
             : method === 'model/list'
@@ -1874,6 +1892,24 @@ describe('LocalRuntimeClient', () => {
 
       expect(thread.id).toBe('thread-1');
       expect(thread.accountStanding).toEqual(read);
+      expect((await client.resumeThread('thread-1')).accountStanding).toEqual(read);
+      await client.dispose();
+    },
+  );
+
+  it.each([true, false])(
+    'knows whether the CLI adds the instructions of a project itself (%s)',
+    async (cloudProjectInstructions) => {
+      const runtime = fakeRuntime(8, { cloudProjectInstructions });
+      const client = new LocalRuntimeClient({
+        workspaceTrusted: () => true,
+        cliPath: 'agi',
+        cwd: '/workspace',
+        clientVersion: '0.3.0',
+        spawn: runtime.spawn,
+      });
+
+      expect(await client.offers('cloudProjectInstructions')).toBe(cloudProjectInstructions);
       await client.dispose();
     },
   );
@@ -2404,6 +2440,7 @@ describe('LocalRuntimeClient', () => {
       { name: 'github', enabled: false },
     );
     expect((await client.listHooks()).hooks[0]?.scope).toBe('user');
+    expect((await client.listAgents()).agents[0]?.trusted).toBe(false);
     expect((await client.readSettings()).permissionMode).toBe('ask');
     expect((await client.writeSettings({ defaultEffort: 'low' })).defaultEffort).toBe('low');
     expect((await client.listCommands()).commands[0]?.runnable).toBe(true);
@@ -2437,6 +2474,7 @@ describe('LocalRuntimeClient', () => {
     await expect(client.listPlugins()).rejects.toThrow();
     await expect(client.listMcpServers()).rejects.toThrow();
     await expect(client.listHooks()).rejects.toThrow();
+    await expect(client.listAgents()).rejects.toThrow();
     await expect(client.readSettings()).rejects.toThrow();
     await expect(client.listCommands()).rejects.toThrow();
     await expect(client.runCommand('skills')).rejects.toThrow();
@@ -2588,5 +2626,90 @@ describe('session handoff responses', () => {
     await expect(bare.handOffThread('thread-1', 'local')).resolves.toEqual(record);
     await expect(bare.acceptHandoff(record as never)).resolves.toEqual(admission);
     await bare.dispose();
+  });
+});
+
+describe('moving a command to the background', () => {
+  it('names the tool call and reads back the background command', async () => {
+    const command = { id: 'shell_1', command: 'pnpm test', startedAt: 'now', state: 'running' };
+    const runtime = fakeRuntime(8, {
+      replies: { 'backgroundCommand/detach': { result: { command, output: 'so far' } } },
+    });
+    const client = new LocalRuntimeClient({
+      workspaceTrusted: () => true,
+      cliPath: 'agi',
+      cwd: '/workspace',
+      clientVersion: '0.3.0',
+      spawn: runtime.spawn,
+    });
+
+    await expect(client.detachBackgroundCommand('thread-1', 'call-1')).resolves.toMatchObject({
+      command: { id: 'shell_1', state: 'running' },
+      output: 'so far',
+    });
+    expect(
+      runtime.requests.find((request) => request.method === 'backgroundCommand/detach')?.params,
+    ).toEqual({ threadId: 'thread-1', toolCallId: 'call-1' });
+    await client.dispose();
+  });
+});
+
+describe('questions a turn asks the editor', () => {
+  const asked = (query: unknown) =>
+    `${JSON.stringify({
+      jsonrpc: '2.0',
+      method: 'editor/requested',
+      params: { threadId: 'thread-1', turnId: 'turn-1', requestId: 'request-1', query },
+    })}\n`;
+  const answers = (runtime: ReturnType<typeof fakeRuntime>) =>
+    runtime.requests.filter((request) => request.method === 'editor/respond');
+  const client = (
+    runtime: ReturnType<typeof fakeRuntime>,
+    answerEditor?: ConstructorParameters<typeof LocalRuntimeClient>[0]['answerEditor'],
+  ) =>
+    new LocalRuntimeClient({
+      workspaceTrusted: () => true,
+      cliPath: 'agi',
+      cwd: '/workspace',
+      clientVersion: '0.3.0',
+      spawn: runtime.spawn,
+      ...(answerEditor === undefined ? {} : { answerEditor }),
+    });
+
+  it('answers them for its own folder, whichever part of the extension runs the turn', async () => {
+    const runtime = fakeRuntime(8, { replies: { 'editor/respond': { result: {} } } });
+    const answerEditor = vi
+      .fn()
+      .mockResolvedValueOnce({ kind: 'openTabs', tabs: [], omitted: 0 })
+      .mockRejectedValueOnce(new Error('tab groups are gone'));
+    const editor = client(runtime, answerEditor);
+    const heard = vi.fn();
+    editor.onNotification(heard);
+    await editor.initialize();
+    expect(runtime.requests[0]?.params).toMatchObject({ editorContext: true });
+
+    runtime.stdout.write(asked({ kind: 'openTabs' }));
+    await vi.waitFor(() => expect(answers(runtime)).toHaveLength(1));
+    expect(answerEditor).toHaveBeenCalledWith({ kind: 'openTabs' }, '/workspace');
+    expect(answers(runtime)[0]?.params).toEqual({
+      threadId: 'thread-1',
+      turnId: 'turn-1',
+      requestId: 'request-1',
+      answer: { kind: 'openTabs', tabs: [], omitted: 0 },
+    });
+
+    runtime.stdout.write(asked({ kind: 'problems' }));
+    await vi.waitFor(() => expect(answers(runtime)).toHaveLength(2));
+    expect(answers(runtime)[1]?.params).toMatchObject({ answer: { kind: 'unavailable' } });
+    expect(heard).not.toHaveBeenCalled();
+    await editor.dispose();
+  });
+
+  it('does not say it answers when nothing here can', async () => {
+    const runtime = fakeRuntime();
+    const editor = client(runtime);
+    await editor.initialize();
+    expect(runtime.requests[0]?.params).not.toHaveProperty('editorContext');
+    await editor.dispose();
   });
 });

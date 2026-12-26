@@ -1,8 +1,23 @@
 import { PRODUCT_NAMES } from '@agiworkforce/types';
+import { diffLineBlocks, diffStat, type DiffBlock } from '@agiworkforce/utils';
 import * as vscode from 'vscode';
+import { t } from '../l10n';
+import { PROPOSAL_SCHEME, standInUri } from '../platform/lastTextEditor';
+import {
+  changeCounts,
+  codeHover,
+  comparePositions,
+  isComparisonSide,
+  rangeAfterChange,
+  shownFileName,
+  tooltipWithKeys,
+  withPlainLineEnds,
+  type ContentChange,
+} from './editorChanges';
 
-const PROPOSAL_SCHEME = 'agi-diff-proposal';
 const MAX_REJECTED_STASH = 50;
+/** No document has this version, so an insertion that carries it stays refused. */
+const TOUCHED_VERSION = -1;
 const STALE_DIFF_MESSAGE = `${PRODUCT_NAMES.code}: this file changed since the edit was proposed, so nothing was applied. Ask again to get a fresh edit.`;
 
 export interface DiffSession {
@@ -10,19 +25,14 @@ export interface DiffSession {
   readonly uri: vscode.Uri;
   readonly range: vscode.Range;
   readonly originalText: string;
-  /// The document version at propose time. An insertion has no original text to
-  /// compare, so its only evidence that the insertion point still means what it
-  /// meant is that nothing has changed at all.
+  /// The document version up to which the range was followed. An insertion has no original text to
+  /// compare, so this is its only evidence: an edit that touches the insertion point ends it for good.
   readonly documentVersion?: number;
   readonly newText: string;
-  readonly decorations: vscode.DecorationOptions[];
+  /// What the proposal changes, line numbers counted from the first line of `range`.
+  readonly blocks: readonly DiffBlock[];
   readonly filePath?: string;
   readonly batchId?: string;
-  readonly confidence?: 'high' | 'medium' | 'low';
-}
-
-function comparePositions(a: vscode.Position, b: vscode.Position): number {
-  return a.line !== b.line ? a.line - b.line : a.character - b.character;
 }
 
 function rangesConflict(a: vscode.Range, b: vscode.Range): boolean {
@@ -34,6 +44,7 @@ function rangesConflict(a: vscode.Range, b: vscode.Range): boolean {
 }
 
 function isStaleIn(session: DiffSession, document: vscode.TextDocument): boolean {
+  if (session.documentVersion === TOUCHED_VERSION) return true;
   if (session.range.isEmpty) {
     const version = (document as { version?: number }).version;
     return (
@@ -45,45 +56,22 @@ function isStaleIn(session: DiffSession, document: vscode.TextDocument): boolean
   return document.getText(session.range) !== session.originalText;
 }
 
-type ContentChange = Pick<vscode.TextDocumentContentChangeEvent, 'range' | 'text'>;
-
-/** Where `position`, at or after the end of `change`, lands once `change` is applied. */
-function shiftedPosition(position: vscode.Position, change: ContentChange): vscode.Position {
-  const inserted = change.text.split('\n');
-  const lineDelta = inserted.length - 1 - (change.range.end.line - change.range.start.line);
-  if (position.line !== change.range.end.line) {
-    return new vscode.Position(position.line + lineDelta, position.character);
-  }
-  const insertedEnd =
-    (inserted.length === 1 ? change.range.start.character : 0) +
-    inserted[inserted.length - 1]!.length;
-  return new vscode.Position(
-    position.line + lineDelta,
-    insertedEnd + (position.character - change.range.end.character),
-  );
-}
-
 /**
  * `session` after an edit elsewhere in its file: moved when the edit lies wholly before it,
  * unchanged when wholly after, and left as it was when the edit touches its lines, which the
- * stale check then refuses (VSCODE-APPLY-CODE-STALE-RANGES-01).
+ * stale check then refuses (VSCODE-APPLY-CODE-STALE-RANGES-01). A touched insertion stays refused,
+ * whatever is edited later.
  */
-export function sessionAfterChange(
-  session: DiffSession,
+export function sessionAfterChange<S extends Pick<DiffSession, 'range' | 'documentVersion'>>(
+  session: S,
   change: ContentChange,
   documentVersion: number | undefined,
-): DiffSession {
-  const before = comparePositions(change.range.end, session.range.start) <= 0;
-  const after = comparePositions(change.range.start, session.range.end) >= 0;
-  const touchesInsertion =
-    session.range.isEmpty && comparePositions(change.range.end, session.range.start) === 0;
-  if (!(before || after) || touchesInsertion) return session;
-  const range = before
-    ? new vscode.Range(
-        shiftedPosition(session.range.start, change),
-        shiftedPosition(session.range.end, change),
-      )
-    : session.range;
+): S {
+  if (session.documentVersion === TOUCHED_VERSION) return session;
+  const range = rangeAfterChange(session.range, change);
+  if (range === undefined) {
+    return session.range.isEmpty ? { ...session, documentVersion: TOUCHED_VERSION } : session;
+  }
   return {
     ...session,
     range,
@@ -99,80 +87,58 @@ interface BulkAcceptOutcome {
   failed: number;
 }
 
-interface DiffLine {
-  kind: 'added' | 'removed' | 'modified';
-  editorLine: number;
-}
-
-interface DiffSummary {
-  added: number;
-  removed: number;
-  modified: number;
-}
-
-function diffLines(originalText: string, newText: string): DiffLine[] {
-  const origLines = originalText.split('\n');
-  const newLines = newText.split('\n');
-  const results: DiffLine[] = [];
-  const maxLen = Math.max(origLines.length, newLines.length);
-
-  for (let i = 0; i < maxLen; i++) {
-    const orig = origLines[i];
-    const next = newLines[i];
-    if (orig === undefined) results.push({ kind: 'added', editorLine: i });
-    else if (next === undefined) results.push({ kind: 'removed', editorLine: i });
-    else if (orig !== next) results.push({ kind: 'modified', editorLine: i });
+/**
+ * A line break at the end of the replaced text belongs to the line before it, and one that opens
+ * an insertion only ends the line the code goes after. Counted as lines they would add an empty
+ * one to every total.
+ */
+function proposalBlocks(range: vscode.Range, originalText: string, newText: string): DiffBlock[] {
+  let before = withPlainLineEnds(originalText);
+  let after = withPlainLineEnds(newText);
+  if (before === '' && range.start.character > 0) after = after.replace(/^\n/u, '');
+  if (before === '' || after === '' || before.endsWith('\n')) {
+    before = before.replace(/\n$/u, '');
+    after = after.replace(/\n$/u, '');
   }
-  return results;
-}
-
-function computeDiffSummary(originalText: string, newText: string): DiffSummary {
-  const diffs = diffLines(originalText, newText);
-  return {
-    added: diffs.filter((d) => d.kind === 'added').length,
-    removed: diffs.filter((d) => d.kind === 'removed').length,
-    modified: diffs.filter((d) => d.kind === 'modified').length,
-  };
+  return diffLineBlocks(before, after);
 }
 
 function proposalUri(session: Pick<DiffSession, 'id' | 'uri'>): vscode.Uri {
-  return session.uri.with({ scheme: PROPOSAL_SCHEME, query: session.id });
+  return standInUri(session.uri, PROPOSAL_SCHEME, session.id);
 }
 
-function sessionDecorations(
-  session: Pick<DiffSession, 'range'>,
-  document: Pick<vscode.TextDocument, 'lineCount' | 'lineAt'>,
-): {
-  replaced: vscode.DecorationOptions[];
-  insertions: vscode.DecorationOptions[];
-  all: vscode.DecorationOptions[];
-} {
+function isProposal(uri: vscode.Uri): boolean {
+  return uri.scheme === PROPOSAL_SCHEME;
+}
+
+/** The lines that go away, and the places where new ones come in with nothing leaving. */
+function sessionMarks(
+  session: Pick<DiffSession, 'range' | 'blocks'>,
+  document: Pick<vscode.TextDocument, 'lineCount' | 'lineAt' | 'languageId'>,
+): { removed: vscode.DecorationOptions[]; inserted: vscode.DecorationOptions[] } {
   const lastLine = Math.max(0, document.lineCount - 1);
-  const firstLine = Math.min(session.range.start.line, lastLine);
-  if (session.range.isEmpty) {
-    const insertions = [
-      {
-        range: new vscode.Range(firstLine, 0, firstLine, 0),
-        hoverMessage: new vscode.MarkdownString(
-          'Proposed code is inserted here. The diff beside this editor shows it.',
-        ),
-      },
-    ];
-    return { replaced: [], insertions, all: insertions };
+  const removed: vscode.DecorationOptions[] = [];
+  const inserted: vscode.DecorationOptions[] = [];
+  for (const block of session.blocks) {
+    const first = session.range.start.line + block.oldStart;
+    if (block.oldLines.length === 0) {
+      const line = Math.min(first, lastLine);
+      inserted.push({ range: new vscode.Range(line, 0, line, 0) });
+      continue;
+    }
+    const hoverMessage =
+      block.newLines.length === 0
+        ? undefined
+        : codeHover(t('editorChange.hoverProposed'), block.newLines, document.languageId);
+    const last = Math.min(first + block.oldLines.length - 1, lastLine);
+    for (let line = first; line <= last; line += 1) {
+      removed.push({
+        range: new vscode.Range(line, 0, line, document.lineAt(line).text.length),
+        ...(hoverMessage === undefined ? {} : { hoverMessage }),
+      });
+    }
   }
-  const endsAtLineStart =
-    session.range.end.character === 0 && session.range.end.line > session.range.start.line;
-  const finalLine = Math.min(session.range.end.line - (endsAtLineStart ? 1 : 0), lastLine);
-  const replaced: vscode.DecorationOptions[] = [];
-  for (let line = firstLine; line <= finalLine; line += 1) {
-    replaced.push({
-      range: new vscode.Range(line, 0, line, document.lineAt(line).text.length),
-      hoverMessage: new vscode.MarkdownString(
-        'Replaced by the proposed code. The diff beside this editor shows the new text.',
-      ),
-    });
-  }
-  return { replaced, insertions: [], all: replaced };
+  return { removed, inserted };
 }
 
 export class DiffCodeLensProvider implements vscode.CodeLensProvider {
@@ -186,99 +152,92 @@ export class DiffCodeLensProvider implements vscode.CodeLensProvider {
   }
 
   provideCodeLenses(document: vscode.TextDocument): vscode.CodeLens[] {
-    const lenses: vscode.CodeLens[] = [];
-    const batchIds = new Set<string>();
+    const uri = document.uri.toString();
+    const waiting = [...this._sessions.values()]
+      .filter((session) => session.uri.toString() === uri)
+      .sort((a, b) => comparePositions(a.range.start, b.range.start));
+    const seenBatches = new Set<string>();
+    return waiting.flatMap((session, index) => {
+      const line = session.range.start.line;
+      const range = new vscode.Range(line, 0, line, 0);
+      return [
+        ...this._proposalLinks(session),
+        ...(index === 0 && waiting.length > 1 ? this._fileLinks(document.uri, waiting.length) : []),
+        ...this._batchLinks(session, waiting, seenBatches),
+      ].map((command) => new vscode.CodeLens(range, command));
+    });
+  }
 
-    for (const session of this._sessions.values()) {
-      if (session.uri.toString() !== document.uri.toString()) continue;
+  private _proposalLinks(session: DiffSession): vscode.Command[] {
+    const counts = changeCounts(diffStat(session.blocks));
+    return [
+      {
+        title: t('editorChange.accept'),
+        tooltip: tooltipWithKeys(t('editorChange.acceptTip'), 'agi-workforce.acceptDiff'),
+        command: 'agi-workforce.acceptDiff',
+        arguments: [session.id],
+      },
+      {
+        title: t('editorChange.reject'),
+        tooltip: tooltipWithKeys(t('editorChange.rejectTip'), 'agi-workforce.rejectDiff'),
+        command: 'agi-workforce.rejectDiff',
+        arguments: [session.id],
+      },
+      {
+        title:
+          counts === ''
+            ? t('editorChange.showChange')
+            : t('editorChange.countsShowChange', { counts }),
+        tooltip: t('editorChange.showChangeTip'),
+        command: 'agi-workforce.showProposedChange',
+        arguments: [session.id],
+      },
+    ];
+  }
 
-      const r = new vscode.Range(session.range.start.line, 0, session.range.start.line, 0);
+  private _fileLinks(uri: vscode.Uri, count: number): vscode.Command[] {
+    return [
+      {
+        title: t('editorChange.acceptAll', { count }),
+        tooltip: t('editorChange.acceptAllTip'),
+        command: 'agi-workforce.acceptAllDiffs',
+        arguments: [uri],
+      },
+      {
+        title: t('editorChange.rejectAll', { count }),
+        tooltip: t('editorChange.rejectAllTip'),
+        command: 'agi-workforce.rejectAllDiffs',
+        arguments: [uri],
+      },
+    ];
+  }
 
-      const summary = computeDiffSummary(session.originalText, session.newText);
-      const fileName = session.filePath ?? vscode.workspace.asRelativePath(session.uri);
-      const summaryParts: string[] = [];
-      if (summary.added > 0) summaryParts.push(`+${summary.added}`);
-      if (summary.removed > 0) summaryParts.push(`-${summary.removed}`);
-      if (summary.modified > 0) summaryParts.push(`~${summary.modified}`);
-      const summaryText = summaryParts.join(', ');
-
-      const confidenceLabel =
-        session.confidence === 'high'
-          ? '$(pass-filled)'
-          : session.confidence === 'medium'
-            ? '$(warning)'
-            : session.confidence === 'low'
-              ? '$(error)'
-              : '';
-      const confidenceText = confidenceLabel !== '' ? ` ${confidenceLabel}` : '';
-
-      lenses.push(
-        new vscode.CodeLens(r, {
-          title: `$(diff) Changes: ${summaryText} in ${fileName}${confidenceText}`,
-          tooltip: `${summary.added} added, ${summary.removed} removed, ${summary.modified} modified lines`,
-          command: '',
-        }),
-        new vscode.CodeLens(r, {
-          title: '$(check) Accept',
-          tooltip: 'Apply this suggestion (Ctrl+Shift+A)',
-          command: 'agi-workforce.acceptDiff',
-          arguments: [session.id],
-        }),
-        new vscode.CodeLens(r, {
-          title: '$(close) Reject',
-          tooltip: 'Dismiss this suggestion (Ctrl+Shift+R)',
-          command: 'agi-workforce.rejectDiff',
-          arguments: [session.id],
-        }),
-        new vscode.CodeLens(r, {
-          title: '$(check-all) Accept All in File',
-          tooltip: 'Apply all suggestions in this file',
-          command: 'agi-workforce.acceptAllDiffs',
-          arguments: [document.uri],
-        }),
-        new vscode.CodeLens(r, {
-          title: '$(close-all) Reject All in File',
-          tooltip: 'Dismiss all suggestions in this file',
-          command: 'agi-workforce.rejectAllDiffs',
-          arguments: [document.uri],
-        }),
-      );
-
-      if (session.batchId !== undefined) {
-        batchIds.add(session.batchId);
-      }
-    }
-
-    for (const batchId of batchIds) {
-      const batchSessions = [...this._sessions.values()].filter(
-        (s) => s.batchId === batchId && s.uri.toString() === document.uri.toString(),
-      );
-      if (batchSessions.length > 1) {
-        const firstSession = batchSessions[0]!;
-        const r = new vscode.Range(
-          firstSession.range.start.line,
-          0,
-          firstSession.range.start.line,
-          0,
-        );
-        lenses.push(
-          new vscode.CodeLens(r, {
-            title: `$(checklist) Accept Entire Batch (${batchSessions.length} changes)`,
-            tooltip: `Apply all ${batchSessions.length} patches in batch ${batchId}`,
-            command: 'agi-workforce.acceptBatch',
-            arguments: [batchId],
-          }),
-          new vscode.CodeLens(r, {
-            title: `$(trash) Reject Entire Batch`,
-            tooltip: `Dismiss all patches in batch ${batchId}`,
-            command: 'agi-workforce.rejectBatch',
-            arguments: [batchId],
-          }),
-        );
-      }
-    }
-
-    return lenses;
+  private _batchLinks(
+    session: DiffSession,
+    waiting: readonly DiffSession[],
+    seen: Set<string>,
+  ): vscode.Command[] {
+    const { batchId } = session;
+    if (batchId === undefined || seen.has(batchId)) return [];
+    seen.add(batchId);
+    const batch = [...this._sessions.values()].filter((other) => other.batchId === batchId);
+    const isWholeFile =
+      batch.length === waiting.length && batch.every((other) => waiting.includes(other));
+    if (batch.length < 2 || isWholeFile) return [];
+    return [
+      {
+        title: t('editorChange.acceptReply', { count: batch.length }),
+        tooltip: t('editorChange.acceptReplyTip'),
+        command: 'agi-workforce.acceptBatch',
+        arguments: [batchId],
+      },
+      {
+        title: t('editorChange.rejectReply', { count: batch.length }),
+        tooltip: t('editorChange.rejectReplyTip'),
+        command: 'agi-workforce.rejectBatch',
+        arguments: [batchId],
+      },
+    ];
   }
 
   dispose(): void {
@@ -287,8 +246,9 @@ export class DiffCodeLensProvider implements vscode.CodeLensProvider {
 }
 
 export class DiffDecorationProvider implements vscode.Disposable {
-  private readonly _replacedDecoration: vscode.TextEditorDecorationType;
-  private readonly _insertionGutter: vscode.TextEditorDecorationType;
+  private readonly _removedLines: vscode.TextEditorDecorationType;
+  private readonly _insertionPoint: vscode.TextEditorDecorationType;
+  private readonly _proposalChanged = new vscode.EventEmitter<vscode.Uri>();
   private readonly _activeDiffs = new Map<string, DiffSession>();
   private _rejectedStash: DiffSession[] = [];
   private _nextId = 0;
@@ -296,37 +256,41 @@ export class DiffDecorationProvider implements vscode.Disposable {
   private readonly _disposables: vscode.Disposable[] = [];
 
   constructor() {
-    this._replacedDecoration = vscode.window.createTextEditorDecorationType({
+    this._removedLines = vscode.window.createTextEditorDecorationType({
       isWholeLine: true,
       backgroundColor: new vscode.ThemeColor('diffEditor.removedLineBackground'),
-      overviewRulerColor: new vscode.ThemeColor('editorOverviewRuler.modifiedForeground'),
+      overviewRulerColor: new vscode.ThemeColor('editorOverviewRuler.deletedForeground'),
       overviewRulerLane: vscode.OverviewRulerLane.Full,
-      before: { contentText: ' ', backgroundColor: '#f59e0b', width: '2px', margin: '0 4px 0 0' },
     });
-
-    this._insertionGutter = vscode.window.createTextEditorDecorationType({
-      isWholeLine: false,
-      before: {
-        contentText: '+',
-        color: '#22c55e',
-        fontWeight: 'bold',
-        width: '1ch',
-        margin: '0 2px 0 0',
-      },
+    this._insertionPoint = vscode.window.createTextEditorDecorationType({
+      overviewRulerColor: new vscode.ThemeColor('editorOverviewRuler.addedForeground'),
+      overviewRulerLane: vscode.OverviewRulerLane.Full,
     });
 
     this.codeLensProvider = new DiffCodeLensProvider();
-    this._disposables.push(this.codeLensProvider);
-
     this._disposables.push(
+      this._removedLines,
+      this._insertionPoint,
+      this._proposalChanged,
+      this.codeLensProvider,
       vscode.window.onDidChangeActiveTextEditor((e) => {
         if (e !== undefined) this._applyDecorationsToEditor(e);
         this._syncCursorContext();
       }),
+      vscode.window.onDidChangeVisibleTextEditors((editors) => {
+        for (const editor of editors) this._applyDecorationsToEditor(editor);
+      }),
       vscode.window.onDidChangeTextEditorSelection(() => this._syncCursorContext()),
-      vscode.workspace.onDidCloseTextDocument((doc) => this._clearSessionsForUri(doc.uri)),
+      vscode.window.tabGroups.onDidChangeTabs(() => this._syncCursorContext()),
+      vscode.workspace.onDidCloseTextDocument((document) => {
+        // A new language is reported as a close too, but then the document is still an open one.
+        if (!vscode.workspace.textDocuments.includes(document)) {
+          this._clearSessionsForUri(document.uri);
+        }
+      }),
       vscode.workspace.onDidChangeTextDocument((event) => this._followDocumentChange(event)),
       vscode.workspace.registerTextDocumentContentProvider(PROPOSAL_SCHEME, {
+        onDidChange: this._proposalChanged.event,
         provideTextDocumentContent: (uri) => this._proposedDocumentText(uri),
       }),
     );
@@ -349,7 +313,6 @@ export class DiffDecorationProvider implements vscode.Disposable {
     options?: {
       filePath?: string;
       batchId?: string;
-      confidence?: 'high' | 'medium' | 'low';
     },
   ): DiffSession {
     const id = `diff-${++this._nextId}`;
@@ -361,10 +324,9 @@ export class DiffDecorationProvider implements vscode.Disposable {
       originalText,
       newText,
       ...(documentVersion === undefined ? {} : { documentVersion }),
-      decorations: sessionDecorations({ range }, editor.document).all,
+      blocks: proposalBlocks(range, originalText, newText),
       ...(options?.filePath !== undefined ? { filePath: options.filePath } : {}),
       ...(options?.batchId !== undefined ? { batchId: options.batchId } : {}),
-      ...(options?.confidence !== undefined ? { confidence: options.confidence } : {}),
     };
 
     this._activeDiffs.set(id, session);
@@ -372,14 +334,35 @@ export class DiffDecorationProvider implements vscode.Disposable {
     this.codeLensProvider.refresh(this._activeDiffs);
     void vscode.commands.executeCommand('setContext', 'agi-workforce.hasDiff', true);
     this._syncCursorContext();
+    this._openComparison(session, editor.viewColumn, true);
+    return session;
+  }
+
+  /** Opens the comparison of one proposal: the given one, or the one the person is at. */
+  showComparison(sessionId?: string): boolean {
+    const session =
+      sessionId === undefined ? this.currentSession() : this._activeDiffs.get(sessionId);
+    if (session === undefined) return false;
+    this._openComparison(session, undefined, false);
+    return true;
+  }
+
+  /**
+   * A tab of its own, never the preview tab: in the same column that would replace the file the
+   * person was reading, and closing the comparison would leave them without it.
+   */
+  private _openComparison(
+    session: DiffSession,
+    viewColumn: vscode.ViewColumn | undefined,
+    preserveFocus: boolean,
+  ): void {
     void vscode.commands.executeCommand(
       'vscode.diff',
       session.uri,
       proposalUri(session),
-      `${session.filePath ?? vscode.workspace.asRelativePath(session.uri)}: proposed change`,
-      { preview: true, preserveFocus: true, viewColumn: vscode.ViewColumn.Beside },
+      t('editorChange.proposedTitle', { file: shownFileName(session.uri) }),
+      { preview: false, preserveFocus, viewColumn: viewColumn ?? vscode.ViewColumn.Active },
     );
-    return session;
   }
 
   private async _proposedDocumentText(uri: vscode.Uri): Promise<string> {
@@ -479,7 +462,7 @@ export class DiffDecorationProvider implements vscode.Disposable {
    * is the one in front: the tab is where the person is when they review.
    */
   sessionsForUri(uri: vscode.Uri): DiffSession[] {
-    const target = uri.scheme === PROPOSAL_SCHEME ? this._activeDiffs.get(uri.query)?.uri : uri;
+    const target = isProposal(uri) ? this._activeDiffs.get(uri.query)?.uri : uri;
     if (target === undefined) return [];
     const uriStr = target.toString();
     return [...this._activeDiffs.values()].filter((s) => s.uri.toString() === uriStr);
@@ -509,7 +492,21 @@ export class DiffDecorationProvider implements vscode.Disposable {
     return restored;
   }
 
+  /** The proposal a comparison tab shows, for either side of it and wherever the cursor is. */
+  private _sessionInFront(): DiffSession | undefined {
+    const input = vscode.window.tabGroups.activeTabGroup.activeTab?.input;
+    const shown =
+      input instanceof vscode.TabInputTextDiff
+        ? input.modified
+        : vscode.window.activeTextEditor?.document.uri;
+    return shown !== undefined && isProposal(shown)
+      ? this._activeDiffs.get(shown.query)
+      : undefined;
+  }
+
   currentSession(): DiffSession | undefined {
+    const inFront = this._sessionInFront();
+    if (inFront !== undefined) return inFront;
     const editor = vscode.window.activeTextEditor;
     if (editor === undefined) return undefined;
     const sessions = this.sessionsForUri(editor.document.uri);
@@ -663,6 +660,9 @@ export class DiffDecorationProvider implements vscode.Disposable {
       }
     }
     this._rejectedStash = this._rejectedStash.map(follow);
+    for (const session of this._activeDiffs.values()) {
+      if (session.uri.toString() === uri) this._proposalChanged.fire(proposalUri(session));
+    }
     if (!moved) return;
     for (const editor of vscode.window.visibleTextEditors) {
       if (editor.document.uri.toString() === uri) this._applyDecorationsToEditor(editor);
@@ -704,21 +704,21 @@ export class DiffDecorationProvider implements vscode.Disposable {
   }
 
   private _applyDecorationsToEditor(editor: vscode.TextEditor): void {
-    const replaced: vscode.DecorationOptions[] = [];
-    const insertions: vscode.DecorationOptions[] = [];
-    for (const session of this._activeDiffs.values()) {
-      if (session.uri.toString() !== editor.document.uri.toString()) continue;
-      const decorations = sessionDecorations(session, editor.document);
-      replaced.push(...decorations.replaced);
-      insertions.push(...decorations.insertions);
+    const removed: vscode.DecorationOptions[] = [];
+    const inserted: vscode.DecorationOptions[] = [];
+    if (!isComparisonSide(editor)) {
+      for (const session of this._activeDiffs.values()) {
+        if (session.uri.toString() !== editor.document.uri.toString()) continue;
+        const marks = sessionMarks(session, editor.document);
+        removed.push(...marks.removed);
+        inserted.push(...marks.inserted);
+      }
     }
-    editor.setDecorations(this._replacedDecoration, replaced);
-    editor.setDecorations(this._insertionGutter, insertions);
+    editor.setDecorations(this._removedLines, removed);
+    editor.setDecorations(this._insertionPoint, inserted);
   }
 
   dispose(): void {
-    this._replacedDecoration.dispose();
-    this._insertionGutter.dispose();
     for (const d of this._disposables) d.dispose();
     this._activeDiffs.clear();
     this._rejectedStash = [];

@@ -289,7 +289,7 @@ describe('a highlighted passage on the active tab', () => {
     offerSelection('Revenue grew 12% in the third quarter.');
     selectionItem().click();
     await vi.waitFor(() => expect(selectionChip()).not.toBeNull());
-    expect(selectionChip()!.textContent).toContain('Selected text · example.com');
+    expect(selectionChip()!.textContent).toContain('Selected text from example.com');
     expect(selectionChip()!.textContent).toContain('Revenue grew 12% in the third quarter.');
     expect(chromeMock.scripting.executeScript).toHaveBeenCalledWith(
       expect.objectContaining({ target: { tabId: 7 } }),
@@ -306,7 +306,7 @@ describe('a highlighted passage on the active tab', () => {
     );
     expect(selectionChip()).toBeNull();
     await vi.waitFor(() =>
-      expect(byId('sp-messages').textContent).toContain('Selected text · example.com'),
+      expect(byId('sp-messages').textContent).toContain('Selected text from example.com'),
     );
   });
 

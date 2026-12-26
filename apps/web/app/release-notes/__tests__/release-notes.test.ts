@@ -68,10 +68,10 @@ describe('release notes', () => {
 
   it('renders a state line a reader can scan', () => {
     const cloudLabel = DOC_MATURITY_LABELS[MANAGED_CLOUD_MATURITY];
-    expect(releaseStateLine(noteFor('2026-09-05'))).toBe(`${cloudLabel} · Web`);
+    expect(releaseStateLine(noteFor('2026-09-05'))).toBe(`${cloudLabel}: Web`);
     expect(releaseStateLine(noteFor('2026-02 to 2026-05'))).toBe('Not yet released: Desktop');
     expect(releaseStateLine(noteFor('2026-07-31'))).toBe(
-      `${cloudLabel} · CLI, Web · Not yet released: Desktop`,
+      `${cloudLabel}: CLI, Web. Not yet released: Desktop`,
     );
   });
 
@@ -93,7 +93,7 @@ describe('release notes', () => {
       const published = releaseNoteMaturity(note);
       expect(DOC_MATURITIES.indexOf(published), note.date).toBeGreaterThanOrEqual(ceiling);
       expect(releaseStateLine(note), note.date).toMatch(
-        new RegExp(`^${DOC_MATURITY_LABELS[published]} · `, 'u'),
+        new RegExp(`^${DOC_MATURITY_LABELS[published]}: `, 'u'),
       );
       if (MANAGED_CLOUD_MATURITY !== 'ga') {
         expect(releaseStateLine(note), note.date).not.toMatch(/\bGA\b/u);

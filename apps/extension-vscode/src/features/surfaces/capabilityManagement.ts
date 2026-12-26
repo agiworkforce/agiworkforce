@@ -7,6 +7,7 @@ import {
 import * as vscode from 'vscode';
 import * as path from 'node:path';
 import type {
+  AgentListResponse,
   HookListResponse,
   McpApprovalLaunch,
   McpApprovalRequest,
@@ -34,6 +35,7 @@ import type {
   SettingsMcpServerRow,
   SettingsToggleRow,
 } from '../settings/settingsProtocol';
+import { createAgent } from './agentAuthoring';
 import { createSkill } from './skillAuthoring';
 import { showSkillReview } from '../sidebar-webview/developerOutput';
 import type { McpServerDetailsProvider } from './mcpServerDetails';
@@ -42,6 +44,7 @@ import {
   CLI_CAPABILITY_REQUIREMENT,
   type CliCapabilityAdapter,
   type CliCapabilityResult,
+  type CliFamily,
 } from './cliCapabilities';
 
 type ManagedRun = () => Promise<CliCapabilityResult<unknown> | undefined>;
@@ -312,7 +315,7 @@ export async function manageSkills(adapter: CliCapabilityAdapter): Promise<void>
           items.push({
             label: toggleLabel(skill.name, skill.enabled && skill.consented),
             description: `${skill.scope}${skill.consented ? '' : ', not allowed yet'}`,
-            detail: [skill.description, ...skillRequirements(skill)].join(' · '),
+            detail: [skill.description, ...skillRequirements(skill)].join(', '),
             ...(actions.length > 0
               ? {
                   actions,
@@ -325,6 +328,95 @@ export async function manageSkills(adapter: CliCapabilityAdapter): Promise<void>
       },
     },
     'skills',
+  );
+}
+
+const AGENT_SCOPE_LABELS: Record<AgentListResponse['agents'][number]['scope'], string> = {
+  user: 'Personal',
+  project: 'This project',
+  plugin: 'Plugin',
+};
+
+function agentDetail(agent: AgentListResponse['agents'][number]): string {
+  return [
+    agent.description,
+    ...(agent.trusted ? [] : ['$(warning) Not used until you trust this folder']),
+    ...(agent.overridden ? ['$(warning) Not used, another agent has this name'] : []),
+    ...(agent.tools === undefined ? [] : [`Only uses ${agent.tools.join(', ')}`]),
+  ]
+    .filter((part) => part !== '')
+    .join(' · ');
+}
+
+async function trashAgentFile(
+  name: string,
+  file: vscode.Uri,
+): Promise<CliCapabilityResult<unknown> | undefined> {
+  const confirmed = await confirmRemoval(
+    `Remove the agent “${name}”?`,
+    `${file.fsPath} moves to the Trash, and work is no longer handed to this agent. You can put the file back from there.`,
+  );
+  if (!confirmed) return undefined;
+  await vscode.workspace.fs.delete(file, { useTrash: true });
+  return undefined;
+}
+
+export async function manageAgents(adapter: CliCapabilityAdapter): Promise<void> {
+  return showManagedSurface(
+    {
+      title: `${PRODUCT_NAMES.code}, Agents`,
+      placeholder: 'Select an agent to see its actions',
+      empty: 'No agents are set up',
+      load: async () => {
+        const result = await adapter.call<AgentListResponse>('agents');
+        if (result.status !== 'ok') return result;
+        const items: ManagedItem[] = [
+          {
+            label: '$(add) Create an agent',
+            detail: 'A helper with its own instructions that chats can hand work to',
+            followUp: {
+              run: async () => {
+                await createAgent();
+                return undefined;
+              },
+              reopen: false,
+            },
+          },
+        ];
+        for (const agent of result.value.agents) {
+          const actions: ManagedAction[] = [];
+          if (path.isAbsolute(agent.path) && path.extname(agent.path) === '.md') {
+            const file = vscode.Uri.file(agent.path);
+            actions.push({
+              button: { iconPath: new vscode.ThemeIcon('go-to-file'), tooltip: 'Open agent file' },
+              followUp: {
+                run: async () => {
+                  await vscode.window.showTextDocument(file);
+                  return undefined;
+                },
+                reopen: false,
+              },
+            });
+            if (agent.scope !== 'plugin') {
+              actions.push(removeAction(() => trashAgentFile(agent.name, file)));
+            }
+          }
+          items.push({
+            label: toggleLabel(agent.name, agent.trusted && !agent.overridden),
+            description: AGENT_SCOPE_LABELS[agent.scope],
+            detail: agentDetail(agent),
+            ...(actions.length > 0
+              ? {
+                  actions,
+                  followUp: { run: () => pickManagedAction(agent.name, actions), reopen: false },
+                }
+              : {}),
+          });
+        }
+        return { status: 'ok', value: items };
+      },
+    },
+    'agents',
   );
 }
 
@@ -986,7 +1078,7 @@ export async function manageMcpServers(
             description: `${server.disabled === true ? 'Off' : MCP_STATUS_LABELS[server.status]}, ${server.transport}, ${server.scope}`,
             ...([server.policyRefusal, server.url].filter(Boolean).length === 0
               ? {}
-              : { detail: [server.policyRefusal, server.url].filter(Boolean).join(' · ') }),
+              : { detail: [server.policyRefusal, server.url].filter(Boolean).join(', ') }),
             ...(awaitsApproval
               ? {
                   detail: 'From this repository. Review and approve before it can run',
@@ -1201,7 +1293,7 @@ export async function manageHooks(adapter: CliCapabilityAdapter): Promise<void> 
             );
           }
           items.push({
-            label: hook.trusted ? hook.command : `Blocked · ${hook.command}`,
+            label: hook.trusted ? hook.command : `Blocked, ${hook.command}`,
             description:
               hook.scope === 'user' ? 'Personal' : hook.trusted ? 'Plugin' : 'Workspace plugin',
             ...(source === undefined ? {} : { detail: source }),
@@ -1242,7 +1334,12 @@ const MODE_DETAILS: Record<ExtensionAgentMode, string> = {
   bypass: 'Nothing asks first, including commands',
 };
 
-const SESSION_TOOLS: readonly { label: string; detail: string; specs: readonly string[] }[] = [
+const SESSION_TOOLS: readonly {
+  label: string;
+  detail: string;
+  specs: readonly string[];
+  needs?: CliFamily;
+}[] = [
   { label: 'Shell commands', detail: 'Run commands in a terminal', specs: ['Bash'] },
   { label: 'File edits', detail: 'Change existing files and apply patches', specs: ['Edit'] },
   { label: 'New files', detail: 'Create or overwrite whole files', specs: ['Write'] },
@@ -1264,6 +1361,12 @@ const SESSION_TOOLS: readonly { label: string; detail: string; specs: readonly s
       'browser_network',
     ],
   },
+  {
+    label: 'Editor',
+    detail: 'Read problems, open tabs and recent terminal commands of this window',
+    specs: ['editor_problems', 'editor_tabs', 'editor_terminal'],
+    needs: 'editorContext',
+  },
 ];
 
 function disabledToolLabels(disallowed: readonly string[]): string[] {
@@ -1283,7 +1386,11 @@ export async function chooseSessionTools(
     return;
   }
   const disallowed = session.disallowedTools();
-  const items = SESSION_TOOLS.map((tool) => ({
+  const offered = await Promise.all(
+    SESSION_TOOLS.map(({ needs }) => needs === undefined || adapter.offers(needs)),
+  );
+  const hidden = SESSION_TOOLS.filter((_tool, index) => offered[index] !== true);
+  const items = SESSION_TOOLS.filter((tool) => !hidden.includes(tool)).map((tool) => ({
     label: tool.label,
     detail: tool.detail,
     picked: !tool.specs.every((spec) => disallowed.includes(spec)),
@@ -1296,9 +1403,10 @@ export async function chooseSessionTools(
     ignoreFocusOut: true,
   });
   if (picked === undefined) return;
-  session.setDisallowedTools(
-    items.filter((item) => !picked.includes(item)).flatMap((item) => [...item.specs]),
-  );
+  session.setDisallowedTools([
+    ...items.filter((item) => !picked.includes(item)).flatMap((item) => [...item.specs]),
+    ...hidden.flatMap((tool) => tool.specs.filter((spec) => disallowed.includes(spec))),
+  ]);
 }
 
 const RULE_DECISIONS: Record<PermissionRule['decision'], { icon: string; label: string }> = {

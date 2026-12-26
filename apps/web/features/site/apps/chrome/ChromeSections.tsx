@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { Pin, Puzzle } from 'lucide-react';
 import { AgiMark } from '@shared/components/agi/AgiMark';
-import { Action, Arrow } from '@/features/site/components/Action';
+import { Action } from '@/features/site/components/Action';
 import { Slate } from '@/features/site/components/Slate';
 import { Window } from '@/features/site/components/Window';
 import { ChromeWindow } from './ChromeWindow';
@@ -21,7 +21,7 @@ const order = (index: number) => ({ '--s-i': index }) as CSSProperties;
 
 export function ChromeHero({
   id,
-  eyebrow,
+  status,
   title,
   lede,
   ctas,
@@ -29,7 +29,7 @@ export function ChromeHero({
   slate,
 }: {
   id: string;
-  eyebrow: string;
+  status: string;
   title: string;
   lede: string;
   /** The install first, then the way to the part about data. */
@@ -49,10 +49,8 @@ export function ChromeHero({
             {lede}
           </p>
           <div className={`s-arrive ${styles['go']}`} style={order(2)}>
-            <Action href={install.href} arrow>
-              {install.label}
-            </Action>
-            <p className="s-small s-soft">{eyebrow}</p>
+            <Action href={install.href}>{install.label}</Action>
+            <p className="s-small s-soft">{status}</p>
           </div>
         </div>
         <div className="s-arrive" style={order(3)}>
@@ -64,7 +62,6 @@ export function ChromeHero({
           end={
             <a href={data.href} className={styles['data']}>
               {data.label}
-              <Arrow />
             </a>
           }
         >

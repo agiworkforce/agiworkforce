@@ -268,7 +268,7 @@ describe('CX-02: handing over an order', () => {
       browserActivity: { ...primary, status: 'paused', updatedAtMs: 19_000 },
     } as never);
     const label = node.querySelector('.sp-agent-activity > summary')?.textContent ?? '';
-    expect(label).toContain('Waiting for you · 18s');
+    expect(label).toContain('Waiting for you, 18s');
     expect(label).not.toContain('Working');
   });
 });
@@ -281,7 +281,7 @@ describe('CX-01: the first-run consent card wraps', () => {
       expect(at, selector).toBeGreaterThan(-1);
       return source.slice(at, source.indexOf('}', at));
     };
-    expect(rule('#sp-access-card { flex-wrap')).toContain('flex-wrap: wrap');
+    expect(rule('#sp-access-card,\n    #sp-onboarding-prompt {')).toContain('flex-wrap: wrap');
     expect(rule('#sp-access-card > #sp-access-card-text')).toContain('flex-basis: 100%');
     expect(rule('#sp-access-card .sp-composer-notice-action')).toContain('white-space: normal');
   });

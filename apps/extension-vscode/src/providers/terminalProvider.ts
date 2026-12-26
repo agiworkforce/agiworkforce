@@ -1,4 +1,5 @@
 import { PRODUCT_NAMES } from '@agiworkforce/types';
+import type { EditorTerminalCommand } from '@agiworkforce/types/protocol';
 import * as vscode from 'vscode';
 import {
   appendTerminalOutput,
@@ -52,9 +53,19 @@ function terminalCreationCwd(terminal: vscode.Terminal): vscode.Uri | undefined 
 }
 
 interface CapturedExecution {
+  readonly terminal: vscode.Terminal;
   readonly execution: vscode.TerminalShellExecution;
   readonly capture: CodeTerminalCapture;
+  /**
+   * The end of the output, where a command says how it went. The capture keeps
+   * the beginning.
+   */
+  tail: string;
+  tailCut: boolean;
 }
+
+const RECENT_COMMANDS_KEPT = 20;
+const RECENT_COMMAND_TAIL_CHARS = 8_000;
 
 export class TerminalProvider implements vscode.Disposable, CodeTerminalSession {
   readonly ide = 'vscode' as const;
@@ -66,6 +77,8 @@ export class TerminalProvider implements vscode.Disposable, CodeTerminalSession 
    * terminal closes, never sent anywhere until "Explain Terminal Output" is run.
    */
   private readonly _lastExecutions = new Map<vscode.Terminal, CapturedExecution>();
+  /** The newest executions of every open terminal, under the same rules. */
+  private _recentExecutions: CapturedExecution[] = [];
   private readonly _runningExecutions = new Map<vscode.Terminal, vscode.TerminalShellExecution>();
 
   constructor(secrets: vscode.SecretStorage) {
@@ -77,13 +90,20 @@ export class TerminalProvider implements vscode.Disposable, CodeTerminalSession 
           this._terminal = undefined;
         }
         this._lastExecutions.delete(closed);
+        this._recentExecutions = this._recentExecutions.filter(
+          (captured) => captured.terminal !== closed,
+        );
         this._runningExecutions.delete(closed);
       }),
       vscode.window.onDidStartTerminalShellExecution((event) => {
         const captured: CapturedExecution = {
+          terminal: event.terminal,
           execution: event.execution,
           capture: emptyTerminalCapture(),
+          tail: '',
+          tailCut: false,
         };
+        this._recentExecutions = [...this._recentExecutions, captured].slice(-RECENT_COMMANDS_KEPT);
         this._lastExecutions.set(event.terminal, captured);
         this._runningExecutions.set(event.terminal, event.execution);
         void this._drainExecution(captured);
@@ -92,8 +112,12 @@ export class TerminalProvider implements vscode.Disposable, CodeTerminalSession 
         if (this._runningExecutions.get(event.terminal) === event.execution) {
           this._runningExecutions.delete(event.terminal);
         }
-        const captured = this._lastExecutions.get(event.terminal);
-        if (captured?.execution !== event.execution) return;
+        // A long command can outlive its place among the recent ones, while it is
+        // still the last one of its own terminal.
+        const captured = [this._lastExecutions.get(event.terminal), ...this._recentExecutions].find(
+          (candidate) => candidate?.execution === event.execution,
+        );
+        if (captured === undefined) return;
         captured.capture.ended = true;
         captured.capture.exitCode = event.exitCode ?? null;
       }),
@@ -180,6 +204,26 @@ export class TerminalProvider implements vscode.Disposable, CodeTerminalSession 
     if (captured === undefined) return undefined;
     const transcript = formatTerminalCapture(withCommandLine(captured));
     return transcript.trim() === '' ? undefined : { terminalName: terminal.name, transcript };
+  }
+
+  recentCommands(folder: string, limit: number): EditorTerminalCommand[] {
+    return this._recentExecutions
+      .filter((captured) => {
+        const cwd = captured.execution.cwd ?? terminalCreationCwd(captured.terminal);
+        return cwd === undefined || isContainedIn(folder, cwd.fsPath);
+      })
+      .slice(-limit)
+      .map((captured) => {
+        const { commandLine, ended, exitCode } = withCommandLine(captured);
+        return {
+          terminal: captured.terminal.name,
+          ...(commandLine === '' ? {} : { command: commandLine }),
+          output: wholeLines(captured),
+          ...(captured.tailCut ? { truncated: true } : {}),
+          running: !ended,
+          ...(exitCode === null ? {} : { exitCode }),
+        };
+      });
   }
 
   async captureOutput(): Promise<string> {
@@ -294,7 +338,10 @@ export class TerminalProvider implements vscode.Disposable, CodeTerminalSession 
     try {
       for await (const data of captured.execution.read()) {
         const text = stripTerminalControlSequences(typeof data === 'string' ? data : String(data));
-        if (!appendTerminalOutput(captured.capture, text)) return;
+        appendTerminalOutput(captured.capture, text);
+        const tail = captured.tail + text;
+        captured.tailCut ||= tail.length > RECENT_COMMAND_TAIL_CHARS;
+        captured.tail = tail.slice(-RECENT_COMMAND_TAIL_CHARS);
       }
     } catch {
       // The stream can error if the execution is disposed mid-read. Whatever
@@ -328,7 +375,18 @@ export class TerminalProvider implements vscode.Disposable, CodeTerminalSession 
     }
     this._disposables.length = 0;
     this._lastExecutions.clear();
+    this._recentExecutions = [];
   }
+}
+
+/**
+ * The kept end of the output without its first, cut line: half of a key no
+ * longer looks like one to the check that removes secrets.
+ */
+function wholeLines(captured: CapturedExecution): string {
+  if (!captured.tailCut) return captured.tail;
+  const lineEnd = captured.tail.indexOf('\n');
+  return lineEnd === -1 ? captured.tail : captured.tail.slice(lineEnd + 1);
 }
 
 /**

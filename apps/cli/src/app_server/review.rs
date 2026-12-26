@@ -28,6 +28,7 @@ use std::time::Duration;
 use tokio::io::{AsyncBufReadExt, AsyncRead, BufReader};
 use tokio::sync::broadcast;
 
+use crate::agent::{prompt_position_matches, Checkpoint, PromptTurn};
 use crate::models::{ContentBlock, Message, MessageContent};
 use crate::process_tree::ProcessTreeChild;
 use crate::runtime::worktree::BookkeepingRunner;
@@ -213,6 +214,7 @@ fn without_tool_output(message: &Message) -> std::borrow::Cow<'_, Message> {
                 })
                 .collect(),
         ),
+        host_note: message.host_note,
     })
 }
 
@@ -681,14 +683,18 @@ pub(super) async fn apply_sections(
     })
 }
 
-/// The checkpoint a rewind to `turn_id` would return to.
-/// The turn whose checkpoint began when the conversation held
-/// `message_count` messages: how a client that lists the per-prompt
-/// checkpoints names the turn to revert.
-pub(super) async fn turn_at_message(
+/// The turn whose files were saved just before `prompt` was sent: how a client
+/// that lists the per-prompt checkpoints names the turn to revert.
+///
+/// Never looked up by the length of the conversation alone. A rewind, a
+/// summary or a prompt sent in a terminal puts another prompt where an earlier
+/// turn began, and that turn's checkpoint stays for its files. A turn stopped
+/// before its end is refused too: it saved nothing that tells its own writes
+/// from other people's, which the prompt's own copies do.
+pub(super) async fn turn_of_prompt(
     workspace: &Path,
     thread_id: &str,
-    message_count: usize,
+    prompt: &Checkpoint,
 ) -> Result<String, DeveloperSessionHostError> {
     require_checkpoints(workspace, thread_id)
         .await?
@@ -696,10 +702,11 @@ pub(super) async fn turn_at_message(
         .await
         .map_err(invalid)?
         .into_iter()
-        .find(|turn| {
-            turn.conversation
-                .as_ref()
-                .is_some_and(|mark| mark.message_count == message_count)
+        .filter(|turn| turn.after.is_some())
+        .find(|turn| match &prompt.turn {
+            Some(PromptTurn::Began(turn_id)) => turn.turn_id == *turn_id,
+            Some(PromptTurn::Joined(_) | PromptTurn::Unrecorded) => false,
+            None => sent_during(turn, prompt),
         })
         .map(|turn| turn.turn_id)
         .ok_or_else(|| {
@@ -709,6 +716,20 @@ pub(super) async fn turn_at_message(
         })
 }
 
+/// Whether `prompt`, saved before prompts named their turn, is the one `turn`
+/// began with.
+fn sent_during(turn: &TurnCheckpoint, prompt: &Checkpoint) -> bool {
+    turn.conversation
+        .as_ref()
+        .is_some_and(|mark| mark.message_count == prompt.message_count)
+        && turn.before.at <= prompt.created_at
+        && turn
+            .after
+            .as_ref()
+            .is_some_and(|after| prompt.created_at <= after.at)
+}
+
+/// The checkpoint a rewind to `turn_id` would return to.
 pub(super) async fn rewind_target(
     workspace: &Path,
     thread_id: &str,
@@ -735,15 +756,20 @@ pub(super) async fn rewind_files(
         .map_err(|error| DeveloperSessionHostError::internal(error.to_string()))
 }
 
-/// Where each rewindable turn begins in `messages`, oldest first: the message
-/// count its checkpoint recorded, paired with its id. A turn the conversation
-/// can no longer be cut back to is left out, so no message is ever attributed
-/// to it.
+/// Where a turn begins in a conversation, and its id. A prompt whose files
+/// were never saved, or went with a restore, begins one without an id.
+pub(super) type TurnStart = (usize, Option<String>);
+
+/// Where each turn begins in `messages`, in their order. A turn the
+/// conversation can no longer be cut back to is left out, and so is one that
+/// `prompts`, the thread's checkpoints, or a later turn put another prompt in
+/// place of, so no message is ever attributed to it.
 pub(super) async fn turn_starts(
     workspace: &Path,
     thread_id: &str,
     messages: &[Message],
-) -> Vec<(usize, String)> {
+    prompts: &[Checkpoint],
+) -> Vec<TurnStart> {
     let store = match checkpoints(workspace, thread_id).await {
         Ok(Some(store)) => store,
         Ok(None) => return Vec::new(),
@@ -760,13 +786,14 @@ pub(super) async fn turn_starts(
                     .iter()
                     .filter_map(|turn| turn.conversation.as_ref().map(|mark| mark.message_count)),
             );
-            turns
+            let recorded = turns
                 .into_iter()
                 .filter_map(|turn| {
                     let mark = turn.conversation?;
                     rewinds_with(&fingerprints, &mark).then_some((mark.message_count, turn.turn_id))
                 })
-                .collect()
+                .collect();
+            starts_in_conversation(recorded, messages, prompts)
         }
         Err(error) => {
             tracing::warn!(thread_id, %error, "turns not read");
@@ -775,14 +802,46 @@ pub(super) async fn turn_starts(
     }
 }
 
+/// `recorded`, the turns in the order they ran, less those whose place in the
+/// conversation went to a prompt sent after them.
+fn starts_in_conversation(
+    recorded: Vec<(usize, String)>,
+    messages: &[Message],
+    prompts: &[Checkpoint],
+) -> Vec<TurnStart> {
+    let mut starts: Vec<TurnStart> = Vec::new();
+    for (start, turn_id) in recorded.into_iter().rev() {
+        if starts.last().is_none_or(|(later, _)| start < *later) {
+            starts.push((start, Some(turn_id)));
+        }
+    }
+    for prompt in prompts
+        .iter()
+        .filter(|prompt| prompt_position_matches(messages, prompt))
+    {
+        let began = match &prompt.turn {
+            Some(PromptTurn::Began(turn_id)) => Some(turn_id),
+            Some(PromptTurn::Unrecorded) => None,
+            Some(PromptTurn::Joined(_)) | None => continue,
+        };
+        let start = prompt.message_count;
+        if began.is_none() || !starts.iter().any(|(_, id)| id.as_ref() == began) {
+            starts.retain(|(at, _)| *at != start);
+            starts.push((start, None));
+        }
+    }
+    starts.sort_by_key(|(start, _)| *start);
+    starts
+}
+
 /// The turn the message at `index` belongs to: the latest one that began at
 /// or before it.
-pub(super) fn turn_of(starts: &[(usize, String)], index: usize) -> Option<String> {
+pub(super) fn turn_of(starts: &[TurnStart], index: usize) -> Option<String> {
     starts
         .iter()
         .rev()
         .find(|(start, _)| *start <= index)
-        .map(|(_, turn_id)| turn_id.clone())
+        .and_then(|(_, turn_id)| turn_id.clone())
 }
 
 /// Remove what a deleted thread left in the repository, keeping the archives
@@ -951,11 +1010,59 @@ mod tests {
 
     #[test]
     fn a_message_belongs_to_the_latest_turn_that_began_at_or_before_it() {
-        let starts = vec![(2, "turn-1".to_string()), (5, "turn-2".to_string())];
+        let starts = vec![
+            (2, Some("turn-1".to_string())),
+            (5, Some("turn-2".to_string())),
+        ];
         assert_eq!(turn_of(&starts, 0), None);
         assert_eq!(turn_of(&starts, 2).as_deref(), Some("turn-1"));
         assert_eq!(turn_of(&starts, 4).as_deref(), Some("turn-1"));
         assert_eq!(turn_of(&starts, 9).as_deref(), Some("turn-2"));
+    }
+
+    #[test]
+    fn a_turn_whose_place_another_prompt_took_begins_nothing() {
+        let messages = ["system", "one", "done", "two", "done", "three", "done"]
+            .map(|text| Message::text(if text == "done" { "assistant" } else { "user" }, text));
+        let prompt = |message_count: usize, turn| Checkpoint {
+            message_count,
+            prompt: messages[message_count].text_content(),
+            created_at: chrono::Utc::now(),
+            turn,
+            files: Vec::new(),
+        };
+        let recorded = |turns: &[(usize, &str)]| -> Vec<(usize, String)> {
+            turns
+                .iter()
+                .map(|(start, id)| (*start, id.to_string()))
+                .collect()
+        };
+        let named = |start: usize, id: &str| (start, Some(id.to_string()));
+
+        let rewound = recorded(&[(1, "one"), (3, "gone"), (5, "gone too"), (3, "two")]);
+        assert_eq!(
+            starts_in_conversation(rewound.clone(), &messages, &[]),
+            [named(1, "one"), named(3, "two")],
+            "the later turn took the place of the earlier ones"
+        );
+
+        let in_a_terminal = [prompt(3, Some(PromptTurn::Unrecorded))];
+        assert_eq!(
+            starts_in_conversation(rewound, &messages, &in_a_terminal),
+            [named(1, "one"), (3, None)]
+        );
+
+        let own = [
+            prompt(1, None),
+            prompt(3, Some(PromptTurn::Began("two".to_string()))),
+            prompt(5, Some(PromptTurn::Joined("two".to_string()))),
+        ];
+        let turns = recorded(&[(1, "one"), (3, "two")]);
+        assert_eq!(
+            starts_in_conversation(turns, &messages, &own),
+            [named(1, "one"), named(3, "two")],
+            "a prompt sent into a running turn begins no other"
+        );
     }
 
     #[test]

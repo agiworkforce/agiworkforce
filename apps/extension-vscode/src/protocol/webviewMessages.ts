@@ -81,6 +81,10 @@ const stopChildTask = z.object({
   type: z.literal('stopChildTask'),
   payload: z.object({ taskId: z.string().min(1).max(200) }),
 });
+const moveToBackground = z.object({
+  type: z.literal('moveToBackground'),
+  payload: z.object({ toolUseId: z.string().min(1).max(512) }),
+});
 const openChildTaskTranscript = z.object({
   type: z.literal('openChildTaskTranscript'),
   payload: z.object({ taskId: z.string().min(1).max(200) }),
@@ -206,7 +210,7 @@ const attachFiles = z.object({
 const fileSearch = z.object({
   type: z.literal('fileSearch'),
   payload: z.object({
-    query: z.string().min(1).max(500),
+    query: z.string().max(500),
   }),
 });
 
@@ -294,7 +298,10 @@ const runSlashCommand = z.object({
 
 const reviewApprovalChange = z.object({
   type: z.literal('reviewApprovalChange'),
-  payload: z.object({ requestId: z.string().min(1).max(200) }),
+  payload: z.object({
+    requestId: z.string().min(1).max(200),
+    index: z.number().int().nonnegative().max(1_000).optional(),
+  }),
 });
 
 const rateAnswer = z.object({
@@ -359,6 +366,11 @@ const turnChangeTarget = z.object({ turnId: z.string().min(1).max(200) });
 
 const reviewTurnChanges = z.object({
   type: z.literal('reviewTurnChanges'),
+  payload: turnChangeTarget.extend({ path: z.string().min(1).max(4096).optional() }),
+});
+
+const undoTurnChanges = z.object({
+  type: z.literal('undoTurnChanges'),
   payload: turnChangeTarget,
 });
 
@@ -409,6 +421,7 @@ export const WebviewToExtSchema = z.discriminatedUnion('type', [
   clearNextEffort,
   toggleFocusView,
   stopChildTask,
+  moveToBackground,
   openChildTaskTranscript,
   openBackgroundCommands,
   startDictation,
@@ -429,6 +442,7 @@ export const WebviewToExtSchema = z.discriminatedUnion('type', [
   dismissEditorContext,
   openToolDiff,
   reviewTurnChanges,
+  undoTurnChanges,
   resolveTurnFailure,
   resolveAccountNotice,
   respondToApproval,

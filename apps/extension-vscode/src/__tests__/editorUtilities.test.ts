@@ -167,6 +167,17 @@ describe('explain terminal output', () => {
     const built = buildExplainTerminalPrompt('$ pnpm test\n1 failing\n[exit code 1]');
     expect(built.ok && built.prompt).toContain('```\n$ pnpm test\n1 failing\n[exit code 1]\n```');
   });
+
+  it('takes named credentials and encrypted keys out of it', () => {
+    const line = 'k3yA'.repeat(16);
+    const built = buildExplainTerminalPrompt(
+      `$ cat .env key.pem\nDB_SECRET=supersecretvalue1\n-----BEGIN ${'ENCRYPTED'} PRIVATE KEY-----\n${line}\n${line}\n[exit code 0]`,
+    );
+
+    expect(built.ok && built.prompt).toContain('DB_SECRET=');
+    expect(built.ok && built.prompt).toContain('[exit code 0]');
+    expect(built.ok && built.prompt).not.toMatch(/supersecretvalue1|k3yA/);
+  });
 });
 
 describe('routing', () => {

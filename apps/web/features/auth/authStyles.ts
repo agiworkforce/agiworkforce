@@ -43,14 +43,17 @@ export const AUTH_STANDALONE_LINK_CLASS = `auth-inline ${TOUCH_TARGET} rounded-c
 export const AUTH_INPUT_CLASS =
   'auth-field w-full text-base text-text-primary placeholder:text-text-muted';
 export const AUTH_FLOATING_INPUT_CLASS = `${AUTH_INPUT_CLASS} auth-field-float`;
-export const AUTH_PRIMARY_BUTTON_CLASS = `${CONTROL} mt-5 inline-flex items-center justify-center gap-2 bg-[var(--auth-primary-fill)] px-4 text-base font-semibold text-[var(--auth-primary-on-fill)] hover:bg-[var(--auth-primary-fill-hover)] disabled:cursor-not-allowed`;
+const PRIMARY = `${CONTROL} inline-flex items-center justify-center gap-2 bg-[var(--auth-primary-fill)] px-4 text-base font-semibold text-[var(--auth-primary-on-fill)] hover:bg-[var(--auth-primary-fill-hover)] disabled:cursor-not-allowed`;
+export const AUTH_PRIMARY_BUTTON_CLASS = `${PRIMARY} mt-5`;
 export const AUTH_PROVIDER_BUTTON_CLASS = `${CONTROL} auth-provider relative inline-flex items-center justify-center gap-3 bg-[var(--auth-provider-fill)] px-4 text-base font-medium leading-snug text-text-primary hover:bg-[var(--auth-provider-fill-hover)] disabled:cursor-not-allowed disabled:opacity-60`;
 export const AUTH_PROVIDER_LABEL_CLASS = 'text-center';
+export const AUTH_ENTRY_CHOICES_CLASS =
+  'grid grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-2.5';
+export const AUTH_ENTRY_LOG_IN_CLASS = `${PRIMARY} relative`;
+export const AUTH_ENTRY_SIGN_UP_CLASS = `${AUTH_PROVIDER_BUTTON_CLASS} font-semibold`;
 export const AUTH_PROVIDER_STACK_CLASS = 'flex flex-col gap-2.5';
 export const AUTH_PROVIDERS_AFTER_ACTION_CLASS = 'mt-4';
-const DIVIDER = 'flex items-center gap-4';
-export const AUTH_DIVIDER_CLASS = `my-5 ${DIVIDER}`;
-export const AUTH_DIVIDER_ABOVE_FIELD_CLASS = `my-5 ${DIVIDER}`;
+export const AUTH_DIVIDER_CLASS = 'my-5 flex items-center gap-4';
 export const AUTH_DIVIDER_LABEL_CLASS = SMALL_SECONDARY_TEXT;
 export const AUTH_RULE_CLASS = 'h-px w-full bg-rule';
 export const AUTH_SWITCH_CLASS = `mt-1.5 ${SECONDARY_TEXT}`;

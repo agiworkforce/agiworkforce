@@ -99,7 +99,7 @@ export function DesktopDownloadAvailability({ children }: { children?: ReactNode
           )}
           {availability.state === 'available' && (
             <span className={styles['ready']}>
-              <span className="s-soft">Signed and notarized · version {availability.version}</span>
+              <span className="s-soft">Signed and notarized, version {availability.version}</span>
               <span className="s-actions">
                 {offered.map((architecture) => (
                   <DownloadButton

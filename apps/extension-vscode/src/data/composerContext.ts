@@ -5,7 +5,8 @@ import { resolveContained } from '@agiworkforce/utils/path-containment';
 import { getContextBuilder, type EditorContextSource } from './contextBuilder';
 import { CONTEXT_ATTACHMENT_KINDS, type ContextAttachmentKind } from '../protocol/webviewMessages';
 import { Config } from '../platform/config';
-import { tPlural } from '../l10n';
+import { redactWithPolicy } from '@agiworkforce/utils/secret-redaction';
+import { t, tPlural } from '../l10n';
 import { MAX_TOTAL_REFERENCE_CHARS } from '../features/chat-participant/promptReferences';
 import { isPrivateDeveloperOutput } from '../features/sidebar-webview/developerOutput';
 import { latestTerminalOutput } from './terminalOutput';
@@ -31,6 +32,16 @@ export interface ContextAttachment {
   name: string;
   text: string;
   source?: { filePath: string; untitled?: boolean };
+}
+
+/** `Lines 12 to 17`, with the file's name in front when no chip beside it carries that name. */
+function selectionChipLabel(editor: EditorContextSource, unnamedFile: string | undefined): string {
+  const [from = '', to] = selectionRange(editor).split('-');
+  const lines =
+    to === undefined ? t('composer.oneLine', { line: from }) : t('composer.lines', { from, to });
+  return unnamedFile === undefined
+    ? lines
+    : t('composer.fileLines', { file: fileChipLabel(unnamedFile), lines });
 }
 
 const MAX_LISTED_FILES = 60;
@@ -166,9 +177,9 @@ async function shareableProblems(): Promise<
   };
 }
 
-async function gitChanges(): Promise<{ name: string; text: string } | undefined> {
+async function gitChanges(diff: boolean): Promise<{ name: string; text: string } | undefined> {
   if (!vscode.workspace.isTrusted) return undefined;
-  const context = await getContextBuilder().getGitContext();
+  const context = await getContextBuilder().getGitContext({ diff });
   if (context === '' || context.startsWith(CLEAN_TREE_PREFIX)) return undefined;
   return { name: 'Git changes', text: context };
 }
@@ -181,10 +192,11 @@ function gitDetail(trusted: boolean, changes: { name: string } | undefined): str
 function terminalOutput(): ContextAttachment | undefined {
   const latest = latestTerminalOutput();
   if (latest === undefined) return undefined;
+  const cleaned = redactWithPolicy(latest.transcript, 'model');
   const transcript =
-    latest.transcript.length > MAX_TOTAL_REFERENCE_CHARS
-      ? `... (earlier output left out)\n${latest.transcript.slice(-MAX_TOTAL_REFERENCE_CHARS)}`
-      : latest.transcript;
+    cleaned.length > MAX_TOTAL_REFERENCE_CHARS
+      ? `... (earlier output left out)\n${cleaned.slice(-MAX_TOTAL_REFERENCE_CHARS)}`
+      : cleaned;
   return {
     name: `Terminal: ${latest.terminalName}`,
     text: `The last command in the "${latest.terminalName}" terminal and its output:\n${transcript}`,
@@ -319,7 +331,7 @@ export async function resolveContextMenuState(): Promise<ContextMenuItemState[]>
   const editors = openFiles();
   const reported = await shareableProblems();
   const trusted = vscode.workspace.isTrusted;
-  const changes = await gitChanges();
+  const changes = await gitChanges(false);
   const terminal = latestTerminalOutput();
 
   const details: Record<ContextAttachmentKind, ContextMenuItemState> = {
@@ -385,7 +397,7 @@ export async function buildContextAttachment(
         : { name: reported.name, text: reported.text, source: reported.source };
     }
     case 'git-diff':
-      return gitChanges();
+      return gitChanges(true);
     case 'terminal':
       return terminalOutput();
     case 'url':
@@ -408,7 +420,11 @@ export interface EditorContextSnapshot {
   source?: { filePath: string; relativePath: string; untitled?: boolean };
 }
 
-const EMPTY_EDITOR_CONTEXT: EditorContextSnapshot = { chips: [], contextFiles: [], texts: [] };
+export const EMPTY_EDITOR_CONTEXT: EditorContextSnapshot = {
+  chips: [],
+  contextFiles: [],
+  texts: [],
+};
 
 export function editorContextChipId(kind: EditorContextChipKind, relativePath: string): string {
   return `${kind}:${relativePath}`;
@@ -438,7 +454,7 @@ export function fileChipLabel(relativePath: string, suffix = ''): string {
   }
   if (!twins) return `${name}${suffix}`;
   const folder = relativePath.slice(0, relativePath.length - name.length).replace(/[\\/]$/u, '');
-  return folder === '' ? `${name}${suffix}` : `${name}${suffix} · ${folder}`;
+  return folder === '' ? `${name}${suffix}` : `${name}${suffix}, ${folder}`;
 }
 
 function unsavedBuffer(
@@ -629,16 +645,14 @@ export function resolveEditorContext(
   const selectionId = editorContextChipId('selection', context.relativePath);
   if (
     Config.editorContextAttachSelection() &&
+    editor !== undefined &&
     selection !== undefined &&
     !dismissed.has(selectionId)
   ) {
     snapshot.chips.push({
       id: selectionId,
       kind: 'selection',
-      label: fileChipLabel(
-        context.relativePath,
-        `${selection.name.slice(context.relativePath.length)} selection`,
-      ),
+      label: selectionChipLabel(editor, keepFile ? undefined : context.relativePath),
     });
     snapshot.texts.push(selection.text);
   }

@@ -65,10 +65,13 @@ traversal, symlinks, folders, and sensitive filenames before anything is sent,
 and the current editor selection can be included as context.
 
 **Reviewable edits.** Proposed changes open in VS Code's native diff view.
-Accept or reject per hunk, per file, or globally. While the cursor is inside a
-proposed change, `Ctrl/Cmd+Shift+A` or `Ctrl/Cmd+Shift+Enter` accepts it and
-`Ctrl/Cmd+Shift+R` or `Escape` rejects it. Anywhere else these keys keep their
-usual meaning.
+Accept or reject one change, all in a file, or all of them. While the cursor is
+inside a proposed change, or anywhere in its comparison, `Ctrl/Cmd+Shift+A` or
+`Ctrl/Cmd+Shift+Enter` accepts it and `Ctrl/Cmd+Shift+R` or `Escape` rejects it.
+Anywhere else these keys keep their usual meaning.
+What a reply already wrote is coloured in the open file, with **Keep** and
+**Undo** above each change. `Alt+F5` goes to the next change and
+`Shift+Alt+F5` to the previous one.
 `agiWorkforce.autoApplyFixes` is off by default.
 
 **Approval modes you choose.** **Ask first** asks before file edits and before
@@ -149,12 +152,14 @@ the Start menu.
 | `agiWorkforce.composer.followUpBehavior`     | `queue`                               | Whether a message sent mid-turn queues or steers. `Ctrl/Cmd+Enter` uses the other behavior once. |
 | `agiWorkforce.composer.escapeStops`          | `false`                               | Allow Escape in the composer to stop the active response.                                        |
 | `agiWorkforce.chat.focusView`                | `false`                               | Keep running tool activity collapsed. Toggle it from More actions or the Command Palette.        |
+| `agiWorkforce.continueAfterReload`           | `true`                                | Go on with a response a window reload cut off.                                                   |
 | `agiWorkforce.contextLines`                  | `50`                                  | Surrounding lines included as context.                                                           |
 | `agiWorkforce.context.warningPercent`        | `90`                                  | Warn at this percentage of the context window. Use `0` to turn off the warning.                  |
 | `agiWorkforce.editorContext.attachOpenFile`  | `true`                                | Include the open file when automatic editor context is enabled.                                  |
 | `agiWorkforce.editorContext.attachSelection` | `true`                                | Include selected text as a separate attachment when automatic editor context is enabled.         |
 | `agiWorkforce.hoverEnabled`                  | `false`                               | Quick actions when hovering an identifier.                                                       |
 | `agiWorkforce.codeLensEnabled`               | `false`                               | Action lenses above functions and classes.                                                       |
+| `agiWorkforce.markAgentEdits`                | `true`                                | Colour what a reply changed in open files, with Keep and Undo above each change.                 |
 | `agiWorkforce.autoApplyFixes`                | `false`                               | Apply suggested fixes without showing a diff first.                                              |
 | `agiWorkforce.inlineCompletions.enabled`     | `false`                               | Ghost-text completions. Sends surrounding code to AGI Cloud; sensitive files are excluded.       |
 | `agiWorkforce.inlineCompletions.debounceMs`  | `300`                                 | Delay before requesting a completion.                                                            |

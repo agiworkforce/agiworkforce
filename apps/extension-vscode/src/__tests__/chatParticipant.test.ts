@@ -1,4 +1,5 @@
 import { workspaceFileFixture } from './workspaceFileFixture';
+import { noticesLikeVsCode } from './noticesLikeVsCode';
 import { beforeEach, describe, expect, it, vi, afterEach } from 'vitest';
 
 let contextFixture: Awaited<ReturnType<typeof workspaceFileFixture>> | undefined;
@@ -9,7 +10,7 @@ afterEach(async () => {
 import * as vscode from 'vscode';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
-import type { ThreadSummary } from '@agiworkforce/types';
+import { PRODUCT_NAMES, type ThreadSummary } from '@agiworkforce/types';
 import {
   buildRuntimeTurnInput,
   buildUserMessage,
@@ -17,6 +18,7 @@ import {
   isExecutionConfirmation,
   localThreadAuthorityFromHistory,
   localThreadIdFromHistory,
+  participantFollowups,
   resolveParticipantModel,
   type EditorContext,
 } from '../features/chat-participant/chatParticipant';
@@ -33,8 +35,10 @@ import {
 } from '../memory/accountMemoryStore';
 import { HOST_CUSTOM_INSTRUCTIONS_KEY } from '../features/instructions';
 import { setActiveCloudProject } from '../features/projects/activeProject';
+import { Config } from '../platform/config';
 import { getTokenCounter } from '../data/tokenCounter';
 import * as accountApi from '../utils/api';
+import { unfinishedTurnFor } from '../features/chat/unfinishedTurns';
 import { keepAccountComparisonsIn } from '../features/surfaces/accountAccess';
 
 const editorContext: EditorContext = {
@@ -510,7 +514,7 @@ describe('chat participant approval lifecycle', () => {
     // VS Code does not fold it into the collapsed steps.
     const streamed = vi.mocked(stream.markdown).mock.calls.map(([text]) => String(text));
     expect(streamed.at(-1)).toBe(
-      '\n\n*Auto · Your Anthropic key. Prompts go straight to Anthropic.*',
+      '\n\n*Auto, Your Anthropic key. Prompts go straight to Anthropic.*',
     );
   });
 
@@ -900,6 +904,7 @@ describe('chat participant approval lifecycle', () => {
         });
         return threadSummary({ trustMode: 'managed' });
       }),
+      offers: vi.fn().mockResolvedValue(true),
       readThread: vi.fn(async () => ({ thread: threadSummary({ trustMode: 'managed' }) })),
       startTurn: vi.fn().mockResolvedValue({ id: 'turn-1' }),
       interruptTurn: vi.fn().mockResolvedValue(undefined),
@@ -1066,7 +1071,10 @@ describe('chat participant approval lifecycle', () => {
     } as unknown as vscode.CancellationToken;
     vi.mocked(vscode.window.showWarningMessage)
       .mockReset()
+      .mockResolvedValueOnce('Review')
       .mockResolvedValueOnce('Approve once')
+      .mockResolvedValueOnce(undefined)
+      .mockResolvedValueOnce('Review')
       .mockResolvedValue(undefined);
     let settled = false;
     const response = handler(
@@ -1105,14 +1113,130 @@ describe('chat participant approval lifecycle', () => {
       turnId: 'turn-1',
     });
     const questions = vi.mocked(vscode.window.showWarningMessage).mock.calls.map(([text]) => text);
+    const notSent = 'Your answer was not sent, and AGI is still waiting. Try again.';
     expect(questions).toEqual([
+      `${PRODUCT_NAMES.code}: Run tests`,
       'Run tests\n\npnpm test',
-      'Your answer was not sent, and AGI is still waiting. Try again.\n\nRun tests\n\npnpm test',
+      `${PRODUCT_NAMES.code}: ${notSent}`,
+      `${PRODUCT_NAMES.code}: ${notSent}`,
+      `${notSent}\n\nRun tests\n\npnpm test`,
     ]);
     expect(runtime.respondToApproval).toHaveBeenLastCalledWith(
       expect.objectContaining({ decision: 'denied' }),
     );
     await response;
+  });
+
+  async function askingChat(command: string) {
+    const listeners = new Set<(event: LocalRuntimeEvent) => void>();
+    const runtime = {
+      startThread: vi.fn().mockResolvedValue(threadSummary()),
+      startTurn: vi.fn().mockResolvedValue({ id: 'turn-1' }),
+      respondToApproval: vi.fn().mockResolvedValue(undefined),
+      interruptTurn: vi.fn().mockResolvedValue(undefined),
+      onEvent: vi.fn((listener: (event: LocalRuntimeEvent) => void) => {
+        listeners.add(listener);
+        return { dispose: () => listeners.delete(listener) };
+      }),
+    };
+    const pool = {
+      forWorkspace: vi.fn(() => runtime as unknown as LocalRuntimeClient),
+    } as unknown as LocalRuntimePool;
+    const context = new vscode.ExtensionContext();
+    const response = createChatHandler(context.secrets, undefined, context.globalState, pool)(
+      request(undefined, 'Run it'),
+      { history: [] } as vscode.ChatContext,
+      {
+        progress: vi.fn(),
+        markdown: vi.fn(),
+        button: vi.fn(),
+      } as unknown as vscode.ChatResponseStream,
+      {
+        isCancellationRequested: false,
+        onCancellationRequested: vi.fn(() => ({ dispose: vi.fn() })),
+      } as unknown as vscode.CancellationToken,
+    );
+    await vi.waitFor(() => expect(runtime.startTurn).toHaveBeenCalledOnce());
+    const emit = (event: LocalRuntimeEvent): void => {
+      for (const listener of [...listeners]) listener(event);
+    };
+    emit({
+      type: 'approval_requested',
+      threadId: 'thread-1',
+      turnId: 'turn-1',
+      requestId: 'approval-1',
+      kind: 'shell',
+      summary: 'Allow this command?',
+      detail: `${command}\nReads files`,
+      command,
+    });
+    return {
+      answers: () => runtime.respondToApproval.mock.calls.map(([answer]) => answer.decision),
+      emit,
+      end: async () => {
+        emit({ type: 'turn_interrupted', threadId: 'thread-1', turnId: 'turn-1' });
+        await response;
+      },
+    };
+  }
+  const settleQuestions = () => new Promise((resolve) => setImmediate(resolve));
+
+  it.each([
+    ['different commands', 'pnpm test', 'pnpm lint'],
+    ['the same command', 'pnpm test', 'pnpm test'],
+  ])('keeps the question of one chat open when another asks about %s', async (_, one, other) => {
+    const modals: string[] = [];
+    const notices = noticesLikeVsCode((question) => {
+      modals.push(question);
+      return 'Approve once';
+    });
+    const first = await askingChat(one);
+    const second = await askingChat(other);
+    await settleQuestions();
+    expect(first.answers()).toEqual([]);
+    expect(second.answers()).toEqual([]);
+
+    expect(notices.open()).toEqual(
+      [...new Set([one, other])].map(
+        (command) => `${PRODUCT_NAMES.code}: Allow this command? ${command}`,
+      ),
+    );
+    for (const notice of notices.open()) notices.press(notice);
+    await vi.waitFor(() => expect(second.answers()).toEqual(['approved']));
+    expect(first.answers()).toEqual(['approved']);
+    expect(modals).toHaveLength(2);
+    await first.end();
+    await second.end();
+    vi.mocked(vscode.window.showWarningMessage).mockReset();
+  });
+
+  it('sends no answer when a notice is cleared, and stops asking once the question is settled', async () => {
+    const notices = noticesLikeVsCode();
+    const notice = `${PRODUCT_NAMES.code}: Allow this command? pnpm test`;
+    const chat = await askingChat('pnpm test');
+    notices.close(notice);
+    await settleQuestions();
+    expect(chat.answers()).toEqual([]);
+    expect(notices.open()).toEqual([notice]);
+
+    chat.emit({
+      type: 'agent_event',
+      threadId: 'thread-1',
+      turnId: 'turn-1',
+      envelope: {
+        sessionId: 'thread-1',
+        turnId: 'turn-1',
+        sequence: 1,
+        emittedAtMs: 1,
+        event: { type: 'approval-resolved', approvalId: 'approval-1', decision: 'timeout' },
+      },
+    } as unknown as LocalRuntimeEvent);
+    notices.close(notice);
+    await settleQuestions();
+    expect(chat.answers()).toEqual([]);
+    expect(notices.open()).toEqual([]);
+    await chat.end();
+    vi.mocked(vscode.window.showWarningMessage).mockReset();
   });
 
   it('does not launch a turn when cancellation arrives while creating its thread', async () => {
@@ -1303,7 +1427,9 @@ describe('chat participant approval lifecycle', () => {
       isCancellationRequested: false,
       onCancellationRequested: vi.fn(() => ({ dispose: vi.fn() })),
     } as unknown as vscode.CancellationToken;
-    vi.mocked(vscode.window.showWarningMessage).mockResolvedValueOnce('Abort turn');
+    const asked = vi.mocked(vscode.window.showWarningMessage);
+    asked.mockClear();
+    asked.mockResolvedValueOnce('Review').mockResolvedValueOnce('Abort turn');
 
     const response = handler(
       request(undefined, 'Run tests'),
@@ -1325,6 +1451,9 @@ describe('chat participant approval lifecycle', () => {
     }
     await response;
 
+    expect(asked.mock.calls[0]).toEqual([`${PRODUCT_NAMES.code}: Run tests`, 'Review']);
+    expect(asked.mock.calls[1]?.[1]).toEqual({ modal: true });
+    expect(stream.progress).toHaveBeenCalledWith('Waiting for your answer: Run tests');
     expect(runtime.interruptTurn).toHaveBeenCalledWith({
       threadId: 'thread-1',
       turnId: 'turn-1',
@@ -2058,7 +2187,11 @@ describe('participant turns with the editor and the agent on different accounts'
   async function participantTurn(
     cliEmail: string | Error,
     trustMode: ThreadSummary['trustMode'],
-    apart: { resumed?: true; standing?: ThreadSummary['accountStanding'] } = {},
+    apart: {
+      resumed?: true;
+      standing?: ThreadSummary['accountStanding'];
+      olderCli?: true;
+    } = {},
   ) {
     const saved = threadSummary({
       trustMode,
@@ -2073,6 +2206,10 @@ describe('participant turns with the editor and the agent on different accounts'
         if (cliEmail instanceof Error) throw cliEmail;
         return { signedIn: true, email: cliEmail, tier: 'premium' };
       }),
+      offers: vi.fn(
+        async (capability: string) =>
+          capability === 'cloudProjectInstructions' && apart.olderCli === undefined,
+      ),
       startThread: vi.fn(async () => threadSummary({ trustMode })),
       resumeThread: vi.fn(async () => saved),
       readThread: vi.fn(async () => ({ thread: saved })),
@@ -2174,11 +2311,19 @@ describe('participant turns with the editor and the agent on different accounts'
     },
   );
 
+  it('puts the instructions in a managed turn for a CLI that would drop them', async () => {
+    const turn = await participantTurn('a@example.com', 'managed', { olderCli: true });
+
+    expect(turn.cloudProjectId).toBe('project-a');
+    expect(turn.text).toContain('Confidential roadmap.');
+    expect(turn.text).not.toContain('knowledge files are not attached here');
+  });
+
   it('carries the project, its instructions and the account memory when both are one account', async () => {
     const turn = await participantTurn('a@example.com', 'byok');
 
     expect(turn.cloudProjectId).toBe('project-a');
-    expect(turn.cloudProjectInstructions).toBeUndefined();
+    expect(turn.cloudProjectInstructions).toBe('Confidential roadmap.');
     expect(turn.text).toContain('Confidential roadmap.');
     expect(turn.text).toContain('Prefers tabs over spaces');
     expect(turn.shownBeforeTheReply).not.toContain('is not applied to chats');
@@ -2211,4 +2356,132 @@ describe('participant turns with the editor and the agent on different accounts'
       );
     },
   );
+});
+
+describe('a chat participant turn that ran out of steps', () => {
+  const stored = [
+    { role: 'user', text: 'Fix the tests' },
+    { role: 'assistant', text: 'Halfway' },
+  ];
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vscode.workspace.isTrusted = true;
+    vscode.workspace.workspaceFolders = [
+      { name: 'workspace', index: 0, uri: vscode.Uri.file('/workspace') },
+    ];
+  });
+
+  async function ask(
+    prompt: string,
+    mode: 'ask' | 'plan',
+    { after, code }: { after?: vscode.ChatResult; code?: string } = {},
+  ) {
+    vi.spyOn(Config, 'agentMode').mockReturnValue(mode);
+    mockConfiguredModel('auto');
+    const listeners = new Set<(event: LocalRuntimeEvent) => void>();
+    const runtime = {
+      startThread: vi.fn(async () => threadSummary()),
+      resumeThread: vi.fn(async () => threadSummary()),
+      readThread: vi.fn(async () => ({
+        thread: threadSummary(),
+        messages: stored,
+        transcriptTruncated: false,
+      })),
+      startTurn: vi.fn().mockResolvedValue({ id: 'turn-1' }),
+      interruptTurn: vi.fn().mockResolvedValue(undefined),
+      onEvent: vi.fn((listener: (event: LocalRuntimeEvent) => void) => {
+        listeners.add(listener);
+        return { dispose: () => listeners.delete(listener) };
+      }),
+    };
+    const context = new vscode.ExtensionContext();
+    const markdown = vi.fn();
+    const response = createChatHandler(
+      context.secrets,
+      undefined,
+      context.globalState,
+      {
+        forWorkspace: vi.fn(() => runtime as unknown as LocalRuntimeClient),
+      } as unknown as LocalRuntimePool,
+      context.workspaceState,
+    )(
+      request(undefined, prompt),
+      {
+        history: after === undefined ? [] : [new vscode.ChatResponseTurn([], after)],
+      } as unknown as vscode.ChatContext,
+      { progress: vi.fn(), markdown, button: vi.fn() } as unknown as vscode.ChatResponseStream,
+      {
+        isCancellationRequested: false,
+        onCancellationRequested: vi.fn(() => ({ dispose: vi.fn() })),
+      } as unknown as vscode.CancellationToken,
+    );
+    await vi.waitFor(() => expect(runtime.startTurn).toHaveBeenCalledOnce());
+    for (const listener of [...listeners]) {
+      if (code !== undefined) {
+        listener({
+          type: 'agent_event',
+          threadId: 'thread-1',
+          turnId: 'turn-1',
+          envelope: {
+            sessionId: 'thread-1',
+            turnId: 'turn-1',
+            sequence: 1,
+            emittedAtMs: 0,
+            event: { type: 'error', message: 'Out of steps.', code },
+          },
+        } as unknown as LocalRuntimeEvent);
+      }
+      listener({
+        type: 'turn_completed',
+        threadId: 'thread-1',
+        turnId: 'turn-1',
+        status: 'completed',
+        response: 'Halfway',
+        inputTokens: 1,
+        outputTokens: 1,
+      });
+    }
+    return {
+      result: (await response) as vscode.ChatResult,
+      said: markdown.mock.calls.map(([text]) => String(text)).join(''),
+      mode: runtime.startTurn.mock.calls[0]![0].agentMode as string,
+      workspaceState: context.workspaceState,
+    };
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('says so after the answer, offers to go on, and tells the sidebar', async () => {
+    const turn = await ask('Fix the tests', 'ask', { code: 'step_limit_reached' });
+
+    expect(turn.said).toContain('This turn reached its step limit before the work was done.');
+    expect(participantFollowups(turn.result)).toEqual([{ prompt: 'Continue' }]);
+    expect(unfinishedTurnFor(turn.workspaceState, 'thread-1', stored)).toMatchObject({
+      code: 'step_limit_reached',
+    });
+  });
+
+  it('says nothing of it when the turn finished, or when going on would not help', async () => {
+    const finished = await ask('Fix the tests', 'ask');
+    expect(finished.said).not.toContain('step limit');
+    expect(participantFollowups(finished.result)).not.toContainEqual({ prompt: 'Continue' });
+
+    const tooLong = await ask('Fix the tests', 'ask', { code: 'output_limit_reached' });
+    expect(tooLong.said).toContain('maximum length');
+    expect(participantFollowups(tooLong.result)).not.toContainEqual({ prompt: 'Continue' });
+  });
+
+  it('goes on in Plan mode the way the turn that was cut off ran', async () => {
+    const planning = await ask('Fix the tests', 'plan', { code: 'step_limit_reached' });
+    expect(planning.mode).toBe('plan');
+    expect((await ask('Continue', 'plan', { after: planning.result })).mode).toBe('plan');
+    expect((await ask('proceed', 'plan', { after: planning.result })).mode).toBe('auto');
+
+    const working = await ask('proceed', 'plan', { code: 'step_limit_reached' });
+    expect(working.mode).toBe('auto');
+    expect((await ask('Continue', 'plan', { after: working.result })).mode).toBe('auto');
+  });
 });

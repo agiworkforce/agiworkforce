@@ -109,7 +109,7 @@ export function SeatOrder({
         </strong>
       </output>
       <div className="s-actions">
-        <Action href={`${plansPath}${seats === min ? '' : `?seats=${seats}`}#${plansAnchor}`} arrow>
+        <Action href={`${plansPath}${seats === min ? '' : `?seats=${seats}`}#${plansAnchor}`}>
           Choose Team seats
         </Action>
         {children}

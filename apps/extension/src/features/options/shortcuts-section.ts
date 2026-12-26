@@ -292,7 +292,7 @@ export function createShortcutsSection(
           'div',
           { class: 'opt-row-hint' },
           promptShortcut
-            ? `${command || t('optShortcutPromptKind')} · ${date}`
+            ? `${command || t('optShortcutPromptKind')}, ${date}`
             : t('optShortcutRecordedMeta', [String(shortcut.actions.length), date]),
         ),
       );

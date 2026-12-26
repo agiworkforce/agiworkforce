@@ -1,7 +1,7 @@
 use crate::compaction;
 use crate::models::{ContentBlock, Message, MessageContent, ToolCallResponse};
 
-use super::checkpoints::{self, CheckpointSummary, RewindMode, RewindOutcome};
+use super::checkpoints::{self, CheckpointSummary, PromptTurn, RewindMode, RewindOutcome};
 use super::AgentSession;
 
 impl AgentSession {
@@ -58,7 +58,7 @@ impl AgentSession {
         let turns = self
             .messages
             .iter()
-            .filter(|message| message.role == "user")
+            .filter(|message| super::is_prompt(message))
             .count();
         lines.push(format!(
             "  Conversation       {} messages over {turns} of your turns",
@@ -75,7 +75,11 @@ impl AgentSession {
             Some(last) if last.role == "user" => (self.messages.len() - 1, last.text_content()),
             _ => (self.messages.len(), String::new()),
         };
-        self.checkpoint_log.push(message_count, prompt);
+        let turn = self.prompt_turn.clone().unwrap_or(PromptTurn::Unrecorded);
+        if let PromptTurn::Began(id) = &turn {
+            self.prompt_turn = Some(PromptTurn::Joined(id.clone()));
+        }
+        self.checkpoint_log.push(message_count, prompt, turn);
         self.report_unsaved_checkpoints();
     }
 
@@ -162,11 +166,22 @@ impl AgentSession {
         in_account
     }
 
+    /// [`Self::take_back_to`] with the checkpoints of the prompts that went,
+    /// so none of them is offered, or found by its place, once other prompts
+    /// stand there.
+    pub(crate) fn take_back_with_checkpoints(&mut self, count: usize, kept: usize) -> bool {
+        let in_account = self.take_back_to(count);
+        self.checkpoint_log.truncate(kept);
+        self.checkpoint_captures.clear();
+        self.report_unsaved_checkpoints();
+        in_account
+    }
+
     pub fn rewind_to(&mut self, index: usize, mode: RewindMode) -> anyhow::Result<RewindOutcome> {
         let Some(checkpoint) = self.checkpoint_log.checkpoints().get(index) else {
             anyhow::bail!("there is no checkpoint at that point");
         };
-        let prompt = checkpoint.prompt.clone();
+        let prompt = super::user_words(&checkpoint.prompt).to_string();
         let message_count = checkpoint.message_count;
         if mode.restores_conversation()
             && (!checkpoints::prompt_position_matches(&self.messages, checkpoint)
@@ -184,10 +199,7 @@ impl AgentSession {
         let restores_conversation = mode.restores_conversation() && !files_retryable;
         let mut taken_from_account = false;
         if restores_conversation {
-            taken_from_account = self.take_back_to(message_count);
-            self.checkpoint_log.truncate(index);
-            self.checkpoint_captures.clear();
-            self.report_unsaved_checkpoints();
+            taken_from_account = self.take_back_with_checkpoints(message_count, index);
         }
         Ok(RewindOutcome {
             prompt,
@@ -206,6 +218,7 @@ impl AgentSession {
         if let Some(index) = self
             .checkpoint_summaries()
             .iter()
+            .rev()
             .find(|summary| summary.message_index == Some(message_index))
             .map(|summary| summary.index)
         {
@@ -225,25 +238,17 @@ impl AgentSession {
             .ok_or_else(|| {
                 anyhow::anyhow!("this thread has no message at index {message_index}")
             })?;
-        let prompt = self.messages[position].text_content();
+        let prompt = super::shown_text(&self.messages[position]);
         anyhow::ensure!(
             super::is_prompt(&self.messages[position]) && !prompt.trim().is_empty(),
             "message {message_index} is not a prompt the user sent"
         );
-        let kept = self
-            .checkpoint_log
-            .checkpoints()
-            .iter()
-            .take_while(|checkpoint| checkpoint.message_count < position)
-            .count();
         anyhow::ensure!(
             !self.is_summarized(position),
             "the conversation was summarized after that prompt, so it can no longer be cut back to it"
         );
-        let taken_from_account = self.take_back_to(position);
-        self.checkpoint_log.truncate(kept);
-        self.checkpoint_captures.clear();
-        self.report_unsaved_checkpoints();
+        let kept = self.checkpoint_log.kept_by_cut_to(position);
+        let taken_from_account = self.take_back_with_checkpoints(position, kept);
         Ok(RewindOutcome {
             prompt,
             files: None,

@@ -121,7 +121,6 @@ const ROUTES_WITHOUT_A_LOADING_BOUNDARY: Record<string, string> = {
     'prerendered through generateStaticParams with dynamicParams off, so nothing resolves at request time',
   'copyright/report': 'awaits only its own searchParams, so there is no request to wait on',
   'dev/agi-code-prompts': 'awaits only its own searchParams, so there is no request to wait on',
-  'dev/auth-scene': 'awaits only its own searchParams, so there is no request to wait on',
   'use-cases/[slug]':
     'prerendered through generateStaticParams, so nothing resolves at request time',
   'open/[target]/[id]':

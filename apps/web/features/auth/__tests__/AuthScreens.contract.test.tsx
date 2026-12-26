@@ -57,6 +57,7 @@ import { CANONICAL_POLICY_ROUTES } from '@/lib/legal-constants';
 import { AuthFlow } from '../AuthFlow';
 import { AuthLayout } from '../AuthLayout';
 import { AUTH_RESEND_COOLDOWN_SECONDS } from '../authContract';
+import { openAddressStep } from './openAddressStep';
 
 const PROVIDERS = resolveAuthProviders('google,microsoft,apple');
 const EMAIL = 'person@example.com';
@@ -93,6 +94,7 @@ function emailField(): HTMLInputElement {
 }
 
 async function submitEmail(email = EMAIL) {
+  await openAddressStep();
   await userEvent.type(emailField(), email);
   await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
 }
@@ -155,15 +157,16 @@ describe('the one screen, for an address no account uses', () => {
     noAccountUsesTheAddress();
   });
 
-  it('carries the brand, the heading, the address field and every configured provider, and no switch line', () => {
+  it('carries the brand, the heading, every configured provider and both choices, and no address field', () => {
     renderScreen();
 
     const brand = screen.getByRole('link', { name: 'AGI' });
     expect(brand).toHaveAttribute('href', '/');
     expect(brand.querySelector('img.agi-mark')).not.toBeNull();
 
-    expect(emailField()).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Continue' })).toBeInTheDocument();
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Log In' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Sign Up' })).toBeEnabled();
 
     for (const provider of PROVIDERS) {
       const button = screen.getByRole('button', { name: `Continue with ${provider.label}` });
@@ -242,11 +245,12 @@ describe('the one screen, for an address no account uses', () => {
     expect(mount?.children).toHaveLength(0);
   });
 
-  it('asks for the address the way the platform expects to fill it', () => {
+  it('asks for the address the way the platform expects to fill it', async () => {
     renderScreen();
+    await openAddressStep();
     const field = emailField();
 
-    expect(field).not.toHaveFocus();
+    expect(field).toHaveFocus();
     expect(field).toHaveAttribute('type', 'email');
     expect(field).toHaveAttribute('name', 'email');
     expect(field).toHaveAttribute('inputmode', 'email');
@@ -256,6 +260,7 @@ describe('the one screen, for an address no account uses', () => {
 
   it('submits on Enter without reaching for the button', async () => {
     renderScreen();
+    await openAddressStep();
 
     await userEvent.type(emailField(), `${EMAIL}{Enter}`);
 
@@ -422,8 +427,9 @@ describe('the one screen, for an address an account uses', () => {
   it('offers every way in the deployment has turned on, plus help', async () => {
     renderScreen(true);
 
-    expect(emailField()).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Continue' })).toBeInTheDocument();
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Log In' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Sign Up' })).toBeEnabled();
     for (const provider of PROVIDERS) {
       expect(screen.getByRole('button', { name: `Continue with ${provider.label}` })).toBeEnabled();
     }
@@ -586,6 +592,7 @@ describe('the one screen, for an address an account uses', () => {
       const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
       signInState.supportedFirstFactors = [{ strategy: 'email_code' }];
       renderScreen();
+      await openAddressStep();
       await user.type(emailField(), EMAIL);
       await user.click(screen.getByRole('button', { name: 'Continue' }));
       await screen.findByLabelText('Code');

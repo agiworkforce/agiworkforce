@@ -11,6 +11,7 @@ import {
   ChatStateManager,
   type ExtToWebviewMessage,
 } from '../features/sidebar-webview/ChatStateManager';
+import { onTurnWritten } from '../features/sidebar-webview/turnFiles';
 import {
   presentChatError,
   presentTurnFailure,
@@ -58,6 +59,7 @@ import {
   currentAccountStanding,
   reportAccountStanding,
 } from '../features/account-notice/accountStanding';
+import { setWindowClosing } from '../features/sidebar-webview/interruptedTurn';
 import { Config } from '../platform/config';
 import * as accountAccess from '../features/surfaces/accountAccess';
 import * as memoryCommands from '../memory/memoryCommands';
@@ -800,6 +802,460 @@ describe('ChatStateManager local turn lifecycle', () => {
     );
   });
 
+  describe('a turn that a window reload cut off', () => {
+    const RECORD = 'agiWorkforce.interruptedTurn.sidebar';
+    const cutOff = (over: Partial<ThreadReadResponse> = {}): ThreadReadResponse => ({
+      thread: threadSummary({ id: 'cut-1' }),
+      messages: [
+        { role: 'user', text: 'Rename the module' },
+        { role: 'assistant', text: 'I renamed two files.\n\n[stopped]' },
+      ],
+      transcriptTruncated: false,
+      ...over,
+    });
+    const record = (over: Record<string, unknown> = {}) => ({
+      threadId: 'cut-1',
+      at: Date.now() - 60_000,
+      agentMode: 'plan',
+      editAutomatically: false,
+      ranInBypass: false,
+      approvalOpen: false,
+      continued: false,
+      disallowedTools: ['run_command'],
+      ...over,
+    });
+    const reopen = async (
+      saved: Record<string, unknown>,
+      conversation = cutOff(),
+      startTurn?: Promise<{ id: string }>,
+      signedInAs?: string,
+    ): Promise<ReturnType<typeof makeHarness>> => {
+      const { accountStanding: _onlyReadingSaysIt, ...resumedThread } = conversation.thread;
+      const harness = makeHarness({
+        resolvedConversation: conversation,
+        resumedThread,
+        ...(startTurn === undefined ? {} : { startTurn }),
+      });
+      signIn(harness, signedInAs);
+      harness.runtime.offers.mockImplementation(
+        async (capability: string) => capability === 'turnToolFilters',
+      );
+      await harness.context.workspaceState.update('agiWorkforce.openThread.sidebar', 'cut-1');
+      await harness.context.workspaceState.update(RECORD, saved);
+      harness.manager.bindRestoreKey('sidebar', true);
+      await harness.manager.handleMessage({ type: 'ready' });
+      return harness;
+    };
+    const signIn = (harness: ReturnType<typeof makeHarness>, email: string | undefined) =>
+      Object.assign(harness.runtime, {
+        accountStatus: vi.fn(async () => ({
+          signedIn: email !== undefined,
+          ...(email === undefined ? {} : { email }),
+        })),
+      });
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+    const complete = (threadId: string): LocalRuntimeEvent => ({
+      type: 'turn_completed',
+      threadId,
+      turnId: 'turn-1',
+      status: 'completed',
+      response: 'done',
+      inputTokens: 1,
+      outputTokens: 1,
+    });
+
+    afterEach(() => setWindowClosing(false));
+
+    it('is recorded while it runs, without what was written, and forgotten when it ends', async () => {
+      const harness = makeHarness();
+      harness.manager.bindRestoreKey('sidebar', true);
+      const send = harness.manager.handleMessage({
+        type: 'sendMessage',
+        payload: { text: 'A private request' },
+      });
+      const saved = () => harness.context.workspaceState.get<Record<string, unknown>>(RECORD);
+      await vi.waitFor(() => expect(saved()).toMatchObject({ threadId: 'thread-1' }));
+      expect(saved()).toMatchObject({ approvalOpen: false, continued: false });
+      expect(JSON.stringify(saved())).not.toContain('private');
+
+      harness.emit({
+        type: 'approval_requested',
+        threadId: 'thread-1',
+        turnId: 'turn-1',
+        requestId: 'approval-1',
+        kind: 'Exec { command: "pnpm test" }',
+        summary: 'Allow this command?',
+        detail: 'pnpm test',
+      });
+      await vi.waitFor(() => expect(saved()).toMatchObject({ approvalOpen: true }));
+      await harness.manager.handleMessage({
+        type: 'respondToApproval',
+        payload: { requestId: 'approval-1', decision: 'once' },
+      });
+      await vi.waitFor(() => expect(saved()).toMatchObject({ approvalOpen: false }));
+
+      harness.emit(complete('thread-1'));
+      await send;
+      expect(saved()).toBeUndefined();
+    });
+
+    it('is forgotten as soon as it ends, before the chat is read again', async () => {
+      const harness = makeHarness();
+      harness.manager.bindRestoreKey('sidebar', true);
+      const saved = () => harness.context.workspaceState.get<Record<string, unknown>>(RECORD);
+      const send = harness.manager.handleMessage({ type: 'sendMessage', payload: { text: 'One' } });
+      await vi.waitFor(() => expect(saved()).toBeDefined());
+      let read: (response: ThreadReadResponse) => void = () => undefined;
+      harness.runtime.readThread.mockReturnValueOnce(
+        new Promise((resolve) => {
+          read = resolve;
+        }),
+      );
+      harness.emit(complete('thread-1'));
+      await settle();
+      expect(saved()).toBeUndefined();
+      read(cutOff({ thread: threadSummary() }));
+      await send;
+    });
+
+    it('is forgotten by Stop but kept when the closing window stops it', async () => {
+      const harness = makeHarness();
+      harness.manager.bindRestoreKey('sidebar', true);
+      const saved = () => harness.context.workspaceState.get<Record<string, unknown>>(RECORD);
+      let send = harness.manager.handleMessage({ type: 'sendMessage', payload: { text: 'One' } });
+      await vi.waitFor(() => expect(saved()).toBeDefined());
+      await harness.manager.handleMessage({ type: 'cancel' });
+      expect(saved()).toBeUndefined();
+      await send;
+
+      send = harness.manager.handleMessage({ type: 'sendMessage', payload: { text: 'Two' } });
+      await vi.waitFor(() => expect(saved()).toBeDefined());
+      setWindowClosing(true);
+      harness.manager.cancelInFlight();
+      await send;
+      expect(saved()).toMatchObject({ threadId: 'thread-1' });
+    });
+
+    it.each([true, false])(
+      'keeps the record of a surface that closed first only if the window closes too: %s',
+      async (windowCloses) => {
+        const harness = makeHarness();
+        harness.manager.bindRestoreKey('sidebar', true);
+        const saved = () => harness.context.workspaceState.get<Record<string, unknown>>(RECORD);
+        const send = harness.manager.handleMessage({
+          type: 'sendMessage',
+          payload: { text: 'One' },
+        });
+        await vi.waitFor(() => expect(saved()).toBeDefined());
+        vi.useFakeTimers();
+        try {
+          harness.manager.cancelInFlight();
+          await send;
+          if (windowCloses) setWindowClosing(true);
+          vi.advanceTimersByTime(5_000);
+          expect(saved() !== undefined).toBe(windowCloses);
+        } finally {
+          vi.useRealTimers();
+        }
+      },
+    );
+
+    it('takes no open file or selection along, because nobody saw it attached', async () => {
+      const root = await realContextWorkspace();
+      vscode.window.activeTextEditor = {
+        document: {
+          uri: vscode.Uri.file(path.join(root, 'src/app.ts')),
+          languageId: 'typescript',
+          lineCount: 1,
+          getText: () => 'CONTROLLED_SELECTION_CONTENT',
+        },
+        selection: new vscode.Selection(0, 0, 0, 27),
+      } as unknown as vscode.TextEditor;
+      const harness = await reopen(
+        record(),
+        cutOff({ thread: threadSummary({ id: 'cut-1', cwd: root }) }),
+      );
+      await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+      const sent = JSON.stringify(harness.runtime.startTurn.mock.calls);
+      expect(sent).not.toContain('CONTROLLED_SELECTION_CONTENT');
+      expect(sent).not.toContain('app.ts');
+      harness.emit(complete('cut-1'));
+    });
+
+    const chooseInMenu = (harness: ReturnType<typeof makeHarness>, payload: object) =>
+      harness.manager.handleMessage({ type: 'setMode', payload } as never);
+    const savedIn = (harness: ReturnType<typeof makeHarness>) =>
+      harness.context.workspaceState.get<Record<string, unknown>>(RECORD);
+
+    it.each([
+      ['Edit and run', { mode: 'auto' }],
+      ['Edit automatically', { mode: 'auto', editAutomatically: true }],
+    ])('goes on with the limits chosen during a turn that began in %s', async (_name, began) => {
+      const harness = makeHarness();
+      harness.manager.bindRestoreKey('sidebar', true);
+      await chooseInMenu(harness, began);
+      const send = harness.manager.handleMessage({
+        type: 'sendMessage',
+        payload: { text: 'Rename the module' },
+      });
+      await vi.waitFor(() => expect(savedIn(harness)).toMatchObject({ agentMode: 'auto' }));
+
+      await chooseInMenu(harness, { mode: 'ask' });
+      expect(savedIn(harness)).toMatchObject({ agentMode: 'ask', editAutomatically: false });
+      harness.manager.setSessionDisallowedTools(['Bash']);
+      expect(savedIn(harness)).toMatchObject({ disallowedTools: ['Bash'] });
+
+      const next = await reopen({ ...savedIn(harness), threadId: 'cut-1' });
+      await vi.waitFor(() => expect(next.runtime.startTurn).toHaveBeenCalledOnce());
+      const sent = next.runtime.startTurn.mock.calls.at(0)?.at(0);
+      expect(sent).toMatchObject({ agentMode: 'ask', disallowedTools: ['Bash'] });
+      expect(sent).not.toHaveProperty('requireShellApproval');
+      next.emit(complete('cut-1'));
+      harness.emit(complete('thread-1'));
+      await send;
+    });
+
+    it('goes on in Edit automatically when that was chosen during the turn', async () => {
+      const harness = makeHarness();
+      harness.manager.bindRestoreKey('sidebar', true);
+      const send = harness.manager.handleMessage({
+        type: 'sendMessage',
+        payload: { text: 'Rename the module' },
+      });
+      await vi.waitFor(() => expect(savedIn(harness)).toBeDefined());
+      await chooseInMenu(harness, { mode: 'auto', editAutomatically: true });
+
+      const next = await reopen({ ...savedIn(harness), threadId: 'cut-1' });
+      await vi.waitFor(() => expect(next.runtime.startTurn).toHaveBeenCalledOnce());
+      expect(next.runtime.startTurn.mock.calls.at(0)?.at(0)).toMatchObject({
+        agentMode: 'auto',
+        requireShellApproval: true,
+      });
+      next.emit(complete('cut-1'));
+      harness.emit(complete('thread-1'));
+      await send;
+    });
+
+    it('follows the mode setting when the chat has no mode of its own', async () => {
+      const harness = makeHarness();
+      harness.manager.bindRestoreKey('sidebar', true);
+      const handlers = vi
+        .mocked(vscode.workspace.onDidChangeConfiguration)
+        .mock.calls.map(([listener]) => listener as (event: unknown) => void);
+      const send = harness.manager.handleMessage({
+        type: 'sendMessage',
+        payload: { text: 'Rename the module' },
+      });
+      await vi.waitFor(() => expect(savedIn(harness)).toMatchObject({ agentMode: 'auto' }));
+      const setting = vi.spyOn(Config, 'agentMode').mockReturnValue('ask');
+      try {
+        for (const handler of handlers) {
+          handler({
+            affectsConfiguration: (section: string) => section === 'agiWorkforce.agent.mode',
+          });
+        }
+        expect(savedIn(harness)).toMatchObject({ agentMode: 'ask' });
+      } finally {
+        setting.mockRestore();
+      }
+      harness.emit(complete('thread-1'));
+      await send;
+    });
+
+    it('remembers that a turn ran in Bypass after the mode was changed', async () => {
+      vi.mocked(vscode.window.showWarningMessage).mockResolvedValueOnce({
+        title: 'Turn On Bypass Permissions',
+      } as never);
+      const harness = makeHarness();
+      harness.manager.bindRestoreKey('sidebar', true);
+      await chooseInMenu(harness, { mode: 'bypass' });
+      const send = harness.manager.handleMessage({
+        type: 'sendMessage',
+        payload: { text: 'Rename the module' },
+      });
+      await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+      expect(harness.runtime.startTurn.mock.calls.at(0)?.at(0)).toMatchObject({
+        agentMode: 'bypass',
+      });
+      await vi.waitFor(() => expect(savedIn(harness)).toBeDefined());
+      await chooseInMenu(harness, { mode: 'auto' });
+      expect(savedIn(harness)).toMatchObject({ agentMode: 'auto' });
+
+      const next = await reopen({ ...savedIn(harness), threadId: 'cut-1' });
+      await settle();
+      expect(next.manager.activeThreadId()).toBe('cut-1');
+      expect(next.runtime.startTurn).not.toHaveBeenCalled();
+      harness.emit(complete('thread-1'));
+      await send;
+    });
+
+    it('keeps what the person sends before the continued turn starts as their own message', async () => {
+      const root = await realContextWorkspace();
+      let start: (turn: { id: string }) => void = () => undefined;
+      const harness = await reopen(
+        record(),
+        cutOff({ thread: threadSummary({ id: 'cut-1', cwd: root }) }),
+        new Promise((resolve) => {
+          start = resolve;
+        }),
+      );
+      await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+      const unsent = 'agiWorkforce.unsentMessage.sidebar';
+      expect(harness.context.workspaceState.get(unsent)).toBeUndefined();
+
+      vscode.window.activeTextEditor = {
+        document: {
+          uri: vscode.Uri.file(path.join(root, 'src/app.ts')),
+          languageId: 'typescript',
+          lineCount: 1,
+          getText: () => 'CONTROLLED_SELECTION_CONTENT',
+        },
+        selection: new vscode.Selection(0, 0, 0, 27),
+      } as unknown as vscode.TextEditor;
+      const own = harness.manager.handleMessage({
+        type: 'sendMessage',
+        payload: { text: 'What does this do?' },
+      });
+      await vi.waitFor(() =>
+        expect(harness.context.workspaceState.get(unsent)).toMatchObject({
+          text: 'What does this do?',
+        }),
+      );
+      start({ id: 'turn-1' });
+      await vi.waitFor(() => expect(savedIn(harness)).toMatchObject({ continued: true }));
+      harness.emit(complete('cut-1'));
+      await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledTimes(2));
+      expect(JSON.stringify(harness.runtime.startTurn.mock.calls.at(1))).toContain(
+        'CONTROLLED_SELECTION_CONTENT',
+      );
+      await vi.waitFor(() => expect(savedIn(harness)).toMatchObject({ continued: false }));
+      harness.emit(complete('cut-1'));
+      await own;
+    });
+
+    it('goes on once, with the mode and the tools the chat had', async () => {
+      const harness = await reopen(record());
+      await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+      expect(harness.runtime.startTurn.mock.calls.at(0)?.at(0)).toMatchObject({
+        threadId: 'cut-1',
+        agentMode: 'plan',
+        input: expect.arrayContaining([
+          expect.objectContaining({
+            text: expect.stringContaining('do not repeat finished edits'),
+          }),
+        ]),
+      });
+      expect(harness.manager.sessionDisallowedTools()).toEqual(['run_command']);
+      expect(harness.posted).toContainEqual({
+        type: 'addUserMessage',
+        payload: { text: expect.stringContaining('Continue from where you stopped') },
+      });
+      await vi.waitFor(() =>
+        expect(harness.context.workspaceState.get(RECORD)).toMatchObject({ continued: true }),
+      );
+
+      const again = await reopen(harness.context.workspaceState.get(RECORD)!);
+      await settle();
+      expect(again.runtime.startTurn).not.toHaveBeenCalled();
+      harness.emit(complete('cut-1'));
+    });
+
+    const managed = (over: Partial<ThreadSummary> = {}) =>
+      cutOff({ thread: threadSummary({ id: 'cut-1', trustMode: 'managed', ...over }) });
+    const recordOfAccount = async (email: string | undefined) => {
+      const harness = makeHarness();
+      harness.manager.bindRestoreKey('sidebar', true);
+      signIn(harness, email);
+      harness.runtime.startThread.mockResolvedValue(
+        threadSummary({ id: 'cut-1', trustMode: 'managed' }),
+      );
+      const send = harness.manager.handleMessage({ type: 'sendMessage', payload: { text: 'Hi' } });
+      await vi.waitFor(() => expect(savedIn(harness)).toBeDefined());
+      await settle();
+      const saved = savedIn(harness)!;
+      expect(JSON.stringify(saved)).not.toContain('@');
+      harness.emit(complete('cut-1'));
+      await send;
+      return saved;
+    };
+
+    it('goes on in the account that ran it', async () => {
+      const saved = await recordOfAccount('Ada@example.com');
+      const harness = await reopen(saved, managed(), undefined, 'ada@example.com');
+      await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+      harness.emit(complete('cut-1'));
+    });
+
+    it.each<[string, string | undefined, string | undefined, ThreadReadResponse?]>([
+      ['another account is signed in', 'ada@example.com', 'grace@example.com'],
+      ['nobody is signed in', 'ada@example.com', undefined],
+      ['the record does not say which account ran it', undefined, 'ada@example.com'],
+      [
+        'the account does not show the chat',
+        'ada@example.com',
+        'ada@example.com',
+        managed({ accountStanding: { kind: 'not_shown' } }),
+      ],
+    ])('shows a chat of an account and waits when %s', async (_why, ranAs, now, conversation) => {
+      const saved = await recordOfAccount(ranAs);
+      const harness = await reopen(saved, conversation ?? managed(), undefined, now);
+      await settle();
+      expect(harness.manager.activeThreadId()).toBe('cut-1');
+      expect(harness.runtime.startTurn).not.toHaveBeenCalled();
+      expect(harness.posted.some((message) => message.type === 'addUserMessage')).toBe(false);
+    });
+
+    it.each<[string, Record<string, unknown>, ThreadReadResponse?]>([
+      ['the window was closed and opened again later', { at: Date.now() - 3 * 60_000 }],
+      ['it was over an hour ago', { at: Date.now() - 61 * 60_000 }],
+      ['an approval was open', { approvalOpen: true }],
+      ['Bypass mode is chosen', { agentMode: 'bypass' }],
+      ['it ran in Bypass mode and the mode was changed later', { ranInBypass: true }],
+      ['the record does not say how it ran', { ranInBypass: undefined }],
+      ['the record is of another chat', { threadId: 'other-1' }],
+      ['the record cannot be read', { agentMode: 'anything' }],
+      [
+        'the reply had finished',
+        {},
+        cutOff({
+          messages: [
+            { role: 'user', text: 'Rename the module' },
+            { role: 'assistant', text: 'All done.' },
+          ],
+        }),
+      ],
+      [
+        'another window holds the chat',
+        {},
+        cutOff({
+          thread: threadSummary({
+            id: 'cut-1',
+            writer: { holderLabel: 'another window', heldByThisHost: false, stale: false },
+          } as never),
+        }),
+      ],
+    ])('shows the chat and waits when %s', async (_why, over, conversation) => {
+      const harness = await reopen(record(over), conversation);
+      await settle();
+      expect(harness.manager.activeThreadId()).toBe('cut-1');
+      expect(harness.runtime.startTurn).not.toHaveBeenCalled();
+      expect(harness.posted.some((message) => message.type === 'addUserMessage')).toBe(false);
+      expect(harness.context.workspaceState.get(RECORD)).toBeUndefined();
+    });
+
+    it('waits when the setting is off', async () => {
+      const off = vi.spyOn(Config, 'continueAfterReload').mockReturnValue(false);
+      try {
+        const harness = await reopen(record());
+        await settle();
+        expect(harness.manager.activeThreadId()).toBe('cut-1');
+        expect(harness.runtime.startTurn).not.toHaveBeenCalled();
+      } finally {
+        off.mockRestore();
+      }
+    });
+  });
+
   it('applies a code block to the text editor the user left when the chat panel has focus', async () => {
     const editor = {
       document: {
@@ -1066,7 +1522,7 @@ describe('ChatStateManager local turn lifecycle', () => {
         files: [
           {
             path: 'src/app.ts',
-            label: 'src/app.ts · lines 5-7',
+            label: 'src/app.ts, lines 5-7',
             range: { startLine: 4, startCharacter: 1, endLine: 6, endCharacter: 8 },
           },
         ],
@@ -2633,7 +3089,7 @@ describe('ChatStateManager local turn lifecycle', () => {
               {
                 id: SYNTHETIC_LOCAL_MODEL_ID,
                 label: SYNTHETIC_LOCAL_MODEL_ID,
-                description: 'Ollama · On device',
+                description: 'Ollama, On device',
               },
             ],
           },
@@ -3194,7 +3650,7 @@ describe('ChatStateManager local turn lifecycle', () => {
       payload: expect.objectContaining({ effort: 'high' }),
     });
     const other = buildGroupedQuickPickItems('byok').find(
-      (entry) => entry.label.includes('Auto ·') && !entry.disabled,
+      (entry) => entry.label.includes('Auto,') && !entry.disabled,
     )?.modelId;
     expect(other).toBeTruthy();
     await harness.manager.selectModel(other!);
@@ -4149,7 +4605,7 @@ describe('ChatStateManager local turn lifecycle', () => {
             description: 'Ollama and LM Studio stay inside the local runtime',
           }),
           expect.objectContaining({
-            label: expect.stringMatching(/^Unavailable · /u),
+            label: expect.stringMatching(/^Unavailable, /u),
             boundary: 'unavailable',
             description: 'Sign in or add a provider key to use these models',
             models: expect.arrayContaining([
@@ -4184,18 +4640,18 @@ describe('ChatStateManager local turn lifecycle', () => {
           boundary: 'local',
         }),
         expect.objectContaining({
-          label: expect.stringMatching(/^Your providers · /u),
+          label: expect.stringMatching(/^Your providers, /u),
           boundary: 'byok',
           description: 'Requests go directly to this provider using your key',
         }),
       ]),
     );
     expect(
-      pickerMessage?.payload.groups.filter((group) => group.label.startsWith('Your providers · ')),
+      pickerMessage?.payload.groups.filter((group) => group.label.startsWith('Your providers, ')),
     ).not.toHaveLength(0);
     expect(
       pickerMessage?.payload.groups
-        .filter((group) => group.label.startsWith('Your providers · '))
+        .filter((group) => group.label.startsWith('Your providers, '))
         .every((group) => group.boundary === 'byok'),
     ).toBe(true);
   });
@@ -4223,18 +4679,18 @@ describe('ChatStateManager local turn lifecycle', () => {
           boundary: 'local',
         }),
         expect.objectContaining({
-          label: expect.stringMatching(/^Managed Cloud · /u),
+          label: expect.stringMatching(/^Managed Cloud, /u),
           boundary: 'cloud',
           description: 'Prompts are sent to AGI infrastructure under your plan',
         }),
       ]),
     );
     expect(
-      pickerMessage?.payload.groups.filter((group) => group.label.startsWith('Managed Cloud · ')),
+      pickerMessage?.payload.groups.filter((group) => group.label.startsWith('Managed Cloud, ')),
     ).not.toHaveLength(0);
     expect(
       pickerMessage?.payload.groups
-        .filter((group) => group.label.startsWith('Managed Cloud · '))
+        .filter((group) => group.label.startsWith('Managed Cloud, '))
         .every((group) => group.boundary === 'cloud'),
     ).toBe(true);
   });
@@ -4396,7 +4852,7 @@ describe('ChatStateManager local turn lifecycle', () => {
       const ownKey = groups.find((group) => group.models.some((row) => row.id === model));
       expect(ownKey).toMatchObject({
         boundary: 'byok',
-        label: expect.stringMatching(/^Your providers · /u),
+        label: expect.stringMatching(/^Your providers, /u),
       });
       expect(ownKey?.models.find((row) => row.id === model)?.disabled).not.toBe(true);
       const unavailable = groups.filter((group) => group.boundary === 'unavailable');
@@ -5564,6 +6020,547 @@ describe('ChatStateManager local turn lifecycle', () => {
     });
   }
 
+  it('tells a call the person denied from one that failed', async () => {
+    const harness = makeHarness();
+    const send = harness.manager.handleMessage({
+      type: 'sendMessage',
+      payload: { text: 'Change the discount and build' },
+    });
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+    const call = (toolCallId: string, name: string, input: unknown) =>
+      harness.emit({
+        type: 'tool_execution_start',
+        threadId: 'thread-1',
+        turnId: 'turn-1',
+        toolCallId,
+        name,
+        category: 'other',
+        summary: name,
+        input,
+      } as LocalRuntimeEvent);
+    const fail = (toolCallId: string) =>
+      harness.emit({
+        type: 'tool_execution_end',
+        threadId: 'thread-1',
+        turnId: 'turn-1',
+        toolCallId,
+        name: 'any',
+        output: { text: 'No' },
+        isError: true,
+      } as LocalRuntimeEvent);
+    const deny = async (requestId: string) => {
+      await vi.waitFor(() =>
+        expect(harness.posted).toContainEqual(
+          expect.objectContaining({
+            type: 'approvalRequested',
+            payload: expect.objectContaining({ requestId }),
+          }),
+        ),
+      );
+      await harness.manager.handleMessage({
+        type: 'respondToApproval',
+        payload: { requestId, decision: 'deny' },
+      });
+    };
+    const denied = (toolUseId: string) =>
+      harness.posted.flatMap((message) =>
+        message.type === 'toolCallEnd' && message.payload.toolUseId === toolUseId
+          ? [message.payload.denied]
+          : [],
+      );
+
+    call('read-1', 'read_file', { path: 'src/other.ts' });
+    call('edit-1', 'edit_file', { path: 'src/discount.ts' });
+    requestEdit(harness, 'ask-1');
+    await deny('ask-1');
+    fail('read-1');
+    fail('edit-1');
+    expect(denied('read-1')).toEqual([undefined]);
+    expect(denied('edit-1')).toEqual([true]);
+
+    call('run-1', 'run_command', { command: 'npm test' });
+    call('run-2', 'run_command', { command: 'npm run build' });
+    harness.emit({
+      type: 'approval_requested',
+      threadId: 'thread-1',
+      turnId: 'turn-1',
+      requestId: 'ask-2',
+      kind: 'ShellCommand { command: "npm run build" }',
+      summary: 'Allow this command?',
+      detail: 'npm run build',
+      command: 'npm run build',
+    });
+    harness.runtime.respondToApproval.mockImplementationOnce(async () => {
+      fail('run-1');
+      fail('run-2');
+    });
+    await deny('ask-2');
+    expect(denied('run-1')).toEqual([undefined]);
+    expect(denied('run-2')).toEqual([true]);
+    await completeTurnFor(harness);
+    await send;
+  });
+
+  function requestEdit(harness: ReturnType<typeof makeHarness>, requestId: string): void {
+    harness.emit({
+      type: 'approval_requested',
+      threadId: 'thread-1',
+      turnId: 'turn-1',
+      requestId,
+      kind: 'FileEdit { path: "src/discount.ts" }',
+      summary: 'Allow this edit?',
+      detail: 'file: src/discount.ts',
+      askReason: 'permission_mode',
+      fileChanges: [
+        {
+          path: '/workspace/src/discount.ts',
+          oldText: 'one\ntwo\n',
+          newText: 'one\nthree\nfour\n',
+        },
+      ],
+    });
+  }
+
+  it('gives the question the change itself and the row of that write its lines', async () => {
+    const harness = makeHarness();
+    const turn = await runApprovalTurn(harness);
+    harness.emit({
+      type: 'tool_execution_start',
+      threadId: 'thread-1',
+      turnId: 'turn-1',
+      sequence: 1,
+      emittedAtMs: 1,
+      toolCallId: 'call-1',
+      name: 'edit_file',
+      category: 'filesystem',
+      summary: 'src/discount.ts',
+      input: { path: 'src/discount.ts', old_string: 'two', new_string: 'three\nfour' },
+    });
+    requestEdit(harness, 'edit-1');
+
+    const change = expect.objectContaining({
+      path: 'src/discount.ts',
+      name: 'discount.ts',
+      folder: 'src',
+      added: 2,
+      removed: 1,
+    });
+    await vi.waitFor(() =>
+      expect(harness.posted).toContainEqual({
+        type: 'approvalRequested',
+        payload: expect.objectContaining({
+          requestId: 'edit-1',
+          askReason: 'permission_mode',
+          changes: [change],
+        }),
+      }),
+    );
+    expect(harness.posted).toContainEqual({
+      type: 'toolCallStart',
+      payload: expect.objectContaining({ toolUseId: 'call-1', changes: [change] }),
+    });
+    expect(harness.posted).toContainEqual({
+      type: 'toolCallChanges',
+      payload: { toolUseId: 'call-1', changes: [change] },
+    });
+    await turn.finish();
+  });
+
+  it('shows a waiting permission question again when the panel is loaded again', async () => {
+    const harness = makeHarness();
+    const turn = await runApprovalTurn(harness);
+    requestApproval(harness, 'waiting', 'Exec { command: "echo check" }');
+    const card = expect.objectContaining({
+      type: 'approvalRequested',
+      payload: expect.objectContaining({ requestId: 'waiting' }),
+    });
+    await vi.waitFor(() => expect(harness.posted).toContainEqual(card));
+
+    harness.posted.length = 0;
+    await harness.manager.handleMessage({ type: 'ready' });
+    expect(harness.posted).toContainEqual(card);
+    await turn.finish();
+  });
+
+  it('lists what a reply changed, also when only a patch or a command wrote it', async () => {
+    const harness = makeHarness();
+    const marked = vi.fn();
+    const listener = onTurnWritten(marked);
+    Object.assign(harness.runtime, {
+      offers: vi.fn(async (capability: string) => capability === 'checkpoints'),
+      listReviewableTurnFiles: vi.fn().mockResolvedValue(new Map([['turn-1', ['src/a.ts']]])),
+      readTurnCheckpointFile: vi.fn().mockResolvedValue({
+        threadId: 'thread-1',
+        turnId: 'turn-1',
+        path: 'src/a.ts',
+        absolutePath: '/workspace/src/a.ts',
+        before: 'a',
+      }),
+      readTurnCheckpointDiff: vi.fn().mockResolvedValue({
+        threadId: 'thread-1',
+        turnId: 'turn-1',
+        index: 1,
+        files: [
+          {
+            path: 'src/a.ts',
+            status: 'modified',
+            binary: false,
+            hunks: [{ index: 0, header: '@@ -1 +1,2 @@', text: '@@ -1 +1,2 @@\n-a\n+b\n+c' }],
+          },
+        ],
+      }),
+    });
+    const turn = await runApprovalTurn(harness);
+    harness.emit({
+      type: 'tool_execution_start',
+      threadId: 'thread-1',
+      turnId: 'turn-1',
+      sequence: 1,
+      emittedAtMs: 1,
+      toolCallId: 'call-1',
+      name: 'apply_patch',
+      category: 'filesystem',
+      summary: 'patch',
+      input: { patch: '--- a/src/a.ts\n+++ b/src/a.ts\n@@ -1 +1,2 @@\n-a\n+b\n+c\n' },
+    });
+    await turn.finish();
+
+    await vi.waitFor(() =>
+      expect(harness.posted).toContainEqual({
+        type: 'turnFiles',
+        payload: {
+          turnId: 'turn-1',
+          more: 0,
+          files: [
+            {
+              path: 'src/a.ts',
+              name: 'a.ts',
+              folder: 'src',
+              status: 'modified',
+              added: 2,
+              removed: 1,
+              binary: false,
+            },
+          ],
+        },
+      }),
+    );
+    // The editor marks the lines from the same saved text.
+    await vi.waitFor(() => expect(marked).toHaveBeenCalledOnce());
+    expect(marked.mock.calls[0]?.[0]).toEqual([
+      { uri: expect.objectContaining({ fsPath: '/workspace/src/a.ts' }), before: 'a' },
+    ]);
+    listener.dispose();
+  });
+
+  function oneChangedFile() {
+    return {
+      offers: vi.fn(async (capability: string) => capability === 'checkpoints'),
+      listReviewableTurnFiles: vi.fn().mockResolvedValue(new Map([['turn-1', ['src/a.ts']]])),
+      readTurnCheckpointFile: vi.fn().mockResolvedValue({
+        threadId: 'thread-1',
+        turnId: 'turn-1',
+        path: 'src/a.ts',
+        absolutePath: '/workspace/src/a.ts',
+        before: 'a',
+      }),
+      readTurnCheckpointDiff: vi.fn().mockResolvedValue({
+        threadId: 'thread-1',
+        turnId: 'turn-1',
+        index: 1,
+        files: [{ path: 'src/a.ts', status: 'modified', binary: false, hunks: [] }],
+      }),
+    };
+  }
+
+  function patchStarted(harness: ReturnType<typeof makeHarness>): void {
+    harness.emit({
+      type: 'tool_execution_start',
+      threadId: 'thread-1',
+      turnId: 'turn-1',
+      sequence: 1,
+      emittedAtMs: 1,
+      toolCallId: 'call-1',
+      name: 'apply_patch',
+      category: 'filesystem',
+      summary: 'patch',
+      input: { patch: '--- a/src/a.ts\n+++ b/src/a.ts\n@@ -1 +1 @@\n-a\n+b\n' },
+    });
+  }
+
+  it.each([
+    ['during the reply', false],
+    ['before it began', true],
+  ])('marks no line in a file the person saved %s as its own', async (_when, savedBefore) => {
+    let saved: ((document: vscode.TextDocument) => unknown) | undefined;
+    vi.mocked(vscode.workspace.onDidSaveTextDocument).mockImplementation((listener) => {
+      saved = listener;
+      return new vscode.Disposable(() => undefined);
+    });
+    const harness = makeHarness();
+    const marked = vi.fn();
+    const listener = onTurnWritten(marked);
+    Object.assign(harness.runtime, oneChangedFile());
+    const save = () =>
+      saved?.({ uri: vscode.Uri.file('/workspace/src/a.ts') } as vscode.TextDocument);
+    const now = Date.now();
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(now);
+    if (savedBefore) save();
+    clock.mockReturnValue(now + 10);
+    const turn = await runApprovalTurn(harness);
+    patchStarted(harness);
+    if (!savedBefore) save();
+    await turn.finish();
+
+    await vi.waitFor(() =>
+      expect(harness.posted).toContainEqual(expect.objectContaining({ type: 'turnFiles' })),
+    );
+    await vi.waitFor(() => expect(harness.runtime.readTurnCheckpointFile).toHaveBeenCalledOnce());
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(marked).toHaveBeenCalledTimes(savedBefore ? 1 : 0);
+    listener.dispose();
+  });
+
+  it('does not mark a file the person saved when only a folder of the repository is open', async () => {
+    let saved: ((document: vscode.TextDocument) => unknown) | undefined;
+    vi.mocked(vscode.workspace.onDidSaveTextDocument).mockImplementation((listener) => {
+      saved = listener;
+      return new vscode.Disposable(() => undefined);
+    });
+    const harness = makeHarness();
+    const marked = vi.fn();
+    const listener = onTurnWritten(marked);
+    const runtime = oneChangedFile();
+    // Saved changes are named from the top of the repository, which here is above the open folder.
+    runtime.readTurnCheckpointDiff.mockResolvedValue({
+      threadId: 'thread-1',
+      turnId: 'turn-1',
+      index: 1,
+      files: [{ path: 'workspace/src/a.ts', status: 'modified', binary: false, hunks: [] }],
+    });
+    Object.assign(harness.runtime, runtime);
+    const turn = await runApprovalTurn(harness);
+    patchStarted(harness);
+    saved?.({ uri: vscode.Uri.file('/workspace/src/a.ts') } as vscode.TextDocument);
+    await turn.finish();
+    await vi.waitFor(() => expect(runtime.readTurnCheckpointFile).toHaveBeenCalledOnce());
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(marked).not.toHaveBeenCalled();
+    listener.dispose();
+  });
+
+  describe('undoing the files of a reply', () => {
+    type Section = { path: string; reason: string };
+    const undone = (partly: boolean) => ({
+      type: 'turnFilesUndone',
+      payload: { turnId: 'turn-1', partly },
+    });
+    const undo = { type: 'undoTurnChanges' as const, payload: { turnId: 'turn-1' } };
+    const documents = vscode.workspace as unknown as { textDocuments: unknown[] };
+
+    afterEach(() => {
+      documents.textDocuments = [];
+    });
+
+    async function finishedReply(options: {
+      files?: Array<{ path: string; status: 'added' | 'modified' | 'deleted' }>;
+      conflicted?: Section[];
+      whileItRuns?: () => void;
+      answer?: 'Undo';
+    }) {
+      const files = options.files ?? [{ path: 'src/a.ts', status: 'modified' as const }];
+      const conflicted = options.conflicted ?? [];
+      const harness = makeHarness();
+      const revertTurnFiles = vi.fn(
+        async (_thread: string, _turn: string, paths: readonly string[], preview: boolean) => ({
+          applied: paths.filter((file) => !conflicted.some(({ path: left }) => left === file)),
+          conflicted: conflicted.filter(({ path: left }) => paths.includes(left)),
+          preview,
+        }),
+      );
+      const runtime = oneChangedFile();
+      runtime.readTurnCheckpointDiff.mockResolvedValue({
+        threadId: 'thread-1',
+        turnId: 'turn-1',
+        index: 1,
+        files: files.map((file) => ({ ...file, binary: false, hunks: [] })),
+      });
+      runtime.readTurnCheckpointFile.mockImplementation(
+        async (_thread: string, _turn: string, file: string) => ({
+          threadId: 'thread-1',
+          turnId: 'turn-1',
+          path: file,
+          absolutePath: `/workspace/${file}`,
+          before: 'a',
+        }),
+      );
+      const revertThread = vi.fn();
+      Object.assign(harness.runtime, runtime, { revertTurnFiles, revertThread });
+      const turn = await runApprovalTurn(harness);
+      patchStarted(harness);
+      options.whileItRuns?.();
+      await turn.finish();
+      await vi.waitFor(() =>
+        expect(harness.posted).toContainEqual(expect.objectContaining({ type: 'turnFiles' })),
+      );
+      vi.mocked(vscode.window.showWarningMessage)
+        .mockReset()
+        .mockResolvedValue(options.answer as never);
+      vi.mocked(vscode.window.showInformationMessage).mockReset().mockResolvedValue(undefined);
+      vi.mocked(vscode.workspace.fs.delete).mockReset().mockResolvedValue(undefined);
+      const applied = () => revertTurnFiles.mock.calls.filter(([, , , preview]) => !preview);
+      const detail = (): string =>
+        (vi.mocked(vscode.window.showWarningMessage).mock.calls[0]?.[1] as { detail: string })
+          .detail;
+      return { harness, revertTurnFiles, revertThread, applied, detail };
+    }
+
+    it('names the file, asks, and only then reverses that reply alone', async () => {
+      const { harness, revertThread, applied, detail } = await finishedReply({});
+      await harness.manager.handleMessage(undo);
+      expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(
+        'Undo the changes of this reply?',
+        expect.objectContaining({ modal: true }),
+        'Undo',
+      );
+      expect(detail()).toBe('These files go back to how they were before this reply:\nsrc/a.ts');
+      expect(applied()).toEqual([]);
+      expect(harness.posted).not.toContainEqual(undone(false));
+
+      vi.mocked(vscode.window.showWarningMessage).mockResolvedValue('Undo' as never);
+      await harness.manager.handleMessage(undo);
+      expect(applied()).toEqual([['thread-1', 'turn-1', ['src/a.ts'], false]]);
+      expect(harness.posted).toContainEqual(undone(false));
+      // Going back in time would take the edits of later replies along.
+      expect(revertThread).not.toHaveBeenCalled();
+    });
+
+    it('says which files are removed, and puts them in the Trash', async () => {
+      const { harness, applied, detail } = await finishedReply({
+        files: [
+          { path: 'src/a.ts', status: 'modified' },
+          { path: 'src/new.ts', status: 'added' },
+        ],
+        answer: 'Undo',
+      });
+      await harness.manager.handleMessage(undo);
+      expect(detail()).toContain(
+        'This reply created these files. They move to the Trash:\nsrc/new.ts',
+      );
+      expect(vscode.workspace.fs.delete).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ fsPath: '/workspace/src/new.ts' }),
+        { useTrash: true },
+      );
+      expect(applied()).toEqual([['thread-1', 'turn-1', ['src/a.ts'], false]]);
+      expect(harness.posted).toContainEqual(undone(false));
+    });
+
+    it('lets the runtime remove a new file where there is no Trash', async () => {
+      Object.assign(vscode.env, { remoteName: 'ssh-remote' });
+      const { harness, applied, detail } = await finishedReply({
+        files: [{ path: 'src/new.ts', status: 'added' }],
+        answer: 'Undo',
+      });
+      vi.mocked(vscode.workspace.fs.delete).mockRejectedValue(new Error('no trash here'));
+      await harness.manager.handleMessage(undo);
+      expect(applied()).toEqual([['thread-1', 'turn-1', ['src/new.ts'], false]]);
+      expect(detail()).toContain('This reply created these files. They are removed:\nsrc/new.ts');
+      Object.assign(vscode.env, { remoteName: undefined });
+    });
+
+    it('says when the person saved the same file while the reply ran', async () => {
+      let saved: ((document: vscode.TextDocument) => unknown) | undefined;
+      vi.mocked(vscode.workspace.onDidSaveTextDocument).mockImplementation((listener) => {
+        saved = listener;
+        return new vscode.Disposable(() => undefined);
+      });
+      const { harness, detail } = await finishedReply({
+        whileItRuns: () =>
+          saved?.({ uri: vscode.Uri.file('/workspace/src/a.ts') } as vscode.TextDocument),
+      });
+      await harness.manager.handleMessage(undo);
+      expect(detail()).toContain(
+        'You also saved these files while AGI was working. Your lines in them go away too:\nsrc/a.ts',
+      );
+    });
+
+    it('leaves a file that changed since, names it, and says the undo is partial', async () => {
+      const { harness, applied, detail } = await finishedReply({
+        files: [
+          { path: 'src/a.ts', status: 'modified' },
+          { path: 'src/b.ts', status: 'modified' },
+        ],
+        conflicted: [{ path: 'src/b.ts', reason: 'patch does not apply' }],
+        answer: 'Undo',
+      });
+      await harness.manager.handleMessage(undo);
+      expect(detail()).toContain(
+        'These files changed again since, and stay as they are:\nsrc/b.ts',
+      );
+      expect(applied()).toEqual([['thread-1', 'turn-1', ['src/a.ts'], false]]);
+      expect(harness.posted).toContainEqual(undone(true));
+      expect(vscode.window.showInformationMessage).toHaveBeenCalledWith(
+        expect.stringContaining('because they changed after this reply: src/b.ts'),
+      );
+    });
+
+    it('asks nothing when no file is as the reply left it', async () => {
+      const { harness, applied } = await finishedReply({
+        conflicted: [{ path: 'src/a.ts', reason: 'patch does not apply' }],
+      });
+      await harness.manager.handleMessage(undo);
+      expect(vscode.window.showWarningMessage).not.toHaveBeenCalled();
+      expect(vscode.window.showInformationMessage).toHaveBeenCalledWith(
+        expect.stringContaining('nothing to undo'),
+      );
+      expect(applied()).toEqual([]);
+      expect(harness.posted).not.toContainEqual(undone(false));
+    });
+
+    it('waits for unsaved changes in a file it would put back', async () => {
+      const { harness, applied } = await finishedReply({ answer: 'Undo' });
+      documents.textDocuments = [
+        { isDirty: true, uri: vscode.Uri.file('/workspace/src/a.ts') },
+        { isDirty: true, uri: vscode.Uri.file('/workspace/src/other.ts') },
+      ];
+      await harness.manager.handleMessage(undo);
+      expect(vscode.window.showWarningMessage).not.toHaveBeenCalled();
+      expect(vscode.window.showInformationMessage).toHaveBeenCalledWith(
+        expect.stringContaining('save or close src/a.ts first'),
+      );
+      expect(applied()).toEqual([]);
+    });
+
+    it('undoes nothing when a file changed while the question was open', async () => {
+      const { harness, revertTurnFiles, applied } = await finishedReply({});
+      vi.mocked(vscode.window.showWarningMessage).mockImplementation(async () => {
+        revertTurnFiles.mockResolvedValue({
+          applied: [],
+          conflicted: [{ path: 'src/a.ts', reason: 'patch does not apply' }],
+          preview: true,
+        });
+        return 'Undo' as never;
+      });
+      await harness.manager.handleMessage(undo);
+      expect(applied()).toEqual([]);
+      expect(vscode.workspace.fs.delete).not.toHaveBeenCalled();
+      expect(vscode.window.showInformationMessage).toHaveBeenCalledWith(
+        expect.stringContaining('nothing was undone'),
+      );
+    });
+
+    it('names every file up to thirty and says how many more the list holds', async () => {
+      const files = Array.from({ length: 32 }, (_, index) => ({
+        path: `src/f${index}.ts`,
+        status: 'modified' as const,
+      }));
+      const { harness, detail } = await finishedReply({ files });
+      await harness.manager.handleMessage(undo);
+      expect(detail().split('\n')).toHaveLength(32);
+      expect(detail()).toContain('…and 2 more, named in the list in the chat');
+    });
+  });
+
   it('requires a new shell decision even after a session approval was remembered', async () => {
     const harness = makeHarness();
     const turn = await runApprovalTurn(harness);
@@ -5825,6 +6822,194 @@ describe('ChatStateManager local turn lifecycle', () => {
     await next.finish();
     expect(kinds().filter((kind) => kind === 'done')).toHaveLength(2);
     expect(kinds().filter((kind) => kind === 'turnUnfinished')).toHaveLength(1);
+  });
+
+  const outOfSteps = (threadId: string): LocalRuntimeEvent =>
+    ({
+      type: 'agent_event',
+      threadId,
+      turnId: 'turn-1',
+      envelope: {
+        sessionId: threadId,
+        turnId: 'turn-1',
+        sequence: 9,
+        emittedAtMs: 0,
+        event: { type: 'error', message: 'Out of steps.', code: 'step_limit_reached' },
+      },
+    }) as unknown as LocalRuntimeEvent;
+  const reachedStepLimit = {
+    category: 'runtime',
+    headline: 'This turn reached its step limit before the work was done.',
+    retryable: false,
+    continuation: { label: 'Continue' },
+  };
+  const cutOffChat = (...messages: ThreadReadResponse['messages']) =>
+    ({
+      thread: threadSummary({ id: 'history-1', status: 'idle' }),
+      messages: [{ role: 'user', text: 'Go' }, { role: 'assistant', text: 'Halfway' }, ...messages],
+      transcriptTruncated: false,
+    }) satisfies ThreadReadResponse;
+
+  async function pickUpRunningTurn(harness: ReturnType<typeof makeHarness>): Promise<void> {
+    harness.runtime.offers.mockImplementation(async (name: string) => name === 'reconnect');
+    harness.runtime.reconnectThread.mockResolvedValueOnce({
+      turnId: 'turn-1',
+      partialResponse: 'Half',
+      nextDeltaIndex: 1,
+      pendingApprovals: [],
+    });
+    await expect(harness.manager.resumeConversation('history-1')).resolves.toBe(true);
+    await vi.waitFor(() => expect(harness.posted).toContainEqual({ type: 'turnResumed' }));
+  }
+
+  async function endAtStepLimit(harness: ReturnType<typeof makeHarness>): Promise<void> {
+    harness.emit(outOfSteps('history-1'));
+    harness.emit({
+      type: 'turn_completed',
+      threadId: 'history-1',
+      turnId: 'turn-1',
+      status: 'completed',
+      response: 'Halfway',
+      inputTokens: 1,
+      outputTokens: 1,
+    });
+    await vi.waitFor(() =>
+      expect(harness.posted.some((message) => message.type === 'transcriptRefreshed')).toBe(true),
+    );
+  }
+
+  it('keeps the step limit in the redraw that follows a turn picked up after a reload', async () => {
+    const harness = makeHarness({ resolvedConversation: cutOffChat() });
+    await pickUpRunningTurn(harness);
+    await endAtStepLimit(harness);
+
+    expect(harness.posted.find((message) => message.type === 'transcriptRefreshed')).toMatchObject({
+      payload: { conversation: { unfinishedTurn: reachedStepLimit } },
+    });
+  });
+
+  it('still says a turn ran out of steps when its chat is opened again, until a message follows', async () => {
+    const harness = makeHarness({ resolvedConversation: cutOffChat() });
+    await pickUpRunningTurn(harness);
+    await endAtStepLimit(harness);
+
+    const opened = async (stored: ThreadReadResponse) => {
+      const later = makeHarness({ context: harness.context, resolvedConversation: stored });
+      await expect(later.manager.resumeConversation('history-1')).resolves.toBe(true);
+      const loaded = later.posted.find((message) => message.type === 'conversationLoaded');
+      return loaded?.type === 'conversationLoaded' ? loaded.payload.unfinishedTurn : undefined;
+    };
+    expect(await opened(cutOffChat())).toEqual(reachedStepLimit);
+    expect(await opened(cutOffChat({ role: 'user', text: 'Go' }))).toBeUndefined();
+    expect(await opened(cutOffChat())).toEqual(reachedStepLimit);
+  });
+
+  it.each([
+    ['says it ran out of steps', true, 0],
+    ['goes on when a later message was cut off', false, 1],
+  ])('a chat with a record of a running turn %s, never both', async (_what, atLimit, turns) => {
+    const harness = makeHarness({ resolvedConversation: cutOffChat() });
+    await pickUpRunningTurn(harness);
+    await endAtStepLimit(harness);
+
+    await harness.context.workspaceState.update('agiWorkforce.openThread.sidebar', 'history-1');
+    await harness.context.workspaceState.update('agiWorkforce.interruptedTurn.sidebar', {
+      threadId: 'history-1',
+      at: Date.now(),
+      agentMode: 'auto',
+      editAutomatically: false,
+      ranInBypass: false,
+      approvalOpen: false,
+      continued: false,
+    });
+    const stored = atLimit
+      ? { ...cutOffChat(), messages: cutOffChat().messages.slice(0, 1) }
+      : cutOffChat({ role: 'user', text: 'Finish it' });
+    const later = makeHarness({ context: harness.context, resolvedConversation: stored });
+    later.manager.bindRestoreKey('sidebar', true);
+    await later.manager.handleMessage({ type: 'ready' });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    const loaded = later.posted.find((message) => message.type === 'conversationLoaded');
+    expect(loaded).toBeDefined();
+    if (atLimit) expect(loaded).toHaveProperty('payload.unfinishedTurn', reachedStepLimit);
+    else expect(loaded).not.toHaveProperty('payload.unfinishedTurn');
+    expect(later.runtime.startTurn).toHaveBeenCalledTimes(turns);
+    if (turns > 0) {
+      later.emit({
+        type: 'turn_completed',
+        threadId: 'history-1',
+        turnId: 'turn-1',
+        status: 'completed',
+        response: 'done',
+        inputTokens: 1,
+        outputTokens: 1,
+      });
+    }
+  });
+
+  it('picks up a turn that still runs after a reload and does not send it on as well', async () => {
+    const later = makeHarness({
+      resolvedConversation: cutOffChat({ role: 'user', text: 'Finish it' }),
+    });
+    later.runtime.offers.mockImplementation(async (name: string) => name === 'reconnect');
+    // Slower than the check of the cut-off turn, which must not get ahead of it.
+    later.runtime.reconnectThread.mockImplementationOnce(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      return { turnId: 'turn-1', partialResponse: 'Half', nextDeltaIndex: 1, pendingApprovals: [] };
+    });
+    const { workspaceState } = later.context;
+    await workspaceState.update('agiWorkforce.openThread.sidebar', 'history-1');
+    await workspaceState.update('agiWorkforce.interruptedTurn.sidebar', {
+      threadId: 'history-1',
+      at: Date.now(),
+      agentMode: 'auto',
+      editAutomatically: false,
+      ranInBypass: false,
+      approvalOpen: false,
+      continued: false,
+    });
+    later.manager.bindRestoreKey('sidebar', true);
+    await later.manager.handleMessage({ type: 'ready' });
+    await vi.waitFor(() => expect(later.posted).toContainEqual({ type: 'turnResumed' }));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(later.runtime.startTurn).not.toHaveBeenCalled();
+    expect(later.posted.some((message) => message.type === 'addUserMessage')).toBe(false);
+    await endAtStepLimit(later);
+    expect(later.runtime.startTurn).not.toHaveBeenCalled();
+  });
+
+  it('drops the step limit from the open chat once the next message is taken', async () => {
+    const harness = makeHarness({ resolvedConversation: cutOffChat() });
+    await pickUpRunningTurn(harness);
+    await endAtStepLimit(harness);
+    await vi.waitFor(() => expect(harness.manager.turnInFlight()).toBe(false));
+
+    const send = harness.manager.handleMessage({
+      type: 'sendMessage',
+      payload: { text: 'Continue' },
+    });
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+    await vi.waitFor(() =>
+      expect(harness.posted.some((message) => message.type === 'sentContext')).toBe(true),
+    );
+    harness.posted.length = 0;
+    await harness.manager.handleMessage({ type: 'ready' });
+    const replayed = harness.posted.find((message) => message.type === 'conversationLoaded');
+    expect(replayed).toBeDefined();
+    expect(replayed).not.toHaveProperty('payload.unfinishedTurn');
+
+    harness.emit({
+      type: 'turn_failed',
+      threadId: 'history-1',
+      turnId: 'turn-1',
+      status: 'failed',
+      error: 'The network went away.',
+      inputTokens: 1,
+      outputTokens: 1,
+    } as unknown as LocalRuntimeEvent);
+    await send;
   });
 
   it('marks an answer to an approval the runtime no longer holds as expired, keeping the turn', async () => {
@@ -6642,7 +7827,7 @@ describe('ChatStateManager local turn lifecycle', () => {
 
     expect(reopened.posted).toContainEqual({
       type: 'composerDraft',
-      payload: { text: 'Refactor the cart totals', references: [] },
+      payload: { text: 'Refactor the cart totals', references: [], restored: true },
     });
     expect(reopened.posted).toContainEqual(expect.objectContaining({ type: 'sessionNotice' }));
     const again = makeHarness({ context });
@@ -6790,6 +7975,71 @@ describe('ChatStateManager local turn lifecycle', () => {
     });
   });
 
+  it('offers to move a waited-for command to the background only where the CLI can', async () => {
+    const harness = makeHarness();
+    const runtime = harness.runtime as typeof harness.runtime & {
+      detachBackgroundCommand: ReturnType<typeof vi.fn>;
+    };
+    runtime.detachBackgroundCommand = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('This command is not running'))
+      .mockResolvedValue({});
+    const offers = vi.fn(async (capability: string) => capability === 'backgroundCommandDetach');
+    harness.runtime.offers = offers as never;
+    void harness.manager.handleMessage({
+      type: 'sendMessage',
+      payload: { text: 'Run the tests' },
+    });
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+    const start = (toolCallId: string, name: string, input: unknown) =>
+      harness.emit({
+        type: 'tool_execution_start',
+        threadId: 'thread-1',
+        turnId: 'turn-1',
+        sequence: 0,
+        emittedAtMs: 1_784_335_200_000,
+        toolCallId,
+        name,
+        category: 'shell',
+        summary: name,
+        input,
+      });
+    const offered = () =>
+      harness.posted.flatMap((message) =>
+        message.type === 'toolCallCanMove' ? [message.payload.toolUseId] : [],
+      );
+    start('read', 'read_file', { path: 'a' });
+    start('server', 'run_command', { command: 'pnpm dev', run_in_background: true });
+    start('tests', 'run_command', { command: 'pnpm test' });
+    await vi.waitFor(() => expect(offered()).toEqual(['tests']));
+
+    await harness.manager.handleMessage({
+      type: 'moveToBackground',
+      payload: { toolUseId: 'tests' },
+    });
+    expect(runtime.detachBackgroundCommand).toHaveBeenCalledWith('thread-1', 'tests');
+    expect(vscode.window.showErrorMessage).toHaveBeenCalledWith(
+      expect.stringContaining('This command is not running'),
+    );
+    expect(offered()).toEqual(['tests', 'tests']);
+
+    await harness.manager.handleMessage({
+      type: 'moveToBackground',
+      payload: { toolUseId: 'tests' },
+    });
+    expect(offered()).toHaveLength(2);
+
+    offers.mockResolvedValue(false);
+    start('older', 'run_command', { command: 'pnpm lint' });
+    await vi.waitFor(() =>
+      expect(
+        offers.mock.calls.filter(([asked]) => asked === 'backgroundCommandDetach'),
+      ).toHaveLength(2),
+    );
+    await Promise.resolve();
+    expect(offered()).toHaveLength(2);
+  });
+
   it('forwards engine-authored progress to the inline timeline', async () => {
     const harness = makeHarness();
     const send = harness.manager.handleMessage({
@@ -6888,36 +8138,18 @@ describe('ChatStateManager local turn lifecycle', () => {
     );
   });
 
-  it('shows the to-do list as the agent changes it, but not over a plan awaiting an answer', async () => {
+  it('shows the to-dos as the agent changes them, and the plan beside them, in Plan mode too', async () => {
     const todos = (status: 'pending' | 'in_progress' | 'done') =>
       ({
         type: 'thread_todos',
         threadId: 'thread-1',
         todos: [{ content: 'Run tests', status, priority: 'high' }],
       }) satisfies LocalRuntimeEvent;
-    const plansShown = (harness: ReturnType<typeof makeHarness>) =>
-      harness.posted.flatMap((message) => (message.type === 'planUpdate' ? [message.payload] : []));
-
-    const working = makeHarness();
-    const send = working.manager.handleMessage({ type: 'sendMessage', payload: { text: 'Go' } });
-    await vi.waitFor(() => expect(working.runtime.startTurn).toHaveBeenCalledOnce());
-    working.emit(todos('in_progress'));
-    working.emit({ ...todos('done'), threadId: 'thread-elsewhere' });
-    working.emit(todos('done'));
-    working.emit({ ...todos('done'), todos: [] });
-    await completeTurn(working);
-    await send;
-    expect(plansShown(working)).toEqual([
-      { todos: true, plan: [{ step: 'Run tests', status: 'in_progress' }] },
-      { todos: true, plan: [{ step: 'Run tests', status: 'completed' }] },
-      { todos: true, plan: [] },
-    ]);
-
-    const planning = makeHarness();
-    await planning.manager.handleMessage({ type: 'setMode', payload: { mode: 'plan' } });
-    const asked = planning.manager.handleMessage({ type: 'sendMessage', payload: { text: 'Go' } });
-    await vi.waitFor(() => expect(planning.runtime.startTurn).toHaveBeenCalledOnce());
-    planning.emit({
+    const harness = makeHarness();
+    await harness.manager.handleMessage({ type: 'setMode', payload: { mode: 'plan' } });
+    const send = harness.manager.handleMessage({ type: 'sendMessage', payload: { text: 'Go' } });
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+    harness.emit({
       type: 'tool_execution_start',
       threadId: 'thread-1',
       turnId: 'turn-1',
@@ -6929,10 +8161,60 @@ describe('ChatStateManager local turn lifecycle', () => {
       summary: 'Updating the plan',
       input: { steps: [{ description: 'Look around', status: 'pending' }] },
     });
-    planning.emit(todos('pending'));
-    await completeTurn(planning);
-    await asked;
-    expect(plansShown(planning)).toEqual([{ plan: [{ step: 'Look around', status: 'pending' }] }]);
+    harness.emit(todos('in_progress'));
+    harness.emit({ ...todos('done'), threadId: 'thread-elsewhere' });
+    harness.emit(todos('done'));
+    harness.emit({ ...todos('done'), todos: [] });
+    harness.emit(todos('pending'));
+    await completeTurn(harness);
+    await send;
+
+    expect(
+      harness.posted.flatMap((message) =>
+        message.type === 'planUpdate' || message.type === 'todosUpdate' ? [message] : [],
+      ),
+    ).toEqual([
+      { type: 'planUpdate', payload: { plan: [{ step: 'Look around', status: 'pending' }] } },
+      { type: 'todosUpdate', payload: { items: [{ step: 'Run tests', status: 'in_progress' }] } },
+      { type: 'todosUpdate', payload: { items: [{ step: 'Run tests', status: 'completed' }] } },
+      { type: 'todosUpdate', payload: { items: [] } },
+      { type: 'todosUpdate', payload: { items: [{ step: 'Run tests', status: 'pending' }] } },
+    ]);
+
+    vi.mocked(vscode.workspace.openTextDocument).mockResolvedValueOnce({
+      uri: vscode.Uri.parse('untitled:Untitled-1'),
+    } as never);
+    await harness.manager.openPlanDocument();
+    expect(vscode.workspace.openTextDocument).toHaveBeenLastCalledWith(
+      expect.objectContaining({ content: '# Plan\n\n- [ ] Look around\n' }),
+    );
+  });
+
+  it('opens a stored chat with both its plan and its to-dos, and the plan as a document', async () => {
+    const harness = makeHarness({
+      resolvedConversation: {
+        thread: threadSummary({ id: 'history-1', status: 'idle' }),
+        messages: [{ role: 'user', text: 'Go' }],
+        transcriptTruncated: false,
+        plan: [{ description: 'Fix the bound', status: 'pending' }],
+        todos: [{ content: 'Run tests', status: 'done', priority: 'high' }],
+      },
+    });
+    await expect(harness.manager.resumeConversation('history-1')).resolves.toBe(true);
+    expect(harness.posted.find((message) => message.type === 'conversationLoaded')).toMatchObject({
+      payload: {
+        plan: { plan: [{ step: 'Fix the bound', status: 'pending' }] },
+        todos: [{ step: 'Run tests', status: 'completed' }],
+      },
+    });
+
+    vi.mocked(vscode.workspace.openTextDocument).mockResolvedValueOnce({
+      uri: vscode.Uri.parse('untitled:Untitled-1'),
+    } as never);
+    await harness.manager.openPlanDocument();
+    expect(vscode.workspace.openTextDocument).toHaveBeenLastCalledWith(
+      expect.objectContaining({ content: '# Plan\n\n- [ ] Fix the bound\n' }),
+    );
   });
 
   it('follows the to-do list of a turn that was already running when the chat was opened', async () => {
@@ -6960,8 +8242,8 @@ describe('ChatStateManager local turn lifecycle', () => {
     });
 
     expect(harness.posted).toContainEqual({
-      type: 'planUpdate',
-      payload: { todos: true, plan: [{ step: 'Run tests', status: 'completed' }] },
+      type: 'todosUpdate',
+      payload: { items: [{ step: 'Run tests', status: 'completed' }] },
     });
   });
 
@@ -7434,6 +8716,135 @@ describe('ChatStateManager session compaction', () => {
 
     expect(harness.posted).toContainEqual({ type: 'planDecisionNotSent' });
     expect(harness.runtime.startTurn).toHaveBeenCalledTimes(turns);
+  });
+
+  it.each([
+    ['Approve', { decision: 'approve' }],
+    ['Revise', { decision: 'reject', feedback: 'Keep the guard' }],
+  ] as const)('tells the panel that a reply runs after %s on a plan', async (_name, payload) => {
+    const harness = await startedHarness();
+    Object.assign(harness.runtime, {
+      decidePlan: vi.fn().mockResolvedValue(undefined),
+      offers: vi.fn(async (capability: string) => capability === 'planDecisions'),
+    });
+    harness.posted.length = 0;
+
+    const decided = harness.manager.handleMessage({ type: 'planDecision', payload });
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledTimes(2));
+
+    const types = harness.posted.map(({ type }) => type);
+    expect(types).toContain('turnResumed');
+    expect(types.indexOf('turnResumed')).toBe(types.indexOf('addUserMessage') + 1);
+    expect(types).not.toContain('turnStarted');
+    await completeTurnFor(harness);
+    await decided;
+  });
+
+  it('tells the panel that a reply runs after a reconnected server, but not a second time', async () => {
+    const harness = await startedHarness();
+    Object.assign(harness.runtime, {
+      loginMcpServer: vi.fn().mockResolvedValue({ status: 'authorized' }),
+    });
+    const reconnect = () =>
+      harness.manager.handleMessage({
+        type: 'reconnectMcpServer',
+        payload: { server: 'github' },
+      });
+    harness.posted.length = 0;
+    const first = reconnect();
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledTimes(2));
+    await reconnect();
+
+    expect(harness.posted.filter(({ type }) => type === 'addUserMessage')).toHaveLength(2);
+    expect(harness.posted.filter(({ type }) => type === 'turnResumed')).toHaveLength(1);
+    await completeTurnFor(harness);
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledTimes(3));
+    await completeTurnFor(harness);
+    await first;
+  });
+
+  it.each([
+    ['approve', { decision: 'approve' }, 'auto', true],
+    ['reject', { decision: 'reject', feedback: 'Keep the guard' }, 'plan', undefined],
+  ] as const)('carries out a plan after %s in the mode its button names', async (...given) => {
+    const [, payload, agentMode, requireShellApproval] = given;
+    const harness = makeHarness();
+    await harness.manager.handleMessage({ type: 'setMode', payload: { mode: 'plan' } });
+    const planned = harness.manager.handleMessage({
+      type: 'sendMessage',
+      payload: { text: 'Plan it' },
+    });
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+    await completeTurnFor(harness);
+    await planned;
+    Object.assign(harness.runtime, {
+      decidePlan: vi.fn().mockResolvedValue(undefined),
+      offers: vi.fn(async (capability: string) => capability === 'planDecisions'),
+    });
+
+    const update = vi.fn().mockResolvedValue(undefined);
+    const settings = vi.mocked(vscode.workspace.getConfiguration);
+    const read = settings.getMockImplementation()!;
+    settings.mockImplementation((...section) => ({ ...read(...section), update }));
+
+    const decided = harness.manager.handleMessage({ type: 'planDecision', payload });
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledTimes(2));
+    settings.mockImplementation(read);
+    // The mode of new chats stays as the person set it.
+    expect(update).not.toHaveBeenCalled();
+
+    const turn = harness.runtime.startTurn.mock.calls.at(-1)?.[0];
+    expect(turn).toMatchObject({ agentMode });
+    expect(turn?.requireShellApproval).toBe(requireShellApproval);
+    expect(harness.manager.sessionAgentMode()).toBe(agentMode);
+    expect(harness.manager.editsAutomatically()).toBe(agentMode === 'auto');
+    await completeTurnFor(harness);
+    await decided;
+  });
+
+  it('ends the running state when the reply after a plan decision cannot start', async () => {
+    const harness = await startedHarness();
+    Object.assign(harness.runtime, {
+      decidePlan: vi.fn().mockResolvedValue(undefined),
+      offers: vi.fn(async (capability: string) => capability === 'planDecisions'),
+    });
+    harness.runtime.startTurn.mockRejectedValueOnce(new Error('runtime went away'));
+    harness.posted.length = 0;
+
+    await harness.manager.handleMessage({ type: 'planDecision', payload: { decision: 'approve' } });
+
+    const types = harness.posted.map(({ type }) => type);
+    expect(types).toContain('turnResumed');
+    expect(types.indexOf('error')).toBeGreaterThan(types.indexOf('turnResumed'));
+  });
+
+  it('refuses to open another chat while a reply runs without ending the reply in the panel', async () => {
+    const harness = makeHarness();
+    const send = harness.manager.handleMessage({
+      type: 'sendMessage',
+      payload: { text: 'Write a long answer' },
+    });
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+    harness.posted.length = 0;
+    vi.mocked(vscode.window.showWarningMessage).mockClear();
+
+    await expect(harness.manager.resumeConversation('history-1')).resolves.toBe(false);
+
+    expect(harness.posted.filter(({ type }) => type === 'error')).toEqual([]);
+    expect(vscode.window.showWarningMessage).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining('Stop the current response before opening another developer session'),
+    );
+
+    vi.mocked(vscode.window.showWarningMessage).mockClear();
+    vi.spyOn(harness.manager as never, '_isUnlistedLocalModel').mockReturnValueOnce(true as never);
+    await harness.manager.handleMessage({
+      type: 'selectModel',
+      payload: { modelId: 'synthetic-local' },
+    });
+    expect(harness.posted.filter(({ type }) => type === 'error')).toEqual([]);
+    expect(vscode.window.showWarningMessage).toHaveBeenCalledOnce();
+    await completeTurnFor(harness);
+    await send;
   });
 
   it('revises the plan with only the notes written into the plan document', async () => {
@@ -8812,6 +10223,16 @@ describe('ChatStateManager composer-bound conversation navigation', () => {
     }
   });
 
+  it('gives the message box to the new chat when the conversation is reset', async () => {
+    const harness = await navigationHarness();
+    harness.posted.length = 0;
+    harness.manager.resetConversation();
+    expect(harness.posted).toContainEqual({
+      type: 'sessionBinding',
+      payload: { epoch: expect.any(Number), composerThreadId: null },
+    });
+  });
+
   it('preserves the captured binding across the intentional first-message reset', async () => {
     const harness = await navigationHarness();
     await harness.manager.handleMessage({
@@ -9028,8 +10449,8 @@ describe('ChatStateManager first-run journey', () => {
     await harness.manager.handleMessage({ type: 'openModelPopover' });
 
     const groups = pickerGroups(harness);
-    const anthropic = groups.find((group) => group.label === 'Your providers · Anthropic');
-    const openai = groups.find((group) => group.label === 'Needs your key · OpenAI');
+    const anthropic = groups.find((group) => group.label === 'Your providers, Anthropic');
+    const openai = groups.find((group) => group.label === 'Needs your key, OpenAI');
     expect(anthropic).toMatchObject({
       boundary: 'byok',
       description: 'Requests go directly to this provider using your key',
@@ -9040,7 +10461,7 @@ describe('ChatStateManager first-run journey', () => {
         'Sign in to AGI to use these on your plan, or add your own provider key in Settings',
     });
     expect(openai?.models.every((model) => model.disabled === true)).toBe(true);
-    expect(groups.find((group) => group.label === 'Your providers · OpenAI')).toBeUndefined();
+    expect(groups.find((group) => group.label === 'Your providers, OpenAI')).toBeUndefined();
   });
 
   it('does not tell a user with no keys that Auto uses their providers', async () => {
@@ -9054,7 +10475,7 @@ describe('ChatStateManager first-run journey', () => {
     expect(groups.find((group) => group.label === 'Recommended')?.description).toBe(
       'Sign in to AGI or add a provider key to use Auto',
     );
-    expect(groups.some((group) => group.label.startsWith('Your providers · '))).toBe(false);
+    expect(groups.some((group) => group.label.startsWith('Your providers, '))).toBe(false);
   });
 });
 
@@ -9314,6 +10735,9 @@ describe('ChatStateManager with the editor and the agent on different accounts',
           ? {}
           : { accountStanding: saved.standing }),
       });
+    harness.runtime.offers.mockImplementation(
+      async (capability: string) => capability === 'cloudProjectInstructions',
+    );
     harness.runtime.startThread.mockImplementation(async () => summary());
     harness.runtime.resumeThread.mockImplementation(async (id: string) => summary(id));
     harness.runtime.readThread.mockImplementation(async (id: string) => ({
@@ -9339,10 +10763,36 @@ describe('ChatStateManager with the editor and the agent on different accounts',
     expect(notices()).toEqual([]);
   });
 
+  it('keeps the instructions in a managed turn for a CLI that would drop them', async () => {
+    const { harness } = await managedHarness();
+    harness.runtime.offers.mockResolvedValue(false);
+
+    const turn = await sendTurn(harness, 'First');
+
+    expect(turn.cloudProjectId).toBe('project-a');
+    expect(turn.text).toContain('Confidential roadmap.');
+    // The server may still have added the files, so the turn must not deny them.
+    expect(turn.text).not.toContain('knowledge files are not attached here');
+  });
+
+  it.each(['managed', 'byok', 'local'] as const)(
+    'tells the CLI that the project of a %s turn has no instructions',
+    async (trustMode) => {
+      const { harness } = await managedHarness();
+      harness.runtime.startThread.mockResolvedValue(threadSummary({ trustMode }));
+      await setActiveCloudProject(harness.context.workspaceState, { ...PROJECT, instructions: '' });
+
+      const turn = await sendTurn(harness, 'First');
+
+      expect(turn.cloudProjectId).toBe('project-a');
+      expect(turn.cloudProjectInstructions).toBe('');
+    },
+  );
+
   it.each([
     [
       NOT_SHOWN,
-      'Your account does not show this chat, so what you say here stays on this device',
+      'New messages here are still answered, but may be missing from your chats on the website and your other devices. If you continue in a copy, the copy is saved to your account.',
       [COPY],
     ],
     [NOT_IN_PROJECT, 'Your account does not keep this chat in "Roadmap"', [COPY]],
@@ -9453,6 +10903,27 @@ describe('ChatStateManager with the editor and the agent on different accounts',
     expect(notices()).toHaveLength(2);
   });
 
+  it('marks the project as instructions only as soon as a chat that is apart is opened', async () => {
+    const thread = threadSummary({ status: 'idle', trustMode: 'managed' });
+    const { harness } = await harnessWithEditorAccount('a@example.com', {
+      resolvedConversation: { thread, messages: [], transcriptTruncated: false },
+      resumedThread: { ...thread, accountStanding: NOT_IN_PROJECT },
+    });
+    harness.manager.pushActiveProject();
+    await vi.waitFor(() =>
+      expect(projectStrip(harness)?.payload).toEqual({ name: 'Roadmap', paused: null }),
+    );
+
+    await expect(harness.manager.resumeConversation('thread-1')).resolves.toBe(true);
+
+    await vi.waitFor(() =>
+      expect(projectStrip(harness)?.payload).toMatchObject({
+        name: 'Roadmap',
+        paused: { label: 'Instructions only' },
+      }),
+    );
+  });
+
   it('does not hold an earlier project against one picked since', async () => {
     const { harness, saved } = await managedHarness();
     saved.standing = NOT_IN_PROJECT;
@@ -9472,6 +10943,65 @@ describe('ChatStateManager with the editor and the agent on different accounts',
     await vi.waitFor(() =>
       expect(projectStrip(harness)?.payload).toEqual({ name: 'Launch', paused: null }),
     );
+  });
+
+  it('offers the copy again after the reply that kept it from being made', async () => {
+    const { harness, saved } = await managedHarness();
+    saved.standing = NOT_SHOWN;
+    const forkThread = vi.fn();
+    Object.assign(harness.runtime, { forkThread });
+    const offers: Array<(choice: string) => void> = [];
+    vi.mocked(vscode.window.showWarningMessage).mockImplementation(((
+      _message: string,
+      ...actions: string[]
+    ) =>
+      actions.includes(COPY)
+        ? new Promise<string>((resolve) => offers.push(resolve))
+        : Promise.resolve(undefined)) as never);
+    try {
+      await sendTurn(harness, 'First');
+      expect(offers).toHaveLength(1);
+
+      harness.runtime.startTurn.mockImplementation(async () => {
+        offers[0]!(COPY);
+        await vi.waitFor(() =>
+          expect(notices()).toContainEqual(expect.stringContaining('stop the current reply first')),
+        );
+        return { id: 'turn-1' };
+      });
+      await sendTurn(harness, 'Second');
+
+      expect(forkThread).not.toHaveBeenCalled();
+      expect(offers).toHaveLength(2);
+    } finally {
+      vi.mocked(vscode.window.showWarningMessage).mockReset();
+    }
+  });
+
+  it('offers the copy again after the next reply when it could not be made', async () => {
+    const { harness, saved } = await managedHarness();
+    saved.standing = NOT_SHOWN;
+    Object.assign(harness.runtime, {
+      forkThread: vi.fn().mockRejectedValue(new Error('the disk is full')),
+    });
+    const offers: Array<(choice: string) => void> = [];
+    vi.mocked(vscode.window.showWarningMessage).mockImplementation(
+      (() => new Promise<string>((resolve) => offers.push(resolve))) as never,
+    );
+    try {
+      await sendTurn(harness, 'First');
+      offers[0]!(COPY);
+      await vi.waitFor(() =>
+        expect(vscode.window.showErrorMessage).toHaveBeenCalledWith(
+          expect.stringContaining('the disk is full'),
+        ),
+      );
+      await sendTurn(harness, 'Second');
+
+      expect(offers).toHaveLength(2);
+    } finally {
+      vi.mocked(vscode.window.showWarningMessage).mockReset();
+    }
   });
 
   it('goes on in a copy of the chat when the person asks for it, and in a new chat says nothing', async () => {
