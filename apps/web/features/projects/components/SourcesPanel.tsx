@@ -20,6 +20,7 @@ import {
 import { toast } from 'sonner';
 import { useConfirmAction, translateUiPlural } from '@agiworkforce/ui';
 import { FilePreviewModal } from './FilePreviewModal';
+import { ProjectLoadError } from './ProjectLoadError';
 import {
   INDEX_POLL_INTERVAL_MS,
   KnowledgeIndexStatus,
@@ -444,36 +445,11 @@ export function SourcesPanel({ projectId, access = 'owner' }: Props) {
 
       {/* Error state */}
       {loadState === 'error' && (
-        <div
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: 'var(--space-3)',
-            padding: 'var(--space-7) 0',
-          }}
-        >
-          <p style={{ fontSize: 12, color: 'var(--agi-ink-2)', textAlign: 'center', margin: 0 }}>
-            Failed to load sources.
-          </p>
-          <button
-            type="button"
-            data-testid="sources-retry"
-            onClick={() => setRetryToken((token) => token + 1)}
-            style={{
-              padding: 'var(--space-2) var(--space-4)',
-              borderRadius: 'var(--corner-pill)',
-              border: '1px solid var(--agi-rule-strong)',
-              background: 'transparent',
-              color: 'var(--agi-ink-2)',
-              fontSize: 12,
-              fontWeight: 500,
-              cursor: 'pointer',
-            }}
-          >
-            Retry
-          </button>
-        </div>
+        <ProjectLoadError
+          message="Failed to load sources."
+          onRetry={() => setRetryToken((token) => token + 1)}
+          testId="sources-retry"
+        />
       )}
 
       {/* Empty state (ChatGPT-style) */}
