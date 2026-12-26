@@ -8,6 +8,7 @@ import {
   readReview,
   readVerification,
   readWorkReport,
+  storable,
   splitReport,
   visibleDraft,
 } from '../parse';
@@ -83,12 +84,41 @@ describe('reading what an agent wrote', () => {
     );
     expect(review?.answers).toHaveLength(1);
     expect(review?.answers[0]).toMatchObject({ label: 'B', score: 7 });
+    // An objection whose weight cannot be read is heard, not dropped.
     expect(review?.answers[0]?.objections.map((entry) => entry.severity)).toEqual([
       'critical',
-      'minor',
+      'major',
     ]);
     expect(review?.ranking).toEqual(['B', 'A']);
     expect(readReview('{"answers": []}')).toBeNull();
+  });
+
+  it('finds the reply behind text that has braces of its own', () => {
+    const reply = '{"answers": [{"label": "A", "score": 5}]}';
+    expect(readReview(`I considered {A and B}. ${reply}`)?.answers).toHaveLength(1);
+    expect(readReview(`${reply} That is all {really}.`)?.answers).toHaveLength(1);
+  });
+
+  it('never takes a piece of a reply that was cut for the whole of it', () => {
+    expect(
+      readChallenge('{"verdict": "Bad", "objections": [{"severity": "major", "obj'),
+    ).toBeNull();
+    expect(readReview('{"answers": [{"label": "A", "score": 5}, {"lab')).toBeNull();
+    expect(readVerification('The central claim is false.')).toBeNull();
+    expect(readVerification('{"checks": []}')).toBeNull();
+  });
+
+  it('keeps only text a database can store', () => {
+    const [objection] =
+      readReview(
+        JSON.stringify({
+          answers: [
+            { label: 'A', objections: [{ objection: `${'x'.repeat(1_199)}😀 and\u0000 more` }] },
+          ],
+        }),
+      )?.answers[0]?.objections ?? [];
+    expect(objection?.objection.isWellFormed()).toBe(true);
+    expect(storable('a\u0000b\ud83d')).toBe('ab\ufffd');
   });
 
   it('reads the other replies and falls back to nothing asked', () => {

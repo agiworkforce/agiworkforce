@@ -18,6 +18,8 @@ import type { AgentTaskState } from '@agiworkforce/types/protocol';
 export interface CouncilLimitation {
   text: string;
   material: boolean;
+  /** Set when it is about the plan, which a council that goes on from this one keeps. */
+  about?: 'plan';
 }
 
 export type CouncilWrapUp = 'person' | 'spend_limit' | 'usage_limit' | 'time_limit' | 'token_limit';
@@ -64,13 +66,18 @@ export interface CouncilTaskState {
   assignment: string;
   team: string | null;
   status: CouncilTaskStatus;
+  /** Counts every hold, because each needs its own key in the ledger. */
   attempt: number;
+  /** Counts tries that failed. Waiting for usage to come back is not one. */
+  tries: number;
   dependsOn: string[];
   notBefore: number | null;
   allowanceMicrousd: number | null;
   leaseExpiresAt: number | null;
   output: string;
   structured: unknown;
+  /** The model stopped at its length limit, so the end of the output is missing. */
+  cut: boolean;
   sources: CouncilSource[];
   note: string | null;
   reusedFrom: string | null;
@@ -80,7 +87,8 @@ export interface CouncilTaskState {
   cachedInputTokens: number;
   heldMicrousd: number;
   chargeMicrousd: number;
-  paidByCredits: boolean;
+  /** The part of the charge that bought credits paid. */
+  creditMicrousd: number;
   billingState: CouncilBillingState;
   createdAt: number;
   startedAt: number | null;
@@ -133,6 +141,8 @@ export interface CouncilState {
   limitations: CouncilLimitation[];
   answer: string | null;
   outcome: CouncilOutcome | null;
+  /** Whether its result has been told to the chat and the run. */
+  closed: boolean;
   createdAt: number;
   agents: CouncilAgentState[];
   tasks: CouncilTaskState[];

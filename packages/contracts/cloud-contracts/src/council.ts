@@ -72,6 +72,8 @@ export const COUNCIL_LIMITS = {
   maxSeatNameChars: 60,
   maxSeatInstructionsChars: 2_000,
   maxObjectiveChars: 100_000,
+  maxAttached: 10,
+  maxAttachedChars: 100_000,
   maxMessageChars: 4_000,
 } as const;
 
@@ -374,6 +376,16 @@ export const CouncilOverviewReplySchema = z.object({
 });
 export type CouncilOverviewReply = z.infer<typeof CouncilOverviewReplySchema>;
 
+/** Text the person attached, such as a page they had open. Shown to the agents as material. */
+export const CouncilAttachedTextSchema = z
+  .object({
+    title: z.string().trim().min(1).max(300),
+    url: z.string().url().max(2_000).optional(),
+    text: z.string().trim().min(1).max(COUNCIL_LIMITS.maxAttachedChars),
+  })
+  .strict();
+export type CouncilAttachedText = z.infer<typeof CouncilAttachedTextSchema>;
+
 export const CouncilStartRequestSchema = z
   .object({
     /** The client's id for this start. The same id returns the same council. */
@@ -382,7 +394,9 @@ export const CouncilStartRequestSchema = z
     userMessageId: z.string().uuid(),
     assistantMessageId: z.string().uuid(),
     parentMessageId: z.string().uuid().nullable().optional(),
+    /** The person's own words. They become their message in the chat. */
     objective: z.string().trim().min(1).max(COUNCIL_LIMITS.maxObjectiveChars),
+    attached: z.array(CouncilAttachedTextSchema).max(COUNCIL_LIMITS.maxAttached).optional(),
     config: CouncilConfigSchema.optional(),
     surface: z.enum(['web', 'desktop', 'mobile', 'chrome', 'vscode', 'cli']).default('web'),
   })
@@ -726,6 +740,31 @@ export function readCouncilMessageReference(
 ): CouncilMessageReference | null {
   const parsed = CouncilMessageReferenceSchema.safeParse(metadata?.[COUNCIL_MESSAGE_METADATA_KEY]);
   return parsed.success ? parsed.data : null;
+}
+
+const ENDED: ReadonlySet<string> = new Set(COUNCIL_OUTCOMES);
+
+/** Whether the council on a message still works or waits. */
+export function isOpenCouncil(
+  reference: Pick<CouncilMessageReference, 'status'> | null | undefined,
+): boolean {
+  return reference ? !ENDED.has(reference.status) : false;
+}
+
+/** What an answer's message keeps about its council, read from the council as it is now. */
+export function councilReferenceFrom(run: CouncilRun): CouncilMessageReference {
+  return {
+    runId: run.id,
+    status: run.outcome ?? (run.hold ? 'paused' : 'running'),
+    agents: run.agents.length,
+    startedAt: run.createdAt,
+    ...(run.completedAt ? { endedAt: run.completedAt } : {}),
+  };
+}
+
+/** Whether the council goes on by itself now, so its state is worth asking for again. */
+export function isCouncilMoving(run: Pick<CouncilRun, 'outcome' | 'hold'>): boolean {
+  return run.outcome === null && run.hold === null;
 }
 
 export function isCouncilSettled(run: Pick<CouncilRun, 'outcome'>): boolean {

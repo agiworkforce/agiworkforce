@@ -224,7 +224,7 @@ beforeEach(() => {
   mocks.start.mockResolvedValue({ runId: RUN, userMessageId: null, assistantMessageId: null });
   mocks.act.mockResolvedValue(RUN);
   mocks.load.mockResolvedValue({ runId: RUN, agents: [{ id: AGENT }] });
-  mocks.revision.mockResolvedValue({ revision: 4, settled: false, runState: 'running' });
+  mocks.revision.mockResolvedValue({ revision: 4, untold: false });
   mocks.view.mockResolvedValue({ runId: RUN });
   mocks.viewAgent.mockResolvedValue({ agentId: AGENT });
   mocks.presets.list.mockResolvedValue([]);
@@ -348,7 +348,7 @@ describe('following a council', () => {
   });
 
   it('writes the end of a council whose run was ended without it', async () => {
-    mocks.revision.mockResolvedValue({ revision: 4, settled: false, runState: 'failed' });
+    mocks.revision.mockResolvedValue({ revision: 4, untold: true });
     expect((await (await follow('?since=4')).json()).changed).toBe(true);
     expect(mocks.reconcile).toHaveBeenCalledOnce();
   });

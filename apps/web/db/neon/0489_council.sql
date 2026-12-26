@@ -58,6 +58,8 @@ create table public.councils (
   outcome text check (
     outcome is null or outcome in ('completed', 'partial', 'failed', 'cancelled')
   ),
+  -- Set once the result is in the chat and on the run. An outcome without it is still to be told.
+  closed_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint councils_run_owner unique (run_id, user_id),
@@ -125,7 +127,10 @@ create table public.council_tasks (
       'cancelled', 'skipped'
     )
   ),
-  attempt integer not null default 1 check (attempt between 1 and 20),
+  -- Numbers the holds of a call, each of which needs its own key in the ledger. Tries that failed
+  -- are counted apart, because waiting for usage to come back takes a new hold and is not one.
+  attempt integer not null default 1 check (attempt between 1 and 1000),
+  tries integer not null default 0 check (tries between 0 and 100),
   depends_on uuid[] not null default '{}',
   not_before timestamptz,
   allowance_microusd bigint check (allowance_microusd is null or allowance_microusd > 0),
@@ -133,6 +138,7 @@ create table public.council_tasks (
   lease_expires_at timestamptz,
   input_hash text check (input_hash is null or input_hash ~ '^[a-f0-9]{64}$'),
   output text not null default '' check (char_length(output) <= 400000),
+  cut boolean not null default false,
   structured jsonb,
   sources jsonb not null default '[]'::jsonb check (jsonb_typeof(sources) = 'array'),
   note text check (note is null or char_length(note) <= 1000),
@@ -146,7 +152,7 @@ create table public.council_tasks (
   cached_input_tokens bigint not null default 0 check (cached_input_tokens >= 0),
   held_microusd bigint not null default 0 check (held_microusd >= 0),
   charge_microusd bigint not null default 0 check (charge_microusd >= 0),
-  paid_by_credits boolean not null default false,
+  credit_microusd bigint not null default 0 check (credit_microusd between 0 and charge_microusd),
   billing_state text not null default 'none' check (
     billing_state in ('none', 'reserved', 'started', 'answered', 'settled', 'released')
   ),

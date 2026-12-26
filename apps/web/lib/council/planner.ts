@@ -9,7 +9,7 @@ import {
 } from '@agiworkforce/cloud-contracts';
 
 import { runDeterministicChecks } from './checks';
-import { answerTokensFor, mattersToAnswer, objectionsTo } from './prompts';
+import { answerTokensFor, labelsShownTo, mattersToAnswer, objectionsTo } from './prompts';
 import type {
   ChallengeReply,
   DecisionReply,
@@ -21,13 +21,13 @@ import type {
   VerificationReply,
   WorkReport,
 } from './parse';
+import { replanScope } from './reply';
 import { councilRole, isCouncilRole } from './roles';
 import {
   agentById,
   agentsWith,
   currentAnswer,
   hasResult,
-  heldMicrousd,
   isTaskFinished,
   spentMicrousd,
   type CouncilAgentState,
@@ -105,6 +105,12 @@ const OPTIONAL_KINDS: ReadonlySet<CouncilTaskKind> = new Set([
   'follow_up',
 ]);
 
+/** Notes that say a task ended because something took its place, so its loss is no gap. */
+export const TAKEN_OFF_NOTE = 'The architect took this off the plan.';
+export const STARTED_AGAIN_NOTE = 'Started again with new instructions.';
+const STOPPED_NOTE = 'You stopped this agent.';
+const NOT_DELIVERED_NOTE = 'What this needed was not delivered.';
+
 const OPTIONAL_LABEL: Partial<Record<CouncilTaskKind, string>> = {
   challenge: 'The plan was not challenged',
   finalize_plan: 'The plan was not changed after objections',
@@ -143,10 +149,10 @@ class Board {
     return agent;
   }
 
-  limitation(text: string, material: boolean): void {
+  limitation(text: string, material: boolean, about?: CouncilLimitation['about']): void {
     const known = this.state.limitations.find((entry) => entry.text === text);
     if (known) known.material ||= material;
-    else this.state.limitations.push({ text, material });
+    else this.state.limitations.push({ text, material, ...(about ? { about } : {}) });
   }
 
   message(input: {
@@ -201,14 +207,16 @@ class Board {
       team: input.team ?? null,
       status: agent.control === 'cancelled' ? 'cancelled' : 'pending',
       attempt: 1,
+      tries: 0,
       dependsOn: input.dependsOn ?? [],
       notBefore: null,
       allowanceMicrousd: null,
       leaseExpiresAt: null,
       output: '',
       structured: input.structured ?? null,
+      cut: false,
       sources: [],
-      note: agent.control === 'cancelled' ? 'You stopped this agent.' : null,
+      note: agent.control === 'cancelled' ? STOPPED_NOTE : null,
       reusedFrom: null,
       toolsUsed: [],
       inputTokens: 0,
@@ -216,7 +224,7 @@ class Board {
       cachedInputTokens: 0,
       heldMicrousd: 0,
       chargeMicrousd: 0,
-      paidByCredits: false,
+      creditMicrousd: 0,
       billingState: 'none',
       createdAt: this.env.now + this.state.tasks.length,
       startedAt: null,
@@ -371,11 +379,14 @@ function planStage(board: Board): StageResult {
     stage: 'plan',
     title: 'Plan the work',
   });
-  if (board.state.wrapUp) leaveOut(board, [task]);
   if (!isTaskFinished(task)) return 'waiting';
   if (!takePlan(board, task)) {
     standardPlan(board);
-    board.limitation('The architect’s plan could not be used, so the standard one was.', false);
+    board.limitation(
+      'The architect’s plan could not be used, so the standard one was.',
+      false,
+      'plan',
+    );
   }
   return { next: 'challenge' };
 }
@@ -448,7 +459,7 @@ function assignWorkstreams(board: Board): void {
       isLead: entry.lead,
     });
     if ('agent' in added) placed.push({ entry, agent: added.agent });
-    else board.limitation(`"${entry.title}" was left out. ${added.refused}`, false);
+    else board.limitation(`"${entry.title}" was left out. ${added.refused}`, false, 'plan');
   }
 
   // A team of two or more needs somebody to combine it.
@@ -711,6 +722,7 @@ function takeReplan(board: Board, task: CouncilTaskState): void {
   if (!stored?.reply || stored.taken) return;
   task.structured = { ...stored, taken: true };
   const reply = stored.reply;
+  const scope = replanScope(task);
   const [architect] = agentsWith(board.state, 'architect');
   if (!architect) return;
   if (reply.note) {
@@ -733,11 +745,11 @@ function takeReplan(board: Board, task: CouncilTaskState): void {
     );
     if (!target) continue;
     if (entry.action === 'cancel') {
-      board.finish(target, 'cancelled', 'The architect took this off the plan.');
+      board.finish(target, 'cancelled', TAKEN_OFF_NOTE);
       continue;
     }
     if (target.status !== 'blocked') continue;
-    board.finish(target, 'cancelled', 'Started again with new instructions.');
+    board.finish(target, 'cancelled', STARTED_AGAIN_NOTE);
     const retry = board.task({
       key: `${target.key}:again${task.round}`,
       agentId: target.agentId,
@@ -756,24 +768,24 @@ function takeReplan(board: Board, task: CouncilTaskState): void {
       other.dependsOn = other.dependsOn.map((id) => (id === target.id ? retry.id : id));
     }
   }
-  // What the architect has seen and left alone is not put to it again.
+  // What the architect has seen and left alone is not put to it again. What came up since is.
   for (const other of board.state.tasks) {
-    if (other.status === 'blocked' && other.createdAt <= task.createdAt) giveUp(board, other);
+    if (other.status === 'blocked' && scope.tasks.includes(other.id)) giveUp(board, other);
   }
   for (const message of board.state.messages) {
-    if (message.kind === 'escalation' && message.createdAt <= task.createdAt)
-      message.handled = true;
+    if (scope.messages.includes(message.id)) message.handled = true;
   }
   delegate(board, architect, null, reply.add, `${task.key}:added`, task.id);
   deliver(board, architect, task, reply.messages);
 }
 
+function unfinished(task: CouncilTaskState): string {
+  return `"${task.title}" could not be finished: ${task.note ?? 'no reason given'}`;
+}
+
 function giveUp(board: Board, task: CouncilTaskState): void {
   board.finish(task, 'failed');
-  board.limitation(
-    `"${task.title}" could not be finished: ${task.note ?? 'no reason given'}`,
-    true,
-  );
+  board.limitation(unfinished(task), true);
 }
 
 /** Whether a task cannot start because something it needs is blocked. */
@@ -796,13 +808,7 @@ function workStage(board: Board): StageResult {
       message: 'The plan is ready. Approve it to start the work.',
     };
   }
-  if (state.wrapUp) {
-    leaveOut(
-      board,
-      state.tasks.filter((task) => task.stage === 'work'),
-    );
-    return { next: 'respond' };
-  }
+  if (state.wrapUp) return { next: 'respond' };
   if (!state.tasks.some((task) => task.stage === 'work')) assignWorkstreams(board);
   for (const task of [...state.tasks]) {
     if (task.kind === 'work' || task.kind === 'lead') takeWorkReport(board, task);
@@ -812,16 +818,16 @@ function workStage(board: Board): StageResult {
   const work = state.tasks.filter((task) => task.stage === 'work');
   const unsettled = work.filter((task) => !isTaskFinished(task) && task.status !== 'blocked');
   if (unsettled.some((task) => task.kind === 'replan')) return 'waiting';
-  const direction = redirected(board);
+  const waiting = state.messages.filter(
+    (message) => !message.handled && (message.kind === 'escalation' || isDirection(board, message)),
+  );
+  const direction = waiting.some((message) => message.author === 'person');
   if (unsettled.some((task) => !waitsForBlocked(board, task)) && !direction) return 'waiting';
 
   const blocked = work.filter((task) => task.status === 'blocked');
-  const escalated = state.messages.some(
-    (message) => message.kind === 'escalation' && !message.handled,
-  );
   const replans = board.tasks('replan').length;
   const [architect] = agentsWith(state, 'architect');
-  if (architect && replans < MAX_REPLANS && (blocked.length > 0 || escalated || direction)) {
+  if (architect && replans < MAX_REPLANS && (blocked.length > 0 || waiting.length > 0)) {
     board.task({
       key: `replan:${replans + 1}`,
       agentId: architect.id,
@@ -829,6 +835,10 @@ function workStage(board: Board): StageResult {
       stage: 'work',
       round: replans + 1,
       title: 'Adjust the plan',
+      structured: {
+        messages: waiting.map((message) => message.id),
+        tasks: blocked.map((task) => task.id),
+      },
     });
     return 'waiting';
   }
@@ -838,13 +848,10 @@ function workStage(board: Board): StageResult {
   return { next: 'respond' };
 }
 
-/** Whether the person told the architect something the plan has not been adjusted to yet. */
-function redirected(board: Board): boolean {
+/** Whether a message is something the person told the architect, which can change the work. */
+function isDirection(board: Board, message: CouncilState['messages'][number]): boolean {
   const [architect] = agentsWith(board.state, 'architect');
-  return board.state.messages.some(
-    (message) =>
-      message.author === 'person' && !message.handled && message.toAgentId === architect?.id,
-  );
+  return message.author === 'person' && message.toAgentId === (architect?.id ?? null);
 }
 
 function respondStage(board: Board): StageResult {
@@ -864,10 +871,11 @@ function respondStage(board: Board): StageResult {
       title: 'Answer independently',
     }),
   );
-  if (state.wrapUp && tasks.some(hasResult)) leaveOut(board, tasks);
   if (!allFinished(tasks)) return 'waiting';
-  const answered = responders.filter((agent) => currentAnswer(state, agent.id));
-  const missing = agentsWith(state, 'responder').length - answered.length;
+  // An agent that was stopped after it answered has answered.
+  const everyone = agentsWith(state, 'responder');
+  const answered = everyone.filter((agent) => currentAnswer(state, agent.id));
+  const missing = everyone.length - answered.length;
   if (answered.length === 0) {
     board.limitation('None of the models could answer.', true);
     return { kind: 'end', outcome: 'failed' };
@@ -907,14 +915,14 @@ function mergeDisagreements(board: Board, round: number): void {
 function reviewStage(board: Board): StageResult {
   const { state } = board;
   const { round } = state;
-  const reviewers = active(agentsWith(state, 'reviewer'));
-  if (state.wrapUp && !board.tasks('review', round).some(hasResult)) {
-    leaveOut(board, board.tasks('review', round));
-    if (allFinished(board.tasks('review', round))) {
-      if (round === 0) board.limitation('No critic examined the answers.', true);
-      return { next: 'decide' };
-    }
+  if (state.wrapUp && board.tasks('review', round).length === 0) {
+    if (round === 0) board.limitation('No critic examined the answers.', true);
+    return { next: 'decide' };
   }
+  const reviewers = active(agentsWith(state, 'reviewer')).filter(
+    // A critic does not grade its own model, so a corrected answer can leave it nothing to read.
+    (agent) => round === 0 || labelsShownTo(state, agent, round).length > 0,
+  );
   const tasks = reviewers.map((agent) =>
     board.task({
       key: `review:${round}:${agent.key}`,
@@ -925,33 +933,40 @@ function reviewStage(board: Board): StageResult {
       title: round === 0 ? 'Criticise the answers' : 'Check the corrected answers',
     }),
   );
-  if (state.wrapUp) leaveOut(board, tasks);
   if (!allFinished(tasks)) return 'waiting';
-  if (round === 0 && !tasks.some(hasResult)) {
-    board.limitation('No critic could examine the answers.', true);
-  } else if (round === 0 && tasks.some((task) => task.status === 'failed')) {
-    board.limitation('One of the critics could not examine the answers.', false);
+  const examined = tasks.filter(hasResult).length;
+  if (examined === 0) {
+    board.limitation(
+      round === 0
+        ? 'No critic could examine the answers.'
+        : 'The corrected answers were not examined again.',
+      round === 0 || (tasks.length > 0 && !state.wrapUp),
+    );
+  } else if (tasks.some((task) => task.status === 'failed')) {
+    board.limitation('One of the critics could not examine the answers.', true);
   }
   mergeDisagreements(board, round);
-  const objected = authorsObjectedTo(board, round);
+  const objected = authorsObjectedTo(state, round);
   if (objected.length > 0 && round < state.config.limits.reviewRounds && !state.wrapUp) {
     return { next: 'revise', round: round + 1 };
   }
   return { next: 'decide' };
 }
 
-function authorsObjectedTo(board: Board, round: number): CouncilAgentState[] {
-  return active(agentsWith(board.state, 'responder')).filter(
+/** The authors whose answers drew an objection that matters in a round of reviews. */
+export function authorsObjectedTo(state: CouncilState, round: number): CouncilAgentState[] {
+  return active(agentsWith(state, 'responder')).filter(
     (agent) =>
       agent.answerLabel !== null &&
-      currentAnswer(board.state, agent.id) !== undefined &&
-      objectionsTo(board.state, agent.answerLabel, round).some(mattersToAnswer),
+      currentAnswer(state, agent.id) !== undefined &&
+      objectionsTo(state, agent.answerLabel, round).some(mattersToAnswer),
   );
 }
 
 function reviseStage(board: Board): StageResult {
   const { state } = board;
-  const tasks = authorsObjectedTo(board, state.round - 1).map((agent) =>
+  if (state.wrapUp && board.tasks('revise', state.round).length === 0) return { next: 'decide' };
+  const tasks = authorsObjectedTo(state, state.round - 1).map((agent) =>
     board.task({
       key: `revise:${state.round}:${agent.key}`,
       agentId: agent.id,
@@ -961,7 +976,6 @@ function reviseStage(board: Board): StageResult {
       title: 'Answer the objections',
     }),
   );
-  if (state.wrapUp) leaveOut(board, tasks);
   if (!allFinished(tasks)) return 'waiting';
   // Another look is worth paying for only while its objections could still change an answer.
   const another =
@@ -969,10 +983,13 @@ function reviseStage(board: Board): StageResult {
   return { next: another ? 'review' : 'decide' };
 }
 
+const CUT_ANSWER = 'The final answer stopped at its length limit, so its end is missing.';
+
 function takeDecision(board: Board, task: CouncilTaskState): void {
   const { state } = board;
   const reply = task.structured as DecisionReply | null;
   state.answer = task.output;
+  if (task.cut) board.limitation(CUT_ANSWER, true);
   if (!reply) return;
   const answered = agentsWith(state, 'responder').filter((agent) => currentAnswer(state, agent.id));
   for (const entry of reply.disagreements) {
@@ -1067,6 +1084,7 @@ function verifyStage(board: Board): StageResult {
   const corrected = decision.kind === 'correct';
   if (corrected && state.answer !== decision.output) {
     state.answer = decision.output;
+    if (decision.cut) board.limitation(CUT_ANSWER, true);
   }
   const own = runDeterministicChecks(state, decision.structured as DecisionReply | null);
 
@@ -1100,7 +1118,7 @@ function verifyStage(board: Board): StageResult {
           : check.detail,
     }));
   });
-  if (verifiers.length > 0 && !state.wrapUp && !tasks.some(hasResult)) {
+  if (tasks.some((task) => task.status === 'failed') && !tasks.some(hasResult)) {
     board.limitation('The fact check could not be made.', true);
   }
 
@@ -1159,9 +1177,86 @@ function verifyStage(board: Board): StageResult {
   return { next: 'done' };
 }
 
-function endOutcome(state: CouncilState): CouncilOutcome {
-  if (!state.answer) return 'failed';
-  return state.limitations.some((entry) => entry.material) ? 'partial' : 'completed';
+/** Whether a later try of the same work delivered what this one did not. */
+export function wasMadeUpFor(state: CouncilState, task: CouncilTaskState): boolean {
+  return state.tasks.some(
+    (other) =>
+      (other.key.startsWith(`${task.key}:again`) || other.key.startsWith(`${task.key}:r`)) &&
+      hasResult(other),
+  );
+}
+
+/** What the person is told of a task that delivered nothing, or null where its stage said so. */
+function lossOf(state: CouncilState, task: CouncilTaskState): string | null {
+  switch (task.kind) {
+    case 'work':
+    case 'lead':
+      return wasMadeUpFor(state, task) ? null : unfinished(task);
+    case 'challenge':
+      return 'A second architect could not examine the plan.';
+    case 'finalize_plan':
+      return 'The plan was not changed after objections.';
+    case 'replan':
+      return 'The architect could not adjust the plan to what came up.';
+    case 'revise':
+      return 'An answer was not corrected after an objection.';
+    case 'follow_up':
+      return 'A message you sent was not worked through.';
+    case 'verify':
+      return state.tasks.some((other) => other.kind === 'verify' && hasResult(other))
+        ? 'One of the fact checkers could not check the answer.'
+        : null;
+    default:
+      return null;
+  }
+}
+
+/** Says what the council set out to do and did not get, so a gap is never taken for a finish. */
+function nameLosses(board: Board): void {
+  const { state } = board;
+  for (const task of state.tasks) {
+    const lost =
+      task.status === 'failed' ||
+      (task.status === 'skipped' && task.note === NOT_DELIVERED_NOTE && task.stage === 'work');
+    const text = lost ? lossOf(state, task) : null;
+    if (text) board.limitation(text, true);
+    else if (task.status === 'cancelled' && task.stage === 'work' && task.note === STOPPED_NOTE) {
+      board.limitation(`"${task.title}" was left out because you stopped its agent.`, false);
+    }
+  }
+  if (!state.wrapUp) return;
+  const skipped = [
+    ...(hasOpenObjections(state) ? ['correcting answers the critics objected to'] : []),
+    ...(active(agentsWith(state, 'verifier')).length > 0 && !board.tasks('verify').some(hasResult)
+      ? ['the fact check']
+      : []),
+  ];
+  if (skipped.length > 0) {
+    board.limitation(`Left out to decide sooner: ${skipped.join(' and ')}.`, false);
+  }
+}
+
+/** Whether critics raised something that matters and its author never answered it. */
+function hasOpenObjections(state: CouncilState): boolean {
+  const reviewed = state.tasks.filter((task) => task.kind === 'review' && hasResult(task));
+  if (reviewed.length === 0) return false;
+  const round = Math.max(...reviewed.map((task) => task.round));
+  return authorsObjectedTo(state, round).some(
+    (agent) =>
+      !state.tasks.some(
+        (task) =>
+          task.kind === 'revise' &&
+          task.round === round + 1 &&
+          task.agentId === agent.id &&
+          hasResult(task),
+      ),
+  );
+}
+
+function endOutcome(board: Board): CouncilOutcome {
+  if (!board.state.answer) return 'failed';
+  nameLosses(board);
+  return board.state.limitations.some((entry) => entry.material) ? 'partial' : 'completed';
 }
 
 const WRAP_UP_TEXT: Readonly<Record<CouncilWrapUp, string>> = {
@@ -1190,48 +1285,89 @@ function applyLimits(board: Board): void {
   if (state.wrapUp) board.limitation(WRAP_UP_TEXT[state.wrapUp], state.wrapUp !== 'person');
 }
 
+/**
+ * What a council that was told to decide lets go of: everything that has not
+ * started, except what the decision cannot do without. An agent the person had
+ * paused gives way when the person asks for the end.
+ */
+function letGo(board: Board): void {
+  const { state } = board;
+  const waiting = state.tasks.filter(
+    (task) => !isTaskFinished(task) && task.status !== 'in_progress',
+  );
+  const answered = agentsWith(state, 'responder').some((agent) => currentAnswer(state, agent.id));
+  const answering = state.tasks.some(
+    (task) => task.kind === 'respond' && task.status === 'in_progress',
+  );
+  const needed = waiting.filter(
+    (task) =>
+      task.kind === 'decide' ||
+      task.kind === 'correct' ||
+      (task.kind === 'respond' && !answered && !answering),
+  );
+  leaveOut(
+    board,
+    waiting.filter((task) => !needed.includes(task)),
+  );
+  const paused = needed.filter((task) => board.agent(task.agentId).control === 'paused');
+  if (paused.length === 0 || state.wrapUp !== 'person') return;
+  if (paused.length < needed.length) leaveOut(board, paused);
+  else for (const task of paused.slice(0, 1)) board.agent(task.agentId).control = 'active';
+}
+
 function applyControls(board: Board): void {
   for (const task of board.state.tasks) {
     if (isTaskFinished(task) || task.status === 'in_progress') continue;
     if (board.agent(task.agentId).control === 'cancelled') {
-      board.finish(task, 'cancelled', 'You stopped this agent.');
+      board.finish(task, 'cancelled', STOPPED_NOTE);
     }
   }
 }
 
-/** Gives a message to one agent a turn of its own when that agent has none left to read it in. */
+const LATE_MESSAGE =
+  'A message you sent came while the final answer was being written, so it was not used.';
+
+/**
+ * Sees to it that what the person writes is read. Everyone who works after a
+ * message has it in their prompt, and whoever decides reads all of them. An agent
+ * that has no turn left gets one of its own while that can still change something.
+ */
 function applyPersonMessages(board: Board): void {
   const { state } = board;
-  const [architect] = agentsWith(state, 'architect');
+  const deciding = state.tasks.some(
+    (task) => task.kind === 'decide' && (task.status === 'in_progress' || hasResult(task)),
+  );
   for (const message of state.messages) {
     if (message.author !== 'person' || message.handled) continue;
+    if (deciding) {
+      message.handled = true;
+      board.limitation(LATE_MESSAGE, false);
+      continue;
+    }
+    if (isDirection(board, message)) {
+      const replans = board.tasks('replan');
+      const asked = replans.find((task) => replanScope(task).messages.includes(message.id));
+      if (asked && !isTaskFinished(asked)) continue;
+      const adjusts = state.stage === 'work' && !state.wrapUp;
+      const planning = state.stage === 'plan' || state.stage === 'challenge';
+      // Before the work starts the plan is written with it; after, everyone reads it with the request.
+      const started = board.byKey('plan');
+      if (planning && started && !['pending', 'assigned'].includes(started.status)) continue;
+      if (!adjusts || replans.length >= MAX_REPLANS) message.handled = true;
+      continue;
+    }
     const agent = agentById(state, message.toAgentId);
     if (!agent) {
       message.handled = true;
       continue;
     }
-    if (agent.id === architect?.id) {
-      const adjusts = state.stage === 'work' && !state.wrapUp;
-      const planning = state.stage === 'plan' || state.stage === 'challenge';
-      const replan = board.tasks('replan').at(-1);
-      const read = replan && replan.createdAt >= message.createdAt && isTaskFinished(replan);
-      // Before the work starts the plan is written with it; after, everyone reads it with the request.
-      const started = board.byKey('plan');
-      if (planning && started && !['pending', 'assigned'].includes(started.status)) continue;
-      if (!adjusts || read || board.tasks('replan').length >= MAX_REPLANS) message.handled = true;
+    const own = state.tasks.filter((task) => task.agentId === agent.id);
+    if (own.some((task) => task.status === 'in_progress')) continue;
+    message.handled = true;
+    const upcoming = own.some((task) => task.status === 'pending' || task.status === 'assigned');
+    if (upcoming || !own.some(hasResult) || !BEFORE_DECISION.has(state.stage) || state.wrapUp) {
       continue;
     }
-    const upcoming = state.tasks.some(
-      (task) =>
-        task.agentId === agent.id && (task.status === 'pending' || task.status === 'assigned'),
-    );
-    const worked = state.tasks.some((task) => task.agentId === agent.id && hasResult(task));
-    const running = state.tasks.some(
-      (task) => task.agentId === agent.id && task.status === 'in_progress',
-    );
-    if (running) continue;
-    message.handled = true;
-    if (upcoming || !worked || !BEFORE_DECISION.has(state.stage) || state.wrapUp) continue;
     if (agent.control === 'cancelled') continue;
     if (agent.function !== 'responder' && agent.function !== 'specialist') continue;
     board.task({
@@ -1288,7 +1424,11 @@ type Funding = { kind: 'funded'; tasks: CouncilTaskState[] } | CouncilStep | 'ch
 function fund(board: Board, tasks: CouncilTaskState[]): Funding {
   const { state, env } = board;
   const { limits } = state.config;
-  const free = state.spendLimitMicrousd - spentMicrousd(state) - heldMicrousd(state);
+  // A call that is running may still use all it was given, whatever its hold says now.
+  const promised = state.tasks
+    .filter((task) => task.status === 'in_progress' && !tasks.includes(task))
+    .reduce((total, task) => total + Math.max(task.heldMicrousd, task.allowanceMicrousd ?? 0), 0);
+  const free = state.spendLimitMicrousd - spentMicrousd(state) - promised;
   let left = free - reserveForDecision(board);
   const funded: CouncilTaskState[] = [];
   const short: CouncilTaskState[] = [];
@@ -1346,9 +1486,10 @@ function nextOf(board: Board): CouncilStep {
     applyPersonMessages(board);
     applyLimits(board);
 
-    if (state.stage === 'done') return { kind: 'end', outcome: endOutcome(state) };
+    if (state.stage === 'done') return { kind: 'end', outcome: endOutcome(board) };
     const result = STAGES[state.stage](board);
     if (result !== 'waiting' && 'kind' in result) return result;
+    if (state.wrapUp) letGo(board);
 
     // Every task of a stage ends before the next begins, follow-ups to the person included.
     const open = state.tasks.filter((task) => !isTaskFinished(task) && task.status !== 'blocked');
@@ -1401,7 +1542,7 @@ function nextOf(board: Board): CouncilStep {
       };
     }
     // Only work that waits for something that never comes is left. It is let go, not waited for.
-    for (const task of open) board.finish(task, 'skipped', 'What this needed was not delivered.');
+    for (const task of open) board.finish(task, 'skipped', NOT_DELIVERED_NOTE);
   }
   throw new Error('A council did not settle on a next step');
 }

@@ -935,11 +935,17 @@ export async function createCloudAgentRun(
 
 /**
  * The turn that is answering in a chat now, if one is. A council is not one: it
- * writes into a message of its own, so the chat goes on beside it.
+ * writes into a message of its own, so the chat goes on beside it. Another
+ * council would not, and asks with `councilsToo`.
  */
 export async function findActiveCloudAgentRunForConversation(
   db: DatabaseAdapter,
-  input: { userId: string; conversationId: string; excludeRequestId?: string },
+  input: {
+    userId: string;
+    conversationId: string;
+    excludeRequestId?: string;
+    councilsToo?: boolean;
+  },
 ): Promise<CloudAgentRun | null> {
   const rows = await db.query<CloudAgentRunRow>(
     `select * from public.cloud_agent_runs
@@ -948,7 +954,7 @@ export async function findActiveCloudAgentRunForConversation(
           and state = any($4::text[])
           and cancellation_requested_at is null
           and ($3::text is null or request_id <> $3)
-          and not starts_with(request_id, '${COUNCIL_REQUEST_PREFIX}')
+          ${input.councilsToo ? '' : `and not starts_with(request_id, '${COUNCIL_REQUEST_PREFIX}')`}
         order by created_at asc
         limit 1`,
     [

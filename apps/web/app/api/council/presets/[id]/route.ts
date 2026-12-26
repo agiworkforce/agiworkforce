@@ -5,6 +5,7 @@ import { CouncilPresetWriteSchema } from '@agiworkforce/cloud-contracts';
 
 import { withCorsRoute } from '@/lib/cors';
 import { deleteCouncilPreset, updateCouncilPreset } from '@/lib/council/presets';
+import { screenCouncilConfig } from '@/lib/council/screen';
 import { councilCaller, councilId, councilJson, councilPreflight } from '@/lib/council/route';
 import { requireCsrfToken } from '@/lib/csrf';
 import { withErrorHandler } from '@/lib/error-handler';
@@ -30,7 +31,10 @@ async function handlePatch(request: NextRequest, context: RouteContext) {
     'This council is not set up correctly.',
   );
   return councilJson(request, {
-    preset: await updateCouncilPreset(caller.db, caller, id, body),
+    preset: await updateCouncilPreset(caller.db, caller, id, {
+      ...body,
+      config: await screenCouncilConfig(caller.userId, body.config),
+    }),
   });
 }
 

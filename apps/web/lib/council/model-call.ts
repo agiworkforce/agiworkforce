@@ -1,6 +1,7 @@
 import 'server-only';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
+import { ServerSentEventDecoder } from '@agiworkforce/client-runtime';
 import { classifyError, type ErrorCategory } from '@agiworkforce/provider-runtime';
 import {
   classifyManagedQuotaErrorCode,
@@ -8,6 +9,7 @@ import {
   isFlagshipModel,
   modelDisplayNameById,
   resolvePromptCachePrivacyClass,
+  USAGE_LIMIT_STOP_DELTA_KEY,
   type ChatRequest,
   type StreamChunk,
 } from '@agiworkforce/types';
@@ -58,8 +60,16 @@ import {
   unattendedKillSwitchSubject,
   type ScheduledToolPlan,
 } from '@/lib/services/scheduled-agent-executor';
-import { runsUnattendedWithoutAsking } from '@/lib/services/unattended-tool-gate';
+import {
+  runsUnattendedWithoutAsking,
+  type UnattendedRunTrust,
+} from '@/lib/services/unattended-tool-gate';
 import { ledgerCentsFromMicrousd } from '@/lib/services/credit-service';
+import { isCacheTokensDisjointFromInput } from '@/lib/services/llm-cost-calculator';
+import { sandboxComputeKeyPrefix } from '@/lib/e2b/compute-metering';
+
+import { URL_FETCH_TOOL } from '@/lib/url-fetch/url-fetch-tool';
+import { WEB_SEARCH_TOOL } from '@/lib/web-search/web-search-tool';
 
 import type { CouncilCallRoom, CouncilCallShape } from './pricing';
 import type { CouncilPrompt } from './prompts';
@@ -71,6 +81,8 @@ export const COUNCIL_QUOTA_FEATURE = 'council';
 const LEASE_SLACK_SECONDS = 300;
 const MS_PER_SECOND = 1_000;
 const MAX_SOURCES = 60;
+const MAX_FRAME_CHARACTERS = 8 * 1_048_576;
+const USAGE_SPENT = 'Your usage does not cover the next step right now.';
 
 /** What is written before money is held, and enough to end that hold from another process. */
 export interface CouncilHold {
@@ -87,8 +99,11 @@ export interface CouncilHold {
 export interface CouncilReceipt {
   text: string;
   usage: ObservedProviderUsage;
+  /** Everything the model read, cached parts included, however its provider counts them. */
+  inputTokens: number;
   chargeMicrousd: number;
-  paidByCredits: boolean;
+  /** The part of the charge that bought credits paid. */
+  creditMicrousd: number;
   provider: string;
   routeId: string | null;
   toolsUsed: string[];
@@ -97,13 +112,30 @@ export interface CouncilReceipt {
   cut: boolean;
 }
 
-export type CouncilCallOutcome =
+/** What tools of a call cost beside its own hold: searches and sandbox time are charged as they run. */
+export interface CouncilToolCharge {
+  chargeMicrousd: number;
+  creditMicrousd: number;
+}
+
+const NO_TOOL_CHARGE: CouncilToolCharge = { chargeMicrousd: 0, creditMicrousd: 0 };
+
+type CallEnd =
   | { kind: 'answered'; receipt: CouncilReceipt; settled: boolean }
-  /** The person’s plan or credits do not cover this now. Nothing was sent. */
+  /** The person’s plan or credits do not cover this now, and what was begun is not charged. */
   | { kind: 'usage_limit'; message: string }
-  | { kind: 'failed'; retryable: boolean; retryAfterMs: number | null; message: string }
+  | {
+      kind: 'failed';
+      retryable: boolean;
+      retryAfterMs: number | null;
+      message: string;
+      /** The model answered, but not in a way that can be used. Worth asking again once. */
+      unreadable?: boolean;
+    }
   /** Somebody stopped it, or another process took it over. */
   | { kind: 'stopped' };
+
+export type CouncilCallOutcome = CallEnd & { tools: CouncilToolCharge };
 
 export interface CouncilCall {
   db: DatabaseAdapter;
@@ -113,14 +145,27 @@ export interface CouncilCall {
   conversationId: string | null;
   runId: string;
   taskId: string;
+  /** Numbers the hold, which needs a key of its own each time. */
   attempt: number;
+  /** How often this failed before, which moves it to another provider of the same model. */
+  tries: number;
   leaseToken: string;
   model: string;
   prompt: CouncilPrompt;
   shape: CouncilCallShape;
   room: CouncilCallRoom;
+  /** The most the council gave this call. */
+  allowanceMicrousd: number;
   timeoutMs: number;
   signal: AbortSignal;
+  /** Whether the prompt holds what the person said or keeps elsewhere, beside the request itself. */
+  privateContext: boolean;
+  /** Addresses the person wrote, which a tool may open together with the rest of their site. */
+  shownUrls: readonly string[];
+  /** Addresses an earlier search of the council gave, which a tool may open exactly as they are. */
+  foundUrls: readonly string[];
+  /** Whether a reply can be used, asked before the person is charged for it. */
+  accepts(text: string): boolean;
   /** Part of ending work that is already paid for, which a full usage window does not stop. */
   finishing: boolean;
   onText(text: string): void;
@@ -139,13 +184,14 @@ export function councilUsageKey(input: { runId: string; taskId: string; attempt:
 
 function failure(
   message: string,
-  options: { retryable?: boolean; retryAfterMs?: number | null } = {},
-): CouncilCallOutcome {
+  options: { retryable?: boolean; retryAfterMs?: number | null; unreadable?: boolean } = {},
+): CallEnd {
   return {
     kind: 'failed',
     retryable: options.retryable ?? false,
     retryAfterMs: options.retryAfterMs ?? null,
     message,
+    ...(options.unreadable ? { unreadable: true } : {}),
   };
 }
 
@@ -169,20 +215,39 @@ function reservationOf(
   };
 }
 
-/** What the searches of a call cost, which the search budget books in rows of its own. */
-async function searchChargeMicrousd(
+/**
+ * What the searches and the sandbox time of a call cost. Each is a request of its
+ * own in the ledger, charged when it ran, whatever becomes of the call.
+ */
+export async function readCouncilToolCharge(
   db: DatabaseAdapter,
   userId: string,
   callKey: string,
-): Promise<number> {
-  const [row] = await db.query<{ total: number | string | null }>(
-    `select coalesce(sum(coalesce(actual_cost_microusd, estimated_cost_microusd)), 0) as total
+): Promise<CouncilToolCharge> {
+  const [row] = await db.query<{ total: number | string; credits: number | string }>(
+    `select coalesce(sum(coalesce(actual_cost_microusd, estimated_cost_microusd)), 0) as total,
+            coalesce(sum(coalesce(actual_cost_microusd, estimated_cost_microusd))
+                       filter (where is_overage), 0) as credits
        from public.managed_usage_requests
-      where user_id = $1 and starts_with(idempotency_key, $2)
-        and status not in ('released', 'declined')`,
-    [userId, `search:${callKey}`],
+      where user_id = $1 and status not in ('released', 'declined')
+        and (starts_with(idempotency_key, $2) or starts_with(idempotency_key, $3))`,
+    [userId, `search:${callKey}`, sandboxComputeKeyPrefix(callKey)],
   );
-  return Number(row?.total ?? 0);
+  return { chargeMicrousd: Number(row?.total ?? 0), creditMicrousd: Number(row?.credits ?? 0) };
+}
+
+/** Whether the call itself ended up on bought credits, which a later step of it can change. */
+async function endedOnCredits(
+  reservation: ManagedUsageRequestReservation,
+  callKey: string,
+): Promise<boolean> {
+  if (reservation.fundedByUsageCredits === true) return true;
+  const [row] = await reservation.db.query<{ is_overage: boolean | null }>(
+    `select is_overage from public.managed_usage_requests
+      where user_id = $1 and idempotency_key = $2`,
+    [reservation.userId, callKey],
+  );
+  return row?.is_overage === true;
 }
 
 function processedRequest(
@@ -221,9 +286,16 @@ function processedRequest(
       organizationId: call.organizationId,
       plan: call.planTier,
     }),
-    sensitiveContextPresent: false,
+    // The chat, the project and what the person added are flattened into one message here, so the
+    // loop cannot see them for itself. A page must not get an agent to send them out in an address.
+    sensitiveContextPresent: call.privateContext,
     // Other agents’ words, sources and the chat so far are all in the prompt.
     untrustedContextPresent: true,
+    turnTrust: {
+      untrusted: true,
+      shownUrls: [...call.shownUrls],
+      searchUrls: [...call.foundUrls],
+    },
     organizationId: call.organizationId,
     managedUsage: input.reservation,
     chatRequest: {
@@ -301,13 +373,22 @@ async function toolsFor(
     const name = (tool as { function?: { name?: unknown } } | null)?.function?.name;
     return typeof name === 'string' ? name : null;
   };
+  const runs = (name: string, trust?: UnattendedRunTrust) =>
+    runsUnattendedWithoutAsking(
+      name,
+      plan.toolApprovalPolicy,
+      plan.connectorPermissions,
+      undefined,
+      trust,
+    );
+  const trust = { untrustedContentInContext: true, sensitiveSourceAvailable: call.privateContext };
+  // A tool that would ask a person has nobody here to ask, and no agent may answer for them. A page
+  // is judged by its address when it is opened, so the search that finds pages stands for both.
+  const allowed = (name: string) =>
+    runs(name) && runs(name === URL_FETCH_TOOL ? WEB_SEARCH_TOOL : name, trust);
   const tools = plan.tools.filter((tool) => {
     const name = nameOf(tool);
-    // A tool that would ask a person has nobody here to ask, and no agent may answer for them.
-    return (
-      name === null ||
-      runsUnattendedWithoutAsking(name, plan.toolApprovalPolicy, plan.connectorPermissions)
-    );
+    return name === null || allowed(name);
   });
   return tools.length > 0 ? { ...plan, tools, mcpTools: [] } : null;
 }
@@ -315,6 +396,8 @@ async function toolsFor(
 interface Drained {
   text: string;
   usage: ObservedProviderUsage;
+  /** Set when the run stopped because usage ran out between two of its steps. */
+  limit?: string;
   finishReason: string | null;
   toolsUsed: string[];
   sources: CouncilSource[];
@@ -385,6 +468,26 @@ function sourcesFound(collector: AssistantTurnSourceCollector, text: string): Co
   return [...byUrl.values()].slice(0, MAX_SOURCES);
 }
 
+/** How the loop says it stopped: the reason its last step gave, and a usage limit between steps. */
+function readRunEnd(data: string): { limit?: string; finishReason?: string } {
+  if (!data.includes('finish_reason') && !data.includes(USAGE_LIMIT_STOP_DELTA_KEY)) return {};
+  try {
+    const [choice] =
+      (
+        JSON.parse(data) as {
+          choices?: Array<{ finish_reason?: unknown; delta?: Record<string, unknown> }>;
+        }
+      ).choices ?? [];
+    const stop = choice?.delta?.[USAGE_LIMIT_STOP_DELTA_KEY] as { message?: unknown } | undefined;
+    return {
+      ...(stop ? { limit: typeof stop.message === 'string' ? stop.message : '' } : {}),
+      ...(typeof choice?.finish_reason === 'string' ? { finishReason: choice.finish_reason } : {}),
+    };
+  } catch {
+    return {};
+  }
+}
+
 async function completeWithTools(
   call: CouncilCall,
   processed: ProcessedRequest,
@@ -397,6 +500,10 @@ async function completeWithTools(
   const found = new AssistantTurnSourceCollector();
   let text = '';
   let reported: string | null = null;
+  let limit: string | undefined;
+  let finishReason: string | null = null;
+  const frames = new ServerSentEventDecoder(MAX_FRAME_CHARACTERS);
+  const decoder = new TextDecoder();
   const inputs = classifyToolLoopInputs([], tools.tools, tools.toolApprovalPolicy);
   for await (const chunk of runToolLoop(processed, {
     mcpTools: [],
@@ -407,9 +514,16 @@ async function completeWithTools(
     userId: call.userId,
     maxSteps: call.room.steps,
     maxDurationMs: call.timeoutMs,
+    costCeilingMicrousd: call.allowanceMicrousd,
+    hasToFinish: call.finishing,
     usage,
     signal,
   })) {
+    for (const { data } of frames.push(decoder.decode(chunk, { stream: true }))) {
+      const end = readRunEnd(data);
+      limit ??= end.limit;
+      finishReason = end.finishReason ?? finishReason;
+    }
     text += projector.push(extractAssistantTextDelta(chunk));
     call.onText(text);
     found.ingestWireBytes(chunk);
@@ -427,7 +541,8 @@ async function completeWithTools(
   return {
     text,
     usage,
-    finishReason: null,
+    ...(limit === undefined ? {} : { limit }),
+    finishReason,
     toolsUsed: [...toolsUsed],
     sources: sourcesFound(found, text),
   };
@@ -477,6 +592,16 @@ export async function settleCouncilReceipt(input: {
 }
 
 export async function callCouncilModel(call: CouncilCall): Promise<CouncilCallOutcome> {
+  const end = await makeCall(call);
+  if (end.kind === 'answered' || !call.shape.tools) return { ...end, tools: NO_TOOL_CHARGE };
+  // What its tools did is charged although the call gave nothing, so the council counts it.
+  return {
+    ...end,
+    tools: await readCouncilToolCharge(call.db, call.userId, councilUsageKey(call)),
+  };
+}
+
+async function makeCall(call: CouncilCall): Promise<CallEnd> {
   const name = modelDisplayNameById(call.model) ?? 'This model';
   const admission = await admitManagedCloudRoute({
     kind: 'background',
@@ -502,7 +627,7 @@ export async function callCouncilModel(call: CouncilCall): Promise<CouncilCallOu
       entry.modelKey === admission.route.modelKey &&
       Boolean(ADAPTER_PROVIDERS[dispatchProviderForSelectedRoute(entry)]),
   );
-  const route = routes[(call.attempt - 1) % Math.max(1, routes.length)];
+  const route = routes[call.tries % Math.max(1, routes.length)];
   if (!route) return failure(`${name} is not available right now.`);
   const dispatchProvider = dispatchProviderForSelectedRoute(route);
   try {
@@ -631,6 +756,11 @@ export async function callCouncilModel(call: CouncilCall): Promise<CouncilCallOu
     });
   }
 
+  if (drained.limit !== undefined) {
+    // It stopped in the middle of its work. What it had written is not a result.
+    await release('usage_limit');
+    return { kind: 'usage_limit', message: drained.limit || USAGE_SPENT };
+  }
   if (isBlockedFinishReason(drained.finishReason)) {
     await release('declined');
     return failure(`${name} declined to answer this.`);
@@ -644,13 +774,28 @@ export async function callCouncilModel(call: CouncilCall): Promise<CouncilCallOu
     );
   }
 
+  if (!call.accepts(drained.text)) {
+    await release('unreadable');
+    return failure(`${name} gave a reply that could not be read.`, {
+      retryable: true,
+      unreadable: true,
+    });
+  }
+
   const charge = observedManagedUsageChargeMicrousd(drained.usage, pricing);
+  const beside = tools
+    ? await readCouncilToolCharge(call.db, call.userId, callKey)
+    : NO_TOOL_CHARGE;
+  const { usage } = drained;
   const receipt: CouncilReceipt = {
     text: drained.text,
-    usage: drained.usage,
-    chargeMicrousd:
-      charge + (tools ? await searchChargeMicrousd(call.db, call.userId, callKey) : 0),
-    paidByCredits: reservation.fundedByUsageCredits === true,
+    usage,
+    inputTokens: isCacheTokensDisjointFromInput(dispatchProvider)
+      ? usage.inputTokens + usage.cacheReadTokens + usage.cacheWriteTokens
+      : usage.inputTokens,
+    chargeMicrousd: charge + beside.chargeMicrousd,
+    creditMicrousd:
+      ((await endedOnCredits(reservation, callKey)) ? charge : 0) + beside.creditMicrousd,
     provider: route.provider,
     routeId: route.routeId ?? null,
     toolsUsed: drained.toolsUsed,

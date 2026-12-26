@@ -7,6 +7,7 @@ import {
   readVerification,
   readWorkReport,
   splitReport,
+  storable,
 } from './parse';
 import type { CouncilTaskState } from './state';
 
@@ -17,8 +18,9 @@ import type { CouncilTaskState } from './state';
  */
 export function readReply(
   task: Pick<CouncilTaskState, 'kind' | 'structured'>,
-  text: string,
+  written: string,
 ): { output: string; structured: unknown } {
+  const text = storable(written);
   switch (task.kind) {
     case 'plan':
     case 'finalize_plan':
@@ -28,7 +30,7 @@ export function readReply(
     case 'review':
       return { output: text.trim(), structured: readReview(text) };
     case 'replan':
-      return { output: text.trim(), structured: { reply: readReplan(text) } };
+      return { output: text.trim(), structured: { ...replanScope(task), reply: readReplan(text) } };
     case 'verify':
       return { output: text.trim(), structured: readVerification(text) };
     case 'decide':
@@ -51,5 +53,37 @@ export function readReply(
     }
     default:
       return { output: splitReport(text).body, structured: null };
+  }
+}
+
+/** What a replan was made for: the messages and blocked tasks put to the architect in it. */
+export interface ReplanScope {
+  messages: string[];
+  tasks: string[];
+}
+
+export function replanScope(task: Pick<CouncilTaskState, 'structured'>): ReplanScope {
+  const stored = task.structured as Partial<ReplanScope> | null;
+  return { messages: stored?.messages ?? [], tasks: stored?.tasks ?? [] };
+}
+
+/**
+ * Whether a reply can be used at all. A critic or a fact checker whose findings
+ * cannot be read has found nothing the council can act on, so the call counts as
+ * one that failed and never as an examination that was made.
+ */
+export function isUsable(task: Pick<CouncilTaskState, 'kind' | 'structured'>, text: string) {
+  const { structured } = readReply(task, text);
+  switch (task.kind) {
+    case 'plan':
+    case 'finalize_plan':
+    case 'challenge':
+    case 'review':
+    case 'verify':
+      return structured !== null;
+    case 'replan':
+      return (structured as { reply: unknown }).reply !== null;
+    default:
+      return true;
   }
 }

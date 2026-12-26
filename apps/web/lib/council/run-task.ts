@@ -9,18 +9,22 @@ import { logger } from '@/lib/logger';
 import { recordCloudAgentRunAlive } from '@/lib/services/cloud-agent-run-liveness';
 import { resolveEntitlementBundle } from '@/lib/services/entitlement-resolution';
 
+import { addressesIn } from './checks';
 import {
   callCouncilModel,
+  councilUsageKey,
+  readCouncilToolCharge,
   releaseCouncilHold,
   settleCouncilReceipt,
   type CouncilCallOutcome,
+  type CouncilToolCharge,
 } from './model-call';
 import { visibleDraft } from './parse';
 import { roomWithin, shapeOf } from './pricing';
 import { buildCouncilPrompt, COUNCIL_PROMPT_VERSION, type CouncilPrompt } from './prompts';
-import { readReply } from './reply';
+import { isUsable, readReply } from './reply';
 import { readCouncilSettings } from './settings';
-import { agentById, type CouncilAgentState, type CouncilState } from './state';
+import { agentById, councilSources, type CouncilAgentState, type CouncilState } from './state';
 import { loadCouncil, type CouncilKey } from './store';
 import {
   claimTask,
@@ -35,6 +39,7 @@ import {
   returnTask,
   startNextAttempt,
   type TaskClaim,
+  type TaskHeartbeat,
 } from './task-store';
 
 /** What a task tells the step after it. The answer itself is in the database, never here. */
@@ -48,7 +53,9 @@ const LIVENESS_EVERY = 7;
 const RETRY_BASE_MS = 5_000;
 const RETRY_MOST_MS = 120_000;
 /** The table’s own bound. Each attempt has its own key in the ledger. */
-const MOST_ATTEMPTS = 20;
+const MOST_ATTEMPTS = 1_000;
+/** As many addresses as the tool loop keeps. */
+const MOST_ADDRESSES = 512;
 /** Shown to the person beside an answer that stopped at its length limit. */
 export const CUT_NOTE = 'This stopped at its length limit.';
 
@@ -88,29 +95,42 @@ function retryDelay(attempt: number, retryAfterMs: number | null): number {
   return Math.min(RETRY_MOST_MS, Math.max(retryAfterMs ?? 0, RETRY_BASE_MS * 3 ** (attempt - 1)));
 }
 
-/** Ends what an earlier process left behind, and says what is still to do. */
+/**
+ * Ends what an earlier process left behind, and says which try this is. A process
+ * that went away counts as one even if it had held nothing yet, or a task that
+ * takes its process down each time would be picked up for ever.
+ */
 async function recover(
   db: DatabaseAdapter,
   key: CouncilKey,
   claim: TaskClaim,
-  task: { taskId: string; kind: CouncilTaskKind; conversationId: string | null },
-): Promise<number> {
-  if (claim.billingState === 'none' || claim.billingState === 'released') return claim.attempt;
-  if (claim.hold) {
-    await releaseCouncilHold({
+  taskId: string,
+): Promise<{ attempt: number; tries: number }> {
+  if (!claim.lost) return { attempt: claim.attempt, tries: claim.tries };
+  let spent: CouncilToolCharge = { chargeMicrousd: 0, creditMicrousd: 0 };
+  const held = claim.billingState !== 'none' && claim.billingState !== 'released';
+  if (held) {
+    if (claim.hold) {
+      await releaseCouncilHold({
+        db,
+        userId: key.userId,
+        hold: claim.hold,
+        started: claim.billingState === 'started',
+        reason: 'process_lost',
+      }).catch((error: unknown) => {
+        // The lease on the hold ends it when this cannot.
+        logger.warn({ error, runId: key.runId }, '[council] a lost hold was not released');
+      });
+    }
+    spent = await readCouncilToolCharge(
       db,
-      userId: key.userId,
-      hold: claim.hold,
-      started: claim.billingState === 'started',
-      reason: 'process_lost',
-    }).catch((error: unknown) => {
-      // The lease on the hold ends it when this cannot.
-      logger.warn({ error, runId: key.runId }, '[council] a lost hold was not released');
-    });
+      key.userId,
+      councilUsageKey({ runId: key.runId, taskId, attempt: claim.attempt }),
+    );
   }
-  const attempt = claim.attempt + 1;
-  await startNextAttempt(db, key, { taskId: task.taskId, leaseToken: claim.leaseToken }, attempt);
-  return attempt;
+  const next = { attempt: claim.attempt + (held ? 1 : 0), tries: claim.tries + 1 };
+  await startNextAttempt(db, key, { taskId, leaseToken: claim.leaseToken }, { ...next, spent });
+  return next;
 }
 
 export async function runCouncilTask(input: {
@@ -131,13 +151,8 @@ export async function runCouncilTask(input: {
   if (!state || !task || !agent) return done;
 
   const settings = await readCouncilSettings();
-  const attempt = await recover(db, key, claim, {
-    taskId,
-    kind: task.kind,
-    conversationId: state.conversationId,
-  });
-  // Only lost processes count here: waiting for usage to come back is not a try.
-  if (attempt !== claim.attempt && attempt > settings.callAttempts) {
+  const { attempt, tries } = await recover(db, key, claim, taskId);
+  if (claim.lost && tries >= settings.callAttempts) {
     await endTask(db, key, owned, 'failed', 'This was interrupted too many times.');
     return done;
   }
@@ -168,7 +183,9 @@ export async function runCouncilTask(input: {
     if (earlier && (await recordReuse(db, key, owned, earlier))) return done;
   }
 
-  const outcome = await callWhileOwned(
+  const found = councilSources(state).map((source) => source.url);
+  const said = state.messages.filter((message) => message.author === 'person');
+  const { outcome, heartbeat } = await callWhileOwned(
     { db, key, launchId, owned, state, planTier, timeoutMs: settings.callTimeoutMs },
     (signal, onText) =>
       callCouncilModel({
@@ -180,13 +197,21 @@ export async function runCouncilTask(input: {
         runId: key.runId,
         taskId,
         attempt,
+        tries,
         leaseToken: claim.leaseToken,
         model: agent.model,
         prompt,
         shape,
         room,
+        allowanceMicrousd: allowance,
         timeoutMs: settings.callTimeoutMs,
         signal,
+        privateContext: state.contextText !== '' || said.length > 0,
+        shownUrls: addressesIn(
+          [state.objective, ...said.map((message) => message.body)].join('\n'),
+        ).slice(0, MOST_ADDRESSES),
+        foundUrls: found.slice(0, MOST_ADDRESSES),
+        accepts: (text) => isUsable(task, text),
         finishing: FINISHING_KINDS.has(task.kind) && state.funding === 'plan',
         onText,
         onHeld: (hold) => recordHold(db, key, owned, hold),
@@ -217,24 +242,42 @@ export async function runCouncilTask(input: {
     case 'usage_limit':
       await returnTask(db, key, owned, {
         attempt: Math.min(MOST_ATTEMPTS, attempt + 1),
+        tries,
         delayMs: 0,
         note: null,
+        spent: outcome.tools,
       });
       return { taskId, outcome: 'usage_limit', message: outcome.message };
     case 'stopped':
-      await endTask(db, key, owned, 'cancelled', 'This was stopped.');
-      return done;
-    case 'failed':
-      if (outcome.retryable && attempt < settings.callAttempts) {
+      if (heartbeat === 'moved') {
+        // Nobody stopped it: the council went to another workflow, which does it again.
         await returnTask(db, key, owned, {
-          attempt: attempt + 1,
-          delayMs: retryDelay(attempt, outcome.retryAfterMs),
+          attempt: Math.min(MOST_ATTEMPTS, attempt + 1),
+          tries,
+          delayMs: 0,
+          note: null,
+          spent: outcome.tools,
+        });
+        return done;
+      }
+      await endTask(db, key, owned, 'cancelled', 'This was stopped.', outcome.tools);
+      return done;
+    case 'failed': {
+      // A model that twice wrote what nobody can read is not asked a third time.
+      const most = outcome.unreadable ? Math.min(2, settings.callAttempts) : settings.callAttempts;
+      if (outcome.retryable && tries + 1 < most) {
+        await returnTask(db, key, owned, {
+          attempt: Math.min(MOST_ATTEMPTS, attempt + 1),
+          tries: tries + 1,
+          delayMs: retryDelay(tries + 1, outcome.retryAfterMs),
           note: `${outcome.message} Trying again.`,
+          spent: outcome.tools,
         });
       } else {
-        await endTask(db, key, owned, 'failed', outcome.message);
+        await endTask(db, key, owned, 'failed', outcome.message, outcome.tools);
       }
       return done;
+    }
   }
 }
 
@@ -254,21 +297,23 @@ async function callWhileOwned(
     timeoutMs: number;
   },
   call: (signal: AbortSignal, onText: (text: string) => void) => Promise<CouncilCallOutcome>,
-): Promise<CouncilCallOutcome> {
+): Promise<{ outcome: CouncilCallOutcome; heartbeat: TaskHeartbeat }> {
   const { db, key, owned } = scope;
   const controller = new AbortController();
   let written = '';
   let stored = '';
   let beats = 0;
   let busy = false;
+  let heartbeat: TaskHeartbeat = 'on';
   const beat = async (): Promise<void> => {
     if (busy) return;
     busy = true;
     try {
       const draft = visibleDraft(written);
-      const goesOn = await renewTask(db, key, owned, draft === stored ? null : draft);
+      const now = await renewTask(db, key, owned, draft === stored ? null : draft);
       stored = draft;
-      if (!goesOn) controller.abort();
+      if (heartbeat === 'on') heartbeat = now;
+      if (now !== 'on') controller.abort();
       beats += 1;
       if (beats % LIVENESS_EVERY === 1) {
         await recordCloudAgentRunAlive(db, {
@@ -286,9 +331,10 @@ async function callWhileOwned(
   const timer = setInterval(() => void beat(), RENEW_INTERVAL_MS);
   try {
     await beat();
-    return await call(controller.signal, (text) => {
+    const outcome = await call(controller.signal, (text) => {
       written = text;
     });
+    return { outcome, heartbeat };
   } finally {
     clearInterval(timer);
   }

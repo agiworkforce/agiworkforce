@@ -7,7 +7,7 @@ import { z } from 'zod';
 
 import type { ObservedProviderUsage } from '@/lib/services/managed-usage-accounting-service';
 
-import type { CouncilHold, CouncilReceipt } from './model-call';
+import type { CouncilHold, CouncilReceipt, CouncilToolCharge } from './model-call';
 import type { CouncilBillingState, CouncilTaskState } from './state';
 import { publishArtifact, touchCouncil, type CouncilKey } from './store';
 
@@ -32,6 +32,9 @@ const HoldSchema = z.object({
 export interface TaskClaim {
   leaseToken: string;
   attempt: number;
+  tries: number;
+  /** An earlier process had it and went away. */
+  lost: boolean;
   billingState: CouncilBillingState;
   /** The hold an earlier process left, when it did not end it. */
   hold: CouncilHold | null;
@@ -51,11 +54,13 @@ export async function claimTask(
   const leaseToken = randomUUID();
   const [row] = await db.query<{
     attempt: number | string;
+    tries: number | string;
+    lost: boolean;
     billing_state: CouncilBillingState;
     usage: Record<string, unknown> | null;
   }>(
     `with previous as (
-       select id, billing_state, usage from public.council_tasks
+       select id, billing_state, usage, status = 'in_progress' as lost from public.council_tasks
         where id = $3 and run_id = $1 and user_id = $2
         for update
      )
@@ -72,7 +77,7 @@ export async function claimTask(
            where council.run_id = $1 and council.user_id = $2 and council.launch_id = $5::uuid
              and council.outcome is null
         )
-      returning task.attempt, previous.billing_state, previous.usage`,
+      returning task.attempt, task.tries, previous.lost, previous.billing_state, previous.usage`,
     [key.runId, key.userId, input.taskId, leaseToken, input.launchId, TASK_LEASE_SECONDS],
   );
   if (!row) return null;
@@ -83,6 +88,8 @@ export async function claimTask(
   return {
     leaseToken,
     attempt: Number(row.attempt),
+    tries: Number(row.tries),
+    lost: row.lost,
     billingState: row.billing_state,
     hold: hold.success ? hold.data : null,
     usage: observed && typeof observed === 'object' ? (observed as ObservedProviderUsage) : null,
@@ -126,14 +133,20 @@ export async function recordStarted(
   );
 }
 
+/**
+ * What became of a call while it ran: it goes on, somebody stopped it, the
+ * council went to another workflow, or another process took the task.
+ */
+export type TaskHeartbeat = 'on' | 'stopped' | 'moved' | 'taken';
+
 /** Renews the lease, stores what is written so far, and says whether the call may go on. */
 export async function renewTask(
   db: DatabaseAdapter,
   key: CouncilKey,
   task: { taskId: string; leaseToken: string; launchId: string },
   draft: string | null,
-): Promise<boolean> {
-  const [row] = await db.query<{ stop: boolean }>(
+): Promise<TaskHeartbeat> {
+  const [row] = await db.query<{ stopped: boolean; moved: boolean }>(
     `update public.council_tasks task
         set lease_expires_at = now() + make_interval(secs => $6),
             output = coalesce($7, task.output)
@@ -144,10 +157,10 @@ export async function renewTask(
         and run.id = task.run_id and run.user_id = task.user_id
         and run.organization_id is not distinct from $8::uuid
         and agent.id = task.agent_id and agent.user_id = task.user_id
-      returning (council.launch_id <> $5::uuid
-                 or run.cancellation_requested_at is not null
+      returning (run.cancellation_requested_at is not null
                  or run.completed_at is not null
-                 or agent.control = 'cancelled') as stop`,
+                 or agent.control = 'cancelled') as stopped,
+                council.launch_id <> $5::uuid as moved`,
     [
       key.runId,
       key.userId,
@@ -160,7 +173,8 @@ export async function renewTask(
     ],
   );
   if (draft !== null) await touchCouncil(db, key);
-  return row !== undefined && row.stop !== true;
+  if (!row) return 'taken';
+  return row.stopped ? 'stopped' : row.moved ? 'moved' : 'on';
 }
 
 export interface StoredAnswer {
@@ -183,13 +197,17 @@ export async function recordAnswer(
   receipt: CouncilReceipt,
 ): Promise<boolean> {
   return db.transaction(async (tx) => {
+    // The council first, as every planning step takes it: two results with one title then get
+    // one version each, and this never waits for a step that waits for it.
+    await touchCouncil(tx, key);
     const updated = await tx.execute(
       `update public.council_tasks
           set status = 'completed', output = $5, structured = $6::jsonb, note = $7,
               input_hash = $8, sources = $9::jsonb, tools_used = $10::text[],
               usage = usage || jsonb_build_object('observed', $11::jsonb),
               input_tokens = $12, output_tokens = $13, cached_input_tokens = $14,
-              charge_microusd = $15, held_microusd = 0, paid_by_credits = $16,
+              charge_microusd = charge_microusd + $15, credit_microusd = credit_microusd + $16,
+              held_microusd = 0, cut = $17,
               billing_state = 'answered', lease_expires_at = null, completed_at = now()
         where id = $3 and run_id = $1 and user_id = $2 and lease_token = $4::uuid
           and status = 'in_progress'`,
@@ -205,11 +223,12 @@ export async function recordAnswer(
         JSON.stringify(receipt.sources),
         receipt.toolsUsed,
         JSON.stringify(receipt.usage),
-        receipt.usage.inputTokens,
+        receipt.inputTokens,
         receipt.usage.outputTokens,
         receipt.usage.cacheReadTokens,
         Math.round(receipt.chargeMicrousd),
-        receipt.paidByCredits,
+        Math.min(Math.round(receipt.creditMicrousd), Math.round(receipt.chargeMicrousd)),
+        receipt.cut,
       ],
     );
     if (updated === 0) return false;
@@ -220,7 +239,6 @@ export async function recordAnswer(
         content: answer.output,
       });
     }
-    await touchCouncil(tx, key);
     return true;
   });
 }
@@ -237,19 +255,32 @@ export async function markSettled(
   );
 }
 
+/** What a call that gave nothing still cost: the searches and sandbox time it had used. */
+type Spent = CouncilToolCharge;
+
+function spentColumns(at: number): string {
+  return `charge_microusd = charge_microusd + $${at}, credit_microusd = credit_microusd + $${at + 1}`;
+}
+
+function spentValues(spent: Spent): [number, number] {
+  const charge = Math.round(spent.chargeMicrousd);
+  return [charge, Math.min(charge, Math.round(spent.creditMicrousd))];
+}
+
 /** Gives a task back: to be tried again later, or to wait as it was. */
 export async function returnTask(
   db: DatabaseAdapter,
   key: CouncilKey,
   task: { taskId: string; leaseToken: string },
-  change: { attempt: number; delayMs: number; note: string | null },
+  change: { attempt: number; tries: number; delayMs: number; note: string | null; spent: Spent },
 ): Promise<void> {
   await db.execute(
     `update public.council_tasks
         set status = 'pending', attempt = $5,
             not_before = now() + make_interval(secs => $6::double precision / 1000),
             note = $7, output = '', held_microusd = 0, billing_state = 'none',
-            usage = '{}'::jsonb, lease_token = null, lease_expires_at = null
+            usage = '{}'::jsonb, lease_token = null, lease_expires_at = null, tries = $8,
+            ${spentColumns(9)}
       where id = $3 and run_id = $1 and user_id = $2 and lease_token = $4::uuid
         and status = 'in_progress'`,
     [
@@ -260,6 +291,8 @@ export async function returnTask(
       change.attempt,
       change.delayMs,
       change.note,
+      change.tries,
+      ...spentValues(change.spent),
     ],
   );
   await touchCouncil(db, key);
@@ -271,14 +304,23 @@ export async function endTask(
   task: { taskId: string; leaseToken: string },
   status: 'failed' | 'cancelled',
   note: string,
+  spent: Spent = { chargeMicrousd: 0, creditMicrousd: 0 },
 ): Promise<void> {
   await db.execute(
     `update public.council_tasks
         set status = $5, note = $6, output = '', held_microusd = 0, billing_state = 'released',
-            lease_expires_at = null, completed_at = now()
+            lease_expires_at = null, completed_at = now(), ${spentColumns(7)}
       where id = $3 and run_id = $1 and user_id = $2 and lease_token = $4::uuid
         and status = 'in_progress'`,
-    [key.runId, key.userId, task.taskId, task.leaseToken, status, note.slice(0, 1_000)],
+    [
+      key.runId,
+      key.userId,
+      task.taskId,
+      task.leaseToken,
+      status,
+      note.slice(0, 1_000),
+      ...spentValues(spent),
+    ],
   );
   await touchCouncil(db, key);
 }
@@ -288,13 +330,22 @@ export async function startNextAttempt(
   db: DatabaseAdapter,
   key: CouncilKey,
   task: { taskId: string; leaseToken: string },
-  attempt: number,
+  next: { attempt: number; tries: number; spent: Spent },
 ): Promise<void> {
   await db.execute(
     `update public.council_tasks
-        set attempt = $5, billing_state = 'none', held_microusd = 0, usage = '{}'::jsonb, output = ''
+        set attempt = $5, billing_state = 'none', held_microusd = 0, usage = '{}'::jsonb,
+            output = '', tries = $6, ${spentColumns(7)}
       where id = $3 and run_id = $1 and user_id = $2 and lease_token = $4::uuid`,
-    [key.runId, key.userId, task.taskId, task.leaseToken, attempt],
+    [
+      key.runId,
+      key.userId,
+      task.taskId,
+      task.leaseToken,
+      next.attempt,
+      next.tries,
+      ...spentValues(next.spent),
+    ],
   );
 }
 
@@ -338,7 +389,7 @@ export async function recordReuse(
   const updated = await db.execute(
     `update public.council_tasks
         set status = 'completed', output = $5, structured = $6::jsonb, reused_from = $7,
-            held_microusd = 0, charge_microusd = 0, billing_state = 'none',
+            held_microusd = 0, billing_state = 'none',
             lease_expires_at = null, completed_at = now()
       where id = $3 and run_id = $1 and user_id = $2 and lease_token = $4::uuid
         and status = 'in_progress'`,

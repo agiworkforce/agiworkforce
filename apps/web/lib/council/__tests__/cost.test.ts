@@ -11,7 +11,13 @@ import {
   priceCouncil,
   type CouncilPayer,
 } from '../estimate';
-import { listCostMicrousd, roomWithin, shapeOf, stepCeilingMicrousd } from '../pricing';
+import {
+  listCostMicrousd,
+  promptTokens,
+  roomWithin,
+  shapeOf,
+  stepCeilingMicrousd,
+} from '../pricing';
 import { buildCouncilPrompt } from '../prompts';
 import { newCouncil, play, quietScript, testConfig, testModel } from './council-world';
 
@@ -162,23 +168,32 @@ describe('how much room a call gets', () => {
 describe('asking a provider to keep the opening of a prompt', () => {
   const long = { objective: 'Which? '.repeat(3_000) };
 
-  it('pays the write rate only when the same model will read it again', () => {
-    const config = testConfig((change) => {
-      change.limits.reviewRounds = 0;
-    }, 'low-cost');
-    const asked = (modelOf: (index: number) => string) => {
+  it('pays the write rate only where the whole prompt is sent again', () => {
+    const asked = (rounds: number, kind: string, starter = 'low-cost') => {
+      const config = testConfig((change) => {
+        change.limits.reviewRounds = rounds;
+      }, starter);
       const { state } = play(newCouncil(config, long), quietScript);
-      state.agents.forEach((agent, index) => (agent.model = modelOf(index)));
+      // One model on every seat: another agent’s prompt ends differently, so it reads nothing kept.
+      for (const agent of state.agents) agent.model = testModel(0);
+      state.round = 0;
+      state.stage = 'respond';
       return state.tasks
-        .filter((task) => task.kind === 'respond')
+        .filter((task) => task.kind === kind)
         .map((task) => shapeOf(state, task, 'max').cacheable);
     };
-    expect(new Set(config.seats.map((_, index) => testModel(index))).size).toBe(
-      config.seats.length,
-    );
-    expect(asked(testModel)).toEqual([false, false]);
-    expect(asked(() => testModel(0))).toEqual([true, true]);
+    expect(new Set(asked(0, 'respond'))).toEqual(new Set([false]));
+    expect(new Set(asked(0, 'decide'))).toEqual(new Set([false]));
+    // An author who may be asked to revise, and a call that goes on after each tool.
+    expect(new Set(asked(1, 'respond'))).toEqual(new Set([true]));
+    expect(new Set(asked(0, 'work', 'research'))).toEqual(new Set([true]));
   });
+});
+
+it('sizes a chat in a script without spaces by its characters', () => {
+  const chat = '价格每月十元。'.repeat(1_000);
+  expect(promptTokens(chat)).toBeGreaterThanOrEqual(chat.length);
+  expect(promptTokens('The price is ten a month. '.repeat(1_000))).toBeLessThan(10_000);
 });
 
 it('prices a call on the list price of its model', () => {

@@ -111,9 +111,7 @@ async function readProject(
   if (isTemporary) {
     // A council is kept with its run. A temporary chat promises that nothing is.
     throw createError
-      .conflict('Council needs a saved chat. Turn off temporary chat, then try again.', {
-        code: 'council_needs_saved_chat',
-      })
+      .conflict('Council needs a saved chat. Turn off temporary chat, then try again.')
       .asUserSafe();
   }
   const parts: string[] = [];

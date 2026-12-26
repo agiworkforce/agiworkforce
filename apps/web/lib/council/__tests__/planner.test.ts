@@ -67,7 +67,11 @@ describe('an ordinary council', () => {
     expect(step).toEqual({ kind: 'end', outcome: 'completed' });
     expect(state.plan?.standard).toBe(true);
     expect(state.limitations).toEqual([
-      { text: 'The architect’s plan could not be used, so the standard one was.', material: false },
+      {
+        text: 'The architect’s plan could not be used, so the standard one was.',
+        material: false,
+        about: 'plan',
+      },
     ]);
   });
 });

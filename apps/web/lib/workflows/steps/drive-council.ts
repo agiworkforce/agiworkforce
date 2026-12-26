@@ -5,6 +5,7 @@ import { createClaimedUserScopedDb } from '@/lib/server/claimed-user-scope-db';
 import { logger } from '@/lib/logger';
 import { advanceCouncil, reconcileCouncil, type CouncilDirective } from '@/lib/council/advance';
 import { runCouncilTask, type CouncilTaskReport } from '@/lib/council/run-task';
+import { loadCouncil } from '@/lib/council/store';
 import { transitionCloudAgentRun } from '@/lib/services/cloud-agent-run-service';
 
 import { CouncilWorkflowInputSchema, type CouncilWorkflowInput } from '../council-workflow-input';
@@ -60,8 +61,14 @@ export async function failCouncilWorkflowStep(
 ): Promise<void> {
   'use step';
 
-  const { db, key } = scopeOf(input);
+  const { db, key, launchId } = scopeOf(input);
   logger.error({ runId: key.runId, reason }, '[council] the workflow of a council failed');
-  await transitionCloudAgentRun(db, { userId: key.userId, runId: key.runId, state: 'failed' });
+  const council = await loadCouncil(db, key);
+  // Another workflow drives it now, and this one’s failure is not its own.
+  if (!council || council.launchId !== launchId) return;
+  // A result that is stored only still has to be told.
+  if (council.outcome === null) {
+    await transitionCloudAgentRun(db, { userId: key.userId, runId: key.runId, state: 'failed' });
+  }
   await reconcileCouncil(db, key);
 }

@@ -1,324 +1,41 @@
 // @vitest-environment node
 import { randomUUID } from 'node:crypto';
 
-import { createDatabaseClient, type DatabaseAdapter } from '@agiworkforce/data-layer';
+import { COUNCIL_LIMITS } from '@agiworkforce/cloud-contracts';
+import { describe, expect, it, vi } from 'vitest';
+
 import {
-  BILLING_PLAN_CATALOG_VERSION,
-  type ChatRequest,
-  type StreamChunk,
-} from '@agiworkforce/types';
-import { COUNCIL_LIMITS, type CouncilConfig } from '@agiworkforce/cloud-contracts';
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-
-import { allowOnlyTestDatabase } from '@/lib/services/__tests__/fixtures/local-only-network';
-
-type NeonDbModule = typeof import('@/lib/server/neon-db');
-type AdapterProvidersModule =
-  typeof import('@/app/api/llm/v1/chat/completions/lib/adapter-providers');
-type WorkflowInput = import('@/lib/workflows/council-workflow-input').CouncilWorkflowInput;
-
-/**
- * Whole councils against real PostgreSQL: the real start, workflow function,
- * steps, planner, prompts, admission, holds and settlement, all as the person’s
- * own database role. Only the model providers and the workflow engine around the
- * function are stand-ins.
- */
-const connectionString = allowOnlyTestDatabase(
-  process.env['AGI_LEDGER_CONCURRENCY_TEST_DATABASE_URL'],
-);
-
-interface ProviderCall {
-  provider: string;
-  request: ChatRequest;
-  text: string;
-  signal: AbortSignal;
-}
-
-type Answer =
-  | { text: string; delayMs?: number; after?: Promise<void> }
-  | { error: { message: string; code: string; retryable: boolean } }
-  | { hang: true };
-
-const world = vi.hoisted(() => ({
-  db: null as unknown,
-  calls: [] as unknown[],
-  answer: null as unknown,
-  started: [] as unknown[],
-}));
-
-vi.mock('server-only', () => ({}));
-vi.mock('workflow', () => ({ sleep: async () => undefined }));
-vi.mock('workflow/api', () => ({
-  start: async (_workflow: unknown, [input]: [unknown]) => {
-    world.started.push(input);
-    return { runId: `wrun_${world.started.length}_${Math.random().toString(36).slice(2)}` };
-  },
-}));
-vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
-  ...(await importOriginal<NeonDbModule>()),
-  getNeonDb: () => world.db,
-}));
-vi.mock('@/app/api/llm/v1/chat/completions/lib/adapter-providers', async (importOriginal) => {
-  const actual = await importOriginal<AdapterProvidersModule>();
-  return {
-    ...actual,
-    ADAPTER_PROVIDERS: Object.fromEntries(
-      Object.entries(actual.ADAPTER_PROVIDERS).map(([provider, entry]) => [
-        provider,
-        {
-          ...entry,
-          buildAdapter: () => ({
-            id: provider,
-            stream: (request: ChatRequest, signal: AbortSignal) =>
-              scriptedStream(provider, request, signal),
-          }),
-        },
-      ]),
-    ),
-  };
-});
-vi.mock('@/app/api/chat/conversations/[id]/messages/lib/index-artifacts', () => ({
-  scheduleArtifactIndexing: vi.fn(),
-}));
-vi.mock('@/app/api/chat/conversations/[id]/messages/lib/generate-title', () => ({
-  scheduleConversationTitleGeneration: vi.fn(),
-  generateTitle: vi.fn(async () => null),
-}));
-
-function requestText(request: ChatRequest): string {
-  const parts = request.messages.map((message) =>
-    typeof message.content === 'string' ? message.content : JSON.stringify(message.content),
-  );
-  return [JSON.stringify(request.system ?? ''), ...parts].join('\n').replace(/\\n/gu, '\n');
-}
-
-async function* scriptedStream(
-  provider: string,
-  request: ChatRequest,
-  signal: AbortSignal,
-): AsyncIterable<StreamChunk> {
-  const call: ProviderCall = {
-    provider,
-    request,
-    text: requestText(request),
-    signal,
-  };
-  world.calls.push(call);
-  const answer = (world.answer as (call: ProviderCall) => Answer)(call);
-  if ('hang' in answer) {
-    await new Promise((_, reject) => {
-      const stop = () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' }));
-      if (signal.aborted) stop();
-      signal.addEventListener('abort', stop, { once: true });
-    });
-    return;
-  }
-  if ('error' in answer) {
-    yield { type: 'error', ...answer.error } as StreamChunk;
-    return;
-  }
-  await answer.after;
-  if (answer.delayMs) await new Promise((resolve) => setTimeout(resolve, answer.delayMs));
-  for (const piece of answer.text.match(/[\s\S]{1,40}/gu) ?? []) {
-    yield { type: 'text-delta', delta: piece } as StreamChunk;
-  }
-  yield { type: 'usage', inputTokens: 2_000, outputTokens: 1_000 } as StreamChunk;
-  yield { type: 'stop', reason: 'end_turn' } as StreamChunk;
-}
-
-type Role = 'plan' | 'respond' | 'revise' | 'review' | 'decide' | 'verify' | 'work' | 'correct';
-
-function roleOf(call: ProviderCall): Role {
-  const last = call.text;
-  if (last.includes('Someone examined your answer')) return 'revise';
-  if (last.includes('these points did not hold')) return 'correct';
-  if (last.includes('Your role: Independent responder')) return 'respond';
-  if (last.includes('Your role: Critic')) return 'review';
-  if (last.includes('Your role: Adjudicator')) return 'decide';
-  if (last.includes('Your role: Fact checker')) return 'verify';
-  if (last.includes('Plan how the council answers')) return 'plan';
-  return 'work';
-}
-
-const PLAN = JSON.stringify({
-  objective: 'Choose',
-  approach: 'Compare the two.',
-  workstreams: [],
-  completion_criteria: ['Names one'],
-});
-const REVIEW = JSON.stringify({
-  answers: [
-    { label: 'A', score: 8, objections: [] },
-    { label: 'B', score: 7, objections: [] },
-    { label: 'C', score: 6, objections: [] },
-  ],
-  verdict: 'Close.',
-});
-
-const quiet = (call: ProviderCall): Answer => {
-  switch (roleOf(call)) {
-    case 'plan':
-      return { text: PLAN };
-    case 'review':
-      return { text: REVIEW };
-    case 'decide':
-    case 'correct':
-      return { text: 'Take option one.\n\n```council\n{"strongest": "A"}\n```' };
-    default:
-      return { text: `My own answer, number ${world.calls.length}.` };
-  }
-};
+  act,
+  actions,
+  advance,
+  begin,
+  calls,
+  connectionString,
+  emptyWeek,
+  fillWeek,
+  hurry,
+  ledger,
+  person,
+  quiet,
+  read,
+  RESEARCH_PLAN,
+  roleOf,
+  roles,
+  service,
+  settings,
+  store,
+  total,
+  useLiveCouncil,
+  view,
+  work,
+  stage as world,
+  type ProviderCall,
+  type WorkflowInput,
+} from './live-council';
 
 // llm-guardrail-allow: requires a local disposable _test database holding the full chain.
 describe.skipIf(!connectionString)('a council on a real database', () => {
-  let service: DatabaseAdapter;
-  let start: typeof import('../start');
-  let actions: typeof import('../actions');
-  let store: typeof import('../store');
-  let view: typeof import('../view');
-  let settings: typeof import('../settings');
-  let advance: typeof import('../advance');
-  let workflow: typeof import('@/lib/workflows/council-workflow');
-  let scoped: typeof import('@/lib/server/claimed-user-scope-db');
-  const people: string[] = [];
-
-  beforeAll(async () => {
-    for (const name of [
-      'OPENAI_API_KEY',
-      'ANTHROPIC_API_KEY',
-      'GOOGLE_API_KEY',
-      'GEMINI_API_KEY',
-      'XAI_API_KEY',
-      'OPENROUTER_API_KEY',
-    ]) {
-      process.env[name] = 'test-key';
-    }
-    service = createDatabaseClient({
-      provider: 'postgres',
-      connectionString: connectionString ?? '',
-      poolSize: 12,
-    });
-    world.db = service;
-    [start, actions, store, view, settings, advance, workflow, scoped] = await Promise.all([
-      import('../start'),
-      import('../actions'),
-      import('../store'),
-      import('../view'),
-      import('../settings'),
-      import('../advance'),
-      import('@/lib/workflows/council-workflow'),
-      import('@/lib/server/claimed-user-scope-db'),
-    ]);
-  }, 60_000);
-
-  beforeEach(() => {
-    world.calls = [];
-    world.started = [];
-    world.answer = quiet;
-  });
-
-  afterAll(async () => {
-    if (!service) return;
-    for (const person of people) {
-      await service.execute('delete from public.cloud_agent_runs where user_id = $1', [person]);
-      await service.execute('delete from public.web_conversations where user_id = $1', [person]);
-    }
-    await service.dispose();
-  });
-
-  const calls = () => world.calls as ProviderCall[];
-  const roles = () => calls().map(roleOf);
-
-  async function person(plan = 'max'): Promise<{ userId: string; db: DatabaseAdapter }> {
-    const userId = `council_${randomUUID()}`;
-    people.push(userId);
-    await service.execute('insert into public.profiles (id, email) values ($1, $2)', [
-      userId,
-      `${userId}@example.test`,
-    ]);
-    const from = new Date();
-    const until = new Date(from.getTime() + 28 * 86_400_000);
-    const [subscription] = await service.query<{ id: string }>(
-      `insert into public.subscriptions (
-         user_id, status, plan_tier, current_period_start, current_period_end,
-         cancel_at_period_end, overage_enabled, plan_catalog_version
-       ) values ($1, 'active', $2, $3, $4, false, false, $5) returning id`,
-      [userId, plan, from.toISOString(), until.toISOString(), BILLING_PLAN_CATALOG_VERSION],
-    );
-    const { SubscriptionService } = await import('@/lib/services/subscription-service');
-    await SubscriptionService.allocateCreditsForPeriod(
-      userId,
-      subscription!.id,
-      plan as never,
-      from,
-      until,
-      { db: service, catalogVersion: BILLING_PLAN_CATALOG_VERSION },
-    );
-    return {
-      userId,
-      db: scoped.createClaimedUserScopedDb(service, { userId, organizationId: null }),
-    };
-  }
-
-  async function begin(
-    who: { userId: string; db: DatabaseAdapter },
-    config?: CouncilConfig,
-    over: { requestId?: string; conversationId?: string } = {},
-  ) {
-    const conversationId = over.conversationId ?? randomUUID();
-    if (!over.conversationId) {
-      await who.db.execute(
-        `insert into public.web_conversations (id, user_id, title) values ($1, $2, 'Test')`,
-        [conversationId, who.userId],
-      );
-    }
-    const state = await start.startCouncil({
-      db: who.db,
-      userId: who.userId,
-      organizationId: null,
-      planTier: 'max',
-      request: {
-        requestId: over.requestId ?? randomUUID(),
-        conversationId,
-        userMessageId: randomUUID(),
-        assistantMessageId: randomUUID(),
-        objective: 'Which of the two options should we take?',
-        surface: 'cli',
-        ...(config ? { config } : {}),
-      },
-    });
-    const key = { runId: state.runId, userId: who.userId, organizationId: null };
-    return { state, key, conversationId };
-  }
-
-  /** Runs what the engine was asked to start since the last time, as the engine would. */
-  async function work(from = 0): Promise<void> {
-    for (const input of world.started.slice(from) as WorkflowInput[]) {
-      await workflow.councilWorkflow(structuredClone(input));
-    }
-  }
-
-  async function ledger(userId: string) {
-    return service.query<{
-      status: string;
-      actual_cost_microusd: string | null;
-      model: string;
-      idempotency_key: string;
-    }>(
-      `select status, actual_cost_microusd, model, idempotency_key
-         from public.managed_usage_requests where user_id = $1 order by created_at`,
-      [userId],
-    );
-  }
-
-  const total = (rows: ReadonlyArray<{ actual_cost_microusd: string | null }>) =>
-    rows.reduce((sum, row) => sum + Number(row.actual_cost_microusd ?? 0), 0);
-
-  async function read(who: { db: DatabaseAdapter }, key: Parameters<typeof store.loadCouncil>[1]) {
-    const state = await store.loadCouncil(who.db, key);
-    if (!state) throw new Error('No council');
-    return state;
-  }
+  useLiveCouncil();
 
   it('runs the Default Council from the question to the answer in the chat', async () => {
     const who = await person();
@@ -422,7 +139,7 @@ describe.skipIf(!connectionString)('a council on a real database', () => {
     const made = calls().length;
 
     world.answer = quiet;
-    await actions.applyCouncilAction(who.db, key, { action: 'resume' });
+    await act(who.db, key, { action: 'resume' });
     await work(1);
     const after = await read(who, key);
     expect(after.outcome).toBe('completed');
@@ -506,7 +223,7 @@ describe.skipIf(!connectionString)('a council on a real database', () => {
     const { key, conversationId } = await begin(who);
     world.answer = (call: ProviderCall) => {
       if (roleOf(call) !== 'respond') return quiet(call);
-      void actions.applyCouncilAction(who.db, key, { action: 'cancel' }).catch(() => undefined);
+      void act(who.db, key, { action: 'cancel' }).catch(() => undefined);
       return { hang: true };
     };
     await work();
@@ -547,17 +264,11 @@ describe.skipIf(!connectionString)('a council on a real database', () => {
         ? { error: { message: 'overloaded', code: '529', retryable: true } }
         : quiet(call);
     };
-    // Retries wait on the clock of the database, so the waits are cut short here.
-    const timer = setInterval(() => {
-      void service.execute(
-        `update public.council_tasks set not_before = now() where run_id = $1 and not_before > now()`,
-        [key.runId],
-      );
-    }, 50);
+    const rest = hurry(key.runId);
     try {
       await work();
     } finally {
-      clearInterval(timer);
+      rest();
     }
     const after = await read(who, key);
     expect(after.outcome).toBe('partial');
@@ -577,18 +288,7 @@ describe.skipIf(!connectionString)('a council on a real database', () => {
     const who = await person('premium');
     const { key } = await begin(who);
     // The week is used up by something else before the council gets to work.
-    const { getPlanWeeklyUsageCapMicrousd } = await import('@/lib/server/managed-usage-policy');
-    const cap = Number(getPlanWeeklyUsageCapMicrousd('premium'));
-    const [credit] = await service.query<{ id: string }>(
-      `select id from public.token_credits where user_id = $1 limit 1`,
-      [who.userId],
-    );
-    await service.execute(
-      `insert into public.credit_transactions
-         (user_id, credit_account_id, transaction_type, amount_cents, amount_microusd, description, metadata)
-       values ($1, $2, 'deduction', $3, $4, 'used elsewhere', '{"is_flagship":"true"}'::jsonb)`,
-      [who.userId, credit!.id, Math.ceil(cap / 10_000), cap],
-    );
+    await fillWeek(who.userId, 'premium');
     await work();
     const held = await read(who, key);
     expect(held.runState).toBe('paused');
@@ -596,11 +296,8 @@ describe.skipIf(!connectionString)('a council on a real database', () => {
     expect(held.holdMessage).toBeTruthy();
     expect(calls()).toHaveLength(0);
 
-    await service.execute(
-      `delete from public.credit_transactions where user_id = $1 and description = 'used elsewhere'`,
-      [who.userId],
-    );
-    await actions.applyCouncilAction(who.db, key, { action: 'resume' });
+    await emptyWeek(who.userId);
+    await act(who.db, key, { action: 'resume' });
     await work(1);
     expect((await read(who, key)).outcome).toBe('completed');
   }, 60_000);
@@ -618,7 +315,7 @@ describe.skipIf(!connectionString)('a council on a real database', () => {
     expect(held.holdReason).toBe('spend_limit');
     const used = held.tasks.reduce((sum, task) => sum + task.chargeMicrousd, 0);
     expect(used).toBeLessThanOrEqual(20_000);
-    await actions.applyCouncilAction(who.db, key, {
+    await act(who.db, key, {
       action: 'set_limit',
       spend: { unit: 'plan_percent', value: 50 },
     });
@@ -644,9 +341,9 @@ describe.skipIf(!connectionString)('a council on a real database', () => {
 
     down = false;
     const made = calls().length;
-    const nextId = await actions.applyCouncilAction(who.db, key, { action: 'continue' });
+    const nextId = await act(who.db, key, { action: 'continue' });
     expect(nextId).not.toBe(key.runId);
-    expect(await actions.applyCouncilAction(who.db, key, { action: 'continue' })).toBe(nextId);
+    expect(await act(who.db, key, { action: 'continue' })).toBe(nextId);
     await work(1);
     const after = await read(who, { ...key, runId: nextId });
     expect(after.outcome).toBe('completed');
@@ -673,21 +370,7 @@ describe.skipIf(!connectionString)('a council on a real database', () => {
       switch (roleOf(call)) {
         case 'plan':
           return {
-            text: JSON.stringify({
-              objective: 'Choose',
-              approach: 'Find the prices, then compare.',
-              workstreams: [
-                {
-                  id: 'w1',
-                  title: 'Find the prices',
-                  instructions: 'Look up both prices.',
-                  role: 'researcher',
-                  depends_on: [],
-                  web: true,
-                },
-              ],
-              completion_criteria: ['Names one'],
-            }),
+            text: RESEARCH_PLAN,
           };
         case 'work': {
           expect(call.request.tools?.length).toBeGreaterThan(0);
@@ -815,9 +498,7 @@ describe.skipIf(!connectionString)('a council on a real database', () => {
     const stolen = { ...key, userId: other.userId };
     expect(await store.loadCouncil(other.db, stolen)).toBeNull();
     expect(await store.loadCouncil(other.db, key)).toBeNull();
-    await expect(
-      actions.applyCouncilAction(other.db, stolen, { action: 'resume' }),
-    ).rejects.toThrow('Council not found');
+    await expect(act(other.db, stolen, { action: 'resume' })).rejects.toThrow('Council not found');
   }, 60_000);
 
   it('answers a task-list resume and a message sent from an app without a council screen', async () => {
@@ -826,7 +507,7 @@ describe.skipIf(!connectionString)('a council on a real database', () => {
     const { key } = await begin(who, { ...base, approvePlan: true });
     await work();
     expect((await read(who, key)).holdReason).toBe('plan_approval');
-    await actions.applyCouncilAction(who.db, key, { action: 'approve_plan' });
+    await act(who.db, key, { action: 'approve_plan' });
     await service.execute(
       `update public.cloud_agent_runs set pending_steer = jsonb_build_array(jsonb_build_object(
          'id', gen_random_uuid()::text, 'text', 'Assume ten users.', 'queued_at', now()))

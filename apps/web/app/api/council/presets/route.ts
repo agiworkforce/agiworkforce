@@ -5,6 +5,7 @@ import { CouncilPresetWriteSchema } from '@agiworkforce/cloud-contracts';
 
 import { withCorsRoute } from '@/lib/cors';
 import { createCouncilPreset, listCouncilPresets } from '@/lib/council/presets';
+import { screenCouncilConfig } from '@/lib/council/screen';
 import { councilCaller, councilJson, councilPreflight } from '@/lib/council/route';
 import { requireCsrfToken } from '@/lib/csrf';
 import { withErrorHandler } from '@/lib/error-handler';
@@ -32,7 +33,16 @@ async function handlePost(request: NextRequest) {
     CouncilPresetWriteSchema,
     'This council is not set up correctly.',
   );
-  return councilJson(request, { preset: await createCouncilPreset(caller.db, caller, body) }, 201);
+  return councilJson(
+    request,
+    {
+      preset: await createCouncilPreset(caller.db, caller, {
+        ...body,
+        config: await screenCouncilConfig(caller.userId, body.config),
+      }),
+    },
+    201,
+  );
 }
 
 export const GET = withCorsRoute(withErrorHandler(handleGet));

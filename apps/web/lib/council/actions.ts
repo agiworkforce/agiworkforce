@@ -6,37 +6,37 @@ import type { CloudAgentRun, CouncilAction } from '@agiworkforce/cloud-contracts
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { getModelMetadataById, TERMINAL_AGENT_TASK_STATES } from '@agiworkforce/types';
 
-import { applySecretHandlingToTexts } from '@/app/api/llm/v1/chat/completions/lib/secret-handling-gate';
+import { admitConversationTurn } from '@/app/api/llm/v1/chat/completions/lib/conversation-turn-admission';
 import { createError } from '@/lib/errors';
 import { logger } from '@/lib/logger';
 import {
   cancelHumanHeldCloudAgentRun,
-  createCloudAgentRun,
   getCloudAgentRun,
   requestCloudAgentRunCancellation,
   requestCloudAgentRunPause,
-  withdrawCloudAgentRunPauseRequest,
 } from '@/lib/services/cloud-agent-run-service';
-import { startCouncilWorkflow } from '@/lib/workflows/start-council-workflow';
 
 import { readCouncilAccess } from './access';
 import { reconcileCouncil } from './advance';
+import { carriedTasks, firstGap } from './carry';
 import { limitToMicrousd } from './estimate';
 import { writeCouncilMessage } from './finish';
+import { changeCouncil, COUNCIL_ALREADY_WORKS, launchCouncil, PLAN_IS_BUSY } from './launch';
 import { readCouncilPayer } from './prepare';
 import { COUNCIL_REQUEST_PREFIX, isCouncilRequestId } from './run-id';
+import { screenCouncilTexts } from './screen';
 import { readCouncilSettings } from './settings';
-import { agentById, agentsWith, spentMicrousd, type CouncilState } from './state';
+import { agentById, agentsWith, hasResult, spentMicrousd, type CouncilState } from './state';
 import {
+  holdAgain,
   insertCouncil,
   insertMessage,
   insertTask,
   loadCouncil,
-  parkCouncilRun,
   relaunchCouncil,
   setAgentControl,
-  unparkCouncilRun,
   updateCouncilControls,
+  wasLaunched,
   type CouncilKey,
 } from './store';
 
@@ -60,29 +60,16 @@ async function load(db: DatabaseAdapter, key: CouncilKey): Promise<CouncilState>
   return state;
 }
 
-/** Sets a held council to work again under a new launch. One that is working is left to itself. */
-export async function resumeCouncil(db: DatabaseAdapter, key: CouncilKey): Promise<void> {
-  const state = await load(db, key);
-  assertOpen(state);
-  if (state.runState !== 'paused') {
-    if (state.pauseRequested) await withdrawCloudAgentRunPauseRequest(db, key);
-    return;
-  }
-  const launchId = await db.transaction(async (tx) =>
-    (await unparkCouncilRun(tx, key)) ? relaunchCouncil(tx, key) : null,
-  );
-  // Somebody else resumed or stopped it first.
-  if (!launchId) return;
-  try {
-    await startCouncilWorkflow(db, { ...key, launchId });
-  } catch (error) {
-    logger.error({ error, runId: key.runId }, '[council] a council could not be resumed');
-    await parkCouncilRun(db, key);
-    throw createError
-      .serviceUnavailable('The council could not go on just now. Try again in a moment.')
-      .asUserSafe();
-  }
-  await writeCouncilMessage(db, key, state, 'running');
+/** Sets a held council to work again. One that is working is left to itself. */
+async function resumeCouncil(
+  db: DatabaseAdapter,
+  key: CouncilKey,
+  planTier: string,
+): Promise<void> {
+  await changeCouncil(db, key, planTier, async (_tx, state) => {
+    assertOpen(state);
+    return 'wake';
+  });
 }
 
 /**
@@ -101,14 +88,14 @@ export async function resumeCouncilRun(
   if (input.guidance) {
     await say(db, key, await load(db, key), { agentId: null, body: input.guidance });
   }
-  await resumeCouncil(db, key);
+  await resumeCouncil(db, key, access.planTier);
   return (await getCloudAgentRun(db, { ...key, limit: 1 }))?.run ?? before.run;
 }
 
 async function cancel(db: DatabaseAdapter, key: CouncilKey, state: CouncilState): Promise<void> {
   if (state.outcome !== null) return;
-  await requestCloudAgentRunCancellation(db, key);
-  if (state.runState !== 'paused') return;
+  const run = await requestCloudAgentRunCancellation(db, key);
+  if (run.state !== 'paused') return;
   // Nobody drives a held council, so its end is written here.
   await cancelHumanHeldCloudAgentRun(db, key);
   await reconcileCouncil(db, key);
@@ -129,14 +116,7 @@ async function say(
   ) {
     refuse('This council has all the messages it can take.');
   }
-  const secrets = await applySecretHandlingToTexts(key.userId, [input.body]);
-  if (secrets.action === 'blocked') {
-    throw createError
-      .badRequest(
-        'This was not sent because it appears to contain a secret, such as an API key or access token.',
-      )
-      .asUserSafe();
-  }
+  const { written } = await screenCouncilTexts(db, key.userId, { written: [input.body] });
   await db.transaction(async (tx) => {
     await insertMessage(tx, key, {
       id: randomUUID(),
@@ -146,7 +126,7 @@ async function say(
       toAgentId: input.agentId,
       team: null,
       taskId: null,
-      body: secrets.texts[0] ?? input.body,
+      body: written[0] ?? input.body,
       handled: false,
       createdAt: Date.now(),
     });
@@ -157,10 +137,9 @@ async function say(
 async function setLimit(
   db: DatabaseAdapter,
   key: CouncilKey,
-  state: CouncilState,
+  planTier: string,
   spend: Extract<CouncilAction, { action: 'set_limit' }>['spend'],
 ): Promise<void> {
-  assertOpen(state);
   const [{ payer }, settings] = await Promise.all([
     readCouncilPayer(db, key.userId),
     readCouncilSettings(),
@@ -172,112 +151,171 @@ async function setLimit(
       .asUserSafe();
   }
   const limit = Math.min(settings.runCeilingMicrousd, wanted);
-  if (limit <= spentMicrousd(state)) {
-    throw createError.badRequest('The council has already used more than that.').asUserSafe();
+  await changeCouncil(db, key, planTier, async (tx, state) => {
+    assertOpen(state);
+    if (limit <= spentMicrousd(state)) {
+      throw createError.badRequest('The council has already used more than that.').asUserSafe();
+    }
+    await updateCouncilControls(tx, key, { spendLimitMicrousd: limit });
+    return state.holdReason === 'spend_limit' ? 'wake' : 'keep';
+  });
+}
+
+const CONTINUE_WAITS = {
+  reason: 'person',
+  message: 'The council could not go on just now. Resume it to try again.',
+} as const;
+
+/** Goes on with a continuation that exists: one that waits, or one whose start was lost. */
+async function wakeContinuation(
+  db: DatabaseAdapter,
+  key: CouncilKey,
+  planTier: string,
+): Promise<string> {
+  const state = await load(db, key);
+  if (state.outcome !== null || TERMINAL_AGENT_TASK_STATES.has(state.runState)) return key.runId;
+  if (state.runState === 'paused') await resumeCouncil(db, key, planTier);
+  else if (!(await wasLaunched(db, key))) {
+    await launchCouncil(db, key, await relaunchCouncil(db, key));
   }
-  await updateCouncilControls(db, key, { spendLimitMicrousd: limit });
+  return key.runId;
 }
 
 /**
- * Starts a new council that goes on from one that ended early. Every finished
- * result is carried over with what it cost already paid, so only what is missing
- * is worked on. The old one stays as it ended.
+ * Starts a new council that goes on from one that ended early. What is finished
+ * and does not depend on anything missing is carried over, already paid for. The
+ * old one stays as it ended.
  */
 async function continueCouncil(
   db: DatabaseAdapter,
   key: CouncilKey,
   state: CouncilState,
+  planTier: string,
 ): Promise<string> {
-  if (!canContinue(state)) refuse('This council has nothing left to go on with.');
+  // One continuation per ended council: a second press finds the first one.
+  const requestId = `${COUNCIL_REQUEST_PREFIX}continue-${key.runId}`;
+  const { conversationId } = state;
   const [adjudicator] = agentsWith(state, 'adjudicator');
-  if (!adjudicator || !state.conversationId) refuse('This council cannot go on.');
+  if (!canContinue(state) || !conversationId || !adjudicator) {
+    refuse('This council has nothing left to go on with.');
+  }
+  const [chat] = await db.query<{ open: boolean; continuation: string | null }>(
+    `select exists (
+              select 1 from public.web_conversations
+               where id = $2 and user_id = $1 and deleted_at is null
+                 and organization_id is not distinct from $3::uuid
+            ) as open,
+            (select id from public.cloud_agent_runs
+              where user_id = $1 and request_id = $4
+                and organization_id is not distinct from $3::uuid) as continuation`,
+    [key.userId, conversationId, key.organizationId, requestId],
+  );
+  if (!chat?.open) refuse('This chat was deleted, so its council cannot go on.');
+  if (chat.continuation) {
+    const known = { ...key, runId: chat.continuation };
+    if (await loadCouncil(db, known)) return wakeContinuation(db, known, planTier);
+  }
   const ended = await getCloudAgentRun(db, { ...key, limit: 1 });
   if (!ended) throw createError.notFound('Council not found');
-  const run = await createCloudAgentRun(db, {
+  const admission = await admitConversationTurn(db, {
     userId: key.userId,
-    // One continuation per ended council: a second press finds the first one.
-    requestId: `${COUNCIL_REQUEST_PREFIX}continue-${key.runId}`,
-    conversationId: state.conversationId,
+    requestId,
+    conversationId,
     originSurface: ended.run.originSurface,
     workMode: 'agiwork',
     provider: getModelMetadataById(adjudicator.model)?.provider ?? 'council',
     model: adjudicator.model,
+    planTier,
   });
-  const next: CouncilKey = { ...key, runId: run.id };
-  const agentIds = new Map(state.agents.map((agent) => [agent.id, randomUUID()] as const));
-  const taskIds = new Map(state.tasks.map((task) => [task.id, randomUUID()] as const));
-  const agentId = (id: string) => agentIds.get(id) ?? id;
-
-  const created = await db.transaction(async (tx) => {
-    const inserted = await insertCouncil(tx, {
-      runId: run.id,
-      userId: key.userId,
-      userMessageId: state.userMessageId,
-      assistantMessageId: state.assistantMessageId,
-      continuedFromRunId: key.runId,
-      objective: state.objective,
-      contextText: state.contextText,
-      config: state.config,
-      estimate: state.estimate,
-      funding: state.funding,
-      spendLimitMicrousd: Math.max(1, state.spendLimitMicrousd - spentMicrousd(state)),
-      agents: state.agents.map((agent) => ({
-        ...agent,
-        id: agentId(agent.id),
-        parentId: agent.parentId ? agentId(agent.parentId) : null,
-        control: 'active' as const,
-      })),
-    });
-    if (!inserted) return false;
-    for (const task of state.tasks) {
-      if (task.status !== 'completed') continue;
-      await insertTask(tx, next, {
-        ...task,
-        id: taskIds.get(task.id) ?? randomUUID(),
-        agentId: agentId(task.agentId),
-        dependsOn: task.dependsOn.flatMap((id) => taskIds.get(id) ?? []),
-        reusedFrom: task.reusedFrom ?? task.id,
-        // Paid for in the council it was made in, and never again.
-        chargeMicrousd: 0,
-        heldMicrousd: 0,
-        billingState: 'none',
-      });
-    }
-    for (const message of state.messages) {
-      if (message.author !== 'person') continue;
-      await insertMessage(tx, next, {
-        ...message,
-        id: randomUUID(),
-        toAgentId: message.toAgentId ? agentId(message.toAgentId) : null,
-        taskId: null,
-        handled: true,
-      });
-    }
-    return true;
-  });
-  if (!created) return run.id;
+  if (!admission.admitted) {
+    refuse('activeRun' in admission ? COUNCIL_ALREADY_WORKS : PLAN_IS_BUSY);
+  }
+  const next: CouncilKey = { ...key, runId: admission.run.id };
+  const created = await db.transaction((tx) => insertContinuation(tx, next, state));
+  if (!created) return wakeContinuation(db, next, planTier);
   const council = await load(db, next);
+  await writeCouncilMessage(db, next, council, 'running');
   try {
-    await writeCouncilMessage(db, next, council, 'running');
-    await startCouncilWorkflow(db, { ...next, launchId: council.launchId });
+    await launchCouncil(db, next, council.launchId);
   } catch (error) {
     logger.error({ error, runId: next.runId }, '[council] a council could not be continued');
-    await parkCouncilRun(db, next);
-    throw createError
-      .serviceUnavailable('The council could not go on just now. Try again in a moment.')
-      .asUserSafe();
+    await holdAgain(db, next, CONTINUE_WAITS);
+    await writeCouncilMessage(db, next, council, 'paused');
+    throw createError.serviceUnavailable(CONTINUE_WAITS.message).asUserSafe();
   }
-  return run.id;
+  return next.runId;
+}
+
+/** Writes the new council with what it keeps of the ended one. False when it is there already. */
+async function insertContinuation(
+  tx: DatabaseAdapter,
+  next: CouncilKey,
+  state: CouncilState,
+): Promise<boolean> {
+  const kept = carriedTasks(state);
+  const agentIds = new Map(state.agents.map((agent) => [agent.id, randomUUID()] as const));
+  const taskIds = new Map(kept.map((task) => [task.id, randomUUID()] as const));
+  const agentId = (id: string) => agentIds.get(id) ?? id;
+  const inserted = await insertCouncil(tx, {
+    runId: next.runId,
+    userId: next.userId,
+    userMessageId: state.userMessageId,
+    assistantMessageId: state.assistantMessageId,
+    continuedFromRunId: state.runId,
+    objective: state.objective,
+    contextText: state.contextText,
+    config: state.config,
+    estimate: state.estimate,
+    funding: state.funding,
+    spendLimitMicrousd: Math.max(1, state.spendLimitMicrousd - spentMicrousd(state)),
+    planApproved: state.planApproved,
+    limitations: state.limitations.filter((entry) => entry.about === 'plan'),
+    agents: state.agents.map((agent) => ({
+      ...agent,
+      id: agentId(agent.id),
+      parentId: agent.parentId ? agentId(agent.parentId) : null,
+      // A pause was for the council that ended. Somebody who was stopped stays out.
+      control: agent.control === 'cancelled' ? ('cancelled' as const) : ('active' as const),
+    })),
+  });
+  if (!inserted) return false;
+  for (const task of kept) {
+    await insertTask(tx, next, {
+      ...task,
+      id: taskIds.get(task.id) ?? randomUUID(),
+      agentId: agentId(task.agentId),
+      dependsOn: task.dependsOn.flatMap((id) => taskIds.get(id) ?? []),
+      reusedFrom: hasResult(task) ? (task.reusedFrom ?? task.id) : null,
+      attempt: 1,
+      tries: 0,
+      // Used and paid for in the council it was made in, and never again.
+      inputTokens: 0,
+      outputTokens: 0,
+      cachedInputTokens: 0,
+      chargeMicrousd: 0,
+      creditMicrousd: 0,
+      heldMicrousd: 0,
+      billingState: 'none',
+    });
+  }
+  for (const message of state.messages) {
+    if (message.author !== 'person') continue;
+    await insertMessage(tx, next, {
+      ...message,
+      id: randomUUID(),
+      toAgentId: message.toAgentId ? agentId(message.toAgentId) : null,
+      taskId: null,
+      handled: true,
+    });
+  }
+  return true;
 }
 
 /** Whether an ended council left work that another try could finish. */
 export function canContinue(state: CouncilState): boolean {
   if (state.outcome === null || state.outcome === 'completed') return false;
   if (state.assistantMessageId === null || state.conversationId === null) return false;
-  if (state.outcome === 'partial') {
-    return state.tasks.some((task) => ['failed', 'skipped', 'cancelled'].includes(task.status));
-  }
-  return true;
+  return firstGap(state) !== null;
 }
 
 /** Does what the person asked, and answers with the council it leaves: a continued one is new. */
@@ -285,6 +323,7 @@ export async function applyCouncilAction(
   db: DatabaseAdapter,
   key: CouncilKey,
   action: CouncilAction,
+  planTier: string,
 ): Promise<string> {
   const state = await load(db, key);
   switch (action.action) {
@@ -293,48 +332,61 @@ export async function applyCouncilAction(
       if (state.runState !== 'paused') await requestCloudAgentRunPause(db, key);
       return key.runId;
     case 'resume':
-      await resumeCouncil(db, key);
+      await resumeCouncil(db, key, planTier);
       return key.runId;
     case 'cancel':
       await cancel(db, key, state);
       return key.runId;
     case 'finish':
-      assertOpen(state);
-      await updateCouncilControls(db, key, { wrapUp: 'person' });
-      await resumeCouncil(db, key);
+      await changeCouncil(db, key, planTier, async (tx, now) => {
+        assertOpen(now);
+        await updateCouncilControls(tx, key, { wrapUp: 'person' });
+        return 'wake';
+      });
       return key.runId;
     case 'approve_plan':
-      assertOpen(state);
-      await updateCouncilControls(db, key, { approvePlan: true });
-      if (state.holdReason === 'plan_approval') await resumeCouncil(db, key);
+      await changeCouncil(db, key, planTier, async (tx, now) => {
+        assertOpen(now);
+        await updateCouncilControls(tx, key, { approvePlan: true });
+        return now.holdReason === 'plan_approval' ? 'wake' : 'keep';
+      });
       return key.runId;
     case 'set_limit':
-      await setLimit(db, key, state, action.spend);
-      if (state.holdReason === 'spend_limit') await resumeCouncil(db, key);
+      await setLimit(db, key, planTier, action.spend);
       return key.runId;
     case 'message':
+      assertOpen(state);
+      if (
+        state.tasks.some(
+          (task) => task.kind === 'decide' && (task.status === 'in_progress' || hasResult(task)),
+        )
+      ) {
+        refuse('The final answer is already being written, so a message would not change it.');
+      }
       await say(db, key, state, action);
       // Writing is not approving: a council that waits for a yes keeps waiting, and reads this after it.
       return key.runId;
     case 'pause_agent':
     case 'resume_agent':
     case 'cancel_agent': {
-      assertOpen(state);
       const control = { pause_agent: 'paused', resume_agent: 'active', cancel_agent: 'cancelled' }[
         action.action
       ] as 'paused' | 'active' | 'cancelled';
-      const agent = agentById(state, action.agentId);
-      if (!agent) throw createError.notFound('This agent is not in the council');
-      if (control === 'cancelled' && agent.function === 'adjudicator') {
-        refuse('The council cannot decide without this agent. Stop the council instead.');
-      }
-      if (!(await setAgentControl(db, key, action.agentId, control))) {
-        refuse('This agent was already stopped.');
-      }
-      if (state.holdReason === 'agent_paused' && control !== 'paused') await resumeCouncil(db, key);
+      await changeCouncil(db, key, planTier, async (tx, now) => {
+        assertOpen(now);
+        const agent = agentById(now, action.agentId);
+        if (!agent) throw createError.notFound('This agent is not in the council');
+        if (control === 'cancelled' && agent.function === 'adjudicator') {
+          refuse('The council cannot decide without this agent. Stop the council instead.');
+        }
+        if (!(await setAgentControl(tx, key, action.agentId, control))) {
+          refuse('This agent was already stopped.');
+        }
+        return now.holdReason === 'agent_paused' && control !== 'paused' ? 'wake' : 'keep';
+      });
       return key.runId;
     }
     case 'continue':
-      return continueCouncil(db, key, state);
+      return continueCouncil(db, key, state, planTier);
   }
 }

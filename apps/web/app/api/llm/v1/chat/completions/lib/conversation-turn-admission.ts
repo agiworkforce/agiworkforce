@@ -13,6 +13,7 @@ import {
   EXECUTOR_HELD_TASK_STATES,
   findActiveCloudAgentRunForConversation,
 } from '@/lib/services/cloud-agent-run-service';
+import { isCouncilRequestId } from '@/lib/council/run-id';
 import { CLOUD_AGENT_ORPHANED_RUN_AGE_SECONDS } from '@/lib/services/cloud-agent-run-reaper';
 import { managedTurnSlotExhaustedResponse } from './turn-slot';
 
@@ -112,6 +113,7 @@ export async function admitConversationTurn(
         userId: input.userId,
         conversationId,
         excludeRequestId: input.requestId,
+        ...(isCouncilRequestId(input.requestId) ? { councilsToo: true } : {}),
       });
       if (activeRun) return { admitted: false, activeRun };
       agentId = conversation?.agent_id ?? null;

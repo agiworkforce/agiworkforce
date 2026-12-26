@@ -12,6 +12,7 @@ import { AGENT_EVENT_SCHEMA_VERSION, TERMINAL_AGENT_TASK_STATES } from '@agiwork
 import type { AgentEvent, AgentEventEnvelope } from '@agiworkforce/types/protocol';
 
 import { logger } from '@/lib/logger';
+import { moderateManagedPrompt } from '@/lib/moderation';
 import {
   appendCloudAgentEvents,
   takeCloudAgentRunSteers,
@@ -26,7 +27,7 @@ import { plannerEnv, readCouncilModels } from './resources';
 import { settleCouncilAnswers, type CouncilTaskReport } from './run-task';
 import { readCouncilSettings } from './settings';
 import type { CouncilState } from './state';
-import { loadCouncil, parkCouncilRun, saveCouncilMove, type CouncilKey } from './store';
+import { loadCouncil, markClosed, parkCouncilRun, saveCouncilMove, type CouncilKey } from './store';
 import { listUnsettledAnswers } from './task-store';
 
 /** What the workflow does next. Ids only: the council itself never leaves the database. */
@@ -46,6 +47,15 @@ const STAGE_TEXT: Readonly<Record<CouncilStage, string>> = {
   decide: 'Writing the final answer',
   verify: 'Checking the final answer',
   done: 'Finished',
+};
+
+const STEER_REFUSED = 'A message you sent was not used, because it is not allowed by our policy.';
+
+const OUTCOME_TEXT: Readonly<Record<CouncilOutcome, string>> = {
+  completed: 'The council has an answer.',
+  partial: 'The council has an answer, with gaps.',
+  failed: 'The council could not finish.',
+  cancelled: 'The council was stopped.',
 };
 
 const RUN_STATE: Readonly<
@@ -86,10 +96,20 @@ export async function advanceCouncil(input: {
     if (!before || before.launchId !== launchId) return null;
     const now = Date.now();
     if (before.outcome !== null) return { before, after: before, step: null };
+    // This step ran before and did not hear it: the council was held, and nobody woke it since.
+    if (before.runState === 'paused' && before.holdReason) {
+      const { holdReason: reason, holdMessage } = before;
+      const step: CouncilStep = { kind: 'hold', reason, message: holdMessage ?? '' };
+      return { before, after: before, step };
+    }
 
     const after = structuredClone(before);
     // Written to the task from an app without a council screen: said to everyone.
     for (const steer of await takeCloudAgentRunSteers(tx, key)) {
+      if (!moderateManagedPrompt({ userId: key.userId, segments: [steer.text] }).allowed) {
+        after.limitations.push({ text: STEER_REFUSED, material: false });
+        continue;
+      }
       after.messages.push({
         id: randomUUID(),
         kind: 'instruction',
@@ -120,7 +140,12 @@ export async function advanceCouncil(input: {
       Object.assign(after, move.state);
       step = move.step;
     }
-    if (step.kind === 'hold') hold(after, step.reason, step.message, now);
+    if (step.kind === 'hold') {
+      // Held and parked together, so nobody can act on a hold that is not yet one. A stop that
+      // came in between finds a council that ends.
+      if (await parkCouncilRun(tx, key)) hold(after, step.reason, step.message, now);
+      else step = { kind: 'end', outcome: 'cancelled' };
+    }
     if (step.kind === 'end') {
       after.outcome = step.outcome;
       after.stage = 'done';
@@ -149,7 +174,6 @@ export async function advanceCouncil(input: {
   if (before.stage !== after.stage) await tellStage(db, key, after.stage);
   if (step?.kind === 'hold') {
     await writeCouncilMessage(db, key, after, 'paused');
-    await parkCouncilRun(db, key);
     return { kind: 'stop' };
   }
   await recordCloudAgentRunAlive(db, key);
@@ -158,7 +182,10 @@ export async function advanceCouncil(input: {
   return { kind: 'stop' };
 }
 
-/** Puts the result in the chat and ends the run. Safe to repeat. */
+/**
+ * Puts the result in the chat and ends the run. Safe to repeat: the text and the
+ * end of the run are journalled together, so a run that has ended has both.
+ */
 export async function closeCouncil(
   db: DatabaseAdapter,
   key: CouncilKey,
@@ -167,20 +194,31 @@ export async function closeCouncil(
   const outcome = state.outcome;
   if (!outcome) return;
   await writeCouncilMessage(db, key, state, outcome);
-  if (TERMINAL_AGENT_TASK_STATES.has(state.runState)) return;
-  await tell(db, key, [{ type: 'text-delta', delta: finalMessageText(state) }]).catch(
-    (error: unknown) => {
+  if (!TERMINAL_AGENT_TASK_STATES.has(state.runState)) {
+    try {
+      await tell(db, key, [
+        { type: 'text-delta', delta: finalMessageText(state) },
+        {
+          type: 'task-state-changed',
+          taskId: key.runId,
+          state: RUN_STATE[outcome],
+          previousState: state.runState,
+          summary: OUTCOME_TEXT[outcome],
+        },
+      ]);
+    } catch (error) {
       logger.warn(
         { error, runId: key.runId },
-        '[council] the answer was not added to the run journal',
+        '[council] the end was not added to the run journal',
       );
-    },
-  );
-  await transitionCloudAgentRun(db, {
-    userId: key.userId,
-    runId: key.runId,
-    state: RUN_STATE[outcome],
-  });
+      await transitionCloudAgentRun(db, {
+        userId: key.userId,
+        runId: key.runId,
+        state: RUN_STATE[outcome],
+      });
+    }
+  }
+  await markClosed(db, key);
 }
 
 async function tellStage(db: DatabaseAdapter, key: CouncilKey, stage: CouncilStage): Promise<void> {
@@ -199,6 +237,7 @@ async function tellStage(db: DatabaseAdapter, key: CouncilKey, stage: CouncilSta
   }
 }
 
+/** Adds events to the run’s journal, which other apps and the notifications read. */
 async function tell(
   db: DatabaseAdapter,
   key: CouncilKey,
@@ -224,9 +263,9 @@ async function tell(
 }
 
 /**
- * Writes the end of a council whose run ended without it: one stopped while it
- * was held, or swept after its worker went silent. Nothing else would tell the
- * chat. Null when there is nothing to write.
+ * Tells the end of a council that nobody told: one stopped while it was held, one
+ * swept after its worker went silent, or one whose result was stored just before
+ * the chat could be written. Null when there is nothing to tell.
  */
 export async function reconcileCouncil(
   db: DatabaseAdapter,
@@ -234,7 +273,8 @@ export async function reconcileCouncil(
 ): Promise<CouncilState | null> {
   const ended = await db.transaction(async (tx) => {
     const before = await loadCouncil(tx, key, { lock: true });
-    if (!before || before.outcome !== null) return null;
+    if (!before || before.closed) return null;
+    if (before.outcome !== null) return before;
     if (!TERMINAL_AGENT_TASK_STATES.has(before.runState)) return null;
     const after = structuredClone(before);
     after.outcome = before.runState === 'cancelled' ? 'cancelled' : 'failed';
@@ -259,6 +299,6 @@ export async function reconcileCouncil(
   });
   if (!ended) return null;
   await settleCouncilAnswers(db, key, await listUnsettledAnswers(db, key), ended.conversationId);
-  await writeCouncilMessage(db, key, ended, ended.outcome ?? 'failed');
+  await closeCouncil(db, key, ended);
   return ended;
 }

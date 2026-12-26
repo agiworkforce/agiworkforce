@@ -1056,6 +1056,10 @@ export interface ToolLoopSafetyDeclined {
 
 export interface ToolLoopOptions {
   maxSteps?: number;
+  /** The run ends work that is paid for, so a full plan window does not stop its later steps. */
+  hasToFinish?: boolean;
+  /** The most the run may use, where whoever started it set less than the account has. */
+  costCeilingMicrousd?: number;
   /** Optional wall-clock safety budget for this invocation. Defaults by work mode. */
   maxDurationMs?: number;
   /** How long after the invocation started a provider stream or tool call already under way may still run; `maxDurationMs` otherwise. */
@@ -6487,6 +6491,7 @@ export async function* runToolLoop(
     processed,
     usage: observedUsage,
     recordedUsage: options.recordedUsage,
+    ceilingMicrousd: options.costCeilingMicrousd,
   });
   const freeTurnCost = () => {
     const pricing = {
@@ -6513,6 +6518,7 @@ export async function* runToolLoop(
       serving,
       request,
       hostedSearches: Math.max(1, nativeSearchCap - nativeSearchUses),
+      ...(options.hasToFinish ? { hasToFinish: true } : {}),
     });
   };
   const freeTrialSpend = processed.freeTrial
@@ -6955,6 +6961,7 @@ export async function* runToolLoop(
         feature: PERPLEXITY_SEARCH_FEATURE,
         provider: PERPLEXITY_SEARCH_PROVIDER_ID,
         chargeMicrousd: perplexitySearchChargeMicrousd(),
+        ...(options.hasToFinish && !processed.creditFunded ? { continuesAdmittedRun: true } : {}),
         attribution: processed.managedUsage?.attribution,
         db: callerScopedDb({ organizationId: processed.organizationId ?? null }, userId),
       });
@@ -7053,6 +7060,9 @@ export async function* runToolLoop(
               provider: GOOGLE_GROUNDING_PROVIDER,
               chargeMicrousd: googleGroundingChargeMicrousd(responseModel, nativeSearchUses),
               scope: 'grounding',
+              ...(options.hasToFinish && !processed.creditFunded
+                ? { continuesAdmittedRun: true }
+                : {}),
               attribution: processed.managedUsage?.attribution,
               db: groundingScopedDb,
             })

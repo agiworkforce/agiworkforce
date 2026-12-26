@@ -3,7 +3,7 @@ import { MODEL_FAMILY_REGISTRY } from '@agiworkforce/types';
 
 import { planCouncil, type CouncilPlannerEnv, type CouncilStep } from '../planner';
 import { buildCouncilPrompt, type CouncilPrompt } from '../prompts';
-import { readReply } from '../reply';
+import { isUsable, readReply } from '../reply';
 import { councilRole } from '../roles';
 import type { CouncilAgentState, CouncilState, CouncilTaskState } from '../state';
 
@@ -84,6 +84,7 @@ export function newCouncil(config: CouncilConfig, over: Partial<CouncilState> = 
     limitations: [],
     answer: null,
     outcome: null,
+    closed: false,
     createdAt: 0,
     agents,
     tasks: [],
@@ -94,7 +95,12 @@ export function newCouncil(config: CouncilConfig, over: Partial<CouncilState> = 
 
 export type Reply =
   | string
-  | { text: string; toolsUsed?: string[]; sources?: Array<{ url: string; title: string }> }
+  | {
+      text: string;
+      toolsUsed?: string[];
+      sources?: Array<{ url: string; title: string }>;
+      cut?: boolean;
+    }
   | { fail: string };
 
 export interface Call {
@@ -222,15 +228,17 @@ export function play(
     for (const { task, reply } of written) {
       env.now += 1;
       const value = typeof reply === 'string' ? { text: reply } : reply;
-      if ('fail' in value) {
+      // A reply that cannot be read is asked for again and then counts as one that failed.
+      if ('fail' in value || !isUsable(task, value.text)) {
         task.status = 'failed';
-        task.note = value.fail;
+        task.note = 'fail' in value ? value.fail : 'It gave a reply that could not be read.';
         continue;
       }
       task.status = 'completed';
       Object.assign(task, readReply(task, value.text));
       task.toolsUsed = ('toolsUsed' in value ? value.toolsUsed : undefined) ?? [];
       task.sources = ('sources' in value ? value.sources : undefined) ?? [];
+      task.cut = ('cut' in value ? value.cut : undefined) ?? false;
       task.chargeMicrousd = COST;
       task.completedAt = env.now;
     }

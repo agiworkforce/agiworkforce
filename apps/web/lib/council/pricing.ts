@@ -1,15 +1,20 @@
 import 'server-only';
 
 import {
+  chargeMicrousdForProviderCost,
   clampEffortToEntitlement,
   getModelEffortOptions,
   getModelMetadataById,
   resolveTurnOutputTokens,
+  SANDBOX_MINIMUM_FUNDED_RUN_MS,
   type Effort,
 } from '@agiworkforce/types';
 import { estimateTokens } from '@agiworkforce/routing';
 
+import { withDenseScriptFloor } from '@/app/api/llm/v1/chat/completions/lib/context-window';
+import { getSandboxComputeMicrousdPerSecond } from '@/lib/e2b/compute-metering';
 import { LLMCostCalculator } from '@/lib/services/llm-cost-calculator';
+import { priceServerToolUsage } from '@/lib/services/managed-usage-accounting-service';
 import { perplexitySearchChargeMicrousd } from '@/lib/web-search/perplexity-search-cost';
 
 import type { CouncilPricing } from './planner';
@@ -25,8 +30,11 @@ import {
 /** The most provider steps one call with tools may take, and the least that is useful. */
 export const COUNCIL_TOOL_STEPS = { most: 6, least: 2 } as const;
 
-/** What a tool result adds to the prompt of the next step, at most. */
+/** What the tool results of a step add to the prompt of the next one. */
 const TOOL_RESULT_TOKENS = 8_000;
+/** A provider that searches by itself reads what it finds inside the same step. */
+const SEARCHES_PER_STEP = 2;
+const SEARCH_RESULT_TOKENS = 6_000;
 const MESSAGE_OVERHEAD_TOKENS = 32;
 /** The least room that still gives an answer worth paying for, and to think before it. */
 const LEAST_ANSWER_TOKENS = 1_500;
@@ -44,6 +52,8 @@ export interface CouncilCallShape {
   /** The output cap with room to think, before the call's allowance is applied. */
   maxTokens: number;
   tools: boolean;
+  /** Whether one of the tools runs code, which holds a sandbox while it works. */
+  code: boolean;
   /** Whether the opening of the prompt is written to the provider's cache. */
   cacheable: boolean;
 }
@@ -74,19 +84,20 @@ export function callEffort(model: string, wanted: Effort, planTier: string): Eff
 }
 
 /**
- * Whether this council will send the same opening to this model again soon: the
- * same model on another seat, or an author who may be asked to revise.
+ * Whether the whole of this prompt is sent to this model again soon: by an author
+ * who may be asked to revise, or by the next step of a call with tools. Another
+ * agent on the same model does not count. Its message ends differently, so it
+ * would find nothing kept, and keeping it costs more than reading it once.
  */
-function opensAgain(state: CouncilState, task: CouncilTaskState): boolean {
-  const agent = agentById(state, task.agentId);
-  if (!agent) return false;
-  const later = state.agents.some(
-    (other) =>
-      other.id !== agent.id && other.model === agent.model && other.control !== 'cancelled',
-  );
+function opensAgain(state: CouncilState, task: CouncilTaskState, tools: boolean): boolean {
   const mayRevise =
     task.kind === 'respond' && state.round < state.config.limits.reviewRounds && !state.wrapUp;
-  return later || mayRevise || task.kind === 'revise';
+  return tools || mayRevise || task.kind === 'revise';
+}
+
+/** Tokens of a prompt. A script without spaces has about one for each character. */
+export function promptTokens(text: string, model?: string): number {
+  return withDenseScriptFloor(estimateTokens(text, model), text);
 }
 
 export function shapeOf(
@@ -97,32 +108,47 @@ export function shapeOf(
 ): CouncilCallShape {
   const model = agentById(state, task.agentId)?.model ?? '';
   const effort = callEffort(model, prompt.effort, planTier);
-  const opening = estimateTokens(
-    `${prompt.system}\n${state.objective}\n${state.contextText}`,
-    model,
-  );
+  const opening = promptTokens(`${prompt.system}\n${state.objective}\n${state.contextText}`, model);
+  const tools = prompt.tools.web || prompt.tools.code;
   const minimum =
     getModelMetadataById(model)?.promptCacheMinimumTokens ?? DEFAULT_CACHE_MINIMUM_TOKENS;
   return {
     effort,
-    promptTokens: estimateTokens(promptText(prompt), model) + MESSAGE_OVERHEAD_TOKENS,
+    promptTokens: promptTokens(promptText(prompt), model) + MESSAGE_OVERHEAD_TOKENS,
     maxTokens: resolveTurnOutputTokens(model, prompt.answerTokens, { effort }),
-    tools: prompt.tools.web || prompt.tools.code,
-    cacheable: opening >= minimum && opensAgain(state, task),
+    tools,
+    code: prompt.tools.code,
+    cacheable: opening >= minimum && opensAgain(state, task, tools),
   };
 }
 
 /** The most one provider step of a call can cost with this much room to answer. */
 export function stepCeilingMicrousd(
   model: string,
-  shape: Pick<CouncilCallShape, 'promptTokens' | 'tools' | 'cacheable'>,
+  shape: Pick<CouncilCallShape, 'promptTokens' | 'tools' | 'code' | 'cacheable'>,
   maxTokens: number,
   step: number,
 ): number {
   const input = shape.promptTokens + (shape.tools ? step * TOOL_RESULT_TOKENS : 0);
   const written = shape.cacheable ? Math.ceil(input * CACHE_WRITE_RATE) : input;
-  const search = shape.tools ? perplexitySearchChargeMicrousd() : 0;
-  return listCostMicrousd(model, written, maxTokens) + search;
+  if (!shape.tools) return listCostMicrousd(model, written, maxTokens);
+  const provider = getModelMetadataById(model)?.provider ?? '';
+  const search = Math.max(
+    perplexitySearchChargeMicrousd(),
+    priceServerToolUsage({ provider, webSearchRequests: 1 }).chargeMicrousd,
+  );
+  // One sandbox serves the whole call, so it is counted with the first step.
+  const sandbox = shape.code && step === 0 ? sandboxRunMicrousd() : 0;
+  return (
+    listCostMicrousd(model, written + SEARCHES_PER_STEP * SEARCH_RESULT_TOKENS, maxTokens) +
+    SEARCHES_PER_STEP * search +
+    sandbox
+  );
+}
+
+function sandboxRunMicrousd(): number {
+  const seconds = SANDBOX_MINIMUM_FUNDED_RUN_MS / 1_000;
+  return chargeMicrousdForProviderCost(seconds * getSandboxComputeMicrousdPerSecond());
 }
 
 function callCeiling(model: string, shape: CouncilCallShape, maxTokens: number, steps: number) {

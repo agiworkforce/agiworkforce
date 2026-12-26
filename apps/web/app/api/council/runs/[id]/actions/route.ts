@@ -49,12 +49,15 @@ async function handlePost(request: NextRequest, context: RouteContext) {
     CouncilActionSchema,
     'This cannot be done to a council.',
   );
-  const { key } = await requireCouncil(caller, (await context.params).id);
-  if (SPENDS.has(action.action)) {
-    const access = await caller.access();
-    if (!access.allowed) return councilRefusal(request, access);
+  // Going on from an ended council starts one, so it counts as a start.
+  if (action.action === 'continue') {
+    const starts = await withRateLimit(request, 'council-start');
+    if (starts) return starts;
   }
-  const runId = await applyCouncilAction(caller.db, key, action);
+  const { key } = await requireCouncil(caller, (await context.params).id);
+  const access = await caller.access();
+  if (SPENDS.has(action.action) && !access.allowed) return councilRefusal(request, access);
+  const runId = await applyCouncilAction(caller.db, key, action, access.planTier);
   await recordAuditEvent({
     userId: caller.userId,
     organizationId: caller.organizationId,

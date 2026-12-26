@@ -69,9 +69,7 @@ function shareOf(part: number, whole: number): number {
 
 /** What was used, split by who paid: a plan’s part as a share of its week, bought credits as credits. */
 function usedAmount(state: CouncilState, weeklyBudget: number | null): CouncilAmount {
-  const byCredits = state.tasks
-    .filter((task) => task.paidByCredits)
-    .reduce((total, task) => total + task.chargeMicrousd, 0);
+  const byCredits = state.tasks.reduce((total, task) => total + task.creditMicrousd, 0);
   const byPlan = spentMicrousd(state) - byCredits;
   return {
     planPercent:

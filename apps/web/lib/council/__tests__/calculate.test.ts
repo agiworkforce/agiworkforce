@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { calculate, checkSum, readStatedNumber } from '../calculate';
+import { calculate, checkSum, readStatedNumbers } from '../calculate';
 
 describe('calculate', () => {
   it.each([
@@ -58,9 +58,46 @@ describe('checkSum', () => {
     expect(checkSum('2 + 2', 'about four').result).toBe('not_checked');
   });
 
+  it('accepts a right figure however the person’s language writes it', () => {
+    for (const [expression, stated] of [
+      ['1250 * 12 * 1.05', '15.750 €'],
+      ['1250 * 12', '15 000'],
+      ['1250 * 12', '15\u202f000 €'],
+      ['1250 * 12', "15'000"],
+      ['1250 * 12', '15.000,00 €'],
+      ['1 / 8', '0,125'],
+      ['3 * 4', '12 m'],
+      ['5 * 5', '25 t'],
+      ['5 * 5', '25 kg'],
+      ['100 - 105', '−5'],
+      ['100 - 105', '($5)'],
+      ['100 - 105', '-$5'],
+      ['1.5 * 2', '3 million'],
+      ['1.5 * 2 * 10^6', '3 million'],
+      ['1.5 * 2 * 10^6', '3M'],
+      ['1.2 * 10^6', '1.2e6'],
+      ['1.2 * 10^6', '1.2 × 10^6'],
+      ['1 / 8', '12,5 %'],
+    ] as const) {
+      expect([stated, checkSum(expression, stated).result]).toEqual([stated, 'passed']);
+    }
+  });
+
+  it('still finds a wrong figure in any of those ways of writing it', () => {
+    for (const stated of ['15.850 €', '15 750,50', '1.575 €', '($15,750)', '17 thousand']) {
+      expect([stated, checkSum('1250 * 12 * 1.05', stated).result]).toEqual([stated, 'failed']);
+    }
+  });
+
+  it('never calls a figure wrong that it could only half read', () => {
+    for (const stated of ['12 to 14', '$3.2M/yr', '5 apples and 3 pears', '1 2 3', '3 h 20 min']) {
+      expect([stated, checkSum('2 + 2', stated).result]).toEqual([stated, 'not_checked']);
+    }
+  });
+
   it('reads figures with currency, groups and units', () => {
-    expect(readStatedNumber('$1,240.50')).toEqual({ value: 1240.5, tolerance: 0.005 });
-    expect(readStatedNumber('≈ 3.2 million')?.value).toBeCloseTo(3_200_000);
-    expect(readStatedNumber('none')).toBeNull();
+    expect(readStatedNumbers('$1,240.50')).toEqual([{ value: 1240.5, tolerance: 0.005 }]);
+    expect(readStatedNumbers('≈ 3.2 million')[0]?.value).toBeCloseTo(3_200_000);
+    expect(readStatedNumbers('none')).toEqual([]);
   });
 });

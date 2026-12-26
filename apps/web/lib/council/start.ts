@@ -8,25 +8,24 @@ import {
   type CouncilStartRequest,
 } from '@agiworkforce/cloud-contracts';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
-import { getModelMetadataById } from '@agiworkforce/types';
+import { getModelMetadataById, TERMINAL_AGENT_TASK_STATES } from '@agiworkforce/types';
 
-import { applySecretHandlingToTexts } from '@/app/api/llm/v1/chat/completions/lib/secret-handling-gate';
 import { admitConversationTurn } from '@/app/api/llm/v1/chat/completions/lib/conversation-turn-admission';
 import { persistConversationMessage } from '@/app/api/chat/conversations/[id]/messages/lib/persist-message';
 import { createError } from '@/lib/errors';
 import { logger } from '@/lib/logger';
-import { moderateManagedPrompt } from '@/lib/moderation';
 import { transitionCloudAgentRun } from '@/lib/services/cloud-agent-run-service';
-import { enforceManagedContentSafetyPreference } from '@/lib/services/managed-content-safety-service';
-import { startCouncilWorkflow } from '@/lib/workflows/start-council-workflow';
 
+import { reconcileCouncil } from './advance';
 import { readCouncilContext } from './context';
-import { councilReference, COUNCIL_WORKING_TEXT, writeCouncilMessage } from './finish';
+import { councilReference, COUNCIL_WORKING_TEXT } from './finish';
+import { anotherCouncilWorks, COUNCIL_ALREADY_WORKS, launchCouncil, PLAN_IS_BUSY } from './launch';
 import { prepareCouncil, refusePreparedCouncil } from './prepare';
 import { sharedPromptTokens } from './resources';
-import type { CouncilAgentState, CouncilState } from './state';
-import { insertCouncil, loadCouncil, type CouncilKey } from './store';
-import { COUNCIL_REQUEST_PREFIX } from './run-id';
+import { COUNCIL_REQUEST_PREFIX, isCouncilRequestId } from './run-id';
+import { screenCouncilTexts, withWritten, writtenInConfig } from './screen';
+import { agentsWith, type CouncilAgentState, type CouncilState } from './state';
+import { insertCouncil, loadCouncil, wasLaunched, type CouncilKey } from './store';
 
 type StartInput = Required<
   Pick<
@@ -34,7 +33,7 @@ type StartInput = Required<
     'requestId' | 'conversationId' | 'userMessageId' | 'assistantMessageId' | 'objective'
   >
 > &
-  Pick<CouncilStartRequest, 'parentMessageId' | 'config'> & {
+  Pick<CouncilStartRequest, 'parentMessageId' | 'config' | 'attached'> & {
     surface: NonNullable<CouncilStartRequest['surface']>;
   };
 
@@ -74,28 +73,16 @@ export function seatAgents(
   });
 }
 
-const SECRET_REFUSED =
-  'This was not sent because it appears to contain a secret, such as an API key or access token. Remove it and try again.';
+const DID_NOT_START = 'This council did not start. Send your message again.';
+/** Room for what the person attached beside the chat, which is kept whole first. */
+const MOST_ATTACHED_CHARS = 200_000;
 
-/** The request as it may be sent on: allowed by policy, with secrets handled the way the person set. */
-async function screen(
-  db: DatabaseAdapter,
-  userId: string,
-  texts: { objective: string; contextText: string },
-): Promise<{ objective: string; contextText: string }> {
-  const moderation = moderateManagedPrompt({ userId, segments: [texts.objective] });
-  if (!moderation.allowed) throw createError.badRequest(moderation.refusal).asUserSafe();
-  const safety = await enforceManagedContentSafetyPreference(db, {
-    userId,
-    prompt: texts.objective,
-  });
-  if (!safety.allowed) throw createError.badRequest(safety.refusal).asUserSafe();
-  const secrets = await applySecretHandlingToTexts(userId, [texts.objective, texts.contextText]);
-  if (secrets.action === 'blocked') throw createError.badRequest(SECRET_REFUSED).asUserSafe();
-  return {
-    objective: secrets.texts[0] ?? texts.objective,
-    contextText: secrets.texts[1] ?? texts.contextText,
-  };
+function attachedText(attached: CouncilStartRequest['attached']): string {
+  if (!attached || attached.length === 0) return '';
+  const entries = attached.map(
+    ({ title, url, text }) => `## ${title.replace(/\s+/gu, ' ')}${url ? ` (${url})` : ''}\n${text}`,
+  );
+  return `The person attached this:\n\n${entries.join('\n\n').slice(0, MOST_ATTACHED_CHARS)}`;
 }
 
 /**
@@ -119,25 +106,18 @@ export async function startCouncil(input: {
     [userId, requestId, organizationId],
   );
   if (existing) {
-    const known = await loadCouncil(db, { runId: existing.id, userId, organizationId });
-    if (known) return known;
-    throw createError.conflict('This council did not start. Send your message again.').asUserSafe();
+    const key = { runId: existing.id, userId, organizationId };
+    const known = await loadCouncil(db, key);
+    if (!known) throw createError.conflict(DID_NOT_START).asUserSafe();
+    const over = known.outcome !== null || TERMINAL_AGENT_TASK_STATES.has(known.runState);
+    if (over && known.tasks.length === 0) throw createError.conflict(DID_NOT_START).asUserSafe();
+    if (over || known.runState === 'paused' || (await wasLaunched(db, key))) return known;
+    // Its first start was lost between the council and the workflow. It is made good here.
+    return begin(db, key, known, request);
   }
 
-  const [working] = await db.query<{ id: string }>(
-    `select run.id from public.cloud_agent_runs run
-       join public.councils council on council.run_id = run.id and council.user_id = run.user_id
-      where run.user_id = $1 and run.conversation_id = $2
-        and run.organization_id is not distinct from $3::uuid
-        and run.completed_at is null and run.cancellation_requested_at is null
-        and run.state <> 'paused'
-      limit 1`,
-    [userId, request.conversationId, organizationId],
-  );
-  if (working) {
-    throw createError
-      .conflict('A council is already working in this chat. Wait for it, or stop it first.')
-      .asUserSafe();
+  if (await anotherCouncilWorks(db, scope)) {
+    throw createError.conflict(COUNCIL_ALREADY_WORKS).asUserSafe();
   }
 
   const contextText = await readCouncilContext(db, {
@@ -145,13 +125,20 @@ export async function startCouncil(input: {
     from: request.parentMessageId ?? null,
     question: request.objective,
   });
-  const screened = await screen(db, userId, { objective: request.objective, contextText });
+  const { written, material } = await screenCouncilTexts(db, userId, {
+    written: [request.objective, ...(request.config ? writtenInConfig(request.config) : [])],
+    material: [contextText, attachedText(request.attached)],
+  });
+  const screened = {
+    objective: written[0] ?? request.objective,
+    contextText: material.filter((text) => text !== '').join('\n\n---\n\n'),
+  };
   const prepared = await prepareCouncil({
     db,
     userId,
     organizationId,
     planTier,
-    config: request.config ?? null,
+    config: request.config ? withWritten(request.config, written.slice(1)) : null,
     sharedTokens: sharedPromptTokens(screened),
   });
   refusePreparedCouncil(prepared);
@@ -173,8 +160,10 @@ export async function startCouncil(input: {
     throw createError
       .conflict(
         'activeRun' in admission
-          ? 'Something is still running in this chat. Wait for it to finish, then start the council.'
-          : 'Your plan’s other work is still running. Wait for some of it to finish, then start the council.',
+          ? isCouncilRequestId(admission.activeRun.requestId)
+            ? COUNCIL_ALREADY_WORKS
+            : 'Something is still running in this chat. Wait for it to finish, then start the council.'
+          : PLAN_IS_BUSY,
       )
       .asUserSafe();
   }
@@ -197,30 +186,7 @@ export async function startCouncil(input: {
     );
     const council = await loadCouncil(db, key);
     if (!council) throw new Error('A new council could not be read');
-    await persistConversationMessage({
-      db,
-      scope,
-      message: {
-        id: request.userMessageId,
-        role: 'user',
-        content: request.objective,
-        ...(request.parentMessageId !== undefined ? { parentId: request.parentMessageId } : {}),
-      },
-    });
-    await persistConversationMessage({
-      db,
-      scope,
-      message: {
-        id: request.assistantMessageId,
-        role: 'assistant',
-        content: COUNCIL_WORKING_TEXT,
-        model: adjudicator.model,
-        parentId: request.userMessageId,
-        metadata: { [COUNCIL_MESSAGE_METADATA_KEY]: councilReference(council, 'running') },
-      },
-    });
-    await startCouncilWorkflow(db, { ...key, launchId: council.launchId });
-    return council;
+    return await begin(db, key, council, request);
   } catch (error) {
     await abandon(db, key);
     logger.error({ error, runId: key.runId }, '[council] a council could not be started');
@@ -228,12 +194,50 @@ export async function startCouncil(input: {
   }
 }
 
+/** Puts the council in the chat and hands it to its workflow. Every part of it may be repeated. */
+async function begin(
+  db: DatabaseAdapter,
+  key: CouncilKey,
+  council: CouncilState,
+  request: StartInput,
+): Promise<CouncilState> {
+  const scope = {
+    conversationId: request.conversationId,
+    userId: key.userId,
+    organizationId: key.organizationId,
+  };
+  const [adjudicator] = agentsWith(council, 'adjudicator');
+  await persistConversationMessage({
+    db,
+    scope,
+    message: {
+      id: request.userMessageId,
+      role: 'user',
+      content: council.objective,
+      ...(request.parentMessageId !== undefined ? { parentId: request.parentMessageId } : {}),
+    },
+  });
+  await persistConversationMessage({
+    db,
+    scope,
+    message: {
+      id: request.assistantMessageId,
+      role: 'assistant',
+      content: COUNCIL_WORKING_TEXT,
+      ...(adjudicator ? { model: adjudicator.model } : {}),
+      parentId: request.userMessageId,
+      metadata: { [COUNCIL_MESSAGE_METADATA_KEY]: councilReference(council, 'running') },
+    },
+  });
+  await launchCouncil(db, key, council.launchId);
+  return council;
+}
+
 /** Ends a council that never began, so nothing in the chat waits for it. */
 async function abandon(db: DatabaseAdapter, key: CouncilKey): Promise<void> {
   try {
     await transitionCloudAgentRun(db, { userId: key.userId, runId: key.runId, state: 'failed' });
-    const council = await loadCouncil(db, key);
-    if (council) await writeCouncilMessage(db, key, { ...council, outcome: 'failed' }, 'failed');
+    await reconcileCouncil(db, key);
   } catch (error) {
     logger.error({ error, runId: key.runId }, '[council] a council that did not start stayed open');
   }

@@ -13,6 +13,7 @@ import { z } from 'zod';
 
 import type {
   CouncilAgentState,
+  CouncilLimitation,
   CouncilMessageState,
   CouncilState,
   CouncilTaskState,
@@ -84,6 +85,7 @@ function taskOf(row: Row): CouncilTaskState {
     team: textOrNull(row['team']),
     status: row['status'] as CouncilTaskState['status'],
     attempt: amount(row['attempt']),
+    tries: amount(row['tries']),
     dependsOn: Array.isArray(row['depends_on']) ? row['depends_on'].map(String) : [],
     notBefore: time(row['not_before']),
     allowanceMicrousd:
@@ -91,6 +93,7 @@ function taskOf(row: Row): CouncilTaskState {
     leaseExpiresAt: time(row['lease_expires_at']),
     output: String(row['output'] ?? ''),
     structured: row['structured'] ?? null,
+    cut: row['cut'] === true,
     sources: Sources.parse(row['sources']),
     note: textOrNull(row['note']),
     reusedFrom: textOrNull(row['reused_from']),
@@ -100,7 +103,7 @@ function taskOf(row: Row): CouncilTaskState {
     cachedInputTokens: amount(row['cached_input_tokens']),
     heldMicrousd: amount(row['held_microusd']),
     chargeMicrousd: amount(row['charge_microusd']),
-    paidByCredits: row['paid_by_credits'] === true,
+    creditMicrousd: amount(row['credit_microusd']),
     billingState: row['billing_state'] as CouncilTaskState['billingState'],
     createdAt: time(row['created_at']) ?? 0,
     startedAt: time(row['started_at']),
@@ -191,6 +194,7 @@ export async function loadCouncil(
     limitations: (row['limitations'] as CouncilState['limitations']) ?? [],
     answer: textOrNull(row['answer']),
     outcome: row['outcome'] as CouncilState['outcome'],
+    closed: row['closed_at'] !== null,
     createdAt: time(row['created_at']) ?? 0,
     agents: agents.map(agentOf),
     tasks: tasks.map(taskOf),
@@ -198,25 +202,30 @@ export async function loadCouncil(
   };
 }
 
+/** How long the step that ended a council has to tell the chat before a reader does it. */
+const CLOSING_SECONDS = 60;
+
 export async function readCouncilRevision(
   db: DatabaseAdapter,
   key: CouncilKey,
-): Promise<{ revision: number; runState: CouncilState['runState']; settled: boolean } | null> {
+): Promise<{
+  revision: number;
+  /** Whether it ended in a way nobody has told the chat about, and nobody is about to. */
+  untold: boolean;
+} | null> {
   const [row] = await db.query<Row>(
-    `select council.revision, council.outcome, run.state
+    `select council.revision,
+            council.closed_at is null
+              and (run.completed_at is not null
+                   or (council.outcome is not null
+                       and council.updated_at < now() - make_interval(secs => $4))) as untold
        from public.councils council
        join public.cloud_agent_runs run on run.id = council.run_id and run.user_id = council.user_id
       where council.run_id = $1 and council.user_id = $2
         and run.organization_id is not distinct from $3::uuid`,
-    [key.runId, key.userId, key.organizationId],
+    [key.runId, key.userId, key.organizationId, CLOSING_SECONDS],
   );
-  return row
-    ? {
-        revision: amount(row['revision']),
-        runState: row['state'] as CouncilState['runState'],
-        settled: row['outcome'] !== null,
-      }
-    : null;
+  return row ? { revision: amount(row['revision']), untold: row['untold'] === true } : null;
 }
 
 export interface NewCouncil {
@@ -232,6 +241,9 @@ export interface NewCouncil {
   funding: 'plan' | 'credits';
   spendLimitMicrousd: number;
   agents: CouncilAgentState[];
+  /** What a council that goes on from another one keeps of it. */
+  planApproved?: boolean;
+  limitations?: readonly CouncilLimitation[];
 }
 
 /** Writes a council beside the run it belongs to. False when that run already has one. */
@@ -239,8 +251,10 @@ export async function insertCouncil(tx: DatabaseAdapter, council: NewCouncil): P
   const inserted = await tx.query<{ run_id: string }>(
     `insert into public.councils (
        run_id, user_id, launch_id, user_message_id, assistant_message_id, continued_from_run_id,
-       objective, context_text, config, estimate, funding, spend_limit_microusd, working_since
-     ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10::jsonb, $11, $12, now())
+       objective, context_text, config, estimate, funding, spend_limit_microusd, working_since,
+       plan_approved_at, limitations
+     ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10::jsonb, $11, $12, now(),
+               case when $13 then now() end, $14::jsonb)
      on conflict (run_id) do nothing
      returning run_id`,
     [
@@ -256,6 +270,8 @@ export async function insertCouncil(tx: DatabaseAdapter, council: NewCouncil): P
       council.estimate === null ? null : JSON.stringify(council.estimate),
       council.funding,
       council.spendLimitMicrousd,
+      council.planApproved ?? false,
+      JSON.stringify(council.limitations ?? []),
     ],
   );
   if (inserted.length === 0) return false;
@@ -309,12 +325,12 @@ export async function insertTask(
        id, run_id, user_id, agent_id, task_key, kind, stage, round, title, assignment, team, status,
        attempt, depends_on, allowance_microusd, output, structured, sources, note, reused_from,
        tools_used, input_tokens, output_tokens, cached_input_tokens, charge_microusd,
-       paid_by_credits, billing_state, created_at, started_at, completed_at
+       credit_microusd, billing_state, created_at, started_at, completed_at, cut
      ) values (
        $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14::uuid[], $15, $16, $17::jsonb,
        $18::jsonb, $19, $20, $21::text[], $22, $23, $24, $25, $26, $27,
        to_timestamp($28::double precision / 1000), to_timestamp($29::double precision / 1000),
-       to_timestamp($30::double precision / 1000)
+       to_timestamp($30::double precision / 1000), $31
      )`,
     [
       task.id,
@@ -342,11 +358,12 @@ export async function insertTask(
       task.outputTokens,
       task.cachedInputTokens,
       task.chargeMicrousd,
-      task.paidByCredits,
+      task.creditMicrousd,
       task.billingState,
       task.createdAt,
       task.startedAt,
       task.completedAt,
+      task.cut,
     ],
   );
 }
@@ -375,7 +392,7 @@ export async function saveCouncilMove(
       await tx.execute(
         `update public.council_agents
             set responsibility = $4, model = $5, replaced_model = $6, answer_label = $7, team = $8,
-                is_lead = $9
+                is_lead = $9, control = $10
           where id = $3 and run_id = $1 and user_id = $2`,
         [
           ...owner,
@@ -386,6 +403,7 @@ export async function saveCouncilMove(
           agent.answerLabel,
           agent.team,
           agent.isLead,
+          agent.control,
         ],
       );
     } else continue;
@@ -628,14 +646,63 @@ export async function touchCouncil(db: DatabaseAdapter, key: CouncilKey): Promis
   );
 }
 
-export async function parkCouncilRun(db: DatabaseAdapter, key: CouncilKey): Promise<void> {
+/**
+ * Holds the run of a council that waits, in the transaction that says what it
+ * waits for. False when a stop got there first: that council ends instead.
+ */
+export async function parkCouncilRun(tx: DatabaseAdapter, key: CouncilKey): Promise<boolean> {
   // The request to pause has been answered by pausing, so a resumed council must not see it again.
-  await db.execute(
+  const parked = await tx.execute(
     `update public.cloud_agent_runs
         set state = 'paused', pause_requested_at = null, updated_at = now()
       where id = $1 and user_id = $2 and organization_id is not distinct from $3::uuid
-        and completed_at is null`,
+        and completed_at is null and cancellation_requested_at is null`,
     [key.runId, key.userId, key.organizationId],
+  );
+  return parked > 0;
+}
+
+/**
+ * Puts a council back to waiting when its workflow could not be started. The new
+ * launch id stops one that did begin although nobody heard of it.
+ */
+export async function holdAgain(
+  db: DatabaseAdapter,
+  key: CouncilKey,
+  hold: { reason: CouncilHoldReason; message: string },
+): Promise<void> {
+  await db.transaction(async (tx) => {
+    await tx.execute(
+      `update public.councils
+          set launch_id = $3, hold_reason = $4, hold_message = $5, working_since = null,
+              revision = revision + 1
+        where run_id = $1 and user_id = $2 and outcome is null`,
+      [key.runId, key.userId, randomUUID(), hold.reason, hold.message],
+    );
+    await parkCouncilRun(tx, key);
+  });
+}
+
+/** Whether a council’s workflow was ever handed to the engine. */
+export async function wasLaunched(db: DatabaseAdapter, key: CouncilKey): Promise<boolean> {
+  const [row] = await db.query<{ launched: boolean }>(
+    `select run.workflow_run_id is not null
+            or exists (select 1 from public.council_tasks task
+                        where task.run_id = run.id and task.user_id = run.user_id
+                          and task.reused_from is null and task.started_at is not null) as launched
+       from public.cloud_agent_runs run
+      where run.id = $1 and run.user_id = $2`,
+    [key.runId, key.userId],
+  );
+  return row?.launched === true;
+}
+
+/** Records that the result is in the chat and on the run. */
+export async function markClosed(db: DatabaseAdapter, key: CouncilKey): Promise<void> {
+  await db.execute(
+    `update public.councils set closed_at = coalesce(closed_at, now()), revision = revision + 1
+      where run_id = $1 and user_id = $2 and outcome is not null`,
+    [key.runId, key.userId],
   );
 }
 

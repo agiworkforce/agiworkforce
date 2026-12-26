@@ -150,17 +150,23 @@ export function calculate(expression: string): number | null {
   return valid && at === tokens.length && Number.isFinite(value) ? value : null;
 }
 
+/** Words that scale the figure before them. One letter is not enough: "12 m" is as likely metres. */
 const MAGNITUDES: Readonly<Record<string, number>> = {
   k: 1e3,
   thousand: 1e3,
-  m: 1e6,
+  mio: 1e6,
   million: 1e6,
-  b: 1e9,
+  millions: 1e6,
+  mln: 1e6,
   bn: 1e9,
   billion: 1e9,
-  t: 1e12,
+  billions: 1e9,
+  mrd: 1e9,
+  tn: 1e12,
   trillion: 1e12,
+  trillions: 1e12,
 };
+const UNCLEAR_LETTERS: Readonly<Record<string, number>> = { m: 1e6, b: 1e9, t: 1e12 };
 
 interface StatedNumber {
   value: number;
@@ -168,18 +174,76 @@ interface StatedNumber {
   tolerance: number;
 }
 
-/** A figure as an answer states it: "$1,240", "12.5%", "3.2 million". */
-export function readStatedNumber(text: string): StatedNumber | null {
-  const match = /^[^\d.+-]*([+-]?(?:\d{1,3}(?:,\d{3})+|\d+)?(?:\.(\d+))?)\s*(%|[a-z]+)?/iu.exec(
-    text.trim(),
+function reading(whole: string, fraction: string, exponent: number): StatedNumber {
+  return {
+    value: Number(`${whole || '0'}.${fraction || '0'}`) * 10 ** exponent,
+    tolerance: 0.5 * 10 ** (exponent - fraction.length),
+  };
+}
+
+/**
+ * Every value a written number may stand for. "15.750" is fifteen thousand in
+ * German and fifteen and three quarters in English, and only the sum can tell.
+ */
+function readings(digits: string, exponent: number): StatedNumber[] {
+  // A space or an apostrophe groups thousands and does nothing else.
+  if (/[ '’]/u.test(digits) && !/^\d{1,3}(?:[ '’]\d{3})+(?:[.,]\d+)?$/u.test(digits)) return [];
+  const separators = [...digits.matchAll(/[.,]/gu)];
+  const plain = digits.replace(/[ '’]/gu, '');
+  if (separators.length === 0) return [reading(plain, '', exponent)];
+  const last = Math.max(plain.lastIndexOf('.'), plain.lastIndexOf(','));
+  const tail = plain.slice(last + 1);
+  const kinds = new Set(separators.map(([mark]) => mark));
+  const found: StatedNumber[] = [];
+  const grouped = /^\d{1,3}(?:[.,]\d{3})+$/u.test(plain);
+  // One kind of mark, repeated or before three digits, may only group.
+  if (kinds.size === 1 && grouped) found.push(reading(plain.replace(/[.,]/gu, ''), '', exponent));
+  const mark = plain[last] ?? '.';
+  const decimalOnce = plain.indexOf(mark) === last;
+  if (decimalOnce) found.push(reading(plain.slice(0, last).replace(/[.,]/gu, ''), tail, exponent));
+  return found;
+}
+
+const STATED =
+  /^(\()?\s*([+-])?\s*[$€£¥₹]?\s*([+-])?(\d[\d.,'’ ]*?|[.,]\d+)(?:\s*(?:e|[*x]\s*10\s*\^)\s*([+-]?\d+))?\s*(%)?\s*(\p{L}+)?\s*(\))?[.,;:]?$/iu;
+
+/**
+ * What a figure may mean as an answer states it: "$1,240", "15.750 €", "12,5 %",
+ * "3.2 million", "(5)". Empty when the whole of it is not understood, because a
+ * figure that was only half read must never be called wrong.
+ */
+export function readStatedNumbers(text: string): StatedNumber[] {
+  const plain = text
+    .normalize('NFKC')
+    .replace(/[\s\u00a0\u202f]+/gu, ' ')
+    .replace(/[−–‒]/gu, '-')
+    .replace(/×/gu, '*')
+    .replace(/^(?:about|around|approximately|approx\.?|roughly|circa|ca\.?|~|≈|=)\s*/iu, '')
+    .replace(/\s*(?:USD|EUR|GBP|JPY|CHF|INR|Rs\.?|[$€£¥₹])\s*$/iu, '')
+    .replace(/^(?:USD|EUR|GBP|JPY|CHF|INR|Rs\.?)\s*/iu, '')
+    .trim();
+  const match = STATED.exec(plain);
+  if (!match) return [];
+  const [, open, sign, innerSign, digits = '', exponent, percent, unit, close] = match;
+  if (Boolean(open) !== Boolean(close)) return [];
+  const negative = Boolean(open) || sign === '-' || innerSign === '-';
+  const bases = readings(digits.trim(), Number(exponent ?? 0));
+  const word = unit?.toLowerCase();
+  const scales = percent
+    ? [0.01, 1]
+    : word === undefined
+      ? [1]
+      : MAGNITUDES[word]
+        ? [MAGNITUDES[word], 1]
+        : UNCLEAR_LETTERS[word]
+          ? [1, UNCLEAR_LETTERS[word]]
+          : [1];
+  return bases.flatMap(({ value, tolerance }) =>
+    scales.map((scale) => ({
+      value: (negative ? -value : value) * scale,
+      tolerance: tolerance * scale,
+    })),
   );
-  const digits = match?.[1];
-  if (!digits || !/\d/u.test(digits)) return null;
-  const unit = match?.[3]?.toLowerCase();
-  const scale = unit === '%' ? 0.01 : ((unit ? MAGNITUDES[unit] : undefined) ?? 1);
-  const value = Number(digits.replace(/,/gu, ''));
-  if (!Number.isFinite(value)) return null;
-  return { value: value * scale, tolerance: 0.5 * 10 ** -(match?.[2]?.length ?? 0) * scale };
 }
 
 export type SumCheck =
@@ -188,19 +252,18 @@ export type SumCheck =
   | { result: 'not_checked' };
 
 /**
- * Whether a stated figure is what its expression gives. A percentage may be
- * written against an expression that gives the fraction or the whole number.
+ * Whether a stated figure is what its expression gives. It is wrong only when no
+ * way of reading it fits: the figure is written in the person's language and
+ * with the person's units, and neither makes it a mistake.
  */
 export function checkSum(expression: string, stated: string): SumCheck {
   const value = calculate(expression);
-  const claim = readStatedNumber(stated);
-  if (value === null || claim === null) return { result: 'not_checked' };
-  const near = (candidate: number): boolean =>
-    Math.abs(candidate - value) <=
-    Math.max(claim.tolerance * 1.0001, Math.abs(value) * 1e-9, Number.EPSILON);
-  const matches =
-    near(claim.value) ||
-    (stated.includes('%') &&
-      Math.abs(claim.value * 100 - value) <= Math.max(claim.tolerance * 100.01, 1e-9));
+  const claims = readStatedNumbers(stated);
+  if (value === null || claims.length === 0) return { result: 'not_checked' };
+  const matches = claims.some(
+    (claim) =>
+      Math.abs(claim.value - value) <=
+      Math.max(claim.tolerance * 1.0001, Math.abs(value) * 1e-9, Number.EPSILON),
+  );
   return { result: matches ? 'passed' : 'failed', value };
 }

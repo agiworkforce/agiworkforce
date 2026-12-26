@@ -11,7 +11,6 @@ import {
   modelDisplayNameById,
   resolveRetiredModelSuccessor,
 } from '@agiworkforce/types';
-import { estimateTokens } from '@agiworkforce/routing';
 
 import { logger } from '@/lib/logger';
 import { buildCatalogueEntries, type CatalogueEntry } from '@/lib/server/model-catalogue';
@@ -24,7 +23,7 @@ import {
   type RefusedCouncilModel,
 } from './lineup';
 import type { CouncilPlannerEnv } from './planner';
-import { councilPricing, listCostMicrousd } from './pricing';
+import { councilPricing, listCostMicrousd, promptTokens } from './pricing';
 import type { CouncilSettings } from './settings';
 import type { CouncilState } from './state';
 
@@ -126,7 +125,7 @@ export async function readCouncilModels(input: {
 
 /** The least every agent is sent: the request and the chat so far, in the widest tokenizer. */
 export function sharedPromptTokens(input: { objective: string; contextText: string }): number {
-  return estimateTokens(`${input.objective}\n${input.contextText}`) + 2_000;
+  return promptTokens(`${input.objective}\n${input.contextText}`) + 2_000;
 }
 
 export function plannerEnv(input: {

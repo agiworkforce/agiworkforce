@@ -2,7 +2,6 @@ import 'server-only';
 
 import type { NextRequest } from 'next/server';
 import type { CouncilRunPollReply } from '@agiworkforce/cloud-contracts';
-import { TERMINAL_AGENT_TASK_STATES } from '@agiworkforce/types';
 import { z } from 'zod';
 
 import { withCorsRoute } from '@/lib/cors';
@@ -40,8 +39,8 @@ async function handleGet(request: NextRequest, context: RouteContext) {
   };
   const current = await readCouncilRevision(caller.db, key);
   if (!current) throw createError.notFound('Council not found');
-  // Its run ended without it: a stop while it was held, or a worker that went silent.
-  if (!current.settled && TERMINAL_AGENT_TASK_STATES.has(current.runState)) {
+  // It ended without the chat being told: a stop while it was held, or a worker that went silent.
+  if (current.untold) {
     await reconcileCouncil(caller.db, key);
   } else if (since === current.revision) {
     const unchanged: CouncilRunPollReply = { changed: false, revision: current.revision };
