@@ -110,7 +110,7 @@ From reading the code. Not a test result.
 **Incomplete**
 
 - Council's sources do not say which agent used which.
-- The phone, VS Code and Chrome reports list the sources too, though the ledger still counts S62.24 as missing there (see ledger corrections); the CLI report lists none (apps/cli/src/cloud/council/render.rs).
+- The phone, VS Code and Chrome reports list the sources too; the CLI report lists none (apps/cli/src/cloud/council/render.rs).
 - Web compare shows plan-message language but no number or dollar estimate.
 - Web: 'Chat with <model>' does not carry the compared prompt or answer into the chat [inferred from chatWith code].
 

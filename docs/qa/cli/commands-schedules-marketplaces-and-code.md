@@ -227,30 +227,40 @@ First run: to confirm.
 | 8 | Run `agi council "Is a year 365 days?" --starter low-cost --yes` | **Uses usage.** "Started council" with another id | 60 s |
 | 9 | Press Control C | "The council keeps running in your account." | 5 s |
 | 10 | Run `agi council stop ID` | "Stop this council?" and what is lost. Answer `y`, see "The council is stopping." or "Stopped the council." | 30 s |
+| 11 | Run `agi council resume ID` with the id of step 3 | "Go on from this council? It uses more, and if it reaches a new answer, that replaces the one in the chat for good." A council without gaps says it "has ended and has nothing left to go on with." | 30 s |
+| 12 | Press Return | "The answer stays as it is.": Return alone is no | 5 s |
+| 13 | Run `agi council resume ID --yes` with the same id | **Uses usage.** "Going on from its finished results as council" with a new id, then the steps it does again | 60 s |
+| 14 | Press Control C | "The council keeps running in your account." with the new id | 5 s |
+| 15 | Run `agi council stop ID --yes` with the new id | "The council is stopping." or "Stopped the council." The chat on the web still has the answer of step 5 | 30 s |
+
+A start that got no answer says "The council may have started, so look in its chat before you ask again:" with the address of the chat, and ends with the reason. Going on from a council that has no answer yet asks nothing.
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 11 | Loading | Run `agi council "Is a week seven days?"` | The seats and the usage within the wait, then "Start this council?" | 30 s |
-| 12 | Repeated press | Press Return | "Nothing was started." | 5 s |
-| 13 | Repeated press | Run `agi council follow ID` | The same council as before; no second one starts | 30 s |
-| 14 | Input limits | Run `echo "Is a week seven days?" \| agi council` | The seats and the usage, then "Nothing was started: this run cannot ask first. Re-run with --yes to start the council." | 30 s |
-| 15 | Empty | Run `agi council` and give no question | "A council needs a question: agi council "your question"" | 5 s |
-| 16 | Empty | Run `agi council "Is a week seven days?" --saved nope` | "You have no saved councils." or "You have no saved council with this name." with the names you have | 30 s |
-| 17 | Error | Run `agi council follow nope` | "That is not a council id." | 5 s |
-| 18 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
-| 19 | Offline | Run `agi council "Is a week seven days?"` | "could not reach your AGI account:" and the reason; nothing is started | 30 s |
-| 20 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 21 | Refresh | Run `agi council follow ID` | The same answer and report from a new run | 30 s |
-| 22 | Session ends while idle | Run `agi logout` | "Logged out from 1 provider." | 20 s |
-| 23 | Session ends while idle | Run `agi council follow ID` | "this is part of AGI Cloud, and you are not signed in." and `agi login` | 10 s |
-| 24 | Session ends mid-action | Run `agi login` | The link and code; after approval "✓ Authenticated with AGI!" | 120 s |
-| 25 | Session ends mid-action | Run `agi council follow ID` | The council of before, with its answer | 30 s |
+| 16 | Loading | Run `agi council "Is a week seven days?"` | The seats and the usage within the wait, then "Start this council?" | 30 s |
+| 17 | Repeated press | Press Return | "Nothing was started." | 5 s |
+| 18 | Repeated press | Run `agi council follow ID` | The same council as before; no second one starts | 30 s |
+| 19 | Input limits | Run `echo "Is a week seven days?" \| agi council` | The seats and the usage, then "Nothing was started: this run cannot ask first. Re-run with --yes to start the council." | 30 s |
+| 20 | Input limits | Run `echo "An hour has sixty minutes." \| agi council "Is this right?" --stdin` | The seats and the usage, "Goes along with your question: 26 characters from standard input.", then "Nothing was started: this run cannot ask first." | 30 s |
+| 21 | Input limits | Run `echo "An hour has sixty minutes." \| agi council "Is this right?"` | The same without "Goes along with your question": without `--stdin` standard input is left alone | 30 s |
+| 22 | Input limits | Run `echo \| agi council resume ID` with the id of step 3 | "The council was not continued: this run cannot ask first." and that a new answer replaces the one in the chat for good | 30 s |
+| 23 | Empty | Run `agi council` and give no question | "A council needs a question: agi council "your question"" | 5 s |
+| 24 | Empty | Run `agi council "Is a week seven days?" --saved nope` | "You have no saved councils." or "You have no saved council with this name." with the names you have | 30 s |
+| 25 | Error | Run `agi council follow nope` | "That is not a council id." | 5 s |
+| 26 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
+| 27 | Offline | Run `agi council "Is a week seven days?"` | "could not reach your AGI account:" and the reason; nothing is started | 30 s |
+| 28 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 29 | Refresh | Run `agi council follow ID` | The same answer and report from a new run | 30 s |
+| 30 | Session ends while idle | Run `agi logout` | "Logged out from 1 provider." | 20 s |
+| 31 | Session ends while idle | Run `agi council follow ID` | "this is part of AGI Cloud, and you are not signed in." and `agi login` | 10 s |
+| 32 | Session ends mid-action | Run `agi login` | The link and code; after approval "✓ Authenticated with AGI!" | 120 s |
+| 33 | Session ends mid-action | Run `agi council follow ID` | The council of before, with its answer | 30 s |
 
 ### Pass
 
-Nothing started before a yes, leaving did not stop the council, and the answer in the terminal is the one in the chat.
+Nothing started and no answer was replaced before a yes, leaving did not stop the council, and the answer in the terminal is the one in the chat.
 
 ### Fail
 

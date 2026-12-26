@@ -1,6 +1,6 @@
 {
  "built_on": "2026-12-26",
- "built_at_commit": "8b5809cc61",
+ "built_at_commit": "b8608bdec4",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "features": [
@@ -46743,13 +46743,13 @@
     "agi council",
     "AGI Code: Ask a Council"
    ],
-   "description": "Several models work on one request: one plans, others answer without seeing each other, critics judge the answers without knowing who wrote them, and one model decides and writes the answer in the same chat. It is a separate choice marked Very high cost, in every paid plan. The web and the desktop app, which shows it, have all of it. The phone, the CLI, VS Code and Chrome start, follow and control a council; roles, models and limits are changed on the web. On 2026-12-26 the web journey was seen working in a local app with stand-in model providers. No real model provider was called, the other four were not run on a phone, in Chrome, in VS Code or in a terminal against a server, and nothing runs in production: migration 0489 is not applied there.",
+   "description": "Several models work on one request: one plans, others answer without seeing each other, critics judge the answers without knowing who wrote them, and one model decides and writes the answer in the same chat. It is a separate choice marked Very high cost, in every paid plan. The web and the desktop app, which shows it, have all of it. The phone, the CLI, VS Code and Chrome start, follow and control a council; roles, models and limits are changed on the web. On 2026-12-26 the web journey was seen working in a local app with stand-in model providers. That covered English and Spanish, a wide window and a phone's width in dark. No real model provider was called, the other four have automated tests only and were not run on a phone, in Chrome, in VS Code or in a terminal against a server, and nothing runs in production: migration 0489 is not applied there.",
    "area": "62",
    "area_title": "Multi-agent and multi-model interfaces",
    "implementation": {
     "web": "built",
     "desktop": "built",
-    "mobile": "built",
+    "mobile": "partial",
     "cli": "partial",
     "vscode": "partial",
     "chrome": "partial"

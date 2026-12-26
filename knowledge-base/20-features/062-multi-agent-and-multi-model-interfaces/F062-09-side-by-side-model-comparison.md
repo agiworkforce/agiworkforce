@@ -123,7 +123,7 @@ From reading the code. Not a test result.
 
 **Not available**
 
-- Desktop (no screen of its own), CLI, VS Code, Chrome: no side-by-side view. Council (F062-12) runs independent parallel answers for all of them.
+- Desktop: no screen of its own. It shows the hosted web app, which has the page; whether a menu leads there was not checked. CLI, VS Code, Chrome: no side-by-side view. Council (F062-12) runs independent parallel answers for all of them.
 - Three-model compare on mobile (fixed to two).
 - Attachments in compare on mobile (text only).
 - Saving, rerun, cost estimate on the compare screens: see F062-11.

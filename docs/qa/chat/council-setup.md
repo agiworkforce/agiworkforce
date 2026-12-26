@@ -42,7 +42,7 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Click the plus ("More composer options") | The menu, with "Council" under "Deep Research" and "Very high cost" at the end of its line. It has no tick: nobody turned it on for you | 5 s |
-| 2 | Click "Council" | The menu closes. "Council" with a pair of scales and an x ("Turn off Council") stands in the row of the message box, and nothing was sent | 2 s |
+| 2 | Click "Council" | The menu closes. "Council" with a pair of scales and an x ("Turn off Council") stands in the row of the message box, and nothing was sent. A moment later "Very high cost", "Usually" and "at most" with shares of your week stand above the box, and no model is named | 2 s |
 | 3 | Click "Council" in the message box ("Set up Council") | A dialog "Council" with "Several models plan, answer, review and decide as a team. This uses much more than one reply." and two tabs, "Default Council" (selected) and "Customize Council" | 5 s |
 | 4 | Look at the list | One line for each who takes part: "Architect", "Independent responder" three times, "Critic" twice and "Adjudicator", each with the name of a model at the right. Staff can change these numbers; write the ones you see | 10 s |
 | 5 | Look at the end of the dialog | "Usually" with a share of your week, then "At most, then it stops" with a share; below them the number of agents, "about" a number of model calls, and tokens. No amount of money anywhere | 10 s |
@@ -55,6 +55,8 @@ First run: to confirm
 | 12 | Type `QA short` | The words are in the box beside "Council" | 2 s |
 | 13 | Press Return | **Uses usage.** "QA short" stands once at the right of the transcript; below it a line of work with a clock and "Follow along", and "Council" is gone from the message box: it was for one message | 30 s |
 | 14 | Look | An answer, above it "Council of 7 agents" and a time, and "Open report". With the test model also "Finished with gaps." because it writes no plan and no review a council can read | 600 s |
+
+A yellow sentence under the figures says when a part of your plan would not last, such as "This usually needs more than what is left of your week, so the council may have to wait.", and "the rest would be paid with your usage credits." where they are on. The council is held to the limit that was shown. When what you send is much larger than what the figures counted, it is refused with "What you are sending is larger than what this limit was worked out for. Look at the new estimate, then send it again.": the words are back in the box and the new figures stand above it. BLOCKED on the test stack when the figures were read again before you sent.
 
 ### Edge cases
 
@@ -95,7 +97,7 @@ First run: to confirm
 | 47 | Error | Press Escape | The dialog closes and the message box says "Your Council" | 2 s |
 | 48 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
 | 49 | Offline | Type `QA short` | The words are in the box | 2 s |
-| 50 | Offline | Press Return | "The council could not start. Try again." or that the connection failed. The words and "Your Council" are back in the box, and no answer waits in the transcript | 60 s |
+| 50 | Offline | Press Return | "The council could not start. Try again." or that the connection failed. This chat is new and could not be saved, so the words and "Your Council" are back in the box, and no answer waits in the transcript. A start that is lost in a saved chat is in CHAT-COUNCIL-RUN-04 | 60 s |
 | 51 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 52 | Refresh | Reload | "QA short" is in the box again and Council is off: it is never on when a page opens | 15 s |
 | 53 | Refresh | Clear the message box | The box is empty | 2 s |
@@ -273,30 +275,37 @@ First run: to confirm
 | 20 | Press Right arrow | "Customize Council" is selected | 3 s |
 | 21 | Press Tab | The ring moves to the first control below the tabs | 3 s |
 | 22 | Press Escape | The dialog closes, the ring is back on "Council" and Council is still on | 3 s |
+| 23 | Open `http://localhost:3000/chat#settings/capabilities` | "Lockdown mode" with its switch | 10 s |
+| 24 | Click the switch "Lockdown mode" | It is on, with "Saved." | 10 s |
+| 25 | Set up COUNCIL-SETUP | The dialog, and under the figures in yellow "Lockdown mode is on, so nobody in the council can search the web or run code." The report of a council that ran so says it too | 15 s |
+| 26 | Press Escape | The dialog closes | 2 s |
+| 27 | Open `http://localhost:3000/chat#settings/capabilities` | "Lockdown mode" is on | 10 s |
+| 28 | Click the switch "Lockdown mode" | It is off | 10 s |
+| 29 | Open `http://localhost:3000/chat` | A new chat | 10 s |
 
-In a chat with a model on this Mac (Set up from chat/models-and-effort.md, "Use models on this device") "Council" is greyed out with "Council runs in the cloud. Choose a cloud model in a new chat to use it." A chat with an agent has no "Council" at all. Where staff turned it off, the line gives that reason. The workspace switch is "Council" in the workspace console.
+In a chat with a model on this Mac (Set up from chat/models-and-effort.md, "Use models on this device") "Council" is greyed out with "Council runs in the cloud. Choose a cloud model in a new chat to use it." A chat with an agent has no "Council" at all. A council in a chat whose project was archived is refused like a message: "This project is archived, deleted, or unavailable. Remove the conversation from the project or restore the project before retrying." In a chat with connected account or health data a model that trains on it is refused by name in the setup, with one offered in its place. Where staff turned it off, the line gives that reason. The workspace switch is "Council" in the workspace console.
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 23 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
-| 24 | Loading | Reload | The chat page | 30 s |
-| 25 | Loading | Click the plus ("More composer options") | While the plan is read, "Council" is greyed out with "Checking your plan…", never "Upgrade" for `premium` | 20 s |
-| 26 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 27 | Repeated press | Double-click "Council" in the menu | Council is on and the menu is closed. Write it when Council ended off | 5 s |
-| 28 | Session ends while idle | Not applicable: the way to the setup after a session that ended is in CHAT-COUNCIL-SETUP-01. | - | - |
-| 29 | Session ends mid-action | Not applicable: unsaved work in the setup when a session ends is in CHAT-COUNCIL-SETUP-02. | - | - |
-| 30 | Input limits | Not applicable: nothing is typed in this flow; the limits of the fields are in CHAT-COUNCIL-SETUP-02. | - | - |
-| 31 | Empty | Not applicable: the setup always shows the Default Council, so there is no screen without content here. | - | - |
-| 32 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
-| 33 | Error | Reload | The page, with an error where the server is needed | 30 s |
-| 34 | Error | Click the plus ("More composer options") | "Council" with "Retry", or greyed out with "Checking your plan…". Never on | 20 s |
-| 35 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 36 | Offline | Set up BROWSER-OFFLINE | The page stays | 3 s |
-| 37 | Offline | Click the plus ("More composer options") | The menu opens; "Council" can be turned on or says why not, and nothing is sent | 5 s |
-| 38 | Offline | Set up BROWSER-ONLINE | The page works again | 5 s |
-| 39 | Refresh | Reload | Council is off again | 15 s |
+| 30 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
+| 31 | Loading | Reload | The chat page | 30 s |
+| 32 | Loading | Click the plus ("More composer options") | While the plan is read, "Council" is greyed out with "Checking your plan…", never "Upgrade" for `premium` | 20 s |
+| 33 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 34 | Repeated press | Double-click "Council" in the menu | Council is on and the menu is closed. Write it when Council ended off | 5 s |
+| 35 | Session ends while idle | Not applicable: the way to the setup after a session that ended is in CHAT-COUNCIL-SETUP-01. | - | - |
+| 36 | Session ends mid-action | Not applicable: unsaved work in the setup when a session ends is in CHAT-COUNCIL-SETUP-02. | - | - |
+| 37 | Input limits | Not applicable: nothing is typed in this flow; the limits of the fields are in CHAT-COUNCIL-SETUP-02. | - | - |
+| 38 | Empty | Not applicable: the setup always shows the Default Council, so there is no screen without content here. | - | - |
+| 39 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
+| 40 | Error | Reload | The page, with an error where the server is needed | 30 s |
+| 41 | Error | Click the plus ("More composer options") | "Council" with "Retry", or greyed out with "Checking your plan…". Never on | 20 s |
+| 42 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 43 | Offline | Set up BROWSER-OFFLINE | The page stays | 3 s |
+| 44 | Offline | Click the plus ("More composer options") | The menu opens; "Council" can be turned on or says why not, and nothing is sent | 5 s |
+| 45 | Offline | Set up BROWSER-ONLINE | The page works again | 5 s |
+| 46 | Refresh | Reload | Council is off again | 15 s |
 
 ### Pass
 

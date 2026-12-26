@@ -10746,12 +10746,17 @@
 {"id": "file:apps/web/lib/council/run-task.ts", "type": "file", "title": "apps/web/lib/council/run-task.ts", "path": "apps/web/lib/council/run-task.ts"}
 {"id": "file:apps/web/lib/council/access.ts", "type": "file", "title": "apps/web/lib/council/access.ts", "path": "apps/web/lib/council/access.ts"}
 {"id": "file:apps/web/lib/council/settings.ts", "type": "file", "title": "apps/web/lib/council/settings.ts", "path": "apps/web/lib/council/settings.ts"}
+{"id": "file:apps/web/lib/council/prepare.ts", "type": "file", "title": "apps/web/lib/council/prepare.ts", "path": "apps/web/lib/council/prepare.ts"}
+{"id": "file:apps/web/lib/council/carry.ts", "type": "file", "title": "apps/web/lib/council/carry.ts", "path": "apps/web/lib/council/carry.ts"}
+{"id": "file:apps/web/lib/council/sweep.ts", "type": "file", "title": "apps/web/lib/council/sweep.ts", "path": "apps/web/lib/council/sweep.ts"}
 {"id": "file:apps/web/lib/workflows/council-workflow.ts", "type": "file", "title": "apps/web/lib/workflows/council-workflow.ts", "path": "apps/web/lib/workflows/council-workflow.ts"}
 {"id": "file:apps/web/db/neon/0489_council.sql", "type": "file", "title": "apps/web/db/neon/0489_council.sql", "path": "apps/web/db/neon/0489_council.sql"}
 {"id": "file:apps/web/features/council/components/CouncilPanel.tsx", "type": "file", "title": "apps/web/features/council/components/CouncilPanel.tsx", "path": "apps/web/features/council/components/CouncilPanel.tsx"}
 {"id": "file:apps/mobile/src/features/council/index.ts", "type": "file", "title": "apps/mobile/src/features/council/index.ts", "path": "apps/mobile/src/features/council/index.ts"}
 {"id": "test:apps/web/lib/council/__tests__/council.live.test.ts", "type": "test", "title": "apps/web/lib/council/__tests__/council.live.test.ts", "path": "apps/web/lib/council/__tests__/council.live.test.ts"}
 {"id": "test:apps/web/lib/council/__tests__/council-faults.live.test.ts", "type": "test", "title": "apps/web/lib/council/__tests__/council-faults.live.test.ts", "path": "apps/web/lib/council/__tests__/council-faults.live.test.ts"}
+{"id": "test:apps/web/lib/council/__tests__/council-promises.live.test.ts", "type": "test", "title": "apps/web/lib/council/__tests__/council-promises.live.test.ts", "path": "apps/web/lib/council/__tests__/council-promises.live.test.ts"}
+{"id": "test:apps/web/lib/council/__tests__/council-rules.live.test.ts", "type": "test", "title": "apps/web/lib/council/__tests__/council-rules.live.test.ts", "path": "apps/web/lib/council/__tests__/council-rules.live.test.ts"}
 {"id": "test:apps/web/features/council/__tests__/CouncilSetup.test.tsx", "type": "test", "title": "apps/web/features/council/__tests__/CouncilSetup.test.tsx", "path": "apps/web/features/council/__tests__/CouncilSetup.test.tsx"}
 {"id": "test:apps/web/features/chat/pages/__tests__/WebChatPage.council.test.tsx", "type": "test", "title": "apps/web/features/chat/pages/__tests__/WebChatPage.council.test.tsx", "path": "apps/web/features/chat/pages/__tests__/WebChatPage.council.test.tsx"}
 {"id": "test:apps/mobile/src/features/council/__tests__/CouncilRun.test.tsx", "type": "test", "title": "apps/mobile/src/features/council/__tests__/CouncilRun.test.tsx", "path": "apps/mobile/src/features/council/__tests__/CouncilRun.test.tsx"}
@@ -20330,8 +20335,9 @@
 {"id": "GAP-F062-12-01", "type": "gap", "title": "Not in production.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F062-12-02", "type": "gap", "title": "No run with a real model provider.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F062-12-03", "type": "gap", "title": "Not run on a phone, in Chrome, in VS Code or in a terminal against a server.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F062-12-04", "type": "gap", "title": "Roles, models and limits can be changed on the web only.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F062-12-05", "type": "gap", "title": "No agreement, no unique findings, no rerun of one participant.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F062-12-04", "type": "gap", "title": "Report sentences about what is missing are in English only.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F062-12-05", "type": "gap", "title": "Roles, models and limits can be changed on the web only.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F062-12-06", "type": "gap", "title": "No agreement, no unique findings, no rerun of one participant.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F063-01-NOTBUILT", "type": "gap", "title": "Routine gallery (templates): not built on CLI", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F063-01-01", "type": "gap", "title": "Mobile templates drop the template's sources", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F063-01-02", "type": "gap", "title": "Brief lists Chrome gallery as missing but code has one", "path": "80-gaps/gaps.jsonl"}
@@ -22837,10 +22843,10 @@
 {"id": "GAP-AREA059-LW08", "type": "gap", "title": "The web tool-approval policy file imports its type from @shared/types/toolApprovalPolicy, while the contract lives in packages/contracts/types/src/tool-approval-policy.ts. The two may be duplicates; the alias was not confirmed.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-AREA060-LW05", "type": "gap", "title": "Pause accepts a request and records pause_requested_at, but the step-boundary stop it promises was not traced in the executor. Pause is only allowed in executor-held states.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-AREA060-LW06", "type": "gap", "title": "Save as routine is wired only through an optional transport callback; no provider of saveAsRoutine was found, so the control may never show.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-AREA062-LW06", "type": "gap", "title": "A comment says child tasks run as a bounded foreground lifecycle, but the spawn path starts a thread and returns the id straight away.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-AREA062-LW07", "type": "gap", "title": "The command-line task list does not sort or group children by whether they need input, so needs-you priority is missing there.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-AREA062-LW08", "type": "gap", "title": "The web comparison has no cost estimate, rerun control or synthesis, and the comparison is lost on reload. Council has the estimate, the synthesis and a saved result.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-AREA062-LW09", "type": "gap", "title": "Mobile timing and token figures are estimates from text length, not billed usage, and the screen does not say so.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-AREA062-LW05", "type": "gap", "title": "A comment says child tasks run as a bounded foreground lifecycle, but the spawn path starts a thread and returns the id straight away.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-AREA062-LW06", "type": "gap", "title": "The command-line task list does not sort or group children by whether they need input, so needs-you priority is missing there.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-AREA062-LW07", "type": "gap", "title": "The web comparison has no cost estimate, rerun control or synthesis, and the comparison is lost on reload. Council has the estimate, the synthesis and a saved result.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-AREA062-LW08", "type": "gap", "title": "Mobile timing and token figures are estimates from text length, not billed usage, and the screen does not say so.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-AREA064-LW10", "type": "gap", "title": "Browser pane session always persists (no setting), and clearing data is the only data control.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-AREA066-LW05", "type": "gap", "title": "Status words 'idle' and 'closed' have no marker in code; the only markers are running, needs-approval, needs-input and failed, and archived is the only closed-like label", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-AREA066-LW06", "type": "gap", "title": "Two gate helpers disagree: the execution check is true when the key alone is set, but provisioning also needs the flag and price; the sandbox runtime uses the looser check", "path": "80-gaps/gaps.jsonl"}

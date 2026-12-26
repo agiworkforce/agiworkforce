@@ -83,6 +83,8 @@ for f in features:
     f["status_differs"] = exists_differs
     f["status_unfinished_noted"] = [a for a in APP_KEYS if use[a] and use[a] != led[a] and a not in exists_differs]
     f["implementation"] = {a: (use[a] if a in exists_differs and POLICY else led[a]) for a in APP_KEYS}
+    # Borrowed items also count what the other feature does, so the page's own "partly built" is not raised by them.
+    if f.get("items_shared"): f["implementation"].update({a: "partial" for a in APP_KEYS if use[a] == "partial" and f["implementation"][a] == "built"})
     f["status_quotes"] = {d["app"].lower().replace(" ", ""): one_line(d["quote"]) for d in ps.get("differs_from_status_table", [])}
     f["status_basis"] = "capability ledger audit of 2026-09-26 and later updates; where the feature page's reading of 2026-11-24 disagrees on whether the feature exists on an app, " + ("the page's reading is used" if POLICY else "the ledger is kept") + " and the case is listed in 90-meta/ledger-corrections.md"
     f["available_on"] = [a for a in APP_KEYS if f["implementation"][a] in ("built", "partial")]

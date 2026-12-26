@@ -24776,7 +24776,7 @@
                 "Produces one answer that weighs arguments, not votes. Should also mark agreement and list findings unique to each model.",
                 "The mobile Faster badge compares time, not content."
               ],
-              "on_each_app": "One answer on every app through Council. Disagreements in full on the web and desktop. Agreement and unique findings: missing everywhere."
+              "on_each_app": "One answer on every app through Council. Disagreements in full on the web, desktop and phone, the open ones elsewhere. Agreement and unique findings: missing everywhere."
             },
             {
               "name": "Comparison sources, cost, rerun and save",
@@ -24796,7 +24796,7 @@
                 "Should also let the person run one participant again.",
                 "A comparison exists only in page memory: leaving the page or reloading clears it."
               ],
-              "on_each_app": "Estimate and saved result on every app through Council; sources on the web and desktop. Rerun: missing everywhere."
+              "on_each_app": "Estimate and saved result on every app through Council; sources everywhere but the CLI. Rerun: missing everywhere."
             },
             {
               "name": "Council",
@@ -25074,10 +25074,6 @@
               "where": "apps/cli/src/subagent.rs:74-84"
             },
             {
-              "what": "The ledger marks the side-by-side view (S62.19) as missing on web, but a web comparison page exists and shows two or three models side by side.",
-              "where": "apps/web/app/models/compare/page.tsx:1-24; apps/web/features/models/components/CompareAnswersPage.tsx:111-365"
-            },
-            {
               "what": "The brief marks command-line background fork as done and points to tui_app.rs:5113, which is the next-model cycle function. The only fork found is /fork, which copies the session and does not run a background task.",
               "where": "apps/cli/src/tui/tui_app.rs:5111-5126; apps/cli/src/repl/registry.rs:1353-1399"
             },
@@ -25100,10 +25096,6 @@
             {
               "what": "Mobile timing and token figures are estimates from text length, not billed usage, and the screen does not say so.",
               "where": "apps/mobile/src/features/compare/index.tsx:286-299; apps/mobile/src/features/compare/index.tsx:675-697"
-            },
-            {
-              "what": "The ledger marks S62.22 and S62.24 as missing on mobile, CLI, VS Code and Chrome, but their council reports show disagreements (all on mobile, the open ones elsewhere) and, except in the CLI, the sources.",
-              "where": "apps/mobile/src/features/council/components/CouncilReportSheet.tsx; apps/extension-vscode/src/features/council/councilDocument.ts; apps/extension/src/features/side-panel/councilBlock.ts; apps/cli/src/cloud/council/render.rs"
             }
           ],
           "not_sure": [

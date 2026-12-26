@@ -1,6 +1,6 @@
 {
  "built_on": "2026-12-26",
- "built_at_commit": "8b5809cc61",
+ "built_at_commit": "b8608bdec4",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "features": [
@@ -50189,7 +50189,7 @@
     "Produces one answer that weighs arguments, not votes. Should also mark agreement and list findings unique to each model.",
     "The mobile Faster badge compares time, not content."
    ],
-   "on_each_app": "One answer on every app through Council. Disagreements in full on the web and desktop. Agreement and unique findings: missing everywhere.",
+   "on_each_app": "One answer on every app through Council. Disagreements in full on the web, desktop and phone, the open ones elsewhere. Agreement and unique findings: missing everywhere.",
    "implementation": {
     "web": "partial",
     "desktop": "partial",
@@ -50263,7 +50263,7 @@
     "Should also let the person run one participant again.",
     "A comparison exists only in page memory: leaving the page or reloading clears it."
    ],
-   "on_each_app": "Estimate and saved result on every app through Council; sources on the web and desktop. Rerun: missing everywhere.",
+   "on_each_app": "Estimate and saved result on every app through Council; sources everywhere but the CLI. Rerun: missing everywhere.",
    "implementation": {
     "web": "partial",
     "desktop": "partial",
@@ -50345,7 +50345,7 @@
    "implementation": {
     "web": "built",
     "desktop": "built",
-    "mobile": "built",
+    "mobile": "partial",
     "cli": "partial",
     "vscode": "partial",
     "chrome": "partial"

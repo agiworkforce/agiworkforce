@@ -29,7 +29,7 @@ This area lets a person run more than one AI at once in four ways. A main task c
 | [F062-09](F062-09-side-by-side-model-comparison.md) | Side-by-side model comparison | built | built | built | partly | partly | partly |
 | [F062-10](F062-10-synthesis-agreement-and-unique-findings.md) | Synthesis, agreement and unique findings | partly | partly | partly | partly | partly | partly |
 | [F062-11](F062-11-comparison-sources-cost-rerun-and-save.md) | Comparison sources, cost, rerun and save | partly | partly | partly | partly | partly | partly |
-| [F062-12](F062-12-council.md) | Council | built | built | built | partly | partly | partly |
+| [F062-12](F062-12-council.md) | Council | built | built | partly | partly | partly | partly |
 
 Requirement items for this area: [10-requirements/capabilities/062-multi-agent-and-multi-model-interfaces.md](../../10-requirements/capabilities/062-multi-agent-and-multi-model-interfaces.md).
 
@@ -100,14 +100,12 @@ From reading only; not confirmed in the running app. Each line is also in the ga
 
 - Brief line references for the command-line task list are wrong. tui_app.rs:5143 is the model-cycling function, not a task view. registry.rs:419 is the conversation delete branch. (apps/cli/src/tui/tui_app.rs:5111-5143; apps/cli/src/repl/registry.rs:419)
 - Brief line reference for the subagent model label is wrong. subagent.rs:80 is a doc comment on the Completed status. (apps/cli/src/subagent.rs:74-84)
-- The ledger marks the side-by-side view (S62.19) as missing on web, but a web comparison page exists and shows two or three models side by side. (apps/web/app/models/compare/page.tsx:1-24; apps/web/features/models/components/CompareAnswersPage.tsx:111-365)
 - The brief marks command-line background fork as done and points to tui_app.rs:5113, which is the next-model cycle function. The only fork found is /fork, which copies the session and does not run a background task. (apps/cli/src/tui/tui_app.rs:5111-5126; apps/cli/src/repl/registry.rs:1353-1399)
 - The brief marks command-line per-agent transcript as missing, but /tasks transcript with an id exists and prints the transcript. (apps/cli/src/repl/registry.rs:528-540)
 - A comment says child tasks run as a bounded foreground lifecycle, but the spawn path starts a thread and returns the id straight away. (apps/cli/src/subagent.rs:579-589 and apps/cli/src/subagent.rs:717-720)
 - The command-line task list does not sort or group children by whether they need input, so needs-you priority is missing there. (apps/cli/src/subagent.rs:101-117)
 - The web comparison has no cost estimate, rerun control or synthesis, and the comparison is lost on reload. Council has the estimate, the synthesis and a saved result. (apps/web/features/models/components/CompareAnswersPage.tsx:327; apps/web/features/models/lib/use-compare-answers.ts:45-159)
 - Mobile timing and token figures are estimates from text length, not billed usage, and the screen does not say so. (apps/mobile/src/features/compare/index.tsx:286-299; apps/mobile/src/features/compare/index.tsx:675-697)
-- The ledger marks S62.22 and S62.24 as missing on mobile, CLI, VS Code and Chrome, but their council reports show disagreements (all on mobile, the open ones elsewhere) and, except in the CLI, the sources. (apps/mobile/src/features/council/components/CouncilReportSheet.tsx; apps/extension-vscode/src/features/council/councilDocument.ts; apps/extension/src/features/side-panel/councilBlock.ts; apps/cli/src/cloud/council/render.rs)
 
 ## Not established
 

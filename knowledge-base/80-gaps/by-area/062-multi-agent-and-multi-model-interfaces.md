@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 62. Multi-agent and multi-model interfaces
 
-87 open gaps that touch this area. Area page: [20-features/062-multi-agent-and-multi-model-interfaces](../../20-features/062-multi-agent-and-multi-model-interfaces/README.md).
+88 open gaps that touch this area. Area page: [20-features/062-multi-agent-and-multi-model-interfaces](../../20-features/062-multi-agent-and-multi-model-interfaces/README.md).
 
 ## CMP-CP57
 
@@ -99,7 +99,7 @@ revision: "f51d16e747"
 - Detail: No fork was found for cloud coding sessions Device-local sessions can be forked; no fork was found for cloud coding sessions.
 - Evidence: apps/web/features/code/CloudCodePage.tsx:1876; apps/web/features/code/components/LocalSessionPanel.tsx:442
 
-## GAP-AREA062-LW06
+## GAP-AREA062-LW05
 
 **A comment says child tasks run as a bounded foreground lifecycle, but the spawn path starts a thread and returns the id straight away.**
 
@@ -108,7 +108,7 @@ revision: "f51d16e747"
 - Detail: Area 62. Multi-agent and multi-model interfaces
 - Evidence: apps/cli/src/subagent.rs:579-589 and apps/cli/src/subagent.rs:717-720
 
-## GAP-AREA062-LW07
+## GAP-AREA062-LW06
 
 **The command-line task list does not sort or group children by whether they need input, so needs-you priority is missing there.**
 
@@ -117,7 +117,7 @@ revision: "f51d16e747"
 - Detail: Area 62. Multi-agent and multi-model interfaces
 - Evidence: apps/cli/src/subagent.rs:101-117
 
-## GAP-AREA062-LW08
+## GAP-AREA062-LW07
 
 **The web comparison has no cost estimate, rerun control or synthesis, and the comparison is lost on reload. Council has the estimate, the synthesis and a saved result.**
 
@@ -126,7 +126,7 @@ revision: "f51d16e747"
 - Detail: Area 62. Multi-agent and multi-model interfaces
 - Evidence: apps/web/features/models/components/CompareAnswersPage.tsx:327; apps/web/features/models/lib/use-compare-answers.ts:45-159
 
-## GAP-AREA062-LW09
+## GAP-AREA062-LW08
 
 **Mobile timing and token figures are estimates from text length, not billed usage, and the screen does not say so.**
 
@@ -797,6 +797,15 @@ revision: "f51d16e747"
 
 ## GAP-F062-12-04
 
+**Report sentences about what is missing are in English only.**
+
+- Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
+- Features: [F062-12](../../20-features/062-multi-agent-and-multi-model-interfaces/F062-12-council.md)
+- Detail: Affects: Readers in another language, all apps. Work needed: Send a code with each sentence and translate it in the apps
+- Evidence: apps/web/lib/council/planner.ts writes them as text
+
+## GAP-F062-12-05
+
 **Roles, models and limits can be changed on the web only.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
@@ -804,7 +813,7 @@ revision: "f51d16e747"
 - Detail: Affects: Mobile, CLI, VS Code, Chrome. Work needed: None decided; a saved council made on the web can be used everywhere
 - Evidence: audit/ledger/feature-surface-map.json, feature council
 
-## GAP-F062-12-05
+## GAP-F062-12-06
 
 **No agreement, no unique findings, no rerun of one participant.**
 

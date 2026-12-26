@@ -417,7 +417,7 @@ First run: to confirm
 | 15 | Click "Report" | It opens under the line: "Outcome", "Limits of this answer", "Usage" with "of its limit used", and "Full report on the web" | 5 s |
 | 16 | Click "Full report on the web" | A tab with the same chat, the same answer and "Open report" | 20 s |
 
-A council that waits for you says "Review the plan" with the plan and "Approve and start", or "Council paused" with "New limit, % of your week" (or "New limit in credits") and "Raise limit" when it reached its limit. CHAT-COUNCIL-RUN-02 in `chat/council-run.md` starts such councils: open that chat in the panel from "Recent chats".
+A council that waits for you says "Review the plan" with the plan and "Approve and start", or "Council paused" with "New limit, % of your week" (or "New limit in credits") and "Raise limit" when it reached its limit. CHAT-COUNCIL-RUN-02 in `chat/council-run.md` starts such councils: open that chat in the panel from "Recent chats". A start that is refused because its limit no longer fits opens the sheet with "The limit no longer fits this message. This is what the council would use now." and "Start council". Going on from a council that ended early is not in the panel: "Full report on the web" leads to it.
 
 ### Edge cases
 
@@ -439,17 +439,24 @@ A council that waits for you says "Review the plan" with the plan and "Approve a
 | 30 | Input limits | Type `Read this` | The words are in the box | 2 s |
 | 31 | Input limits | Press Return | "Council reads text, not attached files. Remove the files, or turn off Council." Nothing is sent | 3 s |
 | 32 | Input limits | Click the x of the chip "notes.txt" | The chip is gone | 2 s |
-| 33 | Empty | Look at the sheet of an account that saved no council | No "Your councils" and no empty heading; "Default Council" is there | 5 s |
-| 34 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
-| 35 | Error | Click "Change" on the chip | "The council setup did not load." with "Try again" | 20 s |
-| 36 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 37 | Error | Click "Try again" | The choices | 10 s |
-| 38 | Error | Press Escape | The sheet closes and the chip stays | 2 s |
-| 39 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
-| 40 | Offline | Press Return in the message box | "The council could not start. Try again.", that the chat was not saved, or that the connection failed, with a way to try again. Never "Starting the council…" for ever | 60 s |
-| 41 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 42 | Refresh | Close the panel with its x | The panel is gone | 2 s |
-| 43 | Refresh | Click the AGI icon in the toolbar | The chat; a council that works shows its stage now, one that ended its "Report" | 20 s |
+| 33 | Input limits | Clear the message box | The box is empty and the chip "Default Council" stays | 2 s |
+| 34 | Input limits | Paste 60000 letters into the message box | The text is in the box. BLOCKED when it becomes a file | 5 s |
+| 35 | Input limits | Press Return | Nothing is sent. The sheet opens with "You are sending more than the last estimate counted, or the chat has changed. Check the new estimate, use it, then send." and new figures | 20 s |
+| 36 | Input limits | Click the x ("Close Council setup") | The sheet closes; the text and the chip stay | 2 s |
+| 37 | Input limits | Clear the message box | The box is empty | 2 s |
+| 38 | Input limits | Type `QA short` | The words are in the box | 2 s |
+| 39 | Empty | Look at the sheet of an account that saved no council | No "Your councils" and no empty heading; "Default Council" is there | 5 s |
+| 40 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
+| 41 | Error | Click "Change" on the chip | "The council setup did not load." with "Try again" | 20 s |
+| 42 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 43 | Error | Click "Try again" | The choices | 10 s |
+| 44 | Error | Press Escape | The sheet closes and the chip stays | 2 s |
+| 45 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
+| 46 | Offline | Press Return in the message box | "The council could not start. Try again.", that the chat was not saved, or that the connection failed, with a way to try again. Never "Starting the council…" for ever | 60 s |
+| 47 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 48 | Offline | Click "Retry" under the failed answer | **Uses usage.** "Starting the council…", then one council under your words, which stand once: the same council is asked for. BLOCKED when the words went back to the box | 60 s |
+| 49 | Refresh | Close the panel with its x | The panel is gone | 2 s |
+| 50 | Refresh | Click the AGI icon in the toolbar | The chat; a council that works shows its stage now, one that ended its "Report" | 20 s |
 
 ### Pass
 

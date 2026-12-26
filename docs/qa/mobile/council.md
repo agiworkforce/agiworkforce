@@ -159,11 +159,14 @@ First run: to confirm
 | 23 | Tap "Keep going" | The council goes on | 3 s |
 | 24 | Wait | The answer, above it "Council of 5 agents" and a time, "Finished with gaps." with a reason, "Open report" and "Continue from here" | 900 s |
 | 25 | Tap "Open report" | The sheet on "Findings" with "Limits of this answer" and "Plan"; at the bottom only "Continue from here" | 10 s |
-| 26 | Tap "Continue from here" | **Uses usage.** "Continuing…", then the council works again in the same answer | 30 s |
-| 27 | Tap "Finish now" | A question "Finish now?" with "Keep going" and "Finish now" | 5 s |
-| 28 | Tap "Finish now" in the question | "Finishing…", then the answer once more | 300 s |
-| 29 | Tap the x ("Close") | The chat with the answer | 3 s |
-| 30 | Open the same chat on the web as `lane-mobile` | The same question and the same answer, with "Open report" | 30 s |
+| 26 | Tap "Continue from here" | A question "Continue this council?": "The council uses more. If it reaches a new answer, that replaces the one in this chat, and this one cannot be brought back.", with "Keep this answer" and "Continue council" | 5 s |
+| 27 | Tap "Keep this answer" | The question closes and nothing works | 3 s |
+| 28 | Tap "Continue from here" | The same question | 5 s |
+| 29 | Tap "Continue council" | **Uses usage.** "Continuing…", then the council works again above the answer of before, which stays until a new one is decided | 30 s |
+| 30 | Tap "Finish now" | A question "Finish now?" with "Keep going" and "Finish now" | 5 s |
+| 31 | Tap "Finish now" in the question | "Finishing…", then the answer once more | 300 s |
+| 32 | Tap the x ("Close") | The chat with the answer | 3 s |
+| 33 | Open the same chat on the web as `lane-mobile` | The same question and the same answer, with "Open report" | 30 s |
 
 A council that reached its limit says "Council paused" with "The council reached its limit. Raise it to go on, or finish with what is there.", then "New limit, % of your week" (or "New limit in credits"), "Raise limit" ("Raising…"), "Finish now" and "Stop". CHAT-COUNCIL-RUN-02 in `chat/council-run.md` says how to reach one; open that chat on the phone. With real models "Findings" also has "Where answers differed", "Checks" and "Sources".
 
@@ -171,39 +174,41 @@ A council that reached its limit says "Council paused" with "The council reached
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 31 | Loading | Set up PHONE-KILL | The app is closed | 5 s |
-| 32 | Loading | Tap the AGI icon | The app; the chat is in the list | 20 s |
-| 33 | Loading | Tap that chat | The answer and "Open report"; "Opening the council…" only for a council at work | 20 s |
-| 34 | Repeated press | Double-tap "Open report" | One sheet | 5 s |
-| 35 | Repeated press | Double-tap "Continue from here" | **Uses usage.** One council goes on, in one answer | 30 s |
-| 36 | Repeated press | Tap the square in the message box | The question "Stop this council?" | 5 s |
-| 37 | Repeated press | Tap "Stop council" | "Stopping…" or the card for a moment, then "Council stopped." above the words "You stopped the council before it had an answer." | 60 s |
-| 38 | Session ends while idle | Set up SESSION-REVOKED | The app comes to the sign-in screen | 90 s |
-| 39 | Session ends while idle | Set up PHONE-SIGN-IN lane-mobile | The chat has its council as it was | 60 s |
-| 40 | Session ends mid-action | Not applicable: a council works on the server, so the end of a session on the phone cannot lose any of it; words typed for it are thrown away on purpose when you log out. | - | - |
-| 41 | Input limits | Tap "Continue from here" | **Uses usage.** The card at work | 30 s |
-| 42 | Input limits | Tap "Message" on the card | The sheet with the keyboard and the box | 5 s |
-| 43 | Input limits | Paste 4001 letters into "Message to the council" | The box stops at 4,000 and "Send" can be reached above the keyboard | 5 s |
-| 44 | Input limits | Clear the box | "Send" is greyed out | 3 s |
-| 45 | Input limits | Tap "Usage" | The figures and "New limit, % of your week" | 5 s |
-| 46 | Input limits | Clear the field "New limit, % of your week" | "Raise limit" is greyed out | 3 s |
-| 47 | Input limits | Type `1` | "Raise limit" stays greyed out unless the limit is under 1 percent | 3 s |
-| 48 | Empty | Tap "Findings" | "The plan, disagreements and checks appear here." in the first seconds of a council, or its plan | 5 s |
-| 49 | Empty | Tap the x ("Close") | The chat | 3 s |
-| 50 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
-| 51 | Error | Tap "Pause" on the card | "That did not reach the council. Try again." in red on the card | 30 s |
-| 52 | Error | Wait | "Connection lost. The council keeps running." and the last stage stays | 60 s |
-| 53 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 54 | Offline | Set up PHONE-OFFLINE | The phone is offline | 5 s |
-| 55 | Offline | Tap "Stop" on the card | The question "Stop this council?" | 5 s |
-| 56 | Offline | Tap "Stop council" | "That did not reach the council. Try again." or that the connection failed. The council is not shown as stopped | 30 s |
-| 57 | Offline | Set up PHONE-ONLINE | The phone is online; within a minute the card shows the stage it is in now | 60 s |
-| 58 | Refresh | Tap the menu button at the top left | The side menu | 3 s |
-| 59 | Refresh | Tap the same chat | The card or the answer, as it is now | 15 s |
+| 34 | Loading | Set up PHONE-KILL | The app is closed | 5 s |
+| 35 | Loading | Tap the AGI icon | The app; the chat is in the list | 20 s |
+| 36 | Loading | Tap that chat | The answer and "Open report"; "Opening the council…" only for a council at work | 20 s |
+| 37 | Repeated press | Double-tap "Open report" | One sheet | 5 s |
+| 38 | Repeated press | Double-tap "Continue from here" | The question "Continue this council?" once | 5 s |
+| 39 | Repeated press | Tap "Continue council" | **Uses usage.** One council goes on, in one answer | 30 s |
+| 40 | Repeated press | Tap the square in the message box | The question "Stop this council?" | 5 s |
+| 41 | Repeated press | Tap "Stop council" | "Stopping…" or the card for a moment, then "Council stopped." above the answer of before, unchanged | 60 s |
+| 42 | Session ends while idle | Set up SESSION-REVOKED | The app comes to the sign-in screen | 90 s |
+| 43 | Session ends while idle | Set up PHONE-SIGN-IN lane-mobile | The chat has its council as it was | 60 s |
+| 44 | Session ends mid-action | Not applicable: a council works on the server, so the end of a session on the phone cannot lose any of it; words typed for it are thrown away on purpose when you log out. | - | - |
+| 45 | Input limits | Tap "Continue from here" | The question "Continue this council?" | 5 s |
+| 46 | Input limits | Tap "Continue council" | **Uses usage.** The card at work | 30 s |
+| 47 | Input limits | Tap "Message" on the card | The sheet with the keyboard and the box | 5 s |
+| 48 | Input limits | Paste 4001 letters into "Message to the council" | The box stops at 4,000 and "Send" can be reached above the keyboard | 5 s |
+| 49 | Input limits | Clear the box | "Send" is greyed out | 3 s |
+| 50 | Input limits | Tap "Usage" | The figures and "New limit, % of your week" | 5 s |
+| 51 | Input limits | Clear the field "New limit, % of your week" | "Raise limit" is greyed out | 3 s |
+| 52 | Input limits | Type `1` | "Raise limit" stays greyed out unless the limit is under 1 percent | 3 s |
+| 53 | Empty | Tap "Findings" | "The plan, disagreements and checks appear here." in the first seconds of a council, or its plan | 5 s |
+| 54 | Empty | Tap the x ("Close") | The chat | 3 s |
+| 55 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
+| 56 | Error | Tap "Pause" on the card | "That did not reach the council. Try again." in red on the card | 30 s |
+| 57 | Error | Wait | "Connection lost. The council keeps running." and the last stage stays | 60 s |
+| 58 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 59 | Offline | Set up PHONE-OFFLINE | The phone is offline | 5 s |
+| 60 | Offline | Tap "Stop" on the card | The question "Stop this council?" | 5 s |
+| 61 | Offline | Tap "Stop council" | "That did not reach the council. Try again." or that the connection failed. The council is not shown as stopped | 30 s |
+| 62 | Offline | Set up PHONE-ONLINE | The phone is online; within a minute the card shows the stage it is in now | 60 s |
+| 63 | Refresh | Tap the menu button at the top left | The side menu | 3 s |
+| 64 | Refresh | Tap the same chat | The card or the answer, as it is now | 15 s |
 
 ### Pass
 
-One tap started one council, the phone could be left at any time, every stop or early finish asked first, and phone and web show the same answer.
+One tap started one council, the phone could be left at any time, every stop, early finish or replaced answer asked first, and phone and web show the same answer.
 
 ### Fail
 
@@ -214,3 +219,73 @@ Take a screenshot of the whole phone screen, and write the step number, what you
 1. Set up GATE-NORMAL and PHONE-ONLINE. Stop a council that still works with "Stop" and "Stop council".
 2. Delete the chats you made, and the councils "QA phone" and "QA phone plan" on the web.
 3. Run `pnpm dev:accounts reset lane-mobile`.
+
+## Flow MOBILE-COUNCIL-03: Lose the start, and send more than the estimate counted
+
+Covers: `panel:mobile/council-chip`, `panel:mobile/council-working-card`, `sheet:mobile/council-setup`
+
+First run: to confirm
+
+### Preconditions and visual anchors
+
+- Start: a new chat in AGI Mobile, signed in as `lane-mobile` in Cloud mode, phone upright, gate on Normal.
+- State: run `pnpm dev:accounts reset lane-mobile` first. No council works in any chat.
+- Anchors: the plus ("Add to chat"); "Low cost" with a pair of scales above the message box once it is chosen; the place of the answer.
+
+### Steps
+
+| Step | Do | See | Wait |
+| --- | --- | --- | --- |
+| 1 | Type `QA short` | The words are in the box | 3 s |
+| 2 | Tap the arrow ("Send message") | An ordinary answer, so that the chat is saved | 30 s |
+| 3 | Tap the plus ("Add to chat") | The sheet | 5 s |
+| 4 | Tap "Council" | The sheet "Council" | 15 s |
+| 5 | Tap "Low cost" | It is selected, with its figures | 10 s |
+| 6 | Tap "Use this council" | "Low cost" above the message box | 5 s |
+| 7 | Type `QA long` | The words are in the box | 3 s |
+| 8 | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
+| 9 | Tap the arrow ("Send message") | An error with "Retry"; the words and "Low cost" are still there and the chat stays | 60 s |
+| 10 | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 11 | Tap "Retry" | **Uses usage.** One card at work under one "QA long". The error, the words in the box and "Low cost" are gone. The same council is asked for, so a first try that did arrive makes no second one | 60 s |
+| 12 | Tap "Stop" on the card | The question "Stop this council?" | 5 s |
+| 13 | Tap "Stop council" | "Council stopped." | 60 s |
+
+### Edge cases
+
+| Step | Case | Do | See | Wait |
+| --- | --- | --- | --- | --- |
+| 14 | Input limits | Tap the plus ("Add to chat") | The sheet | 5 s |
+| 15 | Input limits | Tap "Council" | The sheet "Council" | 15 s |
+| 16 | Input limits | Tap "Low cost" | It is selected, with its figures | 10 s |
+| 17 | Input limits | Tap "Use this council" | "Low cost" above the message box | 5 s |
+| 18 | Input limits | Paste 60000 letters into the message box | The text is in the box. BLOCKED when it becomes a file | 5 s |
+| 19 | Input limits | Tap the arrow ("Send message") | A question "Start with a higher limit?" with "You are sending more than the last estimate counted, so the council would use more.", "Usually" and "at most" with new shares, "Cancel" and "Start council". When the new figures are no higher it starts without a question: **uses usage**, write it down | 30 s |
+| 20 | Input limits | Tap "Cancel" | Nothing was sent; the text and "Low cost" are still there | 3 s |
+| 21 | Input limits | Clear the message box | The box is empty | 3 s |
+| 22 | Repeated press | Type `QA long` | The words are in the box | 3 s |
+| 23 | Repeated press | Double-tap the arrow ("Send message") | **Uses usage.** One council | 60 s |
+| 24 | Repeated press | Tap "Stop" on the card | The question "Stop this council?" | 5 s |
+| 25 | Repeated press | Tap "Stop council" | "Council stopped." A stop confirmed before the council had begun is passed on as well | 60 s |
+| 26 | Loading | Not applicable: the setup and a chat that load slowly are in MOBILE-COUNCIL-01 and MOBILE-COUNCIL-02. | - | - |
+| 27 | Session ends while idle | Not applicable: it is in MOBILE-COUNCIL-02. | - | - |
+| 28 | Session ends mid-action | Not applicable: words not sent when the session ends are in MOBILE-COUNCIL-01. | - | - |
+| 29 | Empty | Not applicable: a chat with no council shows nothing of it. | - | - |
+| 30 | Error | Not applicable: the server that fails is steps 8 to 11 of this flow. | - | - |
+| 31 | Offline | Not applicable: a council without a connection is in MOBILE-COUNCIL-02, and a start without an answer in this flow. | - | - |
+| 32 | Refresh | Set up PHONE-KILL | The app is closed | 5 s |
+| 33 | Refresh | Tap the AGI icon | The app; the chat is in the list and has its two stopped councils, no third | 20 s |
+
+In a new chat a start that gets no answer opens that chat with the words and the council still in the box: sending them again asks for the same council.
+
+### Pass
+
+A lost start and its "Retry" made one council, and a much longer text was not sent before its new figures were agreed to.
+
+### Fail
+
+Take a screenshot of the whole phone screen, and write the step number, what you saw word for word, the phone, how long you waited and how many councils the chat shows.
+
+### Reset
+
+1. Set up GATE-NORMAL. Stop a council that still works.
+2. Delete the chat, and run `pnpm dev:accounts reset lane-mobile`.

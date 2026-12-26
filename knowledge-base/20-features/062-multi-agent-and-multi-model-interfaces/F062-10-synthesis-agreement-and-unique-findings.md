@@ -101,7 +101,7 @@ From reading the code. Not a test result.
 **Incomplete**
 
 - Council does not list where the answers agree (S62.22).
-- The phone report code lists every disagreement as the web does (apps/mobile/src/features/council/components/CouncilReportSheet.tsx); VS Code, Chrome and the CLI list only the ones still open. The ledger still counts S62.22 as missing on these four; see ledger corrections.
+- The phone report lists every disagreement as the web does (apps/mobile/src/features/council/components/CouncilReportSheet.tsx); VS Code, Chrome and the CLI list only the ones still open.
 - The /gather synthesis is a prompt to the session's own model; there is no agreement or unique-findings view [inferred from the prompt text].
 
 **Present but disconnected or switched off**

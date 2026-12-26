@@ -44814,7 +44814,7 @@
                 "On mobile the /compare command is hidden outside Cloud mode, though the screen handles Local mode if opened directly (apps/mobile/app/(app)/(tabs)/chat.tsx:1173)."
               ],
               "not_available": [
-                "Desktop (no screen of its own), CLI, VS Code, Chrome: no side-by-side view. Council (F062-12) runs independent parallel answers for all of them.",
+                "Desktop: no screen of its own. It shows the hosted web app, which has the page; whether a menu leads there was not checked. CLI, VS Code, Chrome: no side-by-side view. Council (F062-12) runs independent parallel answers for all of them.",
                 "Three-model compare on mobile (fixed to two).",
                 "Attachments in compare on mobile (text only).",
                 "Saving, rerun, cost estimate on the compare screens: see F062-11."
@@ -45359,7 +45359,7 @@
               ],
               "incomplete": [
                 "Council does not list where the answers agree (S62.22).",
-                "The phone report code lists every disagreement as the web does (apps/mobile/src/features/council/components/CouncilReportSheet.tsx); VS Code, Chrome and the CLI list only the ones still open. The ledger still counts S62.22 as missing on these four; see ledger corrections.",
+                "The phone report lists every disagreement as the web does (apps/mobile/src/features/council/components/CouncilReportSheet.tsx); VS Code, Chrome and the CLI list only the ones still open.",
                 "The /gather synthesis is a prompt to the session's own model; there is no agreement or unique-findings view [inferred from the prompt text]."
               ],
               "disconnected_or_disabled": [
@@ -45776,7 +45776,7 @@
               ],
               "incomplete": [
                 "Council's sources do not say which agent used which.",
-                "The phone, VS Code and Chrome reports list the sources too, though the ledger still counts S62.24 as missing there (see ledger corrections); the CLI report lists none (apps/cli/src/cloud/council/render.rs).",
+                "The phone, VS Code and Chrome reports list the sources too; the CLI report lists none (apps/cli/src/cloud/council/render.rs).",
                 "Web compare shows plan-message language but no number or dollar estimate.",
                 "Web: 'Chat with <model>' does not carry the compared prompt or answer into the chat [inferred from chatWith code]."
               ],
@@ -46200,7 +46200,7 @@
           {
             "id": "F062-12",
             "reviewed_on": "2026-12-26",
-            "revision": "b046b823af",
+            "revision": "b8608bdec4",
             "aliases": [
               "Council",
               "Default Council",
@@ -46209,7 +46209,7 @@
               "agi council",
               "AGI Code: Ask a Council"
             ],
-            "summary": "Several models work on one request: one plans, others answer without seeing each other, critics judge the answers without knowing who wrote them, and one model decides and writes the answer in the same chat. It is a separate choice marked Very high cost, in every paid plan. The web and the desktop app, which shows it, have all of it. The phone, the CLI, VS Code and Chrome start, follow and control a council; roles, models and limits are changed on the web. On 2026-12-26 the web journey was seen working in a local app with stand-in model providers. No real model provider was called, the other four were not run on a phone, in Chrome, in VS Code or in a terminal against a server, and nothing runs in production: migration 0489 is not applied there.",
+            "summary": "Several models work on one request: one plans, others answer without seeing each other, critics judge the answers without knowing who wrote them, and one model decides and writes the answer in the same chat. It is a separate choice marked Very high cost, in every paid plan. The web and the desktop app, which shows it, have all of it. The phone, the CLI, VS Code and Chrome start, follow and control a council; roles, models and limits are changed on the web. On 2026-12-26 the web journey was seen working in a local app with stand-in model providers. That covered English and Spanish, a wide window and a phone's width in dark. No real model provider was called, the other four have automated tests only and were not run on a phone, in Chrome, in VS Code or in a terminal against a server, and nothing runs in production: migration 0489 is not applied there.",
             "purpose": {
               "what_it_does": "Gives one question to a team of models from different makers and returns one answer, with what they disagreed on, what was checked and what stays open.",
               "why_it_exists": "The founder asked for a configurable collaboration of several models on 2026-12-26 (doc: docs/decisions/2026-12-26-council.md).",
@@ -46241,7 +46241,8 @@
                 "Setup on the web: Default Council, or Customize Council with seats, models, limits, saved councils and ready-made ones (apps/web/features/council/components/CouncilSetup.tsx).",
                 "Setup elsewhere: the default, a ready-made or a saved council, who sits in it and what it may use.",
                 "Panel on the web: Progress, Agents, Findings and Usage (apps/web/features/council/components/CouncilPanel.tsx).",
-                "Controls: pause, resume, finish now, stop, raise the limit, approve the plan, continue one that ended early. One agent can be messaged, paused or stopped on the web only. The phone can message everyone. VS Code and the CLI have no pause, and VS Code and Chrome cannot continue a council that ended early; Chrome sends the person to the web to write to agents."
+                "Controls: pause, resume, finish now, stop, raise the limit, approve the plan. One agent can be messaged, paused or stopped on the web only. The phone can message everyone. VS Code and the CLI have no pause; Chrome sends the person to the web to write to agents.",
+                "Going on from a council that ended early: web, phone and CLI (agi council resume). Where there is an answer they ask first, because a new answer replaces it; the CLI needs --yes when it cannot ask."
               ],
               "journey": [
                 "Choose Council and, if wanted, open its setup.",
@@ -46253,7 +46254,8 @@
               "feedback_and_outputs": [
                 "The final answer is the reply itself, in the same chat.",
                 "A council that lost an agent, a review or a check says Finished with gaps and why.",
-                "Usage as a share of the week, or credits where bought credits pay, plus tokens and each agent's share."
+                "Usage as a share of the week, or credits where bought credits pay, plus tokens and each agent's share.",
+                "The estimate says when a part of the plan would not last, and whether the council would wait or bought credits would pay."
               ],
               "settings": [
                 "Per council: seats, models, cost priority, one model per maker, web research, code execution, added specialists, plan approval and limits.",
@@ -46267,12 +46269,19 @@
                 "One function moves a council, under a lock, and a finished task is never paid for twice (apps/web/lib/council/advance.ts, apps/web/lib/council/run-task.ts).",
                 "A wave of calls starts only when its highest cost and the final decision still fit the limit (apps/web/lib/council/planner.ts, apps/web/lib/council/pricing.ts).",
                 "Checks recalculate sums, compare cited sources with what was read, or use tools, and say which (apps/web/lib/council/checks.ts).",
-                "A council that ended early goes on as a new run that keeps the finished results nothing missing would change (apps/web/lib/council/carry.ts)."
+                "A council that ended early goes on as a new run that keeps the finished results nothing missing would change (apps/web/lib/council/carry.ts).",
+                "A council that goes on from another leaves the answer that is there until it has decided; stopped or failed before that, it leaves it for good (keepsEarlierAnswer in packages/contracts/cloud-contracts/src/council.ts; apps/web/lib/council/finish.ts).",
+                "A start without an answer is no refusal: the same request id is asked for again, so one council comes of it. The web repeats by itself (apps/web/features/council/lib/start-council-turn.ts), the phone keeps the chat and offers Retry (apps/mobile/src/features/council/startCouncilTurn.ts), Chrome offers Retry (apps/extension/src/side_panel.ts), VS Code and the CLI point to the chat.",
+                "The start is held to the limit the person was shown. When the text outgrew it, the server refuses with council_limit_outdated (apps/web/lib/council/prepare.ts); phone, Chrome and VS Code show a new estimate and ask again.",
+                "A council follows the account's, the project's and the chat's instructions (apps/web/lib/council/context.ts), and a chat with connected account or health data gets only models that do not train on it (apps/web/lib/council/resources.ts)."
               ],
               "incomplete": [
                 "Mobile, CLI, VS Code and Chrome cannot change roles, models or limits, or save a council.",
                 "Following one agent's own conversation is on the web only.",
-                "The CLI report lists no sources and only the disagreements still open; VS Code and Chrome also list only the open ones."
+                "The CLI report lists no sources and only the disagreements still open; VS Code and Chrome also list only the open ones.",
+                "Sentences in a report about what is missing or was not checked come from the server in English, so a reader in another language sees them in English (apps/web/lib/council/planner.ts).",
+                "VS Code and Chrome cannot continue a council that ended early.",
+                "On the web a start whose limit was outgrown gives the words back with the reason; the new figures stand above the box, without a question of their own."
               ],
               "disconnected_or_disabled": [
                 "Every app says Council is not available yet until the tables of migration 0489 exist (apps/web/lib/feature-flags/council-gate.ts). Production does not have them; whether this code is deployed there was not checked."
@@ -46280,7 +46289,7 @@
               "not_available": [
                 "A list of where the models agree, and of what only one of them found (F062-10).",
                 "Running one participant again (F062-11).",
-                "Attached files: a council reads the text of the chat, and page text attached in Chrome.",
+                "Attached files: a council reads the text of the chat and what is sent beside the question: a page in Chrome, the selection in VS Code, standard input with --stdin in the CLI.",
                 "Local and own-key councils."
               ]
             },
@@ -46317,7 +46326,9 @@
                 "No responder sees another answer.",
                 "Reloading or leaving does not stop a council.",
                 "A lost agent or check is named in the result.",
-                "Stop and finish now ask first and say what is lost."
+                "Stop and finish now ask first and say what is lost.",
+                "An answer the person has is replaced only by a new decision, and only after they said yes.",
+                "A stop pressed while a council starts reaches it."
               ],
               "inferred": [],
               "proposed": []
@@ -46376,6 +46387,24 @@
                 "name": "Defaults and staff limits",
                 "path": "apps/web/lib/council/settings.ts",
                 "role": "Default line-up and bounds, read from the settings registry."
+              },
+              {
+                "kind": "service",
+                "name": "Prepare",
+                "path": "apps/web/lib/council/prepare.ts",
+                "role": "Estimate, funds, Lockdown mode and what refuses a start."
+              },
+              {
+                "kind": "service",
+                "name": "Continue",
+                "path": "apps/web/lib/council/carry.ts",
+                "role": "What a council that goes on keeps."
+              },
+              {
+                "kind": "service",
+                "name": "Sweep",
+                "path": "apps/web/lib/council/sweep.ts",
+                "role": "Closes councils nobody read."
               },
               {
                 "kind": "workflow",
@@ -46483,11 +46512,11 @@
             },
             "access_and_usage": {
               "account": "Signed in, Cloud.",
-              "permissions": "Agents search and run code under the person's own tool settings; tools that ask for permission are not offered. Workspace rules apply (apps/web/lib/council/access.ts).",
+              "permissions": "Agents search and run code under the person's own tool settings; tools that ask for permission are not offered. In Lockdown mode nobody searches the web or runs code, and the estimate and the report say so (apps/web/lib/council/prepare.ts). Workspace rules, age, terms, country and app are judged as for a chat (apps/web/lib/council/access.ts, apps/web/lib/council/route.ts).",
               "subscription": "Premium, Max, Ultra, Team and Enterprise. Free sees Upgrade, and bought credits on Free do not open it (packages/contracts/types/src/billing-catalog.ts).",
-              "limits_and_metering": "No count of councils. Each stops at its limit or when the plan's usage window is full; only the final decision and its check may finish past a full window. Bounds on agents, rounds and time are in COUNCIL_LIMITS (packages/contracts/cloud-contracts/src/council.ts) and can be tightened by staff.",
+              "limits_and_metering": "No count of councils. Each stops at the limit that was shown before the start, never above the week, or when the plan's usage window is full; only the final decision and its check may finish past a full window. Bounds on agents, rounds and time are in COUNCIL_LIMITS (packages/contracts/cloud-contracts/src/council.ts) and can be tightened by staff.",
               "flags": "council.release narrows it, can_use_council closes it, and it stays closed while the tables are missing (apps/web/lib/feature-flags/council-gate.ts).",
-              "model_compatibility": "A seat whose model is retired, not in the plan, blocked or too small is named, with another offered.",
+              "model_compatibility": "A seat whose model is retired, not in the plan, blocked, too small or trains on this chat's data is named, with another offered.",
               "provider_restrictions": "A model without a price gives no estimate.",
               "local_mode": "None. A council never runs on Local or own-key routes."
             },
@@ -46514,13 +46543,43 @@
               },
               {
                 "state": "Ended with gaps",
-                "behaviour": "The answer stands with its limits, and Continue from here makes what is missing.",
-                "evidence": "apps/web/lib/council/carry.ts"
+                "behaviour": "The answer stands with its limits. Continue from here asks first and makes again what is missing; the old answer stays until there is a new one.",
+                "evidence": "apps/web/lib/council/carry.ts; apps/web/features/council/hooks/use-council-actions.ts"
               },
               {
                 "state": "Stopped or failed",
-                "behaviour": "The chat says there is no answer; what was used stays used.",
-                "evidence": "apps/web/lib/council/finish.ts"
+                "behaviour": "The web says Council stopped. An answer from before stays; without one the chat says there is none. What was used stays used.",
+                "evidence": "apps/web/lib/council/finish.ts; apps/web/features/council/components/CouncilActivity.tsx"
+              },
+              {
+                "state": "The start gets no answer",
+                "behaviour": "The question stays with \"No answer came back, so it is not known yet whether the council started. Asking again…\" on the web; other apps keep or name the chat.",
+                "evidence": "apps/web/features/council/components/CouncilStarting.tsx; apps/web/features/council/lib/start-council-turn.ts"
+              },
+              {
+                "state": "Stop while it starts",
+                "behaviour": "Passed on once there is a council. The web asks nothing then, the phone asks first.",
+                "evidence": "apps/web/features/council/hooks/use-council-turns.ts; apps/mobile/src/features/council/useCouncilChat.ts"
+              },
+              {
+                "state": "A message queued behind a council",
+                "behaviour": "Waits until the council has ended, also while it is paused and something else is sent (web).",
+                "evidence": "apps/web/features/council/hooks/use-council-run.ts"
+              },
+              {
+                "state": "A branch of the chat",
+                "behaviour": "Keeps the report without controls; an open council stays in the chat it was asked in (web).",
+                "evidence": "apps/web/features/council/hooks/use-council-run.ts"
+              },
+              {
+                "state": "An agent paused while it works",
+                "behaviour": "Says it pauses once the running work is done, with Keep going (web).",
+                "evidence": "apps/web/features/council/components/CouncilAgentsView.tsx"
+              },
+              {
+                "state": "The project is archived or cannot be read",
+                "behaviour": "Refused like a message.",
+                "evidence": "apps/web/lib/council/context.ts"
               },
               {
                 "state": "Reload, connection lost, app in the background",
@@ -46553,6 +46612,14 @@
                   "covers": "Lost workers, repeated steps and failures."
                 },
                 {
+                  "path": "apps/web/lib/council/__tests__/council-promises.live.test.ts",
+                  "covers": "Stops, refusals, lost councils and earlier answers."
+                },
+                {
+                  "path": "apps/web/lib/council/__tests__/council-rules.live.test.ts",
+                  "covers": "Lockdown mode, projects, instructions and limits."
+                },
+                {
                   "path": "apps/web/features/council/__tests__/CouncilSetup.test.tsx",
                   "covers": "Setup on the web."
                 },
@@ -46579,10 +46646,12 @@
               ],
               "scenarios": [
                 {
-                  "name": "Web, seen working on 2026-12-26 in a local app with stand-in model providers",
+                  "name": "Web, seen working on 2026-12-26 in a local app with stand-in model providers, in English and Spanish, wide and at 390 px in dark",
                   "steps": [
-                    "Default and custom council, plan approval, pause, stop and limit.",
-                    "A failed critic, then continue; reload; phone width; a Free account."
+                    "Default and custom council, plan approval, pause, stop, limit; the limit shown is the limit held.",
+                    "A failed critic, then continue over an answer; stop of that; stop in the first second.",
+                    "Lost replies, which made one council; stop while lost; a held council with a queued message and another question between.",
+                    "Pausing an agent, a branch, reload, phone width, a Free account."
                   ],
                   "expected": "One answer in the chat with its report; Free is offered a plan."
                 },
@@ -46599,7 +46668,7 @@
                   "steps": [
                     "docs/qa/mobile/council.md",
                     "CHROME-COUNCIL-01 in docs/qa/chrome/answers-artifacts-and-files.md",
-                    "VSC-CMD-COUNCIL-01 in docs/qa/vscode/council.md",
+                    "docs/qa/vscode/council.md",
                     "CLI-CMD-COUNCIL-01 in docs/qa/cli/commands-schedules-marketplaces-and-code.md"
                   ],
                   "expected": "As the files say."
@@ -46628,6 +46697,12 @@
                 "affects": "Mobile, Chrome, VS Code, CLI",
                 "evidence": "Automated tests only",
                 "work_needed": "Run the flows in docs/qa"
+              },
+              {
+                "gap": "Report sentences about what is missing are in English only.",
+                "affects": "Readers in another language, all apps",
+                "evidence": "apps/web/lib/council/planner.ts writes them as text",
+                "work_needed": "Send a code with each sentence and translate it in the apps"
               },
               {
                 "gap": "Roles, models and limits can be changed on the web only.",
