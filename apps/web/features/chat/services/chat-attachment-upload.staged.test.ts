@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRequestAuthority } from '@/lib/identity/request-authority';
 import {
+  rememberLibraryAsset,
   releaseStagedChatAttachment,
   retryStagedChatAttachment,
   stageChatAttachment,
@@ -12,6 +13,9 @@ const csrfMocks = vi.hoisted(() => ({ getCsrfToken: vi.fn() }));
 
 vi.mock('@/lib/client/csrf', () => ({ getCsrfToken: csrfMocks.getCsrfToken }));
 
+const DISCARD_PATH = '/api/uploads/chat-attachment/staged';
+const FROM_LIBRARY_PATH = '/api/uploads/chat-attachment/from-library';
+const LIBRARY_ASSET_ID = '7c0f3f3e-0d5e-4a55-9a5c-2f1f3b1f6a10';
 const ASSET_ID = '32b71cf4-c0d1-4cc7-b6c4-776ece82f137';
 
 function authorityFor(userId: string) {
@@ -33,7 +37,7 @@ function jsonResponse(body: unknown, status = 200): Response {
 }
 
 /** A storage that answers each presign with `presign`, and completes every upload. */
-function storage(presign: () => Response) {
+function storage(presign: () => Response, fromLibrary = () => jsonResponse({}, 404)) {
   return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const path = pathOf(input);
     if (path === '/api/uploads/presign') return presign();
@@ -50,7 +54,8 @@ function storage(presign: () => Response) {
         },
       });
     }
-    if (path === '/api/media' && init?.method === 'DELETE') return jsonResponse({ success: true });
+    if (path === DISCARD_PATH && init?.method === 'DELETE') return jsonResponse({ removed: true });
+    if (path === FROM_LIBRARY_PATH) return fromLibrary();
     throw new Error(`unexpected request ${path}`);
   });
 }
@@ -149,7 +154,7 @@ describe('uploading a file when it is attached', () => {
     await uploadChatAttachments([file], { temporary: true }, authority);
 
     expect(requestsTo(fetchMock, '/api/uploads/presign')).toBe(2);
-    await vi.waitFor(() => expect(requestsTo(fetchMock, '/api/media')).toBe(1));
+    await vi.waitFor(() => expect(requestsTo(fetchMock, DISCARD_PATH)).toBe(1));
   });
 
   it('deletes what a removed file stored', async () => {
@@ -161,9 +166,91 @@ describe('uploading a file when it is attached', () => {
 
     await releaseStagedChatAttachment(file);
 
-    const deletion = fetchMock.mock.calls.find(([input]) => pathOf(input) === '/api/media');
-    expect(String(deletion?.[0])).toContain(`id=${ASSET_ID}`);
+    const deletion = fetchMock.mock.calls.find(([input]) => pathOf(input) === DISCARD_PATH);
+    expect(String(deletion?.[0])).toContain(`assetId=${ASSET_ID}`);
     expect(stagedChatAttachmentStatus(file)).toBeNull();
+  });
+});
+
+describe('attaching a file the page read from the Library', () => {
+  const attached = (name: string, mimeType: string, type: 'image' | 'file') => () =>
+    jsonResponse({
+      attachment: {
+        id: LIBRARY_ASSET_ID,
+        name,
+        mimeType,
+        byteCount: 5,
+        type,
+        url: `/api/files/${LIBRARY_ASSET_ID}`,
+      },
+    });
+
+  beforeEach(() => {
+    csrfMocks.getCsrfToken.mockReset().mockResolvedValue('csrf-token');
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('takes the stored file instead of uploading its bytes again', async () => {
+    const fetchMock = storage(presigned, attached('notes.txt', 'text/plain', 'file'));
+    vi.stubGlobal('fetch', fetchMock);
+    const file = new File(['notes'], 'notes.txt', { type: 'text/plain' });
+    rememberLibraryAsset(file, LIBRARY_ASSET_ID);
+    const authority = authorityFor('owner-a');
+    stageChatAttachment(file, { temporary: false }, authority);
+    await settled(file);
+
+    await expect(uploadChatAttachments([file], {}, authority)).resolves.toEqual([
+      expect.objectContaining({ assetId: LIBRARY_ASSET_ID }),
+    ]);
+
+    expect(requestsTo(fetchMock, FROM_LIBRARY_PATH)).toBe(1);
+    expect(requestsTo(fetchMock, '/api/uploads/presign')).toBe(0);
+  });
+
+  it('knows a picture by its asset when there is nothing to remove from it', async () => {
+    const fetchMock = storage(presigned, attached('dot.gif', 'image/gif', 'image'));
+    vi.stubGlobal('fetch', fetchMock);
+    const gif = Uint8Array.from(
+      atob('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'),
+      (character) => character.charCodeAt(0),
+    );
+    const file = new File([gif], 'dot.gif', { type: 'image/gif' });
+    rememberLibraryAsset(file, LIBRARY_ASSET_ID);
+
+    await expect(uploadChatAttachments([file], {}, authorityFor('owner-a'))).resolves.toEqual([
+      expect.objectContaining({ assetId: LIBRARY_ASSET_ID }),
+    ]);
+
+    expect(requestsTo(fetchMock, '/api/uploads/presign')).toBe(0);
+  });
+
+  it('uploads the bytes when the stored file cannot be taken as it is', async () => {
+    const fetchMock = storage(presigned);
+    vi.stubGlobal('fetch', fetchMock);
+    const file = new File(['notes'], 'notes.txt', { type: 'text/plain' });
+    rememberLibraryAsset(file, LIBRARY_ASSET_ID);
+
+    await expect(uploadChatAttachments([file], {}, authorityFor('owner-a'))).resolves.toEqual([
+      expect.objectContaining({ assetId: ASSET_ID }),
+    ]);
+
+    expect(requestsTo(fetchMock, '/api/uploads/presign')).toBe(1);
+  });
+
+  it('asks for nothing to be deleted when the card of a Library file is removed', async () => {
+    const fetchMock = storage(presigned, attached('notes.txt', 'text/plain', 'file'));
+    vi.stubGlobal('fetch', fetchMock);
+    const file = new File(['notes'], 'notes.txt', { type: 'text/plain' });
+    rememberLibraryAsset(file, LIBRARY_ASSET_ID);
+    stageChatAttachment(file, { temporary: false }, authorityFor('owner-a'));
+    await settled(file);
+
+    await releaseStagedChatAttachment(file);
+
+    expect(fetchMock.mock.calls.filter(([, init]) => init?.method === 'DELETE')).toEqual([]);
   });
 });
 
@@ -175,7 +262,7 @@ function pageTransition(type: 'pagehide' | 'pageshow', persisted: boolean): Even
 
 function deletionsOf(fetchMock: ReturnType<typeof storage>): RequestInit[] {
   return fetchMock.mock.calls.flatMap(([input, init]) =>
-    pathOf(input) === '/api/media' && init?.method === 'DELETE' ? [init] : [],
+    pathOf(input) === DISCARD_PATH && init?.method === 'DELETE' ? [init] : [],
   );
 }
 

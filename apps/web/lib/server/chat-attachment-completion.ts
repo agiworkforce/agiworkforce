@@ -43,6 +43,11 @@ import {
 } from '@/lib/server/media-assets';
 import { sealedChatAttachmentPathname } from '@/lib/server/media-storage';
 import {
+  STAGED_COPY_METADATA_KEY,
+  findLibraryChatFile,
+  holdStoredChatFile,
+} from '@/lib/server/staged-chat-copies';
+import {
   admitUnderFileStorageLock,
   assertFileStorageAvailable,
   resolveFileStorageAllowance,
@@ -302,6 +307,23 @@ export async function findCompletedChatAttachment(
   return legacy ? attachmentFrom(legacy, input.fileName, input.byteCount) : null;
 }
 
+/**
+ * Attaches a file the person picked from their Library without storing it again. Null when the
+ * file cannot be taken as it is, and the client then uploads its bytes through every check.
+ */
+export async function attachLibraryChatFile(
+  input: Pick<ChatAttachmentCompletionInput, 'db' | 'userId' | 'organizationId'> & {
+    assetId: string;
+  },
+): Promise<ManagedCloudChatAttachment | null> {
+  const file = await findLibraryChatFile(input.db, input, input.assetId);
+  if (!file) return null;
+  const attachment = attachmentFrom(file, `attachment-${file.id}`, file.byteSize);
+  if (!isSupportedChatAttachment(attachment.name, attachment.mimeType)) return null;
+  if (!(await headPrivateObject(file.storagePathname))) return null;
+  return (await holdStoredChatFile(input.db, input, file.id)) ? attachment : null;
+}
+
 export async function resolveTemporaryChatUpload(
   input: Pick<
     ChatAttachmentCompletionInput,
@@ -396,11 +418,13 @@ export async function completeChatAttachmentUpload(
   // A live row that is this user's own sealed chat attachment is repaired in place: these bytes go
   // through the same checks below and are written to the row's key the way a fresh copy is, so
   // every earlier message that points at it is readable again and the hash keeps one row. Any
-  // other row is left alone and the upload becomes a new asset.
+  // other row is left alone and the upload becomes a new asset. Either way the row now serves a
+  // second holder, so it is held first and the draft that stored it can no longer discard it.
   let repairTarget: { asset: NonNullable<typeof duplicate>; pathname: string } | null = null;
   if (duplicate) {
     const pathname = duplicate.storagePathname;
-    if (pathname && (await headPrivateObject(pathname))) {
+    const stored = Boolean(pathname && (await headPrivateObject(pathname)));
+    if (stored && (await holdStoredChatFile(db, input, duplicate.id))) {
       await purgeChatAttachmentUpload(userId, storageKey);
       logger.info(
         { userId, byteCount: object.data.byteLength },
@@ -409,12 +433,14 @@ export async function completeChatAttachmentUpload(
       return attachmentFrom(duplicate, fileName, object.data.byteLength);
     }
     if (
+      !stored &&
       pathname &&
       pathname.endsWith(SEALED_CHAT_ATTACHMENT_SUFFIX) &&
       isOwnedChatAttachmentUploadKey(
         pathname.slice(0, -SEALED_CHAT_ATTACHMENT_SUFFIX.length),
         userId,
-      )
+      ) &&
+      (await holdStoredChatFile(db, input, duplicate.id))
     )
       repairTarget = { asset: duplicate, pathname };
   }
@@ -553,6 +579,7 @@ export async function completeChatAttachmentUpload(
       surface: 'file',
       source: 'chat-attachment',
       previewable: isChatImageMimeType(mimeType) || mimeType === 'application/pdf',
+      [STAGED_COPY_METADATA_KEY]: true,
     },
   };
   const storedBytes = object.data.byteLength;

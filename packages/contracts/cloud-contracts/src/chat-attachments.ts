@@ -18,6 +18,12 @@ import { z } from 'zod';
 export const MANAGED_CLOUD_CHAT_ATTACHMENT_PRESIGN_PATH = '/api/uploads/presign';
 export const MANAGED_CLOUD_CHAT_ATTACHMENT_COMPLETE_PATH = '/api/uploads/chat-attachment/complete';
 
+/** Discards the copy a draft stored; the server keeps a file anything else uses. */
+export const MANAGED_CLOUD_CHAT_ATTACHMENT_STAGED_PATH = '/api/uploads/chat-attachment/staged';
+/** Attaches a Library file without uploading it again. */
+export const MANAGED_CLOUD_CHAT_ATTACHMENT_FROM_LIBRARY_PATH =
+  '/api/uploads/chat-attachment/from-library';
+
 export const MAX_CHAT_ATTACHMENT_BYTES = attachmentPolicy.maxBytes;
 export const MAX_CHAT_ATTACHMENT_MESSAGE_BYTES = attachmentPolicy.maxMessageBytes;
 export const MAX_CHAT_ATTACHMENT_COUNT = attachmentPolicy.maxCount;
@@ -416,6 +422,16 @@ export const ManagedCloudChatAttachmentSchema = z.object({
 export const ManagedCloudChatAttachmentCompleteResponseSchema = z.object({
   attachment: ManagedCloudChatAttachmentSchema,
 });
+
+export const ManagedCloudChatAttachmentReferenceSchema = z.object({ assetId: z.string().uuid() });
+
+/** `removed` is false when the file was already gone or something else uses it. */
+export const ManagedCloudStagedChatAttachmentDiscardResponseSchema = z.object({
+  removed: z.boolean(),
+});
+export type ManagedCloudStagedChatAttachmentDiscardResponse = z.infer<
+  typeof ManagedCloudStagedChatAttachmentDiscardResponseSchema
+>;
 
 export type ManagedCloudChatAttachment = z.infer<typeof ManagedCloudChatAttachmentSchema>;
 export type ManagedCloudChatAttachmentCompleteResponse = z.input<

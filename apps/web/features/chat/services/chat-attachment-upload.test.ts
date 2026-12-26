@@ -419,7 +419,7 @@ interface LargeFileServerOptions {
   holdFirstCreate?: Promise<void>;
   statusHangs?: boolean;
   statusUnanswered?: number;
-  mediaDeleted?: boolean;
+  discardRefused?: boolean;
   failPart?: number;
   storedParts?: number[];
 }
@@ -557,8 +557,8 @@ function largeFileServer(options: LargeFileServerOptions = {}) {
           : (statusAnswers.shift() ?? options.statusAnswer ?? { state: 'cancelled' });
       return json({ intake: intakeBody(intakeId, answer, 'report.pdf') });
     }
-    if (url.pathname === '/api/media' && method === 'DELETE') {
-      return json({ success: options.mediaDeleted ?? true });
+    if (url.pathname === '/api/uploads/chat-attachment/staged' && method === 'DELETE') {
+      return options.discardRefused ? json({}, 500) : json({ removed: true });
     }
     return new Response(null, { status: 404 });
   });
@@ -1289,7 +1289,9 @@ describe('uploadChatAttachments with the large file handshake', { timeout: 30_00
 
       await kept.discard(authority);
 
-      expect(again.calls.map(requestLine)).toEqual([`DELETE /api/media?id=${ASSET_ID}`]);
+      expect(again.calls.map(requestLine)).toEqual([
+        `DELETE /api/uploads/chat-attachment/staged?assetId=${ASSET_ID}`,
+      ]);
       const [, init] = again.fetchMock.mock.calls[0]!;
       expect(new Headers(init?.headers).get('x-csrf-token')).toBe('csrf-token');
       await expect(uploadChatAttachments([file], {}, authority)).resolves.toHaveLength(1);
@@ -1306,7 +1308,7 @@ describe('uploadChatAttachments with the large file handshake', { timeout: 30_00
 
       expect(again.calls.map(requestLine)).toEqual([
         `GET /api/files/intakes/${intakeIdFor('upload-1')}`,
-        `DELETE /api/media?id=${ASSET_ID}`,
+        `DELETE /api/uploads/chat-attachment/staged?assetId=${ASSET_ID}`,
       ]);
     });
 
@@ -1340,7 +1342,7 @@ describe('uploadChatAttachments with the large file handshake', { timeout: 30_00
       await kept[0]!.discard(authority);
       expect(again.calls.map(requestLine)).toEqual([
         `GET /api/files/intakes/${intakeIdFor('upload-1')}`,
-        `DELETE /api/media?id=${ASSET_ID}`,
+        `DELETE /api/uploads/chat-attachment/staged?assetId=${ASSET_ID}`,
       ]);
     });
 
@@ -1362,20 +1364,24 @@ describe('uploadChatAttachments with the large file handshake', { timeout: 30_00
         await expect(uploadChatAttachments([kept.file], {}, authority)).resolves.toHaveLength(1);
         expect(again.creates()).toBe(1);
         await kept.discard(authority);
-        expect(again.calls.filter((call) => call.url.startsWith('/api/media'))).toEqual([]);
+        expect(
+          again.calls.filter((call) => call.url.startsWith('/api/uploads/chat-attachment/staged')),
+        ).toEqual([]);
       },
     );
 
-    it('says so when the Library did not delete a removed copy', async () => {
+    it('says so when the server did not answer the discard of a removed copy', async () => {
       const authority = ownerAuthority();
       const kept = await keptFile([{ state: 'ready' }], authority);
-      const again = largeFileServer({ mediaDeleted: false });
+      const again = largeFileServer({ discardRefused: true });
       vi.stubGlobal('fetch', again.fetchMock);
 
       await expect(kept.discard(authority)).rejects.toThrow(
         'Could not delete report.pdf. Delete it in your Library.',
       );
-      expect(again.calls.map(requestLine)).toEqual([`DELETE /api/media?id=${ASSET_ID}`]);
+      expect(again.calls.map(requestLine)).toEqual([
+        `DELETE /api/uploads/chat-attachment/staged?assetId=${ASSET_ID}`,
+      ]);
     });
 
     it('stops reading a copy after as many unanswered reads as the upload allows, and reads again later', async () => {
@@ -1439,7 +1445,9 @@ describe('uploadChatAttachments with the large file handshake', { timeout: 30_00
         const create = again.calls.find(
           (call) => call.method === 'POST' && call.url === '/api/files/uploads',
         );
-        expect(lines.indexOf(`DELETE /api/media?id=${ASSET_ID}`)).toBe(0);
+        expect(
+          lines.indexOf(`DELETE /api/uploads/chat-attachment/staged?assetId=${ASSET_ID}`),
+        ).toBe(0);
         expect(again.creates()).toBe(1);
         expect((create?.body as { temporary?: boolean }).temporary === true).toBe(sentTemporary);
       },
