@@ -1,16 +1,43 @@
 # Runtime provider and route control
 
-Status: Design, not built
+Status: The route override is implemented on main and deployed; the generation override is not implemented
 Owner: Model catalog and routing (provider-routing lane), with the admin console and the
 agent harness for their halves
-Last updated: 2026-12-08
+Last updated: 2026-12-26
 
 The design for D-2026-12-08-09 and D-2026-12-08-10
 (`docs/decisions/2026-12-08-staff-console-roles.md`): the console changes, at runtime and without a
 deploy, which provider or route serves a model, with staged rollout, health gates, a kill switch and
 one-step rollback, resolved through the registry seam and never by a hand-edited model ID. It
 narrows the "Runtime model family and plan limit overrides" section of `README.md` in this folder.
-Line references are to the tree on 2026-12-08.
+Everything after "What is built" is the design as written on 2026-12-08, in the words of that day;
+its line references are to the tree on that date.
+
+## What is built
+
+Read against the code on 2026-12-26. Merged by PR 682.
+
+| Part of the design  | State                                                                                                                                                      | Where                                                                                                              |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Resolver input      | Implemented. `operatorRouteOrder` is applied after health and credential and before cost, and it outranks a warm cache                                     | `packages/ai/routing/src/auto.ts` (`rankRoutes`); `packages/ai/routing/src/__tests__/operator-route-order.test.ts` |
+| State and decoding  | Implemented as designed: one flag per model, the provider as the variant, decoded by listing the compiled catalog                                          | `apps/web/lib/server/managed-cloud-routing/route-overrides.ts`; `apps/web/lib/feature-flags/route-override-key.ts` |
+| Stages              | Implemented: `off`, `cohort` (our own staff plus named accounts), `percent:N`, `all`                                                                       | The same two files                                                                                                 |
+| Set and roll back   | Implemented. The CEO alone, with a step-up proof bound to model, provider and stage, a typed phrase and an audit record. `off` is the kill switch          | `apps/web/app/api/admin/routing/route.ts`; `route-override-admin.ts` beside `route-overrides.ts`                   |
+| Health gate         | Implemented. A stage past the cohort is refused with too few samples, or when the route trails the compiled one by more than three governed settings allow | `routeHealthGateRefusal` and `readRouteHealthGate` in `route-override-admin.ts`                                    |
+| Proposals           | Implemented. Engineering proposes; the proposal is an audit row and changes nothing                                                                        | `apps/web/app/api/admin/routing/proposals/route.ts`                                                                |
+| Failover            | Implemented. An outage on the chosen route moves the turn to the compiled route                                                                            | `apps/web/app/api/llm/v1/chat/completions/lib/managed-failover.operator-route.test.ts`                             |
+| Panel               | Implemented, with a preview of the decision the caller would get                                                                                           | `apps/web/features/admin/components/RoutingControlPanel.tsx`                                                       |
+| Wider targeting     | Not implemented. The control writes the four stages only, not country, plan, app or version                                                                | `routeOverrideDefinition` in `route-overrides.ts`                                                                  |
+| Automatic halt      | Not implemented. A person stops a route                                                                                                                    |                                                                                                                    |
+| Generation override | Not implemented. A new generation is `pnpm models:families`, gate evidence and a deploy                                                                    | `docs/runbooks/model-lifecycle.md`                                                                                 |
+
+A staff-cohort override was seen working on a local build on 2026-12-08: the chosen provider served
+staff while customers stayed on the compiled route (`staff-roles.md`, Status). No override has a
+recorded run in production.
+
+The device class and operating system that the design calls missing exist now as advisory flag
+conditions. The evaluator withholds them from every `routing.` flag
+(`apps/web/lib/feature-flags/advisory-flag-scope.ts`), so they cannot steer a route.
 
 ## Two controls, only one buildable now
 

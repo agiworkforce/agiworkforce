@@ -1,10 +1,14 @@
 # Staff roles and dashboards
 
-Status: Built and tested; seen working locally on a compiled build with the limits listed under Status; not deployed
+Status: Access model to Status: implemented on main (PR 682) and deployed with the merge of PR 732; seen working on a local compiled build, no recorded run in production. Control-plane permission matrix: planned, not built
 Owner: Web platform (admin) with security review
-Last updated: 2026-12-10
+Last updated: 2026-12-26
 
 Extends `README.md` (the founder console). Decisions: `docs/decisions/2026-12-08-staff-console-roles.md`.
+What exists today, control by control, is in `docs/architecture/administration.md`; this file holds
+the design, the record of what was tried, and the plan for the larger permission matrix. Checked
+against the code on 2026-12-26: the access model, the deployment and migration statements, the lists
+of what is built, and what is not. The plan in the second half was last read on 2026-12-10.
 
 ## Access model
 
@@ -13,7 +17,8 @@ Extends `README.md` (the founder console). Decisions: `docs/decisions/2026-12-08
   capability. Anyone else needs an identity record read for the session's own subject (never for a
   stored account id) with two-factor sign-in on and `primaryEmailVerification === 'verified'`, an
   ASCII domain in `AGI_STAFF_EMAIL_DOMAINS`, an active `staff_roles` row, and an active account.
-  Every failure is a 404. Roles are read on each request, and a failure fails closed. Only the
+  Every failure is a 404, except that a signed-out caller gets 401
+  (`WEB-SUPPORT-STAFF-SIGNED-OUT-401-01`). Roles are read on each request, and a failure fails closed. Only the
   identity read (two-factor sign-in, email verification and the address) is reused, for up to 60
   seconds per account in one server process (`STAFF_IDENTITY_CACHE_TTL_MS`), so a dashboard that
   fetches a dozen routes at once makes one identity-provider call instead of one each and does
@@ -86,10 +91,11 @@ limit or typed phrase; the CEO is not limited.
 
 ## Data
 
-Migration `0470` (take the next free number at merge): `staff_roles` (user id, role, granted by,
-granted at, revoked at), `test_accounts` (user id, plan and model override, created by, reason),
-`routing_proposals` (family slot, proposed model, proposer, state, decider, evidence), and the
-counters the per-day limits need. All writes also go to `security_audit_logs`. New user-keyed
+Migration `0470`: `staff_roles` (user id, role, granted by, granted at, revoked at),
+`test_accounts` (user id, reason, created by, removed at; migration `0471` adds the plan override), `staff_limits` and
+`staff_limit_usage`, the counters the per-day limits need. A route proposal has no table: it is an
+`admin_action` audit row (`apps/web/app/api/admin/routing/proposals/route.ts`). All writes also go to
+`security_audit_logs`. New user-keyed
 tables are registered with the deletion manifest, the retention matrix and the RLS guard.
 
 ## Controls added to close the inventory gaps
@@ -103,10 +109,9 @@ that lacked one.
 
 ## Runtime routing, targeting and the configuration registry (decisions 09 to 12)
 
-Added 2026-12-08 after the founder widened the console to "overall controlling system". Design
-work for the routing override (registry seam, resolver agreement between TypeScript and Rust,
-rollout stages, health gates, rollback) is a separate wave led by the model-registry owner and
-recorded here when settled. Targeting dimensions: country, region, surface, device class, operating
+Added 2026-12-08 after the founder widened the console to "overall controlling system". The routing
+override (registry seam, rollout stages, health gates, rollback) is built; its design and what is
+left are in `runtime-routing.md`. Targeting dimensions: country, region, surface, device class, operating
 system, app version, plan, cohort, percentage; only those the flag conditions lack are added.
 
 ### Targeting: device class and operating system (decision 14)
@@ -134,12 +139,10 @@ system, app version, plan, cohort, percentage; only those the flag conditions la
   request (client-reported events); server-raised events and rows from before migration `0473`
   read as Unknown. Aggregate counts only, "Nothing to measure" when empty.
 - **What is stored.** Two nullable labels per analytics event, written at ingestion from the
-  ingesting request: `client_device_class` and `client_os` (migration `0473`, unapplied, closed
+  ingesting request: `client_device_class` and `client_os` (migration `0473`, applied, closed
   lists, null when not established). The same consent as the rest of the row; erased with the
-  account and purged by the existing retention rollup. The published privacy page says analytics
-  events carry "fixed labels such as your plan or the model provider" and does not mention device
-  or operating system, so its wording, and possibly the analytics notice revision, must be updated
-  before the columns are written in production; this spec does not change legal text.
+  account and purged by the existing retention rollup. The privacy page names the kind of device
+  and the operating system family (`apps/web/app/privacy/page.tsx`).
 
 ### The configuration registry (decision 15)
 
@@ -151,7 +154,7 @@ system, app version, plan, cohort, percentage; only those the flag conditions la
   clamped or coerced. A test keeps the keys inside the audit scrubber's limits and the defaults
   inside their own bounds.
 - **Store.** Staff limits stay in `staff_limits`; every other setting is a row in
-  `platform_settings` (migration 0472, unapplied; no row means no override). Resolution order:
+  `platform_settings` (migration 0472, applied; no row means no override). Resolution order:
   stored value, deployment variable (`ENV_READERS`, read by name for the config key guard), default.
 - **Reading.** `readSetting(key)` for server code (stored settings only, typed per key). Staff
   limits are read by their checks inside the write they guard, never through the registry's
@@ -175,10 +178,12 @@ system, app version, plan, cohort, percentage; only those the flag conditions la
 
 Evidence level: seen working locally, partly (a compiled build driven against a local database);
 tested (unit and route tests with the real capability registry and guard, a fake database);
-statically checked (typecheck, lint, the repository guards). Not deployed, and no migration of
-this work is applied to any shared or production database.
+statically checked (typecheck, lint, the repository guards). Merged by PR 682 on 2026-12-11 and
+deployed since: production serves the merge of PR 732 and is recorded through migration 0486
+(`scripts/config/production-migrations-applied.json`). No recorded run used the console in
+production.
 
-Seen on 2026-12-08 on a compiled web build (`next start`, localhost) at commit `eaa3df2b48`
+Seen on 2026-12-08 on a compiled web build (`next start`, localhost) before the merge
 (record `test:apps/web/lib/server/staff-access.test.ts`, outcome `partial`, evidence kept in the
 private archive): the CEO, the five roles, a plain account and an account with no role against 12
 pages and 45 API routes, with no route reachable that should not be; the role pages and the
@@ -201,7 +206,8 @@ table owner so the retention and erasure purges run, and the staff audit relies 
 
 Changed after that run, tested but not driven again: the 60-second identity read reuse, the CEO-only
 and expiring plan override with its new column in `0471` and limit column in `0470` (both edited
-in place, unapplied, so a database that took the earlier text needs the two columns added), the
+in place before they were applied, so a local database that took the earlier text needs the two
+columns added), the
 routing step-up proof bound to model, provider and stage, and the audit of a cohort account list
 with a rollback that restores it.
 
@@ -269,7 +275,7 @@ STAFF-CONSOLE-MONEY-MISMATCH-01).
 
 Built:
 
-- Migration `0470_staff_roles.sql` (unapplied, edited in place):
+- Migration `0470_staff_roles.sql` (applied):
   `staff_roles`, `test_accounts`, `staff_limits` (one row, the declared defaults as column
   defaults) and `staff_limit_usage` (a bigint count of actions or micro-dollars per actor, limit and
   UTC day). Service connection only; `app_rls` holds nothing.
@@ -322,13 +328,18 @@ Built:
 
 Not built or not verified:
 
-- No real two-factor identity record has been read and no real TOTP step-up driven: the identity
-  port's `twoFactorEnabled` is read as the multi-factor gate reads it, and the run simulated it.
-- Routing proposals and the CEO's decision, a per-account model allowlist on test accounts (models
-  follow the override plan; no single server owner can narrow models per account yet), the ads
-  panel (`ads.view`, `ads.manage` are reserved), and the runtime routing, targeting and
-  configuration registry.
-- The test-account plan override (migration `0471`, unapplied): `PATCH /api/admin/test-accounts`,
+- Two-factor sign-in and step-up were driven with a real authenticator app on the identity
+  provider's development instance only (record step `STAFF-REAL-TOTP-STEP-UP-2026-12-08`), not in
+  production.
+- A per-account model allowlist on test accounts is not built: models follow the override plan, and
+  no single server owner can narrow models per account yet. A runtime change of model generation
+  inside a family is not built either (`runtime-routing.md`).
+- Built since the first version of this list: route proposals and the route control
+  (`apps/web/app/api/admin/routing/route.ts`), device and operating-system targeting, the
+  configuration registry (`apps/web/lib/server/settings-registry.ts`) and the ads panel. The ads
+  routes are the CEO's alone; `ads.manage` governs only the ads settings so far, and nothing checks
+  `ads.view` yet.
+- The test-account plan override (migration `0471`, applied): `PATCH /api/admin/test-accounts`,
   the CEO's alone (D-2026-12-08-13; Engineering registers, removes and reads test accounts but
   gets a 404 on this route), sets or clears one of the catalog's self-serve individual plans for
   the stored `test_account_override_days`, recording the expiry in the audit entry with the old
@@ -640,7 +651,7 @@ Rules:
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | Takedown            | `app/api/admin/takedown/route.ts` checks `requirePlatformAdmin` only, no step-up                                       | New step-up `admin.content_takedown` bound to the share or content id; emergency class, no approval                                   |
 | Erasure             | `app/api/admin/privacy/erasures/route.ts` checks `requirePlatformAdmin` only                                           | New step-up `admin.privacy_erasure` bound to the subject; typed phrase naming what is lost; approval only for staff-initiated erasure |
-| Ads                 | no step-up; `ads.manage` reserved (D-12)                                                                               | Step-up `admin.ads_change` when the ads panel lands, class 3 for caps                                                                 |
+| Ads                 | the panel is on main and the CEO's alone; no step-up; `ads.manage` reserved (D-12)                                     | Step-up `admin.ads_change`, class 3 for caps                                                                                          |
 | Waitlist            | no step-up; lists email addresses                                                                                      | Read stays SA; export and invite under `admin.data_export`, export limits of note 2                                                   |
 | Content reports     | no step-up on decisions                                                                                                | Step-up `admin.content_decision` bound to the report and outcome                                                                      |
 | Plugins             | no step-up (inventory)                                                                                                 | Same treatment once its owner names the action                                                                                        |

@@ -2,7 +2,22 @@
 
 Status: Current
 Owner: Repository maintainers
-Last updated: 2026-12-12
+Last updated: 2026-12-26
+
+## First, find out which lock it is
+
+Three different refusals look like "I am locked out of my workspace". The person's
+screen or the API answer says which one it is.
+
+| What they see                                                             | Cause                                                                   | What to do                                                                                               |
+| ------------------------------------------------------------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Their network is not one of those the workspace allows (`ip_not_allowed`) | The workspace's own `ipAllowList`                                       | Connect from an allowed network. If the owner cannot, use the operator recovery below                    |
+| They are asked to set up two-factor sign-in                               | The workspace's own `requireMfa`                                        | They enrol in Settings. This is the policy working, not a lockout                                        |
+| "This workspace is locked down while an incident is investigated"         | We locked the workspace (`lockdown-tenant`), or its erasure has started | Do not touch its policy. See [administration.md](../architecture/administration.md), People and accounts |
+
+A suspended account is something else again:
+[admin-surfaces.md](admin-surfaces.md), "Suspending an account, and answering an
+appeal".
 
 ## Why this exists
 
@@ -42,10 +57,11 @@ requests at that proxy and set them itself. An audit record and an allow-list
 decision are only as trustworthy as the nearest hop that can rewrite them.
 
 `resolveIpAllowListPolicy`
-(`apps/web/lib/services/organization-policy-gate.ts`) caches the resolved
-list in-process for up to 30 seconds per organization, so a save can take up
-to that long to take effect on an instance that already cached the old list,
-and to stop enforcing on an instance that cached a since-cleared list.
+(`apps/web/lib/services/organization-policy-gate.ts`) keeps the resolved
+list in process for a short time per organization (`CACHE_TTL_MS` in
+`apps/web/lib/services/organization-ip-allow-list-cache.ts`). The instance that
+saves a change drops its copy at once; another instance can take that long to
+start enforcing a new list, or to stop enforcing one that was cleared.
 
 ## The safeguards that exist
 
@@ -70,9 +86,10 @@ and to stop enforcing on an instance that cached a since-cleared list.
    every role other than `owner`, stays fully gated.
 
 3. **The ip allow list has no equivalent exemption.** Unlike the MFA gate, the
-   ip allow list is enforced on the policy route with no bypass, because there
-   is no reliable signal in this codebase today that a request carries a
-   recent step-up verification. Save-time validation (item 1) is the only
+   ip allow list is enforced on the policy route with no bypass. A step-up proof
+   exists for other actions (`requireStepUp` in
+   `apps/web/lib/server/step-up-auth.ts`), and nothing uses one to pass this
+   list. Save-time validation (item 1) is the only
    safeguard against an owner locking themselves out this way. It catches the
    common case (the list excludes the ip that saved it) but not every case: an
    owner's ip can change after the save (dynamic ip, VPN, travel, office
@@ -86,7 +103,9 @@ these against the primary Postgres database, scoped to the affected
 organization only. A write to a customer workspace's settings is a break-glass
 action: it needs an approved grant covering `workspace_settings` on that
 workspace and the ticket in the grant reason, per
-`docs/runbooks/break-glass-production-access.md`.
+`docs/runbooks/break-glass-production-access.md`. A different platform
+operator has to approve the grant, so with only one operator this recovery cannot
+be done inside that rule. Tell the owner to reach an allowed network instead.
 
 **To find the organization:** the affected user's active workspace is in
 `public.user_settings.settings #>> '{workspace,activeOrganizationId}'`, or ask
@@ -114,5 +133,7 @@ Both operations are additive removals of a single jsonb key. They do not
 touch `default_privacy_mode`, `retention_days`, or any other column, and they
 do not require reconstructing the rest of the policy row.
 
-After clearing either field, tell the affected owner to sign in again. The
-next request re-evaluates the policy from the row just updated.
+A direct update does not clear any instance's cached ip list, so wait for the
+cache time above before you test. Then tell the affected owner to sign in again:
+the next request re-evaluates the policy from the row just updated. Record the
+change under the ticket, and ask the owner to check the policy screen.
