@@ -37,6 +37,16 @@ export function clerkSessionEnded(): boolean {
 }
 
 /**
+ * A cookie the service set as partitioned lies in a jar of its own, where only a cookie written the
+ * same way reaches it. Whether it does so is a setting of the service.
+ */
+function expireCookie(name: string): void {
+  const expired = `${name}=; Max-Age=0; path=/`;
+  document.cookie = expired;
+  document.cookie = `${expired}; Secure; SameSite=None; Partitioned`;
+}
+
+/**
  * The SDK removes its token only in a tab that has the focus; an ended session is over in any tab.
  * A token that names a session outside `endedIds` belongs to somebody who signed in since, and stays.
  */
@@ -46,8 +56,7 @@ export function dropClerkSessionToken(endedIds: ReadonlySet<string>): void {
     /(?:^|;\s*)(__session(?:_[^=;]*)?)=([^;]*)/g,
   )) {
     const sessionId = sessionIdOf(claimsOfToken(token).claims);
-    if (sessionId === null || endedIds.has(sessionId))
-      document.cookie = `${name}=; Max-Age=0; path=/`;
+    if (name && (sessionId === null || endedIds.has(sessionId))) expireCookie(name);
   }
 }
 
@@ -69,8 +78,15 @@ export async function dropClerkClientCookie(): Promise<void> {
     .map((_, from) => labels.slice(from).join('.'));
   const store = 'cookieStore' in window ? window.cookieStore : undefined;
   for (const name of names) {
-    document.cookie = `${name}=; Max-Age=0; path=/`;
-    await Promise.allSettled(domains.map((domain) => store?.delete({ name, domain, path: '/' })));
+    expireCookie(name);
+    await Promise.allSettled(
+      domains
+        .map((domain) => ({ name, domain, path: '/' }))
+        .flatMap((cookie) => [
+          store?.delete(cookie),
+          store?.delete({ ...cookie, partitioned: true }),
+        ]),
+    );
   }
 }
 

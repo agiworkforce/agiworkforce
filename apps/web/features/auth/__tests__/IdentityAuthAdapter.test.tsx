@@ -1114,6 +1114,20 @@ describe('sign-up when the identity provider needs no password and does not veri
     expect(signInState.finalize).not.toHaveBeenCalled();
   });
 
+  it('still names the address when the connection drops while that session is removed', async () => {
+    vi.useFakeTimers();
+    removeSession.mockRejectedValue(new Error('Failed to fetch'));
+    clerkState.client.removeSessions.mockRejectedValue(new Error('Failed to fetch'));
+
+    const started = client().current.startWithEmail(EMAIL);
+    await vi.advanceTimersByTimeAsync(30_000);
+    vi.useRealTimers();
+
+    expect(await started).toMatchObject({ status: 'failed', message: UNCONFIRMED });
+    expect(signInState.create).toHaveBeenCalledTimes(1);
+    expect(signInState.finalize).not.toHaveBeenCalled();
+  });
+
   it('signs the client out on this page when the session the sign-up opened is not one it lists', async () => {
     const removeOther = vi.fn().mockResolvedValue({});
     clerkState.client.sessions = [{ id: 'sess_someone_else', remove: removeOther }];

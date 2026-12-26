@@ -68,9 +68,27 @@ describe('what an ended session leaves in the browser', () => {
     await dropClerkClientCookie();
     vi.unstubAllGlobals();
     expect(hasClerkSessionCookie()).toBe(false);
+    const inEachJar = (domain: string) => [
+      [{ name: '__client_uat', domain, path: '/' }],
+      [{ name: '__client_uat', domain, path: '/', partitioned: true }],
+    ];
     expect(remove.mock.calls).toEqual([
-      [{ name: '__client_uat', domain: 'app.example.com', path: '/' }],
-      [{ name: '__client_uat', domain: 'example.com', path: '/' }],
+      ...inEachJar('app.example.com'),
+      ...inEachJar('example.com'),
     ]);
+  });
+
+  it('removes both also from the jar of a service that partitions its cookies', async () => {
+    const written: string[] = [];
+    const jar = `__session=${token('sess-a')}; __client_uat=1787000000`;
+    vi.spyOn(document, 'cookie', 'get').mockReturnValue(jar);
+    vi.spyOn(document, 'cookie', 'set').mockImplementation((value) => void written.push(value));
+    dropClerkSessionToken(new Set(['sess-a']));
+    await dropClerkClientCookie();
+    vi.restoreAllMocks();
+    for (const name of ['__session', '__client_uat']) {
+      expect(written).toContain(`${name}=; Max-Age=0; path=/`);
+      expect(written).toContain(`${name}=; Max-Age=0; path=/; Secure; SameSite=None; Partitioned`);
+    }
   });
 });

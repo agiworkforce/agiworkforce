@@ -422,7 +422,7 @@ export function useIdentityAuthClient(
         if (unproven) await unproven.remove();
         else if (unprovenSessionId !== null) await endSession(clerk, { stayOnPage: true });
       } catch (error) {
-        if (unproven) await endSession(clerk, { stayOnPage: true });
+        if (unproven) await endSession(clerk, { stayOnPage: true }).catch(() => undefined);
         return unconfirmedAddress(error, email);
       }
       const { error } = await signInRef.current.create({ identifier: email });
