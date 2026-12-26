@@ -466,7 +466,10 @@ test('the test model answers each app in its own form, breaks off when asked, an
 });
 
 test('the network gate passes, fails once, drops and counts', async (t) => {
-  const origin = http.createServer((req, res) => res.end(`${req.method} ${req.url}`));
+  const origin = http.createServer((req, res) => {
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.end(`${req.method} ${req.url}`);
+  });
   const originPort = await listen(origin);
   const { server, control } = createGate({
     target: { hostname: '127.0.0.1', port: originPort },
