@@ -4,7 +4,7 @@ title: Connectors and MCP
 path: /connectors
 category: connectors
 tags: connector, connectors, mcp, integration, github, tools, revoke, disconnect, permissions, always allow
-updated: 2026-12-13
+updated: 2026-12-26
 description: What connectors do, how to add and remove one and how tool permissions work.
 scope: public
 ---
@@ -48,6 +48,8 @@ The pricing page lists that limit once connectors are open.
 
 ## Where connectors are managed
 
-Connectors are added and authorized in AGI Chat on the web. The CLI and the
-Chrome extension do not list or authorize connectors; the CLI reaches other
-services through MCP instead.
+Connectors are added and authorized in AGI Chat on the web. In the CLI,
+`agi connectors` lists your account's connectors, and
+`agi connectors disconnect <connector>` asks before it disconnects one. A
+connector you disconnect there is gone from every app until you connect it
+again. The Chrome extension does not list or authorize connectors.

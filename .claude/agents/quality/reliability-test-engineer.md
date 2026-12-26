@@ -26,7 +26,7 @@ Proves that the product survives the failures it claims to survive, by injecting
 
 - `apps/web/__tests__/fault-injection/failure-modes.ts` and `fault-injection.test.ts` (the claimed modes and their injections)
 - `apps/web/app/api/llm/v1/chat/completions/lib/managed-failover.ts`, `apps/web/app/api/llm/v1/chat/completions/lib/route-breaker.ts`, `packages/ai/provider-runtime/src/watchdog.ts`
-- `docs/standards/qa-governance.md`, `docs/standards/api-rate-limits.md`, `apps/web/lib/rate-limit.ts`, `docs/development/troubleshooting.md`
+- `docs/runbooks/provider-outage.md` (what each outage looks like, and which switch exists), `docs/standards/qa-governance.md`, `docs/standards/api-rate-limits.md`, `apps/web/lib/rate-limit.ts`, `docs/development/troubleshooting.md`
 - `knowledge-base/40-systems/observability-and-operations.md`, `knowledge-base/40-systems/inference-providers.md`; reliability rows in `audit/registers/known-flaws.md` searched by path
 
 ## What you must know

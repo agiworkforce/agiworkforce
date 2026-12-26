@@ -13,10 +13,11 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F092-05 Approvals and pauses
 
-For each tool call the server decides run, ask or refuse using a nine-row table: saved Deny first, saved Allow unless untrusted content plus private data plus an outbound path meet, then the account default. A call that needs a person pauses the run in a stored checkpoint; a decision from any device resumes it, only for the exact calls asked.
+For each tool call the server decides run, ask or refuse using one ordered table: saved Deny first, saved Allow unless untrusted content plus private data plus an outbound path meet, then the account default. A call that needs a person pauses the run in a stored checkpoint; a decision from any device resumes it, only for the exact calls asked.
 
 Area: [92. Tool-calling and agent-loop components](README.md). Requirement items: [S92.13](../../10-requirements/capabilities/092-tool-calling-and-agent-loop-components.md#s9213), [S92.14](../../10-requirements/capabilities/092-tool-calling-and-agent-loop-components.md#s9214), [S92.15](../../10-requirements/capabilities/092-tool-calling-and-agent-loop-components.md#s9215), [S92.16](../../10-requirements/capabilities/092-tool-calling-and-agent-loop-components.md#s9216), [S92.27](../../10-requirements/capabilities/092-tool-calling-and-agent-loop-components.md#s9227).
 
@@ -37,7 +38,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 ## 1. Purpose and user value
 
-**What it does.** resolveToolCallGate walks a frozen table of nine ranks and returns allow, ask or deny with a machine reason (apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts:68-160). Calls that must ask are saved with the messages and arguments in a checkpoint row and the stream ends; the approve endpoint claims the row and resumes the loop (apps/web/app/api/llm/v1/chat/completions/approve/route.ts:200-230; apps/web/lib/services/cloud-agent-run-service.ts:1908-2000).
+**What it does.** resolveToolCallGate walks a frozen table of 13 ranks and returns allow, ask or deny with a machine reason (apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts:68-160). Calls that must ask are saved with the messages and arguments in a checkpoint row and the stream ends; the approve endpoint claims the row and resumes the loop (apps/web/app/api/llm/v1/chat/completions/approve/route.ts:200-230; apps/web/lib/services/cloud-agent-run-service.ts:1908-2000).
 
 **Why it exists.** The assistant can act on real accounts. The person must control risky actions, and a prompt-injection that tries to send private data out must not run silently. D-2026-09-15-01 sets the default posture: read-only tools run without asking and writes, sends and similar keep asking (doc: docs/decisions/2026-09-15-founder-decisions.md:40-46).
 
@@ -109,10 +110,10 @@ From reading the code. Not a test result.
 
 **Working in the code**
 
-- Nine-rank gate: 1 saved deny; 2 device step with a device host allowed; 3 saved allow with trifecta escalates; 4 saved allow; 5 saved ask; 6 manual mode with a policy auto-approved tool allows; 7 manual mode asks; 8 trifecta escalates; 9 otherwise allow (tool-call-gate.ts:68-128; doc: docs/security/security.md section 1.1).
+- The gate has 13 ranks: 1 saved deny; 2 to 5 decide each step of an agent's own cloud computer (blocked, hand over to the person, ask, allow); 6 device step with a device host allowed; 7 saved allow with trifecta escalates; 8 saved allow; 9 saved ask; 10 manual mode with a policy auto-approved tool allows; 11 manual mode asks; 12 trifecta escalates; 13 otherwise allow (TOOL_CALL_GATE_RANKS in tool-call-gate.ts; doc: docs/security/security.md section 1.1).
 - Trifecta is true when untrusted content is in context or arrives in the same batch, a sensitive source is reachable, and the tool creates an egress path; an undeclared tool counts as egress (tool-call-gate.ts:130-136; tool-metadata.ts:876-882).
 - Escalate means ask when attended; deny when unattended unless the run can pause and the caller allows it (tool-call-gate.ts:146-157; tool-loop.ts:3841-3846).
-- In 'auto' approval mode the account policy is not consulted (rank 6 needs manual mode) but a saved deny and the trifecta still apply (tool-call-gate.ts:68-128). The mode is manual when any MCP or connector tool is offered or any tool is not auto-approved by the policy (tool-loop-routing.ts:144-151).
+- In 'auto' approval mode the account policy is not consulted (rank 10 needs manual mode) but a saved deny and the trifecta still apply (tool-call-gate.ts:68-128). The mode is manual when any MCP or connector tool is offered or any tool is not auto-approved by the policy (tool-loop-routing.ts:144-151).
 - Policy auto-approval: under auto_approve_read_only only declared, read, reversible, no-egress tools run unasked, plus flagged web search, fetch and sandbox code; autonomous allows all non-destructive tools; ask_every_time allows none; device steps and browser commands never auto-approve (tool-metadata.ts:1083-1100).
 - Checkpoint save validates the pending calls (1 to 32), event cursor continuity and a complete approval boundary, or throws (cloud-agent-run-service.ts:1416-1470).
 - Claim: only a pending checkpoint younger than 24 hours; decisions must name exactly the pending call ids; the row moves to 'resuming' under a lease token; a second answer gets a conflict 'already answered on another device' (cloud-agent-run-service.ts:1908-2000). The approve route passes a 86,400 second lease (approve/route.ts:227).
@@ -160,7 +161,7 @@ From reading the code. Not a test result.
 
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
 
-- Approval mode 'auto' is used when the turn offers only tools the policy auto-approves; combined with rank 11, those run unasked [inferred from tool-loop-routing.ts:144-151].
+- Approval mode 'auto' is used when the turn offers only tools the policy auto-approves; combined with rank 13, those run unasked [inferred from tool-loop-routing.ts:144-151].
 - The 'allow once' and 'always allow' choices go through the scoped-approval planner (approve/route.ts:236-250,340-470) [inferred].
 
 **Proposed improvements** (suggestions, not requirements)
@@ -172,7 +173,7 @@ From reading the code. Not a test result.
 
 | Kind | Name | Path | Role |
 |---|---|---|---|
-| service | resolveToolCallGate / TOOL_CALL_GATE_RANKS | `apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts` | Nine-row decision table and trifecta test |
+| service | resolveToolCallGate / TOOL_CALL_GATE_RANKS | `apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts` | Ordered decision table of 13 ranks and trifecta test |
 | service | policyAutoApprovesTool | `apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts` | Which tools run unasked under each account policy (line 1083) |
 | service | loadToolApprovalPolicy | `apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-policy.ts` | Reads account default and applies the workspace autonomy rule |
 | service | connector tool permissions | `apps/web/app/api/llm/v1/chat/completions/lib/connector-tool-permissions.ts` | Saved allow, ask, deny levels, lockdown, workspace rules |

@@ -2,11 +2,14 @@
 
 Status: Current
 Owner: Mobile surface maintainers
-Last updated: 2026-10-18
+Last updated: 2026-12-26
 
 The Expo and React Native surface, built for the App Store and Google Play. The
 repository-wide map is in `ARCHITECTURE.md`; the rules that govern changing any
-of it are in `AGENTS.md`.
+of it are in `AGENTS.md`. What the app does, what it keeps on the phone, its
+endpoints and what has been seen working are in
+`knowledge-base/30-surfaces/mobile.md`. The app is unpublished: the release state
+is `src/features/release-state/mobileReleaseState.json`.
 
 ## Shape
 
@@ -32,6 +35,37 @@ The Android share-intent plugin leaves any `MainActivity.kt` containing
 prebuild from a fresh generated Android project, followed by a new native build;
 rerunning the plugin on an already patched project or shipping a JavaScript-only
 update does not apply them. Preserve any local native changes before regeneration.
+
+## Switches
+
+Two files decide what a build contains. `app.config.js` reads both, so a change to
+the second, or to `dispatch` or `companion` in the first, needs a new native build.
+The purchase switch also needs a new store review. The server cannot change either.
+
+| File                                       | Decides                                                                                                                                       |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lib/v1FeatureFlags.ts`                    | Which v1 features exist in the app. A plan is checked by the server, not here                                                                 |
+| `src/features/billing/storePurchases.json` | Whether the app sells anything. While `nativePurchases` is false it shows no purchase path and the Android build drops the billing permission |
+
+`app.config.js` leaves background tasks and pairing links out of a
+build while `dispatch` is off; pairing links need `companion` as well.
+
+## Permissions a person is asked for
+
+`app.config.js` holds every purpose text and the plugins that declare them. Each
+one is asked when the feature is first used.
+
+| Permission             | Used for                                                           |
+| ---------------------- | ------------------------------------------------------------------ |
+| Camera                 | Scanning documents, attaching photos                               |
+| Microphone, speech     | Voice input and voice conversations                                |
+| Photos                 | Attaching picked photos; saving images the person chooses to save  |
+| Calendars, reminders   | Answering about the person's schedule; adding entries they confirm |
+| Face ID or fingerprint | Unlocking the app, when App Lock is on                             |
+| Notifications          | Replies and finished work                                          |
+
+Location, contacts and health data are not requested. `blockedPermissions` in the
+same file keeps permissions out that a dependency would otherwise add.
 
 ## Commands
 

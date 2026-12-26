@@ -2,12 +2,44 @@
 
 Status: Current
 Owner: Legal/compliance
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 Verified platform and legal obligations: Apple, Google Play, Microsoft, Chrome
 Web Store, VS Code Marketplace, privacy regimes, and regional requirements.
 Every claim carries the date it was verified and a link to the authoritative
 source. An undated policy claim is not usable.
+
+Nothing in this folder is legal advice. No counsel is retained (D-2026-12-02-24
+in `docs/decisions/2026-12-02-founder-decisions.md`), so no document here has had
+a lawyer's review, whatever its status says. "Current" means that it matches the
+product, not that it is legally approved.
+
+## Documents In This Folder
+
+Start with the vendor register and the records of processing if you need to know
+what we do with people's data. Start with the rules below if you change a page.
+
+| Document                                                                   | What it answers                                                       | Legal status                                                                    |
+| -------------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| [`vendor-register.md`](vendor-register.md)                                 | Which outside companies we use, what each receives, how to change one | Internal inventory                                                              |
+| [`records-of-processing.md`](records-of-processing.md)                     | Which personal data we process, why, where and for how long           | Draft, not reviewed by counsel                                                  |
+| [`compliance-matrix.md`](compliance-matrix.md)                             | Which laws may apply, what is built, what is missing                  | Draft working matrix, not reviewed by counsel                                   |
+| [`global-distribution.md`](global-distribution.md)                         | Rules per region and the country gate                                 | Draft, not approved for publication                                             |
+| [`server-operator-checklist.md`](server-operator-checklist.md)             | What must be in place before our own machine holds customers' data    | Internal checklist for a move that has not happened                             |
+| [`connector-oauth-verification.md`](connector-oauth-verification.md)       | The text for Google's and Microsoft's verification of our connectors  | Draft, not submitted                                                            |
+| [`accessibility.md`](accessibility.md)                                     | How accessible each surface is, with evidence                         | Internal plan, no conformance claimed                                           |
+| [`enterprise-msa-draft.md`](enterprise-msa-draft.md)                       | A master agreement for large customers                                | Draft. Do not send to a customer                                                |
+| [`enterprise-order-form-template.md`](enterprise-order-form-template.md)   | The order form, field by field                                        | Draft. Do not send to a customer                                                |
+| [`enterprise-commercial-terms.md`](enterprise-commercial-terms.md)         | Contract shapes, and the code that enforces each term                 | Internal reference                                                              |
+| [`enterprise-procurement-standard.md`](enterprise-procurement-standard.md) | How a purchase runs, and the security pack                            | Internal reference                                                              |
+| [`enterprise-operations.md`](enterprise-operations.md)                     | How a company is set up, run and supported                            | Internal reference                                                              |
+| [`directory-sync.md`](directory-sync.md)                                   | Adding and removing members from a company directory                  | Internal reference                                                              |
+| [`siem-event-schema.md`](siem-event-schema.md)                             | The audit events a customer's security system receives                | Technical contract                                                              |
+| [`legal-hold-and-ediscovery.md`](legal-hold-and-ediscovery.md)             | What a legal hold keeps and what an export contains                   | Internal reference; steps in `docs/runbooks/legal-hold.md`                      |
+| [`guardian-third-party-licensing.md`](guardian-third-party-licensing.md)   | Licences of the tools around Guardian                                 | Internal inventory                                                              |
+| `policy-versions.json`                                                     | Every dated version of every public policy                            | Register, checked by `pnpm check:policy-versions`                               |
+| `trust-claims.json`                                                        | Each public trust statement and its proof                             | Register, checked by `pnpm check:trust-claims`                                  |
+| `soc2-controls.json`                                                       | Our controls, and which of them really run                            | Register, checked by `pnpm check:soc2-controls`. Not a report, no certification |
 
 ## Where The Published Policies Live
 
@@ -42,6 +74,15 @@ procurement or security reviewer starts from.
 | Government requests       | `/legal/government-requests` | `apps/web/app/legal/government-requests/page.tsx` |
 | Supported countries       | `/supported-countries`       | `apps/web/app/supported-countries/page.tsx`       |
 | Mobile surface terms      | `/mobile/legal`              | `apps/web/app/mobile/legal/page.tsx`              |
+| Copyright notice form     | `/copyright/report`          | `apps/web/app/copyright/report/page.tsx`          |
+| Open source notices       | `/legal/open-source`         | `apps/web/app/legal/open-source/page.tsx`         |
+| Replaced versions         | `/legal/archive/<policy>`    | `apps/web/app/legal/archive/[policy]/page.tsx`    |
+
+**What is live is older than `main`.** The site printed the 2026-12-21 versions of
+`/privacy` and `/subprocessors` when it was last read, on 2026-12-25. The versions
+of 2026-12-25 on `main` describe our own server. The version ledger records that
+they are true only from the day the service runs there, so they must not be
+published before the move. Check this before any deployment of `main` to Vercel.
 
 Entity facts (legal name, notice address, governing law, venue, contact mailbox,
 per-document revision dates in `POLICY_LAST_UPDATED`, canonical routes in
@@ -152,16 +193,12 @@ reappears.
 ## What Belongs Here
 
 - Policy drafts and review notes that are not yet published as pages.
-- Compliance posture and regulatory notes. The regime-by-regime index of obligations, gaps and
-  counsel questions is [`compliance-matrix.md`](compliance-matrix.md); regional applicability
-  and the country gate are in [`global-distribution.md`](global-distribution.md).
-- Vendor submissions that attest to how we handle a vendor's user data. The Gmail and Outlook
-  OAuth verification text, and where the product does not yet match it, is
-  [`connector-oauth-verification.md`](connector-oauth-verification.md).
-- What the founder must have in place to operate our own server with customers' data, and the notice
-  question of the move: [`server-operator-checklist.md`](server-operator-checklist.md).
+- Compliance posture and regulatory notes.
+- Vendor submissions that attest to how we handle a vendor's user data.
+- The inventory of outside companies and of what we do with personal data.
 - License review notes for copied or adapted open-source code.
-- Trademark risk notes and naming decisions.
+- Trademark risk notes and naming decisions. There are none yet; what is known about our names and
+  rights is in [`vendor-register.md`](vendor-register.md#intellectual-property-records).
 
 ## What Does Not Belong Here
 

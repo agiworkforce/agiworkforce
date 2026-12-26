@@ -41,8 +41,9 @@ risk. They always ask you, on every step, before the work starts and before it m
 
 Steps 1 and 5 need none. From step 2 on, a machine with a clone does the work. Two choices:
 
-- **GitHub Actions**: `.github/workflows/improvement-runner.yml`. It works twice an hour and does
-  nothing until the repository variable `IMPROVEMENT_RUNNER` is `on`.
+- **GitHub Actions**: `.github/workflows/improvement-runner.yml`. It works twice an hour, and the timer
+  does nothing until the repository variable `IMPROVEMENT_RUNNER` is `on`. A run started by hand works
+  without it.
 - **Your Mac**: a clone that nobody works in, and one command that keeps running.
 
 Both are set up in `tools/improvement-runner/README.md`, with the GitHub permissions and what they
@@ -78,7 +79,7 @@ seen to fail without it, and why it asks. An approval holds for that one commit.
 | Two problems are one, or one is two            | On the problem, **Join to another**, or on a report, **Move** or **Split**.                                                                                                                                                                                                                                                                           |
 | "The rollback did not work"                    | Production serves an unknown commit. Follow `docs/runbooks/release-rollback.md` now; the engine deploys nothing until you settle it.                                                                                                                                                                                                                  |
 | The runner's token leaked                      | **Pause everything**, then set a new `IMPROVEMENT_RUNNER_TOKEN` in production and at the runner. With the old one somebody could read open problems, use up budgets and report a merge or a release that did not happen, so compare the merges and releases since the leak with GitHub and `/api/version`. It cannot change code or approve anything. |
-| A customer's words show up in a problem        | Edit the problem's text. Then tell engineering which report it was, so that the clearing rule is fixed.                                                                                                                                                                                                                                               |
+| A customer's words show up in a problem        | If they are in the title, change it. The console cannot change the description (`WEB-IMPROVEMENT-DESCRIPTION-NOT-EDITABLE-01`), so tell engineering which problem and which report it was, to have both cleared and the clearing rule fixed.                                                                                                          |
 | A pull request is not what the agent handed in | Somebody added files to it. The engine never merges it. Read it on GitHub, then merge or close it there.                                                                                                                                                                                                                                              |
 | A model provider is down                       | Nothing. Reports wait and are read when it is back; a task fails, is tried again, and stops at its limit.                                                                                                                                                                                                                                             |
 
