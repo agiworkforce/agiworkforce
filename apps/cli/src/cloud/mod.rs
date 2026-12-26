@@ -516,10 +516,7 @@ pub async fn send_feedback(
             )
         }
     };
-    match feedback::submit(&client, kind, message).await {
-        Ok(confirmation) => confirmation,
-        Err(error) => format!("Feedback was not sent: {error}"),
-    }
+    feedback::submit(&client, kind, message).await
 }
 
 /// Listing must not advance versions for local content it does not adopt.

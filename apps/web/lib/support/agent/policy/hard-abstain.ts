@@ -4,6 +4,12 @@ import { normalizeText } from '../retrieval/tokenize';
 interface CategoryRules {
   category: HardAbstainCategory;
   patterns: RegExp[];
+  /**
+   * Words a customer uses for the product ("export audit logs", "is there an incident", "add a
+   * team license"), so a question is not refused for them; a reply that says them must still
+   * rest on a source that does.
+   */
+  inRepliesOnly?: RegExp[];
 }
 
 const RULES: readonly CategoryRules[] = Object.freeze([
@@ -49,7 +55,7 @@ const RULES: readonly CategoryRules[] = Object.freeze([
       /\bvulnerabilit(y|ies)\b/,
       /\bcve-\d/,
       /\bexploit(ed|s)?\b/,
-      /\b(security )?incident\b/,
+      /\bsecurity incidents?\b/,
       /\bpen ?test(ing)?\b|\bpenetration test/,
       /\bencrypt(ion|ed)?\b/,
       /\bsoc ?2\b|\biso ?27001\b|\bhipaa\b|\bfedramp\b|\bpci ?dss\b/,
@@ -57,9 +63,9 @@ const RULES: readonly CategoryRules[] = Object.freeze([
       /\bhow secure\b/,
       /\bzero[- ]?day\b/,
       /\bthreat model\b/,
-      /\baudit log(s|ging)?\b/,
       /\bhacked\b|\bcompromised\b|\bleak(ed|s)?\b/,
     ],
+    inRepliesOnly: [/\bincidents?\b/, /\baudit log(s|ging)?\b/],
   },
   {
     category: 'legal',
@@ -68,7 +74,8 @@ const RULES: readonly CategoryRules[] = Object.freeze([
       /\bdpa\b|\bdata processing (agreement|addendum)\b/,
       /\bliabilit(y|ies)\b/,
       /\bindemnif|\bindemnity\b/,
-      /\blicen[sc]e(d|s|ing)?\b/,
+      /\blicen[sc](ed|ing)\b|\blicen[sc]e (agreement|terms|grant|do|does|covers?|applies)\b/,
+      /\b(open source|software|what|which|under (a|the|what|which)|mit|apache|gpl) licen[sc]e\b/,
       /\bcomplian(t|ce)\b/,
       /\bsub ?processors?\b/,
       /\bam i allowed to\b|\bare we allowed to\b/,
@@ -79,6 +86,7 @@ const RULES: readonly CategoryRules[] = Object.freeze([
       /\bwarrant(y|ies)\b/,
       /\bprivacy policy\b/,
     ],
+    inRepliesOnly: [/\blicen[sc]es?\b/],
   },
 ]);
 
@@ -113,12 +121,12 @@ export interface HardAbstainMatch {
   pattern: RegExp;
 }
 
-/** Every rule a text matches, in every category, so a caller can weigh each one. */
+/** Every rule a reply matches, in every category, so a caller can weigh each one. */
 export function hardAbstainMatches(text: string): HardAbstainMatch[] {
   if (!text) return [];
   const prepared = prepare(text);
   return RULES.flatMap((rule) =>
-    rule.patterns
+    [...rule.patterns, ...(rule.inRepliesOnly ?? [])]
       .filter((pattern) => pattern.test(prepared))
       .map((pattern) => ({ category: rule.category, pattern })),
   );

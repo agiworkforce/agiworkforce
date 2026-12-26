@@ -1,0 +1,80 @@
+{
+  "bug": {
+    "report_id": "0d5a2f0e-6c1b-4a7e-9f57-2b1f6f1f8a11",
+    "occurred_at": "2026-12-26T09:30:00.250Z",
+    "subject": "Bug report: The diff view hangs on large files.",
+    "message": "The diff view hangs on large files.\nIt started after the last update.",
+    "metadata": {
+      "source": "cli",
+      "type": "bug",
+      "platform": "linux-x86_64",
+      "version": "1.2.3",
+      "user_agent": "agi/1.2.3 (linux-x86_64)",
+      "client": {
+        "appVersion": "1.2.3",
+        "os": "linux",
+        "osVersion": "ubuntu 24.04",
+        "arch": "x86_64"
+      }
+    },
+    "diagnostics": {
+      "collectedAt": "2026-12-26T09:30:00.250Z",
+      "surface": "cli",
+      "appVersion": "1.2.3",
+      "releaseSha": null,
+      "deployEnv": null,
+      "platform": "linux x86_64",
+      "locale": "en-US",
+      "timeZone": null,
+      "viewport": null,
+      "online": null,
+      "pagePath": null,
+      "conversationId": null,
+      "recentEvents": [
+        {
+          "at": "2026-12-26T09:30:00.250Z",
+          "kind": "error",
+          "message": "mcp.servers: notes is not reachable"
+        }
+      ]
+    }
+  },
+  "feature": {
+    "report_id": "0d5a2f0e-6c1b-4a7e-9f57-2b1f6f1f8a11",
+    "occurred_at": "2026-12-26T09:30:00.250Z",
+    "subject": "Feature request: A dark theme for the diff view",
+    "message": "A dark theme for the diff view",
+    "metadata": {
+      "source": "cli",
+      "type": "feature",
+      "platform": "linux-x86_64",
+      "version": "1.2.3",
+      "user_agent": "agi/1.2.3 (linux-x86_64)",
+      "client": {
+        "appVersion": "1.2.3",
+        "os": "linux",
+        "osVersion": "ubuntu 24.04",
+        "arch": "x86_64"
+      }
+    }
+  },
+  "general": {
+    "report_id": "0d5a2f0e-6c1b-4a7e-9f57-2b1f6f1f8a11",
+    "occurred_at": "2026-12-26T09:30:00.250Z",
+    "subject": "Feedback: The plan view is clear",
+    "message": "The plan view is clear",
+    "metadata": {
+      "source": "cli",
+      "type": "general",
+      "platform": "linux-x86_64",
+      "version": "1.2.3",
+      "user_agent": "agi/1.2.3 (linux-x86_64)",
+      "client": {
+        "appVersion": "1.2.3",
+        "os": "linux",
+        "osVersion": "ubuntu 24.04",
+        "arch": "x86_64"
+      }
+    }
+  }
+}

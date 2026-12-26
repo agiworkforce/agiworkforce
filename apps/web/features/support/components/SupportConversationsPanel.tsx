@@ -13,6 +13,7 @@ import {
   useMessengerAccountEpoch,
 } from '../lib/messenger-store';
 import { ACCESSIBILITY_CATEGORY } from '../lib/categories';
+import { ReportedProblems } from './ReportedProblems';
 import { formatDaysAgo } from '@agiworkforce/utils/format';
 
 const ROW_CLASS =
@@ -112,10 +113,10 @@ function SupportConversations({
 
       <div className="mt-3">
         {list.state.kind === 'loading' ? (
-          <p className="flex items-center gap-2 text-xs text-muted-foreground" role="status">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground" role="status">
             <Spinner size="sm" aria-hidden="true" />
             Loading your conversations
-          </p>
+          </div>
         ) : null}
         {list.state.kind === 'error' ? (
           <div className="flex flex-wrap items-center gap-3" role="alert">
@@ -183,7 +184,8 @@ function SupportConversations({
 }
 
 /**
- * Settings, Help: the customer's support conversations and a way to start one.
+ * Settings, Help: the customer's support conversations and a way to start one, then the
+ * problems they reported.
  * Each opens in the support messenger; settings closes first, so the messenger
  * is not behind the settings dialog's backdrop. The list starts again when the
  * signed-in account changes: the rows it holds belong to the account that left.
@@ -191,5 +193,10 @@ function SupportConversations({
 export function SupportConversationsPanel() {
   const account = useMessengerAccountEpoch();
   const focusLeftBehind = useRef<FocusLeftBehind | null>(null);
-  return <SupportConversations key={account} focusLeftBehind={focusLeftBehind} />;
+  return (
+    <>
+      <SupportConversations key={account} focusLeftBehind={focusLeftBehind} />
+      <ReportedProblems key={`reported-${account}`} />
+    </>
+  );
 }

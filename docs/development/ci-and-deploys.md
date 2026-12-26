@@ -2,20 +2,22 @@
 
 Status: Current
 Owner: Platform/release
-Last updated: 2026-12-24
+Last updated: 2026-12-26
+
+"Current state" and "Schema prerequisites" were read on 2026-12-26; the rest was last read on 2026-12-24.
 
 ## Current state
 
-Read on 2026-12-12 with `gh workflow list --all`: `Deploy Production Surfaces`,
-`Deploy Staging Web`, `Release Desktop` (retained Tauri) and `Build & Upload Windows
-Installer` are `disabled_manually`, so none runs on a merge. Every other workflow
-named in this file is active, `Deploy Signaling Server` among them. Production web is
+Read on 2026-12-26: `Deploy Production Surfaces`, `Deploy Staging Web`, `Deploy Signaling Server`,
+`Release Desktop` (retained Tauri) and `Build & Upload Windows Installer` are disabled by hand on GitHub, so
+none runs on a merge. Every other workflow named in this file is active. The list is kept in
+`docs/architecture/release-architecture.md`, "Current state"; read it again with `gh workflow list --all`. Production web is
 deployed manually with the pinned Vercel CLI from a clean worktree: `vercel pull`,
 `vercel build --prod`, `vercel deploy --prebuilt --prod --skip-domain`, the production
 migrations, then `vercel promote` and verification. The ordered recipe is
 `docs/architecture/release-architecture.md`, section 12; the migration steps are
 `docs/runbooks/release-rollback.md`. `/api/version` on the production origin reports the
-commit and migration high-water mark it serves.
+commit it serves, and the migration high-water mark, which is null while the database does not answer.
 
 What production's database has applied is recorded in `scripts/config/production-migrations-applied.json`
 (`appliedThrough`, `recordedAt`, `ledgerCommit`), which owns that fact. On 2026-12-21 it
@@ -78,7 +80,8 @@ dependency in `scripts/config/migration-dependency-allowlist.json` never updates
 the production high-water mark or waives this deployment gate.
 
 Read `scripts/config/production-migrations-applied.json` before promoting code that reads a migration newer
-than its `appliedThrough`; on 2026-12-21 no migration in the chain was newer than 0486. A migration that code reads is applied
+than its `appliedThrough`; compare it with the newest file in `apps/web/db/neon`; on
+2026-12-26, 0487 to 0490 were waiting. A migration that code reads is applied
 before that code is promoted, never after.
 
 The recovery-batch store requires migration 0394, which is below the `appliedThrough` record and so
@@ -208,7 +211,7 @@ the script.
 
 `scripts/production-deploy-scope.mjs` owns every path list. `classifyDeployScope` decides which
 surfaces a deployment rebuilds. `CI_LANES` decides which CI jobs run, for `ci.yml`, `test-l1.yml`,
-`security-scanning.yml` and `codeql-analysis.yml`. No workflow carries its own path filter.
+`security-scanning.yml` and `codeql-analysis.yml`. None of these four picks its lanes with a path filter of its own.
 
 ### Which CI lanes run
 
@@ -295,7 +298,8 @@ and the repository variable `AGI_RUNNERS` is `own`; anything else, a missing vis
 GitHub's image. `scripts/lib/ci-runners.mjs` builds the expression from `scripts/config/ci-runners.json`,
 and `pnpm check:ci-guardrails` fails a job that names one of our labels any other way, or names a
 GitHub image without a reason in that file's `hostedOnly` list. That list holds Windows, the x64
-builds, and the jobs that hold a signing, store or production credential.
+builds, the jobs that hold a signing, store or production credential, and the improvement runner's tests, which
+run a pull request's code with `sudo`.
 
 **Lanes that move.** `whenPrivate` in `CI_LANES` owns this. Nothing is dropped except CodeQL, which
 GitHub does not offer on a private repository without a paid licence.
@@ -680,6 +684,19 @@ it with no protection and no secrets, so step 1 runs before the workflows that n
 
 Until steps 1 to 3 are done, both jobs fail at their credential step, before measuring anything,
 with the NOT RUN line; the rollback drill stays red after them until step 4 is possible.
+
+## The improvement runner workflow
+
+`improvement-runner.yml` serves the worker of the product improvement engine. The worker's settings, secrets and
+limits are in `tools/improvement-runner/README.md`. Neither of its two jobs is part of `CI complete`.
+
+- **`verify`** runs `pnpm test:improvement-runner` on a pull request and on a push to `main`, when the runner, its
+  contract (`packages/contracts/cloud-contracts/src/improvement*.ts`) or the workflow changed. No lane of `ci.yml`
+  runs those tests, and a red result does not stop a merge, because only `CI complete` is required.
+- **`work`** is the worker. Its schedule is twice an hour, and a scheduled run is skipped until the repository
+  variable `IMPROVEMENT_RUNNER` is `on`. A run started by hand does not look at that variable. The job uses the GitHub
+  environment `improvement-runner`, which `.github/rulesets/environments.json` does not list, so it is
+  created and protected by hand, before the first run.
 
 ## CLI release pipeline
 

@@ -5,15 +5,16 @@ title: "vscode app"
 basis: "code inspection of the 2026-12-13 working tree, project documents, the VS Code readiness runs of 2026-12-13 and the evidence records"
 second_reader: "not challenged; corrected after the consistency check across pages"
 last_reviewed: "2026-12-26"
-revision: "e56d11e5aa"
+revision: "main after PR 743, 2026-12-26"
+corrected_on: "2026-12-26"
 ---
 # vscode app
 
-AGI Code is a chat and agent panel inside VS Code. It starts the AGI CLI's local app-server per workspace. It supports Local, own-key and Cloud, with Cloud models available on Premium (`premium`) or higher plans; Free gets Local and own-key only (open question 18 asks whether that stays). Preview 0.0.1 was published to the Visual Studio Marketplace by hand and its listing and VSIX download answered on 2026-11-30; which version the Marketplace serves today is unknown. The source manifest is 0.0.2 and unpublished. On 2026-12-13 the VS Code readiness effort drove the extension through the real VS Code 1.150 UI on a local stack (Clerk and Stripe test instances) and packaged three local VSIX builds (b1, b2, b3); b2 and b3 passed the acceptance stages listed below. That work is in the working tree on top of commit `7945579fb1` and was not committed when this page was written. Nothing from it is deployed.
+AGI Code for VS Code is a chat and agent panel inside the editor. (Four programs carry the AGI Code name; `docs/architecture/agi-code.md` says which is which.) It starts the AGI CLI's local app-server per workspace. It supports Local, own-key and Cloud, with Cloud models available on Premium (`premium`) or higher plans; Free gets Local and own-key only (open question 18 asks whether that stays). Preview 0.0.1 was published to the Visual Studio Marketplace by hand and its listing and VSIX download answered on 2026-11-30; which version the Marketplace serves today is unknown. The source manifest is 0.0.2 and unpublished. On 2026-12-13 the VS Code readiness effort drove the extension through the real VS Code 1.150 UI on a local stack (Clerk and Stripe test instances) and packaged three local VSIX builds (b1, b2, b3); b2 and b3 passed the acceptance stages listed below. That work is on main (PR 706, with fixes in PR 740), and no release carries it.
 
 ## Status at a glance
 
-Evidence levels follow AGENTS.md section 13: implemented, statically checked, tested, seen working, deployed. "Seen working" means driven in a running VS Code. Dates are the day the evidence was produced or read. Builds of 2026-12-13: the dev bundle (`node esbuild.js` from the working tree, loaded as an extension under development), VSIX b1, b2 and b3 (`pnpm run package`, 19 files each; b3 also `verify:package` OK with sha256 prefix `ebe5ef02ffe4d5d4`), paired with the tree CLI 0.0.11 debug build (b3: 09:52:39 local) unless a row says otherwise. Run evidence (screenshots, logs, videos) is archived outside the repository under `agiworkforce-archive/2026-12-13-vscode-readiness/` (`evidence/<profile>/`, `logs/`, `builds/` with the exact source diff of each VSIX). Records: `audit/ledger/verification-records.jsonl`, `recorded_by` `vscode-readiness-2026-12-13`.
+Evidence levels follow AGENTS.md section 13: implemented, statically checked, tested, seen working, deployed. "Seen working" means driven in a running VS Code. Dates are the day the evidence was produced or read. Builds of 2026-12-13: the dev bundle (`node esbuild.js` from the tree of that day, loaded as an extension under development), VSIX b1, b2 and b3 (`pnpm run package`, 19 files each; b3 also `verify:package` OK), paired with the tree CLI 0.0.11 debug build (b3: 09:52:39 local) unless a row says otherwise. Run evidence (screenshots, logs, videos) is in the private archive, in the folder of the 2026-12-13 effort (`evidence/<profile>/`, `logs/`, `builds/` with the exact source diff of each VSIX). Records: `audit/ledger/verification-records.jsonl`, `recorded_by` `vscode-readiness-2026-12-13`.
 
 | Claim | Level | Basis |
 | --- | --- | --- |
@@ -50,7 +51,7 @@ Evidence levels follow AGENTS.md section 13: implemented, statically checked, te
 
 **Platforms.** The manifest needs VS Code `^1.100.0`, runs in the workspace extension host (`extensionKind: ["workspace"]`) and does not support virtual workspaces. The resolved `@types/vscode` is newer than that floor (VSCODE-TYPES-NEWER-THAN-ENGINES-01). [code] (`package.json` `engines`, `extensionKind`, `capabilities.virtualWorkspaces`)
 
-**Names.** Display name "AGI Code", package `agi-workforce`, Marketplace id `agiworkforce.agi-workforce`, publisher `agiworkforce`, pricing field "Free", `preview: true`. 150 contributed commands, all titled "AGI Code: ...", of which 31 are hidden from the palette (`when: false`), so 119 show. The editor chat tab and the Settings tab read "AGI Code" and "AGI Code Settings" (`PRODUCT_NAMES.code`). [code] (`package.json`, counted 2026-12-13; `packages/contracts/types/src/product-names.ts`)
+**Names.** Display name "AGI Code", package `agi-workforce`, Marketplace id `agiworkforce.agi-workforce`, publisher `agiworkforce`, pricing field "Free", `preview: true`. Every contributed command is titled "AGI Code: ..."; some are hidden from the palette (`when: false`). The editor chat tab and the Settings tab read "AGI Code" and "AGI Code Settings" (`PRODUCT_NAMES.code`). [code] (`package.json`; `packages/contracts/types/src/product-names.ts`)
 
 ## How it is built
 
@@ -64,11 +65,13 @@ Evidence levels follow AGENTS.md section 13: implemented, statically checked, te
 
 **Cloud-backed editor utilities.** Inline completions, code review, suggest-terminal-command, feedback, memory, usage and dictation call AGI web APIs with the account token. Short account requests carry a 20 s deadline (`ACCOUNT_REQUEST_TIMEOUT_MS` in `src/platform/platformHeaders.ts`) in the connectors, project knowledge, artifacts, analytics and feedback clients; the others do not yet (VSC-ACCOUNT-FETCH-NO-TIMEOUT-01). [code] (`src/utils/api.ts`)
 
+**Feedback.** Send feedback asks for the kind (bug, feature request or general), then the words, then whether to add diagnostics. Every report carries the extension version, the editor, the processor type and the operating system. A report that cannot be sent, also one written signed out, stays in the editor's storage for up to 14 days. It goes out by itself only under the sign-in that wrote it; after another sign-in the editor asks first. Signing out asks first when a report written signed in is waiting, and then deletes it. A rating of an answer from a Local or own-key chat never leaves the editor. On main, in no release, and tested, not driven. [code] (`src/features/feedback/feedbackDesk.ts`; `feedbackQueue.ts`; `answerRating.ts` `mayRateInCloud`; `src/__tests__/feedbackDesk.test.ts`)
+
 **Activation is fault tolerant.** `activate()` guards `setupProviders` and `setupChat` separately, records failures in subsystem health and falls back to a degraded provider state so the sidebar view always registers. [code] (`src/extension.ts`; `src/__tests__/activationResilience.test.ts`)
 
 **Surface label.** VS Code turns reach the server labelled surface `cli`. A per-connection `vscode` label was tried on 2026-12-13 and reverted, because the server then offered VS Code turns no coding tools; a test pins `cli` until the server offers `vscode` the same tools (CLI-SURFACE-LABEL-VSCODE-01, recorded in `audit/ledger/feature-surface-map.json`). [code] (`apps/cli/src/cloud/handshake.rs`; `apps/cli/tests/app_server_websocket.rs`)
 
-**Size.** 150 commands, 36 settings, one Activity Bar container `agi-workforce-sidebar` and one chat participant `agiworkforce.agi`. `src/extension.ts` is 534 lines and `src/utils/api.ts` 1,738. [code] (counted 2026-12-13)
+**Contributions.** One Activity Bar container `agi-workforce-sidebar`, one chat participant `agiworkforce.agi`, and the commands and settings under `contributes` in `package.json`. VS Code's documentation now calls chat participants deprecated and keeps them for compatibility ([chat participant guide](https://code.visualstudio.com/api/extension-guides/ai/chat), read 2026-12-26); no plan to move `@agi` is recorded. [code]
 
 **Workspace trust.** In an untrusted workspace the local runtime is not started, inline completions are off, and settings such as API endpoint, CLI path, model and inline completion cannot be set by the workspace. Restricted mode was driven on 2026-12-13: only Sign in shows, the Getting started card offers Manage trust, and after trusting the folder the three ways appear. [code] (`package.json` `capabilities`); [executed] (`evidence/ui-shell-restricted/restricted-dark-300.json`)
 
@@ -78,7 +81,7 @@ All paths are under `apps/extension-vscode/`.
 
 | Path | What it holds |
 | --- | --- |
-| `package.json` | Manifest: activation events, 150 commands, 36 settings, chat participant, keybindings, scripts. |
+| `package.json` | Manifest: activation events, commands, settings, chat participant, keybindings, scripts. |
 | `esbuild.js` | Build script for the extension and webview bundles and the test build. |
 | `src/extension.ts` | `activate()` entry point (`main` is `./out/extension.js`). |
 | `src/core/` | Setup and wiring: `commandSetup.ts`, `chatSetup.ts`, `providerSetup.ts`, `subsystemHealth.ts`, `cloudModelBoundary.ts`, `statusBar.ts`, `outboundContentGuard.ts`. |
@@ -89,7 +92,7 @@ All paths are under `apps/extension-vscode/`.
 | `src/utils/api.ts` | Account token custody, `/api/me`, usage, completion streaming. |
 | `src/webview/` | Browser-side `render.ts` and `dictationPage.ts`. |
 | `src/l10n/` | Twelve catalogues; the 2026-12-13 additions are unreviewed drafts outside English (VSCODE-L10N-UNREVIEWED-DRAFTS-01). |
-| `src/__tests__/` | 216 Vitest files (counted 2026-12-13). |
+| `src/__tests__/` | Vitest unit and webview tests. |
 | `src/test/suite/` | Native Extension Host suites: smoke, cloud tasks, inline edit, path links, sidebar surfaces. |
 | `scripts/` | `vsce-package.js`, `verify-vsix.mjs`, `check-vscode-theme-tokens.mjs`, `a11y-audit.mjs`. |
 | `README.md` | Marketplace listing copy (ships inside the VSIX). |
@@ -200,7 +203,7 @@ The model sheet (the owner's design, ported into the tree on 2026-12-13) opens a
 
 ## Checkpoints and restore
 
-A turn's checkpoint records which files its own tools wrote. Review and the reply's "N files changed" cover only those files; files changed by another chat or a person are named apart. **Restore code** previews the revert and lists (i) files this chat wrote, restored; (ii) files changed while a command turn ran, ticked by default and untickable; (iii) files changed after the turn or by another chat, unticked and restored only when ticked; the modal names what will change. Two chats in one folder each report and restore only their own files; a later user edit is kept. **Review** opens VS Code's own diff (one file) or multi-file diff (several), the before side read-only from the checkpoint. Seen working 2026-12-13 (dev bundle, debug CLI 08:52); a command turn's restore is crate-tested only, and the strings are not localized. Desktop's Restore code skips the same files without naming them (DESKTOP-REVERT-SKIPPED-FILES-UNNAMED-01). Two checkpoint systems remain in the CLI (per-file rewind and worktree turn checkpoints). [code] (`crates/agiworkforce-worktree/src/checkpoint.rs`; `apps/cli/src/app_server/review.rs`; `ChatStateManager.ts` `_restoreFromTurnCheckpoint`; `src/features/sidebar-webview/turnChanges.ts`)
+A turn's checkpoint records which files its own tools wrote. Review and the reply's "N files changed" cover only those files; files changed by another chat or a person are named apart. **Restore code** previews the revert and lists (i) files this chat wrote, restored; (ii) files changed while a command turn ran, ticked by default and untickable; (iii) files changed after the turn or by another chat, unticked and restored only when ticked; the modal names what will change. Two chats in one folder each report and restore only their own files; a later user edit is kept. In a Cloud chat, restoring the conversation also removes the messages from the account, once the CLI that does it is released. **Review** opens VS Code's own diff (one file) or multi-file diff (several), the before side read-only from the checkpoint. Seen working 2026-12-13 (dev bundle, debug CLI 08:52); a command turn's restore is crate-tested only, and the strings are not localized. Desktop's Restore code skips the same files without naming them (DESKTOP-REVERT-SKIPPED-FILES-UNNAMED-01). Two checkpoint systems remain in the CLI (per-file rewind and worktree turn checkpoints). [code] (`crates/agiworkforce-worktree/src/checkpoint.rs`; `apps/cli/src/app_server/review.rs`; `ChatStateManager.ts` `_restoreFromTurnCheckpoint`; `src/features/sidebar-webview/turnChanges.ts`)
 
 ## MCP
 
@@ -220,7 +223,7 @@ Coding sessions sync the account's catalog skills into the CLI and list them in 
 
 ## Free journey on a local build (2026-12-05 records)
 
-A 0.0.2 VSIX packaged from commit `2a321c7b5f` plus two uncommitted changes, an isolated VS Code 1.131.0 profile, a local compiled web app and the seeded `free` account. Records S3.01, S86.09, S78.19, S78.07, S15.28 and S109.22 (surface vscode). This build predates the AGI rename and the 2026-12-13 changes. [executed]
+A 0.0.2 VSIX packaged from the tree of 2026-12-05, an isolated VS Code 1.131.0 profile, a local compiled web app and the seeded `free` account. Records S3.01, S86.09, S78.19, S78.07, S15.28 and S109.22 (surface vscode). This build predates the AGI rename and the 2026-12-13 changes. [executed]
 
 | Step | Result |
 | --- | --- |
@@ -268,7 +271,7 @@ Commands come from `docs/agent-context/commands.json` (key `vscodeExtension`) an
 
 ## Release state
 
-**Implementation.** The 2026-12-13 work is in the working tree and passed release gates G1 (command sandbox), G2 (every High finding fixed and replayed), G3 (suites) and G4 (MCP project approval) on b3. Level: seen working locally; not committed, not deployed. [executed]
+**Implementation.** The 2026-12-13 work is on main and passed release gates G1 (command sandbox), G2 (every High finding fixed and replayed), G3 (suites) and G4 (MCP project approval) on b3. Level: seen working locally; not released. [executed]
 
 **Version.** `package.json` is `0.0.2`, flagged preview. The only release tag is `v-vscode-0.0.1`. [code]
 
@@ -285,7 +288,7 @@ Engineering steps:
 1. Make `node scripts/release/check-release-environments.mjs` print `OK`. On 2026-12-04 it failed on other surfaces' settings, and the runbook sets publish variables only after it passes.
 2. Set the two Azure variables on the `vscode-marketplace` environment once the founder has the identity.
 3. Keep `apps/extension-vscode/package.json` above 0.0.1 (0.0.2 today) and keep the README, `CHANGELOG.md` and listing claims in step with it.
-4. Package the committed tree (the 2026-12-13 b3 VSIX was built from `7945579fb1` plus an uncommitted diff), run the surface checks and the native host test on that VSIX (`test:integration:package`), drive the Free, Local and own-key journeys and record the runs.
+4. Package main, run the surface checks and the native host test on that VSIX (`test:integration:package`), drive the Free, Local and own-key journeys and record the runs.
 5. Open VSX needs no new dependency: `ovsx` is already pinned in `package.json` `devDependencies` (since 2026-11-12).
 
 Founder steps: create the Microsoft Entra publish identity with a federated credential for the `vscode-marketplace` environment and add it to the `agiworkforce` publisher; choose the version and channel and push the tag; approve the publish job after comparing the artifact's VSIX name and SHA-256 with the tag; optionally claim the Open VSX namespace and set `OPEN_VSX_PUBLISH`. Details are in the runbook.
@@ -294,13 +297,13 @@ Founder steps: create the Microsoft Entra publish identity with a federated cred
 
 ## Differences from the unified experience
 
-**By design (Host Developer domain).** Sessions are workspace scoped and local, not synced into Web, Mobile or Desktop chat history; any move to the cloud is an explicit handoff. Chat, history and tools depend on the local CLI process. Cloud tasks, projects, schedules, connectors, artifacts and memory show as account surfaces, not the shared web UI. [code]
+**By design (Host Developer domain).** Sessions are workspace scoped and kept by the CLI on the machine. Local and own-key sessions never leave it. A session on AGI Cloud is also copied to the account's chat history by the CLI after each turn, against VS-SYNC-001 (open question, `docs/product/requirements.md` section 25; details in `knowledge-base/30-surfaces/cli.md`, Sessions and the account). Chat, history and tools depend on the local CLI process. Cloud tasks, projects, schedules, connectors, artifacts and memory show as account surfaces, not the shared web UI. [code]
 
-**Absent here (per the matrix).** Image, video, research reports, study mode, voice recording, camera, screen capture, skills, plugins, published apps, browser driving, desktop driving, provider Fast mode, in-editor auto-update (the Marketplace updates it) and library artifacts. [requirement] (`docs/product/surface-feature-matrix.md`)
+**Absent here (per the matrix).** Library, research reports, study mode, image and video generation, camera, screen capture, desktop driving, provider Fast mode, event triggers and administration. The Marketplace updates the extension, not the extension itself. [requirement] (`docs/product/surface-feature-matrix.md`)
 
 **UI.** The editor has its own webview and theme tokens (checked by `check-vscode-theme-tokens.mjs`), using `unified-chat` only for markdown, math and fence helpers. [code] (`src/webview/render.ts`; `package.json` lint script)
 
-**Recorded differences** (`audit/ledger/feature-surface-map.json`): VS Code turns are labelled `cli` (code-sessions, vscode cell); coding surfaces have no skill defaults (skills, cli cell); desktop Restore code does not name skipped files (code-sessions, desktop cell).
+**Recorded differences** (`audit/ledger/feature-surface-map.json`): VS Code turns are labelled `cli` (code-sessions, vscode cell); a chat cannot be renamed here, while Desktop and the CLI can (VSCODE-CHAT-RENAME-MISSING-01); coding surfaces have no skill defaults (skills, cli cell); desktop Restore code does not name skipped files (code-sessions, desktop cell).
 
 **Plan gate difference.** Managed models in the editor need Premium or higher (`developer_surfaces`), while Free includes managed chat on web. [code]
 
@@ -321,7 +324,7 @@ Defects live in `audit/registers/known-flaws.md`; this table points to them and 
 | Other open VS Code rows, such as VSCODE-WINDOWS-CLI-INSTALL-INSTRUCTIONS-01, VSCODE-SELECT-MODEL-ROUTE-LOCK-01, and VSCODE-BYOK-PILL-WITHOUT-KEY-01. | Register section "VS Code extension" |
 | On a paid plan, a model above the plan that the user's own key could run stays locked behind the upgrade; the picker has no per-row trust label to offer it truthfully. | [code] `isModelReachableForTier` |
 | Web search in the CLI and VS Code needs the user's own search key. | [requirement] `audit/overview.md` (2026-09-27) |
-| The 2026-09 audit defects (the `/` menu runs only six built-ins, unsaved edits dropped, attachment removal for odd filenames, memory off switch not stopping the runtime, no per-answer copy or feedback, ordered lists as bullets) were not re-checked. Enter during IME composition is now guarded in the webview (`webviewContent.ts` `isComposing`). | [unknown] for the rest; `audit/overview.md` |
+| The 2026-09 audit defects (the `/` menu runs only six built-ins, unsaved edits dropped, attachment removal for odd filenames, memory off switch not stopping the runtime, ordered lists as bullets) were not re-checked. Enter during IME composition is now guarded in the webview (`webviewContent.ts` `isComposing`), and an answer can be copied and rated (`appendMessageActions`). | [unknown] for the rest; `audit/overview.md` |
 | The live verification queue still holds unverified cells for vscode (accessibility, undo and redo, background work, task lists, session picker). | [requirement] `audit/live-check/codex-live-verification-queue.md` |
 | Inline completions send code to AGI Cloud, so no fully local completion path exists. | [code] `cloudModelBoundary.ts`; `README.md` Privacy |
 
@@ -339,7 +342,6 @@ Defects live in `audit/registers/known-flaws.md`; this table points to them and 
 | Fact | Basis | Source |
 | --- | --- | --- |
 | Named AGI Code, package `agi-workforce`, manifest 0.0.2, publisher `agiworkforce`, preview. | read in the code | `apps/extension-vscode/package.json` |
-| 150 commands (119 in the palette), 36 settings, 216 Vitest files. | counted 2026-12-13 | `package.json`; `src/__tests__` |
 | Chat and agent runs happen in a local `agi app-server` process, one per workspace root. | read in the code | `src/integrations/localRuntimeClient.ts` |
 | Approval modes: Plan, Ask first, Edit and run, Bypass permissions, plus VS Code's Edit automatically. | read in the code | `developer-session.ts`; `editAutomatically.ts` |
 | Managed models in the editor need `developer_surfaces` (Premium and higher). | read in the code | `billing-catalog.ts`; `modelConstants.ts` |
@@ -354,13 +356,13 @@ Defects live in `audit/registers/known-flaws.md`; this table points to them and 
 - Should the mic show when signed out (VSCODE-MIC-ON-ONE-PLAN-ONLY-01)?
 - Which version the first pipeline release uses is the owner's call: 0.0.1 is taken on the Marketplace.
 - Is the AGI CLI sign-in or account required for Local mode inside the CLI itself? Only the extension side was read.
-- Which of the 2026-09 audit defects remain in current code (all but the IME Enter guard are unchecked)?
+- Which of the 2026-09 audit defects remain in current code (all but the IME Enter guard and the copy and rating of an answer are unchecked)?
 - Is `@agiworkforce/observability` used at all in the extension? No direct import was found.
 - The identity provider behind the device-approval page is not visible from this folder.
-- The decisions taken during the 2026-12-13 effort (approval labels under E44, restore rules, text size option B, account mismatch behaviour) are recorded on the temporary task board `docs/work/vscode-readiness/README.md` and need a home in `docs/decisions/` before that board is deleted.
+- Should `@agi` in VS Code's own Chat view be kept, now that chat participants are deprecated there?
 
 ## Project documents found out of date
 
-- `docs/security/security.md` section 1.6b should say that agent commands read the whole machine except the credential locations and the shared temporary folders, write only the roots and their own scratch, and ask before a command that names a path outside the workspace or a credential file.
-- `apps/extension-vscode/README.md` ships as the Marketplace page: re-read it against the packaged build before any release, including the CLI requirement.
+- `apps/extension-vscode/README.md` ships as the Marketplace page: its settings table was checked against `package.json` and its sync statement corrected on 2026-12-26. Re-read it against the packaged build before any release, including the CLI requirement.
+- `docs/work/vscode-readiness/README.md`: the board of the 2026-12-13 effort. Its decisions are recorded as E55 to E63 in `docs/decisions/2026-12-13-vscode-readiness-decisions.md`, so the board can go once its open items have an owner.
 - `audit/overview.md` (2026-09-27): a point-in-time audit; its VS Code defect list predates the current code.

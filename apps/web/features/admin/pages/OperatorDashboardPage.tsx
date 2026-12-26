@@ -36,6 +36,8 @@ import FounderKpiRow from '../components/FounderKpiRow';
 import OverviewStatsPanel from '../components/OverviewStatsPanel';
 import FlagMaintenancePanel from '../components/FlagMaintenancePanel';
 import FreeProgramPanel from '../components/FreeProgramPanel';
+import ImprovementAttention from '../components/ImprovementAttention';
+import ImprovementSummaryPanel from '../components/ImprovementSummaryPanel';
 import KillSwitchesPanel from '../components/KillSwitchesPanel';
 import MandatoryRestrictionsPanel from '../components/MandatoryRestrictionsPanel';
 import OperationsControlsPanel from '../components/OperationsControlsPanel';
@@ -58,6 +60,7 @@ import { PageTitle } from '@shared/components/PaneTitle';
 
 const TABS = [
   'today',
+  'improvement',
   'feedback',
   'support',
   'accounts',
@@ -73,6 +76,7 @@ type Tab = (typeof TABS)[number];
 
 const TAB_LABEL: Record<Tab, string> = {
   today: 'Today',
+  improvement: 'Improvement',
   feedback: 'Feedback',
   support: 'Support',
   accounts: 'Accounts',
@@ -447,6 +451,7 @@ export function OperatorDashboardPage() {
         </p>
       ) : null}
 
+      {tab === 'today' ? <ImprovementAttention /> : null}
       {tab === 'today' ? (
         overview ? (
           <div className="flex flex-col gap-5">
@@ -478,6 +483,8 @@ export function OperatorDashboardPage() {
           <p className="text-sm text-muted-foreground">Loading…</p>
         )
       ) : null}
+
+      {tab === 'improvement' ? <ImprovementSummaryPanel /> : null}
 
       {tab === 'feedback' ? <FeedbackInboxPanel /> : null}
 

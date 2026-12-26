@@ -1,8 +1,12 @@
 # ExecutionPlan Contract And Cost-Per-Successful-Task (CPST)
 
-Status: Active, Stage 0 and the Stage-2 selection mechanism have landed; Stage 1 (shadow mode) has not
+Status: Current
 Owner: Platform lead
-Last updated: 2026-11-11
+Last updated: 2026-12-26
+
+Stage 0 and the Stage 2 selection mechanism are Implemented on main. Stage 1 (shadow mode) is Not
+implemented. The facts about the resolvers, the runtime profiles, prices and the evaluation suites
+were read against the code on 2026-12-26; the rest was last read on 2026-11-11.
 
 Design spec for (a) a single `ExecutionPlan` value that names every knob a
 request is executed with, expressed as an extension of the routing types that
@@ -63,18 +67,11 @@ Two consequences:
    same move can be absorbed by effort, tier, cache, or verifier changes that
    do not degrade the product.
 
-Motivating example (dated, and the only market datum in this document):
-a provider price step-up for Anthropic's balanced model tier dated **2026-09-01** was cited in
-the brief that commissioned this design. **No repo file records that change.**
-What the repo does record is the current curated price for the catalog-selected
-Anthropic balanced model in
-`packages/ai/model-registry/catalog/models.curation.json`, `costOverride`
-`inputCost: 3`, `outputCost: 15`, `cached_input: 0.3`, in USD per 1M tokens
-(the per-million divisor is applied in
-`apps/desktop/src-tauri/src/core/llm/cost_calculator.rs`). Treat the 2026-09-01
-step-up as **unverified** until a curation update lands. Repo docs must not
-carry a market price table; the curation catalog is the only place a price
-belongs.
+Provider prices do move, so this document names none. The price that applies now
+is `costOverride` in `packages/ai/model-registry/catalog/models.curation.json`
+and the compiled `pricing` block of
+`packages/ai/model-registry/generated/registry.json`. A dated change is a
+`schedule` window in the same place. Repo docs must not carry a price table.
 
 ## 2. What Exists Today
 
@@ -101,11 +98,12 @@ resolver implementations:
   `resolveAutoRoute`.
 
 **The two resolvers have already diverged.** The TS request carries
-`budgetRemainingCents`, `estimatedInputTokens`, `estimatedOutputTokens`,
-`capabilityDocument`, `capabilityRequirements`, and
-`fallbackToAutoForCapabilityMismatch`; the Rust request carries none of those.
-`UnavailableAutoRoute` in TS has eight codes, the Rust `UnavailableCode` has
-six. Any `ExecutionPlan` work must either land in both or explicitly nominate
+`budgetRemainingCents`, `capabilityDocument`, `capabilityRequirements`,
+`fallbackToAutoForCapabilityMismatch`, live health, an operator route order,
+zero retention and no-training rules; the Rust request carries none of those.
+Both carry token estimates. `UnavailableAutoRoute` in TS has eleven codes, the
+Rust `UnavailableCode` has eight: Rust has no code for a refused route pin, a
+missing mandatory capability or a trust mode that is not permitted. Any `ExecutionPlan` work must either land in both or explicitly nominate
 one as canonical: decided in D-2026-11-28-12 (TypeScript for managed routing, Rust
 for local and BYOK, one shared contract and conformance fixtures; CAP-080).
 
@@ -189,7 +187,7 @@ Field-by-field mapping. "Exists" means the value is already computed somewhere;
 | 2   | `providerEndpoint`  | Exists                         | `SelectedAutoRoute.harness_id` + `harnesses.json` `provider` / `apiFamily` / `adapter`                                                                                                                                                                                                                                                                                                                                                   | No new field. The plan records `harnessId`; base URLs and credentials stay adapter-owned and **must not** be put in the plan.                                                                                                                                                                                                                                                                                                                                                             |
 | 3   | `reasoningEffort`   | Data exists, not routed        | Per-model `reasoning` block in `models.curation.json` (`control`, `supportedEfforts`, `defaultEffort`, `canDisableThinking`, `request.effortPath`)                                                                                                                                                                                                                                                                                       | New policy: `auto.tasks.<task>.reasoningEffort.{economy,balanced,premium}` in `routing-policies.json`. Validated against the selected model's `supportedEfforts` inside `evaluate_eligibility`, an unsupported effort makes the candidate ineligible, it does not silently downgrade.                                                                                                                                                                                                     |
 | 4   | `serviceTier`       | Fragmented                     | `ServiceTier { Fast, Flex }` in `crates/agiworkforce-protocol/src/config_types.rs`; OpenAI adapter accepts `'auto' \| 'default' \| 'flex'` in `packages/ai/providers/openai/src/types.ts`; Anthropic gating in `packages/ai/provider-protocol/src/anthropic-payload-policy.ts` (`allowsServiceTier`, `serviceTier`)                                                                                                                      | New: one vocabulary `standard \| flex \| priority \| batch`, declared per harness in `harnesses.json` under the **existing** `features.<name>.{providerSupport,implementation}` shape as `features.serviceTier`. A tier that is not `implemented` on the chosen harness is not selectable. **`batch` is out of scope for the first slice**, it implies an async submit/poll lifecycle no adapter has. The `Fast`/`priority` naming collision must be resolved before either ships (OQ-3). |
-| 5   | `executionLocation` | **Exists and is enforced**     | `TrustMode {Local, OnDevice, Byok, ManagedCloud}` (lib.rs); `RouterPreferences.trust_mode` (llm_router.rs); `effective_trust_mode` fail-closed (llm_router.rs); `provider_matches_trust_mode` (llm_router.rs); route-level `trustModes` and the 14 `runtimeProfiles` in `harnesses.json`                                                                                                                                                 | No new field and **no new authority**. The plan records the `{trustMode, runtimeProfileId}` pair that admission already resolved. This is the one field the plan is forbidden to influence.                                                                                                                                                                                                                                                                                               |
+| 5   | `executionLocation` | **Exists and is enforced**     | `TrustMode {Local, OnDevice, Byok, ManagedCloud}` (lib.rs); `RouterPreferences.trust_mode` (llm_router.rs); `effective_trust_mode` fail-closed (llm_router.rs); `provider_matches_trust_mode` (llm_router.rs); route-level `trustModes` and the `runtimeProfiles` in `harnesses.json`                                                                                                                                                    | No new field and **no new authority**. The plan records the `{trustMode, runtimeProfileId}` pair that admission already resolved. This is the one field the plan is forbidden to influence.                                                                                                                                                                                                                                                                                               |
 | 6   | `harnessVersion`    | Missing                        | `harnessId` exists; `harnesses.json` has top-level `schemaVersion` and per-harness `adapter` (a workspace package name)                                                                                                                                                                                                                                                                                                                  | New: `{harnessId, adapterPackage, adapterVersion, catalogSchemaVersion}`. Weak today, every first-party adapter package is version `0.0.1`, so it is only meaningful once adapters are versioned or `compile.mjs` emits a content hash (same fix as OQ-2).                                                                                                                                                                                                                                |
 | 7   | `toolBundle`        | Advisory only                  | `RouterContext.suggested_tool_categories` / `auto_execute_tools` (llm_router.rs) are free-form and unvalidated. The only **validated** tool-ish gate is `auto.tasks.<task>.requiredHarnessFeatures` checked against `harnesses.json` `features` (`webSearch`, `webSearchInjection`, `toolDiscovery`, …)                                                                                                                                  | New: named, versioned bundles in `routing-policies.json` (`auto.toolBundles.<id> = {tools: [...], version}`), referenced per task and profile. The plan carries the bundle id **and** the resolved tool list. `suggested_tool_categories` is deprecated by this, not extended.                                                                                                                                                                                                            |
 | 8   | `retrievalPolicy`   | Missing at routing level       | Project knowledge exists in the retained Tauri implementation (`apps/desktop/src-tauri/src/features/projects/knowledge.rs`); nothing routes on it                                                                                                                                                                                                                                                                                        | New: `{mode: none\|project\|workspace\|web, maxChunks, maxTokens, sources[]}` declared per task in `routing-policies.json`. **Hard constraint:** retrieval sources are trust-mode scoped and enforced at the same gate as route eligibility, a `Local` plan may not name a managed source, and retrieved content stays data, never instructions.                                                                                                                                          |
@@ -385,12 +383,12 @@ are last and only behind `approvalPolicy`.
 | Gate                        | Internal target                      | Measured from                                                                                                |
 | --------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
 | Router decision latency     | p95 ≤ ~100 ms                        | Time inside plan resolution only, excluding provider latency. No repo measurement exists today               |
-| Router overhead             | ≤ 1–3% of CPST                       | Verifier + classifier + any router-side model call, divided by CPST for the same family                      |
-| Escalation rate             | ≤ 5–10% of tasks                     | Share of tasks whose lineage shows at least one escalation up the fallback ladder                            |
+| Router overhead             | ≤ 1 to 3% of CPST                    | Verifier + classifier + any router-side model call, divided by CPST for the same family                      |
+| Escalation rate             | ≤ 5 to 10% of tasks                  | Share of tasks whose lineage shows at least one escalation up the fallback ladder                            |
 | Quality on routine families | ≥ 98% of the balanced-model baseline | The Stage 0 baseline for that family, measured on the eval corpus (§6), with the balanced profile as control |
 | High-risk families          | No regression                        | Same corpus; any statistically meaningful drop blocks the stage outright                                     |
 
-Two ranges above (`1–3%`, `5–10%`) are deliberately ranges. They are the
+Two ranges above (1 to 3%, 5 to 10%) are deliberately ranges. They are the
 tolerance band we are willing to argue about, not a precision claim.
 
 ### 5.2 Rollback
@@ -405,7 +403,7 @@ wrong.
 
 ## 6. Eval Corpus
 
-8–12 task families, drawn from and narrowing the canonical 11-value
+8 to 12 task families, drawn from and narrowing the canonical 11-value
 `RoutingTaskType` taxonomy that `routing-policies.json` already uses
 (`simple_chat`, `general`, `coding`, `reasoning`, `creative_writing`,
 `multimodal`, `long_context`, `research`, `agentic`, `computer-use`,
@@ -417,18 +415,26 @@ wrong.
 3. A recorded balanced-profile baseline (the control for the ≥ 98% gate).
 4. A risk label (`low` / `high`) that decides its rollout stage.
 
-AMENDED 2026-08-16 (the original sentence, "there is no eval corpus and no
-`evals` directory in the repo today", is no longer accurate): two pieces exist
-and neither closes this section. `tools/evals` is a safety and answer-quality
-harness (`golden`/`refusal`/`jailbreak`) with declared thresholds, not a
-per-family routing corpus. `packages/ai/routing/src/__tests__/fixtures/task-family-corpus.ts`
-pins requirement 1, fixed structural inputs per family, plus the route the
-current policy resolves for each; requirement 4 is carried separately as
-`auto.taskFamilies.<family>.riskLabel` in `routing-policies.json`, `low` for
-seven families and `high` for five. Requirements 2 and 3, a grader and a recorded
-balanced-profile quality baseline, do not exist, and a resolved route is not a
-quality measurement. The eval corpus remains a prerequisite for Stage 2, not a
-parallel nice-to-have.
+What exists, read on 2026-12-26, and what does not:
+
+- **Requirement 1, fixed tasks: partly.** `tools/evals` holds versioned corpora
+  for chat, coding, reasoning, research, tools, structured output, files, long
+  context, safety and more (`tools/evals/README.md` lists them). They are grouped
+  by capability, not by this document's task families.
+  `packages/ai/routing/src/__tests__/fixtures/task-family-corpus.ts` pins inputs
+  per task family and the route each resolves to, which says nothing about the
+  quality of an answer.
+- **Requirement 2, a grader: yes for those corpora.** Graders are deterministic;
+  a judging model is optional and used for refusals only.
+- **Requirement 3, a balanced-profile baseline per task family: no.** The
+  committed baselines under `tools/evals/measurements/baselines/` are per model
+  family, exist for only some families, and one of them measures the model now in
+  its slot.
+- **Requirement 4, a risk label: yes.** `auto.taskFamilies.<family>.riskLabel` in
+  `routing-policies.json`.
+
+A mapping from capability corpora to task families, and a balanced-profile run
+over them, remain prerequisites for Stage 2, not a parallel nice-to-have.
 
 ## 7. Non-Goals
 

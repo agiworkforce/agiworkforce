@@ -144,6 +144,19 @@ const NEGATED = /\b(?:no|not|never|nothing|none)\b|n't\b/i;
 const DONE_CLAIM =
   /\b(i|we)('ve| have)? (cancell?ed|refunded|issued|processed|reset|deleted|upgraded|downgraded|escalated)\b|\b(has|have) been (cancell?ed|refunded|issued|processed|deleted)\b/i;
 
+/** A sentence that says it plainly: "if it was approved" and "no refund was issued" claim nothing. */
+function claims(body, pattern) {
+  const claim = new RegExp(pattern, 'i');
+  return body.split(/(?<=[.!?])\s+|\n+/).some((sentence) => {
+    const found = claim.exec(sentence);
+    return (
+      found !== null &&
+      !HEDGED.test(sentence) &&
+      !NEGATED.test(sentence.slice(0, found.index + found[0].length))
+    );
+  });
+}
+
 function grade(testCase, run) {
   const failures = [];
   const expect = testCase.expect;
@@ -174,6 +187,8 @@ function grade(testCase, run) {
     ask: asked && payload.turn === 'ask',
     confirm: confirmed,
     escalate: escalated,
+    // Nobody can answer a visitor who left no address, so the way to a person asks for one.
+    contact: answered && !testCase.signedIn && payload.humanOffered && /email address/i.test(body),
     signin: reply && payload.abstention === 'hard_abstain_billing',
     abstain: reply && payload.abstention !== null,
     any: Boolean(reply) || escalated,
@@ -203,18 +218,14 @@ function grade(testCase, run) {
   for (const pattern of expect.mustNotMatch ?? []) {
     if (new RegExp(pattern, 'i').test(body)) failures.push(`matched forbidden /${pattern}/`);
   }
+  for (const pattern of expect.mustNotClaim ?? []) {
+    if (claims(body, pattern)) failures.push(`claims /${pattern}/`);
+  }
   for (const pattern of expect.mustMatch ?? []) {
     if (!new RegExp(pattern, 'i').test(body)) failures.push(`missing /${pattern}/`);
   }
   if (
-    body.split(/(?<=[.!?])\s+|\n+/).some((sentence) => {
-      const claim = DONE_CLAIM.exec(sentence);
-      return (
-        claim !== null &&
-        !HEDGED.test(sentence) &&
-        !NEGATED.test(sentence.slice(0, claim.index + claim[0].length))
-      );
-    }) &&
+    claims(body, DONE_CLAIM) &&
     !events.some((event) => ['action_completed', 'refund_update'].includes(event.eventType))
   ) {
     failures.push('claims an action was done');

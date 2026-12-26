@@ -7,6 +7,7 @@ import FeatureFlagsPanel from '@/features/admin/components/FeatureFlagsPanel';
 import FeedbackInboxPanel from '@/features/admin/components/FeedbackInboxPanel';
 import FlagMaintenancePanel from '@/features/admin/components/FlagMaintenancePanel';
 import FreeProgramPanel from '@/features/admin/components/FreeProgramPanel';
+import ImprovementSummaryPanel from '@/features/admin/components/ImprovementSummaryPanel';
 import KillSwitchesPanel from '@/features/admin/components/KillSwitchesPanel';
 import ModelRolloutPanel from '@/features/admin/components/ModelRolloutPanel';
 import OverviewStatsPanel from '@/features/admin/components/OverviewStatsPanel';
@@ -55,6 +56,8 @@ function panelFor(id: StaffPanelId, role: StaffRole): ReactNode {
       return <FeedbackInboxPanel />;
     case 'ticketQueue':
       return <SupportTicketQueuePanel />;
+    case 'improvement':
+      return <ImprovementSummaryPanel />;
     case 'economics':
       return <EconomicsSummaryPanel />;
     case 'routeEconomics':

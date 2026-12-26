@@ -9,6 +9,7 @@ import { createError } from '@/lib/errors';
 import { logger } from '@/lib/logger';
 import { withRateLimit } from '@/lib/rate-limit';
 import { readJsonBody } from '@/lib/read-json-body';
+import { dispatchSupportNotificationsAfterResponse } from '@/lib/support/notifications/after-response';
 import {
   TicketClosedError,
   TicketNotFoundError,
@@ -79,6 +80,7 @@ async function handlePatch(request: NextRequest, context: RouteContext) {
         userId,
         message: parsed.data.reply,
       });
+      dispatchSupportNotificationsAfterResponse();
       return NextResponse.json(thread, { headers: { 'cache-control': 'no-store' } });
     }
 

@@ -11,7 +11,7 @@ These come from the owner. They apply to every session that uses this folder.
 
 ## How work is judged
 
-1. **Only a person-style run counts.** Something works when it has been done in the real app, by clicking, tapping, typing, dragging or swiping, and seen on screen. Tests, type checks and code reading are never offered as proof.
+1. **Only a person-style run counts.** Something works when it has been done in the real app, by clicking, tapping, typing, dragging or swiping, and seen on screen. Tests, type checks and code reading are never offered as proof of that. A test proves the level "tested", never "seen working" (`docs/standards/qa-governance.md`, section 12).
 2. **It must look right too.** Nothing overlapping, cut off, unreadable or misaligned, in light and dark, at desktop and phone sizes.
 3. **One thing at a time.** Fix or check one feature, see it working in the app, and only then move to the next. Do not stack up fixes ahead of the check.
 4. **Say plainly what happened.** "Seen working" with the screenshot, or "not working" and what was on screen. Never report a guess as a result.
@@ -46,7 +46,7 @@ These come from the owner. They apply to every session that uses this folder.
 - Use only the local test accounts and made-up data. Never production accounts or real personal files.
 - Never complete a real purchase, send a real message to a real person, or connect a real outside account, unless the owner provided it for that test.
 - Keep Local mode offline while proving that nothing leaves the device.
-- The project folder `~/Desktop/agiworkforce` has another agent working in it. A testing session does not edit files there.
+- A testing session does not edit files of the project.
 
 ## Owner decisions still open (asked 2026-11-24)
 

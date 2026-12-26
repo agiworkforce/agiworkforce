@@ -37,41 +37,58 @@ const PLANS: Readonly<Partial<Record<SupportTurnIntent, SupportTurnPlan>>> = Obj
     reads: ['billing.subscription', 'billing.transactions', 'billing.payment_failures'],
     needsAccountFindings: true,
   },
+  payment_failure: {
+    reads: ['billing.payment_failures', 'billing.subscription'],
+    needsAccountFindings: true,
+  },
+  // Where invoices are is in the articles, so nothing here has to be read first.
+  invoice: {
+    reads: ['billing.transactions', 'billing.subscription'],
+    needsAccountFindings: false,
+  },
   refund: {
     reads: ['refund.eligibility', 'refund.status', 'billing.subscription'],
     needsAccountFindings: true,
   },
   cancel: { reads: ['billing.subscription'], needsAccountFindings: false },
+  resume: { reads: ['billing.subscription'], needsAccountFindings: false },
   plan_change: {
     reads: ['billing.subscription'],
     needsAccountFindings: false,
   },
   usage_limits: { reads: ['usage.limits', 'account.overview'], needsAccountFindings: false },
   model_availability: {
-    reads: ['service.status', 'account.overview'],
+    reads: ['service.status', 'account.overview', 'problems.status'],
     needsAccountFindings: false,
   },
   stuck_response: {
-    reads: ['service.status', 'diagnostics.recent_errors'],
+    reads: ['service.status', 'diagnostics.recent_errors', 'problems.status'],
     needsAccountFindings: false,
   },
   tools: {
-    reads: ['diagnostics.recent_errors', 'integrations.status'],
+    reads: ['diagnostics.recent_errors', 'integrations.status', 'problems.status'],
     needsAccountFindings: false,
   },
   integrations: {
-    reads: ['integrations.status', 'diagnostics.recent_errors'],
+    reads: ['integrations.status', 'diagnostics.recent_errors', 'problems.status'],
     needsAccountFindings: false,
   },
-  extension: { reads: ['service.status'], needsAccountFindings: false },
+  extension: { reads: ['service.status', 'problems.status'], needsAccountFindings: false },
+  app_crash: { reads: ['problems.status'], needsAccountFindings: false },
+  missing_conversation: { reads: ['problems.status'], needsAccountFindings: false },
   files: {
-    reads: ['diagnostics.recent_errors'],
+    reads: ['diagnostics.recent_errors', 'problems.status'],
     needsAccountFindings: false,
   },
   account_status: {
     reads: ['billing.subscription', 'account.overview'],
     needsAccountFindings: true,
   },
+  service_status: {
+    reads: ['service.status', 'diagnostics.recent_errors'],
+    needsAccountFindings: false,
+  },
+  reported_problem: { reads: ['problems.status', 'service.status'], needsAccountFindings: false },
   case_status: { reads: ['support.prior_conversations'], needsAccountFindings: false },
   account_deletion: {
     reads: ['billing.subscription'],
@@ -92,4 +109,5 @@ export function planSupportTurn(intent: SupportTurnIntent): SupportTurnPlan {
 export const PROPOSAL_FOR_INTENT: Readonly<Partial<Record<SupportTurnIntent, string>>> =
   Object.freeze({
     cancel: 'subscription.cancel_at_period_end',
+    resume: 'subscription.resume',
   });

@@ -9,6 +9,8 @@ revision: "f51d16e747"
 ---
 # Chat turn pipeline
 
+**The owner is `docs/architecture/chat-turn-pipeline.md`, and it wins where the two differ.** This page adds the client side and context building; its server steps were read on 2026-11-24.
+
 In Cloud mode, pressing Send makes the web hook useChatStream draw the bubbles and POST to /api/llm/v1/chat/completions. The route authenticates, takes a turn slot, applies policy gates, builds context, picks model and route, reserves usage, then streams via a tool loop (durable workflow transport) or a plain adapter stream. It settles billing and saves the answer on the server and client. Local turns skip the route; own-key runs only in CLI/VS Code.
 
 ## What it is and why it exists
@@ -32,8 +34,7 @@ Order of steps for a normal Cloud turn on the web. Basis for all rows: [code] un
 | 2 | Route entry | `POST` = CORS wrapper, rate-limit-headers wrapper, error handler around `handleChatCompletions`, inside a tracing span with a phase timer. `maxDuration` is 300 s. | route.ts:161, 1463-1530 |
 | 3 | Auth gate | IP rate limit, identity verify (Clerk token or API key; MFA, passkey, IP allow-list, account checks), CSRF, user rate limit, terms-of-service check, adult-eligibility (age) gate, subscription lookup. No subscription row means the Free website plan. A lapsed paid plan is treated as Free, not refused. Enterprise plans past read-only collection are refused 403. Surface is checked against the plan (managedCloudSurfaceRefusal). | lib/auth-gate.ts:139-363 |
 | 4 | Turn slot | Per-plan cap on concurrent managed turns (plan limit read from billing-catalog `maxConcurrentTurns`); over the cap returns 429 `concurrent_turn_limit_reached`; limiter outage returns 503. The slot is held until the stream ends. | route.ts:1475-1512; lib/turn-slot.ts; apps/web/lib/rate-limit.ts:1366 |
-| 5 | Gates before spend | Managed-compute gate (private-beta kill switch; Free requests always pass), organization policy gate, workspace spend-limit gate, workspace controls. Run in parallel, before any credit is reserved. | route.ts:396-459 |
-| 6 | Free-quota-first | Optional replay lane: a Free request may first be tried on a free-quota route, and a refusal can fall back to it. | route.ts:1488-1512 |
+| 5 | Gates before spend | The managed-compute gate (kill switch) runs first; then the organization policy gate, the workspace spend-limit gate and the workspace controls run in parallel. All before any credit is reserved. | route.ts:396-459 |
 | 7 | Request processing | `processRequest`: idempotency key to requestId; body size cap (413); JSON + zod schema parse; model-tier and workspace-policy checks; persist the user message BEFORE any model call (failure returns 503 `user_message_persistence_failed`, no model request sent); hydrate attachments; resolve context; select model and route; check credits; reserve usage; apply custom instructions; compact the context window. | lib/request-processor.ts:3386-6770 (phases listed in lib/turn-phases.ts) |
 | 8 | Secret gate | Messages that look like secrets are blocked (400 `secret_detected`, reservation refunded) or redacted (count returned in a header). | route.ts:483-530 |
 | 9 | Provider-start mark | `markManagedUsageProviderStarted` records that an external side effect is about to start, so a crash is recoverable by the lifecycle migration. | route.ts:528-557 |

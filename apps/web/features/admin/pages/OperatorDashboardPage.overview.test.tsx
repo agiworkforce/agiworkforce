@@ -92,6 +92,17 @@ const STATS = {
   },
 };
 
+const ATTENTION = [
+  {
+    kind: 'support',
+    level: 'critical',
+    title: '2 support cases are past the reply deadline',
+    detail: 'A customer is waiting for a person.',
+    count: 2,
+    href: '/admin/support?view=overdue',
+  },
+];
+
 beforeEach(() => {
   window.history.replaceState(null, '', '/admin');
   vi.stubGlobal(
@@ -102,7 +113,9 @@ beforeEach(() => {
         ? STATS
         : url.includes('view=kpis')
           ? { kpis: KPIS }
-          : { overview: OVERVIEW, users: [] };
+          : url.includes('/api/admin/improvement')
+            ? { attention: ATTENTION }
+            : { overview: OVERVIEW, users: [] };
       return { ok: true, status: 200, json: async () => body } as unknown as Response;
     }),
   );
@@ -111,6 +124,18 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('the CEO overview on the founder console', () => {
+  it('starts the day with what needs the founder, above every number', async () => {
+    render(<OperatorDashboardPage />);
+    const needsYou = await screen.findByRole('region', { name: 'Needs you' });
+    const item = await screen.findByRole('link', { name: /past the reply deadline/ });
+    expect(needsYou.contains(item)).toBe(true);
+    expect(item.getAttribute('href')).toBe('/admin/support?view=overdue');
+    const keyNumbers = await screen.findByRole('region', { name: 'Key numbers' });
+    expect(
+      needsYou.compareDocumentPosition(keyNumbers) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it('answers who uses it, what they use and what is broken on the first tab, beneath the key numbers', async () => {
     render(<OperatorDashboardPage />);
 

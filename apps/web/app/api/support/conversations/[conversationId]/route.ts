@@ -13,11 +13,17 @@ import { getNeonDb } from '@/lib/server/neon-db';
 import { getHandoffConfig } from '@/lib/support/handoff/config';
 import { rethrowSupportError } from '@/lib/support/conversation/errors';
 import { resolveConversationRequester } from '@/lib/support/conversation/identity';
+import { requestStartsAssistant } from '@/lib/support/conversation/access-token';
 import { requireOwnedConversation } from '@/lib/support/conversation/service';
-import { expireStaleAssistantTurn, listMessageRows } from '@/lib/support/conversation/store';
+import {
+  claimAssistantTurn,
+  expireStaleAssistantTurn,
+  listMessageRows,
+} from '@/lib/support/conversation/store';
 import { toConversationView, toMessageView } from '@/lib/support/conversation/views';
 
 import {
+  answerAfterResponse,
   conversationIdFrom,
   limitConversation,
   respond,
@@ -25,6 +31,8 @@ import {
 } from '../conversation-http';
 
 export const runtime = 'nodejs';
+/** Matches SUPPORT_MESSAGE_ROUTE_MAX_DURATION_SECONDS: a read may start a turn nothing else will. */
+export const maxDuration = 60;
 
 async function handleThread(request: NextRequest, context: ConversationRouteContext) {
   try {
@@ -43,12 +51,27 @@ async function handleThread(request: NextRequest, context: ConversationRouteCont
     if (!query.success) throw createError.validation('Invalid thread query', query.error);
 
     // Ownership first, so a stranger's poll cannot touch someone else's turn. A
-    // poll is two reads; the expiry write runs only when a lease is past its bound.
+    // poll is two reads; it writes only when a lease is past its bound or a turn is due.
     const db = getNeonDb();
     let conversation = await requireOwnedConversation(requester.ownerSessionKey, conversationId);
     if (conversation.assistant_turn_stale && (await expireStaleAssistantTurn(db, conversationId))) {
       logger.warn({ conversationId }, '[support-conversation] assistant turn passed its bound');
       conversation = await requireOwnedConversation(requester.ownerSessionKey, conversationId);
+    }
+    // A question left for the assistant with no turn running (a specialist handed the case
+    // back, or the send that carried it died before its claim) is answered now.
+    if (
+      conversation.assistant_due &&
+      requestStartsAssistant({
+        viaAccessLink: requester.viaAccessLink,
+        ownerUserId: conversation.owner_user_id,
+      })
+    ) {
+      const lease = await claimAssistantTurn(db, conversationId, { unattended: true });
+      if (lease) {
+        await answerAfterResponse(request, requester, conversation, lease);
+        conversation = { ...conversation, assistant_pending: true };
+      }
     }
 
     const rows = await listMessageRows(db, conversationId, {

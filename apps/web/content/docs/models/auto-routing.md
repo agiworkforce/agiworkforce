@@ -1,7 +1,7 @@
 ---
 title: Models and Auto
 description: How the model list is built, how Auto picks a model for each message, and when to pick a model yourself.
-updated: 2026-12-01
+updated: 2026-12-26
 ---
 
 {{NAME.company}} works with models from many developers, served by many providers. You can let **Auto** choose for each message or pick a model by name. Both follow the same rules about your plan, your workspace and where your data may go.
@@ -19,13 +19,13 @@ Auto runs for every message. In order, it:
 1. **Removes what you cannot use.** Models outside your plan, models your workspace blocks, and routes that break a privacy rule for the request are dropped before anything is ranked.
 2. **Reads the task.** Simple chat and writing get a lower-cost tier. Coding, reasoning and agent work get the most capable tier your plan allows. Long documents get a middle tier.
 3. **Keeps the conversation's model when it can.** If the model already serving the chat is still allowed and suitable, Auto stays on it. That keeps answers consistent and keeps the provider's cache warm.
-4. **Takes the first healthy, affordable option.** Providers that are failing or slow are moved down. If the best choice cannot answer, Auto falls back to the next one.
+4. **Takes the first healthy, affordable option.** Providers that are failing or slow are moved down. On paid plans, if the best choice cannot answer, Auto falls back to the next one.
 
 In the web app, when Auto moves a chat to a different model, that reply shows a short receipt line saying so.
 
 ## What your plan changes
 
-Your plan sets the highest tier Auto may reach and which models it may use. On the {{PLAN.free}} plan, Auto uses a free routing lane whose capacity is not guaranteed. A higher plan lets Auto reach more capable models for the tasks that need them. [Pricing](/pricing) lists what each plan includes.
+Your plan sets the highest tier Auto may reach and which models it may use. On the {{PLAN.free}} plan, Auto answers with the everyday model included in that plan. If that model cannot answer, you see an error and can try again or pick another model the plan includes. A higher plan lets Auto reach more capable models for the tasks that need them. [Pricing](/pricing) lists what each plan includes.
 
 ## Picking a model yourself
 

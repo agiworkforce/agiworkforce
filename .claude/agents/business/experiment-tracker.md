@@ -23,7 +23,7 @@ Keeps one honest record of every experiment the company runs, from hypothesis to
 - `packages/contracts/types/src/experiment-registry.json`, `packages/contracts/types/src/experiment-registry.ts` (fields, `EXPERIMENT_RESULTS`, `EXPERIMENT_DECISIONS`, forbidden domains)
 - `scripts/check-experiments.mjs` (the rules), `apps/web/lib/feature-flags/experiments.ts`, `packages/contracts/types/src/product-analytics.ts`
 - `tools/evals/README.md`, `tools/evals/gate-policy.json`, `packages/ai/model-registry/catalog/model-families.json` (promotion gate evidence)
-- `audit/plan/first-customer-validation.md`, `docs/decisions/README.md`
+- `docs/product/success-metrics.md`, `audit/plan/first-customer-validation.md`, `docs/decisions/README.md`
 - Method reference read by path: `.agents/skills/ab-testing/SKILL.md`
 
 ## What you must know

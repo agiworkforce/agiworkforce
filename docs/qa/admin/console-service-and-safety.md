@@ -124,7 +124,7 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Open `http://localhost:3000/admin#features` | "Platform levers", the ads panels, "Feature flags" and "Stale flags" | 40 s |
-| 2 | Look at one lever | "On" or "Off", where that comes from, what it does, "Turn on" or "Turn off", and "Never changed in this console." or who changed it | 5 s |
+| 2 | Look at one lever | "On" or "Off", where that comes from, what it does, "Turn on" or "Turn off" or, in its place, who may turn it on, and "Never changed in this console." or who changed it | 5 s |
 | 3 | Click its turn button when it asks for no words | "Turn on" or "Turn off" with the lever's name "?" | 5 s |
 | 4 | Click "Cancel" | The lever is unchanged | 3 s |
 | 5 | Type `qa_flag` in "Key" | The name shows | 3 s |

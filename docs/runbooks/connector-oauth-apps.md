@@ -2,7 +2,10 @@
 
 Status: Current
 Owner: Founder
-Last updated: 2026-12-20
+Last updated: 2026-12-26
+
+"Current release boundary" was read again against the code on 2026-12-26; the vendor steps date from
+2026-12-20.
 
 What the owner registers with each vendor so that AGI Workforce connectors sign
 in the way Claude and ChatGPT connectors do. Most connectors need nothing from
@@ -22,9 +25,14 @@ IDs are owned by `SELECTIVELY_RELEASED_CONNECTOR_IDS` in
 `packages/contracts/types/src/connector-release.ts`; `connectorReleased(id)`
 enforces that exact selection. Coarse availability enables discovery UI only.
 It does not authorize another connector, a directory alias or a custom server.
-The list holds 17 connector IDs today.
+On 2026-12-26 the list held thirteen IDs: the four Google connectors (Gmail, Google Calendar, Google
+Contacts, Google Drive) and nine that register themselves with the vendor (Airtable, Canva,
+Cloudflare, Datadog, Linear, monday, Notion, Sentry, Todoist). ClickUp, Confluence, Jira and PostHog
+came off it on 2026-12-20 under D-2026-12-20-02. Notion, Sentry and Todoist are on it but have never
+been connected end to end (`CONNECTOR-SELF-REGISTERING-UNPROVEN-01`). None can be connected in
+production until `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` is set there.
 
-Thirteen connectors that sign in through an app you register are built and tested
+Thirteen other connectors, which sign in through an app you register, are built and tested
 but have never been connected end to end, so they are not on that list: Slack,
 GitHub, GitHub MCP, Microsoft 365, Outlook, OneDrive, SharePoint, Teams, Asana,
 HubSpot, Dropbox, Docusign and Stripe. Registering their apps below does not offer
@@ -55,7 +63,13 @@ MCP specification (revision 2026-07-28) and ChatGPT rank them in this order:
    - CLI: `https://agiworkforce.com/.well-known/oauth-client-metadata/cli`
    - desktop app: `https://agiworkforce.com/.well-known/oauth-client-metadata/desktop`
 2. **Dynamic Client Registration.** Our app registers itself with the vendor
-   at connect time. Deprecated by the specification, still widely supported.
+   at connect time. Deprecated by the specification of 2026-07-28, still widely
+   supported. The specification says removal comes no earlier than the first
+   revision on or after 2027-07-28 ([MCP deprecated
+   features](https://modelcontextprotocol.io/specification/2026-07-28/deprecated),
+   read 2026-12-26). The nine self-registering connectors on the release list
+   register this way (D-2026-12-20-02), so plan their move to method 1 before that
+   revision.
 3. **Pre-registered client.** You create an OAuth app in the vendor's console
    and give us its client ID and secret. This is the only case below.
 
@@ -629,7 +643,7 @@ Meetings, Wrike and Xero.
 
 After each vendor's variables are in Production and the app is redeployed:
 
-1. Sign in to AGI Workforce with a test account, open Settings, Connectors,
+1. Sign in to AGI Workforce with a test account, open Settings, Plugins,
    and connect the vendor.
 2. The consent screen must show the name **AGI Workforce** and your logo, and
    list only the scopes above.

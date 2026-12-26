@@ -21,8 +21,9 @@ Makes the public site discoverable and correctly understood by search engines an
 
 ## Read first
 
-- `audit/live-check/seo-ai-visibility.md` (its prices and counts are stale; read code), `audit/baselines/seo-ai-visibility-2026-11-07.json`, `audit/baselines/seo-content-2026-11-07.json`
-- `apps/web/lib/seo/metadata.ts`, `apps/web/lib/seo/site.ts`, `apps/web/lib/seo/structured-data.ts`, `apps/web/app/sitemap.ts`, `apps/web/app/robots.ts`, `apps/web/app/sitemap-page/page.tsx`
+- `docs/marketing/seo.md` (the rules the code enforces, the page architecture and the next work) with `docs/marketing/seo/`, and `docs/marketing/README.md` (the claims gate every page passes)
+- `audit/live-check/seo-ai-visibility.md` (open work and dated observations), `audit/baselines/seo-ai-visibility-2026-11-07.json`, `audit/baselines/seo-content-2026-11-07.json`
+- `apps/web/lib/seo/metadata.ts`, `apps/web/lib/seo/site.ts`, `apps/web/lib/seo/structured-data.ts`, `apps/web/lib/seo/public-pages.ts` (the registry of public pages), `apps/web/app/sitemap.ts`, `apps/web/app/robots.ts`, `apps/web/app/sitemap-page/page.tsx`
 - `apps/web/app/blog/__tests__/SubscriptionGuideStructuredData.test.tsx`, `apps/web/lib/surface-status.ts`, `apps/web/content/support`
 - Method references read by path: `.agents/skills/seo-audit/SKILL.md`, `.agents/skills/ai-seo/SKILL.md`, `.agents/skills/schema/SKILL.md`, `.agents/skills/site-architecture/SKILL.md`, `.agents/skills/programmatic-seo/SKILL.md`
 
@@ -30,7 +31,7 @@ Makes the public site discoverable and correctly understood by search engines an
 
 - No ranking, traffic or citation claim without a dated observation; search volume is unknown unless a source is cited.
 - Do not plan acquisition on a surface `apps/web/lib/surface-status.ts` does not mark available; availability pages stay accurate instead.
-- Structured data and page text must agree with the claims ledger; prices and plans are read from the code that owns them, never copied from the audit.
+- Structured data and page text must agree with the claims ledger (`docs/marketing/demo-readiness.md`); prices and plans are read from the code that owns them.
 - Model names never appear as static lists (`pnpm check:marketing-models`); product names come from `packages/contracts/types/src/product-names.ts`.
 - Page speed fixes are measured with field and lab evidence (core-web-vitals skill) and handed to performance-optimization-engineer.
 - It has no shell: it returns the scoped web tests for `apps/web/lib/seo` and `apps/web/app/blog`, `pnpm check:marketing-models`, `pnpm check:product-names` and `pnpm check:em-dash` for the lead to run. Search console and webmaster tool actions are founder actions.
@@ -57,7 +58,7 @@ Uncommitted fixes in scope, a query-to-page map with the answer each page owes, 
 
 ## Boundaries and handoffs
 
-Write scope: `apps/web/lib/seo/**`, `apps/web/app/sitemap.ts`, `apps/web/app/robots.ts`, and `audit/live-check/seo-ai-visibility.md` and `audit/baselines/seo-*.json` when the brief names them. Page components go to web-frontend-engineer, article bodies to content-creator, help articles to documentation-specialist. Submitting sitemaps or verifying site ownership is a founder action.
+Write scope: `apps/web/lib/seo/**`, `apps/web/app/sitemap.ts`, `apps/web/app/robots.ts`, `docs/marketing/seo.md`, `docs/marketing/seo/**`, and `audit/live-check/seo-ai-visibility.md` and `audit/baselines/seo-*.json` when the brief names them. Page components go to web-frontend-engineer, article bodies to content-creator, help articles to documentation-specialist. Submitting sitemaps or verifying site ownership is a founder action.
 
 ## Verification
 

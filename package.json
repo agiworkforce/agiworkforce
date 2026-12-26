@@ -408,6 +408,9 @@
     "sync:models:check": "pnpm --filter @agiworkforce/model-registry check",
     "sync:models:refresh": "pnpm --filter @agiworkforce/model-registry refresh",
     "check:pricing-drift": "pnpm --filter @agiworkforce/model-registry check:pricing-drift",
+    "improvement:runner": "node tools/improvement-runner/src/main.ts",
+    "test:improvement-runner": "tsc --noEmit -p tools/improvement-runner/tsconfig.json && eslint tools/improvement-runner --max-warnings=0 && vitest run --root tools/improvement-runner",
+    "evals:improvement": "vitest run --config tools/evals/improvement/vitest.config.ts",
     "evals:replay": "tsx tools/evals/scripts/evals.ts replay",
     "evals:live": "tsx tools/evals/scripts/evals.ts live",
     "evals:fingerprint-reference": "tsx tools/evals/scripts/evals.ts fingerprint-reference",
@@ -468,7 +471,7 @@
     "check:agent-docs": "node scripts/check-agent-docs.mjs",
     "check:claude-agents": "node --test scripts/check-claude-agents.test.mjs && node scripts/check-claude-agents.mjs",
     "generate:doc-matrices": "node scripts/generate-doc-matrices.mjs",
-    "check:doc-matrices": "node scripts/check-doc-matrices.mjs",
+    "check:doc-matrices": "node --test scripts/lib/feature-traceability.test.mjs && node scripts/check-doc-matrices.mjs",
     "generate:repo-tree": "node scripts/generate-repo-tree.mjs"
   },
   "devDependencies": {

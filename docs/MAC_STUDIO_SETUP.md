@@ -2,30 +2,34 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 The one description of how the Mac Studio is set up and how the product goes live on it. What happens
 afterwards (updates, restore, going back) is in `docs/runbooks/self-host.md`. Decision:
 `docs/decisions/2026-12-25-zero-infrastructure-cost.md`, D-2026-12-25-02.
+
+**Where production runs today:** on Vercel and Neon, until step 11 is done (`docs/architecture/infrastructure.md`, "Where
+production runs today", which is the first thing to change after the switch).
 
 **Nothing here has run on a Mac yet.** It was proven on Linux as far as Linux can prove it; the last section
 lists what the first run must confirm. Commands go into Terminal, one block at a time, in the folder
 `~/agiworkforce` unless a step says otherwise. If a step shows something else than described, stop there and
 ask Claude Code with the exact text you see.
 
-**Who does what:** steps marked **You** need your accounts, your password or a decision. Claude Code can do
-the rest when you ask it to follow this document.
+**Who does what:** steps marked **You** need your accounts, your password or a decision. You also type every `live.sh`
+command yourself, logged in as AGI Server (step 1.4), because no agent signs in to that account. Claude Code works in your
+daily account: it prepares the commands and reads the output you paste.
 
 ## Timeline to January 1
 
-| When                               | Steps                                       | Why then                                                                        |
-| ---------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------- |
-| Now                                | 1 to 5, and "Making the repository private" | they touch nothing that is live                                                 |
-| Now                                | 6 and 7, up to "the database is empty"      | proves the first Arm build, which has never run                                 |
-| Now                                | the pages that name our providers (step 9)  | they must be right before customers' data moves                                 |
-| When Neon answers, about January 1 | 8, 10 and 11                                | Neon's monthly allowance is used up; until it starts again it gives nothing out |
-| The day after                      | 12, and one real power cut                  | better found on a quiet day                                                     |
-| Two calm weeks later               | end Vercel Pro                              | until then the way back is minutes long                                         |
+| When                               | Steps                                           | Why then                                                                        |
+| ---------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------- |
+| Now                                | 1 to 5, and "Making the repository private"     | they touch nothing that is live                                                 |
+| Now                                | 6 and 7, up to "the database is empty"          | proves the first Arm build, which has never run                                 |
+| Now                                | read the pages that name our providers (step 9) | they are written, and must go live with the switch, not before                  |
+| When Neon answers, about January 1 | 8, 10 and 11                                    | Neon's monthly allowance is used up; until it starts again it gives nothing out |
+| The day after                      | 12, and one real power cut                      | better found on a quiet day                                                     |
+| Two calm weeks later               | end Vercel Pro                                  | until then the way back is minutes long                                         |
 
 **If the first day goes wrong:** before step 11 nothing has changed for anybody, so stop. After it, follow
 "Going back to Vercel" in `docs/runbooks/self-host.md`.
@@ -262,8 +266,12 @@ It must say `is live and well`. If the version is not well it says what answered
 
 ## 9. Before customers' data depends on it (Claude, then You)
 
-- `/subprocessors`, the privacy pages and `/trust` name Vercel, Neon, Upstash and Fly.io as the places where data lives. They
-  must say what is true once it lives here. That is legal text: ask for it, and read it.
+- `/subprocessors`, `/dpa`, `/security`, `/sla`, `/trust` and the privacy pages were rewritten for our own machine on
+  2026-12-25 and are on `main`. The live site still prints the older versions, which describe Vercel and Neon. Both are right
+  only at their own home: the new pages must not go live before step 11, and must be live on the day of it.
+  `docs/compliance/policy-versions.json` says so for each page, and that the printed date becomes the day they go live. **You**
+  read them before the switch. They are part of the app, so the version you start in step 11 brings them.
+- **You** decide whether business customers get their notice first, and count its days: `docs/compliance/server-operator-checklist.md`.
 - Look at `https://next.agiworkforce.com`: the public pages must work. Signing in needs the real address.
 
 ## 10. Check everything
@@ -288,17 +296,22 @@ account and make two heartbeats and one page monitor: `docs/runbooks/incident-re
 product signs in every 10 minutes after checking its database, cache, sign-in and payments. When it stays silent, you get an email.
 The backup alarm also rings when a backup was made but is much smaller than before: `live.sh check` says what to do.
 
-## 11. The switch (You and Claude, 15 minutes, on a quiet morning)
+## 11. The switch (You; Claude reads what you paste. Plan an hour, on a quiet morning)
 
 1. **You:** Vercel, the project, Observability, Schedules, Cron Jobs, **Disable Cron Jobs**. Otherwise two homes send mail and charge
    cards.
 2. **You:** Cloudflare, the domain, DNS. Write down the records of `agiworkforce.com`, `www`, `api`, `chat` and `signaling`: they
    are the way back. Delete these five and no others. The product is away from here on.
-3. Copy what changed since step 8, and start:
+3. Copy the database again, bring it to the version's migrations again, and start:
 
    ```sh
-   bash infrastructure/self-host/live.sh move-data && bash infrastructure/self-host/live.sh update <that commit>
+   bash infrastructure/self-host/live.sh move-data && bash infrastructure/self-host/live.sh migrate <that commit> && bash infrastructure/self-host/live.sh update <that commit>
    ```
+
+   `move-data` replaces the database of step 8 with a new copy from Neon, and that copy has only the migrations Neon has.
+   So they run again here: `migrate` makes a backup first and asks you to type `migrate`. Without it `update` stops and
+   says that the old version still runs. It does not: `move-data` stopped it. Run `migrate`, then `update`. This order
+   was read in `live.sh` and `host.sh`; no test covers it and it has not run.
 
 4. **You:** Tunnels, `agi-live`, Routes: add the five names, each with `http://localhost:8080`. For `agiworkforce.com` itself leave the
    subdomain empty.
@@ -308,7 +321,8 @@ The backup alarm also rings when a backup was made but is much smaller than befo
    bash infrastructure/self-host/live.sh check
    ```
 
-6. **You:** in Stripe and Clerk look at the webhooks: no new failures. Stripe repeats what it could not deliver.
+6. **You:** in Stripe look at the webhooks: no new failures. Stripe repeats what it could not deliver. Clerk sends us none.
+7. Change the first table of `docs/architecture/infrastructure.md`, and what it lists under "After the switch".
 
 ## 12. Prove the restart (the next quiet day)
 
@@ -382,7 +396,7 @@ The names in `code` are those of `apps/web/lib/config/dependency-readiness.ts`.
 | `code_execution`      | E2B                                           | running code, cloud tasks          | by use                  |
 | `model_providers`     | OpenAI, Anthropic, Google and the gateways    | answers from their models          | by use                  |
 | `web_search`          | the search providers that have a key          | web search                         | by use                  |
-| `context_engine`      | the configured engine                         | richer context                     | by use                  |
+| `context_engine`      | nobody: our own code, inside the app          | what an answer is given to read    | $0                      |
 | `connector_providers` | GitHub, Google, Slack, Microsoft and others   | that connector                     | $0                      |
 | `transactional_email` | Resend                                        | mail                               | free plan               |
 | `push_delivery`       | Apple, Google, Expo, the browsers             | notifications                      | $0                      |
@@ -403,23 +417,30 @@ code reads a name that is not there or not explained.
 On this Mac you never fill in the database, the cache, the relay or the scanner: the machine makes those itself, and leaves Vercel's
 values behind. Fill in the others in this order, account by account:
 
-| Account to open                 | Names                                                                                                                                                                                        | Without them                             |
-| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| None, you make them up          | `CSRF_SECRET`, `CRON_SECRET`, `JWT_SECRET`, `TOTP_ENCRYPTION_KEY`, `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY`, `GITHUB_TOKEN_ENCRYPTION_KEY`, `LOG_SALT`, `IP_HASH_PEPPER`, `EMAIL_HASH_PEPPER` | **the app does not start**               |
-| None                            | `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SANDBOX_ORIGIN`, `CLERK_AUTHORIZED_PARTIES`, `ALLOWED_ORIGINS`, `WORKFLOW_NODE_HTTP`                                              | the app does not start, or sign-in fails |
-| Clerk, production instance      | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`                                                                                                                                      | **the app does not start**               |
-| Stripe, live mode               | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`                                                                                                           | **the app does not start**               |
-| Cloudflare R2, the files bucket | `CLOUDFLARE_R2_ACCOUNT_ID`, `CLOUDFLARE_R2_ACCESS_KEY_ID`, `CLOUDFLARE_R2_SECRET_ACCESS_KEY`, `CLOUDFLARE_R2_PRIVATE_BUCKET_NAME`                                                            | no uploads, no generated media           |
-| The model providers you use     | `OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GOOGLE_API_KEY` and the rest of that section                                                                                   | no Cloud answers from that provider      |
-| E2B                             | `E2B_API_KEY`, `AGI_E2B_EXECUTION`, `AGI_E2B_COMPUTE_MICROUSD_PER_SECOND`                                                                                                                    | no code execution                        |
-| Resend                          | `RESEND_API_KEY`, `AGI_NOTIFICATIONS_FROM_EMAIL`                                                                                                                                             | no mail                                  |
-| GitHub App                      | `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY_BASE64`, `GITHUB_APP_SLUG`, `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET`, `GITHUB_WEBHOOK_SECRET`                                             | no GitHub connector                      |
-| Better Stack                    | `AGI_UPTIME_HEARTBEAT_URL`                                                                                                                                                                   | nobody hears that the product is down    |
+| Account to open                 | Names                                                                                                                                                           | Without them                                                                                                                               |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| None, you make them up          | `CSRF_SECRET`, `CRON_SECRET`, `TOTP_ENCRYPTION_KEY`, `LOG_SALT`, `IP_HASH_PEPPER`, `EMAIL_HASH_PEPPER`                                                          | **the app does not start**                                                                                                                 |
+| None, you make them up          | `JWT_SECRET`, `GITHUB_TOKEN_ENCRYPTION_KEY`, `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY`                                                                            | the app starts; it warns about the two encryption keys. No sign-in tokens for the developer tools, no linked GitHub account, no connectors |
+| None                            | `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SANDBOX_ORIGIN`, `CLERK_AUTHORIZED_PARTIES`, `ALLOWED_ORIGINS`, `WORKFLOW_NODE_HTTP`                 | the app does not start, or sign-in fails                                                                                                   |
+| Clerk, production instance      | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`                                                                                                         | **the app does not start**                                                                                                                 |
+| Stripe, live mode               | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`                                                                              | **the app does not start**                                                                                                                 |
+| Cloudflare R2, the files bucket | `CLOUDFLARE_R2_ACCOUNT_ID`, `CLOUDFLARE_R2_ACCESS_KEY_ID`, `CLOUDFLARE_R2_SECRET_ACCESS_KEY`, `CLOUDFLARE_R2_PRIVATE_BUCKET_NAME`                               | no uploads, no generated media                                                                                                             |
+| The model providers you use     | `OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GOOGLE_API_KEY` and the rest of that section                                                      | no Cloud answers from that provider                                                                                                        |
+| E2B                             | `E2B_API_KEY`, `AGI_E2B_EXECUTION`, `AGI_E2B_COMPUTE_MICROUSD_PER_SECOND`                                                                                       | no code execution                                                                                                                          |
+| Resend                          | `RESEND_API_KEY`, `AGI_NOTIFICATIONS_FROM_EMAIL`; optional `AGI_SUPPORT_FROM_EMAIL` and `AGI_SUPPORT_FALLBACK_EMAIL`, which both default to the support address | no mail, and no alert mail                                                                                                                 |
+| GitHub App                      | `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY_BASE64`, `GITHUB_APP_SLUG`, `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET`, `GITHUB_WEBHOOK_SECRET`                | no GitHub connector                                                                                                                        |
+| Better Stack                    | `AGI_UPTIME_HEARTBEAT_URL`                                                                                                                                      | nobody hears that the product is down                                                                                                      |
+
+**`CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` is also a release switch.** With it set and the public address known, every
+connector in `SELECTIVELY_RELEASED_CONNECTOR_IDS` (`packages/contracts/types/src/connector-release.ts`) can be connected, on every
+plan; the four Google ones also need their client settings (`apps/web/lib/connectors/oauth-setup.ts`). Leave it empty until you
+have decided "[Connectors] Set the token key in production" in `audit/decisions/founder-actions.md`. If the live product has the key by
+then, carry the same one over.
 
 **Never make up a new value for a key the live product already has.** The three `..._ENCRYPTION_KEY` names open what is stored in the
 database. With a new value every connection and second factor is lost. If Vercel shows one as empty and nobody kept it, stop and ask.
 
-A new secret, for the first row only and only for a new installation:
+A new secret, for the first two rows only and only for a new installation:
 
 ```sh
 openssl rand -hex 32
@@ -495,7 +516,7 @@ with the live product, which sees neither.
 - Lima starts the live machine from a system service, before a login, after `authrestart` and after a power cut
 - the images build for Arm: the app, the relay, the scanner
 - Docker starts all programs together, and an update that fails goes back by itself
-- the tunnel, Cloudflare's location headers, R2, and a real copy from Neon
+- the tunnel, Cloudflare's location headers, R2, a real copy from Neon, and the second copy with its migrations in step 11
 - how much memory the app takes under real use, and how long an update and a restart last
 - sign-in, a payment, a task and AGI Code on the new home
 

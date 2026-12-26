@@ -122,6 +122,7 @@ vi.mock('@/lib/feature-flags/flag-store', async (importOriginal) => ({
 }));
 
 import {
+  PRODUCT_IMPROVEMENT_LEVER,
   SOFT_DELETED_PURGE_LEVER,
   SOFT_DELETED_PURGE_PHRASE,
 } from '@/lib/feature-flags/platform-levers';
@@ -272,6 +273,45 @@ describe('platform levers by staff role', () => {
           after: ['effective="on"'],
         },
       });
+    },
+  );
+
+  it.each(['operations', 'engineering'] as const)(
+    'lets %s switch the improvement agents off and only the CEO switch them on',
+    async (actor) => {
+      const set = (setting: 'on' | 'off') => ({
+        action: 'set',
+        key: PRODUCT_IMPROVEMENT_LEVER,
+        setting,
+      });
+      expect((await POST(post(set('on')))).status).toBe(200);
+
+      actAs(actor);
+      expect((await POST(post(set('off'), { actor }))).status).toBe(200);
+      const audited = state.audits.length;
+      const refused = await POST(post(set('on'), { actor }));
+      expect(refused.status).toBe(403);
+      expect(JSON.stringify(await refused.json())).toContain('Only the CEO can switch');
+      // The list says so before anybody presses anything.
+      const refusedOf = async () => {
+        const request = new NextRequest('http://localhost:3000/api/admin/platform-levers');
+        const { levers } = (await (await GET(request)).json()) as {
+          levers: { key: string; refused: Record<string, string> }[];
+        };
+        return levers.find((entry) => entry.key === PRODUCT_IMPROVEMENT_LEVER)?.refused;
+      };
+      expect(await refusedOf()).toEqual({ on: expect.stringContaining('Only the CEO') });
+      // Undoing the switch-off is switching it on.
+      const undone = await POST(
+        post({ action: 'rollback', key: PRODUCT_IMPROVEMENT_LEVER }, { actor }),
+      );
+      expect(undone.status).toBe(403);
+      expect(state.audits).toHaveLength(audited);
+      expect(state.definitions.get(PRODUCT_IMPROVEMENT_LEVER)?.defaultVariant).toBe('off');
+
+      actAs('ceo');
+      expect(await refusedOf()).toEqual({});
+      expect((await POST(post(set('on')))).status).toBe(200);
     },
   );
 
