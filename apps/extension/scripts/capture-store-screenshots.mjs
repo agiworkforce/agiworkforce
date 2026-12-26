@@ -16,20 +16,22 @@ const assets = JSON.parse(
 const bundle = resolveExtensionDirectory(extensionRoot, undefined);
 const manifest = JSON.parse(fs.readFileSync(path.join(bundle.directory, 'manifest.json'), 'utf8'));
 
-const SITE_HOST = 'handbook.example.com';
+const SITE_HOST = 'stays.example.com';
 const SITE_ORIGIN = `https://${SITE_HOST}`;
 const APPROVED_SITE_ORIGINS = [
   SITE_ORIGIN,
-  'https://intranet.example.com',
-  'https://reports.example.com',
-  'https://travel.example.com',
-  'https://hr.example.com',
-  'https://finance.example.com',
+  'https://mail.example.com',
+  'https://calendar.example.com',
+  'https://shop.example.com',
+  'https://news.example.com',
+  'https://bank.example.com',
 ];
 const GATEWAY_ORIGINS = new Set(['https://agiworkforce.com', 'https://api.agiworkforce.com']);
 const FRAME = { width: 1280, height: 800 };
 const PANEL_WIDTH = 400;
 const PAGE_WIDTH = FRAME.width - PANEL_WIDTH;
+/** What the browser window in a store picture shows, so the message box is never cut off. */
+const VIEW = { width: FRAME.width, height: 664 };
 const OWNER = { accountId: 'sample-account', authIncarnation: 'sample-session' };
 const AUTH_TOKEN_MESSAGE = 'GET_CLOUD_AUTH_TOKEN';
 const CONVERSATIONS_KEY = 'agi_browser_conversations_v2';
@@ -38,16 +40,17 @@ const SITE_ALLOWLIST_KEY = 'agi_site_allowlist';
 const BROWSER_CONTROL_CONSENT_KEY = 'agi_cu_browser_control_consent';
 const ASK_BEFORE_ACTING_KEY = 'agi_cu_ask_before_acting';
 const CAPTURED_TURN_KEY = '__agiCapturedTurn';
-const TASK_REQUEST = 'Fill in the expense claim for my March customer visit';
-const TASK_GOAL = 'Fill in the expense claim for the March customer visit';
-const TASK_REPLY = 'I can fill in the claim on this page. I will ask before I start.';
+const TASK_REQUEST = 'Fill in the guest details for our Lisbon trip';
+const TASK_GOAL = 'Type the names, email, arrival time and wishes into the booking form';
+const TASK_REPLY = 'I can fill in this form for you. I will ask before I start.';
 const BROWSER_TASK_TOOL = 'browser_task';
 const LOOPBACK_OR_PORT_TEXT =
   /\blocalhost\b|\b127\.0\.0\.1\b|\[::1\]|\b(?:[a-z0-9-]+\.)+[a-z]{2,}:\d{2,5}\b|:\d{4,5}\b/i;
 const UNFINISHED_TEXT = /\bLoading\b|Try again|went wrong|could not|unavailable|Unable to|failed/i;
-const SAMPLE_QUESTION = 'What do I need to know before booking a flight for a work trip?';
+const SAMPLE_QUESTION = 'Which one is best for two, with breakfast, under $180?';
 
-const sampleState = { approvalCount: 3 };
+const PAGE_TITLE = 'Stays in Lisbon, March 12 to 16';
+
 const failures = [];
 const observed = { consoleErrors: [], pageErrors: [], failedRequests: [], blockedRequests: [] };
 
@@ -145,13 +148,6 @@ const APPROVAL_SAMPLES = [
   ['type', 'approved', 7],
   ['navigate', 'rejected', 55],
 ];
-const SETTINGS_SEEDS = [
-  [3, 3],
-  [3, 2],
-  [2, 3],
-  [2, 2],
-];
-
 function gatewayResponse(url) {
   switch (url.pathname) {
     case '/api/llm/v1/models':
@@ -199,25 +195,25 @@ function gatewayResponse(url) {
       return {
         runs: [
           sampleRun(1, {
-            title: 'Fill in the vendor intake form',
+            title: 'Compare flights to Lisbon in March',
             surface: 'chrome',
             state: 'running',
             minutes: 1,
           }),
           sampleRun(2, {
-            title: 'Expense claim for the March trip',
+            title: 'Book a table for Friday evening',
             surface: 'web',
             state: 'completed',
             minutes: 42,
           }),
           sampleRun(3, {
-            title: 'Summarize the planning notes',
+            title: 'Summarize the meeting notes',
             surface: 'desktop',
             state: 'completed',
             minutes: 190,
           }),
           sampleRun(4, {
-            title: 'Draft the weekly team update',
+            title: 'Draft a reply to the landlord',
             surface: 'mobile',
             state: 'completed',
             minutes: 1500,
@@ -256,15 +252,13 @@ function gatewayResponse(url) {
       return { conversations: [], hasMore: false, nextOffset: 0, nextCursor: null };
     case '/api/settings/approvals':
       return {
-        approvals: APPROVAL_SAMPLES.slice(0, sampleState.approvalCount).map(
-          ([toolName, decision, minutes], index) => ({
-            id: `sample-approval-${index}`,
-            toolName,
-            decision,
-            conversationId: null,
-            createdAt: minutesAgo(minutes),
-          }),
-        ),
+        approvals: APPROVAL_SAMPLES.map(([toolName, decision, minutes], index) => ({
+          id: `sample-approval-${index}`,
+          toolName,
+          decision,
+          conversationId: null,
+          createdAt: minutesAgo(minutes),
+        })),
         hasMore: false,
         nextCursor: null,
       };
@@ -280,7 +274,7 @@ async function routeNetwork(route) {
     const page = renderSamplePage(url.pathname);
     await route.fulfill(
       page === null
-        ? { status: url.pathname === '/favicon.ico' ? 204 : 404 }
+        ? { status: ['/', '/favicon.ico'].includes(url.pathname) ? 204 : 404 }
         : { status: 200, contentType: 'text/html; charset=utf-8', body: page },
     );
     return;
@@ -324,8 +318,8 @@ function savedConversation(siteOrigin, { id, title, question, answer }) {
         runtime: 'managed-cloud',
         pages: [
           {
-            url: `${siteOrigin}${SAMPLE_SITE_PATHS.policy}`,
-            title: 'Travel and expense policy',
+            url: `${siteOrigin}${SAMPLE_SITE_PATHS.results}`,
+            title: PAGE_TITLE,
           },
         ],
       },
@@ -343,31 +337,33 @@ function savedConversation(siteOrigin, { id, title, question, answer }) {
 const chatAnswer = (siteOrigin) =>
   savedConversation(siteOrigin, {
     id: 'sample-chat-answer',
-    title: 'Booking a flight for a work trip',
+    title: 'A stay in Lisbon for two',
     question: SAMPLE_QUESTION,
     answer: [
-      'Before you book a flight, the policy asks for three things:',
+      '**Casa do Rio**, at $164 a night. It is the only one under $180 with breakfast included, and the balcony looks over the river.',
       '',
-      '- **Book early.** Reserve through the travel portal at least 14 days before you leave.',
-      '- **Pick the right cabin.** Fly economy on flights shorter than 6 hours; premium economy is allowed on longer ones.',
-      '- **Check exceptions first.** If you need something outside these rules, ask your manager before you book.',
+      '| Stay | Night | Breakfast |',
+      '| --- | --- | --- |',
+      '| **Casa do Rio** | $164 | Included |',
+      '| Loft Belém | $142 | Kitchen |',
+      '| Alfama Terrace | $128 | Not listed |',
       '',
-      'After the trip, submit your claim within 30 days and attach an itemised receipt for anything over $25.',
+      'Jardim House is over your limit: $189, and breakfast is $14 more.',
     ].join('\n'),
   });
 
 const pageSummary = (siteOrigin) =>
   savedConversation(siteOrigin, {
     id: 'sample-page-summary',
-    title: 'Travel and expense policy',
+    title: 'Stays in Lisbon',
     question: 'Summarize this page',
     answer: [
-      '**Travel and expense policy**',
+      'Four places in Lisbon for two adults, March 12 to 16:',
       '',
-      '- **Booking:** Use the travel portal at least 14 days ahead. Economy for flights under 6 hours, premium economy for longer ones.',
-      '- **Hotels:** Up to $220 a night in major cities and $160 elsewhere.',
-      '- **Meals:** Up to $70 a day while travelling. Alcohol is not reimbursed.',
-      '- **Claims:** Submit within 30 days, with an itemised receipt for anything over $25. Claims under $500 are approved by your manager within 5 business days; larger claims also need finance approval.',
+      '- **Casa do Rio**, $164: on the river, with a balcony and breakfast.',
+      '- **Jardim House**, $189: a pool by the park. Breakfast costs $14.',
+      '- **Alfama Terrace**, $128: the cheapest, on the hill and without a lift.',
+      '- **Loft Belém**, $142: by the sea with a kitchen, 12 minutes by tram.',
     ].join('\n'),
   });
 
@@ -450,10 +446,22 @@ function watchPage(page, label) {
   );
 }
 
+const SHARPNESS = 2;
+
+async function drawSharp(page, size) {
+  const session = await page.context().newCDPSession(page);
+  await session.send('Emulation.setDeviceMetricsOverride', {
+    ...size,
+    deviceScaleFactor: SHARPNESS,
+    mobile: false,
+  });
+}
+
 async function newExtensionPage(context, size, label) {
   const page = await context.newPage();
   await ensureRoomyWindow(page);
   await page.setViewportSize(size);
+  await drawSharp(page, size);
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
   watchPage(page, label);
   await page.addInitScript(installSampleAuth, {
@@ -497,32 +505,91 @@ async function openSamplePage(context, pathname, size) {
   const site = await context.newPage();
   await ensureRoomyWindow(site);
   await site.setViewportSize(size);
+  await drawSharp(site, size);
   await site.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
   watchPage(site, 'site');
   await site.goto(`${SITE_ORIGIN}${pathname}`, { waitUntil: 'load' });
   return site;
 }
 
-async function composeFrame(context, pageShot, panelShot, outputPath) {
+const FONT = `data:font/woff2;base64,${fs
+  .readFileSync(path.join(bundle.directory, 'assets', 'mona-sans', 'MonaSans.woff2'))
+  .toString('base64')}`;
+const MARK = `data:image/png;base64,${fs
+  .readFileSync(path.join(bundle.directory, 'icons', 'icon128.png'))
+  .toString('base64')}`;
+const WEBSITE_PICTURE_QUALITY = 86;
+const WEBSITE_PICTURES = path.resolve(extensionRoot, '../web/app/chrome-extension/assets');
+
+const chromeIcon = (inner) =>
+  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
+
+/** The store shows one picture at a time, so each says in a headline what it is about. */
+function storePicture({ headline, address, tab, tabIcon, dark = false, shots }) {
+  const encode = (shot) => `data:image/png;base64,${shot.toString('base64')}`;
+  return `<!doctype html><html><head><style>
+    @font-face { font-family: 'Mona Sans'; src: url('${FONT}') format('woff2'); font-weight: 200 900; }
+    * { box-sizing: border-box; margin: 0; }
+    body { width: ${FRAME.width}px; height: ${FRAME.height}px; overflow: hidden; background: ${dark ? '#0f0f0f' : '#2563eb'}; color: #fff; font-family: 'Mona Sans', system-ui, sans-serif; }
+    h1 { position: absolute; top: 34px; left: 0; width: 100%; font-size: 47px; font-weight: 640; letter-spacing: -0.025em; line-height: 1.05; text-align: center; }
+    .window { position: absolute; top: 116px; left: 60px; width: 1160px; height: 760px; overflow: hidden; border-radius: 16px; background: #dfe4ec; box-shadow: 0 24px 48px -16px rgb(5 15 45 / 0.5); }
+    .tabs { display: flex; align-items: flex-end; height: 40px; padding-left: 18px; }
+    .tabs i { align-self: center; width: 12px; height: 12px; margin-right: 8px; border-radius: 50%; }
+    .tabs span { display: flex; align-items: center; gap: 8px; height: 33px; margin-left: 14px; padding: 0 16px; border-radius: 10px 10px 0 0; background: #fff; color: #111827; font-size: 13px; }
+    .tabs img { width: 15px; height: 15px; border-radius: 4px; }
+    .tabs b { width: 14px; height: 14px; border-radius: 50% 50% 50% 3px; background: linear-gradient(135deg, #f8a66a, #e4573d); }
+    .bar { display: flex; align-items: center; gap: 15px; height: 42px; padding: 0 16px; border-bottom: 1px solid #e5e7eb; background: #fff; color: #5d6675; }
+    .bar svg { width: 17px; height: 17px; }
+    .bar span { flex: 1; display: flex; align-items: center; gap: 8px; height: 29px; padding: 0 14px; border-radius: 99px; background: #f1f2f4; color: #374151; font-size: 13.5px; }
+    .bar span svg { width: 13px; height: 13px; }
+    .bar em { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #e4e9f5; }
+    .bar em img { width: 18px; height: 18px; border-radius: 4px; }
+    .view { display: flex; }
+    .view img { display: block; height: ${(VIEW.height * 1160) / VIEW.width}px; }
+    .view img + img { border-left: 1px solid #e5e7eb; }
+  </style></head><body><h1>${headline}</h1><div class="window">
+    <div class="tabs"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span>${tabIcon ? `<img src="${tabIcon}" alt="">` : '<b></b>'}${tab}</span></div>
+    <div class="bar">${chromeIcon('<path d="m12 19-7-7 7-7M19 12H5"/>')}${chromeIcon('<path d="M5 12h14M12 5l7 7-7 7"/>')}${chromeIcon('<path d="M21 12a9 9 0 1 1-2.64-6.36L21 8M21 3v5h-5"/>')}<span>${chromeIcon('<rect width="16" height="11" x="4" y="11" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>')}${address}</span><em><img src="${MARK}" alt=""></em></div>
+    <div class="view">${shots.map((shot) => `<img src="${encode(shot)}" alt="">`).join('')}</div>
+  </div></body></html>`;
+}
+
+async function writePictures(context, outputPath, picture) {
   const frame = await context.newPage();
   await frame.setViewportSize(FRAME);
-  const encode = (shot) => `data:image/png;base64,${shot.toString('base64')}`;
-  await frame.setContent(
-    `<!doctype html><html><body style="margin:0;display:flex;width:${FRAME.width}px;height:${FRAME.height}px;background:#ffffff">` +
-      `<img src="${encode(pageShot)}" width="${PAGE_WIDTH}" height="${FRAME.height}" style="display:block">` +
-      `<img src="${encode(panelShot)}" width="${PANEL_WIDTH}" height="${FRAME.height}" style="display:block">` +
-      '</body></html>',
-  );
+  await frame.setContent(storePicture(picture));
+  await frame.evaluate(() => document.fonts.ready);
   await frame.screenshot({ path: outputPath, type: 'png' });
+  // The website says the headline in its own text, so it gets the plain screens, sharp enough to enlarge.
+  await frame.setViewportSize(VIEW);
+  await frame.setContent(
+    `<!doctype html><html><body style="margin:0;display:flex">${picture.shots
+      .map(
+        (shot) =>
+          `<img src="data:image/png;base64,${shot.toString('base64')}" height="${VIEW.height}" style="display:block">`,
+      )
+      .join('')}</body></html>`,
+  );
+  const session = await context.newCDPSession(frame);
+  const { data } = await session.send('Page.captureScreenshot', {
+    format: 'jpeg',
+    quality: WEBSITE_PICTURE_QUALITY,
+    clip: { x: 0, y: 0, ...VIEW, scale: SHARPNESS },
+  });
+  const name = path.basename(outputPath, '.png').replace(/^screenshot-\d-/, '');
+  fs.writeFileSync(path.join(WEBSITE_PICTURES, `${name}.jpg`), Buffer.from(data, 'base64'));
   await frame.close();
 }
 
-async function withSidePanelBesidePage(session, { sitePath, setup, removed, drive, outputPath }) {
+async function withSidePanelBesidePage(
+  session,
+  { sitePath, headline, tab, setup, removed, drive, outputPath },
+) {
   const { context, serviceWorker, extensionId } = session;
   await seedStorage(serviceWorker, setup, removed);
   const panel = await newExtensionPage(
     context,
-    { width: PANEL_WIDTH, height: FRAME.height },
+    { width: PANEL_WIDTH, height: VIEW.height },
     'panel',
   );
   let site;
@@ -531,7 +598,7 @@ async function withSidePanelBesidePage(session, { sitePath, setup, removed, driv
       waitUntil: 'domcontentloaded',
     });
     await waitForPanelReady(panel);
-    site = await openSamplePage(context, sitePath, { width: PAGE_WIDTH, height: FRAME.height });
+    site = await openSamplePage(context, sitePath, { width: PAGE_WIDTH, height: VIEW.height });
     await serviceWorker.evaluate(async (host) => {
       const tab = (await chrome.tabs.query({})).find((candidate) => candidate.url?.includes(host));
       if (tab?.id !== undefined) await chrome.tabs.update(tab.id, { active: true });
@@ -542,15 +609,20 @@ async function withSidePanelBesidePage(session, { sitePath, setup, removed, driv
     await panel.waitForTimeout(400);
     await assertFrameText('side panel', panel);
     await assertFrameText('page', site, { unfinished: false });
-    await assertViewport('side panel', panel, { width: PANEL_WIDTH, height: FRAME.height });
-    await assertViewport('page', site, { width: PAGE_WIDTH, height: FRAME.height });
+    await assertViewport('side panel', panel, { width: PANEL_WIDTH, height: VIEW.height });
+    await assertViewport('page', site, { width: PAGE_WIDTH, height: VIEW.height });
     const pageShot = await site.screenshot({ type: 'png', animations: 'disabled' });
     const panelShot = await panel.screenshot({
       type: 'png',
       animations: 'disabled',
       caret: 'hide',
     });
-    await composeFrame(context, pageShot, panelShot, outputPath);
+    await writePictures(context, outputPath, {
+      headline,
+      tab: tab ?? PAGE_TITLE,
+      address: `${SITE_HOST}${sitePath}`,
+      shots: [pageShot, panelShot],
+    });
   } catch (error) {
     const diagnostics = await panel
       .evaluate(() => document.body.innerText.slice(0, 400))
@@ -566,27 +638,31 @@ async function withSidePanelBesidePage(session, { sitePath, setup, removed, driv
 
 async function captureChatAnswer(session, outputPath) {
   await withSidePanelBesidePage(session, {
-    sitePath: `${SAMPLE_SITE_PATHS.policy}#flights`,
+    headline: 'Ask about the page you are on',
+    sitePath: SAMPLE_SITE_PATHS.results,
     setup: { [CONVERSATIONS_KEY]: conversationStore(chatAnswer(SITE_ORIGIN)) },
     removed: [SITE_ALLOWLIST_KEY, BROWSER_CONTROL_CONSENT_KEY, ASK_BEFORE_ACTING_KEY],
-    drive: async ({ panel }) => waitForText(panel, 'Book early.'),
+    drive: async ({ panel }) => waitForText(panel, 'Casa do Rio'),
     outputPath,
   });
 }
 
 async function capturePageSummary(session, outputPath) {
   await withSidePanelBesidePage(session, {
-    sitePath: SAMPLE_SITE_PATHS.policy,
+    headline: 'Get the main points of a long page',
+    sitePath: SAMPLE_SITE_PATHS.results,
     setup: { [CONVERSATIONS_KEY]: conversationStore(pageSummary(SITE_ORIGIN)) },
     removed: [SITE_ALLOWLIST_KEY, BROWSER_CONTROL_CONSENT_KEY, ASK_BEFORE_ACTING_KEY],
-    drive: async ({ panel }) => waitForText(panel, 'Claims:'),
+    drive: async ({ panel }) => waitForText(panel, 'Loft Belém'),
     outputPath,
   });
 }
 
 async function captureApproval(session, outputPath) {
   await withSidePanelBesidePage(session, {
-    sitePath: SAMPLE_SITE_PATHS.claim,
+    headline: 'It asks before it fills in a form',
+    tab: 'Book Casa do Rio',
+    sitePath: SAMPLE_SITE_PATHS.booking,
     setup: { [ASK_BEFORE_ACTING_KEY]: true },
     removed: [CONVERSATIONS_KEY, SITE_ALLOWLIST_KEY, BROWSER_CONTROL_CONSENT_KEY],
     drive: async ({ panel, serviceWorker }) => {
@@ -621,116 +697,57 @@ async function captureApproval(session, outputPath) {
   });
 }
 
-async function measureSettingsFrame(options) {
-  return options.evaluate((viewportHeight) => {
-    const scroller = document.scrollingElement;
-    const absolute = (element) => {
-      const rect = element.getBoundingClientRect();
-      return { top: scroller.scrollTop + rect.top, bottom: scroller.scrollTop + rect.bottom };
-    };
-    const section = document.getElementById('opt-permissions');
-    const rows = [...section.children]
-      .filter((row) => !row.hidden && row.getBoundingClientRect().height > 0)
-      .map((row) => Math.round(absolute(row).top));
-    const sectionBottom = Math.round(absolute(section).bottom);
-    const maxScroll = scroller.scrollHeight - viewportHeight;
-    const leaves = [...section.querySelectorAll('*'), ...document.querySelectorAll('.opt-version')]
-      .filter(
-        (element) => element.children.length === 0 || /^(BUTTON|INPUT|LI)$/.test(element.tagName),
-      )
-      .map(absolute)
-      .filter((box) => box.bottom - box.top > 0);
-    const cutBy = (edge) => leaves.some((box) => box.top < edge - 1 && box.bottom > edge + 1);
-    const fitting = rows.filter(
-      (top) =>
-        top <= maxScroll &&
-        sectionBottom - top <= viewportHeight - 1 &&
-        !cutBy(top) &&
-        !cutBy(top + viewportHeight),
-    );
-    return {
-      rows,
-      sectionBottom,
-      maxScroll,
-      start: fitting.length > 0 ? Math.min(...fitting) : null,
-    };
-  }, FRAME.height);
-}
-
 async function captureSitePermissions(session, outputPath) {
   const { context, serviceWorker, extensionId } = session;
-  const site = await openSamplePage(context, SAMPLE_SITE_PATHS.policy, FRAME);
-  const options = await newExtensionPage(context, FRAME, 'options');
-  const tried = [];
+  const approved = APPROVED_SITE_ORIGINS.slice(0, 4);
+  await seedStorage(
+    serviceWorker,
+    { [SITE_ALLOWLIST_KEY]: approved, [BROWSER_CONTROL_CONSENT_KEY]: approved.slice(0, 2) },
+    [ASK_BEFORE_ACTING_KEY],
+  );
+  const options = await newExtensionPage(context, VIEW, 'options');
   try {
-    let start = null;
-    for (const [siteCount, approvalCount] of SETTINGS_SEEDS) {
-      sampleState.approvalCount = approvalCount;
-      const approved = APPROVED_SITE_ORIGINS.slice(0, siteCount);
-      await seedStorage(
-        serviceWorker,
-        {
-          [CONVERSATIONS_KEY]: conversationStore(chatAnswer(SITE_ORIGIN)),
-          [SITE_ALLOWLIST_KEY]: approved,
-          [BROWSER_CONTROL_CONSENT_KEY]: approved.slice(0, 2),
-        },
-        [ASK_BEFORE_ACTING_KEY],
-      );
-      if (tried.length === 0) {
-        await options.goto(`chrome-extension://${extensionId}/src/options.html#opt-permissions`, {
-          waitUntil: 'domcontentloaded',
-        });
-      } else {
-        await options.reload({ waitUntil: 'domcontentloaded' });
-      }
-      await options.waitForFunction(
-        ([sites, approvals]) =>
-          document.querySelectorAll('.opt-allowlist-item').length === sites &&
-          document.querySelectorAll('.opt-approval-history-item').length === approvals,
-        [siteCount, approvalCount],
-        { timeout: 30_000 },
-      );
-      await options.waitForTimeout(800);
-      const layout = await measureSettingsFrame(options);
-      tried.push(`${siteCount} sites, ${approvalCount} approvals: ${JSON.stringify(layout)}`);
-      console.log(`[store-assets] settings layout ${tried[tried.length - 1]}`);
-      start = layout.start;
-      if (start !== null) break;
-    }
-    if (start === null) {
-      throw new Error(`no settings row lets everything below it fit in ${FRAME.height}px`);
-    }
-    await options.evaluate((top) => document.scrollingElement.scrollTo(0, top), start);
-    await options.waitForTimeout(600);
-    const scrolled = await options.evaluate(() => Math.round(document.scrollingElement.scrollTop));
-    if (Math.abs(scrolled - start) > 1) {
-      throw new Error(`settings page stopped at ${scrolled}px, expected ${start}px`);
-    }
+    await options.goto(`chrome-extension://${extensionId}/src/options.html#opt-permissions`, {
+      waitUntil: 'domcontentloaded',
+    });
+    await options.waitForFunction(
+      (sites) => document.querySelectorAll('.opt-allowlist-item').length === sites,
+      approved.length,
+      { timeout: 30_000 },
+    );
+    await options.waitForTimeout(800);
+    await options.evaluate(() => {
+      const heading = document.getElementById('opt-current-origin').closest('.opt-allowlist-body');
+      document.scrollingElement.scrollTo(0, 0);
+      document.scrollingElement.scrollTo(0, heading.getBoundingClientRect().top - 24);
+    });
+    await options.waitForTimeout(400);
     await assertFrameText('settings page', options);
-    await assertViewport('settings page', options, FRAME);
-    await options.screenshot({
-      path: outputPath,
-      type: 'png',
-      animations: 'disabled',
-      caret: 'hide',
+    await assertViewport('settings page', options, VIEW);
+    const shot = await options.screenshot({ type: 'png', animations: 'disabled', caret: 'hide' });
+    await writePictures(context, outputPath, {
+      headline: 'You decide where it may work',
+      tab: `${manifest.name} settings`,
+      tabIcon: MARK,
+      address: manifest.name,
+      shots: [shot],
     });
   } finally {
-    sampleState.approvalCount = 3;
     await options.close();
-    await site.close();
   }
 }
 
 async function captureTasks(session, outputPath) {
   await withSidePanelBesidePage(session, {
-    sitePath: SAMPLE_SITE_PATHS.policy,
+    headline: 'Every task in one list',
+    sitePath: SAMPLE_SITE_PATHS.results,
     setup: { [CONVERSATIONS_KEY]: conversationStore(pageSummary(SITE_ORIGIN)) },
     removed: [SITE_ALLOWLIST_KEY, BROWSER_CONTROL_CONSENT_KEY, ASK_BEFORE_ACTING_KEY],
     drive: async ({ panel }) => {
       await panel.click('#sp-menu-btn');
       await panel.getByRole('menuitem', { name: 'Tasks', exact: true }).click();
       await panel.waitForSelector('#sp-tasks:not([hidden])');
-      await waitForText(panel, 'Expense claim for the March trip');
+      await waitForText(panel, 'Book a table for Friday evening');
     },
     outputPath,
   });
@@ -809,8 +826,9 @@ async function completeOnboarding(session) {
     await panel.goto(`chrome-extension://${session.extensionId}/src/side_panel.html`, {
       waitUntil: 'domcontentloaded',
     });
+    await panel.locator('#sp-access-card.visible #sp-access-card-allow').click();
     await panel
-      .locator('#sp-onboarding-prompt[data-kind="review"]')
+      .locator('#sp-onboarding-prompt.visible[data-kind="review"]')
       .getByRole('button', { name: 'Got it', exact: true })
       .click();
     await panel.waitForFunction(

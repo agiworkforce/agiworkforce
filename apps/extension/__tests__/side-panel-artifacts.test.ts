@@ -198,7 +198,7 @@ describe('artifact card in the message', () => {
     expect(bubble.querySelector('.sp-bubble')?.textContent).not.toContain('@artifact');
     const card = bubble.querySelector<HTMLElement>('.sp-artifact-card')!;
     expect(card.querySelector('.sp-artifact-card__name')?.textContent).toBe('Desk calculator');
-    expect(card.querySelector('.sp-artifact-card__meta')?.textContent).toBe('Artifact · HTML');
+    expect(card.querySelector('.sp-artifact-card__meta')?.textContent).toBe('HTML artifact');
     const toggle = card.querySelector<HTMLButtonElement>('.sp-artifact-card__toggle')!;
     expect(toggle.textContent).toBe('Open');
     expect(toggle.getAttribute('aria-expanded')).toBe('false');

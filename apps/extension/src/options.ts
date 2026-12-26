@@ -18,6 +18,24 @@ import {
   buildSchedulesSection,
   takeScheduleDraft,
 } from './features/side-panel/schedulesSection';
+import {
+  CircleHelp,
+  Palette,
+  ShieldCheck,
+  SlidersHorizontal,
+  UserRound,
+  Zap,
+  renderIcon,
+  Globe,
+  MousePointerClick,
+  History,
+  ShieldBan,
+  Bell,
+  Mic,
+  Volume2,
+  Languages,
+  PanelsTopLeft,
+} from './assets/icons';
 import { getExtensionTokensCssAuto } from './tokens';
 import {
   FREE_TRIAL_GATEWAY,
@@ -93,53 +111,57 @@ function injectStyles(): void {
     ${getExtensionTokensCssAuto()}
 
     body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-      font-size: 14px;
+      font-family: 'Mona Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
       color: var(--agi-ext-text);
       background: var(--agi-ext-bg);
       min-height: 100vh;
     }
 
     .opt-page {
-      max-width: 640px;
+      max-width: 736px;
       margin: 0 auto;
-      padding: 32px 20px 48px;
+      padding: clamp(32px, 6vw, 72px) 20px 72px;
       display: flex;
       flex-direction: column;
-      gap: 28px;
+      gap: 20px;
     }
 
     .opt-header {
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding-bottom: 16px;
-      border-bottom: 1px solid var(--agi-ext-border);
+      gap: 14px;
+      padding-bottom: 20px;
     }
 
     .opt-header-title {
-      font-size: 18px;
-      font-weight: 700;
+      font-size: clamp(26px, 5vw, 34px);
+      font-weight: 600;
+      letter-spacing: -0.034em;
+      line-height: 1.15;
       color: var(--agi-ext-text);
     }
 
     .opt-header-sub {
-      font-size: 14px;
+      font-size: 15px;
       color: var(--agi-ext-text-muted);
-      margin-top: 2px;
+      margin-top: 4px;
     }
 
     .opt-section {
       background: var(--agi-ext-surface);
       border: 1px solid var(--agi-ext-border);
-      border-radius: 10px;
+      border-radius: 16px;
+      box-shadow: var(--agi-ext-elevation-1);
       overflow: hidden;
     }
 
     .opt-section[hidden] { display: none; }
 
     .opt-access-details {
-      padding: 12px 16px;
+      padding: 14px 0;
       border-bottom: 1px solid var(--agi-ext-border);
     }
     .opt-access-details summary {
@@ -153,30 +175,30 @@ function injectStyles(): void {
     .opt-access-details .opt-row-hint { margin-top: 10px; }
 
     .opt-section-header {
-      padding: 14px 16px 10px;
-      border-bottom: 1px solid var(--agi-ext-border);
+      padding: 20px 20px 6px;
     }
 
     .opt-section-title {
-      font-size: 14px;
+      font-size: 17px;
       font-weight: 600;
-      color: var(--agi-ext-text-muted);
+      letter-spacing: -0.018em;
+      color: var(--agi-ext-text);
     }
 
     .opt-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      padding: 12px 16px;
+      gap: 16px;
+      padding: 14px 20px;
       border-bottom: 1px solid var(--agi-ext-border);
     }
 
     .opt-row:last-child { border-bottom: none; }
 
     .opt-row-label {
-      font-size: 14px;
-      font-weight: 500;
+      font-size: 15px;
+      font-weight: 520;
       color: var(--agi-ext-text);
     }
 
@@ -238,17 +260,16 @@ function injectStyles(): void {
     .opt-policy-select {
       flex-shrink: 0;
       max-width: 340px;
-      background: var(--agi-ext-bg);
-      border: 1px solid var(--agi-ext-border-control);
-      border-radius: 6px;
-      padding: 6px 10px;
+      background: var(--agi-ext-raised);
+      border: 1px solid var(--agi-ext-border);
+      border-radius: 10px;
+      padding: 8px 12px;
       font-size: 14px;
       color: var(--agi-ext-text);
       font-family: inherit;
       outline: none;
     }
 
-    .opt-policy-select:focus-visible { outline: 2px solid var(--agi-ext-focus); outline-offset: 2px; }
     .opt-policy-select:disabled { color: var(--agi-ext-text-muted); background: var(--agi-ext-hover); cursor: not-allowed; }
 
     /* Respect the OS "reduce motion" setting. Five infinite animations (typing
@@ -271,7 +292,7 @@ function injectStyles(): void {
     }
     /* Allowlist */
     .opt-allowlist-body {
-      padding: 12px 16px;
+      padding: 10px 20px 20px;
     }
 
     .opt-allowlist-help {
@@ -301,8 +322,8 @@ function injectStyles(): void {
       background: var(--agi-ext-primary);
       color: var(--agi-ext-on-primary);
       border: none;
-      border-radius: 6px;
-      padding: 4px 12px;
+      border-radius: 10px;
+      padding: 7px 16px;
       font-size: 14px;
       font-weight: 500;
       cursor: pointer;
@@ -322,7 +343,7 @@ function injectStyles(): void {
 
     .opt-allowlist-toggle-btn.remove {
       background: none;
-      border: 1px solid var(--agi-ext-danger-border);
+      border: 1px solid var(--agi-ext-border);
       color: var(--agi-ext-danger-text);
     }
 
@@ -331,7 +352,7 @@ function injectStyles(): void {
     }
 
     .opt-allowlist-consent {
-      border: 1px solid var(--agi-ext-danger-border);
+      border: 1px solid var(--agi-ext-border);
       border-radius: 8px;
       padding: 10px 12px;
       margin-bottom: 10px;
@@ -361,10 +382,10 @@ function injectStyles(): void {
       display: flex;
       align-items: center;
       gap: 8px;
-      padding: 6px 10px;
+      padding: 8px 12px;
       background: var(--agi-ext-bg);
       border: 1px solid var(--agi-ext-border);
-      border-radius: 6px;
+      border-radius: 10px;
     }
 
     .opt-allowlist-item-origin {
@@ -399,10 +420,10 @@ function injectStyles(): void {
     /* Danger button */
     .opt-btn-danger {
       background: none;
-      border: 1px solid var(--agi-ext-danger-border);
+      border: 1px solid var(--agi-ext-border);
       color: var(--agi-ext-danger-text);
-      border-radius: 6px;
-      padding: 5px 14px;
+      border-radius: 10px;
+      padding: 7px 16px;
       font-size: 14px;
       cursor: pointer;
       transition: background 0.12s;
@@ -413,11 +434,11 @@ function injectStyles(): void {
     }
 
     .opt-btn-secondary {
-      background: none;
+      background: var(--agi-ext-raised);
       border: 1px solid var(--agi-ext-border);
       color: var(--agi-ext-text);
-      border-radius: 6px;
-      padding: 5px 14px;
+      border-radius: 10px;
+      padding: 7px 16px;
       font-size: 14px;
       cursor: pointer;
       transition: background 0.12s;
@@ -438,8 +459,6 @@ function injectStyles(): void {
       margin: 0;
       padding: 0;
       list-style: none;
-      border: 1px solid var(--agi-ext-border);
-      border-radius: 8px;
     }
 
     .opt-approval-history-item {
@@ -447,7 +466,7 @@ function injectStyles(): void {
       flex-wrap: wrap;
       align-items: center;
       gap: 4px 12px;
-      padding: 8px 12px;
+      padding: 10px 0;
     }
 
     .opt-approval-history-item + .opt-approval-history-item { border-top: 1px solid var(--agi-ext-border); }
@@ -462,8 +481,7 @@ function injectStyles(): void {
       color: var(--agi-ext-text);
     }
 
-    .opt-approval-history-decision { font-weight: 600; }
-    .opt-approval-history-decision--rejected { color: var(--agi-ext-danger-text); }
+    .opt-approval-history-decision { font-weight: 560; }
     .opt-approval-history-tool { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
     .opt-approval-history-open {
@@ -520,7 +538,7 @@ function injectStyles(): void {
       border: 1px solid var(--agi-ext-border);
       border-radius: 4px;
       padding: 2px 6px;
-      font-family: monospace;
+      font-family: 'Mona Sans Mono', ui-monospace, monospace;
       font-size: 14px;
       color: var(--agi-ext-text);
     }
@@ -586,9 +604,9 @@ function injectStyles(): void {
     .opt-pairing-code {
       background: var(--agi-ext-bg);
       border: 1px solid var(--agi-ext-border);
-      border-radius: 6px;
+      border-radius: 10px;
       color: var(--agi-ext-text);
-      font-family: monospace;
+      font-family: 'Mona Sans Mono', ui-monospace, monospace;
       font-size: 14px;
       min-height: 28px;
       padding: 4px 10px;
@@ -649,27 +667,13 @@ function injectStyles(): void {
     .opt-field select {
       background: var(--agi-ext-bg);
       border: 1px solid var(--agi-ext-border);
-      border-radius: 6px;
-      padding: 6px 10px;
+      border-radius: 10px;
+      padding: 8px 12px;
       font-size: 14px;
       color: var(--agi-ext-text);
       font-family: inherit;
       outline: none;
       transition: border-color 0.15s;
-    }
-
-    .opt-field input:focus,
-    .opt-field textarea:focus,
-    .opt-field select:focus {
-      border-color: var(--agi-ext-accent);
-    }
-
-    .opt-field input:focus-visible,
-    .opt-field textarea:focus-visible,
-    .opt-field select:focus-visible,
-    .opt-bearer-input:focus-visible {
-      outline: 2px solid var(--agi-ext-focus);
-      outline-offset: 2px;
     }
 
     /* Inputs have no width, so each 1fr grid track could not shrink below the
@@ -709,7 +713,7 @@ function injectStyles(): void {
       background: var(--agi-ext-primary);
       color: var(--agi-ext-on-primary);
       border: none;
-      border-radius: 6px;
+      border-radius: 10px;
       padding: 6px 16px;
       font-size: 14px;
       font-weight: 500;
@@ -777,12 +781,12 @@ function injectStyles(): void {
     .opt-bearer-input {
       flex: 1;
       background: var(--agi-ext-bg);
-      border: 1px solid var(--agi-ext-border-control);
-      border-radius: 6px;
-      padding: 6px 10px;
+      border: 1px solid var(--agi-ext-border);
+      border-radius: 10px;
+      padding: 8px 12px;
       font-size: 14px;
       color: var(--agi-ext-text);
-      font-family: monospace;
+      font-family: 'Mona Sans Mono', ui-monospace, monospace;
       outline: none;
     }
 
@@ -790,9 +794,6 @@ function injectStyles(): void {
     .opt-blocked-sites-form { display: flex; gap: 8px; align-items: center; margin: 10px 0 6px; }
     .opt-blocked-sites-input { font-family: inherit; font-size: 14px; }
 
-    .opt-bearer-input:focus {
-      border-color: var(--agi-ext-accent);
-    }
     .opt-bearer-input::placeholder { color: var(--agi-ext-text-placeholder); }
 
     /* ── Chrome settings visual system ──────────────────────────────────── */
@@ -812,10 +813,7 @@ function injectStyles(): void {
     select { font: inherit; }
 
     button:focus-visible,
-    a:focus-visible,
-    input:focus-visible,
-    select:focus-visible,
-    textarea:focus-visible {
+    a:focus-visible {
       outline: 2px solid var(--agi-ext-focus);
       outline-offset: 2px;
     }
@@ -835,7 +833,7 @@ function injectStyles(): void {
       gap: 26px;
       padding: 26px 18px 22px;
       border-right: 1px solid var(--agi-ext-border);
-      background: color-mix(in srgb, var(--agi-ext-bg) 94%, black);
+      background: var(--agi-ext-bg);
     }
 
     .opt-brand {
@@ -866,14 +864,18 @@ function injectStyles(): void {
     }
 
     .opt-nav-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
       width: 100%;
-      min-height: 42px;
-      padding: 0 13px;
+      min-height: 40px;
+      padding: 0 12px;
       border: 0;
       border-radius: 11px;
       background: transparent;
       color: var(--agi-ext-text-muted);
       cursor: pointer;
+      font-size: 15px;
       text-align: left;
       transition: background 140ms ease, color 140ms ease;
     }
@@ -884,18 +886,17 @@ function injectStyles(): void {
     }
 
     .opt-nav-item.active {
-      background: var(--agi-ext-surface);
-      color: var(--agi-ext-text);
-      font-weight: 600;
-      box-shadow: inset 3px 0 0 var(--agi-ext-accent);
+      background: color-mix(in srgb, var(--agi-ext-accent) 9%, transparent);
+      color: var(--agi-ext-accent-text);
+      font-weight: 560;
     }
 
     .opt-page {
       width: 100%;
-      max-width: 1160px;
+      max-width: 880px;
       margin: 0 auto;
-      padding: 42px 48px 64px;
-      gap: 22px;
+      padding: clamp(40px, 7vw, 80px) 48px 80px;
+      gap: 36px;
     }
 
     .opt-header {
@@ -906,23 +907,25 @@ function injectStyles(): void {
     }
 
     .opt-header-title {
-      font-size: 28px;
-      font-weight: 650;
-      letter-spacing: -0.035em;
+      font-size: 36px;
+      font-weight: 600;
+      letter-spacing: -0.036em;
+      line-height: 1.12;
     }
 
     .opt-header-sub {
-      margin-top: 7px;
-      font-size: 14px;
+      margin-top: 10px;
+      font-size: 16px;
       line-height: 1.5;
     }
 
     .opt-header-account {
       min-height: 40px;
       padding: 0 15px;
-      border: 1px solid var(--agi-ext-border-strong);
-      border-radius: 11px;
-      background: var(--agi-ext-surface);
+      border: 1px solid var(--agi-ext-border);
+      border-radius: 10px;
+      background: var(--agi-ext-raised);
+      font-weight: 540;
       color: var(--agi-ext-text);
       cursor: pointer;
       white-space: nowrap;
@@ -936,34 +939,88 @@ function injectStyles(): void {
 
     .opt-section {
       scroll-margin-top: 72px;
-      border-color: var(--agi-ext-border-strong);
-      border-radius: 16px;
-      background: color-mix(in srgb, var(--agi-ext-surface) 92%, var(--agi-ext-bg));
-      box-shadow: 0 10px 30px color-mix(in srgb, black 5%, transparent);
+      padding-bottom: 28px;
+      border: 0;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+      overflow: visible;
     }
 
     .opt-section-header {
-      padding: 19px 22px 15px;
-      border-bottom-color: var(--agi-ext-border);
+      display: flex;
+      align-items: center;
+      padding: 0 0 16px;
+      border-bottom: 1px solid var(--agi-ext-border);
     }
 
     .opt-section-title {
       color: var(--agi-ext-text);
-      font-size: 17px;
-      font-weight: 620;
-      letter-spacing: -0.02em;
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: -0.026em;
+      line-height: 1.25;
     }
+    .opt-section-hint { color: var(--agi-ext-text-placeholder); font-size: 14px; line-height: 1.4; }
+    .opt-section-words { min-width: 0; }
+    .opt-tile {
+      --tile: var(--agi-ext-text-muted);
+      display: grid;
+      flex: none;
+      place-items: center;
+      width: 22px;
+      height: 22px;
+      color: var(--tile);
+    }
+    .opt-site-tile {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: var(--agi-ext-hover);
+      color: var(--agi-ext-text);
+      font-size: 14px;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    .opt-tile[data-tone='success'] { --tile: var(--agi-ext-success-text); }
+    .opt-tile[data-tone='danger'] { --tile: var(--agi-ext-danger-text); }
 
     .opt-row {
       min-height: 68px;
-      padding: 15px 22px;
+      padding: 16px 0;
       border-bottom-color: var(--agi-ext-border);
     }
 
-    .opt-row-label { font-size: 14px; font-weight: 550; }
-    .opt-shortcut-list > .opt-allowlist-empty { padding: 0 22px 15px; }
+    .opt-row-label { font-size: 15px; font-weight: 560; }
+    .opt-row.has-tile { justify-content: flex-start; }
+    .opt-row.has-tile > .opt-tile { align-self: flex-start; }
+    .opt-row.has-tile > .opt-tile + * { flex: 1; min-width: 0; }
+    .opt-access-details > summary { display: flex; align-items: center; gap: 22px; list-style: none; }
+    .opt-access-details > summary::-webkit-details-marker { display: none; }
+    .opt-access-details > summary::before {
+      content: '';
+      width: 7px;
+      height: 7px;
+      margin-inline-start: 7px;
+      border-inline-end: 1.8px solid currentColor;
+      border-block-end: 1.8px solid currentColor;
+      transform: rotate(-45deg);
+      transition: transform 140ms ease;
+    }
+    .opt-access-details[open] > summary::before { transform: rotate(45deg); }
+    select.opt-policy-select,
+    .opt-field select {
+      appearance: none;
+      padding-inline-end: 36px;
+      background-image: linear-gradient(45deg, transparent 50%, var(--agi-ext-text-muted) 50%), linear-gradient(-45deg, transparent 50%, var(--agi-ext-text-muted) 50%);
+      background-position: right 18px center, right 13px center;
+      background-size: 5px 5px;
+      background-repeat: no-repeat;
+      font-weight: 520;
+    }
+    .opt-shortcut-list > .opt-allowlist-empty { padding: 0 0 15px; }
     .opt-row button { white-space: nowrap; }
-    .opt-section-status:not(:empty) { padding: 15px 22px 0; margin-top: 0; }
+    .opt-section-status:not(:empty) { padding: 15px 0 0; margin-top: 0; }
     .opt-row-hint { max-width: 680px; margin-top: 4px; font-size: 14px; line-height: 1.5; }
 
     .opt-toggle {
@@ -984,24 +1041,31 @@ function injectStyles(): void {
     .opt-toggle:checked::after { transform: translateX(18px); }
 
     .opt-allowlist-body,
-    .opt-bearer-body { padding: 17px 22px 20px; }
+    .opt-bearer-body { padding: 17px 0 20px; }
 
     .opt-allowlist-help,
     .opt-bearer-help { max-width: 720px; font-size: 14px; }
 
     .opt-allowlist-current-row { margin-top: 14px; }
 
-    .opt-allowlist-item,
-    kbd,
     .opt-field input,
     .opt-field textarea,
     .opt-field select,
     .opt-bearer-input {
-      border-color: var(--agi-ext-border-control);
-      background: var(--agi-ext-bg);
+      border-color: var(--agi-ext-border);
+      background: var(--agi-ext-raised);
     }
 
-    .opt-allowlist-item { min-height: 38px; padding-inline: 12px; border-radius: 10px; }
+    .opt-allowlist-list { gap: 0; }
+    .opt-allowlist-empty + .opt-btn-secondary,
+    .opt-allowlist-list + .opt-btn-secondary { margin-top: 10px; }
+    .opt-allowlist-item { min-height: 60px; gap: 12px; padding: 10px 0; border: 0; border-radius: 0; background: transparent; }
+    .opt-allowlist-item-origin { display: grid; line-height: 1.35; }
+    .opt-site-name { overflow: hidden; text-overflow: ellipsis; font-size: 15px; font-weight: 540; }
+    .opt-site-state { overflow: hidden; text-overflow: ellipsis; color: var(--agi-ext-text-placeholder); font-size: 14px; }
+    .opt-allowlist-item + .opt-allowlist-item { border-top: 1px solid var(--agi-ext-border); }
+    .opt-allowlist-item-remove { width: 28px; height: 28px; border-radius: 8px; font-size: 18px; }
+    .opt-allowlist-item-remove:hover { background: var(--agi-ext-hover); }
     .opt-allowlist-toggle-btn,
     .opt-btn-danger,
     .opt-btn-primary {
@@ -1011,7 +1075,7 @@ function injectStyles(): void {
     }
 
     .opt-profile-grid {
-      padding: 18px 22px;
+      padding: 18px 0;
       gap: 15px 18px;
     }
 
@@ -1026,11 +1090,11 @@ function injectStyles(): void {
       border-radius: 10px;
     }
 
-    .opt-profile-actions { padding: 14px 22px 18px; }
+    .opt-profile-actions { padding: 14px 0 18px; }
 
     .opt-shortcuts-table td,
     .opt-shortcuts-table th {
-      padding: 14px 22px;
+      padding: 14px 22px 14px 0;
       font-size: 14px;
     }
 
@@ -1047,7 +1111,7 @@ function injectStyles(): void {
     button.opt-link:disabled { color: var(--agi-ext-text-muted); cursor: default; text-decoration: none; }
     .opt-version { padding-top: 4px; }
     .opt-approval-history,
-    .opt-shortcuts-table + .opt-save-status { padding-inline: 22px; }
+    .opt-shortcuts-table + .opt-save-status { padding-inline: 0; }
 
     summary.opt-section-header {
       position: relative;
@@ -1059,16 +1123,24 @@ function injectStyles(): void {
     summary.opt-section-header::after {
       content: '';
       position: absolute;
-      inset-inline-end: 24px;
-      top: 28px;
+      inset-inline-end: 8px;
+      top: 8px;
       width: 8px;
       height: 8px;
       border-inline-end: 2px solid var(--agi-ext-text-muted);
       border-block-end: 2px solid var(--agi-ext-text-muted);
       transform: rotate(45deg);
     }
-    details[open] > summary.opt-section-header::after { top: 32px; transform: rotate(-135deg); }
-    summary.opt-section-header:focus-visible { outline: 2px solid var(--agi-ext-focus); outline-offset: -2px; border-radius: 16px; }
+    details[open] > summary.opt-section-header::after { top: 12px; transform: rotate(-135deg); }
+    summary.opt-section-header:focus-visible { outline: 2px solid var(--agi-ext-focus); outline-offset: 4px; border-radius: 6px; }
+
+    /* The caret says where the typing goes, so a field's edge only firms up a little. The clear outline
+       is drawn in forced colours, where the edge does not change. */
+    :is(textarea, input:not([type='checkbox'])):focus-visible {
+      border-color: color-mix(in srgb, var(--agi-ext-border-control) 35%, var(--agi-ext-border));
+      outline: 2px solid transparent;
+    }
+    select:focus-visible { outline: 2px solid var(--agi-ext-focus); outline-offset: 2px; }
 
     @media (max-width: 900px) {
       .opt-shell { grid-template-columns: 204px minmax(0, 1fr); }
@@ -1102,22 +1174,10 @@ function injectStyles(): void {
       }
       .opt-nav::-webkit-scrollbar { display: none; }
       .opt-nav-item { width: auto; min-height: 36px; padding-inline: 11px; white-space: nowrap; }
-      .opt-nav-item.active { box-shadow: inset 0 -2px 0 var(--agi-ext-accent); }
       .opt-page { padding: 28px 16px 42px; }
       .opt-header { align-items: flex-start; }
       .opt-header-title { font-size: 23px; }
       .opt-header-account { min-height: 36px; padding-inline: 11px; }
-      .opt-row,
-      .opt-section-status:not(:empty),
-      .opt-section-header,
-      .opt-allowlist-body,
-      .opt-bearer-body,
-      .opt-profile-grid,
-      .opt-profile-actions,
-      .opt-approval-history,
-      .opt-shortcuts-table + .opt-save-status { padding-inline: 16px; }
-      summary.opt-section-header { padding-inline-end: 48px; }
-      summary.opt-section-header::after { inset-inline-end: 18px; }
       .opt-row:has(.opt-policy-select) { flex-direction: column; align-items: stretch; gap: 12px; }
       .opt-policy-select { width: 100%; max-width: none; }
     }
@@ -1194,6 +1254,62 @@ async function saveAllowlist(list: string[]): Promise<void> {
   await saveApprovedSites(list);
 }
 
+const NAV_ICONS: Readonly<Record<string, string>> = {
+  'opt-permissions': ShieldCheck,
+  'opt-shortcuts': Zap,
+  'opt-options': SlidersHorizontal,
+  'opt-account': UserRound,
+  'opt-help': CircleHelp,
+};
+
+/** What each settings section is about, in one line under its name. */
+const SECTION_HINTS: Readonly<Record<string, string>> = {
+  'opt-permissions': 'Which sites AGI may read and act on',
+  'opt-shortcuts': 'Prompts and recorded steps you can run again',
+  'opt-options': 'How the panel behaves',
+  'opt-keyboard': 'Keys that work in every tab',
+  'opt-appearance': 'Light, dark, or like your computer',
+  'opt-account': 'Who is signed in on this browser',
+  'opt-preferences': 'Details AGI may type into forms',
+  'opt-privacy': 'What AGI can reach and what it keeps',
+  'opt-help': 'Guides, contact and diagnostics',
+};
+
+/** The rows people look for most, each with a picture of what it switches. */
+const ROW_MARKS: Readonly<Record<string, string>> = {
+  'opt-all-sites-label': Globe,
+  'opt-site-policy-label': MousePointerClick,
+  'opt-history-label': History,
+  'opt-blocked-sites-label': ShieldBan,
+  'opt-notif-label': Bell,
+  'opt-microphone-label': Mic,
+  'opt-read-aloud-label': Volume2,
+  'opt-dictation-label': Languages,
+  'opt-in-page-label': PanelsTopLeft,
+  'opt-theme-label': Palette,
+};
+
+function markRows(page: HTMLElement): void {
+  for (const [labelId, icon] of Object.entries(ROW_MARKS)) {
+    const row = page.querySelector(`#${labelId}`)?.closest('.opt-row');
+    if (!row || row.querySelector('.opt-tile')) continue;
+    const tile = el('span', { class: 'opt-tile' });
+    tile.appendChild(renderIcon(icon, 20));
+    row.prepend(tile);
+    row.classList.add('has-tile');
+  }
+}
+
+function markSections(page: HTMLElement): void {
+  for (const [id, hint] of Object.entries(SECTION_HINTS)) {
+    const title = page.querySelector<HTMLElement>(`#${id} .opt-section-title`);
+    if (!title || title.closest('.opt-section-words')) continue;
+    const words = el('div', { class: 'opt-section-words' });
+    title.replaceWith(words);
+    words.append(title, el('div', { class: 'opt-section-hint' }, hint));
+  }
+}
+
 function buildPage(): void {
   injectStyles();
 
@@ -1260,6 +1376,7 @@ function buildPage(): void {
       },
       item.label,
     ) as HTMLButtonElement;
+    navButton.prepend(renderIcon(NAV_ICONS[item.target] ?? SlidersHorizontal, 18));
     navButton.addEventListener('click', () => {
       showSettingsSection(item.target);
       navButton.scrollIntoView({ behavior: 'auto', block: 'nearest', inline: 'center' });
@@ -1315,14 +1432,6 @@ function buildPage(): void {
   permHeader.appendChild(el('h2', { class: 'opt-section-title' }, 'Permissions'));
   permSection.appendChild(permHeader);
 
-  const browserControlBoundary = el('div', { class: 'opt-row' });
-  const browserControlBoundaryText = el('div');
-  browserControlBoundaryText.appendChild(el('div', { class: 'opt-row-label' }, 'Browser access'));
-  browserControlBoundaryText.appendChild(
-    el('div', { class: 'opt-row-hint' }, 'Choose which sites AGI can read and control.'),
-  );
-  browserControlBoundary.appendChild(browserControlBoundaryText);
-  permSection.appendChild(browserControlBoundary);
   permSection.appendChild(createAllSitesRow().element);
 
   const accessDetails = el('details', { class: 'opt-access-details' });
@@ -1452,14 +1561,22 @@ function buildPage(): void {
     allowlistEmpty.hidden = origins.length > 0;
     for (const origin of origins) {
       const li = el('li', { class: 'opt-allowlist-item' });
-      const approvedLabel = controlled.includes(origin)
-        ? `${origin}, AGI can read and act here`
-        : origin;
+      const acts = controlled.includes(origin);
       const withheld = withheldBy(origin);
-      const originSpan = el(
+      const originSpan = el('span', { class: 'opt-allowlist-item-origin' });
+      originSpan.append(
+        el('span', { class: 'opt-site-name' }, origin),
+        el(
+          'span',
+          { class: 'opt-site-state' },
+          withheld ?? (acts ? 'AGI can read and act here' : 'Approved'),
+        ),
+      );
+      const host = new URL(origin).hostname.replace(/^www\./, '');
+      const tile = el(
         'span',
-        { class: 'opt-allowlist-item-origin' },
-        withheld ? `${approvedLabel}, ${withheld}` : approvedLabel,
+        { class: 'opt-tile opt-site-tile', 'aria-hidden': 'true' },
+        host.charAt(0),
       );
       const removeBtn = el(
         'button',
@@ -1489,8 +1606,7 @@ function buildPage(): void {
           );
         }
       });
-      li.appendChild(originSpan);
-      li.appendChild(removeBtn);
+      li.append(tile, originSpan, removeBtn);
       allowlistUl.appendChild(li);
     }
     if (currentSiteOrigin) {
@@ -2137,6 +2253,8 @@ function buildPage(): void {
     el('p', { class: 'opt-version' }, `${chrome.runtime.getManifest().name} v${ver}`),
   );
 
+  markSections(page);
+  markRows(page);
   shell.appendChild(sidebar);
   shell.appendChild(page);
   document.body.appendChild(shell);

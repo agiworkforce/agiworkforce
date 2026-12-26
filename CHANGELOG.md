@@ -8,8 +8,13 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 
 ## [Unreleased, attaching tabs in Chrome], 2026-12-25
 
+### Added
+
+- A new chat beside a web page offers four things to do with it: summarize it, list its names, dates and numbers, explain it in simple words, or translate it.
+
 ### Changed
 
+- AGI Extension has a new look in light and black: one bar at the top, larger and calmer text, lists instead of boxes, and settings that are easier to scan.
 - When a message to AGI Extension means several open tabs, you can pick more than one before it is sent.
 
 ### Fixed
