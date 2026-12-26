@@ -1625,7 +1625,7 @@ export function getWebviewContent(
       block-size: 14px;
       border-radius: 50%;
       background-image: conic-gradient(currentColor calc(var(--context-pct, 0) * 1%), var(--bg-control-hover) 0);
-      mask: radial-gradient(circle, transparent 4.5px, #000 5px);
+      mask: radial-gradient(circle, transparent 4.5px, currentColor 5px);
       flex-shrink: 0;
     }
     .context-usage.is-high { color: var(--caution); }

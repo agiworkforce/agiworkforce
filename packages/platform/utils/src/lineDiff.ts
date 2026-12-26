@@ -108,7 +108,7 @@ function sharedAnchors(left: readonly string[], right: readonly string[]): Array
     ends[low] = index;
   });
   const chosen: Array<[number, number]> = [];
-  for (let at = ends.at(-1) ?? -1; at !== -1; at = previous[at]!) chosen.push(candidates[at]!);
+  for (let at = ends[ends.length - 1] ?? -1; at !== -1; at = previous[at]!) chosen.push(candidates[at]!);
   return chosen.reverse();
 }
 
