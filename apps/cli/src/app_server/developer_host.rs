@@ -14359,6 +14359,14 @@ mod tests {
             .await
             .expect("start thread");
 
+        let staged = host
+            .prepare_input(vec![text_input("/workflow tidy the docs")])
+            .expect("staged");
+        assert_eq!(
+            staged.text,
+            crate::subagent::workflow_prompt("tidy the docs")
+        );
+
         for (text, expected) in [
             ("/workflow", crate::subagent::WORKFLOW_USAGE),
             ("/workflow tidy the docs", "Plan mode is on"),

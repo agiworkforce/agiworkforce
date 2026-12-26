@@ -5497,6 +5497,16 @@ mod tests {
         tools: LiveTurnTools<'_>,
         completions: Vec<models::CompletionResult>,
     ) -> Vec<TurnEvent> {
+        run_live_turn_to_its_end(session, tools, completions)
+            .await
+            .0
+    }
+
+    async fn run_live_turn_to_its_end(
+        session: &mut AgentSession,
+        tools: LiveTurnTools<'_>,
+        completions: Vec<models::CompletionResult>,
+    ) -> (Vec<TurnEvent>, Option<IncompleteTurnCause>) {
         let config = CliConfig::default();
         let mut host = LiveTurnHost {
             adapter: TurnHostAdapter {
@@ -5536,7 +5546,7 @@ mod tests {
         )
         .await
         .expect("a scripted live turn must not error");
-        host.events
+        (host.events, host.adapter.incomplete)
     }
 
     /// Every tool-result block the turn wrote back into the conversation, in
@@ -5707,7 +5717,7 @@ mod tests {
         };
         let mut session = live_session();
         session.max_turns = Some(1);
-        let events = run_live_turn(
+        let (events, incomplete) = run_live_turn_to_its_end(
             &mut session,
             LiveTurnTools {
                 available: &["read_file"],
@@ -5721,6 +5731,7 @@ mod tests {
         )
         .await;
 
+        assert_eq!(incomplete, Some(IncompleteTurnCause::StepLimitReached));
         assert!(events
             .iter()
             .any(|event| matches!(event, TurnEvent::IterationLimitReached { max: 1 })));
