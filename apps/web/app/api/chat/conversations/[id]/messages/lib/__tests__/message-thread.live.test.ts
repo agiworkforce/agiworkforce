@@ -1330,3 +1330,57 @@ describe.skipIf(!live)('two connections writing one chat', () => {
     }
   });
 });
+
+// llm-guardrail-allow: needs a loopback AGI_LIVE_DATABASE_URL at a migrated Postgres, which ci.yml js-verify sets for its test step; every case rolls its transaction back.
+describe.skipIf(!live)('messages saved right after a bulk save', () => {
+  // One transaction has one now(), so here every save comes before the times of the last are over.
+  const batch = (from: number) =>
+    Array.from({ length: 20 }, (_, index) => ({
+      name: `m${from + index}`,
+      role: index % 2 === 0 ? ('user' as const) : ('assistant' as const),
+    }));
+  const COPIED = [...batch(0), ...batch(20), ...batch(40)].map(({ name }) => name);
+  const copy = async (chat: Chat) => {
+    for (const from of [0, 20, 40]) await chat.bulk(batch(from));
+  };
+
+  it('stand in the order they were sent, before and after the chat gets versions', async () => {
+    await withChat([], null, async (chat) => {
+      await copy(chat);
+      expect((await chat.shown()).page).toEqual(COPIED);
+      await chat.send('next', 'user', { parentId: chat.id('m59') });
+      expect((await chat.shown()).page).toEqual([...COPIED, 'next']);
+    });
+  });
+
+  const ask = (chat: Chat) => chat.send('q', 'user');
+  const pushed = (chat: Chat, name: string, role: string) =>
+    chat.push([{ id: chat.id(name), role, content: name, baseVersion: '0' }]);
+  it.each<[string, (chat: Chat) => Promise<unknown>, (chat: Chat) => Promise<unknown>]>([
+    ['a page', ask, (chat) => chat.send('a', 'assistant')],
+    ['the server', ask, (chat) => chat.answer('a', 'q')],
+    ['a phone', (chat) => pushed(chat, 'q', 'user'), (chat) => pushed(chat, 'a', 'assistant')],
+  ])('keep a question and its answer last, saved by %s', async (_way, question, answer) => {
+    await withChat([], null, async (chat) => {
+      await copy(chat);
+      await question(chat);
+      await answer(chat);
+      expect((await chat.shown()).page).toEqual([...COPIED, 'q', 'a']);
+    });
+  });
+
+  it('keep a question last after a push of several messages', async () => {
+    await withChat([], null, async (chat) => {
+      await chat.push(
+        batch(0).map(({ name, role }) => ({
+          id: chat.id(name),
+          role,
+          content: name,
+          baseVersion: '0',
+        })),
+      );
+      await ask(chat);
+      expect((await chat.shown()).page).toEqual([...COPIED.slice(0, 20), 'q']);
+    });
+  });
+});

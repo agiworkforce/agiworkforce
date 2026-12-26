@@ -123,12 +123,11 @@ async function handleBulkSave(request: NextRequest, context: RouteContext) {
       db.transaction(async (tx) => {
         const rows: ChatMessageRow[] = [];
         if (!carriesThread) {
-          for (const [index, msg] of messages.entries()) {
+          for (const msg of messages) {
             const [row] = await tx.query<ChatMessageRow>(INSERT_UNBRANCHED_MESSAGE_SQL, [
               ...insertParams(msg, null),
               userId,
               organizationId,
-              index,
             ]);
             if (!row) break;
             rows.push(row);

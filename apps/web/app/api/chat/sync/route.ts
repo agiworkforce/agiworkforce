@@ -61,6 +61,7 @@ import {
   lockConversationThread,
   mendThread,
   newestDescendants,
+  nextMessageTimeSql,
   recordLine,
   resolveShownEnd,
   resolveThreadEnd,
@@ -385,7 +386,8 @@ const PUSH_MESSAGES_SQL = `
                      else incoming.metadata end,
                    -- One now() for every row of a batch tied a question and its
                    -- answer, and readers order by created_at at millisecond precision.
-                   now() + (incoming.position - 1) * interval '1 millisecond',
+                   ${nextMessageTimeSql('incoming.conversation_id')}
+                     + (incoming.position - 1) * interval '1 millisecond',
                    now() + (incoming.position - 1) * interval '1 millisecond',
                    case when incoming.should_delete then now() else null end,
                    thread.parent_id

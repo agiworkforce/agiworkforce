@@ -72,17 +72,31 @@ export const HOLDS_UNBRANCHED_THREAD_SQL = `
           for update of c`;
 
 /**
- * {@link INSERT_MESSAGE_SQL} for a chat that has never branched, followed by its owner,
- * its workspace and the place of the message among those saved with it; no row when it
- * has versions. Without parents the time alone orders the messages, and one transaction
- * has one `now()`.
+ * The time to store on a new message: now, and later than every message the conversation
+ * already holds. Without parents the time alone orders them, readers tell it apart by the
+ * millisecond, and one transaction has one `now()`, so the messages of one save are
+ * stamped ahead of the clock and the next save can come before that time has passed.
+ *
+ * `conversationId` is an SQL expression.
+ */
+export function nextMessageTimeSql(conversationId: string): string {
+  return `greatest(now(), (
+           select max(held.created_at) + interval '1 millisecond'
+             from public.web_messages as held
+            where held.conversation_id = ${conversationId}
+         ))`;
+}
+
+/**
+ * {@link INSERT_MESSAGE_SQL} for a chat that has never branched, followed by its owner
+ * and its workspace; no row when it has versions.
  */
 export const INSERT_UNBRANCHED_MESSAGE_SQL = `
   insert into web_messages
     (id, conversation_id, role, content, model, metadata, parent_id, created_at)
   select coalesce($1::uuid, gen_random_uuid()), c.id, $3::text, $4::text, $5::text,
          $6::jsonb - '${ASSISTANT_CONTENT_EDIT_METADATA_KEY}', $7::uuid,
-         now() + $10::integer * interval '1 millisecond'
+         ${nextMessageTimeSql('c.id')}
     from public.web_conversations c
    where c.id = $2::uuid
           and c.user_id = $8
