@@ -184,6 +184,17 @@ function redactErrorLike(error: Error): Record<string, unknown> {
   };
 }
 
+// An id made of digits alone reads like a payment card, and a masked id ties no lines together.
+const TRACE_ID_FIELDS: ReadonlyMap<string, RegExp> = new Map([
+  ['trace_id', /^[0-9a-f]{32}$/u],
+  ['span_id', /^[0-9a-f]{16}$/u],
+  ['parent_span_id', /^[0-9a-f]{16}$/u],
+]);
+
+function isTraceId(key: string, value: unknown): boolean {
+  return typeof value === 'string' && TRACE_ID_FIELDS.get(key)?.test(value) === true;
+}
+
 export function redactDeepValue(value: unknown, depth = 0): unknown {
   if (typeof value === 'string') return maskSecretText(value);
   if (value instanceof Error) return redactErrorLike(value);
@@ -194,7 +205,7 @@ export function redactDeepValue(value: unknown, depth = 0): unknown {
     const out: Record<string, unknown> = {};
     for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
       if (!isDeniedKey(key)) {
-        out[key] = redactDeepValue(entry, depth + 1);
+        out[key] = isTraceId(key, entry) ? entry : redactDeepValue(entry, depth + 1);
         continue;
       }
       out[key] = deniedValueSurvives(key, entry) ? entry : REDACTED;
