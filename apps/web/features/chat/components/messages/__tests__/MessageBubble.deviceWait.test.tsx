@@ -139,11 +139,13 @@ describe('a reply whose step is with a device', () => {
             deviceName: 'Mac Studio',
             summary: 'Read notes.txt in folder',
             input: {},
-            expiresAtMs: Date.now() + TTL_MS,
           },
         ],
         lastSequence: 3,
-        runs: { getRun: () => new Promise(() => undefined) },
+        runs: {
+          getRun: async () =>
+            ({ run: { state: 'awaiting_input', pendingDeviceStep: {} }, events: [] }) as never,
+        },
         post: () => new Promise(() => undefined),
         refusal: async () => new Error('refused'),
         signal: page.signal,

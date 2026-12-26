@@ -43,6 +43,7 @@ const RUNS = '/api/llm/v1/chat/completions/runs';
 const SEND = '/api/llm/v1/chat/completions';
 const RESUME = '/api/llm/v1/chat/completions/resume-device';
 const APPROVE = '/api/llm/v1/chat/completions/approve';
+const ANSWER = '/api/llm/v1/chat/completions/resume-input';
 const THIS_MAC = 'device-this';
 const START = new Date('2026-12-26T10:00:00.000Z');
 const STEP_TTL_MS = 15 * 60_000;
@@ -61,11 +62,19 @@ interface Envelope {
 const server = {
   state: 'running',
   journal: [] as Envelope[],
+  /** The steps the run was paused for, which the server names only while it keeps them. */
+  pause: null as null | {
+    atMs: number;
+    deviceId: string;
+    deviceName: string;
+    steps: { toolCallId: string; name: string; summary: string }[];
+  },
   cancelled: 0,
   resumes: [] as Record<string, unknown>[],
   onSend: null as null | (() => Promise<Response> | Response),
   onResume: null as null | (() => Promise<Response> | Response),
   onApprove: null as null | (() => Promise<Response> | Response),
+  onAnswer: null as null | (() => Promise<Response> | Response),
 };
 
 function journal(event: AgentEventBody): Envelope {
@@ -121,6 +130,12 @@ function pausesForStep({
 }: StepOptions = {}): unknown[] {
   const expiresAtMs = Date.now() + STEP_TTL_MS;
   server.state = 'awaiting_input';
+  server.pause = {
+    atMs: Date.now(),
+    deviceId,
+    deviceName,
+    steps: [{ toolCallId: callId, name, summary }],
+  };
   return [
     frame({
       x_device_step_request: {
@@ -181,6 +196,8 @@ function goesOnAfterStep(answer: string, callId = 'call_1', outcome = 'completed
 }
 
 function run() {
+  const { pause, state } = server;
+  const kept = state === 'awaiting_input' && pause && Date.now() - pause.atMs < STEP_TTL_MS;
   return {
     id: RUN,
     userId: 'user-1',
@@ -197,6 +214,16 @@ function run() {
     createdAt: START.toISOString(),
     updatedAt: START.toISOString(),
     staleForMs: 0,
+    ...(kept
+      ? {
+          pendingDeviceStep: {
+            requestedAt: new Date(pause.atMs).toISOString(),
+            deviceId: pause.deviceId,
+            deviceName: pause.deviceName,
+            steps: pause.steps,
+          },
+        }
+      : {}),
   };
 }
 
@@ -205,6 +232,7 @@ async function answerFetch(input: RequestInfo | URL, init?: RequestInit): Promis
   if (init?.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
   if (url.pathname === SEND) return server.onSend!();
   if (url.pathname === APPROVE) return server.onApprove!();
+  if (url.pathname === ANSWER) return server.onAnswer!();
   if (url.pathname === RESUME) {
     server.resumes.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
     return server.onResume!();
@@ -353,6 +381,8 @@ beforeEach(() => {
     onSend: null,
     onResume: null,
     onApprove: null,
+    onAnswer: null,
+    pause: null,
   });
   steps = [];
   ended = [];
@@ -621,11 +651,12 @@ describe('a turn that waits for a step on another device', () => {
 });
 
 describe('a page that opens a chat whose turn waits for a step', () => {
-  async function reload(options?: StepOptions) {
+  async function reload(options?: StepOptions, laterMs = 0) {
     await sendAndWaitForStep(options);
     const saved = savedWaitingReply();
     // The page that asked is gone without a word, as after a reload.
     vi.clearAllTimers();
+    vi.setSystemTime(Date.now() + laterMs);
     vi.mocked(fetch).mockClear();
     __resetPendingTurnsForTests();
     useChatStore.setState({
@@ -674,6 +705,37 @@ describe('a page that opens a chat whose turn waits for a step', () => {
     }[];
     expect(result!.is_error).toBe(true);
     expect(result!.content).toContain('not known');
+  });
+
+  const LATER_MS = 2 * 24 * 60 * 60_000;
+
+  it.each([
+    [
+      'command',
+      {
+        name: 'device_run_command',
+        summary: 'Run make deploy in folder',
+        input: { tool: 'device_run_command', rootId: 'root', command: 'make deploy' },
+      },
+    ],
+    [
+      'write',
+      {
+        name: 'device_write_file',
+        summary: 'Write notes.txt in folder',
+        input: { tool: 'device_write_file', rootId: 'root', path: 'notes.txt', content: 'x' },
+      },
+    ],
+  ])('carries out no %s whose time was over days ago', async (_name, step) => {
+    await reload(step, LATER_MS);
+    await settle(10_000);
+    expect(steps).toHaveLength(1);
+    expect(server.resumes).toEqual([]);
+    expect(server.cancelled).toBe(1);
+    expectOver();
+    expect(reply()?.content).toContain('waited 15 minutes');
+    expect(reply()?.content).toContain('may have run');
+    expect(activityStatus()).toBe('failed');
   });
 
   it('is stopped from there', async () => {

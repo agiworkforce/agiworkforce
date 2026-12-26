@@ -38,7 +38,6 @@ export interface PendingDeviceStep {
   deviceName: string;
   summary: string;
   input: Record<string, unknown>;
-  expiresAtMs: number;
 }
 
 export interface DeviceStepResult {
@@ -68,17 +67,23 @@ const WAITING_STATES: ReadonlySet<string> = new Set(['awaiting_input', 'paused']
 const ANSWERED_ELSEWHERE_STATUSES: ReadonlySet<number> = new Set([404, 409]);
 const EXPIRED_STATUS = 410;
 
+/** Marks of steps that began and whose end this browser never heard of. */
+const MAX_STARTED_STEPS = 200;
+
 const RESULT_UNKNOWN: DeviceStepOutcome = {
   content:
     'The page was loaded again while this step ran, so it is not known whether it finished. Check what it changed before you ask for it again.',
   isError: true,
 };
 
+const MAY_HAVE_RUN_ADVICE =
+  'It may have run before that, so check what it changed before you send your message again.';
+
 export function readDeviceStepRequested(
   event: AgentEventEnvelope['event'],
 ): PendingDeviceStep | null {
   if (event.type !== 'device-step-requested') return null;
-  const { toolCallId, toolName, deviceId, deviceName, summary, input, expiresAtMs } = event;
+  const { toolCallId, toolName, deviceId, deviceName, summary, input } = event;
   return {
     toolCallId,
     name: toolName,
@@ -89,7 +94,6 @@ export function readDeviceStepRequested(
       input && typeof input === 'object' && !Array.isArray(input)
         ? (input as Record<string, unknown>)
         : {},
-    expiresAtMs,
   };
 }
 
@@ -181,9 +185,8 @@ function readStarted(): Record<string, number> {
   try {
     const stored: unknown = JSON.parse(window.localStorage.getItem(STARTED_KEY) ?? 'null');
     if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return {};
-    const oldest = Date.now() - 2 * STEP_TTL_MS;
     return Object.fromEntries(
-      Object.entries(stored).filter(([, at]) => typeof at === 'number' && at >= oldest),
+      Object.entries(stored).filter(([, at]) => typeof at === 'number'),
     ) as Record<string, number>;
   } catch {
     return {};
@@ -199,17 +202,26 @@ function writeStarted(started: Record<string, number>): void {
   }
 }
 
-/** Whether a page before this one, or this one, asked for the step already. */
+/**
+ * Whether a page before this one, or this one, asked for the step already. The
+ * mark stays until the run is known to be over or to have gone on, however long
+ * that takes: without it a step that ran would look like a new one.
+ */
 function noteStarted(stepId: string): boolean {
   const started = readStarted();
   if (stepId in started) return true;
-  writeStarted({ ...started, [stepId]: Date.now() });
+  const latest = Object.entries({ ...started, [stepId]: Date.now() })
+    .sort(([, one], [, other]) => one - other)
+    .slice(-MAX_STARTED_STEPS);
+  writeStarted(Object.fromEntries(latest));
   return false;
 }
 
-function forgetStarted(stepId: string): void {
-  const { [stepId]: _forgotten, ...started } = readStarted();
-  writeStarted(started);
+function forgetStarted(stepIds: readonly string[]): void {
+  const forgotten = new Set(stepIds);
+  writeStarted(
+    Object.fromEntries(Object.entries(readStarted()).filter(([stepId]) => !forgotten.has(stepId))),
+  );
 }
 
 async function endStep({ stepId, commandRunId }: DeviceStepIdentity): Promise<void> {
@@ -217,6 +229,10 @@ async function endStep({ stepId, commandRunId }: DeviceStepIdentity): Promise<vo
   if (!host) return;
   const ended = await host.invokeRuntime(DEVICE_STEP_END_COMMAND, { stepId });
   if (!ended.ok) await host.invokeRuntime('shell_cancel', { runId: commandRunId });
+}
+
+function watchDelay(failures: number): number {
+  return Math.min(WATCH_INTERVAL_MS * 2 ** failures, WATCH_MAX_BACKOFF_MS);
 }
 
 function abortError(): DOMException {
@@ -252,16 +268,16 @@ function pause(ms: number, signal: AbortSignal): Promise<void> {
 async function withRunLock<T>(
   runId: string,
   signal: AbortSignal,
-  work: (tookOver: boolean) => Promise<T>,
+  work: () => Promise<T>,
 ): Promise<T> {
   const locks = typeof navigator === 'undefined' ? undefined : navigator.locks;
-  if (!locks) return work(false);
+  if (!locks) return work();
   const name = `${STARTED_KEY}:${runId}`;
   const atOnce = await locks.request(name, { ifAvailable: true }, async (lock) =>
-    lock ? { value: await work(false) } : null,
+    lock ? { value: await work() } : null,
   );
   if (atOnce) return atOnce.value;
-  return locks.request(name, { signal }, () => work(true));
+  return locks.request(name, { signal }, work);
 }
 
 export interface DeviceWait {
@@ -299,14 +315,20 @@ export async function waitForDeviceSteps(wait: DeviceWait): Promise<DeviceWaitEn
   const stepsEnded = new AbortController();
   const owner = {};
   const waitingSince = Date.now();
-  const expiresAtMs = Math.min(...steps.map((step) => step.expiresAtMs));
+  const stepIds = steps.map(({ toolCallId }) => deviceStepId(runId, toolCallId));
 
-  const readWait = async (): Promise<{ movedOn: boolean; kept: boolean }> => {
+  /**
+   * How the wait ended, or null while the run still waits for the steps. The
+   * server alone says when their time is over, because this clock may be wrong: a
+   * run that waits and names no step any more has let them go, and it never ends
+   * by itself.
+   */
+  const readEnd = async (): Promise<DeviceWaitEnd | null> => {
     const { run, events } = await runs.getRun(runId, { afterSequence: lastSequence, limit: 1 });
-    return {
-      movedOn: !WAITING_STATES.has(run.state) || (lastSequence >= 0 && events.length > 0),
-      kept: run.pendingDeviceStep !== undefined,
-    };
+    if (!WAITING_STATES.has(run.state) || (lastSequence >= 0 && events.length > 0)) {
+      return { kind: 'moved-on' };
+    }
+    return run.pendingDeviceStep ? null : expired();
   };
 
   const onAbort = (): void => {
@@ -317,26 +339,21 @@ export async function waitForDeviceSteps(wait: DeviceWait): Promise<DeviceWaitEn
   const device = await readDeviceHostDeclaration().catch(() => null);
   if (over.signal.aborted) throw abortError();
   const here = device?.deviceId === first.deviceId;
-  const expired = (): DeviceWaitEnd => ({
+  const expired = (advice = 'Send your message again to go on.'): DeviceWaitEnd => ({
     kind: 'expired',
     message: here
-      ? `This step waited ${DEVICE_STEP_TTL_MINUTES} minutes on this computer without finishing, so it was stopped. Send your message again to go on.`
+      ? `This step waited ${DEVICE_STEP_TTL_MINUTES} minutes on this computer without finishing, so it was stopped. ${advice}`
       : `${first.deviceName} did not carry this step out within ${DEVICE_STEP_TTL_MINUTES} minutes, so it was stopped. Open ${PRODUCT_NAMES.desktop} there and send your message again.`,
   });
 
   const watch = async (): Promise<DeviceWaitEnd> => {
     let failures = 0;
     for (;;) {
-      await pause(
-        Math.min(WATCH_INTERVAL_MS * 2 ** failures, WATCH_MAX_BACKOFF_MS),
-        watching.signal,
-      );
+      await pause(watchDelay(failures), watching.signal);
       try {
-        const { movedOn, kept } = await readWait();
+        const end = await readEnd();
         failures = 0;
-        if (movedOn) return { kind: 'moved-on' };
-        // The server says when its time for the steps is over; this clock may be wrong.
-        if (Date.now() >= expiresAtMs && !kept) return expired();
+        if (end) return end;
       } catch {
         failures += 1;
         if (Date.now() - waitingSince >= STEP_TTL_MS) return expired();
@@ -359,8 +376,8 @@ export async function waitForDeviceSteps(wait: DeviceWait): Promise<DeviceWaitEn
       if (response.status === EXPIRED_STATUS) return expired();
       const refusal = await wait.refusal(response);
       if (ANSWERED_ELSEWHERE_STATUSES.has(response.status)) {
-        const { movedOn } = await readWait().catch(() => ({ movedOn: false }));
-        if (movedOn) return { kind: 'moved-on' };
+        const ended = await readEnd().catch(() => null);
+        if (ended?.kind === 'moved-on') return ended;
       }
       throw refusal;
     }
@@ -397,11 +414,35 @@ export async function waitForDeviceSteps(wait: DeviceWait): Promise<DeviceWaitEn
     }
   };
 
+  /** A chat opened days later still holds the step, so the run is asked before anything runs. */
+  const readEndBeforeStart = async (): Promise<DeviceWaitEnd | null> => {
+    for (let failures = 1; ; failures += 1) {
+      try {
+        return await readEnd();
+      } catch {
+        await pause(SEND_RETRY_DELAYS_MS[failures - 1] ?? watchDelay(failures), over.signal);
+      }
+    }
+  };
+
+  const letGoOfSteps = (): void => {
+    for (const stepId of stepIds) {
+      void getHostBridge()
+        ?.invokeRuntime(DEVICE_STEP_END_COMMAND, { stepId })
+        .catch(() => undefined);
+    }
+  };
+
   const answerHere = (): Promise<DeviceWaitEnd> =>
-    withRunLock(runId, over.signal, async (tookOver) => {
-      if (tookOver) {
-        const { movedOn } = await readWait().catch(() => ({ movedOn: false }));
-        if (movedOn) return { kind: 'moved-on' };
+    withRunLock(runId, over.signal, async () => {
+      const ended = await readEndBeforeStart();
+      if (ended) {
+        letGoOfSteps();
+        const started = readStarted();
+        const mayHaveRun = steps.some(
+          ({ name }, index) => !isRepeatableDeviceStep(name) && stepIds[index]! in started,
+        );
+        return ended.kind === 'expired' && mayHaveRun ? expired(MAY_HAVE_RUN_ADVICE) : ended;
       }
       const results: DeviceStepResult[] = [];
       for (const step of steps) {
@@ -420,13 +461,7 @@ export async function waitForDeviceSteps(wait: DeviceWait): Promise<DeviceWaitEn
       // The answer moves the run on, which is not the news the watch looks for.
       watching.abort();
       const end = await send(results);
-      for (const { toolCallId } of steps) {
-        const stepId = deviceStepId(runId, toolCallId);
-        forgetStarted(stepId);
-        void getHostBridge()
-          ?.invokeRuntime(DEVICE_STEP_END_COMMAND, { stepId })
-          .catch(() => undefined);
-      }
+      letGoOfSteps();
       return end;
     });
 
@@ -440,6 +475,7 @@ export async function waitForDeviceSteps(wait: DeviceWait): Promise<DeviceWaitEn
     ]);
     // Before the wait is over, so that ending the steps still reaches the one under way.
     if (end.kind !== 'answered') stepsEnded.abort();
+    if (here) forgetStarted(stepIds);
     return end;
   } finally {
     signal?.removeEventListener('abort', onAbort);

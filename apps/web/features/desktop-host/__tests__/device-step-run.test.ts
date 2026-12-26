@@ -28,14 +28,13 @@ const step: PendingDeviceStep = {
   deviceName: 'This Mac',
   summary: 'Run make in folder',
   input: { rootId: 'root', command: 'make' },
-  expiresAtMs: 0,
 };
 
 function wait(overrides: Partial<DeviceWait> = {}): DeviceWait {
   return {
     runId: RUN,
     conversationId: 'chat-1',
-    steps: [{ ...step, expiresAtMs: Date.now() + 15 * MINUTES }],
+    steps: [step],
     lastSequence: 5,
     runs: {
       getRun: async () =>
@@ -164,6 +163,48 @@ describe('two windows of the computer a run waits for', () => {
   });
 });
 
+describe('a step the server let go of', () => {
+  it('is not carried out, and what it left on this computer is closed', async () => {
+    kept = false;
+    const late = wait();
+    expect(await waitForDeviceSteps(late)).toEqual({
+      kind: 'expired',
+      message:
+        'This step waited 15 minutes on this computer without finishing, so it was stopped. Send your message again to go on.',
+    });
+    expect(named('shell_run')).toEqual([]);
+    expect(named('device_step_end').map(({ args }) => args['stepId'])).toEqual(['run-1:call_1']);
+    expect(late.post).not.toHaveBeenCalled();
+  });
+
+  it('starts once the run can be asked, and not before', async () => {
+    const getRun = vi.fn(wait().runs.getRun).mockRejectedValueOnce(new Error('offline'));
+    const waiting = wait({ runs: { getRun } });
+    void waitForDeviceSteps(waiting);
+    await settle();
+    expect(named('shell_run')).toEqual([]);
+    await settle(1_000);
+    expect(named('shell_run')).toHaveLength(1);
+  });
+
+  it('stays known as begun until its run is over, however late the next page comes', async () => {
+    const gone = new AbortController();
+    const one = waitForDeviceSteps(wait({ signal: gone.signal, wasStopped: () => false }));
+    await settle();
+    gone.abort();
+    await expect(one).rejects.toMatchObject({ name: 'AbortError' });
+    vi.setSystemTime(Date.now() + 60 * MINUTES);
+    const next = new AbortController();
+    const two = waitForDeviceSteps(wait({ signal: next.signal }));
+    await settle();
+    expect(named('shell_run')[1]!.args['stepStartedBefore']).toBe(true);
+    named('shell_run')[1]!.answer({ exitCode: 0, stdout: 'ok' });
+    await settle();
+    expect(await two).toMatchObject({ kind: 'answered' });
+    expect(window.localStorage.getItem('agi.device-steps')).toBeNull();
+  });
+});
+
 describe('the end of a wait', () => {
   it('stops the command itself on a shell from before steps had names', async () => {
     known = ['shell_cancel'];
@@ -177,11 +218,10 @@ describe('the end of a wait', () => {
   });
 
   it('is the end of the time the server gives, not of a clock that runs ahead', async () => {
-    const early = wait({ steps: [{ ...step, expiresAtMs: Date.now() - MINUTES }] });
-    const waiting = waitForDeviceSteps(early);
+    const waiting = waitForDeviceSteps(wait());
     let ended = false;
     void waiting.then(() => (ended = true));
-    await settle(30_000);
+    await settle(16 * MINUTES);
     expect(ended).toBe(false);
     kept = false;
     await settle(5_000);

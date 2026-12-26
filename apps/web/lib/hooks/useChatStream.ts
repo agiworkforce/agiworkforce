@@ -130,7 +130,6 @@ import {
   type Effort,
   type WebSearchCitationDeltaWire,
 } from '@agiworkforce/types';
-import { DEVICE_STEP_TTL_MINUTES } from '@agiworkforce/local-runtime-contract';
 import { createManagedChatIdempotencyKey } from '@agiworkforce/utils/managed-chat-idempotency';
 import {
   postDeviceStepResults,
@@ -2164,8 +2163,6 @@ function readDeviceStepRequest(raw: Record<string, unknown>): PendingDeviceStep 
       input && typeof input === 'object' && !Array.isArray(input)
         ? (input as Record<string, unknown>)
         : {},
-    // The request has just arrived, so its time runs from now, whatever this clock says.
-    expiresAtMs: Date.now() + DEVICE_STEP_TTL_MINUTES * 60_000,
   };
 }
 
