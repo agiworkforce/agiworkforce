@@ -179,7 +179,7 @@ export async function withRetry<T>(
         throw new FallbackTriggeredError(ctx.model, ctx.fallbackModel, classified, err);
       }
 
-      if (!classified.retryable) {
+      if (!classified.retryable || classified.sameRouteSpent) {
         onEvent({ type: 'give-up', attempt, classified });
         throw new CannotRetryError(err, classified);
       }

@@ -117,6 +117,13 @@ export interface ClassifiedError {
   providerHint?: string;
   /** The request field a provider named when it refused the request over it. */
   requestField?: string;
+  /**
+   * Set when the client's own fetch already sent the request a second time, or
+   * when the provider took it and never answered. The failure is still
+   * temporary, so a person may retry and another route may serve it, but a
+   * layer above must not send the same request to the same route again.
+   */
+  sameRouteSpent?: boolean;
 }
 
 /**
@@ -176,6 +183,7 @@ export function toStreamErrorClassification(
       ? { retryAfterSeconds: classified.retryAfterSeconds }
       : {}),
     ...(classified.providerHint !== undefined ? { providerHint: classified.providerHint } : {}),
+    ...(classified.sameRouteSpent ? { sameRouteSpent: true } : {}),
   };
 }
 
@@ -231,6 +239,7 @@ function readCarriedClassification(err: unknown): ClassifiedError | undefined {
     // routing-relevant is read from it once a classification is carried.
     message: extractMessage(e),
     ...(typeof providerHint === 'string' && providerHint.length > 0 ? { providerHint } : {}),
+    ...(carried['sameRouteSpent'] === true ? { sameRouteSpent: true } : {}),
   };
 }
 
@@ -268,6 +277,41 @@ export class FallbackTriggeredError extends Error {
     this.classified = classified;
     this.originalError = originalError;
   }
+}
+
+const SPENT_TRANSPORT_ERROR_NAME = 'SpentTransportError';
+
+/**
+ * A transport failure `withReconnect` will not repeat. The SDKs drop the cause
+ * of whatever they read as a timeout, so for one this carries neither a cause
+ * nor the word, and the fact that the route is spent reaches the classifier.
+ */
+export class SpentTransportError extends Error {
+  readonly timedOut: boolean;
+
+  constructor(failure: unknown, timedOut: boolean) {
+    super(
+      timedOut || !(failure instanceof Error)
+        ? 'The provider took the request and did not answer'
+        : failure.message,
+      timedOut ? undefined : { cause: failure },
+    );
+    this.name = SPENT_TRANSPORT_ERROR_NAME;
+    this.timedOut = timedOut;
+  }
+}
+
+const MAX_CAUSE_DEPTH = 4;
+
+function spentTransportFailure(err: unknown): { timedOut: boolean } | null {
+  let current = err;
+  for (let depth = 0; depth < MAX_CAUSE_DEPTH && current instanceof Error; depth += 1) {
+    if (current.name === SPENT_TRANSPORT_ERROR_NAME) {
+      return { timedOut: (current as SpentTransportError).timedOut === true };
+    }
+    current = current.cause;
+  }
+  return null;
 }
 
 export const ROUTE_BUDGET_EXHAUSTED_ERROR_NAME = 'RouteBudgetExhaustedError';
@@ -906,6 +950,18 @@ function classifyWithExhaustionEvidence(
       retryable: false,
       fallbackable: true,
       message: err.message,
+    };
+  }
+
+  const spent = spentTransportFailure(err);
+  if (spent) {
+    return {
+      category: spent.timedOut ? 'api_timeout' : 'connection',
+      code: spent.timedOut ? 'api_timeout' : 'connection_error',
+      retryable: true,
+      fallbackable: false,
+      sameRouteSpent: true,
+      message: extractMessage(asSDKError(err)),
     };
   }
 

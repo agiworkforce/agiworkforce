@@ -1,15 +1,13 @@
-import { classifyError } from './errors';
+import { SpentTransportError, classifyError } from './errors';
 import { computeDelay, sleep } from './retry';
 
 const DROPPED_CONNECTION_RETRIES = 1;
 
-// Failures that already spent seconds of the caller's budget. A headers timeout
-// also means the provider took the request, so sending it again buys the same
-// work twice.
-const SLOW_FAILURE_CODES: ReadonlySet<unknown> = new Set([
-  'UND_ERR_HEADERS_TIMEOUT',
-  'UND_ERR_CONNECT_TIMEOUT',
-]);
+// The provider took the request, so sending it again buys the same work twice.
+const UNANSWERED_REQUEST_CODE = 'UND_ERR_HEADERS_TIMEOUT';
+
+// Already spent seconds of the caller's budget, so the caller decides.
+const SLOW_CONNECT_CODE = 'UND_ERR_CONNECT_TIMEOUT';
 
 function failureCode(error: unknown): unknown {
   const cause = error instanceof Error ? error.cause : undefined;
@@ -19,16 +17,15 @@ function failureCode(error: unknown): unknown {
 }
 
 function isDroppedConnection(error: unknown): boolean {
-  return (
-    classifyError(error).category === 'connection' && !SLOW_FAILURE_CODES.has(failureCode(error))
-  );
+  return classifyError(error).category === 'connection' && failureCode(error) !== SLOW_CONNECT_CODE;
 }
 
 /**
  * The fetch a provider client sends through. A connection that failed before
  * the provider answered, such as a pooled socket the far side had closed, is
  * opened once more. An answer of any status is returned as it is: a refusal
- * belongs to the caller, which knows the turn's budget.
+ * belongs to the caller, which knows the turn's budget. What it throws once the
+ * route is spent says so, and no layer above sends the same request again.
  */
 export function withReconnect(fetchImpl?: typeof fetch): typeof fetch {
   return async (input, init) => {
@@ -40,6 +37,12 @@ export function withReconnect(fetchImpl?: typeof fetch): typeof fetch {
       try {
         return await send(input, init);
       } catch (error) {
+        if (failureCode(error) === UNANSWERED_REQUEST_CODE) {
+          throw new SpentTransportError(error, true);
+        }
+        if (attempt > DROPPED_CONNECTION_RETRIES && isDroppedConnection(error)) {
+          throw new SpentTransportError(error, false);
+        }
         if (
           attempt > DROPPED_CONNECTION_RETRIES ||
           !resendable ||

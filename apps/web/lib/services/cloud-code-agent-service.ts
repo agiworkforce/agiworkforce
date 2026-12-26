@@ -106,7 +106,7 @@ import {
   type CloudCodeStepCheckpoint,
 } from './cloud-code-step-checkpoint';
 import type { E2BExecutor } from '@/lib/e2b/types';
-import { withSameRouteRetry } from '@/app/api/llm/v1/chat/completions/lib/provider-deadlines';
+import { withSameRouteRetry } from '@/app/api/llm/v1/chat/completions/lib/same-route-retry';
 import { loadToolApprovalPolicy } from '@/app/api/llm/v1/chat/completions/lib/tool-approval-policy';
 
 const ESTIMATED_TURN_COST_CENTS = 25;

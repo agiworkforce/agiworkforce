@@ -4,7 +4,7 @@ import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { estimateTokens } from '@agiworkforce/routing';
 import { openAIWireRequestToChatRequest } from '@agiworkforce/provider-protocol';
 import { resolveWireMode } from '@/app/api/llm/v1/chat/completions/lib/adapter-providers';
-import { withSameRouteRetry } from '@/app/api/llm/v1/chat/completions/lib/provider-deadlines';
+import { withSameRouteRetry } from '@/app/api/llm/v1/chat/completions/lib/same-route-retry';
 import { drainToLlmResponse } from '@/app/api/llm/v1/chat/completions/lib/adapter-response';
 import { buildPrReviewPrompt } from '@/app/api/github/webhook/pr-diff-prompt';
 import { normalizeModelId } from '@agiworkforce/types';

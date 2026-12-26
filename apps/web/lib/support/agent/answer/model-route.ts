@@ -16,6 +16,7 @@ import {
   buildServerProviderAdapter,
   toGenericUpstreamError,
 } from '@/lib/services/provider-adapter-service';
+import { withShortCallRetry } from '@/app/api/llm/v1/chat/completions/lib/same-route-retry';
 import { recordSettledProviderCost } from '@/lib/services/cogs-ledger-service';
 import {
   lookupSemanticResponseCache,
@@ -347,6 +348,6 @@ function adapterStream(
   chatRequest: ReturnType<typeof openAIWireRequestToChatRequest>,
   signal: AbortSignal | undefined,
 ): ReturnType<ReturnType<typeof buildServerProviderAdapter>['stream']> {
-  const adapter = buildServerProviderAdapter(provider);
+  const adapter = withShortCallRetry(buildServerProviderAdapter(provider));
   return adapter.stream(chatRequest, signal ?? new AbortController().signal);
 }

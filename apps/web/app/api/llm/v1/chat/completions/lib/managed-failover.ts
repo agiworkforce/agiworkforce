@@ -327,7 +327,8 @@ export function isFailoverEligibleError(error: unknown, signal?: AbortSignal): b
 
 export function isFreePostToolSameRouteRetryEligible(error: unknown): boolean {
   if (isOwnDeadlineExpiry(error)) return false;
-  const { category, retryAfterSeconds } = classifyError(error);
+  const { category, retryAfterSeconds, sameRouteSpent } = classifyError(error);
+  if (sameRouteSpent) return false;
   if (retryAfterSeconds !== undefined && retryAfterSeconds > 0) return false;
   return (
     category === 'connection' ||
@@ -1113,7 +1114,9 @@ export function createFailoverPlan(
         return viaFreeLane;
       }
 
-      const viaSameRoute = sameRouteRetryAttempt(category, classified.retryAfterSeconds, context);
+      const viaSameRoute = classified.sameRouteSpent
+        ? null
+        : sameRouteRetryAttempt(category, classified.retryAfterSeconds, context);
       if (viaSameRoute) {
         logger.warn(
           {

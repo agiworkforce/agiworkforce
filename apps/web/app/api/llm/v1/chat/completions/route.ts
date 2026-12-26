@@ -60,9 +60,7 @@ import {
   firstTokenDeadlineMs,
   firstTokenDeadlinesFor,
   hasFirstTokenBudgetLeft,
-  markFirstProviderChunk,
   startProviderStreamWithinTurnDeadlines,
-  withProviderDeadlines,
 } from './lib/provider-deadlines';
 import { recordFailedTurn } from './lib/failed-turn-record';
 import { isStructuredSafetyStop } from './lib/turn-completeness';
@@ -1715,27 +1713,32 @@ async function dispatchChatCompletions(
         const adapter = attemptAdapterProvider.buildAdapter(attemptProcessed);
         const chatRequest = attemptAdapterProvider.buildChatRequest(attemptProcessed);
         const elapsedMs = Date.now() - nonStreamStartedAt;
-        llmResponse = await withProviderDeadlines(
-          (derived, markFirstToken) =>
-            drainToLlmResponse(
-              markFirstProviderChunk(adapter.stream(chatRequest, derived), markFirstToken),
-              attemptProcessed.llmRequest.model,
-              attemptAdapterProvider.mapError,
-              attemptAdapterProvider.wireMode,
-            ),
-          {
-            firstTokenMs: firstTokenDeadlineMs(elapsedMs, nonStreamFirstTokenDeadlines),
-            streamMs: nestedDeadlineMs(
-              PROVIDER_STREAM_DEADLINE_MS,
-              CHAT_TOOL_LOOP_BUDGET_MS,
-              elapsedMs,
-            ),
-            model: chatRequest.model,
-          },
-          request.signal,
+        llmResponse = await drainToLlmResponse(
+          await startProviderStreamWithinTurnDeadlines(
+            adapter,
+            chatRequest,
+            request.signal,
+            attemptAdapterProvider.mapError,
+            {
+              firstTokenMs: firstTokenDeadlineMs(elapsedMs, nonStreamFirstTokenDeadlines),
+              firstTokenDeadlines: nonStreamFirstTokenDeadlines,
+              streamMs: nestedDeadlineMs(
+                PROVIDER_STREAM_DEADLINE_MS,
+                CHAT_TOOL_LOOP_BUDGET_MS,
+                elapsedMs,
+              ),
+              model: chatRequest.model,
+            },
+          ),
+          attemptProcessed.llmRequest.model,
+          attemptAdapterProvider.mapError,
+          attemptAdapterProvider.wireMode,
         );
       } catch (error) {
-        const nextAttempt = failover.next(error, { step: FIRST_PROVIDER_STEP });
+        const nextAttempt = failover.next(error, {
+          step: FIRST_PROVIDER_STEP,
+          sameRouteRetrySafe: true,
+        });
         const nextAdapterProvider = nextAttempt ? ADAPTER_PROVIDERS[nextAttempt.provider] : null;
         if (nextAttempt && nextAdapterProvider) {
           attemptProcessed = nextAttempt.processed;

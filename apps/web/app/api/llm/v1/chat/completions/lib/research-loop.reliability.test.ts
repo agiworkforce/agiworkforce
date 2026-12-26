@@ -478,3 +478,20 @@ const READY_PLAN = JSON.stringify({
     { step: 'Check city programmes', search: 'city food waste programme evaluation' },
   ],
 });
+
+describe('a research turn on the only route', () => {
+  it('asks a busy provider again instead of ending the run', async () => {
+    streamRequestMock
+      .mockResolvedValueOnce(planStream())
+      .mockRejectedValueOnce(Object.assign(new Error('overloaded'), { status: 529 }))
+      .mockImplementation(async () => sseStream([content('notes\nREADY_TO_REPORT'), finish()]));
+
+    const run = await collect(
+      runResearchLoop(makeProcessed(), BILLING, { failover: { next: () => null } }),
+    );
+
+    expect(run.content).toContain('notes');
+    expect(run.statuses.some((status) => status['status'] === 'error')).toBe(false);
+    expect(streamRequestMock.mock.calls.length).toBeGreaterThanOrEqual(4);
+  });
+});

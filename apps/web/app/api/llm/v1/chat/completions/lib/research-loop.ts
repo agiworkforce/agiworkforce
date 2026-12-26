@@ -109,11 +109,16 @@ import {
   type ToolApprovalPolicy,
 } from '@shared/types/toolApprovalPolicy';
 import { armProviderDeadlines, firstTokenDeadlinesFor } from './provider-deadlines';
+import { waitForSameRoute } from './same-route-retry';
 import {
   RESEARCH_CHECKPOINT_MAX_TOOL_CALL_ID_LENGTH,
   RESEARCH_CHECKPOINT_MAX_TOOL_CALL_IDS,
 } from '@/lib/workflows/cloud-agent-workflow-input';
-import { PROVIDER_STREAM_DEADLINE_MS, nestedDeadlineMs } from '@/lib/deadline-policy';
+import {
+  PROVIDER_STREAM_DEADLINE_MS,
+  TURN_FIRST_TOKEN_BUDGET_MS,
+  nestedDeadlineMs,
+} from '@/lib/deadline-policy';
 import { mapClassifiedUpstreamError } from './upstream-error-copy';
 import {
   classifyEmptyTurn,
@@ -2800,6 +2805,8 @@ export async function* runResearchLoop(
     );
 
     let stream: ReadableStream;
+    const turnStartedAtMs = now();
+    let sameRouteTries = 1;
     try {
       for (;;) {
         const attempt = servingProcessed;
@@ -2828,7 +2835,15 @@ export async function* runResearchLoop(
           break;
         } catch (error) {
           const nextAttempt = options.failover?.next(armed.expiry() ?? error);
-          if (!nextAttempt) throw armed.expiry() ?? error;
+          if (!nextAttempt) {
+            const roomMs = TURN_FIRST_TOKEN_BUDGET_MS - (now() - turnStartedAtMs);
+            const askAgain =
+              armed.expiry() === undefined &&
+              (await waitForSameRoute(error, { attempt: sameRouteTries, roomMs }, armed.signal));
+            if (!askAgain) throw armed.expiry() ?? error;
+            sameRouteTries += 1;
+            continue;
+          }
           servingProcessed = nextAttempt.processed;
           // The route it moves to may be dearer than the one that was held for.
           await runHold.cover({

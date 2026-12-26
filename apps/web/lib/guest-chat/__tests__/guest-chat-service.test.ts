@@ -174,7 +174,7 @@ describe('guest chat', () => {
   });
 
   it('tells a visitor in the shared plain words, never the provider’s own', async () => {
-    mocks.stream.mockReturnValue(
+    mocks.stream.mockImplementation(() =>
       chunks({
         type: 'error',
         message: '500 {"error":{"message":"org-secret-123 upstream exploded"}}',

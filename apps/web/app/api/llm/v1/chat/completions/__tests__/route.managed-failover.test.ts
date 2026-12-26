@@ -1,7 +1,7 @@
 import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
 import { listCanonicalModels, SAFETY_DECLINED_ANSWER } from '@agiworkforce/types';
-import { SAFETY_POLICY_REJECTION_CODE } from '@agiworkforce/provider-runtime';
+import { MAX_OVERLOAD_RETRIES, SAFETY_POLICY_REJECTION_CODE } from '@agiworkforce/provider-runtime';
 import { STABLE_TURN_TOOLS_ENV } from '../lib/stable-turn-tools';
 type ScanModule0 = typeof import('@/lib/server/terms');
 type ScanModule1 = typeof import('@/lib/server/neon-db');
@@ -112,6 +112,8 @@ vi.mock('@agiworkforce/routing', async (importOriginal) => ({
 const providerControl = vi.hoisted(() => ({
   anthropicChunks: [] as Array<Record<string, unknown>>,
   anthropicCalls: 0,
+  /** How many calls get the failing chunks before one answers; null for every call. */
+  anthropicFailures: null as number | null,
   openaiCalls: 0,
   openrouterRuns: [] as Array<Array<Record<string, unknown>>>,
   openrouterCalls: 0,
@@ -128,6 +130,13 @@ vi.mock('@agiworkforce/providers-anthropic', () => ({
     },
     async *stream() {
       providerControl.anthropicCalls += 1;
+      const { anthropicCalls, anthropicFailures } = providerControl;
+      if (anthropicFailures !== null && anthropicCalls > anthropicFailures) {
+        yield { type: 'text-delta', delta: 'Answered on the same route.' };
+        yield { type: 'usage', inputTokens: 10, outputTokens: 6 };
+        yield { type: 'stop', reason: 'end_turn' };
+        return;
+      }
       for (const chunk of providerControl.anthropicChunks) yield chunk;
     },
   })),
@@ -377,6 +386,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   providerControl.anthropicChunks = [];
   providerControl.anthropicCalls = 0;
+  providerControl.anthropicFailures = null;
   providerControl.openaiCalls = 0;
   providerControl.openrouterRuns = [];
   providerControl.openrouterCalls = 0;
@@ -444,7 +454,7 @@ describe('managed failover, non-streaming', () => {
       choices?: Array<{ message?: { content?: string } }>;
       x_agi_workforce?: { provider?: string };
     };
-    expect(providerControl.anthropicCalls).toBe(1);
+    expect(providerControl.anthropicCalls).toBe(MAX_OVERLOAD_RETRIES);
     expect(providerControl.openaiCalls).toBe(1);
     expect(data.choices?.[0]?.message?.content).toBe('Fallback served this.');
     expect(data.model).toBe(FALLBACK);
@@ -504,6 +514,19 @@ describe('managed failover, non-streaming', () => {
     const response = await POST(makeRequest('auto', false));
     expect(response.status).toBe(200);
     expect(providerControl.openaiCalls).toBe(1);
+  });
+
+  it('asks the one route of a named model again when it is overloaded, as streaming does', async () => {
+    anthropicFailsWith('529', 'overloaded_error');
+    providerControl.anthropicFailures = 1;
+
+    const response = await POST(makeRequest(PRIMARY, false));
+
+    expect(response.status).toBe(200);
+    expect(providerControl.anthropicCalls).toBe(2);
+    expect(providerControl.openaiCalls).toBe(0);
+    expect(managedUsageMocks.reserve).toHaveBeenCalledTimes(1);
+    expect(managedUsageMocks.finalize).toHaveBeenCalledTimes(1);
   });
 
   it('explicit-never-rotates: an explicit selection with a 503 fails without rotation (the plan is structurally empty)', async () => {

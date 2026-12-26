@@ -186,6 +186,7 @@ import {
 import {
   FIRST_PROVIDER_STEP,
   isFreePostToolSameRouteRetryEligible,
+  isOwnDeadlineExpiry,
   retargetMessagesToModel,
   retargetToolsToProvider,
   type FailoverStepContext,
@@ -690,6 +691,7 @@ import {
   firstTokenDeadlinesFor,
   withProviderDeadlines,
 } from './provider-deadlines';
+import { waitForSameRoute } from './same-route-retry';
 
 const TTFT_SLO_TARGET_MS = Number(process.env['LLM_TTFT_SLO_TARGET_MS'] ?? 2500);
 const TTFT_SLO_BREACH_MS = Number(process.env['LLM_TTFT_SLO_BREACH_MS'] ?? 5000);
@@ -5761,6 +5763,8 @@ export async function* runToolLoop(
     let attempt = 0;
     let outputLimitRetryTokens: number | undefined;
     let toolChoiceReleased = false;
+    let sameRouteTries = 1;
+    let stepStartedAtMs: number | undefined;
     let identity = beginOperation({ requestId: operationRequestId, parentTaskId: taskId });
     // A managed attempt that threw is held here, apart from the billed total:
     // it is absorbed if another attempt follows, and billed as before only when
@@ -5826,6 +5830,7 @@ export async function* runToolLoop(
       };
       await coverProviderCall(step, attemptProcessed, attemptRequest);
       const attemptStartedAtMs = now();
+      stepStartedAtMs ??= attemptStartedAtMs;
       let firstProviderLineAtMs: number | undefined;
       let visibleProviderOutputReachedClient = false;
       // Hold an eligible first attempt's pre-answer trace so a reported failure or empty stop can rotate unseen.
@@ -6251,6 +6256,38 @@ export async function* runToolLoop(
           sameRouteRetrySafe: step === FIRST_PROVIDER_STEP,
         });
         if (!nextAttempt) {
+          // No other route takes this step, so a busy provider is asked again as a
+          // plain chat turn asks it. Free has its own rule above.
+          const elapsedMs = now() - (stepStartedAtMs ?? attemptStartedAtMs);
+          const { turnMs } = firstTokenDeadlinesFor(attemptRequest.model, attemptRequest.effort);
+          if (
+            !(processed.freeLane || processed.freeTrial) &&
+            !isOwnDeadlineExpiry(err) &&
+            (await waitForSameRoute(
+              err,
+              {
+                attempt: sameRouteTries,
+                roomMs: Math.min(turnMs - elapsedMs, maxDurationMs - (now() - startedAt)),
+              },
+              options.signal,
+            ))
+          ) {
+            sameRouteTries += 1;
+            logger.warn(
+              {
+                requestId: processed.requestId,
+                provider: attemptProcessed.provider,
+                model: attemptRequest.model,
+                step,
+                code: classified.code,
+              },
+              '[tool-loop] asking the only route for this step again after a transient refusal',
+            );
+            await absorbAttempt(thrownAttempt, servingProcessed);
+            attempt += 1;
+            identity = nextOperationAttempt(identity);
+            continue;
+          }
           billFailedAttempt(thrownAttempt);
           throw rootQuotaExhaustedError && classified.category !== 'quota_exhausted'
             ? rootQuotaExhaustedError

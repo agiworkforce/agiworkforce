@@ -4,10 +4,9 @@ import type { ChatRequest, ProviderAdapter, StreamChunk } from '@agiworkforce/ty
 import { MIN_CHILD_DEADLINE_MS } from '@/lib/deadline-policy';
 import {
   ProviderFirstTokenDeadlineError,
-  MAX_SAME_ROUTE_RETRY_ATTEMPTS,
   startProviderStreamWithinTurnDeadlines,
-  withSameRouteRetry,
 } from '../provider-deadlines';
+import { MAX_SAME_ROUTE_RETRY_ATTEMPTS, withSameRouteRetry } from '../same-route-retry';
 
 vi.mock('server-only', () => ({}));
 

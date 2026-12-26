@@ -217,6 +217,26 @@ describe('embedTextsMetered', () => {
     expect(hashes[0]).toBe(hashes[2]);
   });
 
+  it('embeds when the gateway was busy for a moment, on one reservation', async () => {
+    mocks.reserve.mockClear();
+    mocks.gatewayEmbed.mockReset();
+    mocks.gatewayEmbed
+      .mockRejectedValueOnce(Object.assign(new Error('busy'), { status: 529 }))
+      .mockResolvedValue({ vectors: [[0.1]], promptTokens: 1 });
+
+    await embedTextsMetered({
+      db,
+      userId: 'user-1',
+      organizationId: null,
+      texts: ['first'],
+      purpose: 'document',
+      operationKey: 'doc-1:1:0',
+    });
+
+    expect(mocks.gatewayEmbed).toHaveBeenCalledTimes(2);
+    expect(mocks.reserve).toHaveBeenCalledOnce();
+  });
+
   it('releases the reservation and reports a provider failure', async () => {
     mocks.gatewayEmbed.mockRejectedValue(new Error('upstream down'));
 

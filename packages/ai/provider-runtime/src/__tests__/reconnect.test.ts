@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { classifyError } from '../errors';
 import { withReconnect } from '../reconnect';
 
 const URL_UNDER_TEST = 'https://provider.test/v1/chat';
@@ -54,7 +55,6 @@ describe('withReconnect', () => {
   });
 
   it.each([
-    ['a request the provider was still working on', transportFailure('UND_ERR_HEADERS_TIMEOUT')],
     ['a connect that already waited its full time', transportFailure('UND_ERR_CONNECT_TIMEOUT')],
     ['an abort', new DOMException('stopped', 'AbortError')],
     ['an error that is not the transport', new Error('bad request body')],
@@ -65,6 +65,35 @@ describe('withReconnect', () => {
       error,
     );
     expect(send).toHaveBeenCalledOnce();
+  });
+
+  it('does not repeat a request the provider had taken, and says the route is spent', async () => {
+    const send = vi.fn().mockRejectedValue(transportFailure('UND_ERR_HEADERS_TIMEOUT'));
+
+    const failure = await withReconnect(send as unknown as typeof fetch)(URL_UNDER_TEST).catch(
+      (error: unknown) => error,
+    );
+
+    expect(send).toHaveBeenCalledOnce();
+    expect(classifyError(failure)).toMatchObject({
+      category: 'api_timeout',
+      retryable: true,
+      sameRouteSpent: true,
+    });
+  });
+
+  it('says the route is spent after its second try, and not after a first one', async () => {
+    const send = vi.fn().mockRejectedValue(transportFailure('ECONNRESET'));
+    const sent = withReconnect(send as unknown as typeof fetch)(URL_UNDER_TEST).catch(
+      (error: unknown) => error,
+    );
+    await vi.runAllTimersAsync();
+
+    expect(classifyError(await sent)).toMatchObject({
+      category: 'connection',
+      sameRouteSpent: true,
+    });
+    expect(classifyError(transportFailure('ECONNRESET')).sameRouteSpent).toBeUndefined();
   });
 
   it('does not repeat a body that can only be read once', async () => {
