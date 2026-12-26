@@ -216,8 +216,8 @@ export const CODE_COPY = {
   harnessModelDefault: 'Automatic',
   harnessCredentialHelp:
     'Uses your own key, kept in this session’s sandbox and not saved to your account.',
-  extraHostsPlaceholder: 'api.example.com, *.internal.example.com',
-  extraHostsHelp: 'Comma separated, one leading wildcard allowed, up to 10 hosts.',
+  extraHostsPlaceholder: 'api.example.com, docs.example.com',
+  extraHostsHelp: 'Comma separated, each host in full, up to 10 hosts.',
   fullNetworkAcknowledgement:
     'I understand commands in this session can contact any internet host. The environment stays isolated and receives no AGI credentials.',
   environmentPromotedToTrusted:
@@ -510,7 +510,7 @@ export const CODE_COPY = {
   continueElsewhere: 'Continue in VS Code or the terminal',
   resumeInTerminal: 'To continue in the terminal, run this in the same folder:',
   continueInVsCodeHelp:
-    'Opens it in VS Code and offers to check out its branch. Commit and push first.',
+    'Puts a draft in the message box in VS Code and offers to bring the branch in. Commit and push first.',
   changesSettings: 'Changes settings',
   changesExpand: 'Widen the panel',
   changesCollapse: 'Narrow the panel',
@@ -531,7 +531,7 @@ export const CODE_NETWORK_OPTIONS: ReadonlyArray<{
   {
     id: 'none',
     label: 'Isolated',
-    description: 'Commands cannot reach the internet.',
+    description: 'Commands can reach only AGI, nothing else on the internet.',
   },
   {
     id: 'trusted',

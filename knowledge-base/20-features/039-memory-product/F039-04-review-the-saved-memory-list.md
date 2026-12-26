@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F039-04 Review the Saved Memory list
 
@@ -63,7 +64,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web and public Desktop: Settings, Personalization, Memory; the Manage memories button scrolls to the list (apps/web/features/settings/sections/MemorySection.tsx:360; anchor memory-editor).
 - Mobile: Profile, Memory (profile/index.tsx:199), screen title Cloud Memory or Memory (memory.tsx:709).
 - CLI: agi memory list (apps/cli/src/lib.rs:4101).
-- VS Code: Code: Memory, then List & remove facts; Memory tree view (commandSetup.ts:1992-1996; apps/extension-vscode/src/memory/memoryTreeProvider.ts).
+- VS Code: AGI Code: Memory, then List & remove facts; Memory tree view (commandSetup.ts:1992-1996; apps/extension-vscode/src/memory/memoryTreeProvider.ts).
 - Chrome: account menu, Memory (side_panel.ts:12074; memorySheet.ts:54).
 
 **Before you start**

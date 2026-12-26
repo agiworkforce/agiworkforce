@@ -46,7 +46,7 @@ const APPS = [
     name: '@agi',
     title: `${PRODUCT_NAMES.code} for VS Code`,
     tagline: 'IDE-native assistance.',
-    body: 'Chat with @agi inside your editor with workspace-scoped context. Review diffs before they land and hand off to other surfaces explicitly. Available in preview from the Visual Studio Marketplace.',
+    body: 'Chat with @agi inside your editor with workspace-scoped context. Choose whether it asks before it edits, see the diff of what a reply changed and hand off to other surfaces explicitly. Available in preview from the Visual Studio Marketplace.',
     install: MARKETPLACE,
     capabilities: [
       '@agi chat participant',
@@ -249,7 +249,7 @@ export default function AgiCodePage() {
               whole
               href="/cli"
               className={styles['half']}
-              words="Commands run inside an OS sandbox with network access denied by default; sensitive actions wait for your explicit approval."
+              words="On macOS and Linux, commands run inside an OS sandbox with network access denied by default; in Ask mode, sensitive actions wait for your approval."
             >
               <Lines>
                 <Cmd>agi sandbox pnpm test</Cmd>

@@ -156,7 +156,7 @@ describe('CodeChangesPanel session sections', () => {
     await user.click(screen.getByRole('button', { name: 'Environment settings' }));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText('/home/user')).toBeInTheDocument();
-    expect(within(dialog).getByText(/Commands cannot reach the internet/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Commands can reach only AGI/)).toBeInTheDocument();
   });
 
   it('lists the commands the agent ran in the terminal, collapsed until opened', async () => {

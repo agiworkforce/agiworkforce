@@ -29,11 +29,12 @@ never read or acted on.
 The composer's `/browser` command exists only on surfaces whose capabilities
 allow browser automation, which is what the extension provides.
 
-**Auto**, the default, does the task on its own and asks before a payment,
-deleting or cancelling something, the final Submit or Send, signing in, giving
-an app access, a download that can run code, or a step on a bank, health or
-similar site. If your own message clearly asked for that send or delete, it
-does not ask again; a payment always asks.
+**Auto**, the default, does the task on its own. It asks before an order or
+any use of your card, before deleting or cancelling something, before the final
+Submit or Send, before signing in or giving an app access, before a download
+that can run code, and before a step on a bank, health or similar site. If your
+own message clearly asked for that send or delete, it does not ask again; it
+always asks before it uses your card.
 
 **Ask first** asks before each step that acts on the page. Reading an ordinary
 page does not ask, and you can allow a kind of ordinary step for the rest of

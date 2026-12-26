@@ -484,10 +484,10 @@ function machine(
       `  *"network inspect"*) [ -e "${complete}" ] ;;`,
       `  *" create") touch "${complete}" ;;`,
       `  *" ps --status running"*) cat "${running}" ;;`,
-      `  *" stop web scheduler") sed -i '/web\\|scheduler/d' "${running}"; cat >/dev/null ;;`,
+      `  *" stop web scheduler") sed -e '/web/d' -e '/scheduler/d' "${running}" >"${root}/next"; mv "${root}/next" "${running}"; cat >/dev/null ;;`,
       `  *" start web scheduler") printf 'web\\nscheduler\\n' >>"${running}" ;;`,
-      `  *"agi-db still-there"*) head -1 "${root}/left"; sed -i 1d "${root}/left" ;;`,
-      `  *" replay-stripe-events "*) head -1 "${root}/payments"; sed -i 1d "${root}/payments" ;;`,
+      `  *"agi-db still-there"*) head -1 "${root}/left"; sed 1d "${root}/left" >"${root}/next"; mv "${root}/next" "${root}/left" ;;`,
+      `  *" replay-stripe-events "*) head -1 "${root}/payments"; sed 1d "${root}/payments" >"${root}/next"; mv "${root}/next" "${root}/payments" ;;`,
       `  *" up --detach "*) grep -s STRIPE_CHECKOUT_ENABLED "${etc}/web.env" >>"${log}" || true ;;`,
       '  *"agi-db accounts"*) echo "account|user_gone" ;;',
       `  *"erasures.mjs match"*) cat >/dev/null; [ ${list} = 0 ] || exit 1; echo "${match}" ;;`,
@@ -508,6 +508,15 @@ function machine(
     ].join('\n'),
   );
   for (const name of ['chown', 'systemctl', 'sleep']) stub(name);
+  // The script runs on a Linux server. On a developer's Mac these are missing or differ.
+  if (process.platform === 'darwin') {
+    stub('flock');
+    stub(
+      'date',
+      '[ "$2" = -d ] || exec /bin/date "$@"; exec /bin/date -j -u -f %Y%m%d%H%M%S "${3}000000" "$4"',
+    );
+    stub('awk', 'case "$*" in */proc/meminfo) echo 16000 ;; *) exec /usr/bin/awk "$@" ;; esac');
+  }
   stub('df', `echo header; echo "/dev/x 102400000 1 71680000 ${used}% /"`);
   stub('install', 'case "$*" in *web.imported.env) cp "${@: -2:1}" "${@: -1}" ;; esac');
   stub(

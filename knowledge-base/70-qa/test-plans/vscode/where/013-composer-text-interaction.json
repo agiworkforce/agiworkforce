@@ -2,8 +2,8 @@
  "S13.01": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Describe a task\u2026"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Describe a task. @ adds files, / runs commands"
    },
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
@@ -17,13 +17,13 @@
   "needs": "none",
   "note": "",
   "reachable": "yes",
-  "where": "AGI Code sidebar (activity bar) > composer box with placeholder \"Describe a task\u2026\" > Send (Enter) button"
+  "where": "AGI Code sidebar (activity bar) > message box > Send (Enter) button"
  },
  "S13.02": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Describe a task\u2026"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Describe a task. @ adds files, / runs commands"
    },
    {
     "file": "apps/extension-vscode/src/features/settings/settingsWebviewContent.ts",
@@ -33,19 +33,19 @@
   "needs": "none",
   "note": "Line breaks are kept by the native text box; the code does not rewrite them on send, but I did not trace the send payload to confirm the kept breaks reach the reply.",
   "reachable": "yes",
-  "where": "AGI Code sidebar > composer box \"Describe a task\u2026\""
+  "where": "AGI Code sidebar > message box"
  },
  "S13.03": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Describe a task\u2026"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Describe a task. @ adds files, / runs commands"
    }
   ],
   "needs": "none",
   "note": "The growth is a layout rule in autoResize (height capped at 140px); the cap is in code, not a visible setting.",
   "reachable": "not_from_ui",
-  "where": "Composer box \"Describe a task\u2026\" grows as text is added"
+  "where": "The message box grows as text is added"
  },
  "S13.06": {
   "labels": [
@@ -54,8 +54,8 @@
     "text": "Send (Enter)"
    },
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Describe a task\u2026"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Describe a task. @ adds files, / runs commands"
    }
   ],
   "needs": "none",
@@ -82,26 +82,26 @@
     "text": "Send key"
    },
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Describe a task\u2026"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Describe a task. @ adds files, / runs commands"
    }
   ],
   "needs": "none",
   "note": "The Send key setting can change which key sends; with it set to Cmd/Ctrl+Enter, Shift+Enter behaves differently.",
   "reachable": "yes",
-  "where": "AGI Code sidebar > composer box \"Describe a task\u2026\" > Shift+Enter (default). Setting: Settings > Session behavior > Send key"
+  "where": "AGI Code sidebar > message box > Shift+Enter (default). Setting: Settings > Session behavior > Send key"
  },
  "S13.10": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Describe a task\u2026"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Describe a task. @ adds files, / runs commands"
    }
   ],
   "needs": "a Mac with the keyboard (device)",
   "note": "The composer is a plain text box and the code adds no undo handler of its own; undo comes from the browser text box. I did not find a line of code that blocks it.",
   "reachable": "yes",
-  "where": "AGI Code sidebar > composer box \"Describe a task\u2026\" > Cmd+Z and Shift+Cmd+Z"
+  "where": "AGI Code sidebar > message box > Cmd+Z and Shift+Cmd+Z"
  },
  "S13.11": {
   "labels": [
@@ -110,26 +110,26 @@
     "text": "Pending attachments"
    },
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Describe a task\u2026"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Describe a task. @ adds files, / runs commands"
    }
   ],
   "needs": "a file or an image on the clipboard",
   "note": "",
   "reachable": "yes",
-  "where": "AGI Code sidebar > composer box \"Describe a task\u2026\" > paste (Cmd+V)"
+  "where": "AGI Code sidebar > message box > paste (Cmd+V)"
  },
  "S13.12": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Describe a task\u2026"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Describe a task. @ adds files, / runs commands"
    }
   ],
   "needs": "a web page or document with formatted text",
   "note": "The paste handler only takes over file pastes; formatted text relies on the native plain-text box, not on a code path that strips markup.",
   "reachable": "yes",
-  "where": "AGI Code sidebar > composer box \"Describe a task\u2026\" > paste (Cmd+V) formatted text"
+  "where": "AGI Code sidebar > message box > paste (Cmd+V) formatted text"
  },
  "S13.15": {
   "labels": [
@@ -139,9 +139,9 @@
    }
   ],
   "needs": "a finished reply",
-  "note": "The counter is filled from a context message after a turn; I did not confirm when it first appears before any turn.",
+  "note": "The ring is filled from a context message after a turn. When the context window of the model is not known, the number of tokens stands there instead of the ring.",
   "reachable": "yes",
-  "where": "AGI Code sidebar > composer bottom row, small counter beside the Auto model button, shown after a turn finishes"
+  "where": "AGI Code sidebar > the small ring under the message box, shown after a turn finishes"
  },
  "S13.20": {
   "labels": [
@@ -166,14 +166,14 @@
     "text": "Commands"
    },
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Filter actions\u2026"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Or type / in the message box"
    }
   ],
   "needs": "a saved prompt command in your account or CLI (not confirmed which exist)",
   "note": "The code puts the command name in the composer for prompt-type commands (source prompt); whether the user's own saved templates appear depends on the runtime list, which I did not check.",
   "reachable": "yes",
-  "where": "AGI Code sidebar > composer > Commands button (/) > pick a prompt command"
+  "where": "AGI Code sidebar > message box > + (Attach or use tools) > Commands, or type / > pick a prompt command"
  },
  "S13.22": {
   "labels": [
@@ -182,14 +182,14 @@
     "text": "Commands"
    },
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Describe a task\u2026"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Describe a task. @ adds files, / runs commands"
    }
   ],
   "needs": "none",
-  "note": "If no command matches, the list shows \"No matching command\"; the list loads once commands arrive.",
+  "note": "If no command matches, the list shows \"No matching command\"; the list loads once commands arrive. \"Commands\" in the + menu opens the same list.",
   "reachable": "yes",
-  "where": "AGI Code sidebar > composer box \"Describe a task\u2026\" > type /"
+  "where": "AGI Code sidebar > message box > type /"
  },
  "S13.23": {
   "labels": [
@@ -198,8 +198,8 @@
     "text": "Skills"
    },
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Describe a task\u2026"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Describe a task. @ adds files, / runs commands"
    }
   ],
   "needs": "a skill listed under Skills on the start screen",
@@ -226,14 +226,14 @@
     "text": "Workspace files and symbols"
    },
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Mention file from this project\u2026"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Describe a task. @ adds files, / runs commands"
    }
   ],
   "needs": "a workspace folder open in VS Code",
   "note": "The code inserts an @path token; I did not trace that the file contents are added to the message.",
   "reachable": "yes",
-  "where": "AGI Code sidebar > composer box \"Describe a task\u2026\" > type @ then part of a file name"
+  "where": "AGI Code sidebar > message box > type @ then part of a file name"
  },
  "S13.31": {
   "labels": [
@@ -253,7 +253,7 @@
   "needs": "an open editor or a selection in VS Code for some items",
   "note": "Project chips show a Stop using this project button; the skill chip named in Expected is not in the composer code.",
   "reachable": "yes",
-  "where": "AGI Code sidebar > + (Attach or use tools) > Add context > Selection, Open editors, Problems, Git changes, Terminal output or Web page"
+  "where": "AGI Code sidebar > + (Attach or use tools) > Add context > Picture, Selection, Open editors, Problems, Git changes, Terminal output or Web page"
  },
  "S13.32": {
   "labels": [
@@ -269,23 +269,23 @@
   "needs": "a signed-in account; Browse the web is greyed out when web search is denied",
   "note": "Connector resources and page sources as chips were not found in this strip; only the web browsing chip is in the composer markup.",
   "reachable": "yes",
-  "where": "AGI Code sidebar > + (Attach or use tools) > Tools > Browse the web"
+  "where": "AGI Code sidebar > + (Attach or use tools) > Browse the web"
  },
  "S13.33": {
   "labels": [
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Tools"
+    "text": "Browse the web"
    },
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Plan mode"
+    "text": "Commands"
    }
   ],
   "needs": "none",
-  "note": "Research, code and office-file tools named in Expected were not found in this menu; only Browse the web and Plan mode appear under Tools, and Plan mode shows as the mode button rather than a chip.",
+  "note": "Research, code and office-file tools named in Expected were not found in this menu. Plan is a mode, chosen with the mode button, not a tool in this menu.",
   "reachable": "yes",
-  "where": "AGI Code sidebar > + (Attach or use tools) > Tools > Plan mode or Browse the web"
+  "where": "AGI Code sidebar > + (Attach or use tools) > Browse the web or Commands"
  },
  "S13.35": {
   "labels": [
@@ -300,10 +300,14 @@
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
     "text": "Attach workspace files"
+   },
+   {
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Picture"
    }
   ],
   "needs": "none",
-  "note": "The menu lists text files under Attach workspace files; no media entry appears in the menu, and images come in by paste or drop.",
+  "note": "Attach workspace files takes text files and Picture takes images; images also come in by paste or drop.",
   "reachable": "yes",
   "where": "AGI Code sidebar > + button (tooltip \"Attach or use tools\") at the bottom left of the composer"
  },
@@ -319,7 +323,7 @@
    }
   ],
   "needs": "a reply that takes a few seconds to generate",
-  "note": "The label reads Steer instead when the Active-turn send setting is set to Steer.",
+  "note": "The label reads Steer instead when the Sending while a response runs setting is set to Steer.",
   "reachable": "yes",
   "where": "AGI Code sidebar > composer, while a reply is generating > type in the box > send button labelled Queue"
  },
@@ -343,7 +347,7 @@
   "labels": [
    {
     "file": "apps/extension-vscode/src/features/settings/settingsWebviewContent.ts",
-    "text": "Active-turn send"
+    "text": "Sending while a response runs"
    },
    {
     "file": "apps/extension-vscode/src/features/settings/settingsWebviewContent.ts",
@@ -355,8 +359,8 @@
    }
   ],
   "needs": "a reply that is still running",
-  "note": "The package.json description says conflicts fall back to the next-turn queue; I did not verify that fallback.",
+  "note": "While AGI works, the message box says \"Add a message. AGI reads it now.\" The package.json description says conflicts fall back to the next-turn queue; I did not verify that fallback.",
   "reachable": "yes",
-  "where": "AGI Code sidebar > gear (Code: Open Settings) > Session behavior > Active-turn send > Steer current turn"
+  "where": "AGI Code sidebar > Open Settings (gear in the title bar of the view) > Session behavior > Sending while a response runs > Steer current turn"
  }
 }

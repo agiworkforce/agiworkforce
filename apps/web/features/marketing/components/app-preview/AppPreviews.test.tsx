@@ -3,7 +3,8 @@ import { render } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { englishResources } from '@agiworkforce/i18n/en';
-import { PRIVACY_MODE_DISPLAY, TOOL_APPROVAL_ACTION_LABELS } from '@agiworkforce/types';
+import { DEVELOPER_AGENT_MODE_LABELS } from '@agiworkforce/local-runtime-contract';
+import { PRIVACY_MODE_DISPLAY } from '@agiworkforce/types';
 import { GREETING_TIME_BANDS, resolveGreetingHeadline } from '@agiworkforce/utils/greeting';
 import { CLI_LOCAL_RUNTIMES } from '@/lib/marketing-constants';
 import { APP_NAV_DESTINATIONS } from '@/shared/components/layout/app-nav-items';
@@ -23,6 +24,16 @@ const CLOUD = PRIVACY_MODE_DISPLAY.managed.label;
 
 const repoRoot = resolve(__dirname, '../../../../../..');
 const readSource = (path: string) => readFileSync(resolve(repoRoot, path), 'utf8');
+const vscodeStrings = JSON.parse(readSource('packages/ui/i18n/locales/en/vscode.json')) as Record<
+  string,
+  string
+>;
+/** The icons of one part of a picture, by the name lucide gives each. */
+const icons = (container: HTMLElement, part: string) =>
+  Array.from(
+    container.querySelectorAll(`${part} svg.lucide`),
+    (icon) => /lucide-([a-z-]+)/u.exec(icon.getAttribute('class') ?? '')?.[1],
+  );
 
 const previews: Array<[PreviewKind, () => React.ReactElement]> = [
   ['desktop', () => <DesktopAppPreview />],
@@ -252,42 +263,73 @@ describe('VS Code view', () => {
   it('shows the real header, approval card and composer', () => {
     const { container } = render(<EditorAppPreview />);
     expect(container.querySelector('.agi-app-view-head .agi-app-mark')).not.toBeNull();
-    expect(container.querySelector('.agi-app-view-head .agi-app-pill')?.textContent).toBe(CLOUD);
-    expect(container.querySelector('.agi-app-approval-title')?.textContent).toBe('Approval needed');
+    expect(container.querySelector('.agi-app-view-title')?.textContent).toBe('Chat');
+    expect(icons(container, '.agi-app-view-head')).toEqual([
+      'rotate-ccw-clock',
+      'plus',
+      'ellipsis',
+    ]);
+    expect(container.querySelector('.agi-app-approval-title')?.textContent).toBe(
+      vscodeStrings['webview.approval.editFile']?.replace('{name}', 'example.ts'),
+    );
     expect(
       Array.from(
-        container.querySelectorAll('.agi-app-approval-actions span'),
+        container.querySelectorAll('.agi-app-approval-actions > span'),
         (i) => i.textContent,
       ),
-    ).toEqual([
-      'Review change',
-      `${TOOL_APPROVAL_ACTION_LABELS.approve} once`,
-      `${TOOL_APPROVAL_ACTION_LABELS.approve} for session`,
-      TOOL_APPROVAL_ACTION_LABELS.deny,
-    ]);
-    expect(container.querySelector('.agi-app-view-placeholder')?.textContent).toBe(
-      'Describe a task…',
+    ).toEqual([vscodeStrings['webview.approval.allow'], vscodeStrings['webview.approval.deny']]);
+    expect(container.querySelectorAll('.agi-app-approval-change [data-change="add"]')).toHaveLength(
+      2,
     );
+    expect(
+      container.querySelectorAll('.agi-app-approval-change [data-change="remove"]'),
+    ).toHaveLength(1);
+    expect(container.querySelector('.agi-app-view-placeholder')?.textContent).toBe(
+      vscodeStrings['webview.approval.typeInstead'],
+    );
+    const bar = container.querySelector('.agi-app-view-bar');
+    expect(Array.from(bar?.children ?? [], (i) => i.textContent)).toEqual([
+      '',
+      DEVELOPER_AGENT_MODE_LABELS.ask,
+      'Auto',
+      '',
+    ]);
+    expect(icons(container, '.agi-app-view-bar')).toEqual([
+      'plus',
+      'shield',
+      'chevron-down',
+      'chevron-down',
+      'square',
+    ]);
+    expect(container.querySelector('.agi-app-view-route')?.textContent).toBe(CLOUD);
     expect(container.querySelectorAll('.agi-app-code-row[data-change="add"]')).toHaveLength(2);
     expect(container.querySelectorAll('.agi-app-code-row[data-change="remove"]')).toHaveLength(1);
-    expect(container.querySelector('.agi-app-diffstat')?.textContent).toBe('+2-1');
+    expect(container.querySelector('.agi-app-diffstat')?.textContent).toBe('+2\u22121');
     expect(container.textContent).not.toMatch(/Accept|Reject/u);
   });
 
-  it('the extension still ships the strings the preview shows', () => {
+  it('the extension still puts these controls in this order', () => {
     const webview = readSource(
       'apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts',
     );
-    for (const text of [
-      'Approval needed',
-      'Review change',
-      "label: APPROVE_VERB + ' once'",
-      "label: APPROVE_VERB + ' for session'",
-      'label: DENY_VERB',
-      'JSON.stringify(TOOL_APPROVAL_ACTION_LABELS.approve)',
-      'Describe a task…',
-    ])
-      expect(webview).toContain(text);
+    for (const order of [
+      ['id="headerTitle">Chat<', 'id="sessionsBtn"', 'id="newChatBtn"', 'id="actionsBtn"'],
+      [
+        'id="approvalDock"',
+        'id="composerCard"',
+        'id="plusBtn"',
+        'id="controlsSummary"',
+        'id="modelPill"',
+        'id="stopBtn"',
+      ],
+    ]) {
+      const places = order.map((part) => webview.indexOf(part));
+      expect(places).not.toContain(-1);
+      expect(places).toEqual([...places].sort((a, b) => a - b));
+    }
+    expect(webview).toContain('entry.actions.append(allowGroup, deny);');
+    expect(webview).toContain('waiting.question ? L10N.typeAnswer : L10N.typeInstead');
+    expect(webview).toContain('#sendBtn:disabled { display: none; }');
   });
 });
 

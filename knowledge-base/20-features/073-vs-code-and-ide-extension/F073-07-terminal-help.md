@@ -2,7 +2,7 @@
 id: "F073-07"
 type: "feature"
 title: "Terminal help"
-aliases: ["Explain Terminal Output", "Code: Explain Terminal Output", "Terminal integration", "Add Terminal Output to Chat", "Continue This Session in the Terminal", "Suggest Terminal Command", "Run Terminal Command", "S73.16", "agi-workforce.explainTerminal", "agi-workforce.continueInTerminal"]
+aliases: ["Explain Terminal Output", "AGI Code: Explain Terminal Output", "Terminal integration", "Add Terminal Output to Chat", "Continue This Session in the Terminal", "Suggest Terminal Command", "Run Terminal Command", "S73.16", "agi-workforce.explainTerminal", "agi-workforce.continueInTerminal"]
 area: "73 VS Code and IDE extension"
 available_on: ["vscode"]
 implementation: {web: "n/a", desktop: "n/a", mobile: "n/a", cli: "n/a", vscode: "built", chrome: "n/a"}
@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F073-07 Terminal help
 
@@ -52,16 +53,16 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Use cases**
 
-- A test run fails in the terminal; the person runs Code: Explain Terminal Output and reads the cause and fix in chat.
+- A test run fails in the terminal; the person runs AGI Code: Explain Terminal Output and reads the cause and fix in chat.
 - Shell integration is off; the person pastes the output into the input box and gets the same explanation.
-- The person uses Code: Suggest Terminal Command, picks a validated suggestion and confirms it before it runs.
-- The person finishes a chat in the sidebar and runs Code: Continue This Session in the Terminal to keep working in the CLI.
+- The person uses AGI Code: Suggest Terminal Command, picks a validated suggestion and confirms it before it runs.
+- The person finishes a chat in the sidebar and runs AGI Code: Continue This Session in the Terminal to keep working in the CLI.
 
 ## 2. User experience
 
 **Where to find it**
 
-- VS Code only. Command Palette titles: 'Code: Explain Terminal Output' (apps/extension-vscode/package.json:335-336), 'Code: Suggest Terminal Command' (package.json:340-341), 'Code: Run Terminal Command' (package.json:325-326), 'Code: Continue This Session in the Terminal' (package.json:808-810).
+- VS Code only. Command Palette titles: 'AGI Code: Explain Terminal Output' (apps/extension-vscode/package.json:335-336), 'AGI Code: Suggest Terminal Command' (package.json:340-341), 'AGI Code: Run Terminal Command' (package.json:325-326), 'AGI Code: Continue This Session in the Terminal' (package.json:808-810).
 - Right-click menu inside a terminal: the entry for agi-workforce.addTerminalOutputToChat (package.json:1046-1050, command defined at package.json:238).
 - Composer context chip for terminal output, which is unavailable until a command has run with shell integration (apps/extension-vscode/src/data/composerContext.ts:347-352).
 - Explain Terminal Output has no editor or terminal menu entry; only the palette (no other package.json hit for explainTerminal besides the definition at line 335).
@@ -75,8 +76,8 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Screens and controls**
 
-- Input box titled 'Code, Paste Terminal Output' with placeholder 'Paste terminal output here…' (terminalProvider.ts:311-316).
-- Quick pick 'Code, Suggested Commands (AI-generated, verify before running)'; blocked commands show 'BLOCKED' and 'This command will NOT be run.' (terminalProvider.ts:232-255).
+- Input box titled 'AGI Code, Paste Terminal Output' with placeholder 'Paste terminal output here…' (terminalProvider.ts:311-316).
+- Quick pick 'AGI Code, Suggested Commands (AI-generated, verify before running)'; blocked commands show 'BLOCKED' and 'This command will NOT be run.' (terminalProvider.ts:232-255).
 - Modal warning 'Run the following command in your terminal?' with button 'Run Command' (terminalProvider.ts:270-274).
 - Warning with button 'Install AGI CLI' when the CLI cannot be found (commandSetup.ts:500-515).
 - Info message 'send a message first, then the terminal can pick this session up.' when there is no session (commandSetup.ts:468-473).
@@ -84,12 +85,12 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Journey**
 
 1. 1. Run a command in the integrated terminal.
-2. 2. Open the Command Palette and choose 'Code: Explain Terminal Output'.
+2. 2. Open the Command Palette and choose 'AGI Code: Explain Terminal Output'.
 3. 3. The extension reads the last command, its output and its exit code from the active terminal (terminalProvider.ts:283-291).
 4. 4. If nothing was captured, an input box asks for pasted output; an empty answer cancels (terminalProvider.ts:311-322).
 5. 5. The prompt 'Explain this terminal output. If it failed, say what went wrong and how to fix it.' with the output in a code fence goes to the sidebar chat and the chat view is revealed (editorUtilities.ts:142-153; apps/extension-vscode/src/extension.ts:278-290).
 6. 6. The answer streams in chat as a normal turn.
-7. 7. To continue in the CLI, run 'Code: Continue This Session in the Terminal'; a terminal named AGI opens in the folder and runs the CLI with --resume and the session id (commandSetup.ts:491-493).
+7. 7. To continue in the CLI, run 'AGI Code: Continue This Session in the Terminal'; a terminal named AGI opens in the folder and runs the CLI with --resume and the session id (commandSetup.ts:491-493).
 
 **What the person sees and gets**
 
@@ -100,7 +101,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Settings**
 
-- agiWorkforce.useTerminal makes 'Code: Open Chat' start the CLI in a terminal instead of the native chat (package.json:1472; apps/extension-vscode/src/core/commandSetup.ts:1126-1129). It is listed as not overridable by an untrusted folder (package.json:65).
+- agiWorkforce.useTerminal makes 'AGI Code: Open Chat' start the CLI in a terminal instead of the native chat (package.json:1472; apps/extension-vscode/src/core/commandSetup.ts:1126-1129). It is listed as not overridable by an untrusted folder (package.json:65).
 - agiWorkforce.cliPath selects the CLI that Continue in Terminal and sign-in commands run (package.json:1232).
 - agiWorkforce.terminal.usePythonEnvironment activates the workspace Python environment in new AGI terminals (package.json:73; apps/extension-vscode/src/platform/agiTerminal.ts:26-47).
 
@@ -144,11 +145,11 @@ From reading the code. Not a test result.
 
 **Acceptance criteria**
 
-1. With shell integration on, after a failing command, 'Code: Explain Terminal Output' sends a chat prompt containing the command line, the output and the exit code.
-2. With shell integration off, the same command opens 'Code, Paste Terminal Output'; pasting text sends that text; cancelling or empty input sends nothing.
+1. With shell integration on, after a failing command, 'AGI Code: Explain Terminal Output' sends a chat prompt containing the command line, the output and the exit code.
+2. With shell integration off, the same command opens 'AGI Code, Paste Terminal Output'; pasting text sends that text; cancelling or empty input sends nothing.
 3. In an untrusted workspace, Explain Terminal Output and Run Terminal Command send or run nothing and show the trust message.
 4. A suggested command that fails the validator is shown as BLOCKED and cannot be run even if picked.
-5. 'Code: Continue This Session in the Terminal' with no session shows the 'send a message first' message and opens no terminal.
+5. 'AGI Code: Continue This Session in the Terminal' with no session shows the 'send a message first' message and opens no terminal.
 6. With a started session and a working CLI, a terminal named AGI opens in the workspace folder and resumes the same session id.
 7. A terminal outside the workspace folder is not reused for a new command; a new Code terminal is created in the folder.
 
@@ -254,11 +255,11 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Explain a failing command**
   1. Open a trusted folder in VS Code with shell integration.
   2. Run a command that fails in the terminal.
-  3. Run 'Code: Explain Terminal Output'.
+  3. Run 'AGI Code: Explain Terminal Output'.
   - Expected: The chat shows a prompt with the command, output and exit code, then an explanation.
 - **No shell integration**
   1. Use a terminal where shell integration is off.
-  2. Run 'Code: Explain Terminal Output'.
+  2. Run 'AGI Code: Explain Terminal Output'.
   3. Paste output into the box.
   - Expected: The box states shell integration is not active; the pasted text goes to chat.
 - **Untrusted folder**
@@ -267,18 +268,18 @@ What has actually been seen by a person is in the Status table above. This secti
   - Expected: Both refuse and show the trust messages; nothing is sent or typed.
 - **Blocked suggestion**
   1. Use a Cloud model.
-  2. Run 'Code: Suggest Terminal Command' and ask for something that yields a risky command.
+  2. Run 'AGI Code: Suggest Terminal Command' and ask for something that yields a risky command.
   - Expected: Risky items show BLOCKED and picking one shows 'Refused to run command'.
 - **Continue in terminal in a remote window**
   1. Open a dev container folder.
   2. Start a chat and send a message.
-  3. Run 'Code: Continue This Session in the Terminal'.
+  3. Run 'AGI Code: Continue This Session in the Terminal'.
   - Expected: A terminal named AGI opens in the container and runs the CLI with the same session id, or a message names the container if the CLI is missing.
 
 **Where to look when it fails**
 
 - Extension host log and the 'Code' warning and error messages quoted above.
-- Output channel 'Code: Git' is unrelated; no terminal-specific log channel was found.
+- Output channel 'AGI Code: Git' is unrelated; no terminal-specific log channel was found.
 - console.warn text 'could not hand developer session ... over' (ChatStateManager.ts:6522-6525).
 
 **Hands-on test plans**

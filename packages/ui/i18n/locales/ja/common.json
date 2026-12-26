@@ -242,8 +242,8 @@
     "notifications": "通知",
     "helpAndAbout": "ヘルプと情報",
     "usageRemaining": "残りの使用量",
-    "usageRemainingValue": "残りの使用量 · {{value}}",
-    "usageRemainingChecking": "残りの使用量 · 確認中…",
-    "usageRemainingUnavailable": "残りの使用量 · 利用できません"
+    "usageRemainingValue": "残りの使用量、{{value}}",
+    "usageRemainingChecking": "残りの使用量、確認中…",
+    "usageRemainingUnavailable": "残りの使用量、利用できません"
   }
 }

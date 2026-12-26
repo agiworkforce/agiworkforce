@@ -69,6 +69,7 @@ function providerSession(subject: string | null): void {
     Clerk: subject
       ? {
           session: {
+            ...(serverSession ? { id: serverSession.id } : {}),
             user: { id: subject },
             expireAt: new Date(Date.now() + SESSION_LASTS),
             abandonAt: new Date(Date.now() + 2 * SESSION_LASTS),
@@ -716,6 +717,8 @@ describe('what is remembered of the session', () => {
     const page = await openPage();
     await vi.waitFor(() => expect(localStorage.getItem('agi.session-note')).toContain(`${endsAt}`));
     leaveWorkBehind(page);
+    const { noteSessionEnd } = await import('../session-note');
+    noteSessionEnd();
     vi.setSystemTime(endsAt - before);
     await page.noticesTheEnd();
     expect(localStorage.getItem(KEPT_KEY) !== null).toBe(kept);

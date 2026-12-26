@@ -28,7 +28,7 @@ describe('device sign-in code prompt', () => {
     const prompt = presentDeviceCode('39RP-3UBB', 'https://example.test/device', 'opened');
 
     expect(prompt.message).toBe(
-      `Approve code 39RP-3UBB in your browser. [Copy code](command:${COPY_SIGN_IN_CODE_COMMAND}) · [Open the sign-in page](https://example.test/device)`,
+      `Approve code 39RP-3UBB in your browser. [Copy code](command:${COPY_SIGN_IN_CODE_COMMAND}), [Open the sign-in page](https://example.test/device)`,
     );
     expect(vscode.window.showInformationMessage).not.toHaveBeenCalled();
     expect(vscode.window.showWarningMessage).not.toHaveBeenCalled();

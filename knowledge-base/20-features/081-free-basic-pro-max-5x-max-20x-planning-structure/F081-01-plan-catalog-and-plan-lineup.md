@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F081-01 Plan catalog and plan lineup
 
@@ -67,7 +68,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Desktop (internal Tauri build only, not the public window): modal titled 'Plans & Pricing' (apps/desktop/src/features/pricing/PlansModal.tsx:50)
 - Mobile: Settings > 'Subscription' screen, row 'What your plan includes', then the plans screen titled 'Your plan' (or 'Compare plans' when store purchases are on) (apps/mobile/src/features/settings/cloud-billing/index.tsx:392; apps/mobile/src/features/settings/plans/index.tsx:99)
 - CLI: command 'plans' ('Show what each plan includes and its credits per window') (apps/cli/src/lib.rs:1059; apps/cli/src/plans.rs:198)
-- VS Code: command 'Code: Compare Plans' (apps/extension-vscode/package.json:524; apps/extension-vscode/src/core/commandSetup.ts:2175)
+- VS Code: command 'AGI Code: Compare Plans' (apps/extension-vscode/package.json:524; apps/extension-vscode/src/core/commandSetup.ts:2175)
 - Chrome: no plan list; the More menu entry 'Upgrade plan' opens the web pricing page (apps/extension/src/side_panel.ts:12083; apps/extension/_locales/en/messages.json:4505)
 
 **Before you start**

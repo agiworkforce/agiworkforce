@@ -140,7 +140,7 @@ First run: to confirm
 | 18 | Click "Hide the repository URL" | "Close repository picker" is on screen | 2 s |
 | 19 | Click "Close repository picker" | The picker is gone | 3 s |
 | 20 | Click the chip that starts with "Cloud" | "Network access" with "Isolated", "Trusted hosts" and "Full internet", each with a line; "Coding harness" with "No agent, Python 3, Node.js, git, curl, build-essential, GitHub CLI" under "Environments" and agents under "Coding agents", or "Managed Code is not configured for this deployment, so no harness can be started."; also "Local" ("AGI Desktop app only", "Download the desktop app", "Cannot run here") and "Open an empty environment" | 5 s |
-| 21 | Choose "Full internet" | A box "I understand commands in this session can contact any internet host. The environment stays isolated and receives no AGI credentials." and "Extra allowed hosts" (`api.example.com, *.internal.example.com`, "Comma separated, one leading wildcard allowed, up to 10 hosts.") may show | 5 s |
+| 21 | Choose "Full internet" | A box "I understand commands in this session can contact any internet host. The environment stays isolated and receives no AGI credentials." and "Extra allowed hosts" (`api.example.com, docs.example.com`, "Comma separated, each host in full, up to 10 hosts.") may show | 5 s |
 | 22 | Look | With a coding agent chosen: "Your API key for this agent", "Model for this agent" with "Automatic", and "Uses your own key, kept in this session’s sandbox and not saved to your account.". Never type a real key | 3 s |
 | 23 | Choose "Isolated" | The screen is ready for the next step | 2 s |
 | 24 | Press Escape | The chip reads "Cloud · Isolated" | 3 s |

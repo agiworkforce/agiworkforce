@@ -3,19 +3,19 @@
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: New Project"
+    "text": "AGI Code: New Project"
    }
   ],
   "needs": "a signed-in account",
   "note": "The name box is titled with \"New Project\" built from a constant, so its exact wording was not copied. The project list location was not checked.",
   "reachable": "yes",
-  "where": "Command palette (Cmd+Shift+P) > \"Code: New Project\""
+  "where": "Command palette (Cmd+Shift+P) > \"AGI Code: New Project\""
  },
  "S10.04": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Fork Conversation"
+    "text": "AGI Code: Fork Conversation"
    },
    {
     "file": "apps/extension-vscode/src/core/commandSetup.ts",
@@ -25,7 +25,7 @@
   "needs": "an existing developer session to copy",
   "note": "The code has no word \"Duplicate\"; the action is called Fork. The copy is opened directly, and no message naming where the copy is was found.",
   "reachable": "yes",
-  "where": "Command palette (Cmd+Shift+P) > \"Code: Fork Conversation\""
+  "where": "Command palette (Cmd+Shift+P) > \"AGI Code: Fork Conversation\""
  },
  "S10.05": {
   "labels": [
@@ -35,19 +35,19 @@
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Archived Sessions"
+    "text": "AGI Code: Archived Sessions"
    }
   ],
   "needs": "an existing developer session",
   "note": "The archive dialog does not itself say where archived sessions are; the Archived Sessions view does. No undo message was found, but the Restore button in that view is the way back.",
   "reachable": "yes",
-  "where": "Command palette (Cmd+Shift+P) > \"Code: Archive Conversation\""
+  "where": "Command palette (Cmd+Shift+P) > \"AGI Code: Archive Conversation\""
  },
  "S10.06": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Archive Conversation"
+    "text": "AGI Code: Archive Conversation"
    },
    {
     "file": "apps/extension-vscode/src/core/commandSetup.ts",
@@ -57,13 +57,13 @@
   "needs": "an existing developer session",
   "note": "No command titled plain \"Delete\" was found for sessions. Archiving is the confirmed removal from the list; the permanent delete is covered by S10.07.",
   "reachable": "yes",
-  "where": "Command palette (Cmd+Shift+P) > \"Code: Archive Conversation\""
+  "where": "Command palette (Cmd+Shift+P) > \"AGI Code: Archive Conversation\""
  },
  "S10.07": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Permanently Delete Conversation"
+    "text": "AGI Code: Permanently Delete Conversation"
    },
    {
     "file": "apps/extension-vscode/src/core/commandSetup.ts",
@@ -73,7 +73,7 @@
   "needs": "an existing developer session you can afford to lose in a test",
   "note": "A second route exists in the archived sessions view under the button \"Delete permanently\" (packages/ui/i18n/locales/en/vscode.json). The dialog is a single modal confirm, not a typed second confirmation.",
   "reachable": "yes",
-  "where": "Command palette (Cmd+Shift+P) > \"Code: Permanently Delete Conversation\""
+  "where": "Command palette (Cmd+Shift+P) > \"AGI Code: Permanently Delete Conversation\""
  },
  "S10.17": {
   "labels": [
@@ -87,7 +87,7 @@
    }
   ],
   "needs": "a file to upload and a trusted workspace (the picker does nothing in an untrusted one)",
-  "note": "The chooser opens at the workspace folder but is a standard file dialog. The + button's visible label was not confirmed. The control menu has a separate \"Attach file\u2026\" item that is not this path.",
+  "note": "The chooser opens at the workspace folder but is a standard file dialog for text files. Pictures are added with \"Picture\" in the same menu, by paste or by drop.",
   "reachable": "yes",
   "where": "Chat: the + button in the message box > \"Attach workspace files\""
  },
@@ -95,7 +95,7 @@
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Select Model"
+    "text": "AGI Code: Select Model"
    },
    {
     "file": "apps/extension-vscode/src/core/commandSetup.ts",
@@ -109,23 +109,27 @@
   "needs": "a conversation that uses tools or images, and a model without those capabilities in the list",
   "note": "Only the tools and vision losses were read in the code; the context-limit case was not confirmed. The sidebar model picker was not checked for the same warning.",
   "reachable": "yes",
-  "where": "Command palette (Cmd+Shift+P) > \"Code: Select Model\""
+  "where": "Command palette (Cmd+Shift+P) > \"AGI Code: Select Model\""
  },
  "S10.27": {
   "labels": [
+   {
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Shorten this chat"
+   },
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
     "text": "start a new chat to keep full context."
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Summarize Session to Free Context"
+    "text": "AGI Code: Summarize Session to Free Context"
    }
   ],
   "needs": "a long conversation that reaches the warning threshold",
-  "note": "The warning has no button; trimming or summarizing is only in the palette command. The exact on-screen position was not confirmed.",
+  "note": "The ring runs the same command as /compact and \"AGI Code: Summarize Session to Free Context\". The notice names a new chat and has no button of its own.",
   "reachable": "yes",
-  "where": "Chat: the context counter (\"x / y\") near the message box; an inline notice appears above the message box at the warning level"
+  "where": "Chat: the small ring under the message box; a notice appears in the message box at the warning level"
  },
  "S10.28": {
   "labels": [
@@ -162,44 +166,48 @@
  "S10.38": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Abort turn"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Allow"
    },
    {
-    "file": "packages/contracts/types/src/tool-approval-policy.ts",
-    "text": "Approve"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Deny"
+   },
+   {
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Allow all commands in this chat"
+   },
+   {
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Allow all edits in this chat"
    }
   ],
   "needs": "a trusted workspace and a model that can use tools",
-  "note": "The card buttons are built from the label constants: \"Approve once\", \"Approve for session\", \"Deny\", \"Abort turn\". \"Approve for session\" remembers the tool, not one call, so it does not match 'that one call' in Expected.",
+  "note": "\"Allow\" covers one call. The choices behind the arrow cover the kind of tool for the rest of the chat, so they do not match 'that one call' in Expected.",
   "reachable": "yes",
-  "where": "Chat: send a request that makes the agent run a shell command or edit a file; an approval card appears in the chat"
+  "where": "Chat: send a request that makes the agent run a shell command or edit a file; a question appears above the message box"
  },
  "S10.40": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Remote Control"
+    "text": "AGI Code: Remote Control"
    },
    {
-    "file": "packages/ui/i18n/locales/en/vscode.json",
-    "text": "Pair with Desktop"
-   },
-   {
-    "file": "packages/ui/i18n/locales/en/vscode.json",
-    "text": "Cancel pairing"
+    "file": "packages/contracts/types/src/remote-control-release.ts",
+    "text": "Remote Control is coming soon."
    }
   ],
-  "needs": "a phone with the Mobile app signed in to the same account, and a signed-in desktop account",
-  "note": "The code shows a confirmation with the pairing code before the phone can take control, but no explicit line that pairing is bound to the signed-in account was found.",
+  "needs": "none",
+  "note": "The pairing panel, its QR code and its steps are in the code (apps/extension-vscode/src/features/remote-control/index.ts), but the command stops before them while REMOTE_CONTROL_RELEASE_STATE is 'coming_soon' (packages/contracts/types/src/remote-control-release.ts).",
   "reachable": "yes",
-  "where": "Command palette (Cmd+Shift+P) > \"Code: Remote Control\""
+  "where": "Command Palette > AGI Code: Remote Control. Today the command only shows the note \"Remote Control is coming soon.\"; no pairing dialog opens."
  },
  "S10.45": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Send Feedback"
+    "text": "AGI Code: Send Feedback"
    },
    {
     "file": "apps/extension-vscode/src/core/commandSetup.ts",
@@ -213,13 +221,13 @@
   "needs": "a signed-in account (feedback is refused when signed out)",
   "note": "Reachable from the VS Code command palette only; a product-wide dialog on other surfaces was not checked.",
   "reachable": "yes",
-  "where": "Command palette (Cmd+Shift+P) > \"Code: Send Feedback\""
+  "where": "Command palette (Cmd+Shift+P) > \"AGI Code: Send Feedback\""
  },
  "S10.46": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Export Diagnostics"
+    "text": "AGI Code: Export Diagnostics"
    },
    {
     "file": "apps/extension-vscode/src/features/settings/settingsWebviewContent.ts",
@@ -229,6 +237,6 @@
   "needs": "a signed-in account",
   "note": "No consent dialog before the server export call was found. The code says diagnostics are redacted on the server. The 'Share usage events' toggle covers usage events, not diagnostics, and its Settings location was not confirmed.",
   "reachable": "yes",
-  "where": "Command palette (Cmd+Shift+P) > \"Code: Export Diagnostics\""
+  "where": "Command palette (Cmd+Shift+P) > \"AGI Code: Export Diagnostics\""
  }
 }

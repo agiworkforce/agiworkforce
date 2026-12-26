@@ -45,8 +45,8 @@ const COPY = Object.freeze({
   fullNetworkAcknowledgement:
     'I understand commands in this session can contact any internet host. The environment stays isolated and receives no AGI credentials.',
   extraHostsLabel: 'Extra allowed hosts',
-  extraHostsPlaceholder: 'registry.example.com, *.internal.example.com',
-  extraHostsHelp: 'Comma separated, one leading wildcard allowed, up to 10 hosts.',
+  extraHostsPlaceholder: 'registry.example.com, docs.example.com',
+  extraHostsHelp: 'Comma separated, each host in full, up to 10 hosts.',
   runtimeHeading: 'Coding harness',
   defaultRuntime: 'No agent, Python 3, Node.js, git, curl, build-essential, GitHub CLI',
   runtimeFixed: 'This cannot be changed after the session is created.',

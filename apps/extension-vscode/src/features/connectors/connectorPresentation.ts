@@ -45,7 +45,7 @@ export function connectorDescription(connector: ConnectorConnection): string {
   const parts = [HEALTH_FACES[connectorHealth(connector)].label, SOURCE_LABELS[connector.source]];
   const connectedAt = formatPast(connector.connectedAt);
   if (connectedAt !== '') parts.push(`connected ${connectedAt}`);
-  return parts.join(' · ');
+  return parts.join(', ');
 }
 
 const READ_SCOPE = /(?:^|[._:/-])(?:read|readonly|view|list|get|search)(?:$|[._:/-])/iu;

@@ -29,7 +29,9 @@ The commands of the Command Palette and their keys that open the chat, choose ho
 - `command:vscode/accept-all-diffs`, `command:vscode/reject-all-diffs`, `command:vscode/accept-current-diff`
 - `command:vscode/reject-current-diff`, `command:vscode/accept-all-diffs-global`
 - `command:vscode/reject-all-diffs-global`, `command:vscode/accept-batch`, `command:vscode/reject-batch`
-- `command:vscode/restore-rejected-diffs`, `command:vscode/code-review`
+- `command:vscode/restore-rejected-diffs`, `command:vscode/code-review`, `command:vscode/show-proposed-change`
+- `command:vscode/keep-agent-edit`, `command:vscode/undo-agent-edit`, `command:vscode/keep-all-agent-edits`, `command:vscode/undo-all-agent-edits`
+- `command:vscode/compare-agent-edit`, `command:vscode/next-change`, `command:vscode/previous-change`
 
 ## Flow VSC-CMD-CHAT-01: Open the chat and choose how it works
 
@@ -139,75 +141,78 @@ First run: to confirm
 | 5 | Press Command Shift Option E | The same message again, with an answer | 30 s |
 | 6 | Click the tab `app.js` | The function is still highlighted | 5 s |
 | 7 | Set up PALETTE `AGI Code: Fix Issue` | A message "Find and fix the bugs or issues in this code." in the chat, and an answer | 30 s |
-| 8 | Click the tab `app.js` | The function is still highlighted | 5 s |
-| 9 | Set up PALETTE `AGI Code: Refactor Code` | A message "Refactor this code" in the chat, and an answer | 30 s |
-| 10 | Click the tab `app.js` | The function is still highlighted | 5 s |
-| 11 | Set up PALETTE `AGI Code: Generate Tests` | A message "Write comprehensive unit tests for this code" in the chat, and an answer | 30 s |
-| 12 | Click the tab `app.js` | The function is still highlighted | 5 s |
-| 13 | Set up PALETTE `AGI Code: Generate Docs` | A message "Add clear, accurate documentation comments" in the chat, and an answer | 30 s |
-| 14 | Set up PALETTE `AGI Code: Review Changes…` | A list "AGI Code, Review changes": "Uncommitted changes", "Staged changes" and "This branch against the default branch" | 10 s |
-| 15 | Choose "Uncommitted changes" | A message "Review the uncommitted changes in this repository." and an answer | 30 s |
-| 16 | Set up PALETTE `AGI Code: Review a Pull Request` | A field "A pull request number, such as 128, or a branch name" | 10 s |
-| 17 | Type `two words` | The words are in the field | 5 s |
-| 18 | Press Return | A note "AGI Code: Name a pull request number or a branch." and nothing in the chat | 5 s |
-| 19 | Set up PALETTE `AGI Code: Security Review of Pending Changes` | A message "Do a security review of the pending changes on the current branch." and an answer | 30 s |
-| 20 | Click in `app.js` on line 5 | The cursor blinks there | 5 s |
-| 21 | Press Command Shift Option A | A field "Ask anything about your code…" | 5 s |
-| 22 | Type `What does this return?` | The question is in the field | 5 s |
-| 23 | Press Return | The chat gets your question with the code that is on screen, and answers | 30 s |
-| 24 | Click in `app.js` on line 5 | The cursor blinks there | 5 s |
-| 25 | Press Command Shift Option X | A note "AGI Code: No errors on this line." | 5 s |
-| 26 | Type `(` | The line is underlined in red | 10 s |
-| 27 | Set up PALETTE `AGI Code: Explain Error` | A message "Explain why these problems are reported in app.js" and an answer | 30 s |
-| 28 | Click in `app.js` on line 5 | The cursor blinks there | 5 s |
-| 29 | Press Command Z | The bracket is gone | 5 s |
-| 30 | Press Command Shift Option T, the key of "AGI Code: Run Terminal Command" | A field "Enter a command to run in the AGI Code terminal" | 5 s |
-| 31 | Type `echo qa-run` | The words are in the field | 5 s |
-| 32 | Press Return | A terminal shows `qa-run` | 15 s |
-| 33 | Set up PALETTE `AGI Code: Add Terminal Output to Chat` | A small card for the terminal's text stands above the message box | 10 s |
-| 34 | Set up PALETTE `AGI Code: Explain Terminal Output` | A message "Explain this terminal output." with `qa-run` in it, and an answer | 30 s |
-| 35 | Set up PALETTE `AGI Code: Suggest Terminal Command` | A warning that it "runs only on AGI Cloud" and that nothing was sent, with "Choose Model" | 10 s |
-| 36 | Set up PALETTE `AGI Code: Git Status` | The Output panel, "AGI Code: Git", shows `$ git status` and "nothing to commit" | 15 s |
-| 37 | Click in `app.js` on line 4 | The cursor blinks there | 5 s |
-| 38 | Type `// qa` | The words are on line 4 | 5 s |
-| 39 | Press Command S | The dot on the tab `app.js` goes away | 5 s |
-| 40 | Set up PALETTE `AGI Code: Git Diff` | The Output panel shows a line with `+// qa` | 15 s |
-| 41 | Set up PALETTE `AGI Code: Git Commit` | A question "Commit every change to tracked files in vscode-proj?" with `app.js`, "Untracked files are left out." and the button "Commit 1 file" | 15 s |
-| 42 | Press Escape | The question closes | 5 s |
-| 43 | Run `git status --short` | ` M app.js`: nothing was committed | 2 s |
-| 44 | Set up PALETTE `AGI Code: Run Tests` | A new terminal "AGI Tests" runs `npm test` and prints `ok` | 30 s |
-| 45 | Set up PALETTE `AGI Code: Create Pull Request` | A note that starts "AGI Code:" and says why no pull request can be opened from this folder; no page opens | 20 s |
-| 46 | Set up PALETTE `AGI Code: Send Feedback` | A list "AGI Code, Send Feedback": "Report a Bug", "Feature Request" and "General Feedback" | 10 s |
-| 47 | Choose "General Feedback" | A field "Your feedback here…" | 5 s |
-| 48 | Type `QA test, please ignore` | The words are in the field | 5 s |
-| 49 | Press Return | A warning "AGI Code: sign in to AGI Cloud to send feedback from VS Code." with "Sign in", and nothing was sent | 20 s |
-| 50 | Set up PALETTE `AGI Code: Export Diagnostics` | A warning "AGI Code: sign in first. Diagnostics are redacted on the server, so nothing is exported while you are signed out." | 20 s |
-| 51 | Set up PALETTE `AGI Code: Model Dashboard` | A tab "Model performance" with a row for "agi-test-model" | 10 s |
+| 8 | Right-click the selected code | The menu has one line "AGI Code" with an arrow | 5 s |
+| 9 | Hover "AGI Code" | A second menu with "Explain Selection", "Fix Issue" and others, without the product name before them | 5 s |
+| 10 | Choose "Explain Selection" | A message about the selected code in the chat, and an answer | 30 s |
+| 11 | Click the tab `app.js` | The function is still highlighted | 5 s |
+| 12 | Set up PALETTE `AGI Code: Refactor Code` | A message "Refactor this code" in the chat, and an answer | 30 s |
+| 13 | Click the tab `app.js` | The function is still highlighted | 5 s |
+| 14 | Set up PALETTE `AGI Code: Generate Tests` | A message "Write comprehensive unit tests for this code" in the chat, and an answer | 30 s |
+| 15 | Click the tab `app.js` | The function is still highlighted | 5 s |
+| 16 | Set up PALETTE `AGI Code: Generate Docs` | A message "Add clear, accurate documentation comments" in the chat, and an answer | 30 s |
+| 17 | Set up PALETTE `AGI Code: Review Changes…` | A list "AGI Code, Review changes": "Uncommitted changes", "Staged changes" and "This branch against the default branch" | 10 s |
+| 18 | Choose "Uncommitted changes" | A message "Review the uncommitted changes in this repository." and an answer | 30 s |
+| 19 | Set up PALETTE `AGI Code: Review a Pull Request` | A field "A pull request number, such as 128, or a branch name" | 10 s |
+| 20 | Type `two words` | The words are in the field | 5 s |
+| 21 | Press Return | A note "AGI Code: Name a pull request number or a branch." and nothing in the chat | 5 s |
+| 22 | Set up PALETTE `AGI Code: Security Review of Pending Changes` | A message "Do a security review of the pending changes on the current branch." and an answer | 30 s |
+| 23 | Click in `app.js` on line 5 | The cursor blinks there | 5 s |
+| 24 | Press Command Shift Option A | A field "Ask anything about your code…" | 5 s |
+| 25 | Type `What does this return?` | The question is in the field | 5 s |
+| 26 | Press Return | The chat gets your question with the code that is on screen, and answers | 30 s |
+| 27 | Click in `app.js` on line 5 | The cursor blinks there | 5 s |
+| 28 | Press Command Shift Option X | A note "AGI Code: No errors on this line." | 5 s |
+| 29 | Type `(` | The line is underlined in red | 10 s |
+| 30 | Set up PALETTE `AGI Code: Explain Error` | A message "Explain why these problems are reported in app.js" and an answer | 30 s |
+| 31 | Click in `app.js` on line 5 | The cursor blinks there | 5 s |
+| 32 | Press Command Z | The bracket is gone | 5 s |
+| 33 | Press Command Shift Option T, the key of "AGI Code: Run Terminal Command" | A field "Enter a command to run in the AGI Code terminal" | 5 s |
+| 34 | Type `echo qa-run` | The words are in the field | 5 s |
+| 35 | Press Return | A terminal shows `qa-run` | 15 s |
+| 36 | Set up PALETTE `AGI Code: Add Terminal Output to Chat` | A small card for the terminal's text stands above the message box | 10 s |
+| 37 | Set up PALETTE `AGI Code: Explain Terminal Output` | A message "Explain this terminal output." with `qa-run` in it, and an answer | 30 s |
+| 38 | Set up PALETTE `AGI Code: Suggest Terminal Command` | A warning that it "runs only on AGI Cloud" and that nothing was sent, with "Choose Model" | 10 s |
+| 39 | Set up PALETTE `AGI Code: Git Status` | The Output panel, "AGI Code: Git", shows `$ git status` and "nothing to commit" | 15 s |
+| 40 | Click in `app.js` on line 4 | The cursor blinks there | 5 s |
+| 41 | Type `// qa` | The words are on line 4 | 5 s |
+| 42 | Press Command S | The dot on the tab `app.js` goes away | 5 s |
+| 43 | Set up PALETTE `AGI Code: Git Diff` | The Output panel shows a line with `+// qa` | 15 s |
+| 44 | Set up PALETTE `AGI Code: Git Commit` | A question "Commit every change to tracked files in vscode-proj?" with `app.js`, "Untracked files are left out." and the button "Commit 1 file" | 15 s |
+| 45 | Press Escape | The question closes | 5 s |
+| 46 | Run `git status --short` | ` M app.js`: nothing was committed | 2 s |
+| 47 | Set up PALETTE `AGI Code: Run Tests` | A new terminal "AGI Tests" runs `npm test` and prints `ok` | 30 s |
+| 48 | Set up PALETTE `AGI Code: Create Pull Request` | A note that starts "AGI Code:" and says why no pull request can be opened from this folder; no page opens | 20 s |
+| 49 | Set up PALETTE `AGI Code: Send Feedback` | A list "AGI Code, Send Feedback": "Report a Bug", "Feature Request" and "General Feedback" | 10 s |
+| 50 | Choose "General Feedback" | A field "Your feedback here…" | 5 s |
+| 51 | Type `QA test, please ignore` | The words are in the field | 5 s |
+| 52 | Press Return | A warning "AGI Code: sign in to AGI Cloud to send feedback from VS Code." with "Sign in", and nothing was sent | 20 s |
+| 53 | Set up PALETTE `AGI Code: Export Diagnostics` | A warning "AGI Code: sign in first. Diagnostics are redacted on the server, so nothing is exported while you are signed out." | 20 s |
+| 54 | Set up PALETTE `AGI Code: Model Dashboard` | A tab "Model performance" with a row for "agi-test-model" | 10 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 52 | Loading | Click the tab `app.js` | The editor shows the file | 5 s |
-| 53 | Loading | Set up PALETTE `AGI Code: Ask About Code` | The field opens at once | 5 s |
-| 54 | Loading | Type `QA wait` | The words are in the field | 5 s |
-| 55 | Loading | Press Return | The AGI symbol pulses in the chat, then an answer | 30 s |
-| 56 | Repeated press | Set up PALETTE `AGI Code: Run Tests` | One more terminal "AGI Tests" opens for each time the command is run, and the older ones stay | 30 s |
-| 57 | Session ends while idle | Not applicable: these commands run on this computer with a Local model; the Cloud ones are in VSC-CMD-CLOUDCODE-01. | - | - |
-| 58 | Session ends mid-action | Not applicable: these commands run on this computer with a Local model; the Cloud ones are in VSC-CMD-CLOUDCODE-01. | - | - |
-| 59 | Input limits | Press Command Shift Option T | The field "Enter a command to run in the AGI Code terminal" | 5 s |
-| 60 | Input limits | Press Return | The field stays open and says "Command cannot be empty." | 5 s |
-| 61 | Input limits | Press Escape | The field closes | 5 s |
-| 62 | Empty | Click in `app.js` on line 5 | The cursor blinks there and nothing is highlighted | 5 s |
-| 63 | Empty | Set up PALETTE `AGI Code: Explain Selection` | The command is not offered while nothing is highlighted | 5 s |
-| 64 | Empty | Set up PALETTE `AGI Code: Refactor Code` | A warning "AGI Code: Select some code first." | 5 s |
-| 65 | Error | Run `mv .git ../qa-git-away` | The command returns with no words | 2 s |
-| 66 | Error | Set up PALETTE `AGI Code: Git Commit` | An error "AGI Code: git could not list the changes in this folder, so nothing was committed." | 15 s |
-| 67 | Error | Run `mv ../qa-git-away .git` | The command returns with no words | 2 s |
-| 68 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
-| 69 | Offline | Set up PALETTE `AGI Code: Security Review of Pending Changes` | The message and an answer: a Local model needs no connection | 30 s |
-| 70 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 71 | Refresh | Set up PALETTE `Developer: Reload Window` | The chat with the answers is still there; `app.js` is unchanged since your last save | 60 s |
+| 55 | Loading | Click the tab `app.js` | The editor shows the file | 5 s |
+| 56 | Loading | Set up PALETTE `AGI Code: Ask About Code` | The field opens at once | 5 s |
+| 57 | Loading | Type `QA wait` | The words are in the field | 5 s |
+| 58 | Loading | Press Return | The AGI symbol pulses in the chat, then an answer | 30 s |
+| 59 | Repeated press | Set up PALETTE `AGI Code: Run Tests` | One more terminal "AGI Tests" opens for each time the command is run, and the older ones stay | 30 s |
+| 60 | Session ends while idle | Not applicable: these commands run on this computer with a Local model; the Cloud ones are in VSC-CMD-CLOUDCODE-01. | - | - |
+| 61 | Session ends mid-action | Not applicable: these commands run on this computer with a Local model; the Cloud ones are in VSC-CMD-CLOUDCODE-01. | - | - |
+| 62 | Input limits | Press Command Shift Option T | The field "Enter a command to run in the AGI Code terminal" | 5 s |
+| 63 | Input limits | Press Return | The field stays open and says "Command cannot be empty." | 5 s |
+| 64 | Input limits | Press Escape | The field closes | 5 s |
+| 65 | Empty | Click in `app.js` on line 5 | The cursor blinks there and nothing is highlighted | 5 s |
+| 66 | Empty | Set up PALETTE `AGI Code: Explain Selection` | The command is not offered while nothing is highlighted | 5 s |
+| 67 | Empty | Set up PALETTE `AGI Code: Refactor Code` | A warning "AGI Code: Select some code first." | 5 s |
+| 68 | Error | Run `mv .git ../qa-git-away` | The command returns with no words | 2 s |
+| 69 | Error | Set up PALETTE `AGI Code: Git Commit` | An error "AGI Code: git could not list the changes in this folder, so nothing was committed." | 15 s |
+| 70 | Error | Run `mv ../qa-git-away .git` | The command returns with no words | 2 s |
+| 71 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
+| 72 | Offline | Set up PALETTE `AGI Code: Security Review of Pending Changes` | The message and an answer: a Local model needs no connection | 30 s |
+| 73 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 74 | Refresh | Set up PALETTE `Developer: Reload Window` | The chat with the answers is still there; `app.js` is unchanged since your last save | 60 s |
 
 ### Pass
 
@@ -224,7 +229,7 @@ Take a screenshot of the whole VS Code window, and write the step number, the co
 
 ## Flow VSC-CMD-DIFF-01: Accept and reject proposed changes
 
-Covers: `command:vscode/accept-diff`, `command:vscode/reject-diff`, `command:vscode/accept-all-diffs`, `command:vscode/reject-all-diffs`, `command:vscode/accept-current-diff`, `command:vscode/reject-current-diff`, `command:vscode/accept-all-diffs-global`, `command:vscode/reject-all-diffs-global`, `command:vscode/accept-batch`, `command:vscode/reject-batch`, `command:vscode/restore-rejected-diffs`
+Covers: `command:vscode/accept-diff`, `command:vscode/reject-diff`, `command:vscode/accept-all-diffs`, `command:vscode/reject-all-diffs`, `command:vscode/accept-current-diff`, `command:vscode/reject-current-diff`, `command:vscode/accept-all-diffs-global`, `command:vscode/reject-all-diffs-global`, `command:vscode/accept-batch`, `command:vscode/reject-batch`, `command:vscode/restore-rejected-diffs`, `command:vscode/show-proposed-change`
 
 First run: to confirm
 
@@ -242,16 +247,16 @@ First run: to confirm
 | 2 | Type `QA code` in the message box | The words are in the box | 5 s |
 | 3 | Press Return | An answer with a code block that has "Copy", "Explain" and "Apply" | 30 s |
 | 4 | Drag from the start of line 1 to the end of line 3 of `app.js` | The function `add` is highlighted | 5 s |
-| 5 | Click "Apply" on the code block | The button reads "Review opened" for two seconds; a tab "app.js: proposed change" opens beside the file; above line 1 of `app.js` stand "Changes: ~1 in app.js", "Accept", "Reject", "Accept All in File" and "Reject All in File" | 15 s |
-| 6 | Click in `app.js` on line 2 | The cursor blinks there, and the line still reads `return a - b;` | 5 s |
+| 5 | Click "Apply" on the code block | The button reads "Review opened" for two seconds; a tab "app.js, proposed change" opens in the same column, with a check mark and a cross at the right of its title bar | 15 s |
+| 6 | Click the tab `app.js`, then line 2 | Line 2 is red and still reads `return a - b;`, no other line is coloured, and above line 1 stand "Accept", "Reject" and "+1 −1, show change" | 5 s |
 | 7 | Press Escape | The proposal, its line above the function and its tab are gone | 5 s |
-| 8 | Set up PALETTE `AGI Code: Restore Discarded Changes` | A note "AGI Code: restored 1 pending change in app.js.", and the line above the function is back | 10 s |
+| 8 | Set up PALETTE `AGI Code: Restore Discarded Changes` | A note "AGI Code: restored 1 pending change in app.js.", and the links above the function are back | 10 s |
 | 9 | Press Command Shift Return | Line 2 reads `return a + b;` and the line above the function is gone | 5 s |
 | 10 | Press Command Z | Line 2 reads `return a - b;` | 5 s |
 | 11 | Drag from the start of line 1 to the end of line 3 of `app.js` | The function `add` is highlighted | 5 s |
-| 12 | Click "Apply" on the code block | The line above the function shows again | 15 s |
-| 13 | Click in `app.js` on line 2 | The cursor blinks there | 5 s |
-| 14 | Set up PALETTE `AGI Code: Reject Current Diff` | The proposal is gone and line 2 is unchanged | 10 s |
+| 12 | Click "Apply" on the code block | The tab "app.js, proposed change" is in front again | 15 s |
+| 13 | Set up PALETTE `AGI Code: Show Proposed Change` | The same tab stays in front | 5 s |
+| 14 | Set up PALETTE `AGI Code: Reject Current Diff` | The proposal and its tab are gone and line 2 is unchanged | 10 s |
 | 15 | Set up PALETTE `AGI Code: Restore Discarded Changes` | The proposal is back | 10 s |
 | 16 | Press Command Shift R | The proposal is gone | 5 s |
 | 17 | Set up PALETTE `AGI Code: Restore Discarded Changes` | The proposal is back | 10 s |
@@ -267,7 +272,7 @@ First run: to confirm
 | 27 | Drag from the start of line 1 to the end of line 3 of `app.js` | The function `add` is highlighted | 5 s |
 | 28 | Click "Apply" on the code block | The line above the function shows | 15 s |
 | 29 | Click in `app.js` at the end of the last line | The cursor blinks there and nothing is highlighted | 5 s |
-| 30 | Click "Apply" on the code block | A second proposal shows at the end of the file, and above the first one also "Accept Entire Batch (2 changes)" and "Reject Entire Batch" | 15 s |
+| 30 | Click "Apply" on the code block | A second tab "app.js, proposed change"; in `app.js` links stand above both proposals, and above the first one also "Accept all 2" and "Reject all 2" | 15 s |
 | 31 | Set up PALETTE `AGI Code: Accept All Diffs in File` | A question "AGI Code: Write 2 pending changes in app.js to disk?" with "Write changes" and "Review first" | 10 s |
 | 32 | Click "Review first" | The editor jumps to a proposal; nothing is written | 5 s |
 | 33 | Set up PALETTE `AGI Code: Reject All Diffs in File` | A question "AGI Code: Discard 2 pending changes in app.js without writing them?" with "Discard changes" and "Review first" | 10 s |
@@ -281,9 +286,9 @@ First run: to confirm
 | 41 | Press Escape | Both proposals stay | 5 s |
 | 42 | Set up PALETTE `AGI Code: Accept All Diffs (All Files)` | The same question | 10 s |
 | 43 | Press Escape | Both proposals stay | 5 s |
-| 44 | Click "Reject Entire Batch" above line 1 of `app.js` | The question to discard 2 pending changes | 5 s |
+| 44 | Click "Reject all 2" above line 1 of `app.js` | The question to discard 2 pending changes | 5 s |
 | 45 | Press Escape | Both proposals stay | 5 s |
-| 46 | Click "Accept Entire Batch (2 changes)" above line 1 of `app.js` | The question to write 2 pending changes | 5 s |
+| 46 | Click "Accept all 2" above line 1 of `app.js` | The question to write 2 pending changes | 5 s |
 | 47 | Click "Write changes" | Line 2 reads `return a + b;`, a second `add` stands at the end, no proposal is left, and the tab `app.js` shows the dot of a file that is not saved | 10 s |
 
 ### Edge cases
@@ -300,8 +305,8 @@ First run: to confirm
 | 55 | Input limits | Open `package.json` in the editor | The file is in front | 10 s |
 | 56 | Input limits | Click "Apply" on the code block | A warning "AGI Code: this javascript code does not belong in package.json, which is json, so nothing was proposed." and the button reads "Failed" | 10 s |
 | 57 | Input limits | Close the tab `package.json` | `app.js` is in front | 5 s |
-| 58 | Empty | Set up PALETTE `AGI Code: Accept Entire Patch Batch` | The command is not offered: it is the line "Accept Entire Batch" above a proposal | 5 s |
-| 59 | Empty | Set up PALETTE `AGI Code: Reject Entire Patch Batch` | The command is not offered: it is the line "Reject Entire Batch" above a proposal | 5 s |
+| 58 | Empty | Set up PALETTE `AGI Code: Accept Entire Patch Batch` | The command is not offered: it is the link "Accept all 2 of this reply" above a proposal, when a reply changes several files | 5 s |
+| 59 | Empty | Set up PALETTE `AGI Code: Reject Entire Patch Batch` | The command is not offered: it is the link "Reject all 2 of this reply" above a proposal | 5 s |
 | 60 | Error | Drag from the start of line 1 to the end of line 3 of `app.js` | The function `add` is highlighted | 5 s |
 | 61 | Error | Click "Apply" on the code block | The line above the function shows | 15 s |
 | 62 | Error | Type `x` in line 2 of `app.js` | The letter is in the file; the proposal is not written | 5 s |
@@ -317,6 +322,85 @@ First run: to confirm
 ### Pass
 
 Nothing was written to the file except after an accept, and each command for several changes asked first with the number and the file.
+
+### Fail
+
+Take a screenshot of the whole VS Code window, and write the step number, the command, what you saw word for word and how long you waited. Add the last lines of Terminal 1.
+
+### Reset
+
+1. Run `git checkout -q .` in the folder under test, and click "Revert" if VS Code asks about `app.js`.
+
+## Flow VSC-CMD-MARKS-01: Keep or undo what a reply wrote
+
+Covers: `command:vscode/keep-agent-edit`, `command:vscode/undo-agent-edit`, `command:vscode/keep-all-agent-edits`, `command:vscode/undo-all-agent-edits`, `command:vscode/compare-agent-edit`, `command:vscode/next-change`, `command:vscode/previous-change`
+
+First run: to confirm
+
+### Preconditions and visual anchors
+
+- Start: set up VSC-START, `app.js` open in the editor beside the AGI Code view.
+- State: `app.js` as committed. A new chat, mode "Edit and run". The setting "Marks on agent edits" is on, as it is at first.
+- Anchors: lines 2 and 6 of `app.js`; the AGI Code view.
+
+### Steps
+
+| Step | Do | See | Wait |
+| --- | --- | --- | --- |
+| 1 | Type `QA tool write_file {"path":"app.js","content":"export function add(a, b) {\n  return a + b;\n}\n\nexport function label(n) {\n  return \"n: \" + n;\n}\n"}` in the message box | The words are in the box | 5 s |
+| 2 | Press Return | An answer ends, and `app.js` shows lines 2 and 6 in the colour of new lines; above line 2 stand "Keep", "Undo", "+1 −1, compare", "Keep all 2" and "Undo all 2", above line 6 the first three | 40 s |
+| 3 | Hover line 2 | A small box "Before this reply:" with `return a - b;` | 10 s |
+| 4 | Click "+1 −1, compare" above line 2 | A tab "app.js, before this reply and now" with the old text at the left and the file at the right | 15 s |
+| 5 | Close that tab | `app.js` is in front, with its marks | 5 s |
+| 6 | Click in `app.js` on line 1 | The cursor blinks there | 5 s |
+| 7 | Press Option F5 | The cursor is on line 2 | 5 s |
+| 8 | Press Option F5 | The cursor is on line 6 | 5 s |
+| 9 | Press Shift Option F5 | The cursor is on line 2 | 5 s |
+| 10 | Set up PALETTE `AGI Code: Next Change` | The cursor is on line 6 | 10 s |
+| 11 | Set up PALETTE `AGI Code: Previous Change` | The cursor is on line 2 | 10 s |
+| 12 | Click the arrow down "Next Change" at the right of the editor's title bar | The cursor is on line 6 | 5 s |
+| 13 | Click the arrow up "Previous Change" beside it | The cursor is on line 2 | 5 s |
+| 14 | Set up PALETTE `AGI Code: Compare with Before the Reply` | The tab "app.js, before this reply and now" | 15 s |
+| 15 | Close that tab | `app.js` is in front | 5 s |
+| 16 | Click "Undo" above line 2 | Line 2 reads `return a - b;` without colour; line 6 keeps its colour, and "Keep all" is gone | 5 s |
+| 17 | Look at the tab of `app.js` | No dot: the file is saved with the earlier line | 5 s |
+| 18 | Press Command Z | Line 2 reads `return a + b;` | 5 s |
+| 19 | Click in `app.js` on line 6 | The cursor blinks there | 5 s |
+| 20 | Set up PALETTE `AGI Code: Keep This Edit` | Line 6 has no colour and no links, and its words are the same | 10 s |
+| 21 | Type `QA tool write_file {"path":"app.js","content":"export function add(a, b) {\n  return a * b;\n}\n\nexport function label(n) {\n  return \"n - \" + n;\n}\n"}` in the message box | The words are in the box | 5 s |
+| 22 | Press Return | Both lines are coloured again | 40 s |
+| 23 | Click in `app.js` on line 2 | The cursor blinks there | 5 s |
+| 24 | Set up PALETTE `AGI Code: Undo This Edit` | Line 2 reads `return a + b;` again | 10 s |
+| 25 | Set up PALETTE `AGI Code: Undo All Edits in File` | Line 6 reads `return "n: " + n;` again, and no line is coloured | 10 s |
+| 26 | Look at the last answer in the AGI Code view | "1 file changed" with its counts, "Undo" and "Review", and the row "app.js" | 5 s |
+| 27 | Type `QA tool write_file {"path":"app.js","content":"// new\n"}` in the message box | The words are in the box | 5 s |
+| 28 | Press Return | A new list "1 file changed"; "Undo" stands on this list only, no longer on the one before it | 40 s |
+| 29 | Click "Undo" on that list | A question "Undo the changes of this reply?" with "These files go back to how they were before this reply:" and `app.js`, and "Undo" and "Cancel" | 10 s |
+| 30 | Click "Undo" in the question | `app.js` is as it was before that reply, and the list says "Undone" | 10 s |
+
+### Edge cases
+
+| Step | Case | Do | See | Wait |
+| --- | --- | --- | --- | --- |
+| 31 | Loading | Type `QA tool write_file {"path":"app.js","content":"export function add(a, b) {\n  return b + a;\n}\n\nexport function label(n) {\n  return \"#\" + n;\n}\n"}` in the message box | The words are in the box | 5 s |
+| 32 | Loading | Press Return | No line is coloured until the answer ends, then both are | 40 s |
+| 33 | Repeated press | Rapid-click "Undo" above line 2 | The earlier line 2 is back once, and line 6 is still coloured | 5 s |
+| 34 | Session ends while idle | Not applicable: the marks are kept on this computer and need no account. | - | - |
+| 35 | Session ends mid-action | Not applicable: the marks are kept on this computer and need no account. | - | - |
+| 36 | Input limits | Type `x` at the start of line 1 of `app.js` | The letter is in the file, and line 6 keeps its colour | 5 s |
+| 37 | Input limits | Type `x` in line 6 of `app.js` | The colour and the links of line 6 are gone: the line is yours now | 5 s |
+| 38 | Empty | Set up PALETTE `AGI Code: Keep All Edits in File` | The command is not offered, because nothing is marked | 5 s |
+| 39 | Error | Run `git checkout -q .` | The command returns with no words | 2 s |
+| 40 | Error | Set up PALETTE `AGI Code: Undo All Edits in File` | The command is not offered, and `app.js` is as committed | 5 s |
+| 41 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
+| 42 | Offline | Type `QA tool write_file {"path":"app.js","content":"export function add(a, b) {\n  return a + b;\n}\n\nexport function label(n) {\n  return \"n: \" + n;\n}\n"}` in the message box | The words are in the box | 5 s |
+| 43 | Offline | Press Return | Both lines are coloured: a Local model needs no connection | 40 s |
+| 44 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 45 | Refresh | Set up PALETTE `Developer: Reload Window` | `app.js` holds what the reply wrote, and no line is coloured | 60 s |
+
+### Pass
+
+The marks stood on the lines the reply wrote and on no other, Keep changed nothing, and Undo brought back only the earlier lines.
 
 ### Fail
 

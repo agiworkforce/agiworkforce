@@ -17,5 +17,5 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The owner can download the app's source.
 - **Code:** done. Evidence moved: apps/extension-vscode/package.json:593 (quoted code not found in the file now); apps/extension-vscode/src/core/commandSetup.ts:2653
-- **Where to find it:** Command Palette > Code: Show Artifacts > pick an artifact row > hover it and click the save icon (tooltip: Save into the workspace) (labels found in the code)
+- **Where to find it:** Command Palette > AGI Code: Show Artifacts > pick an artifact row > hover it and click the save icon (tooltip: Save into the workspace) (labels found in the code)
 - **Needs:** a signed-in AGI Cloud account with at least one artifact, and a folder open in VS Code

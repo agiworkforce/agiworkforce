@@ -26,7 +26,7 @@
   "labels": [
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Sessions"
+    "text": "Chats"
    },
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
@@ -36,19 +36,19 @@
   "needs": "at least one earlier session",
   "note": "",
   "reachable": "yes",
-  "where": "AGI Code sidebar > Sessions (history icon in the chat header)"
+  "where": "AGI Code sidebar > Chats (history icon in the chat header)"
  },
  "S66.06": {
   "labels": [
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Sessions"
+    "text": "Chats"
    }
   ],
   "needs": "at least one earlier session",
-  "note": "Rename was found only for cloud task detail (renameConversation in commandSetup.ts), not for local sessions in the Sessions list.",
+  "note": "Rename was found only for cloud task detail (renameConversation in commandSetup.ts), not for local sessions in the Chats list.",
   "reachable": "yes",
-  "where": "AGI Code sidebar > Sessions (session rows)"
+  "where": "AGI Code sidebar > Chats (session rows)"
  },
  "S66.07": {
   "labels": [],
@@ -89,13 +89,13 @@
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Open File Reference"
+    "text": "AGI Code: Open File Reference"
    }
   ],
   "needs": "a file in the workspace",
   "note": "Editing happens in the standard VS Code editor, not in the AGI panel.",
   "reachable": "yes",
-  "where": "Command Palette > Code: Open File Reference, or a file reference in a chat answer"
+  "where": "Command Palette > AGI Code: Open File Reference, or a file reference in a chat answer"
  },
  "S66.13": {
   "labels": [
@@ -105,7 +105,7 @@
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Send Selection to a New Chat"
+    "text": "Send Selection to a New Chat"
    }
   ],
   "needs": "an open file with a selection",
@@ -121,11 +121,11 @@
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Explain Error"
+    "text": "Explain Error"
    }
   ],
   "needs": "a file with an error",
-  "note": "No separate diagnostics panel was found. Actions are Problems as context and Code: Explain Error, which says No errors on this line. when none apply.",
+  "note": "No separate diagnostics panel was found. Actions are Problems as context and AGI Code: Explain Error, which says No errors on this line. when none apply.",
   "reachable": "yes",
   "where": "AGI Code chat > + (Attach or use tools) > Problems"
  },
@@ -133,41 +133,53 @@
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Run Terminal Command"
+    "text": "AGI Code: Run Terminal Command"
    }
   ],
   "needs": "a workspace folder open",
   "note": "The terminal is named by the product constant TERMINAL_NAME in terminalProvider.ts, so its tab shows the product name.",
   "reachable": "yes",
-  "where": "Command Palette > Code: Run Terminal Command"
+  "where": "Command Palette > AGI Code: Run Terminal Command"
  },
  "S66.17": {
   "labels": [
    {
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Run"
+   },
+   {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Exit code:"
+    "text": "Exit status"
    }
   ],
   "needs": "a session where the agent runs a command",
-  "note": "No separate command-history panel was found; the history lives in the tool cards of the transcript.",
+  "note": "No separate command-history panel was found; the history lives in the rows of the transcript.",
   "reachable": "yes",
-  "where": "AGI Code chat > command tool card in the transcript"
+  "where": "AGI Code chat > the row \"Run\" of a command in the transcript"
  },
  "S66.18": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/providers/diffDecorationProvider.ts",
-    "text": "$(check) Accept"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Keep"
+   },
+   {
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Undo"
+   },
+   {
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "{counts}, compare"
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Git Diff"
+    "text": "AGI Code: Git Diff"
    }
   ],
   "needs": "an agent edit to a file",
-  "note": "",
+  "note": "The marks show only in files that are open, and the setting agiWorkforce.markAgentEdits turns them off. A proposed change, which is not in the file yet, has \"Accept\" and \"Reject\" instead.",
   "reachable": "yes",
-  "where": "Editor: a file the agent changed > highlighted lines and Accept / Reject buttons above them; or Command Palette > Code: Git Diff"
+  "where": "Editor: a file the agent changed > green lines with \"Keep\", \"Undo\" and \"+1 \u22121, compare\" above them; or Command Palette > AGI Code: Git Diff"
  },
  "S66.19": {
   "labels": [
@@ -177,35 +189,43 @@
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Show Session Activity"
+    "text": "AGI Code: Show Session Activity"
    }
   ],
   "needs": "a session that changed files",
   "note": "The receipt opens for the active session only.",
   "reachable": "yes",
-  "where": "Command Palette > Code: Show Session Activity"
+  "where": "Command Palette > AGI Code: Show Session Activity"
  },
  "S66.21": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/providers/diffDecorationProvider.ts",
-    "text": "$(check) Accept"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Keep"
    },
    {
-    "file": "apps/extension-vscode/src/providers/diffDecorationProvider.ts",
-    "text": "$(close) Reject"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Undo"
+   },
+   {
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Keep all {count}"
+   },
+   {
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Undo all {count}"
    }
   ],
   "needs": "an agent edit with at least two changes in one file",
-  "note": "",
+  "note": "The change is already in the file; Keep only removes the marks. Changes waiting to be put in the file have \"Accept\" and \"Reject\".",
   "reachable": "yes",
-  "where": "Editor: a file with an agent change > Accept / Reject buttons above each change"
+  "where": "Editor: a file with an agent change > \"Keep\" and \"Undo\" above each change; with several changes also \"Keep all N\" and \"Undo all N\""
  },
  "S66.22": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Checkpoints"
+    "text": "AGI Code: Checkpoints"
    },
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts",
@@ -215,7 +235,7 @@
   "needs": "a session with checkpoints",
   "note": "Checkpoints appear only when the installed AGI CLI offers them (checkpointsAvailable in ChatStateManager.ts). A Checkpoints item is also in the session history menu.",
   "reachable": "yes",
-  "where": "Command Palette > Code: Checkpoints"
+  "where": "Command Palette > AGI Code: Checkpoints"
  },
  "S66.23": {
   "labels": [
@@ -225,45 +245,53 @@
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Checkpoints"
+    "text": "AGI Code: Checkpoints"
    }
   ],
   "needs": "a session with a checkpoint that tracked files",
   "note": "The choices come from REWIND_CHOICES and depend on whether the checkpoint has a conversation and tracked files.",
   "reachable": "yes",
-  "where": "Command Palette > Code: Checkpoints > pick a prompt > What goes back to this point > confirm"
+  "where": "Command Palette > AGI Code: Checkpoints > pick a prompt > What goes back to this point > confirm"
  },
  "S66.24": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Mode and reasoning effort"
-   },
-   {
     "file": "packages/contracts/local-runtime/src/developer-session.ts",
     "text": "Plan"
+   },
+   {
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Plans first, changes nothing until you agree"
+   },
+   {
+    "file": "apps/extension-vscode/package.json",
+    "text": "AGI Code: Choose Agent Mode"
    }
   ],
   "needs": "a workspace folder open and a signed-in account",
   "note": "",
   "reachable": "yes",
-  "where": "AGI Code chat > Mode and reasoning effort > Mode > Plan; or Command Palette > Code: Choose Agent Mode"
+  "where": "AGI Code chat > mode button in the message box > Plan; or Command Palette > AGI Code: Choose Agent Mode"
  },
  "S66.25": {
   "labels": [
    {
     "file": "packages/contracts/local-runtime/src/developer-session.ts",
-    "text": "Auto"
+    "text": "Edit and run"
    },
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Mode and reasoning effort"
+    "file": "apps/extension-vscode/src/features/permissions/editAutomatically.ts",
+    "text": "Edit automatically"
+   },
+   {
+    "file": "apps/extension-vscode/package.json",
+    "text": "AGI Code: Choose Agent Mode"
    }
   ],
   "needs": "a workspace folder open",
-  "note": "No mode is named edit or agent. The modes are Ask, Auto, Plan and Bypass permissions, and Auto is the closest match to edit or agent mode.",
+  "note": "The modes are Plan, Ask first, Edit automatically, Edit and run and Bypass permissions. Edit automatically edits on its own and asks before every command; Edit and run also runs safe commands.",
   "reachable": "yes",
-  "where": "AGI Code chat > Mode and reasoning effort > Mode > Auto; or Command Palette > Code: Choose Agent Mode"
+  "where": "AGI Code chat > mode button in the message box > Edit and run; or Command Palette > AGI Code: Choose Agent Mode"
  },
  "S66.26": {
   "labels": [
@@ -273,45 +301,53 @@
    },
    {
     "file": "packages/contracts/local-runtime/src/developer-session.ts",
-    "text": "Ask"
+    "text": "Ask first"
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Set Agent Mode"
+    "text": "AGI Code: Choose Agent Mode"
    }
   ],
   "needs": "a workspace folder open",
   "note": "The labels differ from Expected (ask every time, auto-approve safe, autonomous). Honouring the mode in the running session is inner behaviour; only the control is visible.",
   "reachable": "yes",
-  "where": "AGI Code chat > Mode and reasoning effort > Mode; or Command Palette > Code: Set Agent Mode"
+  "where": "AGI Code chat > mode button in the message box; or Command Palette > AGI Code: Choose Agent Mode"
  },
  "S66.27": {
   "labels": [
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
     "text": "This chat has used"
+   },
+   {
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Shorten this chat"
    }
   ],
   "needs": "a long chat",
-  "note": "The notice wording uses the percentage of the model context; the exact placement of the indicator should be checked on screen.",
+  "note": "Pressing the ring shortens the chat. The notice wording uses the percentage of the model context.",
   "reachable": "yes",
-  "where": "AGI Code chat > context usage text next to the Mode and reasoning effort button"
+  "where": "AGI Code chat > the small ring under the message box"
  },
  "S66.28": {
   "labels": [
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Account & usage\u2026"
+    "text": "More"
+   },
+   {
+    "file": "apps/extension-vscode/src/features/surfaces/surfaceMenu.ts",
+    "text": "/usage"
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Account & Usage"
+    "text": "AGI Code: Account & Usage"
    }
   ],
   "needs": "a signed-in account",
   "note": "The meter is for managed plan usage; the estimated cost counter in tokenCounter.ts is not shown directly in the chat as far as the code shows.",
   "reachable": "yes",
-  "where": "AGI Code chat > Auto (model button) > Account & usage\u2026; or Command Palette > Code: Account & Usage"
+  "where": "AGI Code chat > More > Account & usage; or type /usage; or Command Palette > AGI Code: Account & Usage"
  },
  "S66.41": {
   "labels": [
@@ -321,12 +357,12 @@
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Continue This Session in the Terminal"
+    "text": "AGI Code: Continue This Session in the Terminal"
    }
   ],
   "needs": "a signed-in AGI Cloud account and a second client (terminal, desktop or phone)",
   "note": "The Continue in the cloud button is hidden by default and is shown only when the code allows it; when it shows was not checked.",
   "reachable": "yes",
-  "where": "AGI Code sidebar > Sessions > Continue in the cloud (cloud icon); or Command Palette > Code: Continue This Session in the Terminal"
+  "where": "AGI Code sidebar > Chats > Continue in the cloud (cloud icon); or Command Palette > AGI Code: Continue This Session in the Terminal"
  }
 }

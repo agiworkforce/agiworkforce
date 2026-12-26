@@ -6,40 +6,40 @@
     "text": "AGI Code"
    },
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Describe a task\u2026"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Describe a task. @ adds files, / runs commands"
    }
   ],
   "needs": "a signed-in AGI account or an API key (the code does not state this as a prerequisite; not verified)",
   "note": "The plan calls it the AGI Workforce view; the code names the sidebar view \"AGI Code\".",
   "reachable": "yes",
-  "where": "Activity Bar > AGI Code icon, then the box \"Describe a task\u2026\""
+  "where": "Activity Bar > AGI Code icon, then the message box"
  },
  "S73.02": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Open Chat in Editor"
+    "text": "Open Chat in Editor"
    },
    {
-    "file": "apps/extension-vscode/src/providers/chatEditorPanel.ts",
-    "text": "AGI Chat"
+    "file": "packages/contracts/types/src/product-names.ts",
+    "text": "AGI Code"
    }
   ],
   "needs": "none",
   "note": "",
   "reachable": "yes",
-  "where": "Command Palette > Code: Open Chat in Editor (also the editor title bar on a file tab)"
+  "where": "Command Palette > AGI Code: Open Chat in Editor (also the editor title bar on a file tab)"
  },
  "S73.03": {
   "labels": [
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Sessions"
+    "text": "Chats"
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Show Sessions History"
+    "text": "AGI Code: Show Sessions History"
    },
    {
     "file": "packages/ui/i18n/locales/en/vscode.json",
@@ -49,7 +49,7 @@
   "needs": "at least one earlier local session and, for cloud, a signed-in account",
   "note": "The Palette route opens a quick pick titled \"Sessions history\"; the cloud list depends on sign-in (not verified).",
   "reachable": "yes",
-  "where": "AGI Code header > Sessions (clock icon) > Local tab; or Command Palette > Code: Show Sessions History"
+  "where": "AGI Code header > Chats (clock icon) > Local tab; or Command Palette > AGI Code: Show Sessions History"
  },
  "S73.04": {
   "labels": [
@@ -66,8 +66,8 @@
  "S73.05": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Describe a task\u2026"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Describe a task. @ adds files, / runs commands"
    },
    {
     "file": "apps/extension-vscode/package.json",
@@ -77,23 +77,23 @@
   "needs": "none",
   "note": "",
   "reachable": "yes",
-  "where": "Chat composer \"Describe a task\u2026\": a file-name chip appears by itself when a file is open"
+  "where": "Message box: a file-name chip appears by itself when a file is open"
  },
  "S73.06": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Explain Selection"
+    "text": "Explain Selection"
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Send Selection to a New Chat"
+    "text": "Send Selection to a New Chat"
    }
   ],
   "needs": "none",
-  "note": "",
+  "note": "The chip has the file name in front (\"<file>, Lines A to B\") only when the file has no chip of its own.",
   "reachable": "yes",
-  "where": "Editor right-click > Code: Explain Selection (and Code: Send Selection to a New Chat)"
+  "where": "Editor right-click > AGI Code > Explain Selection (and AGI Code > Send Selection to a New Chat)"
  },
  "S73.07": {
   "labels": [],
@@ -109,8 +109,8 @@
     "text": "Workspace files and symbols"
    },
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Describe a task\u2026"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Describe a task. @ adds files, / runs commands"
    }
   ],
   "needs": "a workspace with files",
@@ -138,13 +138,13 @@
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Explain Error"
+    "text": "Explain Error"
    }
   ],
   "needs": "a file with at least one error or warning",
-  "note": "To fix rather than explain, select the code and use Code: Fix Issue (needs a selection).",
+  "note": "To fix rather than explain, select the code and use AGI Code: Fix Issue (needs a selection).",
   "reachable": "yes",
-  "where": "Chat composer chip \"{count} problems\" (appears by itself); editor right-click > Code: Explain Error"
+  "where": "Chat composer chip \"{count} problems\" (appears by itself); editor right-click > AGI Code > Explain Error"
  },
  "S73.11": {
   "labels": [
@@ -154,7 +154,7 @@
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Sign In to AGI Cloud"
+    "text": "AGI Code: Sign In to AGI Cloud"
    }
   ],
   "needs": "the setting turned on in your user settings, a signed-in account or AGI API key, and a trusted workspace",
@@ -166,49 +166,69 @@
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Refactor Code"
+    "text": "Refactor Code"
+   },
+   {
+    "file": "apps/extension-vscode/package.json",
+    "text": "Fix Issue"
    },
    {
     "file": "packages/ui/i18n/locales/en/vscode.json",
-    "text": "Apply Inline"
+    "text": "Accept"
+   },
+   {
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Reject"
+   },
+   {
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "{product}: the change is ready in {file}. Accept or reject it there."
    }
   ],
   "needs": "a trusted workspace and a signed-in account or key",
-  "note": "Fix can apply automatically when the autoApplyFixes setting is on; the code shows an in-place edit only when the reply contains a code block.",
+  "note": "Fix is written at once when the autoApplyFixes setting is on. The file is changed only when the answer contains a code block. With a Local model the request runs in the chat instead, and the agent edits the file itself.",
   "reachable": "yes",
-  "where": "Select code > right-click > Code: Fix Issue or Code: Refactor Code; then the notice button \"Apply Inline\""
+  "where": "Select code > right-click > AGI Code > Fix Issue or Refactor Code; then \"Accept\" above the change in the file"
  },
  "S73.13": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Review change"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Open in the editor, where you can change it first"
    },
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Review changes"
+    "file": "apps/extension-vscode/package.json",
+    "text": "Allow Change"
+   },
+   {
+    "file": "apps/extension-vscode/package.json",
+    "text": "Deny Change"
+   },
+   {
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Review"
    }
   ],
   "needs": "a file the agent can edit, in a trusted workspace",
   "note": "",
   "reachable": "yes",
-  "where": "Chat approval card > \"Review change\" (opens VS Code's diff editor); after a turn, \"Review changes\""
+  "where": "The question above the message box > the comparison button (opens VS Code's diff editor); after a turn, \"Review\" on the list of changed files"
  },
  "S73.14": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Review change"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Open in the editor, where you can change it first"
    },
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Edit it or revert parts, then approve to write your version."
+    "file": "apps/extension-vscode/package.json",
+    "text": "Allow Change"
    }
   ],
   "needs": "an edit that has more than one separate block",
-  "note": "No separate per-hunk accept button was found in the extension; per-part choice uses VS Code's diff editor and the card's own tooltip text.",
+  "note": "A question is answered as a whole; per-part choice before writing uses VS Code's diff editor. After a reply wrote a file, each change in it has its own Keep and Undo.",
   "reachable": "yes",
-  "where": "Chat approval card > \"Review change\", then revert parts in VS Code's diff editor and approve"
+  "where": "The question above the message box > the comparison button, then revert parts in VS Code's diff editor and allow"
  },
  "S73.15": {
   "labels": [
@@ -217,7 +237,7 @@
     "text": "Apply"
    },
    {
-    "file": "apps/extension-vscode/src/providers/diffDecorationProvider.ts",
+    "file": "packages/ui/i18n/locales/en/vscode.json",
     "text": "Accept"
    }
   ],
@@ -230,49 +250,49 @@
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Run Terminal Command"
+    "text": "AGI Code: Run Terminal Command"
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Add Terminal Output to Chat"
+    "text": "AGI Code: Add Terminal Output to Chat"
    }
   ],
   "needs": "a shell terminal (shell integration helps capture output)",
-  "note": "The terminal is named from PRODUCT_NAMES.code, which reads \"Code\"; the session-in-terminal command uses a separate terminal named \"AGI\".",
+  "note": "The terminal is named from PRODUCT_NAMES.code, which reads \"AGI Code\"; the session-in-terminal command uses a separate terminal named \"AGI\".",
   "reachable": "yes",
-  "where": "Command Palette > Code: Run Terminal Command; terminal right-click > Code: Add Terminal Output to Chat; Code: Continue This Session in the Terminal"
+  "where": "Command Palette > AGI Code: Run Terminal Command; terminal right-click > AGI Code: Add Terminal Output to Chat; AGI Code: Continue This Session in the Terminal"
  },
  "S73.17": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Open Chat"
+    "text": "AGI Code: Open Chat"
    }
   ],
   "needs": "none",
   "note": "",
   "reachable": "yes",
-  "where": "Command Palette (Cmd+Shift+P) > type \"Code:\""
+  "where": "Command Palette (Cmd+Shift+P) > type \"AGI Code:\""
  },
  "S73.18": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Open Chat"
+    "text": "AGI Code: Open Chat"
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Explain Selection"
+    "text": "Explain Selection"
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: New Conversation"
+    "text": "AGI Code: New Conversation"
    }
   ],
   "needs": "none (Explain needs a selection)",
-  "note": "Cmd+Shift+A is shared with Code: Accept Current Diff when the cursor is on a proposed diff.",
+  "note": "Cmd+Shift+A is shared with AGI Code: Accept Current Diff when the cursor is on a proposed diff. Alt+F5 and Shift+Alt+F5 go through changes that are proposed or marked in the file.",
   "reachable": "yes",
-  "where": "Keyboard shortcuts: Cmd+K Cmd+S and search \"Code:\"; defaults include Cmd+Shift+A (Code: Open Chat) and Cmd+Shift+Alt+E (Code: Explain Selection)"
+  "where": "Keyboard shortcuts: Cmd+K Cmd+S and search \"AGI Code\"; defaults include Cmd+Shift+A (AGI Code: Open Chat), Cmd+Shift+Alt+E (AGI Code: Explain Selection) and Alt+F5 (AGI Code: Next Change)"
  },
  "S73.19": {
   "labels": [
@@ -282,33 +302,37 @@
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Select Model"
+    "text": "AGI Code: Select Model"
    }
   ],
   "needs": "none",
   "note": "The exact status text depends on the active model; the code builds it as an AGI label with the model and mode.",
   "reachable": "yes",
-  "where": "Status bar, bottom right: the AGI item showing the model and mode; click it to open the model picker (Code: Select Model)"
+  "where": "Status bar, bottom right: the AGI item showing the model and mode; click it to open the model picker (AGI Code: Select Model)"
  },
  "S73.20": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Mode and reasoning effort"
+    "file": "packages/contracts/local-runtime/src/developer-session.ts",
+    "text": "Plan"
    },
    {
     "file": "packages/contracts/local-runtime/src/developer-session.ts",
     "text": "Bypass permissions"
    },
    {
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Reasoning effort"
+   },
+   {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Set Reasoning Effort"
+    "text": "AGI Code: Set Reasoning Effort"
    }
   ],
   "needs": "a plan that allows the model choice; the effort list appears only for models that take it",
   "note": "On a plan that uses Auto the code shows an upgrade message instead of a model list.",
   "reachable": "yes",
-  "where": "Chat composer: \"Mode and reasoning effort\" button (mode icon, left of the model name) and the model pill \"Auto\"; palette: Code: Choose Agent Mode, Code: Set Reasoning Effort, Code: Select Model"
+  "where": "Message box: the mode button and, beside it, the model button \"Auto\" with Reasoning effort at the bottom of its menu; palette: AGI Code: Choose Agent Mode, AGI Code: Set Reasoning Effort, AGI Code: Select Model"
  },
  "S73.21": {
   "labels": [
@@ -328,13 +352,13 @@
   "needs": "a task that needs approval, and the VS Code window not focused",
   "note": "The notices appear only when the VS Code window is not focused (sessionActivityAlert.ts).",
   "reachable": "yes",
-  "where": "Switch to another app while a task runs; a system notice appears with \"Allow once\", \"Deny\" and \"Open chat\"; the Activity Bar icon also shows a badge"
+  "where": "Switch to another app while a task runs; a VS Code notification appears with \"Allow once\", \"Deny\" and \"Open chat\"; the Activity Bar icon also shows a badge"
  },
  "S73.22": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Show Instructions"
+    "text": "AGI Code: Show Instructions"
    },
    {
     "file": "apps/extension-vscode/src/features/settings/settingsWebviewContent.ts",
@@ -344,7 +368,7 @@
   "needs": "a folder you can edit with AGENTS.md, CLAUDE.md or .agiworkforce/instructions.md",
   "note": "",
   "reachable": "yes",
-  "where": "Command Palette > Code: Show Instructions; or Code: Open Settings > \"Instructions & editor\""
+  "where": "Command Palette > AGI Code: Show Instructions; or AGI Code: Open Settings > \"Instructions & editor\""
  },
  "S73.23": {
   "labels": [
@@ -354,7 +378,7 @@
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Show MCP Servers"
+    "text": "AGI Code: Show MCP Servers"
    },
    {
     "file": "apps/extension-vscode/src/features/surfaces/capabilityManagement.ts",
@@ -364,29 +388,29 @@
   "needs": "none to view; adding a server, skill or plugin runs code, so only view it in testing",
   "note": "",
   "reachable": "yes",
-  "where": "More actions (\u2026) in the AGI Code header > MCP servers / Skills / Plugins / Hooks; or Command Palette > Code: Show MCP Servers, Code: Show Skills, Code: Show Plugins, Code: Show Hooks"
+  "where": "More actions (\u2026) in the AGI Code header > Customize > MCP servers / Skills / Plugins / Hooks; or Command Palette > AGI Code: Show MCP Servers, AGI Code: Show Skills, AGI Code: Show Plugins, AGI Code: Show Hooks"
  },
  "S73.24": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Continue CLI Session Here"
+    "text": "AGI Code: Continue CLI Session Here"
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Continue This Session in the Terminal"
+    "text": "AGI Code: Continue This Session in the Terminal"
    }
   ],
-  "needs": "the AGI CLI installed (Code: Install AGI CLI) and a session already started",
+  "needs": "the AGI CLI installed (AGI Code: Install AGI CLI) and a session already started",
   "note": "The terminal command needs a message sent first; the code shows a notice otherwise.",
   "reachable": "yes",
-  "where": "Command Palette > Code: Continue CLI Session Here (CLI session into VS Code); Command Palette > Code: Continue This Session in the Terminal (chat session into a terminal)"
+  "where": "Command Palette > AGI Code: Continue CLI Session Here (CLI session into VS Code); Command Palette > AGI Code: Continue This Session in the Terminal (chat session into a terminal)"
  },
  "S73.25": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Check the CLI in This Environment"
+    "text": "AGI Code: Check the CLI in This Environment"
    },
    {
     "file": "apps/extension-vscode/src/platform/remoteEnvironment.ts",
@@ -396,13 +420,13 @@
   "needs": "an SSH host you can reach with Remote-SSH, with the AGI CLI installed there",
   "note": "extensionKind is workspace, so the extension runs on the remote host; the Remote-SSH connect step is VS Code's own and not verified here.",
   "reachable": "not_from_ui",
-  "where": "Remote-SSH window: Command Palette > Code: Check the CLI in This Environment shows the environment name, e.g. \"the SSH host\""
+  "where": "Remote-SSH window: Command Palette > AGI Code: Check the CLI in This Environment shows the environment name, e.g. \"the SSH host\""
  },
  "S73.26": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Check the CLI in This Environment"
+    "text": "AGI Code: Check the CLI in This Environment"
    },
    {
     "file": "apps/extension-vscode/src/platform/remoteEnvironment.ts",
@@ -412,7 +436,7 @@
   "needs": "a dev container set up on this Mac (Docker or a container host) and the AGI CLI installed inside it",
   "note": "The message text is built from a template in src/platform/remoteEnvironment.ts (cliProbeMessage), so the exact wording may differ slightly. Container support is shown through this command and the environment label, not through a separate screen.",
   "reachable": "yes",
-  "where": "In a dev container window, Command Palette (Cmd+Shift+P) > Code: Check the CLI in This Environment. WSL is Windows only, so on a Mac only the dev container case applies."
+  "where": "In a dev container window, Command Palette (Cmd+Shift+P) > AGI Code: Check the CLI in This Environment. WSL is Windows only, so on a Mac only the dev container case applies."
  },
  "S73.27": {
   "labels": [
