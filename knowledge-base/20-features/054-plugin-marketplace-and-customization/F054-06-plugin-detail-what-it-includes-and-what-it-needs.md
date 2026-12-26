@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F054-06 Plugin detail: what it includes and what it needs
 
@@ -64,7 +65,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Publisher page: the publisher name opens a list filtered to that publisher, heading prefix 'Plugins by' (packages/ui/ui/src/directory/PluginDetailView.tsx:1109; apps/web/features/directory/constants.ts:156).
 - Mobile: tap a plugin row; screen 'Plugin' with cards 'What it includes', 'Connectors', 'Permissions', 'Security scan', 'Version', 'Customize', 'Try asking', 'More from <publisher>' (apps/mobile/src/features/plugins/PluginDetailScreen.tsx:304-610).
 - CLI: 'agi plugin info <name>' for an installed plugin (apps/cli/src/lib.rs:6810); 'agi marketplace show <plugin>@<marketplace>' before installing (apps/cli/src/lib.rs:7596).
-- VS Code: 'Code: Show Plugins' lists an installed plugin with 'Skills: <names>' as detail (apps/extension-vscode/src/features/surfaces/capabilityManagement.ts:495-500); the marketplace picker shows Permissions, Connectors, Skills and Agents in the install prompt (apps/extension-vscode/src/features/surfaces/accountMarketplace.ts:118-136).
+- VS Code: 'AGI Code: Show Plugins' lists an installed plugin with 'Skills: <names>' as detail (apps/extension-vscode/src/features/surfaces/capabilityManagement.ts:495-500); the marketplace picker shows Permissions, Connectors, Skills and Agents in the install prompt (apps/extension-vscode/src/features/surfaces/accountMarketplace.ts:118-136).
 - Chrome: not available.
 
 **Before you start**
@@ -287,7 +288,7 @@ What has actually been seen by a person is in the Status table above. This secti
   - Expected: Rows Publisher, Signature, Skills count, Hooks 'runs commands on <events>', MCP, Trust.
 - **VS Code skills**
   1. Install a plugin that has skills in the CLI.
-  2. Run Code: Show Plugins.
+  2. Run AGI Code: Show Plugins.
   - Expected: The plugin row's detail reads 'Skills: <names>'.
 
 **Where to look when it fails**

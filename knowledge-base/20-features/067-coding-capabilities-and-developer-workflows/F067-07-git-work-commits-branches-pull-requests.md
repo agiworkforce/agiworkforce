@@ -2,7 +2,7 @@
 id: "F067-07"
 type: "feature"
 title: "Git work: commits, branches, pull requests"
-aliases: ["Create commits (S67.29)", "Create branches (S67.30)", "Create pull requests (S67.31)", "Push and open a pull request", "Create branch and open pull request", "Commit and push", "Code: Create Pull Request", "git_commit / git_branch_create / git_push agent tools"]
+aliases: ["Create commits (S67.29)", "Create branches (S67.30)", "Create pull requests (S67.31)", "Push and open a pull request", "Create branch and open pull request", "Commit and push", "AGI Code: Create Pull Request", "git_commit / git_branch_create / git_push agent tools"]
 area: "67 Coding capabilities and developer workflows"
 available_on: ["web", "desktop", "cli", "vscode"]
 implementation: {web: "partial", desktop: "built", mobile: "missing", cli: "built", vscode: "built", chrome: "n/a"}
@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F067-07 Git work: commits, branches, pull requests
 
@@ -55,7 +56,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 - On Desktop, finish a session on a feature branch and press 'Push and open a pull request'.
 - On Desktop, with no branch checked out, press 'Create branch and open pull request' to put the changes on a new branch.
 - On Web, in a managed Cloud session, type a commit message, press 'Commit and push', then 'Create pull request'.
-- In VS Code, run 'Code: Create Pull Request' and confirm the push.
+- In VS Code, run 'AGI Code: Create Pull Request' and confirm the push.
 
 ## 2. User experience
 
@@ -64,7 +65,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 - Desktop (Electron shell showing the hosted web app): the Changes panel of a local coding session shows the pull request block (apps/web/features/code/components/LocalChangesPanel.tsx:383). It only renders in a shell that has Local mode (apps/web/features/desktop-host/lib/host.ts:45-47).
 - Web (Cloud sessions): the changes panel has a 'Commit message' field, a 'Commit and push' button and a 'Create pull request' button (apps/web/features/code/code-surface.ts:182-183, 416; apps/web/features/code/components/CodeChangesPanel.tsx:444-499).
 - CLI: the agent calls git_stage, git_commit, git_branch_create and git_push as tools (apps/cli/src/platform/runtime/git_tools.rs:135, 157, 168, 325). Pull request creation is an app-server method (git/pullRequest), not a visible CLI command in the code read (apps/cli/src/app_server/developer_host.rs:5836-5842).
-- VS Code: command palette entry 'Code: Create Pull Request' (apps/extension-vscode/package.json:262-264).
+- VS Code: command palette entry 'AGI Code: Create Pull Request' (apps/extension-vscode/package.json:262-264).
 - Mobile: no commit, branch or pull request control found. The brief marks it done (doc: knowledge-base/data/area-briefs/067-coding-capabilities-and-developer-workflows.md S67.29-S67.31) but the mobile code read only starts, steers and views a remote session (apps/mobile/src/features/companion/components/CodeSessionsCard.tsx:57-70).
 
 **Before you start**
@@ -115,7 +116,7 @@ From reading the code. Not a test result.
 - CLI git_stage refuses a submodule pointer (git_tools.rs:135-137, 439-450).
 - CLI git_push is always asked for, whatever the approval mode (git_tools.rs:20-45, 325-327).
 - CLI app-server pull request plan and create: validates title (256 chars) and body (65,536), checks the push plan, requires the reviewed branch to be unchanged, pushes with approval, runs gh pr create, falls back to a compare link (apps/cli/src/app_server/pull_request.rs:61-84, 188-318).
-- VS Code command 'Code: Create Pull Request' calls that app-server method (apps/extension-vscode/src/features/surfaces/pullRequest.ts:68-100; apps/extension-vscode/src/integrations/localRuntimeClient.ts:1731-1745).
+- VS Code command 'AGI Code: Create Pull Request' calls that app-server method (apps/extension-vscode/src/features/surfaces/pullRequest.ts:68-100; apps/extension-vscode/src/integrations/localRuntimeClient.ts:1731-1745).
 - Desktop host push: refuses non-https/ssh remotes, multiple push addresses and local-path remotes, uses an empty hooks directory, and creates a slug-named branch when none is checked out (apps/desktop/electron/runtime/gitService.ts:743-760, 780-790, 913-950).
 - Desktop and Local-mode web panel: opens the pull request through POST /api/code/local-pull-requests, with CSRF, rate limit and an audit event (apps/web/app/api/code/local-pull-requests/route.ts:59-92).
 - Web Cloud: POST commit and pull-request session routes with CSRF and managed-compute gates (apps/web/app/api/code/sessions/[sessionId]/commit/route.ts:36-90; apps/web/app/api/code/sessions/[sessionId]/pull-request/route.ts).
@@ -294,7 +295,7 @@ What has actually been seen by a person is in the Status table above. This secti
   2. Open the Changes panel.
   - Expected: 'Open a pull request on GitHub' link and the not-connected note.
 - **VS Code decline**
-  1. Run 'Code: Create Pull Request'.
+  1. Run 'AGI Code: Create Pull Request'.
   2. Choose cancel on the modal.
   - Expected: No push, no pull request.
 

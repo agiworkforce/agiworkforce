@@ -17,42 +17,42 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Pricing states what "1x" means: the baseline plan behind 5x/15x and its concrete allowance.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/account-auth/planComparison.ts:35; packages/contracts/types/src/managed-usage-limits.ts:197
-- **Where to find it:** Command Palette > Code: Compare Plans (labels found in the code)
+- **Where to find it:** Command Palette > AGI Code: Compare Plans (labels found in the code)
 - **Needs:** a signed-in account (the list also opens signed out)
 
 ## S81.08 Explicit identification of the allowance being multiplied.
 
 - **Expected:** Plan copy names exactly which allowance a multiplier scales (e.g. managed-usage credits per 5-hour, weekly and monthly window).
 - **Code:** done. Evidence moved: apps/extension-vscode/src/features/account-auth/planComparison.ts:37 (quoted code not found in the file now); packages/contracts/types/src/managed-usage-limits.ts:197
-- **Where to find it:** Command Palette > Code: Compare Plans (labels found in the code)
+- **Where to find it:** Command Palette > AGI Code: Compare Plans (labels found in the code)
 - **Needs:** a signed-in paid account is best to see the usage rows
 
 ## S81.09 Separate feature-access differences.
 
 - **Expected:** Plans differ in feature access (not just usage), the differences are listed, and each gate is enforced server-side.
 - **Code:** done. Evidence present: packages/contracts/types/src/billing-catalog.ts:402; apps/extension-vscode/src/features/account-auth/planComparison.ts:42
-- **Where to find it:** Command Palette > Code: Compare Plans (labels found in the code)
+- **Where to find it:** Command Palette > AGI Code: Compare Plans (labels found in the code)
 - **Needs:** a signed-in account, ideally on a plan other than the top one, so that the "Adds over" line appears
 
 ## S81.14 Separate generation settings.
 
 - **Expected:** Plans differ in generation settings (e.g. reasoning effort, manual model choice), the UI shows the gated options, and the server clamps requests to the plan.
 - **Code:** done. Evidence none: the ledger gives no code location
-- **Where to find it:** Command Palette > Code: Open Actions > Model > Effort: <level> (labels found in the code)
+- **Where to find it:** Command Palette > AGI Code: Open Actions > Model > Effort: <level> (labels found in the code)
 - **Needs:** a Free account and a paid account, to compare which options are gated
 
 ## S81.15 Separate per-model caps.
 
 - **Expected:** Plans carry caps specific to a model class (flagship models get their own weekly cap), shown to users and enforced on admission.
 - **Code:** done. Evidence none: the ledger gives no code location
-- **Where to find it:** Command Palette > Code: Account & Usage > "Most capable models" row (labels found in the code)
+- **Where to find it:** Command Palette > AGI Code: Account & Usage > "Most capable models" row (some labels not found in the code; trust the screen)
 - **Needs:** a paid account with a flagship weekly allowance; the cap-used message needs the allowance used up
 
 ## S81.25 Grace-period behavior.
 
 - **Expected:** When a renewal payment fails, the plan follows a defined grace rule and the user is told what access remains and how to fix it.
 - **Code:** done. Evidence present: apps/extension-vscode/src/core/commandSetup.ts:2338; apps/extension-vscode/src/utils/api.ts:1544
-- **Where to find it:** Command Palette > Code: Account & Usage > "<plan> subscription: <status>" warning row (labels found in the code)
+- **Where to find it:** Command Palette > AGI Code: Account & Usage > "<plan> subscription: <status>" warning row (labels found in the code)
 - **Needs:** a paid account with a subscription that needs attention (for example a failed renewal), which the tester may not be able to create
 
 ## S81.27 Cross-platform entitlement sharing.
@@ -66,5 +66,5 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Each plan explains its own features (what it adds over the current plan, and why a blocked feature needs a given plan).
 - **Code:** done. Evidence present: packages/contracts/types/src/billing-catalog.ts:402; apps/extension-vscode/src/features/account-auth/planComparison.ts:42
-- **Where to find it:** Command Palette > Code: Compare Plans, then the "Adds over" detail of each plan (labels found in the code)
+- **Where to find it:** Command Palette > AGI Code: Compare Plans, then the "Adds over" detail of each plan (labels found in the code)
 - **Needs:** a signed-in account on a plan below the top plan

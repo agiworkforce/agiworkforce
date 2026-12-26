@@ -3,7 +3,7 @@
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Account & Usage"
+    "text": "AGI Code: Account & Usage"
    },
    {
     "file": "apps/extension-vscode/src/core/commandSetup.ts",
@@ -17,13 +17,13 @@
   "needs": "a paid AGI Cloud account whose subscription is not active (a failed payment cannot be produced on demand from the tester's side)",
   "note": "The app has no checkout or payment screen of its own; the failure is shown only as a status row in Account & Usage, and the fix is on the Web (the row text says so). The row text is built from the subscription status with underscores replaced by spaces.",
   "reachable": "yes",
-  "where": "Command Palette > Code: Account & Usage, then the row \"subscription:\" with a warning icon (under the plan name)"
+  "where": "Command Palette > AGI Code: Account & Usage, then the row \"subscription:\" with a warning icon (under the plan name)"
  },
  "S83.23": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Account & Usage"
+    "text": "AGI Code: Account & Usage"
    },
    {
     "file": "apps/extension-vscode/src/features/account-auth/accountPresentation.ts",
@@ -37,6 +37,6 @@
   "needs": "a paid AGI Cloud account with a scheduled end-of-period cancellation (the tester cannot create this on demand; the account must already be in that state)",
   "note": "The date is formatted with the system locale (for example \"Dec 31, 2026\"). If the end date is not known the row shows \"Review the scheduled cancellation on Web\" instead of a date.",
   "reachable": "yes",
-  "where": "Command Palette > Code: Account & Usage, then the \"AGI Cloud account\" section rows (organization row with the plan, and \"Manage billing & subscription\")"
+  "where": "Command Palette > AGI Code: Account & Usage, then the \"AGI Cloud account\" section rows (organization row with the plan, and \"Manage billing & subscription\")"
  }
 }

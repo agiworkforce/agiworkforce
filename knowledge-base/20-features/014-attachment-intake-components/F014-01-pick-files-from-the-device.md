@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F014-01 Pick files from the device
 
@@ -63,7 +64,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web and desktop: button with aria-label 'Add attachments and tools' in the composer (apps/web/features/chat/components/Composer/ChatComposerNew.tsx:5953-5975), then the row 'Add photos & files' (apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx:147,887). A keyboard shortcut 'composer-add-files' also opens the chooser (ChatComposerNew.tsx:4626). The desktop window shows the hosted web composer (doc: AGENTS.md section 5).
 - Phone: attach sheet cards 'Photos' and, in Cloud mode only, 'File' (apps/mobile/src/features/chat/components/AddToChatSheet.tsx:705,719-722).
 - CLI: '/attach <file>' for an image, PDF or Office file; '/files <paths>' for text files (apps/cli/src/tui/tui_app.rs:5481-5490; apps/cli/src/claude_parity.rs:223,389).
-- VS Code: plus menu item 'Attach workspace files' with the hint 'Include text files in your next message' (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:3203-3204).
+- VS Code: plus menu items 'Attach workspace files', with the hint 'Include text files in your next message', and 'Picture' for images (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts).
 - Chrome side panel: '+' button (title 'Add attachment') then 'Upload from device' (apps/extension/src/side_panel.ts:14614-14618,14676; apps/extension/_locales/en/messages.json:335).
 
 **Before you start**
@@ -121,7 +122,7 @@ From reading the code. Not a test result.
 **Incomplete**
 
 - Phone Local mode has no File card, so a person cannot pick a document in Local mode although the document handler and parser accept local types (AddToChatSheet.tsx:719 vs chat.tsx:1029-1040 and apps/mobile/services/docParser.ts:112-118).
-- VS Code picker takes text files only; PDF and Office files are not accepted there (ChatStateManager.ts:4024).
+- VS Code takes text files and pictures only; PDF and Office files are not accepted there (ChatStateManager.ts:4024).
 - CLI /attach takes one path per command (tui_app.rs:6215-6225).
 
 **Present but disconnected or switched off**

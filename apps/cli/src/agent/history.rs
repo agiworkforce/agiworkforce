@@ -102,8 +102,16 @@ impl AgentSession {
         self.checkpoint_log.len()
     }
 
+    /// The checkpoints, with the conversation offered only where a rewind can
+    /// cut it.
     pub fn checkpoint_summaries(&self) -> Vec<CheckpointSummary> {
-        self.checkpoint_log.summaries(&self.messages)
+        let mut summaries = self.checkpoint_log.summaries(&self.messages);
+        for (summary, checkpoint) in summaries.iter_mut().zip(self.checkpoint_log.checkpoints()) {
+            if self.is_summarized(checkpoint.message_count) {
+                summary.message_index = None;
+            }
+        }
+        summaries
     }
 
     pub(crate) fn forked_at_checkpoint(
@@ -135,6 +143,23 @@ impl AgentSession {
         Ok(fork)
     }
 
+    fn is_summarized(&self, position: usize) -> bool {
+        self.managed_session
+            .as_ref()
+            .is_some_and(|session| session.is_behind_summary(&self.messages, position))
+    }
+
+    /// The person took the conversation back to its first `count` messages.
+    /// Returns whether the account had any of what went.
+    pub(crate) fn take_back_to(&mut self, count: usize) -> bool {
+        let in_account = self
+            .managed_session
+            .as_mut()
+            .is_some_and(|session| session.taken_back_to(&self.messages, count));
+        self.messages.truncate(count);
+        in_account
+    }
+
     pub fn rewind_to(&mut self, index: usize, mode: RewindMode) -> anyhow::Result<RewindOutcome> {
         let Some(checkpoint) = self.checkpoint_log.checkpoints().get(index) else {
             anyhow::bail!("there is no checkpoint at that point");
@@ -142,7 +167,8 @@ impl AgentSession {
         let prompt = checkpoint.prompt.clone();
         let message_count = checkpoint.message_count;
         if mode.restores_conversation()
-            && !checkpoints::prompt_position_matches(&self.messages, checkpoint)
+            && (!checkpoints::prompt_position_matches(&self.messages, checkpoint)
+                || self.is_summarized(message_count))
         {
             anyhow::bail!(
                 "the conversation before that prompt is no longer in this session (it was compacted or cleared), so only its code can be restored"
@@ -154,8 +180,9 @@ impl AgentSession {
         });
         let files_retryable = files.as_ref().is_some_and(|report| report.retryable);
         let restores_conversation = mode.restores_conversation() && !files_retryable;
+        let mut taken_from_account = false;
         if restores_conversation {
-            self.messages.truncate(message_count);
+            taken_from_account = self.take_back_to(message_count);
             self.checkpoint_log.truncate(index);
             self.checkpoint_captures.clear();
             self.report_unsaved_checkpoints();
@@ -164,6 +191,7 @@ impl AgentSession {
             prompt,
             files,
             conversation_restored: restores_conversation,
+            taken_from_account,
             remaining: self.checkpoint_log.len(),
         })
     }
@@ -206,7 +234,11 @@ impl AgentSession {
             .iter()
             .take_while(|checkpoint| checkpoint.message_count < position)
             .count();
-        self.messages.truncate(position);
+        anyhow::ensure!(
+            !self.is_summarized(position),
+            "the conversation was summarized after that prompt, so it can no longer be cut back to it"
+        );
+        let taken_from_account = self.take_back_to(position);
         self.checkpoint_log.truncate(kept);
         self.checkpoint_captures.clear();
         self.report_unsaved_checkpoints();
@@ -214,6 +246,7 @@ impl AgentSession {
             prompt,
             files: None,
             conversation_restored: true,
+            taken_from_account,
             remaining: self.checkpoint_log.len(),
         })
     }
