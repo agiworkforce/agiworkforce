@@ -81,6 +81,7 @@ import * as Crypto from 'expo-crypto';
 import { setUuidV7RandomSource } from '@agiworkforce/utils/uuidv7';
 import { startCloudSyncLoop, stopCloudSyncLoop, syncNow } from '@/services/cloudSyncEngine';
 import { clearAuthSession } from '@/services/authSession';
+import { deviceAccountErrorMessage } from '@/src/features/accounts/deviceAccounts';
 import { isAgiWorkforceUniversalLinkHost } from '@/src/integrations/universalLinks';
 import { restoreStoredLanguage } from '@/src/i18n';
 import { subscribeToIOSShareInbox } from '@/src/features/share-preview/iosShareInbox';
@@ -636,6 +637,7 @@ export default function RootLayout() {
               await clearBiometricFlag();
             })().catch((err) => {
               console.warn('[RootLayout] App lock reset failed:', err);
+              Alert.alert('App lock was not reset', deviceAccountErrorMessage(err, 'sign-out'));
             });
           },
         },

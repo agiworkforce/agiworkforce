@@ -7,6 +7,7 @@ import {
   getClerkUserId,
   CLERK_PUBLISHABLE_KEY,
 } from '@/src/integrations/clerk';
+import { endClerkSession } from './endClerkSession';
 
 export async function getAuthToken(): Promise<string | null> {
   return getClerkToken();
@@ -34,12 +35,9 @@ export async function refreshAuthSession(): Promise<boolean> {
   }
 }
 
+/** Rejects when a session on this device is still alive afterwards. */
 export async function clearAuthSession(): Promise<void> {
-  try {
-    await getClerkInstance({ publishableKey: CLERK_PUBLISHABLE_KEY }).signOut();
-  } catch {
-    // Best-effort sign-out; Clerk clears its own SecureStore cache.
-  }
+  await endClerkSession(getClerkInstance({ publishableKey: CLERK_PUBLISHABLE_KEY }));
 }
 
 export async function getCurrentUserId(): Promise<string | null> {

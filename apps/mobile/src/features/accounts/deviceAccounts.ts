@@ -2,6 +2,7 @@ import { getClerkInstance } from '@clerk/expo';
 import { classifyAuthError } from '@agiworkforce/client-runtime';
 import { CLERK_PUBLISHABLE_KEY } from '@/src/integrations/clerk';
 import { getAuthToken } from '@/services/authSession';
+import { SessionNotEndedError, endClerkSession } from '@/services/endClerkSession';
 import { releasePushDeviceForAccountChange } from '@/src/features/auth/services/pushTokenAccountLifecycle';
 
 export type DeviceAccountsClerk = ReturnType<typeof getClerkInstance>;
@@ -122,11 +123,14 @@ const DEVICE_ACCOUNT_FAILURE: Readonly<Record<DeviceAccountAction, string>> = {
   add: 'Could not add an account. Try again.',
 };
 
+const SERVER_UNREACHED = 'Could not reach the server. Check your connection and try again.';
+
 export function deviceAccountErrorMessage(cause: unknown, action: DeviceAccountAction): string {
   if (cause instanceof DeviceAccountError) return cause.message;
+  if (cause instanceof SessionNotEndedError) return SERVER_UNREACHED;
   switch (classifyAuthError(cause).kind) {
     case 'network_unreachable':
-      return 'Could not reach the server. Check your connection and try again.';
+      return SERVER_UNREACHED;
     case 'rate_limited':
       return 'Too many attempts. Try again later.';
     default:
@@ -153,5 +157,5 @@ export async function endDeviceSession(
   clerk: DeviceAccountsClerk,
   sessionId: string,
 ): Promise<void> {
-  await clerk.signOut({ sessionId });
+  await endClerkSession(clerk, sessionId);
 }

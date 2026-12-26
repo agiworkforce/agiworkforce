@@ -16,6 +16,24 @@ export function signOutMessage(accounts: DeviceAccounts, email: string | null | 
     : `Log out of ${ending} on this device?`;
 }
 
+/** Says that a log out did not end the session, and offers to finish it. */
+export function reportLogOutFailure(error: unknown, onBusyChange?: (busy: boolean) => void): void {
+  Alert.alert('Log out failed', deviceAccountErrorMessage(error, 'sign-out'), [
+    { text: 'Not now', style: 'cancel' },
+    {
+      text: 'Try again',
+      onPress: () => {
+        onBusyChange?.(true);
+        void useAuthStore
+          .getState()
+          .finishSignOut()
+          .catch((again: unknown) => reportLogOutFailure(again, onBusyChange))
+          .finally(() => onBusyChange?.(false));
+      },
+    },
+  ]);
+}
+
 /**
  * The one Log out question every screen asks. It names the account that ends
  * and the one that takes over, and it logs out only the account it named: if
@@ -44,9 +62,7 @@ export function confirmSignOut(
         onBusyChange?.(true);
         void auth
           .signOut()
-          .catch((error: unknown) => {
-            Alert.alert('Log out failed', deviceAccountErrorMessage(error, 'sign-out'));
-          })
+          .catch((error: unknown) => reportLogOutFailure(error, onBusyChange))
           .finally(() => onBusyChange?.(false));
       },
     },

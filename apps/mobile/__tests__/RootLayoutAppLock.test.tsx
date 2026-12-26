@@ -510,6 +510,22 @@ describe('RootLayout app lock reset', () => {
     await act(async () => finishWipe());
   });
 
+  it('keeps App Lock on, and says so, when the account could not be signed out', async () => {
+    mockEnrolledLevel.mockResolvedValue(0);
+    mockClearAuthSession.mockRejectedValueOnce(
+      Object.assign(new Error('Network request failed'), { code: 'network_error' }),
+    );
+    await renderRootLayout();
+    await pressReset();
+    await pressAlertButton(alert, 'Reset app lock and sign out?', 'Reset and sign out');
+
+    expect(mockClearBiometricFlag).not.toHaveBeenCalled();
+    expect(alert).toHaveBeenLastCalledWith(
+      'App lock was not reset',
+      'Could not reach the server. Check your connection and try again.',
+    );
+  });
+
   it('reset with no device lock set keeps Local chats', async () => {
     mockEnrolledLevel.mockResolvedValue(0);
     await renderRootLayout();

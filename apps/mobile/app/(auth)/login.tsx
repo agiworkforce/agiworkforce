@@ -1,6 +1,6 @@
 import { LoadingIndicator } from '@/components/ui/LoadingIndicator';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Alert, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { PressableBox as Pressable } from '@/components/ui/PressableBox';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
@@ -41,9 +41,9 @@ import {
   useEndedSessionNotice,
 } from '@/src/features/auth/services/endedSession';
 import { KEPT_UNSENT_WORK_DAYS } from '@/src/features/auth/services/keptUnsentWork';
+import { reportLogOutFailure } from '@/src/features/accounts/confirmSignOut';
 import {
   activeDeviceAccount,
-  deviceAccountErrorMessage,
   getDeviceAccountsClerk,
   readDeviceAccounts,
 } from '@/src/features/accounts/deviceAccounts';
@@ -201,9 +201,7 @@ export default function LoginScreen() {
     void useAuthStore
       .getState()
       .signOut()
-      .catch((error: unknown) => {
-        Alert.alert('Log out failed', deviceAccountErrorMessage(error, 'sign-out'));
-      });
+      .catch((error: unknown) => reportLogOutFailure(error));
   };
 
   if (!FEATURES.auth) return <Redirect href="/(app)" />;

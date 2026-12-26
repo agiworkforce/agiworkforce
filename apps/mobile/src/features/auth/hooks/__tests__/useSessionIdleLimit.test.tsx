@@ -100,6 +100,28 @@ describe('the session timeout on the phone', () => {
     expect(Alert.alert).toHaveBeenCalledWith('Logged out', expect.stringContaining('15 minutes'));
   });
 
+  it('says the log out failed, not that it happened, when the session could not be ended', async () => {
+    const finishSignOut = jest.fn(async () => undefined);
+    mockAuth = Object.assign(mockAuth, { finishSignOut });
+    mockSignOut.mockRejectedValueOnce(
+      Object.assign(new Error('Network request failed'), { code: 'network_error' }),
+    );
+    render(<Shell />);
+    await flush();
+    act(() => {
+      jest.advanceTimersByTime(16 * MINUTE);
+    });
+    await flush();
+
+    expect(Alert.alert).toHaveBeenCalledTimes(1);
+    const [title, message, buttons] = jest.mocked(Alert.alert).mock.calls[0]!;
+    expect(title).toBe('Log out failed');
+    expect(message).toBe('Could not reach the server. Check your connection and try again.');
+    buttons?.find((button) => button.text === 'Try again')?.onPress?.();
+    await flush();
+    expect(finishSignOut).toHaveBeenCalledTimes(1);
+  });
+
   it('keeps a session that is being touched, and tells the server it is in use', async () => {
     const screen = render(<Shell />);
     await flush();
