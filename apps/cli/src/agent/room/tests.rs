@@ -10,8 +10,23 @@ const ROUTE_KEY_ENV: &str = "AGI_TEST_ROOM_ROUTE_KEY";
 struct FixtureServer {
     base_url: String,
     requests: Arc<Mutex<Vec<serde_json::Value>>>,
+    listed: Arc<Mutex<Listed>>,
     _task: Served,
 }
+
+/// What the LM Studio list of a fixture says of its one model.
+#[derive(Clone, Copy)]
+enum Listed {
+    /// The server has no such list, as any other OpenAI-style server.
+    Nowhere,
+    Unloaded,
+    Loaded {
+        tokens: usize,
+        most: usize,
+    },
+}
+
+const MOST: usize = 1_048_576;
 
 struct Served(tokio::task::JoinHandle<()>);
 
@@ -22,10 +37,21 @@ impl Drop for Served {
 }
 
 impl FixtureServer {
-    /// `loaded` is the context the LM Studio lists state; without one the
-    /// server has no such list, as any other OpenAI-style server.
+    /// `loaded` is the context the LM Studio list states; without one the
+    /// server has no such list.
     async fn start(
         loaded: Option<usize>,
+        answer: impl Fn(&serde_json::Value, usize) -> String + Send + Sync + 'static,
+    ) -> Self {
+        let listed = loaded.map_or(Listed::Nowhere, |tokens| Listed::Loaded {
+            tokens,
+            most: MOST,
+        });
+        Self::listing(listed, answer).await
+    }
+
+    async fn listing(
+        listed: Listed,
         answer: impl Fn(&serde_json::Value, usize) -> String + Send + Sync + 'static,
     ) -> Self {
         use axum::{
@@ -37,25 +63,42 @@ impl FixtureServer {
         let requests = Arc::new(Mutex::new(Vec::new()));
         let kept = Arc::clone(&requests);
         let answer = Arc::new(answer);
+        let listed = Arc::new(Mutex::new(listed));
+        let stated = Arc::clone(&listed);
         let router = Router::new()
             .route(
                 "/v1/models",
                 get(|| async {
-                    Json(serde_json::json!({ "object": "list", "data": [{ "id": MODEL }] }))
+                    Json(serde_json::json!({ "object": "list", "data": [
+                        { "id": MODEL }, { "id": a_priced_model() }
+                    ]}))
                 }),
             )
             .route(
                 "/api/v1/models",
-                get(move || async move {
-                    match loaded {
-                        Some(tokens) => Json(serde_json::json!({ "models": [{
-                            "type": "llm", "key": MODEL, "max_context_length": 1_048_576,
-                            "loaded_instances": [{
-                                "id": MODEL, "config": { "context_length": tokens }
-                            }]
-                        }]}))
-                        .into_response(),
-                        None => StatusCode::NOT_FOUND.into_response(),
+                get(move || {
+                    let listed = *stated.lock().expect("listed");
+                    async move {
+                        let (loaded, most) = match listed {
+                            Listed::Nowhere => return StatusCode::NOT_FOUND.into_response(),
+                            Listed::Unloaded => (None, MOST),
+                            Listed::Loaded { tokens, most } => (Some(tokens), most),
+                        };
+                        let models = [MODEL.to_string(), a_priced_model()].map(|id| {
+                            let instances: Vec<_> = loaded
+                                .map(|tokens| {
+                                    serde_json::json!({
+                                        "id": id, "config": { "context_length": tokens }
+                                    })
+                                })
+                                .into_iter()
+                                .collect();
+                            serde_json::json!({
+                                "type": "llm", "key": id, "max_context_length": most,
+                                "loaded_instances": instances
+                            })
+                        });
+                        Json(serde_json::json!({ "models": models })).into_response()
                     }
                 }),
             )
@@ -71,7 +114,13 @@ impl FixtureServer {
                             kept.push(body.clone());
                             answer(&body, earlier)
                         };
-                        ([(header::CONTENT_TYPE, "text/event-stream")], reply).into_response()
+                        match reply.strip_prefix(REFUSED) {
+                            Some(body) => {
+                                (StatusCode::BAD_REQUEST, body.to_string()).into_response()
+                            }
+                            None => ([(header::CONTENT_TYPE, "text/event-stream")], reply)
+                                .into_response(),
+                        }
                     }
                 }),
             );
@@ -85,8 +134,13 @@ impl FixtureServer {
         Self {
             base_url: format!("http://{address}/v1"),
             requests,
+            listed,
             _task: Served(task),
         }
+    }
+
+    fn now_lists(&self, listed: Listed) {
+        *self.listed.lock().expect("listed") = listed;
     }
 
     fn requests(&self) -> Vec<serde_json::Value> {
@@ -125,6 +179,9 @@ fn is_summary(request: &serde_json::Value) -> bool {
         .to_string()
         .contains("<untrusted_conversation>")
 }
+
+/// Starts an answer the fixture sends as HTTP 400 instead of a stream.
+const REFUSED: &str = "400 ";
 
 /// What a request comes to: a quarter of its characters, tools included.
 fn prompt_tokens(request: &serde_json::Value) -> usize {
@@ -526,12 +583,14 @@ async fn a_request_that_stays_too_long_names_the_figures_and_the_remedy() {
         failure.message.contains("this chat needs about"),
         "{failure:?}"
     );
-    assert!(
-        failure
-            .message
-            .contains("Raise the context length in LM Studio"),
-        "{failure:?}"
-    );
+    let remedy = "Raise the context length in LM Studio";
+    assert!(cli.hint().contains(remedy));
+    let shown = crate::errors::terminal_text(&error);
+    assert_eq!(shown.matches(remedy).count(), 1, "{shown}");
+    assert!(!failure.message.contains(remedy), "{failure:?}");
+    let context = failure.local_context.expect("figures for a client");
+    assert_eq!(context.loaded_tokens, Some(8_192));
+    assert!(context.needed_tokens.is_some_and(|needed| needed > 8_192));
 }
 
 #[tokio::test]
@@ -759,17 +818,14 @@ async fn a_local_chat_is_summarized_on_the_device_when_its_route_leaves_the_boun
     };
     std::env::set_var(ROUTE_KEY_ENV, "fixture-key");
     let config = server.config();
-    let mut room = TurnRoom::of_turn_opened_by_last(&session.messages);
+    let mut room = TurnRoom::of_turn_opened_by_last(&session.messages, None);
     assert!(room.make_after_refusal(&mut session, &config, &[]).await);
     assert!(server.requests().is_empty(), "the chat left the device");
 }
 
-#[tokio::test]
-async fn a_turn_summarized_midway_shows_every_step_and_can_be_taken_back() {
-    let folder = Folder::with_parts(9, 8_000);
-    let server =
-        FixtureServer::start(Some(16_384), refusing_beyond(16_384, parts_of(&folder, 9))).await;
-    let mut session = session_in(&folder);
+/// Give `session` a saved transcript of its own, as a chat a person can go
+/// back in has.
+fn save_beside(folder: &Folder, session: &mut AgentSession) {
     let mut managed = crate::runtime::session::ManagedSession::with_messages(
         uuid::Uuid::new_v4().to_string(),
         chrono::Utc::now(),
@@ -782,6 +838,15 @@ async fn a_turn_summarized_midway_shows_every_step_and_can_be_taken_back() {
         .adopt_managed_session(managed, folder.dir.path().join("session.json"))
         .expect("adopt");
     session.model = model;
+}
+
+#[tokio::test]
+async fn a_turn_summarized_midway_shows_every_step_and_can_be_taken_back() {
+    let folder = Folder::with_parts(9, 8_000);
+    let server =
+        FixtureServer::start(Some(16_384), refusing_beyond(16_384, parts_of(&folder, 9))).await;
+    let mut session = session_in(&folder);
+    save_beside(&folder, &mut session);
 
     session
         .send(&server.config(), "Read every part.", Box::new(|_| {}))
@@ -811,7 +876,7 @@ async fn what_was_not_yet_remembered_is_still_remembered_after_a_summary() {
     session.messages.push(Message::text("user", "Go on"));
     let before = session.messages.len();
     session.memory_extracted_through = before - 1;
-    let mut room = TurnRoom::of_turn_opened_by_last(&session.messages);
+    let mut room = TurnRoom::of_turn_opened_by_last(&session.messages, None);
     assert!(
         room.make_after_refusal(&mut session, &server.config(), &[])
             .await
@@ -855,4 +920,258 @@ fn a_reply_never_takes_the_whole_of_a_small_window_and_catalog_models_keep_their
             }
         }
     }
+}
+
+#[tokio::test]
+async fn a_prompt_after_earlier_turns_can_be_taken_back_once_its_turn_was_summarized() {
+    let folder = Folder::with_parts(9, 8_000);
+    let server =
+        FixtureServer::start(Some(16_384), refusing_beyond(16_384, parts_of(&folder, 9))).await;
+    let mut session = session_in(&folder);
+    let earlier = [("user", "Which importer?"), ("assistant", "The table one.")];
+    for (role, text) in earlier {
+        session.messages.push(Message::text(role, text));
+    }
+    save_beside(&folder, &mut session);
+    session.memory_extracted_through = session.messages.len();
+
+    session
+        .send(&server.config(), "Read every part.", Box::new(|_| {}))
+        .await
+        .expect("the turn finishes");
+
+    let asked = session
+        .messages
+        .iter()
+        .position(|message| message.text_content() == "Read every part.")
+        .expect("the prompt stays word for word");
+    assert_eq!(asked, 2, "one summary stands for the earlier turn");
+    assert!(
+        server.summaries() > 1,
+        "the turn's own steps were summarized"
+    );
+    let read_for_memories = session.memory_extracted_through;
+    let shown = session.shown_messages();
+    assert_eq!(shown.iter().map(tool_results_in).sum::<usize>(), 9);
+    for (_, text) in earlier {
+        assert!(shown.iter().any(|message| message.text_content() == text));
+    }
+    let listed = session.checkpoint_summaries();
+    assert!(listed.last().expect("checkpoint").conversation_available());
+
+    session
+        .rewind_to(0, super::super::RewindMode::Conversation)
+        .expect("the prompt can be taken back");
+    let left: Vec<String> = session
+        .shown_messages()
+        .iter()
+        .filter(|message| message.role != "system")
+        .map(Message::text_content)
+        .collect();
+    assert_eq!(left, earlier.map(|(_, text)| text));
+    assert_eq!(
+        read_for_memories, asked,
+        "what was read for memories is read again"
+    );
+}
+
+#[tokio::test]
+async fn what_was_read_for_memories_stays_read_when_only_what_follows_is_summarized() {
+    let folder = Folder::with_parts(0, 0);
+    let server = FixtureServer::start(None, |request, _| says("A cursor.", request)).await;
+    let mut session = session_in(&folder);
+    earlier_turns(&mut session);
+    session.memory_extracted_through = 9;
+    let result = session.compact_from(&server.config(), 9).await;
+    assert!(result.messages_compacted > 0);
+    assert_eq!(session.memory_extracted_through, 9);
+}
+
+fn a_priced_model() -> String {
+    crate::model_catalog::catalog()
+        .all()
+        .iter()
+        .find(|model| model.input_price_per_1m > 0.0 && model.output_price_per_1m > 0.0)
+        .expect("a priced model")
+        .id
+        .clone()
+}
+
+#[tokio::test]
+async fn a_summary_made_during_a_turn_counts_toward_its_cost_and_its_cap() {
+    const ROUNDS: usize = 9;
+    const SUMMARY_TOKENS: usize = 100_000_000;
+    let folder = Folder::with_parts(ROUNDS, 8_000);
+    let parts = parts_of(&folder, ROUNDS);
+    let server = FixtureServer::start(Some(16_384), move |request, earlier| {
+        if is_summary(request) {
+            return stream(
+                serde_json::json!({ "content": "Parts read so far keep the table." }),
+                "stop",
+                SUMMARY_TOKENS,
+            );
+        }
+        match parts.get(earlier) {
+            Some(part) => reads(part, request, earlier),
+            None => says("All parts are read.", request),
+        }
+    })
+    .await;
+    let mut session = session_in(&folder);
+    session.model = a_priced_model();
+    let cap = crate::cost_ledger::dollars_for(&session.model, 10_000_000, 0, 0, 0);
+    session.max_budget_usd = Some(cap);
+
+    let turn = session
+        .send(&server.config(), "Read every part.", Box::new(|_| {}))
+        .await
+        .expect("the turn ends");
+
+    assert_eq!(
+        server.summaries(),
+        1,
+        "{} requests cost {} of {cap}",
+        server.requests().len(),
+        turn.cost_usd
+    );
+    assert!(
+        server.turn_requests().len() < ROUNDS,
+        "the turn went on past its cap"
+    );
+    assert!(turn.cost_usd > cap);
+    assert!((turn.cost_usd - session.cost_ledger.total_usd).abs() < 1e-9);
+    assert_eq!(turn.input_tokens, session.total_input_tokens);
+    assert_eq!(turn.output_tokens, session.total_output_tokens);
+}
+
+fn refused_as_too_long(request: &serde_json::Value) -> String {
+    let body = serde_json::json!({ "error": {
+        "message": format!(
+            "This model's maximum context length is 8192 tokens, and the request has {}.",
+            prompt_tokens(request)
+        ),
+        "type": "invalid_request_error", "code": "context_length_exceeded"
+    }});
+    format!("{REFUSED}{body}")
+}
+
+#[tokio::test]
+async fn a_refused_request_with_nothing_to_summarize_is_not_sent_unchanged() {
+    let folder = Folder::with_parts(0, 0);
+    let server = FixtureServer::start(None, |request, _| refused_as_too_long(request)).await;
+    let mut session = session_in(&folder);
+    session.fallback_chain = Some(crate::routing::fallback::FallbackChain::parse(&format!(
+        "{MODEL},another-fixture"
+    )));
+    let error = session
+        .send(&server.config(), "Compare these rows.", Box::new(|_| {}))
+        .await
+        .map(|turn| turn.response)
+        .expect_err("refused");
+    assert_eq!(
+        server.requests().len(),
+        1,
+        "the same request was sent again"
+    );
+    assert!(
+        !format!("{error:#}").contains("summarized"),
+        "nothing was summarized: {error:#}"
+    );
+}
+
+#[tokio::test]
+async fn an_unloaded_model_keeps_its_last_window_without_refusing_a_prompt_for_it() {
+    let folder = Folder::with_parts(0, 0);
+    let server = FixtureServer::start(Some(16_384), |request, _| says("Hello.", request)).await;
+    let mut session = session_in(&folder);
+    session
+        .send(&server.config(), "Hello", Box::new(|_| {}))
+        .await
+        .expect("answered");
+
+    server.now_lists(Listed::Unloaded);
+    session.refresh_local_window(&server.config()).await;
+    assert_eq!(session.context_window(), 16_384);
+    assert!(session.context_report(4_096).contains("last"));
+
+    session
+        .send(&server.config(), &"word ".repeat(16_000), Box::new(|_| {}))
+        .await
+        .expect("a figure that may have changed refuses nothing");
+
+    server.now_lists(Listed::Loaded {
+        tokens: 65_536,
+        most: MOST,
+    });
+    session
+        .send(&server.config(), "Hello", Box::new(|_| {}))
+        .await
+        .expect("answered");
+    assert_eq!(session.known_context_window(), Some(65_536));
+}
+
+#[tokio::test]
+async fn the_remedy_never_asks_for_more_than_the_model_holds_or_less_than_it_has() {
+    let told_and_hint = |tokens, most| async move {
+        let server = FixtureServer::listing(Listed::Loaded { tokens, most }, |request, _| {
+            refused_as_too_long(request)
+        })
+        .await;
+        let mut session = session_in(&Folder::with_parts(0, 0));
+        let events = heard(&mut session);
+        let error = session
+            .send(&server.config(), "Compare these rows.", Box::new(|_| {}))
+            .await
+            .map(|turn| turn.response)
+            .expect_err("refused");
+        let hint = crate::errors::cli_cause(&error).expect("typed").hint();
+        (warnings(&events), hint)
+    };
+    let (told, hint) = told_and_hint(8_192, 8_192).await;
+    for line in told.iter().chain([&hint]) {
+        assert!(!line.contains("Raise the context length"), "{line}");
+        assert!(line.contains("the most this model holds"), "{line}");
+    }
+    assert_eq!(told.len(), 1);
+
+    let (_, hint) = told_and_hint(131_072, MOST).await;
+    assert!(hint.contains("Raise the context length"), "{hint}");
+    assert!(!hint.contains("25,000"), "{hint}");
+
+    let (_, hint) = told_and_hint(4_096, 16_000).await;
+    assert!(hint.contains("Raise the context length"), "{hint}");
+    assert!(!hint.contains("25,000"), "{hint}");
+}
+
+#[tokio::test]
+async fn a_server_that_states_no_window_is_not_said_to_be_about_to() {
+    let folder = Folder::with_parts(0, 0);
+    let server = FixtureServer::start(None, |request, _| says("Hello.", request)).await;
+    let mut session = session_in(&folder);
+    assert!(session
+        .context_report(4_096)
+        .contains("is known once its server has loaded it"));
+    session
+        .send(&server.config(), "Hello", Box::new(|_| {}))
+        .await
+        .expect("answered");
+    let report = session.context_report(4_096);
+    assert!(!report.contains("is known once"), "{report}");
+    assert!(report.contains("did not say how much"), "{report}");
+}
+
+#[test]
+fn a_warning_shown_in_the_full_screen_view_holds_no_character_that_reorders_it() {
+    let mut session = session_in(&Folder::with_parts(0, 0));
+    session.model = "fixture-\u{202e}reversed".to_string();
+    let _ = crate::tui::drain_tui_notices();
+    crate::tui::set_tui_active(true);
+    session.warn_of_a_full_window();
+    let queued = crate::tui::drain_tui_notices();
+    crate::tui::set_tui_active(false);
+    let line = queued
+        .iter()
+        .find(|line| line.contains("reversed"))
+        .expect("the warning reaches the view");
+    assert!(!line.contains('\u{202e}'), "{line:?}");
 }

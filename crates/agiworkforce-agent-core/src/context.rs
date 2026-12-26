@@ -684,10 +684,15 @@ fn recent_steps_start(
         .or_else(|| steps(first_step + 1).next_back())
 }
 
+/// Whether a message stands for earlier ones a compaction summarized.
+pub fn is_context_summary(message: &Message) -> bool {
+    message.text_content().starts_with(UNTRUSTED_SUMMARY_MARKER)
+}
+
 fn is_nothing_but_a_summary(messages: &[Message]) -> bool {
     match messages {
         [] => true,
-        [only] => only.text_content().starts_with(UNTRUSTED_SUMMARY_MARKER),
+        [only] => is_context_summary(only),
         _ => false,
     }
 }

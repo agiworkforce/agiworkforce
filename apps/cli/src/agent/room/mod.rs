@@ -8,12 +8,14 @@ use agiworkforce_agent_core::context::{
     estimate_text_tokens, starts_a_turn, ContextBudget, ContextCompactionConfig,
     ContextCompactionResult, ContextUsageAnchor, RunningTurn, RunningTurnCompaction,
 };
+use agiworkforce_protocol::agent_events::LocalContextState;
 use colored::Colorize;
 
 use super::chat::CliContextSummarizer;
 use super::{provider_privacy_mode, AgentSession, PrivacyMode};
 use crate::config::CliConfig;
-use crate::errors::{grouped, raise_context_remedy, CliError, LocalOverflow};
+use crate::cost_ledger::CompletionUsage;
+use crate::errors::{grouped, CliError, LocalContext, LocalOverflow};
 use crate::hooks;
 use crate::local_models::LoadedContext;
 use crate::models::{self, ContentBlock, Message, MessageContent, ToolDefinition};
@@ -27,12 +29,24 @@ const MAX_CARRIED_TODO_CHARS: usize = 4_000;
 const RECENT_AFTER_REFUSAL: usize = 2;
 const LEAST_TOOL_OUTPUT_TOKENS: usize = 250;
 
-/// What a local server last said it loaded the session's model with.
+/// What a local server last said it holds for the session's model.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct LocalWindow {
     provider: &'static str,
     model: String,
-    tokens: usize,
+    held: Held,
+    /// The most the model could be loaded with, when the server said so.
+    most: Option<usize>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Held {
+    Loaded(usize),
+    /// The server has since unloaded the model. The next request loads it
+    /// again, most often with as much as before.
+    BeforeUnloading(usize),
+    /// The server was asked and did not say.
+    Unstated,
 }
 
 /// What one request may hold and when to make room for it.
@@ -84,6 +98,9 @@ pub(super) struct RoomMade {
     pub(super) after: ContextBudget,
     pub(super) made: bool,
     pub(super) opening: usize,
+    /// Whether steps were summarized, not only their output shortened.
+    summarized: bool,
+    spent: Option<CompletionUsage>,
 }
 
 /// The window the catalog states for `model`.
@@ -117,15 +134,45 @@ impl AgentSession {
             .filter(|name| matches!(*name, "lmstudio" | "ollama"))
     }
 
+    fn local_window_of(&self, server: &str) -> Option<&LocalWindow> {
+        self.local_window
+            .as_ref()
+            .filter(|window| window.provider == server && window.model == self.model)
+    }
+
+    /// What the model is loaded with now, not what it was loaded with before.
+    fn loaded_local_window(&self) -> Option<usize> {
+        match self.local_window_of(self.local_server()?)?.held {
+            Held::Loaded(tokens) => Some(tokens),
+            Held::BeforeUnloading(_) | Held::Unstated => None,
+        }
+    }
+
+    /// Why the window shown for a local model may not be the one it has.
+    pub(super) fn local_window_doubt(&self) -> Option<&'static str> {
+        let server = self.local_server()?;
+        match self.local_window_of(server).map(|window| window.held) {
+            Some(Held::Loaded(_)) => None,
+            Some(Held::BeforeUnloading(_)) => Some(
+                "The server has unloaded this model; the limit above is what it was last loaded with.",
+            ),
+            Some(Held::Unstated) => Some(
+                "The server did not say how much this model holds; the limit above is an assumption.",
+            ),
+            None => Some(
+                "How much this model holds is known once its server has loaded it; the limit above is an assumption.",
+            ),
+        }
+    }
+
     /// The model's window when it is known: what the server loaded a local
     /// model with, or what the catalog states for any other.
     pub(crate) fn known_context_window(&self) -> Option<usize> {
         match self.local_server() {
-            Some(server) => self
-                .local_window
-                .as_ref()
-                .filter(|window| window.provider == server && window.model == self.model)
-                .map(|window| window.tokens),
+            Some(server) => match self.local_window_of(server)?.held {
+                Held::Loaded(tokens) | Held::BeforeUnloading(tokens) => Some(tokens),
+                Held::Unstated => None,
+            },
             None => stated_context_window(&self.model),
         }
     }
@@ -151,54 +198,84 @@ impl AgentSession {
 
     /// Whether the server has yet to say what the model was loaded with.
     pub(super) fn awaits_local_window(&self) -> bool {
-        self.local_server().is_some() && self.known_context_window().is_none()
+        self.local_server().is_some() && self.loaded_local_window().is_none()
     }
 
     /// Ask the local server what the model is loaded with now. A server that
-    /// does not say leaves what it last said.
+    /// does not say, or has unloaded the model, leaves what it last said.
     pub(super) async fn refresh_local_window(&mut self, config: &CliConfig) {
         let Some(server) = self.local_server() else {
             self.local_window = None;
             return;
         };
-        match crate::local_models::loaded_context(config, server, &self.model).await {
-            LoadedContext::Tokens(tokens) => {
-                self.local_window = Some(LocalWindow {
-                    provider: server,
-                    model: self.model.clone(),
-                    tokens,
-                });
-                self.tell_of_a_small_window(server, tokens);
+        let answer = crate::local_models::loaded_context(config, server, &self.model).await;
+        let last = self.local_window_of(server).cloned();
+        let (held, most) = match (answer, last) {
+            (LoadedContext::Tokens { loaded, most }, _) => (Held::Loaded(loaded), most),
+            (LoadedContext::NotLoaded, Some(last)) => match last.held {
+                Held::Loaded(tokens) | Held::BeforeUnloading(tokens) => {
+                    (Held::BeforeUnloading(tokens), last.most)
+                }
+                Held::Unstated => (Held::Unstated, None),
+            },
+            (LoadedContext::NotLoaded, None) => {
+                self.local_window = None;
+                return;
             }
-            LoadedContext::NotLoaded => self.local_window = None,
-            LoadedContext::Unknown => {}
+            (LoadedContext::Unknown, Some(last)) => (last.held, last.most),
+            (LoadedContext::Unknown, None) => (Held::Unstated, None),
+        };
+        self.local_window = Some(LocalWindow {
+            provider: server,
+            model: self.model.clone(),
+            held,
+            most,
+        });
+        if let Held::Loaded(tokens) = held {
+            self.tell_of_a_small_window(tokens);
         }
     }
 
-    fn tell_of_a_small_window(&mut self, server: &str, tokens: usize) {
+    /// What is known of the model's context on this machine. `None` for a
+    /// model that is not on it.
+    fn local_context(&self) -> Option<LocalContext> {
+        let server = self.local_server()?;
+        Some(LocalContext {
+            provider: server.to_string(),
+            model: self.model.clone(),
+            loaded: self.known_context_window(),
+            most: self.local_window_of(server).and_then(|window| window.most),
+        })
+    }
+
+    fn tell_of_a_small_window(&mut self, tokens: usize) {
         if tokens >= SMALL_WINDOW_TOKENS || self.small_window_told || self.subagent_depth > 0 {
             return;
         }
+        let Some(context) = self.local_context() else {
+            return;
+        };
         self.small_window_told = true;
         let label = crate::design_system::provider_label(&self.provider);
-        self.warn(
+        self.warn_of_local_context(
             format!(
                 "{label} loaded {} with {} tokens of context, which is little for this chat.",
                 self.model,
                 grouped(tokens)
             ),
-            raise_context_remedy(server),
+            &context,
+            LocalContextState::Small,
         );
     }
 
     /// Say that an answer was cut because the local model's context was full.
     pub(super) fn warn_of_a_full_window(&self) {
-        let Some(server) = self.local_server() else {
+        let Some(context) = self.local_context() else {
             return;
         };
         let label = crate::design_system::provider_label(&self.provider);
-        self.warn(
-            match self.known_context_window() {
+        self.warn_of_local_context(
+            match context.loaded {
                 Some(tokens) => format!(
                     "The {} tokens of context {label} loaded {} with are full.",
                     grouped(tokens),
@@ -206,23 +283,26 @@ impl AgentSession {
                 ),
                 None => format!("The context {label} loaded {} with is full.", self.model),
             },
-            raise_context_remedy(server),
+            &context,
+            LocalContextState::Full,
         );
     }
 
     /// Warn the person about the running turn, on the terminal and on a
     /// client.
-    fn warn(&self, message: String, detail: String) {
-        let line = format!("{message} {detail}");
-        if crate::tui::tui_active() {
-            crate::tui::push_tui_notice(line);
-        } else {
-            crate::output::print_warn(&line);
-        }
+    fn warn_of_local_context(
+        &self,
+        message: String,
+        context: &LocalContext,
+        state: LocalContextState,
+    ) {
+        let detail = context.remedy_text();
+        crate::output::print_warn(&format!("{message} {detail}"));
         self.tell_client(TuiAppEvent::Notification {
             level: NoticeLevel::Warn,
             message,
             detail: Some(detail),
+            local_context: Some(context.status(state, None)),
         });
     }
 
@@ -235,11 +315,8 @@ impl AgentSession {
     /// A request that is longer than a local model was loaded for, in words
     /// that name the remedy. `None` for a model that is not on this machine.
     pub(super) fn local_overflow(&self, needed: usize, summarized: bool) -> Option<CliError> {
-        let server = self.local_server()?;
         Some(CliError::LocalContextOverflow(LocalOverflow {
-            provider: server.to_string(),
-            model: self.model.clone(),
-            loaded: self.known_context_window(),
+            context: self.local_context()?,
             needed,
             summarized,
         }))
@@ -255,7 +332,7 @@ impl AgentSession {
             );
         }
         let tokens = estimate_text_tokens(prompt);
-        self.known_context_window()
+        self.loaded_local_window()
             .filter(|window| tokens > *window)
             .and_then(|_| self.local_overflow(tokens, false))
             .map(anyhow::Error::new)
@@ -350,21 +427,23 @@ impl AgentSession {
             .await
         };
         let RunningTurnCompaction { result, opening } = compaction;
-        let kept = match room {
-            RoomFor::NextTurn => 0,
-            RoomFor::NextRequest { .. } => {
-                crate::runtime::session::shared_beginning(&self.messages, &result.messages)
+        let spent = self.record_summary_usage(usage);
+        match room {
+            RoomFor::NextTurn => self.adopt_compaction(&result, 0),
+            RoomFor::NextRequest { opening: from, .. } => {
+                self.adopt_running_compaction(&result, from, opening);
             }
-        };
-        self.adopt_compaction(usage, &result, kept);
+        }
 
         self.announce(&result, room);
         self.fire_compaction_hook(hooks::HookEvent::PostCompact, "after", &result.after)
             .await;
         RoomMade {
             made: result.compacted && result.after.used_tokens < before.used_tokens,
+            summarized: result.messages_compacted > 0,
             after: result.after,
             opening,
+            spent,
         }
     }
 
@@ -502,14 +581,21 @@ pub(super) struct TurnRoom {
     refused_at: Option<usize>,
     /// Whether this request was already sent again with less in it.
     pub(super) sent_again: bool,
+    /// Whether any earlier step was summarized for this turn.
+    summarized: bool,
+    /// What the summaries of this turn cost. The session's counters have it.
+    pub(super) summaries: Vec<CompletionUsage>,
     /// Whether any words of the current answer reached the person.
     pub(super) shown: std::sync::Arc<std::sync::atomic::AtomicBool>,
 }
 
 impl TurnRoom {
-    pub(super) fn of_turn_opened_by_last(messages: &[Message]) -> Self {
+    /// `made` is the room made before the turn opened.
+    pub(super) fn of_turn_opened_by_last(messages: &[Message], made: Option<RoomMade>) -> Self {
         let opening = messages.len().saturating_sub(1);
         Self {
+            summarized: made.as_ref().is_some_and(|made| made.summarized),
+            summaries: made.and_then(|made| made.spent).into_iter().collect(),
             openings_before: messages[..opening]
                 .iter()
                 .filter(|message| starts_a_turn(message))
@@ -527,7 +613,9 @@ impl TurnRoom {
             .map(|(index, _)| index)
     }
 
-    fn settle(&mut self, messages: &[Message], made: &RoomMade) {
+    fn settle(&mut self, messages: &[Message], made: RoomMade) {
+        self.summarized |= made.summarized;
+        self.summaries.extend(made.spent);
         self.openings_before = messages[..made.opening.min(messages.len())]
             .iter()
             .filter(|message| starts_a_turn(message))
@@ -572,7 +660,7 @@ impl TurnRoom {
             refused: false,
         };
         let made = session.make_room(config, &plan, room).await;
-        self.settle(&session.messages, &made);
+        self.settle(&session.messages, made);
     }
 
     /// Make room after the provider refused the request for its length.
@@ -598,8 +686,9 @@ impl TurnRoom {
         let made = session
             .make_room(config, &plan.limited_to(limit).after_refusal(), room)
             .await;
-        self.settle(&session.messages, &made);
-        made.made
+        let smaller = made.made;
+        self.settle(&session.messages, made);
+        smaller
     }
 
     /// What to say of a request that is still too long.
@@ -616,17 +705,18 @@ impl TurnRoom {
                 .request_plan(config, tools)
                 .budget(&session.messages)
                 .used_tokens;
-        if let Some(local) = session.local_overflow(needed, self.sent_again) {
+        if let Some(local) = session.local_overflow(needed, self.summarized) {
             return anyhow::Error::new(local);
         }
-        session.warn(
-            "This request is longer than the model can read at once.".to_string(),
-            if self.sent_again {
-                "Earlier steps were summarized, and it is still too long.".to_string()
+        // A client learns it from the failure, which it has its own words for.
+        crate::output::print_warn(&format!(
+            "This request is longer than the model can read at once. {}",
+            if self.summarized {
+                "Earlier steps were summarized, and it is still too long."
             } else {
-                "There was nothing earlier in the chat left to summarize.".to_string()
-            },
-        );
+                "There was nothing earlier in the chat left to summarize."
+            }
+        ));
         refusal
     }
 }

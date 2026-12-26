@@ -272,6 +272,24 @@ impl CheckpointLog {
         popped
     }
 
+    /// What the conversation held before `from` now ends at `to`, and nothing
+    /// after it changed place against it.
+    pub(crate) fn follow_moved_messages(&mut self, from: usize, to: usize) {
+        if from == to {
+            return;
+        }
+        let mut moved = false;
+        for checkpoint in &mut self.checkpoints {
+            if let Some(beyond) = checkpoint.message_count.checked_sub(from) {
+                checkpoint.message_count = to + beyond;
+                moved = true;
+            }
+        }
+        if moved {
+            self.persist(false);
+        }
+    }
+
     pub(crate) fn truncate(&mut self, len: usize) {
         if len < self.checkpoints.len() {
             self.checkpoints.truncate(len);

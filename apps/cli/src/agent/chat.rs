@@ -2,8 +2,9 @@ use std::collections::HashSet;
 use std::sync::Mutex;
 
 use agiworkforce_agent_core::context::{
-    compact_context, estimate_text_tokens, format_summary_input_within, ContextCompactionConfig,
-    ContextCompactionResult, ContextSummarizer, SummaryRequest, DEFAULT_SUMMARY_INSTRUCTION,
+    compact_context, estimate_text_tokens, format_summary_input_within, is_context_summary,
+    ContextCompactionConfig, ContextCompactionResult, ContextSummarizer, SummaryRequest,
+    DEFAULT_SUMMARY_INSTRUCTION,
 };
 use agiworkforce_agent_core::{
     run_turn, CancelFuture, Completion, DispatchMode, ExecFuture, ExecResult, LoopControl,
@@ -19,6 +20,7 @@ use crate::config::CliConfig;
 use crate::errors::{CliError, IncompleteTurnCause};
 use crate::hooks;
 use crate::models::{self, ContentBlock, Message, StreamCallback, ToolCallResponse};
+use crate::runtime::session::{shared_beginning, shared_ending};
 use crate::terminal_style as ts;
 use crate::terminal_text::sanitize_terminal_text;
 
@@ -84,6 +86,54 @@ impl CompactionUsage {
     }
 }
 
+/// Where the messages of a history stand once a compaction rewrote it.
+struct MovedMessages {
+    /// How many at the beginning are the same in both.
+    untouched: usize,
+    /// Where those that stand for the same messages in both begin.
+    following: usize,
+    /// Nothing anyone said stands from here to `following`, only what AGI
+    /// told the model.
+    said_until: usize,
+    before: usize,
+    after: usize,
+}
+
+impl MovedMessages {
+    fn between(before: &[Message], after: &[Message]) -> Self {
+        let behind_summary = match after.iter().rposition(is_context_summary) {
+            Some(summary) if before.len() != after.len() => after.len() - 1 - summary,
+            _ => before.len().min(after.len()),
+        };
+        let following = before.len()
+            - behind_summary
+                .max(shared_ending(before, after))
+                .min(before.len());
+        Self {
+            untouched: shared_beginning(before, after),
+            following,
+            said_until: before[..following]
+                .iter()
+                .rposition(|message| message.role != "system")
+                .map_or(0, |last| last + 1),
+            before: before.len(),
+            after: after.len(),
+        }
+    }
+
+    /// Where a mark between two messages goes. One inside what a summary now
+    /// stands for goes ahead of the summary, so nothing after it is skipped.
+    fn place_of(&self, mark: usize) -> usize {
+        if mark <= self.untouched {
+            mark
+        } else if mark >= self.said_until {
+            mark.max(self.following) + self.after - self.before
+        } else {
+            self.untouched
+        }
+    }
+}
+
 /// Whether a failed call moves on to the next model in the chain: the chain's
 /// own rule, or a provider that says this account's quota is spent, which no
 /// retry on the same model can fix.
@@ -104,19 +154,17 @@ fn fallback_provider_for(
     crate::models::try_detect_provider(model)
 }
 
-fn record_compaction_usage(
-    ledger: &mut crate::cost_ledger::CostLedger,
-    model: &str,
-    usage: CompactionUsage,
-) -> f64 {
-    ledger.record_completions(&[crate::cost_ledger::CompletionUsage {
-        model: model.to_string(),
-        input_tokens: usage.input_tokens,
-        output_tokens: usage.output_tokens,
-        cache_read_tokens: usage.cache_read_tokens,
-        cache_write_tokens: usage.cache_creation_tokens,
-        included_in_subscription: usage.included_in_subscription,
-    }])
+impl CompactionUsage {
+    fn of(self, model: &str) -> crate::cost_ledger::CompletionUsage {
+        crate::cost_ledger::CompletionUsage {
+            model: model.to_string(),
+            input_tokens: self.input_tokens,
+            output_tokens: self.output_tokens,
+            cache_read_tokens: self.cache_read_tokens,
+            cache_write_tokens: self.cache_creation_tokens,
+            included_in_subscription: self.included_in_subscription,
+        }
+    }
 }
 
 fn all_completions_included(completions: &[crate::cost_ledger::CompletionUsage]) -> bool {
@@ -1112,7 +1160,8 @@ impl AgentSession {
             .await;
             (result, summarizer.take_usage())
         };
-        self.adopt_compaction(usage, &result, 0);
+        self.record_summary_usage(usage);
+        self.adopt_compaction(&result, 0);
         result
     }
 
@@ -1127,47 +1176,88 @@ impl AgentSession {
             .then_some(summarizer as &(dyn ContextSummarizer + 's))
     }
 
-    pub(super) fn adopt_compaction(
+    /// Enter what a summary cost in the session's counters at once, so it is
+    /// there however the turn ends. Returns it for the turn's own totals.
+    pub(super) fn record_summary_usage(
         &mut self,
-        summary_usage: Option<CompactionUsage>,
-        result: &ContextCompactionResult,
-        kept: usize,
-    ) {
-        if let Some(summary_usage) = summary_usage {
-            self.total_input_tokens += summary_usage.input_tokens;
-            self.total_output_tokens += summary_usage.output_tokens;
-            self.total_cache_read_tokens += summary_usage.cache_read_tokens;
-            self.total_cache_creation_tokens += summary_usage.cache_creation_tokens;
-            record_compaction_usage(&mut self.cost_ledger, &self.model, summary_usage);
-        }
+        usage: Option<CompactionUsage>,
+    ) -> Option<crate::cost_ledger::CompletionUsage> {
+        let usage = usage?.of(&self.model);
+        self.total_input_tokens += usage.input_tokens;
+        self.total_output_tokens += usage.output_tokens;
+        self.total_cache_read_tokens += usage.cache_read_tokens;
+        self.total_cache_creation_tokens += usage.cache_write_tokens;
+        self.cost_ledger
+            .record_completions(std::slice::from_ref(&usage));
+        Some(usage)
+    }
 
-        if result.compacted {
-            if let Some(managed_session) = self.managed_session.as_mut() {
-                if result.messages_compacted > 0 {
-                    managed_session.record_compaction_keeping(
-                        &self.messages,
-                        &result.messages,
-                        kept.min(self.messages.len()),
-                    );
-                } else {
-                    managed_session.record_pruning(&self.messages, &result.messages);
-                }
-            }
-            let removed = self.messages.len().saturating_sub(result.messages.len());
-            self.messages = result.messages.clone();
-            self.memory_extracted_through = self.memory_extracted_through.saturating_sub(removed);
-            if let Some(unsaved) = self
-                .memory_unsaved_from
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .as_mut()
-            {
-                *unsaved = unsaved.saturating_sub(removed);
-            }
-            if !result.after.provider_anchored {
-                self.context_usage_anchor = None;
+    pub(super) fn adopt_compaction(&mut self, result: &ContextCompactionResult, kept: usize) {
+        if !result.compacted {
+            return;
+        }
+        if let Some(managed_session) = self.managed_session.as_mut() {
+            if result.messages_compacted > 0 {
+                managed_session.record_compaction_keeping(
+                    &self.messages,
+                    &result.messages,
+                    kept.min(self.messages.len()),
+                );
+            } else {
+                managed_session.record_pruning(&self.messages, &result.messages);
             }
         }
+        self.replace_beginning(self.messages.len(), &result.messages);
+        self.keep_usage_anchor_of(result);
+    }
+
+    /// Adopt a compaction made while a turn runs. Its opening message, which
+    /// stood at `from`, stands at `to` in the result.
+    pub(super) fn adopt_running_compaction(
+        &mut self,
+        result: &ContextCompactionResult,
+        from: usize,
+        to: usize,
+    ) {
+        if !result.compacted {
+            return;
+        }
+        if let Some(managed_session) = self.managed_session.as_mut() {
+            managed_session.record_running_compaction(&self.messages, &result.messages, from, to);
+        }
+        self.replace_beginning(from, &result.messages[..to]);
+        self.replace_beginning(self.messages.len(), &result.messages);
+        self.keep_usage_anchor_of(result);
+    }
+
+    fn keep_usage_anchor_of(&mut self, result: &ContextCompactionResult) {
+        if !result.after.provider_anchored {
+            self.context_usage_anchor = None;
+        }
+    }
+
+    /// Put `after` in the place of the first `until` messages, and keep what
+    /// counts messages pointing at the ones it meant: the checkpoints of what
+    /// follows and how far the chat was read for memories.
+    fn replace_beginning(&mut self, until: usize, after: &[Message]) {
+        let (before, rest) = self.messages.split_at(until);
+        let next = [after, rest].concat();
+        let moved = MovedMessages::between(before, after);
+        self.memory_extracted_through = moved.place_of(self.memory_extracted_through);
+        if let Some(unsaved) = self
+            .memory_unsaved_from
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .as_mut()
+        {
+            *unsaved = moved.place_of(*unsaved);
+        }
+        if !rest.is_empty() {
+            self.checkpoint_log
+                .follow_moved_messages(until, after.len());
+        }
+        self.messages = next;
+        self.report_unsaved_checkpoints();
     }
 
     /// Force a summarizing compaction for the interactive `/compact` command.
@@ -1220,7 +1310,8 @@ impl AgentSession {
             .await;
             (result, summarizer.take_usage())
         };
-        self.adopt_compaction(usage, &result, keep);
+        self.record_summary_usage(usage);
+        self.adopt_compaction(&result, keep);
         result
     }
 
@@ -1351,8 +1442,9 @@ impl AgentSession {
             tool_definition_tokens(&self.effective_tool_definitions()),
         );
         let usage = plan.budget(&self.messages);
+        let mut room_made = None;
         if usage.needs_compaction() {
-            self.make_room(config, &plan, RoomFor::NextTurn).await;
+            room_made = Some(self.make_room(config, &plan, RoomFor::NextTurn).await);
         } else if usage.near_limit() {
             narrate!(
                 "  {}",
@@ -1549,8 +1641,16 @@ message -- revise and call `update_plan` again.\n\n",
             require_confirmation: !self.skips_approval(),
         };
         let turn_project = self.turn_project().await;
-        let room = TurnRoom::of_turn_opened_by_last(&self.messages);
-        let (run_result, completion_usage, managed_request_ids, superseded, incomplete, sources) = {
+        let room = TurnRoom::of_turn_opened_by_last(&self.messages, room_made);
+        let (
+            run_result,
+            completion_usage,
+            summaries,
+            managed_request_ids,
+            superseded,
+            incomplete,
+            sources,
+        ) = {
             let mut adapter = TurnHostAdapter {
                 session: &mut *self,
                 config,
@@ -1590,6 +1690,7 @@ message -- revise and call `update_plan` again.\n\n",
             (
                 result,
                 std::mem::take(&mut adapter.completion_usage),
+                std::mem::take(&mut adapter.room.summaries),
                 std::mem::take(&mut adapter.managed_request_ids),
                 adapter.superseded_usage,
                 adapter.incomplete,
@@ -1628,7 +1729,10 @@ message -- revise and call `update_plan` again.\n\n",
         // The presentation flag means the whole logical turn was included.
         // Mixed subscription/metered tool loops must display their exact paid
         // delta instead of hiding it because only the first completion was included.
-        let via_subscription = all_completions_included(&completion_usage);
+        let via_subscription = all_completions_included(&completion_usage)
+            && summaries
+                .iter()
+                .all(|summary| summary.included_in_subscription);
         let final_response = outcome.response;
 
         // Update session counters
@@ -1638,7 +1742,13 @@ message -- revise and call `update_plan` again.\n\n",
         self.total_cache_creation_tokens += total_cache_creation;
         self.total_reasoning_tokens += result_reasoning;
         self.turn_count += 1;
-        let cost_usd = self.cost_ledger.record_completions(&completion_usage);
+        let cost_usd = self.cost_ledger.record_completions(&completion_usage)
+            + crate::cost_ledger::dollars_for_completions(&summaries);
+        // The session's counters already have the summaries this turn made.
+        let with_summaries =
+            |total: u32, tokens: fn(&crate::cost_ledger::CompletionUsage) -> u32| {
+                total + summaries.iter().map(tokens).sum::<u32>()
+            };
 
         // Post-turn: memory extraction + skill learning
         if let Ok(home) = crate::config::CliConfig::config_dir() {
@@ -1735,10 +1845,14 @@ message -- revise and call `update_plan` again.\n\n",
 
         Ok(TurnResult {
             response: final_response,
-            input_tokens: total_input,
-            output_tokens: total_output,
-            cache_read_tokens: total_cache_read,
-            cache_creation_tokens: total_cache_creation,
+            input_tokens: with_summaries(total_input, |summary| summary.input_tokens),
+            output_tokens: with_summaries(total_output, |summary| summary.output_tokens),
+            cache_read_tokens: with_summaries(total_cache_read, |summary| {
+                summary.cache_read_tokens
+            }),
+            cache_creation_tokens: with_summaries(total_cache_creation, |summary| {
+                summary.cache_write_tokens
+            }),
             cost_usd,
             via_subscription,
             incomplete,
@@ -1956,21 +2070,36 @@ impl TurnHostAdapter<'_> {
             && is_too_long(error)
     }
 
-    async fn request(&mut self, phase: TurnPhase) -> Result<Completion> {
+    /// Send the request. `refused` is what this model already answered to the
+    /// same one, which goes to the next model of the chain instead.
+    async fn request(
+        &mut self,
+        phase: TurnPhase,
+        refused: Option<anyhow::Error>,
+    ) -> Result<Completion> {
+        let refused = match (phase, refused) {
+            // Only the first request of a turn moves along the chain.
+            (TurnPhase::Continuation, Some(refusal)) => return Err(refusal),
+            (_, refused) => refused,
+        };
         let routing_profile = self.session.request_routing_profile();
         let offer_search = self.session.offers_hosted_search();
         match phase {
             TurnPhase::First if self.search_turn => {
-                models::routed(routing_profile, models::searching(self.complete_first())).await
+                models::routed(
+                    routing_profile,
+                    models::searching(self.complete_first(refused)),
+                )
+                .await
             }
             TurnPhase::First if offer_search => {
                 models::routed(
                     routing_profile,
-                    models::offering_search(self.complete_first()),
+                    models::offering_search(self.complete_first(refused)),
                 )
                 .await
             }
-            TurnPhase::First => models::routed(routing_profile, self.complete_first()).await,
+            TurnPhase::First => models::routed(routing_profile, self.complete_first(refused)).await,
             TurnPhase::Continuation if offer_search => {
                 models::routed(
                     routing_profile,
@@ -1996,7 +2125,7 @@ impl TurnHostAdapter<'_> {
         if !cut || self.session.local_overflow(0, false).is_none() {
             return false;
         }
-        if self.session.known_context_window().is_none() {
+        if self.session.awaits_local_window() {
             self.session.refresh_local_window(self.config).await;
         }
         let used = outcome.usage.input_tokens as usize + outcome.usage.output_tokens as usize;
@@ -2038,22 +2167,20 @@ impl TurnHostAdapter<'_> {
         self.room
             .shown
             .store(false, std::sync::atomic::Ordering::Relaxed);
-        let mut answered = self.request(phase).await;
-        answered = self.refused_if_window_was_full(answered).await;
-        if answered
-            .as_ref()
-            .is_err_and(|error| self.can_send_less(error))
-        {
-            let smaller = self
-                .room
-                .make_after_refusal(self.session, self.config, &self.tool_defs)
-                .await;
-            // Without room made only another model of the chain can take it.
-            if smaller || self.session.fallback_chain.is_some() {
+        let answered = self.request(phase, None).await;
+        let mut answered = self.refused_if_window_was_full(answered).await;
+        match answered {
+            Err(refusal) if self.can_send_less(&refusal) => {
+                let smaller = self
+                    .room
+                    .make_after_refusal(self.session, self.config, &self.tool_defs)
+                    .await;
                 self.room.sent_again = true;
-                answered = self.request(phase).await;
+                let unchanged = (!smaller).then_some(refusal);
+                answered = self.request(phase, unchanged).await;
                 answered = self.refused_if_window_was_full(answered).await;
             }
+            settled => answered = settled,
         }
         answered.map_err(|error| {
             if is_too_long(&error) {
@@ -2293,11 +2420,13 @@ impl TurnHostAdapter<'_> {
 
     /// First completion: primary stream with the retry-then-fallback recovery
     /// ladder, re-validating the privacy boundary after each provider mutation.
-    async fn complete_first(&mut self) -> Result<Completion> {
+    /// `refused` stands for the primary call when its answer is already known.
+    async fn complete_first(&mut self, refused: Option<anyhow::Error>) -> Result<Completion> {
         let on_chunk = self.first_answer_sink();
 
-        let first_call_result = if let Some(demo_error) = self.take_demo_rate_limit() {
-            Err(demo_error)
+        let known = refused.or_else(|| self.take_demo_rate_limit());
+        let first_call_result = if let Some(error) = known {
+            Err(error)
         } else {
             models::stream_completion(
                 self.config,
@@ -2602,6 +2731,7 @@ impl TurnHostAdapter<'_> {
                 level: crate::tui::app_event::NoticeLevel::Info,
                 message: what.to_string(),
                 detail: Some(detail),
+                local_context: None,
             },
         );
     }
@@ -3862,6 +3992,7 @@ impl TurnHost for TurnHostAdapter<'_> {
 
     fn turn_cost_usd(&self, _totals: &agiworkforce_agent_core::UsageTotals) -> f64 {
         crate::cost_ledger::dollars_for_completions(&self.completion_usage)
+            + crate::cost_ledger::dollars_for_completions(&self.room.summaries)
             + crate::cost_ledger::side_request_dollars_so_far()
     }
 
@@ -4498,17 +4629,14 @@ mod tests {
             .expect("embedded catalog must include a paid text model");
         let mut ledger = crate::cost_ledger::CostLedger::default();
 
-        let delta = record_compaction_usage(
-            &mut ledger,
-            &model,
-            CompactionUsage {
-                input_tokens: 10_000,
-                output_tokens: 1_000,
-                cache_read_tokens: 0,
-                cache_creation_tokens: 0,
-                included_in_subscription: true,
-            },
-        );
+        let usage = CompactionUsage {
+            input_tokens: 10_000,
+            output_tokens: 1_000,
+            cache_read_tokens: 0,
+            cache_creation_tokens: 0,
+            included_in_subscription: true,
+        };
+        let delta = ledger.record_completions(&[usage.of(&model)]);
 
         assert_eq!(delta, 0.0);
         assert_eq!(ledger.total_usd, 0.0);

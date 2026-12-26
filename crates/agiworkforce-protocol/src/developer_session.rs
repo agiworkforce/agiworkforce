@@ -17,6 +17,7 @@ use ts_rs::TS;
 
 use crate::agent_events::{
     AGENT_EVENT_SCHEMA_VERSION, AgentEvent, AgentEventApprovalRiskLevel, AgentEventEnvelope,
+    LocalContextStatus,
 };
 use crate::protocol::{ExecPolicyAmendment, ReviewDecision};
 use crate::request_user_input::RequestUserInputAnswer;
@@ -2558,6 +2559,10 @@ pub struct TurnFailure {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub recovery_href: Option<String>,
+    /// Set when a local model was loaded with too little context for the chat.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub local_context: Option<LocalContextStatus>,
 }
 
 /// A day is the longest wait worth stating. Past it the figure is a provider's
@@ -2578,7 +2583,13 @@ impl TurnFailure {
             alternative_model: None,
             resets_at: None,
             recovery_href: None,
+            local_context: None,
         }
+    }
+
+    pub fn with_local_context(mut self, status: LocalContextStatus) -> Self {
+        self.local_context = Some(status);
+        self
     }
 
     pub fn with_limit_recovery(

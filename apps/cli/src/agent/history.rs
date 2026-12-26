@@ -23,11 +23,8 @@ impl AgentSession {
                 "How much this model can read is not known; the limit above is an assumption."
                     .to_string(),
             );
-        } else if self.awaits_local_window() {
-            lines.push(
-                "How much this model holds is known once its server has loaded it; the limit above is an assumption."
-                    .to_string(),
-            );
+        } else if let Some(unsure) = self.local_window_doubt() {
+            lines.push(unsure.to_string());
         }
         lines.push(String::new());
         lines.push("In context:".to_string());
@@ -295,7 +292,7 @@ impl AgentSession {
         }
     }
 
-    fn report_unsaved_checkpoints(&mut self) {
+    pub(super) fn report_unsaved_checkpoints(&mut self) {
         if let Some(problem) = self.checkpoint_log.take_unsaved() {
             self.emit_turn_notice(format!("Rewind: {problem}."));
         }

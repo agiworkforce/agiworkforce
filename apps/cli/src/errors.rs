@@ -1,4 +1,7 @@
 use agiworkforce_llm::StreamFailureDetail;
+use agiworkforce_protocol::agent_events::{
+    LocalContextRemedy, LocalContextState, LocalContextStatus,
+};
 use agiworkforce_protocol::developer_session::{TurnFailure, TurnFailureAction, TurnFailureCode};
 use agiworkforce_protocol::error::AgiworkforceErr;
 use regex::Regex;
@@ -494,11 +497,6 @@ impl CliError {
                 Some(secs) => format!("Rate limited, retry after {secs}s"),
                 None => "Rate limited, please wait before retrying".to_string(),
             },
-            CliError::LocalContextOverflow(overflow) => format!(
-                "{} {}",
-                overflow.sentence(),
-                raise_context_remedy(&overflow.provider)
-            ),
             other => other.to_string(),
         }
     }
@@ -688,7 +686,7 @@ impl CliError {
                 "Context exceeded for `{model}`. Try `/compact` to summarize history, or switch \
                  to a model with a larger context window."
             ),
-            CliError::LocalContextOverflow(overflow) => raise_context_remedy(&overflow.provider),
+            CliError::LocalContextOverflow(overflow) => overflow.context.remedy_text(),
             CliError::RateLimited {
                 provider,
                 retry_after,
@@ -1139,7 +1137,7 @@ impl CliError {
             CliError::ContextOverflow { .. } => (TurnFailureCode::ContextWindowExceeded, None),
             CliError::LocalContextOverflow(overflow) => (
                 TurnFailureCode::ContextWindowExceeded,
-                Some(&overflow.provider),
+                Some(&overflow.context.provider),
             ),
             CliError::Tool { .. } => (TurnFailureCode::ToolDenied, None),
             CliError::Config { .. } => (TurnFailureCode::InvalidRequest, None),
@@ -1194,6 +1192,9 @@ impl CliError {
                 failure.action = TurnFailureAction::None;
                 failure
             }
+            CliError::LocalContextOverflow(overflow) => {
+                failure.with_local_context(overflow.status())
+            }
             _ => failure,
         };
         match (provider, self) {
@@ -1206,15 +1207,77 @@ impl CliError {
     }
 }
 
-/// What a chat needed of a model on this machine and what its server loaded
-/// it with.
+/// Below this a local model has too little context to work on code with.
+const CODING_CONTEXT_TOKENS: usize = 25_000;
+
+/// The context a server on this machine loaded a model with.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct LocalOverflow {
+pub struct LocalContext {
     /// The server's id, `lmstudio` or `ollama`.
     pub provider: String,
     pub model: String,
     /// Tokens the server holds for the model, when it said so.
     pub loaded: Option<usize>,
+    /// Tokens the model could be loaded with at most, when the server said so.
+    pub most: Option<usize>,
+}
+
+impl LocalContext {
+    fn remedy(&self) -> LocalContextRemedy {
+        if let (Some(loaded), Some(most)) = (self.loaded, self.most) {
+            if loaded >= most {
+                return LocalContextRemedy::ChooseAnotherModel;
+            }
+        }
+        let reaches = |tokens: Option<usize>| tokens.is_none_or(|n| n >= CODING_CONTEXT_TOKENS);
+        let short = self.loaded.is_none_or(|n| n < CODING_CONTEXT_TOKENS);
+        if short && reaches(self.most) {
+            LocalContextRemedy::RaiseContextForCoding
+        } else {
+            LocalContextRemedy::RaiseContext
+        }
+    }
+
+    /// What the person can do about it, as one sentence.
+    pub(crate) fn remedy_text(&self) -> String {
+        let server = local_server_label(&self.provider);
+        let raise = format!("Raise the context length in {server} and load the model again");
+        match self.remedy() {
+            LocalContextRemedy::RaiseContext => format!("{raise}."),
+            LocalContextRemedy::RaiseContextForCoding => format!(
+                "{raise}; coding needs about {} tokens or more.",
+                grouped(CODING_CONTEXT_TOKENS)
+            ),
+            LocalContextRemedy::ChooseAnotherModel => {
+                "That is the most this model holds; choose a model that holds more, or start a new chat."
+                    .to_string()
+            }
+        }
+    }
+
+    /// The same facts for a client that has its own words for them.
+    pub(crate) fn status(
+        &self,
+        state: LocalContextState,
+        needed: Option<usize>,
+    ) -> LocalContextStatus {
+        let stated = |tokens: Option<usize>| tokens.and_then(|n| u32::try_from(n).ok());
+        LocalContextStatus {
+            provider: self.provider.clone(),
+            model: remote_text(&self.model).into_owned(),
+            state,
+            loaded_tokens: stated(self.loaded),
+            needed_tokens: stated(needed),
+            remedy: self.remedy(),
+        }
+    }
+}
+
+/// What a chat needed of a model on this machine and what its server loaded
+/// it with.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LocalOverflow {
+    pub context: LocalContext,
     /// Tokens the request came to, as far as they can be counted here.
     pub needed: usize,
     /// Whether earlier steps were already summarized to make room.
@@ -1222,15 +1285,24 @@ pub struct LocalOverflow {
 }
 
 impl LocalOverflow {
+    fn status(&self) -> LocalContextStatus {
+        let needed = self
+            .context
+            .loaded
+            .is_some_and(|loaded| self.needed > loaded)
+            .then_some(self.needed);
+        self.context.status(LocalContextState::Exceeded, needed)
+    }
+
     fn sentence(&self) -> String {
-        let server = local_server_label(&self.provider);
-        let model = remote_text(&self.model);
+        let server = local_server_label(&self.context.provider);
+        let model = remote_text(&self.context.model);
         let after = if self.summarized {
             ", even with its earlier steps summarized"
         } else {
             ""
         };
-        match self.loaded {
+        match self.context.loaded {
             Some(loaded) if self.needed > loaded => format!(
                 "{server} loaded {model} with {} tokens of context, and this chat needs about {}{after}.",
                 grouped(loaded),
@@ -1253,14 +1325,6 @@ fn local_server_label(provider: &str) -> &str {
         "ollama" => "Ollama",
         other => other,
     }
-}
-
-/// What a person does about a local model that was loaded with too little.
-pub(crate) fn raise_context_remedy(provider: &str) -> String {
-    format!(
-        "Raise the context length in {} and load the model again; coding needs about 25,000 tokens or more.",
-        local_server_label(provider)
-    )
 }
 
 /// `8192` as `8,192`.
@@ -2494,9 +2558,12 @@ mod tests {
     #[test]
     fn a_local_overflow_states_the_figures_and_what_to_do() {
         let overflow = LocalOverflow {
-            provider: "ollama".to_string(),
-            model: "fixture-local-model".to_string(),
-            loaded: Some(4_096),
+            context: LocalContext {
+                provider: "ollama".to_string(),
+                model: "fixture-local-model".to_string(),
+                loaded: Some(4_096),
+                most: None,
+            },
             needed: 1_009_016,
             summarized: true,
         };
@@ -2512,6 +2579,22 @@ mod tests {
         let failure = error.turn_failure();
         assert_eq!(failure.code, TurnFailureCode::ContextWindowExceeded);
         assert_eq!(failure.provider.as_deref(), Some("ollama"));
+        assert_eq!(
+            failure.message,
+            error.to_string(),
+            "the client gives the remedy in its own words"
+        );
+        assert_eq!(
+            failure.local_context,
+            Some(LocalContextStatus {
+                provider: "ollama".to_string(),
+                model: "fixture-local-model".to_string(),
+                state: LocalContextState::Exceeded,
+                loaded_tokens: Some(4_096),
+                needed_tokens: Some(1_009_016),
+                remedy: LocalContextRemedy::RaiseContextForCoding,
+            })
+        );
 
         let unmeasured = CliError::LocalContextOverflow(LocalOverflow {
             needed: 900,

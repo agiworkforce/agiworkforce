@@ -4811,6 +4811,7 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                                 .to_string(),
                         ),
                         status: AgentEventProgressStatus::Running,
+                        local_context: None,
                     }),
                 );
             }
@@ -5133,6 +5134,7 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                         summary: progress_summary.to_string(),
                         detail: progress_detail,
                         status: progress_status,
+                        local_context: None,
                     }),
                 );
                 // A delivered answer the provider cut short is diagnostic
@@ -8218,12 +8220,16 @@ fn map_tool_event(event: crate::tui::app_event::TuiAppEvent) -> Option<AgentEven
             }))
         }
         TuiAppEvent::Notification {
-            message, detail, ..
+            message,
+            detail,
+            local_context,
+            ..
         } => Some(AgentEvent::ProgressUpdate(AgentEventProgressUpdate {
             progress_id: Uuid::new_v4().to_string(),
             summary: message,
             detail,
             status: AgentEventProgressStatus::Completed,
+            local_context,
         })),
         TuiAppEvent::ContextCompacted {
             before_tokens,
@@ -11563,12 +11569,32 @@ mod tests {
             level: crate::tui::app_event::NoticeLevel::Info,
             message: "A Stop hook asked for more".to_string(),
             detail: Some("run the tests".to_string()),
+            local_context: None,
         });
         let Some(AgentEvent::ProgressUpdate(notice)) = notice else {
             panic!("expected a progress update");
         };
         assert_eq!(notice.summary, "A Stop hook asked for more");
         assert_eq!(notice.detail.as_deref(), Some("run the tests"));
+
+        let status = agiworkforce_protocol::agent_events::LocalContextStatus {
+            provider: "lmstudio".to_string(),
+            model: "fixture-local-model".to_string(),
+            state: agiworkforce_protocol::agent_events::LocalContextState::Small,
+            loaded_tokens: Some(8_192),
+            needed_tokens: None,
+            remedy: agiworkforce_protocol::agent_events::LocalContextRemedy::RaiseContextForCoding,
+        };
+        let warning = map_tool_event(TuiAppEvent::Notification {
+            level: crate::tui::app_event::NoticeLevel::Warn,
+            message: "LM Studio loaded fixture-local-model with little.".to_string(),
+            detail: None,
+            local_context: Some(status.clone()),
+        });
+        let Some(AgentEvent::ProgressUpdate(warning)) = warning else {
+            panic!("expected a progress update");
+        };
+        assert_eq!(warning.local_context, Some(status));
     }
 
     #[tokio::test]
@@ -11804,6 +11830,7 @@ mod tests {
                 summary: "Working on your request".to_string(),
                 detail: None,
                 status: AgentEventProgressStatus::Running,
+                local_context: None,
             }),
         );
         tool_event_callback(
