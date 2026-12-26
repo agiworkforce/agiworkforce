@@ -7,7 +7,7 @@ import type {
   CouncilOverviewReply,
   CouncilResolvedSeat,
 } from '@agiworkforce/cloud-contracts';
-import { interactionMode } from '@agiworkforce/types';
+import { denseScriptCharacters, interactionMode } from '@agiworkforce/types';
 import { Button } from '@/components/ui/Button';
 import { LoadingIndicator } from '@/components/ui/LoadingIndicator';
 import { PressableBox } from '@/components/ui/PressableBox';
@@ -17,14 +17,15 @@ import { exitMediaMode } from '@/src/features/chat/actions/mediaMode';
 import { useOutputFormatStore } from '@/src/features/chat/store/outputFormatStore';
 import { useMobileSkillSelectionStore } from '@/src/features/skills/selectionStore';
 import { useChatCloudMessageStore } from '@/stores/chat/chatCloudMessageStore';
+import { resolveCloudProjectId } from '@/stores/chat/chatMessageStore';
 import { useChatViewStore } from '@/stores/chat/chatViewStore';
 import { radii, useThemeColors } from '@/src/ui/theme';
 import { spacing, typeScale } from '@/src/ui/theme/tokens';
 import {
-  councilDraftLength,
+  councilDraft,
   DEFAULT_COUNCIL_CHOICE,
   useCouncilComposerStore,
-  type ArmedCouncil,
+  type CouncilChoice,
 } from '../composerStore';
 import { formatAmount, memberName, starterName } from '../presentation';
 import { councilApi, councilFailureMessage } from '../service';
@@ -74,12 +75,12 @@ function clearSingleModelChoices(): void {
 }
 
 function councilsOf(overview: CouncilOverviewReply, t: Parameters<typeof starterName>[0]) {
-  const starters: ArmedCouncil[] = overview.starters.map((starter) => ({
+  const starters: CouncilChoice[] = overview.starters.map((starter) => ({
     choice: `starter:${starter.id}`,
     name: starterName(t, starter.id, starter.name),
     config: starter.config,
   }));
-  const saved: ArmedCouncil[] = overview.presets.map((preset) => ({
+  const saved: CouncilChoice[] = overview.presets.map((preset) => ({
     choice: `saved:${preset.id}`,
     name: preset.name,
     config: preset.config,
@@ -87,7 +88,7 @@ function councilsOf(overview: CouncilOverviewReply, t: Parameters<typeof starter
   return { starters, saved };
 }
 
-const DEFAULT_COUNCIL: ArmedCouncil = {
+const DEFAULT_COUNCIL: CouncilChoice = {
   choice: DEFAULT_COUNCIL_CHOICE,
   name: null,
   config: null,
@@ -160,12 +161,17 @@ function Estimate({ estimate }: { estimate: CouncilEstimate }) {
   const { t } = useTranslation('chat');
   const typical = estimate.priced ? formatAmount(t, estimate.typical) : null;
   const ceiling = estimate.priced ? formatAmount(t, estimate.ceiling) : null;
-  if (!typical || !ceiling) return <Body>{t('council.estimate.unpriced')}</Body>;
   const shortfall = estimate.shortfall ? purchaseNeutralRemainder(estimate.shortfall) : null;
   return (
     <View testID="council-estimate" style={{ gap: spacing.xs }}>
-      <Fact label={t('council.estimate.typical')} value={typical} />
-      <Fact label={t('council.estimate.most')} value={ceiling} />
+      {typical && ceiling ? (
+        <>
+          <Fact label={t('council.estimate.typical')} value={typical} />
+          <Fact label={t('council.estimate.most')} value={ceiling} />
+        </>
+      ) : (
+        <Body>{t('council.estimate.unpriced')}</Body>
+      )}
       {shortfall ? <Body tone="warning">{shortfall}</Body> : null}
     </View>
   );
@@ -178,25 +184,26 @@ function Setup({ draftKey }: { draftKey: string }) {
   const savedChat = useChatCloudMessageStore((state) =>
     state.conversations.some((chat) => chat.id === draftKey),
   );
-  const [picked, setPicked] = useState<ArmedCouncil>(armed ?? DEFAULT_COUNCIL);
+  const [picked, setPicked] = useState<CouncilChoice>(armed ?? DEFAULT_COUNCIL);
 
   const overview = useCouncilRead(councilApi.overview, t('council.setup.failed'));
   const available = overview.value?.available === true;
-  const readEstimate = useMemo(
-    () =>
-      available
-        ? (signal: AbortSignal): Promise<CouncilEstimateReply> =>
-            councilApi.estimate(
-              {
-                ...(picked.config ? { config: picked.config } : {}),
-                objectiveChars: councilDraftLength(draftKey),
-                ...(savedChat ? { conversationId: draftKey } : {}),
-              },
-              signal,
-            )
-        : null,
-    [available, draftKey, picked, savedChat],
-  );
+  const readEstimate = useMemo(() => {
+    if (!available) return null;
+    const draft = councilDraft(draftKey).trim();
+    const projectId = savedChat ? undefined : resolveCloudProjectId();
+    return (signal: AbortSignal): Promise<CouncilEstimateReply> =>
+      councilApi.estimate(
+        {
+          ...(picked.config ? { config: picked.config } : {}),
+          objectiveChars: draft.length,
+          denseChars: denseScriptCharacters(draft),
+          ...(savedChat ? { conversationId: draftKey } : {}),
+          ...(projectId ? { projectId } : {}),
+        },
+        signal,
+      );
+  }, [available, draftKey, picked, savedChat]);
   const estimate = useCouncilRead(readEstimate, t('council.estimate.failed'));
   const councils = useMemo(
     () => (overview.value ? councilsOf(overview.value, t) : null),
@@ -206,7 +213,7 @@ function Setup({ draftKey }: { draftKey: string }) {
     estimate.value?.seats ??
     (picked.config === null ? overview.value?.defaultCouncil.seats : undefined);
 
-  const choices = (list: readonly ArmedCouncil[]) =>
+  const choices = (list: readonly CouncilChoice[]) =>
     list.map((council) => (
       <Choice
         key={council.choice}
@@ -229,8 +236,13 @@ function Setup({ draftKey }: { draftKey: string }) {
                 title={t('council.setup.done')}
                 disabled={estimate.value?.ready !== true}
                 onPress={() => {
+                  if (!estimate.value) return;
+                  const { config, estimate: shown } = estimate.value;
                   clearSingleModelChoices();
-                  arm(draftKey, picked);
+                  arm(draftKey, {
+                    ...picked,
+                    limit: config.limits.spend === null ? shown.suggestedLimit : null,
+                  });
                 }}
                 testID="council-setup-use"
               />

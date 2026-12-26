@@ -24,6 +24,7 @@ import {
 import { useChatCloudMessageStore } from '@/stores/chat/chatCloudMessageStore';
 import { useCloudSyncStateStore } from '@/stores/chat/cloudSyncStateStore';
 import type { ChatMessage, ConversationSummary } from '@/types/chat';
+import { clearCouncilComposers } from '../composerStore';
 import { clearCouncilRuns, useCouncilRunStore } from '../runStore';
 import { startCouncilTurn } from '../startCouncilTurn';
 import { CONVERSATION_ID, councilRun, starterConfig } from '@/test-utils/councilFixtures';
@@ -66,7 +67,12 @@ function answering() {
   }));
 }
 
-const input = { conversationId: CONVERSATION_ID, objective: '  Rewrite it?  ', config: null };
+const input = {
+  conversationId: CONVERSATION_ID,
+  objective: '  Rewrite it?  ',
+  config: null,
+  limit: null,
+};
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -76,6 +82,7 @@ beforeEach(() => {
   activateCloudAccount('council-owner');
   useCloudSyncStateStore.getState().reset();
   clearCouncilRuns();
+  clearCouncilComposers();
   seedChat();
 });
 
@@ -108,9 +115,10 @@ describe('starting a council', () => {
     seedChat({ activeLeafMessageId: EARLIER.id });
     const start = answering();
     const config = starterConfig();
-    await startCouncilTurn({ ...input, config }, apiWith(start));
+    const limit = { unit: 'plan_percent', value: 12 } as const;
+    await startCouncilTurn({ ...input, config, limit }, apiWith(start));
 
-    expect(start.mock.calls[0]![0]).toMatchObject({ parentMessageId: EARLIER.id, config });
+    expect(start.mock.calls[0]![0]).toMatchObject({ parentMessageId: EARLIER.id, config, limit });
     const [, question, answer] = rows();
     expect(question!.parentId).toBe(EARLIER.id);
     expect(answer!.parentId).toBe(question!.id);
@@ -168,6 +176,7 @@ describe('starting a council', () => {
       started: false,
       message: 'Council is not available for your account.',
     });
+    expect(start).toHaveBeenCalledTimes(1);
   });
 
   it('asks again under the same id when the reply was lost', async () => {
@@ -176,6 +185,71 @@ describe('starting a council', () => {
     await expect(startCouncilTurn(input, apiWith(start))).resolves.toEqual({ started: true });
     expect(start).toHaveBeenCalledTimes(2);
     expect(start.mock.calls[1]![0]).toEqual(start.mock.calls[0]![0]);
+  });
+
+  describe('when no answer comes back', () => {
+    const lost = () => new TypeError('Network request failed');
+    const asked = (start: jest.Mock, call: number): CouncilStartRequest =>
+      start.mock.calls[call]![0];
+
+    it.each([
+      ['the connection was lost', lost()],
+      ['the server broke', new ApiHttpError('Bad gateway', 502)],
+    ])('says that it may have started when %s', async (_case, error) => {
+      const start = jest.fn().mockRejectedValue(error);
+      await expect(startCouncilTurn(input, apiWith(start))).resolves.toEqual({
+        started: false,
+        unanswered: true,
+        message: expect.any(String),
+      });
+      expect(rows()).toEqual([EARLIER]);
+    });
+
+    it('asks for the same council when the same message is sent again', async () => {
+      const start = jest.fn().mockRejectedValue(lost());
+      await startCouncilTurn(input, apiWith(start));
+      start.mockImplementation(answering());
+      await expect(startCouncilTurn(input, apiWith(start))).resolves.toEqual({ started: true });
+
+      const { requestId, userMessageId } = asked(start, 0);
+      expect(asked(start, 2)).toMatchObject({ requestId, userMessageId });
+      expect(new Set(start.mock.calls.map(([request]) => request.requestId)).size).toBe(1);
+      expect(rows().map(({ id }) => id)).toEqual([EARLIER.id, userMessageId, requestId]);
+
+      await startCouncilTurn(input, apiWith(start));
+      expect(asked(start, 3).requestId).not.toBe(requestId);
+    });
+
+    it('asks for another council when the message changed, or the first one has reached the chat', async () => {
+      const start = jest.fn().mockRejectedValue(lost());
+      await startCouncilTurn(input, apiWith(start));
+      const first = asked(start, 0).requestId;
+      await startCouncilTurn({ ...input, objective: 'Repair it?' }, apiWith(start));
+      const second = asked(start, 2).requestId;
+      expect(second).not.toBe(first);
+
+      seedChat({}, [EARLIER, { ...EARLIER, id: second }]);
+      await startCouncilTurn({ ...input, objective: 'Repair it?' }, apiWith(start));
+      expect(asked(start, 4).requestId).not.toBe(second);
+    });
+
+    it('takes no refusal at the door for proof that the lost start began nothing', async () => {
+      const start = jest
+        .fn()
+        .mockRejectedValueOnce(lost())
+        .mockRejectedValue(new ApiHttpError('Slow down.', 429, 'rate_limited'));
+      await expect(startCouncilTurn(input, apiWith(start))).resolves.toMatchObject({
+        unanswered: true,
+      });
+
+      start.mockRejectedValue(new ApiHttpError('This council did not start.', 409, 'conflict'));
+      await expect(startCouncilTurn(input, apiWith(start))).resolves.toEqual({
+        started: false,
+        message: 'This council did not start.',
+      });
+      await startCouncilTurn(input, apiWith(start));
+      expect(asked(start, 3).requestId).not.toBe(asked(start, 2).requestId);
+    });
   });
 
   it('sends messages this phone still holds before the council reads the chat', async () => {

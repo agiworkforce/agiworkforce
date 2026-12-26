@@ -19,6 +19,7 @@ import Animated, {
   Easing,
 } from 'react-native-reanimated';
 import { ChevronDown } from 'lucide-react-native';
+import { councilAnswerIn } from '@agiworkforce/cloud-contracts';
 import { MessageBubble } from './MessageBubble';
 import { useShowModelName } from '@/src/features/chat/hooks/useShowModelName';
 import { MessageListRow } from './MessageListRow';
@@ -383,7 +384,11 @@ export function MessageList({
             <TimeDivider createdAt={item.createdAt} />
           ) : null}
           {council && isOpenCouncil(council) ? (
-            <CouncilWorkingCard reference={council} conversationId={item.conversationId} />
+            <CouncilWorkingCard
+              reference={council}
+              conversationId={item.conversationId}
+              earlierAnswer={councilAnswerIn(item.content)}
+            />
           ) : (
             <SwipeReplyRow message={item} onSwipeReply={onQuoteReply} colors={colors}>
               <MessageBubble

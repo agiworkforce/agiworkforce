@@ -10,7 +10,7 @@ import { formatDuration } from '../presentation';
 import { openCouncilReport, readCouncil, useCouncilRunStore } from '../runStore';
 import { useCouncilActions } from '../useCouncilActions';
 import { Body, ButtonRow, SmallButton } from './CouncilParts';
-import { CouncilActionButton } from './CouncilRunParts';
+import { CouncilContinueButton } from './CouncilRunParts';
 
 const ICON_SIZE = 16;
 
@@ -84,7 +84,7 @@ export function CouncilDoneLine({
           onPress={() => openCouncilReport(conversationId, runId)}
           testID="council-open-report"
         />
-        {run?.canContinue ? <CouncilActionButton action="continue" actions={actions} /> : null}
+        {run?.canContinue ? <CouncilContinueButton run={run} actions={actions} /> : null}
       </ButtonRow>
       {actions.failure ? <Body tone="danger">{actions.failure}</Body> : null}
     </View>

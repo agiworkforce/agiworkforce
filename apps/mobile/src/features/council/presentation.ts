@@ -2,10 +2,12 @@ import {
   readCouncilMessageReference,
   type CouncilAmount,
   type CouncilCheck,
+  type CouncilHold,
   type CouncilMessageReference,
   type CouncilRun,
 } from '@agiworkforce/cloud-contracts';
 import i18next, { type TFunction } from 'i18next';
+import { purchaseNeutralRemainder } from '@/services/failureCopy';
 import { translatePlural } from '@/src/i18n/plural';
 import type { ChatMessage } from '@/types/chat';
 
@@ -99,6 +101,24 @@ export function formatAmount(t: T, amount: CouncilAmount | null | undefined): st
 /** What the person asked that waits for the running work. A stop shows on its own control. */
 export function askedNote(t: T, run: CouncilRun): string | null {
   return run.asked === 'pause' || run.asked === 'finish' ? t(`council.asked.${run.asked}`) : null;
+}
+
+const HOLD_KEY = {
+  person: 'council.hold.person',
+  plan_approval: 'council.hold.planApproval',
+  spend_limit: 'council.hold.spendLimit',
+  agent_paused: 'council.hold.agentPaused',
+  agent_share: 'council.hold.agentShare',
+  not_started: 'council.hold.notStarted',
+} as const satisfies Record<
+  Exclude<CouncilHold['reason'], 'usage_limit'> | NonNullable<CouncilHold['detail']>,
+  string
+>;
+
+/** What a held council waits for. Only the server can say what the account's own usage limit is. */
+export function holdSentence(t: T, hold: CouncilHold): string {
+  if (hold.reason === 'usage_limit') return purchaseNeutralRemainder(hold.message);
+  return t(HOLD_KEY[hold.detail ?? hold.reason]);
 }
 
 const MINUTE = 60;

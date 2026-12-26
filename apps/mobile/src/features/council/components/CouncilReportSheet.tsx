@@ -34,6 +34,7 @@ import { useCouncilActions } from '../useCouncilActions';
 import { Body, ButtonRow, CouncilSheet, Fact, Heading, Meter, SmallButton } from './CouncilParts';
 import {
   CouncilActionButton,
+  CouncilContinueButton,
   CouncilHold,
   CouncilMessageField,
   CouncilPauseButton,
@@ -346,7 +347,7 @@ function Report({
               )}
             </>
           ) : (
-            <CouncilActionButton action="continue" actions={actions} />
+            <CouncilContinueButton run={run} actions={actions} />
           )}
         </ButtonRow>
       </>

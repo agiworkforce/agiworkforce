@@ -18,7 +18,12 @@ import { Alert, AppState, Text, type AlertButton, type AppStateStatus } from 're
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import i18next from 'i18next';
 import '@/src/i18n';
-import type { CouncilRun, CouncilTask } from '@agiworkforce/cloud-contracts';
+import {
+  councilAnswerIn,
+  type CouncilHold,
+  type CouncilRun,
+  type CouncilTask,
+} from '@agiworkforce/cloud-contracts';
 import { ApiHttpError } from '@/services/apiErrors';
 import { useChatCloudMessageStore } from '@/stores/chat/chatCloudMessageStore';
 import type { ChatMessage } from '@/types/chat';
@@ -61,6 +66,12 @@ function answerRow(run: CouncilRun = councilRun()): ChatMessage {
   };
 }
 
+const holding = (
+  reason: CouncilHold['reason'],
+  message: string,
+  detail: CouncilHold['detail'] = null,
+): CouncilHold => ({ reason, detail, message });
+
 const storedAnswer = () =>
   useChatCloudMessageStore
     .getState()
@@ -102,7 +113,11 @@ function ChatHarness({ focused = true }: { focused?: boolean }) {
     <>
       <Text>{chat.busy ? 'composer busy' : 'composer free'}</Text>
       {reference && (reference.status === 'running' || reference.status === 'paused') ? (
-        <CouncilWorkingCard reference={reference} conversationId={CONVERSATION_ID} />
+        <CouncilWorkingCard
+          reference={reference}
+          conversationId={CONVERSATION_ID}
+          earlierAnswer={councilAnswerIn(storedAnswer().content)}
+        />
       ) : reference ? (
         <CouncilDoneLine reference={reference} conversationId={CONVERSATION_ID} />
       ) : null}
@@ -256,9 +271,7 @@ describe('a council at work', () => {
 
   it('pauses, then goes on being followed once it is resumed', async () => {
     await showChat(councilRun());
-    mockAct.mockResolvedValueOnce(
-      councilRun({ revision: 2, hold: { reason: 'person', message: 'You paused the council.' } }),
-    );
+    mockAct.mockResolvedValueOnce(councilRun({ revision: 2, hold: holding('person', 'Paused.') }));
     await press('council-action-pause');
     expect(mockAct).toHaveBeenLastCalledWith(RUN_ID, { action: 'pause' });
     expect(screen.getByText('You paused the council.')).toBeTruthy();
@@ -366,8 +379,34 @@ describe('a council at work', () => {
 });
 
 describe('a held council', () => {
-  const held = (reason: NonNullable<CouncilRun['hold']>['reason'], message: string) =>
-    councilRun({ hold: { reason, message }, plan: finishedRun().plan });
+  const held = (
+    reason: CouncilHold['reason'],
+    message: string,
+    detail: CouncilHold['detail'] = null,
+  ) => councilRun({ hold: holding(reason, message, detail), plan: finishedRun().plan });
+
+  it.each([
+    ['plan_approval', null, 'The plan is ready. Approve it to start the work.'],
+    [
+      'spend_limit',
+      null,
+      'The council reached its limit. Raise it to go on, or finish with what is there.',
+    ],
+    [
+      'spend_limit',
+      'agent_share',
+      'An agent used its share of the limit. Raise the limit to go on, or finish with what is there.',
+    ],
+    ['agent_paused', null, 'The council is waiting for an agent you paused.'],
+    ['person', 'not_started', 'The council could not go on just now. Resume it to try again.'],
+  ] as const)(
+    'says what it waits for in the person’s language: %s, %s',
+    async (reason, detail, words) => {
+      await showChat(held(reason, 'As the server says it.', detail));
+      expect(screen.getByText(words)).toBeTruthy();
+      expect(screen.queryByText('As the server says it.')).toBeNull();
+    },
+  );
 
   it('shows the plan it waits for and starts once the person approves it', async () => {
     await showChat(held('plan_approval', 'The council waits for you to approve its plan.'));
@@ -408,7 +447,7 @@ describe('a held council', () => {
   it('offers no higher limit when the whole week is allowed already', async () => {
     await showChat(
       councilRun({
-        hold: { reason: 'spend_limit', message: 'The council reached its limit.' },
+        hold: holding('spend_limit', 'The council reached its limit.'),
         limit: { planPercent: 100, credits: null },
       }),
     );
@@ -554,5 +593,92 @@ describe('the report', () => {
     mockPoll.mockClear();
     await pass(POLL_MS);
     expect(mockPoll.mock.calls[0]![0]).toBe(nextId);
+  });
+
+  describe('with an answer that is there already', () => {
+    const EARLIER = 'Repair the importer for now.';
+    const NEXT_ID = '77777777-7777-4777-8777-777777777777';
+    const early = finishedRun({ outcome: 'partial', state: 'partial', canContinue: true });
+    const second = (over: Partial<CouncilRun>) =>
+      councilRun({ id: NEXT_ID, continuedFromRunId: RUN_ID, ...over });
+
+    async function goOn() {
+      useChatCloudMessageStore.setState({
+        messages: { [CONVERSATION_ID]: [{ ...answerRow(early), content: EARLIER }] },
+      });
+      mockPoll.mockResolvedValueOnce(changed(early));
+      render(<ChatHarness />);
+      await pass(0);
+      mockAct.mockResolvedValueOnce(second({}));
+      await press('council-action-continue');
+    }
+
+    it('asks before it goes on, naming what is replaced', async () => {
+      await goOn();
+      expect(mockAct).not.toHaveBeenCalled();
+      expect(alertSpy).toHaveBeenCalledWith(
+        'Continue this council?',
+        expect.stringContaining('replaces the one in this chat'),
+        expect.anything(),
+      );
+      await confirm('Continue council');
+      expect(mockAct).toHaveBeenCalledWith(RUN_ID, { action: 'continue' });
+      expect(screen.getByTestId('council-card')).toBeTruthy();
+      expect(screen.getByText(EARLIER)).toBeTruthy();
+    });
+
+    it.each(['cancelled', 'partial'] as const)(
+      'keeps it when the second try ends %s without a decision',
+      async (outcome) => {
+        await goOn();
+        await confirm('Continue council');
+        mockPoll.mockResolvedValueOnce(
+          changed(
+            second({
+              revision: 2,
+              outcome,
+              state: outcome,
+              completedAt: '2026-12-26T10:09:00.000Z',
+              answer: 'Half of an answer.',
+            }),
+          ),
+        );
+        await pass(POLL_MS);
+        expect(storedAnswer().content).toBe(EARLIER);
+        expect(councilReferenceOf(storedAnswer())).toMatchObject({
+          runId: NEXT_ID,
+          status: outcome,
+        });
+      },
+    );
+
+    it('gives way to the answer the second try decided on', async () => {
+      await goOn();
+      await confirm('Continue council');
+      mockPoll.mockResolvedValueOnce(
+        changed(
+          finishedRun({
+            id: NEXT_ID,
+            continuedFromRunId: RUN_ID,
+            tasks: [deciding('completed')],
+          }),
+        ),
+      );
+      await pass(POLL_MS);
+      expect(storedAnswer().content).toBe('Keep the importer and replace its parser.');
+    });
+
+    it('stays as the server wrote it when an ended council is only read again', async () => {
+      const said = `${EARLIER}\n\n**Not confirmed.** One check of this answer did not hold.`;
+      useChatCloudMessageStore.setState({
+        messages: { [CONVERSATION_ID]: [{ ...answerRow(early), content: said }] },
+      });
+      mockPoll.mockResolvedValueOnce(
+        changed({ ...early, completedAt: '2026-12-26T10:05:01.000Z' }),
+      );
+      render(<ChatHarness />);
+      await pass(0);
+      expect(storedAnswer().content).toBe(said);
+    });
   });
 });

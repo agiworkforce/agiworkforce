@@ -1,6 +1,11 @@
 import { create } from 'zustand';
 import { followCouncil, type CouncilApi } from '@agiworkforce/client-runtime';
-import { isCouncilSettled, type CouncilRun } from '@agiworkforce/cloud-contracts';
+import {
+  councilAnswerIn,
+  isCouncilSettled,
+  keepsEarlierAnswer,
+  type CouncilRun,
+} from '@agiworkforce/cloud-contracts';
 import { useChatCloudMessageStore } from '@/stores/chat/chatCloudMessageStore';
 import { useChatMessageStore } from '@/stores/chat/chatMessageStore';
 import type { ChatMessage } from '@/types/chat';
@@ -74,10 +79,16 @@ function answerRow(run: CouncilRun): { conversationId: string; message: ChatMess
   return message ? { conversationId: run.conversationId, message } : null;
 }
 
+/** Whether the chat holds an answer that going on with this council could replace. */
+export function councilHasAnswer(run: CouncilRun): boolean {
+  return councilAnswerIn(answerRow(run)?.message.content ?? '') !== '';
+}
+
 /**
  * Puts the council's state on its answer. The row is not marked for sync: the
  * server writes this message itself, and its text can say more than the bare
- * answer, so an ended council is read again with the chat.
+ * answer, so it is taken from here only when the council ends, and the chat is
+ * read again then.
  */
 function showOnAnswer(run: CouncilRun, justEnded: boolean): void {
   const row = answerRow(run);
@@ -93,6 +104,9 @@ function showOnAnswer(run: CouncilRun, justEnded: boolean): void {
   ) {
     return;
   }
+  const ends = run.outcome !== null && (known?.runId !== next.runId || isOpenCouncil(known));
+  const text =
+    run.answer && !keepsEarlierAnswer(run) ? run.answer : councilAnswerIn(message.content);
   const store = useChatCloudMessageStore.getState();
   store.setCloudMessages(
     conversationId,
@@ -100,13 +114,13 @@ function showOnAnswer(run: CouncilRun, justEnded: boolean): void {
       candidate.id === message.id
         ? {
             ...candidate,
-            ...(run.outcome !== null && run.answer ? { content: run.answer } : {}),
+            ...(ends ? { content: text } : {}),
             metadata: { ...candidate.metadata, council: next },
           }
         : candidate,
     ),
   );
-  if (justEnded && (known === null || isOpenCouncil(known))) {
+  if (justEnded && ends) {
     void useChatMessageStore.getState().loadMessages(conversationId);
   }
 }

@@ -2,36 +2,42 @@ import { randomUUID } from 'node:crypto';
 import * as vscode from 'vscode';
 import { followCouncil, type CouncilApi } from '@agiworkforce/client-runtime';
 import {
+  COUNCIL_LIMITS,
   isCouncilSettled,
   type CouncilAction,
+  type CouncilAttachedText,
   type CouncilEstimateReply,
   type CouncilOverviewReply,
   type CouncilRun,
   type CouncilStartRequest,
 } from '@agiworkforce/cloud-contracts';
-import { PRODUCT_NAMES } from '@agiworkforce/types';
+import { PRODUCT_NAMES, denseScriptCharacters } from '@agiworkforce/types';
 import { describeOutboundRefusal } from '../../core/outboundContentGuard';
 import { boundedRefusalText } from '../../utils/accountRefusal';
 import { describeCouncilFailure, isRefusal } from './councilClient';
 import { councilMarkdown, planMarkdown, type CouncilDocuments } from './councilDocument';
 import {
+  attachedProblem,
   councilChoices,
-  councilObjective,
   councilTitle,
   counted,
   estimateText,
   limitProblem,
-  objectiveProblem,
   progressText,
+  questionProblem,
   raisableLimit,
+  requestText,
   startReview,
   type CouncilChoice,
-  type CouncilContext,
+  type CouncilRequest,
 } from './councilPresentation';
 
 export const ASK_COUNCIL_COMMAND = 'agi-workforce.askCouncil';
 export const FOLLOW_COUNCIL_COMMAND = 'agi-workforce.followCouncil';
 export const LAST_COUNCIL_KEY = 'agiWorkforce.lastCouncilRun';
+
+/** What the account takes as the name of an attached text. A longer path keeps its end. */
+const MAX_TITLE_CHARS = 300;
 
 const FOLLOW_AGAIN = `${PRODUCT_NAMES.code}: Follow the Last Council`;
 
@@ -100,7 +106,7 @@ async function showUnavailable(unavailable: CouncilOverviewReply['unavailable'])
   }
 }
 
-function readSelection(): CouncilContext | null {
+function readSelection(): CouncilAttachedText | null {
   const editor = vscode.window.activeTextEditor;
   if (editor === undefined || editor.selection.isEmpty) return null;
   const text = editor.document.getText(editor.selection);
@@ -117,26 +123,25 @@ function readSelection(): CouncilContext | null {
     return null;
   }
   return {
-    path: vscode.workspace.asRelativePath(editor.document.uri),
-    languageId: editor.document.languageId,
+    title: vscode.workspace.asRelativePath(editor.document.uri).slice(-MAX_TITLE_CHARS),
     text,
   };
 }
 
 /** Whether the selection goes along. Undefined when the person left the question. */
-async function chooseContext(
-  selection: CouncilContext | null,
-): Promise<CouncilContext | null | undefined> {
+async function chooseAttached(
+  selection: CouncilAttachedText | null,
+): Promise<CouncilAttachedText | null | undefined> {
   if (!selection) return null;
   const lines = selection.text.split('\n');
   const picked = await vscode.window.showQuickPick(
     [
-      { label: 'Ask without the selected text', context: null },
+      { label: 'Ask without the selected text', attached: null },
       {
         label: 'Send the selected text with the question',
-        description: `${selection.path}, ${counted(lines.length, 'line', 'lines')}`,
+        description: `${selection.title}, ${counted(lines.length, 'line', 'lines')}`,
         detail: lines.find((entry) => entry.trim() !== '')?.trim() ?? '',
-        context: selection,
+        attached: selection,
       },
     ],
     {
@@ -145,7 +150,7 @@ async function chooseContext(
       ignoreFocusOut: true,
     },
   );
-  return picked?.context;
+  return picked?.attached;
 }
 
 const GROUP_LABEL = { starter: 'Ready-made', preset: 'Your councils' } as const;
@@ -178,10 +183,10 @@ async function pickCouncil(overview: CouncilOverviewReply): Promise<CouncilChoic
 async function confirmStart(
   host: CouncilHost,
   choice: CouncilChoice,
-  objective: string,
+  request: CouncilRequest,
   reply: CouncilEstimateReply,
 ): Promise<boolean> {
-  const review = startReview(choice, objective, reply);
+  const review = startReview(choice, request, reply);
   const answer = await vscode.window.showWarningMessage(
     'Start this council?',
     { modal: true, detail: review.detail },
@@ -189,7 +194,7 @@ async function confirmStart(
     ...(review.complete ? [] : [READ_REQUEST]),
   );
   if (answer !== READ_REQUEST) return answer === START;
-  await host.documents.open(`request-${randomUUID()}`, 'Council request', objective, {
+  await host.documents.open(`request-${randomUUID()}`, 'Council request', requestText(request), {
     preview: true,
   });
   // Not a dialog this time, so the request can be scrolled before the answer.
@@ -205,8 +210,8 @@ async function confirmStart(
 async function startCouncil(
   host: CouncilHost,
   choice: CouncilChoice,
-  question: string,
-  objective: string,
+  { question, attached }: CouncilRequest,
+  { config, estimate }: CouncilEstimateReply,
 ): Promise<CouncilRun | undefined> {
   const title = say('starting the council');
   const conversationId = await attempt(title, () =>
@@ -218,8 +223,12 @@ async function startCouncil(
     conversationId,
     userMessageId: randomUUID(),
     assistantMessageId: randomUUID(),
-    objective,
+    objective: question,
+    ...(attached ? { attached: [attached] } : {}),
     ...(choice.config ? { config: choice.config } : {}),
+    ...(config.limits.spend === null && estimate.suggestedLimit
+      ? { limit: estimate.suggestedLimit }
+      : {}),
     surface: 'vscode',
   };
   let refused = false;
@@ -476,14 +485,14 @@ export async function askCouncil(host: CouncilHost): Promise<void> {
       title: 'Ask a council',
       prompt: 'What should the council work on? Several models answer, review and decide.',
       ignoreFocusOut: true,
-      validateInput: (value) => objectiveProblem(value.trim()),
+      validateInput: (value) => questionProblem(value.trim()),
     })
   )?.trim();
   if (!question) return;
-  const context = await chooseContext(selection);
-  if (context === undefined) return;
-  const objective = councilObjective(question, context);
-  const problem = objectiveProblem(objective);
+  const attached = await chooseAttached(selection);
+  if (attached === undefined) return;
+  const request: CouncilRequest = { question, attached };
+  const problem = attached ? attachedProblem(attached.text) : undefined;
   if (problem) {
     void vscode.window.showWarningMessage(say(`${problem} Select less, or ask without it.`));
     return;
@@ -491,9 +500,11 @@ export async function askCouncil(host: CouncilHost): Promise<void> {
 
   const choice = await pickCouncil(overview);
   if (!choice) return;
+  const read = `${question}${attached?.text ?? ''}`;
   const reply = await attempt('estimating what the council will use', () =>
     host.api.estimate({
-      objectiveChars: objective.length,
+      objectiveChars: Math.min(read.length, COUNCIL_LIMITS.maxObjectiveChars),
+      denseChars: Math.min(denseScriptCharacters(read), COUNCIL_LIMITS.maxObjectiveChars),
       ...(choice.config ? { config: choice.config } : {}),
     }),
   );
@@ -507,9 +518,9 @@ export async function askCouncil(host: CouncilHost): Promise<void> {
     );
     return;
   }
-  if (!(await confirmStart(host, choice, objective, reply))) return;
+  if (!(await confirmStart(host, choice, request, reply))) return;
 
-  const run = await startCouncil(host, choice, question, objective);
+  const run = await startCouncil(host, choice, request, reply);
   if (!run) return;
   await host.lastRun.update(LAST_COUNCIL_KEY, run.id);
   await followToEnd(host, run.id);

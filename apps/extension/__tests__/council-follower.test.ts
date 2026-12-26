@@ -58,7 +58,10 @@ describe('following a council from the panel', () => {
   });
 
   it('stops asking while the council waits for the person, and goes on after their answer', async () => {
-    const held = runFixture({ revision: 4, hold: { reason: 'person', message: 'You paused it.' } });
+    const held = runFixture({
+      revision: 4,
+      hold: { reason: 'person', detail: null, message: 'You paused it.' },
+    });
     const replies = [changed(held), changed(settledFixture())];
     const { api, follower } = setup(
       async () => replies.shift()!,

@@ -10,6 +10,7 @@ import {
   type CouncilRun,
 } from '@agiworkforce/cloud-contracts';
 import { AgiMark } from '@/components/ui/AgiMark';
+import { renderMarkdownContent } from '@/src/features/chat/components/MessageContentRenderer';
 import { radii, useThemeColors } from '@/src/ui/theme';
 import { spacing } from '@/src/ui/theme/tokens';
 import { askedNote, formatAmount, formatNumber, memberName } from '../presentation';
@@ -111,9 +112,12 @@ function useStageAnnouncement(text: string | null): void {
 export function CouncilWorkingCard({
   reference,
   conversationId,
+  earlierAnswer,
 }: {
   reference: CouncilMessageReference;
   conversationId: string;
+  /** What the council before this one answered, which stays until this one has its own. */
+  earlierAnswer: string;
 }) {
   const { t } = useTranslation('chat');
   const colors = useThemeColors();
@@ -168,6 +172,11 @@ export function CouncilWorkingCard({
         {actions.failure ? <Body tone="danger">{actions.failure}</Body> : null}
         {run && unreachable ? <Body tone="muted">{t('council.live.reconnecting')}</Body> : null}
       </View>
+      {earlierAnswer ? (
+        <View testID="council-earlier-answer" style={{ paddingTop: spacing.lg }}>
+          {renderMarkdownContent(earlierAnswer, colors)}
+        </View>
+      ) : null}
     </View>
   );
 }

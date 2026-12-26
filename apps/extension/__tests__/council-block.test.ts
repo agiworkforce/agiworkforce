@@ -121,7 +121,7 @@ describe('a council that waits', () => {
   it('shows the plan and starts on approval', () => {
     const { root, control, handlers } = draw(
       runFixture({
-        hold: { reason: 'plan_approval', message: 'Approve the plan to go on.' },
+        hold: { reason: 'plan_approval', detail: null, message: 'Approve the plan to go on.' },
         plan: {
           objective: 'Compare',
           approach: 'Read both contracts first.',
@@ -141,7 +141,9 @@ describe('a council that waits', () => {
 
   it('raises the limit in the unit it is stated in, and never lowers it', () => {
     const { control, root, handlers } = draw(
-      runFixture({ hold: { reason: 'spend_limit', message: 'It reached its limit.' } }),
+      runFixture({
+        hold: { reason: 'spend_limit', detail: null, message: 'It reached its limit.' },
+      }),
     );
     const input = root.querySelector('input')!;
     expect(input.value).toBe('18');
@@ -162,7 +164,9 @@ describe('a council that waits', () => {
 
   it('finishes with what is there at its limit, but only after it said what is skipped', () => {
     const { root, control, handlers } = draw(
-      runFixture({ hold: { reason: 'spend_limit', message: 'It reached its limit.' } }),
+      runFixture({
+        hold: { reason: 'spend_limit', detail: null, message: 'It reached its limit.' },
+      }),
     );
 
     control('finish')!.click();
@@ -182,7 +186,7 @@ describe('a council that waits', () => {
   it.each([100, null])('offers no higher limit for a plan share of %s', (planPercent) => {
     const { root, control } = draw(
       runFixture({
-        hold: { reason: 'spend_limit', message: 'It reached its limit.' },
+        hold: { reason: 'spend_limit', detail: null, message: 'It reached its limit.' },
         limit: { planPercent, credits: null },
       }),
     );
@@ -194,7 +198,7 @@ describe('a council that waits', () => {
 
   it.each(['person', 'usage_limit', 'agent_paused'] as const)('resumes after %s', (reason) => {
     const { root, control, handlers } = draw(
-      runFixture({ hold: { reason, message: 'The council waits.' } }),
+      runFixture({ hold: { reason, detail: null, message: 'The council waits.' } }),
     );
 
     expect(root.textContent).toContain('The council waits.');

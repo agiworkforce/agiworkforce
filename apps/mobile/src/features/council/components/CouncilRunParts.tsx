@@ -9,9 +9,11 @@ import {
   type CouncilSpendLimit,
 } from '@agiworkforce/cloud-contracts';
 import { Text } from '@/components/ui/Text';
-import { purchaseNeutralRemainder } from '@/services/failureCopy';
 import { radii, useThemeColors } from '@/src/ui/theme';
 import { spacing, typeScale } from '@/src/ui/theme/tokens';
+import { useChatCloudMessageStore } from '@/stores/chat/chatCloudMessageStore';
+import { holdSentence } from '../presentation';
+import { councilHasAnswer } from '../runStore';
 import { useCouncilConfirm, type CouncilActions } from '../useCouncilActions';
 import { Body, ButtonRow, Heading, SmallButton } from './CouncilParts';
 
@@ -171,26 +173,43 @@ export function CouncilActionButton({
   actions,
   title,
   variant = 'outline',
+  asksFirst = action === 'cancel' || action === 'finish',
 }: {
   action: keyof typeof ACTION_LABELS;
   actions: CouncilActions;
   /** What the action is called where its own name would not say what it does here. */
   title?: string;
   variant?: 'primary' | 'outline' | 'ghost' | 'destructive';
+  asksFirst?: boolean;
 }) {
   const { t } = useTranslation('chat');
   const confirm = useCouncilConfirm();
   const [idle, busy] = ACTION_LABELS[action];
   const act = () => void actions.act({ action });
+  const ask = () => {
+    if (action === 'cancel' || action === 'finish' || action === 'continue') confirm(action, act);
+  };
   return (
     <SmallButton
       title={actions.busy === action ? t(busy) : (title ?? t(idle))}
       variant={variant}
       disabled={actions.busy !== null}
-      onPress={action === 'cancel' || action === 'finish' ? () => confirm(action, act) : act}
+      onPress={asksFirst ? ask : act}
       testID={`council-action-${action}`}
     />
   );
+}
+
+/** Goes on from a council that ended early, and asks first where an answer would be replaced. */
+export function CouncilContinueButton({
+  run,
+  actions,
+}: {
+  run: CouncilRun;
+  actions: CouncilActions;
+}) {
+  const replaces = useChatCloudMessageStore(() => councilHasAnswer(run));
+  return <CouncilActionButton action="continue" actions={actions} asksFirst={replaces} />;
 }
 
 /** Pauses a working council, or takes that back while the running work is still being done. */
@@ -212,7 +231,7 @@ export function CouncilHold({ run, actions }: { run: CouncilRun; actions: Counci
   const { t } = useTranslation('chat');
   if (!run.hold) return null;
   const { reason } = run.hold;
-  const message = purchaseNeutralRemainder(run.hold.message);
+  const message = holdSentence(t, run.hold);
   const plan = reason === 'plan_approval' ? run.plan : null;
   return (
     <View testID="council-hold" style={{ gap: spacing.md }}>

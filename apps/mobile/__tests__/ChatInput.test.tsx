@@ -4227,7 +4227,7 @@ describe('ChatInput', () => {
   });
 
   describe('an armed Council', () => {
-    const council = { choice: 'default', name: null, config: null };
+    const council = { choice: 'default', name: null, config: null, limit: null };
     let alertSpy: jest.SpyInstance;
 
     beforeEach(() => {
@@ -4292,6 +4292,34 @@ describe('ChatInput', () => {
       const buttons = alertSpy.mock.lastCall![2] as Array<{ onPress?: () => void }>;
       act(() => buttons[1]!.onPress?.());
       expect(view.queryByTestId('chat.composer.council')).toBeNull();
+    });
+
+    it('gives its question back whole, pasted text too, to the chat it may be at work in', async () => {
+      const attachRef = React.createRef<ChatInputHandle>();
+      const onSend = jest.fn(async () => {
+        attachRef.current?.handOverTypingTo?.('thread-9');
+        return false;
+      });
+      const view = renderInput({ onSend, attachRef, draftKey: 'thread-1' });
+      act(() =>
+        attachRef.current!.addAttachments([
+          {
+            id: 'paste-1',
+            uri: 'pasted-text://1',
+            mimeType: 'text/plain',
+            fileName: pastedTextFileName(1),
+            pastedText: 'The old plan',
+          },
+        ]),
+      );
+      await send(view, 'Rewrite it?');
+
+      expect(onSend.mock.lastCall).toEqual(['The old plan\n\nRewrite it?', undefined, council]);
+      expect(useComposerPrefillStore.getState().pending['thread-9']).toBe(
+        'The old plan\n\nRewrite it?',
+      );
+      expect(view.getByLabelText('Message input').props.value).toBe('');
+      expect(capturedAttachmentPreviewProps?.attachments ?? []).toEqual([]);
     });
 
     it('makes way for a later choice for one model and for a chat on this phone', () => {

@@ -21,13 +21,17 @@ import { useSettingsStore } from '@/stores/settingsStore';
 import { CouncilChip } from '../components/CouncilChip';
 import { CouncilMenuRow } from '../components/CouncilMenuRow';
 import { CouncilSetupSheet } from '../components/CouncilSetupSheet';
-import {
-  clearCouncilComposers,
-  noteCouncilDraftLength,
-  useCouncilComposerStore,
-} from '../composerStore';
+import { clearCouncilComposers, noteCouncilDraft, useCouncilComposerStore } from '../composerStore';
 import { useCouncilOffer } from '../useCouncilOffer';
-import { estimateReply, overviewReply, PRESET_ID } from '@/test-utils/councilFixtures';
+import { useCloudProjectStore } from '@/stores/projects/cloudProjectStore';
+import { useChatCloudMessageStore } from '@/stores/chat/chatCloudMessageStore';
+import {
+  CONVERSATION_ID,
+  estimateReply,
+  overviewReply,
+  PRESET_ID,
+  starterConfig,
+} from '@/test-utils/councilFixtures';
 
 const KEY = 'new-chat';
 const armed = () => useCouncilComposerStore.getState().armed[KEY];
@@ -86,12 +90,15 @@ describe('Council in the plus sheet', () => {
 
 describe('Council setup', () => {
   it('shows who takes part and what the Default Council uses, then arms the next message', async () => {
-    noteCouncilDraftLength(KEY, 42);
+    noteCouncilDraft(KEY, '  Rewrite 解析器?  ');
     useChatViewStore.getState().setFeature('research', true);
     useOutputFormatStore.getState().setFormat('docx');
     await openSetup();
 
-    expect(mockEstimate).toHaveBeenCalledWith({ objectiveChars: 42 }, expect.anything());
+    expect(mockEstimate).toHaveBeenCalledWith(
+      { objectiveChars: 12, denseChars: 3 },
+      expect.anything(),
+    );
     expect(
       screen.getByRole('radio', { name: 'Default Council' }).props.accessibilityState.checked,
     ).toBe(true);
@@ -102,7 +109,12 @@ describe('Council setup', () => {
     expect(armed()).toBeUndefined();
 
     fireEvent.press(screen.getByTestId('council-setup-use'));
-    expect(armed()).toEqual({ choice: 'default', name: null, config: null });
+    expect(armed()).toEqual({
+      choice: 'default',
+      name: null,
+      config: null,
+      limit: { unit: 'plan_percent', value: 12 },
+    });
     expect(screen.queryByTestId('council-setup')).toBeNull();
     expect(useChatViewStore.getState().features.research).toBe(false);
     expect(useOutputFormatStore.getState().format).toBeNull();
@@ -117,7 +129,7 @@ describe('Council setup', () => {
 
     const preset = overviewReply().presets[0]!;
     expect(mockEstimate).toHaveBeenLastCalledWith(
-      { config: preset.config, objectiveChars: 0 },
+      { config: preset.config, objectiveChars: 0, denseChars: 0 },
       expect.anything(),
     );
     fireEvent.press(screen.getByTestId('council-setup-use'));
@@ -125,7 +137,62 @@ describe('Council setup', () => {
       choice: `saved:${PRESET_ID}`,
       name: 'Release review',
       config: preset.config,
+      limit: { unit: 'plan_percent', value: 12 },
     });
+  });
+
+  it('leaves the limit to a council that sets its own', async () => {
+    const config = starterConfig();
+    config.limits.spend = { unit: 'plan_percent', value: 20 };
+    mockEstimate.mockResolvedValue({ ...estimateReply(), config });
+    await openSetup();
+    fireEvent.press(screen.getByTestId('council-setup-use'));
+    expect(armed()?.limit).toBeNull();
+  });
+
+  it('names the project a new chat goes into, and the chat itself once it is saved', async () => {
+    const PROJECT_ID = '88888888-8888-4888-8888-888888888888';
+    useCloudProjectStore.setState({
+      activeProjectId: PROJECT_ID,
+      projects: [{ id: PROJECT_ID, deletedAt: null }] as never,
+    });
+    try {
+      await openSetup();
+      expect(mockEstimate).toHaveBeenLastCalledWith(
+        { objectiveChars: 0, denseChars: 0, projectId: PROJECT_ID },
+        expect.anything(),
+      );
+      screen.unmount();
+
+      useChatCloudMessageStore.setState({ conversations: [{ id: CONVERSATION_ID }] as never });
+      render(<CouncilSetupSheet draftKey={CONVERSATION_ID} />);
+      await act(async () => useCouncilComposerStore.getState().openSetup(CONVERSATION_ID));
+      expect(mockEstimate).toHaveBeenLastCalledWith(
+        { objectiveChars: 0, denseChars: 0, conversationId: CONVERSATION_ID },
+        expect.anything(),
+      );
+    } finally {
+      useCloudProjectStore.setState({ activeProjectId: null, projects: [] });
+      useChatCloudMessageStore.setState({ conversations: [] });
+    }
+  });
+
+  it('says what the plan has too little left for, beside every estimate', async () => {
+    const credits =
+      'This usually needs more than what is left of your week, so the rest would be paid with your usage credits.';
+    mockEstimate.mockResolvedValue(estimateReply({ shortfall: credits }));
+    await openSetup();
+    expect(screen.getByText(credits)).toBeTruthy();
+
+    const reason = 'One of the models has no price right now, so a limit cannot be kept.';
+    mockEstimate.mockResolvedValue({
+      ...estimateReply({ priced: false, shortfall: reason }),
+      ready: false,
+    });
+    await act(async () => {
+      fireEvent.press(screen.getByRole('radio', { name: 'General research' }));
+    });
+    expect(screen.getByText(reason)).toBeTruthy();
   });
 
   it('states credits where credits pay, and never invents a missing amount', async () => {
@@ -190,7 +257,7 @@ describe('Council setup', () => {
   });
 
   it('is turned off from the chip and from the sheet', async () => {
-    const council = { choice: 'default', name: null, config: null };
+    const council = { choice: 'default', name: null, config: null, limit: null };
     useCouncilComposerStore.getState().arm(KEY, council);
     render(<CouncilChip draftKey={KEY} council={council} />);
     fireEvent.press(screen.getByRole('button', { name: 'Turn off Council' }));

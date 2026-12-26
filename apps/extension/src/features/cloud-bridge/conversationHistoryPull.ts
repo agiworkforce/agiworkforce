@@ -5,6 +5,7 @@ import {
   ManagedCloudCreateConversationBranchRequestSchema,
   ManagedCloudChatHttpError,
   parseGeneratedFilesDelta,
+  councilAnswerIn,
   readCouncilMessageReference,
   readPersistedInteractiveCards,
   readPersistedAttachments,
@@ -219,8 +220,12 @@ export function projectPublicHistoryMessage(message: ManagedCloudMessage): Histo
   );
   return {
     role: message.role,
-    // Until a council ends its message holds a placeholder for apps that cannot show one.
-    content: council && isOpenCouncil(council) ? '' : boundedPublicContent(message),
+    // Until a council ends its message holds a placeholder for apps that cannot show one, or the
+    // answer of the council it goes on from.
+    content:
+      council && isOpenCouncil(council) && !councilAnswerIn(message.content)
+        ? ''
+        : boundedPublicContent(message),
     timestamp,
     runtime: 'managed-cloud',
     cloudMessageId: message.id,

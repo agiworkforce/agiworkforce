@@ -74,11 +74,22 @@ pub struct Amount {
 #[derive(Debug, Default, DeriveDeserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct EstimateReply {
+    pub config: Value,
     #[serde(deserialize_with = "lenient_list")]
     pub seats: Vec<Seat>,
     #[serde(deserialize_with = "lenient")]
     pub estimate: Estimate,
     pub ready: bool,
+}
+
+impl EstimateReply {
+    /// The limit the person was shown, where the configuration sets none.
+    pub fn shown_limit(&self) -> Option<&Value> {
+        self.estimate
+            .suggested_limit
+            .as_ref()
+            .filter(|_| self.config["limits"]["spend"].is_null())
+    }
 }
 
 #[derive(Debug, Default, DeriveDeserialize)]
@@ -112,6 +123,8 @@ pub struct Estimate {
     pub typical: Amount,
     #[serde(deserialize_with = "lenient")]
     pub ceiling: Amount,
+    /// Goes back to the server as it came.
+    pub suggested_limit: Option<Value>,
     #[serde(deserialize_with = "lenient")]
     pub shortfall: Option<String>,
 }

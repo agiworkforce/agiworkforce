@@ -80,7 +80,7 @@ import { enableSkillCodeExecution } from '@/src/features/skills/skillRequirement
 import { useMobileSkillSelectionStore } from '@/src/features/skills/selectionStore';
 import { CouncilChip } from '@/src/features/council/components/CouncilChip';
 import {
-  noteCouncilDraftLength,
+  noteCouncilDraft,
   useCouncilComposerStore,
   type ArmedCouncil,
 } from '@/src/features/council/composerStore';
@@ -625,7 +625,7 @@ export function ChatInput({
     }
   }, [armedCouncil, chosenForOneModel, councilKey, councilUsable]);
   useEffect(() => {
-    noteCouncilDraftLength(councilKey, text.length);
+    noteCouncilDraft(councilKey, text);
   }, [councilKey, text]);
   const activeToolStatuses = [
     ...(researchActive
@@ -1048,16 +1048,21 @@ export function ChatInput({
           updateText('');
         }
       };
+      const dropSentAttachments = () =>
+        setAttachments((current) => current.filter((a) => !sentAttachmentIds.has(a.id)));
+      // A council takes no files, and pasted text is part of its question, so all of it goes back.
+      const wordsToGiveBack = council ? outgoing : sentText;
       // Once this send has opened a chat, the person is in that chat: words it did
       // not send go back there, not to this composer behind it. The prefill waits
       // for that chat's composer, so this holds even if it has not mounted yet.
       const giveBackToOpenedChat = (): boolean => {
         const opened = handOverTargetRef.current;
-        if (!opened || sentAttachmentIds.size > 0) return false;
+        if (!opened || (sentAttachmentIds.size > 0 && !council)) return false;
         const echo = clearedSendRef.current;
         if (echo?.handedOver === 'mirrored' && echo.handedTo === opened) {
           releaseHandOver();
-          prefillComposer(opened, sentText);
+          dropSentAttachments();
+          prefillComposer(opened, wordsToGiveBack);
           return true;
         }
         if (!mountedRef.current || previousDraftIdentityRef.current !== sentDraftIdentity) {
@@ -1067,7 +1072,8 @@ export function ChatInput({
         withdrawHandOverTake(opened);
         clearedSendRef.current = null;
         updateText('');
-        prefillComposer(opened, mergePrefill(typedAfterSend, sentText));
+        dropSentAttachments();
+        prefillComposer(opened, mergePrefill(typedAfterSend, wordsToGiveBack));
         return true;
       };
       const outgoingAttachments =
@@ -1146,7 +1152,7 @@ export function ChatInput({
             }
             updateText('');
           }
-          setAttachments((current) => current.filter((a) => !sentAttachmentIds.has(a.id)));
+          dropSentAttachments();
         })
         .catch(() => {
           if (giveBackToOpenedChat()) return;

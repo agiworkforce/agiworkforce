@@ -116,6 +116,7 @@ function agent(index: number, overrides: Partial<CouncilAgent>): CouncilAgent {
     depth: 0,
     responsibility: '',
     status: 'working',
+    pausing: false,
     tokens: tokens(),
     sharePercent: 40,
     ...overrides,

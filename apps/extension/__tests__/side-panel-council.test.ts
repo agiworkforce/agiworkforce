@@ -230,6 +230,8 @@ const TAB = {
   status: 'complete',
 };
 
+const SHOWN_LIMIT = { unit: 'plan_percent', value: 12 } as const;
+
 interface CouncilRequest {
   path: string;
   method: string;
@@ -245,7 +247,8 @@ const chatMessages = () =>
 
 function councilServer(request: CouncilRequest): Response {
   if (request.path === '/api/council') return Response.json(overviewFixture());
-  if (request.path === '/api/council/estimate') return Response.json(estimateFixture());
+  if (request.path === '/api/council/estimate')
+    return Response.json(estimateFixture({ suggestedLimit: SHOWN_LIMIT }));
   if (request.path === '/api/council/runs')
     return Response.json(
       {
@@ -389,6 +392,7 @@ describe('Council in the side panel', () => {
       userMessageId: expect.stringMatching(/^[0-9a-f-]{36}$/),
       assistantMessageId: expect.stringMatching(/^[0-9a-f-]{36}$/),
       objective: 'Compare the two options',
+      limit: SHOWN_LIMIT,
       surface: 'chrome',
     });
     expect(chatMessages()).toEqual([]);
@@ -498,6 +502,53 @@ describe('Council in the side panel', () => {
       starts()[0]!.body['requestId'],
       starts()[0]!.body['requestId'],
     ]);
+  });
+
+  it('keeps the id of a start nobody answered, so a retry finds the council it may have begun', async () => {
+    newChat();
+    await arm();
+    serve((request) =>
+      request.path === '/api/council/runs'
+        ? Response.json({}, { status: 502 })
+        : councilServer(request),
+    );
+    write('Still once only');
+    byId('sp-send-btn').click();
+    await vi.waitFor(() =>
+      expect(document.querySelector('.sp-msg .sp-bubble-retry-btn')).not.toBeNull(),
+    );
+    expect(byId('sp-messages').textContent).toContain('Still once only');
+
+    serve();
+    document.querySelector<HTMLButtonElement>('.sp-msg .sp-bubble-retry-btn')!.click();
+    await vi.waitFor(() => expect(byId('sp-messages').textContent).toContain('Stage 4 of 8'));
+    expect(starts()).toHaveLength(3);
+    expect(new Set(starts().map(({ body }) => body['requestId'])).size).toBe(1);
+  });
+
+  it('leaves the message as it is when a second try ends before it decided', async () => {
+    newChat();
+    await arm();
+    serve((request) =>
+      request.method === 'GET' && request.path.endsWith(RUN_ID)
+        ? Response.json({
+            changed: true,
+            run: settledFixture({
+              outcome: 'partial',
+              state: 'partial',
+              continuedFromRunId: CLOUD_CHAT_ID,
+              answer: 'Half of an answer.',
+            }),
+          })
+        : councilServer(request),
+    );
+    write('Go on');
+    byId('sp-send-btn').click();
+
+    await vi.waitFor(() =>
+      expect(byId('sp-messages').textContent).toContain('Council of 3 agents, 3 min'),
+    );
+    expect(byId('sp-messages').textContent).not.toContain('Half of an answer.');
   });
 
   it('writes the answer into the chat when the council ends', async () => {

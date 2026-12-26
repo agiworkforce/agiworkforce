@@ -422,6 +422,14 @@ pub fn hold(run: &Run, hold: &Hold) -> String {
     lines.join("\n")
 }
 
+pub fn attached(characters: usize) -> String {
+    format!("Goes along with your question: {characters} characters from standard input.")
+}
+
+pub fn may_have_started(chat: &str) -> String {
+    format!("The council may have started, so look in its chat before you ask again: {chat}")
+}
+
 pub fn keeps_running(run_id: &str) -> String {
     format!(
         "The council keeps running in your account.\n  Follow it: agi council follow {run_id}\n  Stop it: agi council stop {run_id}"

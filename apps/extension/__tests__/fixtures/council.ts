@@ -53,6 +53,7 @@ export function agentFixture(index: number, patch: Partial<CouncilAgent> = {}): 
     depth: 0,
     responsibility: '',
     status: 'working',
+    pausing: false,
     tokens: NO_TOKENS,
     sharePercent: 0,
     ...patch,

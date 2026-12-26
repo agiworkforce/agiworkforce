@@ -17,7 +17,13 @@ beforeEach(() => {
   document.body.replaceChildren();
 });
 
-function setup(patch: Partial<Record<'overview' | 'estimate', () => Promise<unknown>>> = {}) {
+function setup(
+  patch: Partial<Record<'overview' | 'estimate', () => Promise<unknown>>> = {},
+  asked: { conversationId: string | null; projectId: string | null } = {
+    conversationId: CLOUD_CHAT_ID,
+    projectId: null,
+  },
+) {
   const overview = vi.fn(patch.overview ?? (async () => overviewFixture()));
   const estimate = vi.fn(patch.estimate ?? (async () => estimateFixture()));
   const use = vi.fn();
@@ -25,7 +31,7 @@ function setup(patch: Partial<Record<'overview' | 'estimate', () => Promise<unkn
   const openWeb = vi.fn();
   const sheet = buildCouncilSheet({
     api: { overview, estimate } as unknown as CouncilApi,
-    request: () => ({ objectiveChars: 120, conversationId: CLOUD_CHAT_ID }),
+    request: () => ({ text: 'Compare 这两个', ...asked }),
     use,
     turnOff,
     openWeb,
@@ -43,7 +49,7 @@ describe('setting up a council in the panel', () => {
     await vi.waitFor(() => expect(button('sp-council-use').disabled).toBe(false));
     expect(sheet.element.querySelector<HTMLInputElement>('input:checked')!.value).toBe('default');
     expect(estimate).toHaveBeenCalledWith(
-      { objectiveChars: 120, conversationId: CLOUD_CHAT_ID },
+      { objectiveChars: 11, denseChars: 3, conversationId: CLOUD_CHAT_ID },
       expect.any(AbortSignal),
     );
     expect(sheet.element.textContent).toContain('Architect, Model 1');
@@ -58,9 +64,34 @@ describe('setting up a council in the panel', () => {
       id: 'default',
       name: 'Default Council',
       config: null,
+      limit: null,
       usually: '4% of your week',
     });
     expect(sheet.element.hidden).toBe(true);
+  });
+
+  it('names the project of a chat the account does not have yet', async () => {
+    const { sheet, estimate } = setup({}, { conversationId: null, projectId: PRESET_ID });
+    sheet.open(null, null);
+    await vi.waitFor(() =>
+      expect(estimate).toHaveBeenCalledWith(
+        { objectiveChars: 11, denseChars: 3, projectId: PRESET_ID },
+        expect.any(AbortSignal),
+      ),
+    );
+  });
+
+  it('keeps the limit it stated, and says what the plan has too little left for', async () => {
+    const limit = { unit: 'plan_percent', value: 12 } as const;
+    const shortfall = 'The rest would be paid with your usage credits.';
+    const { sheet, use, button } = setup({
+      estimate: async () => estimateFixture({ suggestedLimit: limit, shortfall }),
+    });
+    sheet.open(null, null);
+    await vi.waitFor(() => expect(button('sp-council-use').disabled).toBe(false));
+    expect(sheet.element.querySelector('.sp-council-estimate')!.textContent).toContain(shortfall);
+    button('sp-council-use').click();
+    expect(use).toHaveBeenCalledWith(expect.objectContaining({ limit }));
   });
 
   it('uses a saved council as it was saved, and leaves editing to the web', async () => {
@@ -95,13 +126,15 @@ describe('setting up a council in the panel', () => {
       ...councilConfig,
       limits: { ...councilConfig.limits, spend: { unit: 'plan_percent', value: 20 } },
     };
-    const { sheet, button } = setup({ estimate: async () => reply });
+    const { sheet, use, button } = setup({ estimate: async () => reply });
     sheet.open(null, null);
 
     await vi.waitFor(() => expect(button('sp-council-use').disabled).toBe(false));
     expect(sheet.element.querySelector('dl')!.textContent).toBe(
       'Usually4% of your weekAt most, then it stops21% of your week',
     );
+    button('sp-council-use').click();
+    expect(use).toHaveBeenCalledWith(expect.objectContaining({ limit: null }));
   });
 
   it('says the estimate is unavailable instead of showing a figure', async () => {
@@ -187,7 +220,10 @@ describe('setting up a council in the panel', () => {
     sheet.open(null, null);
     expect(button('sp-council-turn-off').hidden).toBe(true);
 
-    sheet.open({ id: 'default', name: 'Default Council', config: null, usually: null }, null);
+    sheet.open(
+      { id: 'default', name: 'Default Council', config: null, limit: null, usually: null },
+      null,
+    );
     expect(button('sp-council-turn-off').hidden).toBe(false);
     button('sp-council-turn-off').click();
     expect(turnOff).toHaveBeenCalledOnce();

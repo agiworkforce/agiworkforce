@@ -1,6 +1,7 @@
 import {
   COUNCIL_LIMITS,
   type CouncilAmount,
+  type CouncilAttachedText,
   type CouncilConfig,
   type CouncilEstimateReply,
   type CouncilOverviewReply,
@@ -104,25 +105,31 @@ export function councilChoices(overview: CouncilOverviewReply): CouncilChoice[] 
   ];
 }
 
-export interface CouncilContext {
-  path: string;
-  languageId: string;
-  text: string;
+/** What the person asks, and beside it the text they chose to send along, which is never their words. */
+export interface CouncilRequest {
+  question: string;
+  attached: CouncilAttachedText | null;
 }
 
-/** The whole request as the council gets it. The fence is longer than any inside the text. */
-export function councilObjective(question: string, context: CouncilContext | null): string {
-  if (!context) return question;
-  const longest = Math.max(0, ...(context.text.match(/`+/gu) ?? []).map((run) => run.length));
+/** The whole request as the person checks it before it is sent. The fence is longer than any in the text. */
+export function requestText({ question, attached }: CouncilRequest): string {
+  if (!attached) return question;
+  const longest = Math.max(0, ...(attached.text.match(/`+/gu) ?? []).map((run) => run.length));
   const fence = '`'.repeat(Math.max(3, longest + 1));
-  return `${question}\n\nSelected in ${context.path}:\n\n${fence}${context.languageId}\n${context.text}\n${fence}`;
+  return `${question}\n\nSelected in ${attached.title}:\n\n${fence}\n${attached.text}\n${fence}`;
 }
 
-export function objectiveProblem(objective: string): string | undefined {
-  return objective.length > COUNCIL_LIMITS.maxObjectiveChars
-    ? `A council reads at most ${COUNCIL_LIMITS.maxObjectiveChars.toLocaleString()} characters, and this is ${objective.length.toLocaleString()}.`
+function tooLong(text: string, most: number): string | undefined {
+  return text.length > most
+    ? `A council reads at most ${most.toLocaleString()} characters, and this is ${text.length.toLocaleString()}.`
     : undefined;
 }
+
+export const questionProblem = (question: string): string | undefined =>
+  tooLong(question, COUNCIL_LIMITS.maxObjectiveChars);
+
+export const attachedProblem = (text: string): string | undefined =>
+  tooLong(text, COUNCIL_LIMITS.maxAttachedChars);
 
 const TITLE_CHARS = 80;
 
@@ -131,7 +138,7 @@ export function councilTitle(question: string): string {
   return line.length > TITLE_CHARS ? `${line.slice(0, TITLE_CHARS - 1).trimEnd()}…` : line;
 }
 
-/** What a council usually uses and where it stops, or that this cannot be said. */
+/** What a council usually uses, where it stops and what the plan has too little left for. */
 export function estimateText({ estimate }: CouncilEstimateReply): string {
   const typical = amountText(estimate.typical);
   const most = amountText(estimate.ceiling);
@@ -139,10 +146,13 @@ export function estimateText({ estimate }: CouncilEstimateReply): string {
     ...(typical ? [`Usually uses ${typical}.`] : []),
     ...(most ? [`At most ${most}, then it stops.`] : []),
   ];
-  return parts.length > 0 ? parts.join(' ') : 'How much it will use is unavailable.';
+  return [
+    ...(parts.length > 0 ? parts : ['How much it will use is unavailable.']),
+    ...(estimate.shortfall ? [estimate.shortfall] : []),
+  ].join(' ');
 }
 
-const SHOWN_OBJECTIVE_CHARS = 1_200;
+const SHOWN_REQUEST_CHARS = 1_200;
 
 export interface CouncilStartReview {
   detail: string;
@@ -153,23 +163,23 @@ export interface CouncilStartReview {
 /** All a person needs to decide: the cost, who takes part and exactly what is sent. */
 export function startReview(
   choice: CouncilChoice,
-  objective: string,
+  request: CouncilRequest,
   reply: CouncilEstimateReply,
 ): CouncilStartReview {
-  const complete = objective.length <= SHOWN_OBJECTIVE_CHARS;
-  const hidden = objective.length - SHOWN_OBJECTIVE_CHARS;
+  const text = requestText(request);
+  const complete = text.length <= SHOWN_REQUEST_CHARS;
+  const hidden = text.length - SHOWN_REQUEST_CHARS;
   return {
     complete,
     detail: [
       'A council is very high cost: several models plan, answer, review and decide as a team.',
       estimateText(reply),
-      ...(reply.estimate.shortfall ? [reply.estimate.shortfall] : []),
       '',
       `${choice.name}: ${lineupText(reply.seats.map(resolved))}`,
       'It runs in AGI Cloud on your account, and the answer is saved in your chats.',
       '',
       'What is sent:',
-      complete ? objective : `${objective.slice(0, SHOWN_OBJECTIVE_CHARS)}…`,
+      complete ? text : `${text.slice(0, SHOWN_REQUEST_CHARS)}…`,
       ...(complete ? [] : [`and ${counted(hidden, 'more character', 'more characters')}`]),
     ].join('\n'),
   };

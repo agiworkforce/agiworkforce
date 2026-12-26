@@ -155,13 +155,18 @@ fn a_council_is_shown_started_followed_and_reported() {
     let requests = account.requests();
     let estimated: Value =
         serde_json::from_str(&sent(&requests, "/api/council/estimate")[0].body).expect("json");
-    assert_eq!(estimated, json!({ "objectiveChars": 29 }));
+    assert_eq!(estimated, json!({ "objectiveChars": 29, "denseChars": 0 }));
     let opened: Value =
         serde_json::from_str(&sent(&requests, "/api/chat/conversations")[0].body).expect("json");
     let started: Value =
         serde_json::from_str(&sent(&requests, "/api/council/runs")[0].body).expect("json");
     assert_eq!(started["conversationId"], opened["id"]);
     assert_eq!(started["objective"], "Which database should we use?");
+    assert!(started.get("attached").is_none());
+    assert_eq!(
+        started["limit"],
+        fixture("estimate")["estimate"]["suggestedLimit"]
+    );
     assert!(sent(&requests, "/api/council/runs")[0]
         .head
         .to_lowercase()
@@ -229,6 +234,39 @@ fn a_piped_question_and_a_saved_council_are_sent() {
     assert_eq!(
         started["config"],
         fixture("overview")["presets"][0]["config"]
+    );
+}
+
+#[test]
+fn text_piped_in_beside_a_question_goes_along_with_it_and_not_in_it() {
+    let account = account(fixture("overview"), vec![fixture("run")]);
+    let person = Person::new();
+    let mut command = person.council(&account, &["Review this", "--yes"]);
+    let mut child = command.stdin(Stdio::piped()).spawn().expect("agi council");
+    child
+        .stdin
+        .take()
+        .expect("stdin")
+        .write_all("- ledger\n+ 帳簿\n".as_bytes())
+        .expect("a diff");
+
+    let output = child.wait_with_output().expect("agi council");
+
+    let told = stderr(&output);
+    assert_eq!(output.status.code(), Some(0), "{told}");
+    assert!(told.contains("13 characters from standard input"), "{told}");
+    let requests = account.requests();
+    let body =
+        |path| -> Value { serde_json::from_str(&sent(&requests, path)[0].body).expect("json") };
+    assert_eq!(
+        body("/api/council/estimate"),
+        json!({ "objectiveChars": 24, "denseChars": 2 })
+    );
+    let started = body("/api/council/runs");
+    assert_eq!(started["objective"], "Review this");
+    assert_eq!(
+        started["attached"],
+        json!([{ "title": "Standard input", "text": "- ledger\n+ 帳簿" }])
     );
 }
 

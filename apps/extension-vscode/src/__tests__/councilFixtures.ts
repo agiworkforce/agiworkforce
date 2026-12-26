@@ -174,6 +174,7 @@ export function councilRun(over: Partial<CouncilRun> = {}): CouncilRun {
       responsibility: '',
       status: fn === 'responder' ? 'working' : 'waiting',
       tokens: NO_TOKENS,
+      pausing: false,
       sharePercent: 0,
     })),
     tasks: [],

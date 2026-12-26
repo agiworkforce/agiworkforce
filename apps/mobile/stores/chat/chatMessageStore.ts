@@ -1972,7 +1972,8 @@ function shouldLoadCloudConversationList(): boolean {
 export const PROJECT_UNAVAILABLE_MESSAGE =
   'That project is no longer available, so it was removed from this chat. Send again to start the chat without it.';
 
-function resolveCloudProjectId(explicit?: string): string | undefined {
+/** The project a new Cloud chat goes into: the one named, or the one that is open. */
+export function resolveCloudProjectId(explicit?: string): string | undefined {
   const { activeProjectId, projects } = useCloudProjectStore.getState();
   const candidate = explicit ?? activeProjectId ?? undefined;
   if (!candidate) return undefined;

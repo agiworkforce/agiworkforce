@@ -6,7 +6,10 @@ use clap::{Args, Subcommand};
 use serde_json::{json, Value};
 
 use super::wire::{NamedConfig, Overview, Run};
-use super::{act, estimate, follow, overview, poll, render, start, wire::Poll};
+use super::{
+    act, estimate, follow, length, overview, poll, render, start, wire::Poll, Question,
+    StartFailure,
+};
 use crate::cloud::{CloudClient, CloudError};
 use crate::errors::ExitClass;
 use crate::platform::runtime::session::PrivacyMode;
@@ -15,6 +18,8 @@ use crate::{structured_output, DestructiveDecision, OutputFormat, StructuredOutp
 const INTERRUPTED: i32 = 130;
 const START_QUESTION: &str = "Start this council?";
 const STOP_QUESTION: &str = "Stop this council? Answers still being written are lost and no final answer is written. What it already used stays used.";
+const CONTINUE_QUESTION: &str =
+    "Go on from this council? It uses more, and if it reaches a new answer, that replaces the one in the chat for good.";
 
 #[derive(Args, Debug)]
 #[command(args_conflicts_with_subcommands = true)]
@@ -22,6 +27,7 @@ pub struct CouncilArgs {
     #[command(subcommand)]
     action: Option<CouncilSubcommand>,
     /// What the council should work on. Read from standard input when left out or `-`.
+    /// Text piped in beside a question goes along with it.
     question: Option<String>,
     /// Use one of your saved councils, by its name.
     #[arg(long, value_name = "NAME", conflicts_with = "starter")]
@@ -63,6 +69,9 @@ enum CouncilSubcommand {
         /// percent of your plan's week, or credits.
         #[arg(long, value_name = "AMOUNT")]
         limit: Option<f64>,
+        /// Go on from an ended council without asking. A new answer replaces its answer in the chat.
+        #[arg(long, short = 'y')]
+        yes: bool,
         /// Print the council as JSON.
         #[arg(long)]
         json: bool,
@@ -131,8 +140,15 @@ pub async fn run(
             )
             .await
         }
-        Some(CouncilSubcommand::Resume { run, limit, json }) => {
-            let run_id = resume(&client, &council_id(run)?, *limit).await?;
+        Some(CouncilSubcommand::Resume {
+            run,
+            limit,
+            yes,
+            json,
+        }) => {
+            let Some(run_id) = resume(&client, &council_id(run)?, *limit, *yes).await? else {
+                return Ok(0);
+            };
             watch(
                 &client,
                 &run_id,
@@ -186,12 +202,30 @@ async fn pressed() {
     }
 }
 
-fn question(given: Option<&str>) -> anyhow::Result<String> {
-    let text = match given {
-        Some(text) if text.trim() != "-" => text.to_string(),
-        marker => crate::read_piped_stdin(marker.is_some())?.unwrap_or_default(),
-    };
-    checked_question(&text)
+fn question(given: Option<&str>) -> anyhow::Result<Question> {
+    let written = given.filter(|text| text.trim() != "-");
+    let piped = crate::read_piped_stdin(given.is_some() && written.is_none())?.unwrap_or_default();
+    match written {
+        Some(text) => Ok(Question {
+            text: checked_question(text)?,
+            attached: checked_attachment(&piped)?,
+        }),
+        None => Ok(Question {
+            text: checked_question(&piped)?,
+            attached: None,
+        }),
+    }
+}
+
+fn checked_attachment(text: &str) -> anyhow::Result<Option<String>> {
+    let text = text.trim();
+    if length(text) > super::MAX_ATTACHED_CHARS {
+        anyhow::bail!(
+            "The text piped in is too long for a council. Keep it under {} characters.",
+            super::MAX_ATTACHED_CHARS
+        );
+    }
+    Ok((!text.is_empty()).then(|| text.to_string()))
 }
 
 fn checked_question(text: &str) -> anyhow::Result<String> {
@@ -199,7 +233,7 @@ fn checked_question(text: &str) -> anyhow::Result<String> {
     if text.is_empty() {
         anyhow::bail!("A council needs a question: agi council \"your question\"");
     }
-    if super::question_length(text) > super::MAX_QUESTION_CHARS {
+    if length(text) > super::MAX_QUESTION_CHARS {
         anyhow::bail!(
             "This is too long for a council. Keep it under {} characters.",
             super::MAX_QUESTION_CHARS
@@ -278,6 +312,9 @@ async fn ask(
         .map_err(CloudError::into_anyhow)?;
     let name = chosen.map_or("Default Council", |entry| entry.name.as_str());
     eprintln!("{}\n", render::setup(name, &estimated));
+    if let Some(attached) = &question.attached {
+        eprintln!("{}\n", render::attached(length(attached)));
+    }
     if !estimated.ready {
         anyhow::bail!(render::not_ready(&estimated));
     }
@@ -294,7 +331,7 @@ async fn ask(
         }
     }
 
-    let mut starting = std::pin::pin!(start(client, &question, config));
+    let mut starting = std::pin::pin!(start(client, &question, config, estimated.shown_limit()));
     let started = tokio::select! {
         biased;
         started = &mut starting => started,
@@ -304,17 +341,28 @@ async fn ask(
                 pressed().await;
                 std::process::exit(INTERRUPTED);
             });
-            let started = starting.await.map_err(CloudError::into_anyhow)?;
+            let started = starting.await.map_err(|failure| not_started(client, failure))?;
             eprintln!("{}", render::keeps_running(&started.id));
             return Ok(INTERRUPTED);
         }
     };
-    let started = started.map_err(CloudError::into_anyhow)?;
+    let started = started.map_err(|failure| not_started(client, failure))?;
     eprintln!(
         "Started council {}. Ctrl-C stops following it, not the council.",
         started.id
     );
     watch(client, &started.id, mode, pressed()).await
+}
+
+fn not_started(client: &CloudClient, failure: StartFailure) -> anyhow::Error {
+    if let Some(chat) = failure
+        .may_run_in
+        .as_deref()
+        .and_then(|id| chat_url(client, id))
+    {
+        eprintln!("{}", render::may_have_started(&chat));
+    }
+    failure.error.into_anyhow()
 }
 
 /// Follows a council and prints how it ended or what it waits for. When
@@ -368,13 +416,17 @@ fn exit_code(run: &Run) -> i32 {
     }
 }
 
-fn chat_url(client: &CloudClient, run: &Run) -> Option<String> {
-    let id = uuid::Uuid::parse_str(run.conversation_id.as_deref()?).ok()?;
+fn chat_url(client: &CloudClient, conversation_id: &str) -> Option<String> {
+    let id = uuid::Uuid::parse_str(conversation_id).ok()?;
     Some(format!("{}/chat/{id}", client.base().trim_end_matches('/')))
 }
 
+fn run_url(client: &CloudClient, run: &Run) -> Option<String> {
+    chat_url(client, run.conversation_id.as_deref()?)
+}
+
 fn show(client: &CloudClient, run: &Run, mode: StructuredOutput) -> anyhow::Result<()> {
-    let url = chat_url(client, run);
+    let url = run_url(client, run);
     if mode != StructuredOutput::Text {
         if let Some(hold) = &run.hold {
             eprintln!("\n{}", render::hold(run, hold));
@@ -408,8 +460,14 @@ fn show(client: &CloudClient, run: &Run, mode: StructuredOutput) -> anyhow::Resu
 }
 
 /// Lets a council go on, whatever it waited for, and returns the id of the one
-/// that does: going on from an ended council makes a new one.
-async fn resume(client: &CloudClient, run_id: &str, limit: Option<f64>) -> anyhow::Result<String> {
+/// that does: going on from an ended council makes a new one. None when the
+/// person kept the answer they have.
+async fn resume(
+    client: &CloudClient,
+    run_id: &str,
+    limit: Option<f64>,
+    yes: bool,
+) -> anyhow::Result<Option<String>> {
     let run = read(client, run_id).await?;
     if run.outcome.is_some() {
         if limit.is_some() {
@@ -418,9 +476,13 @@ async fn resume(client: &CloudClient, run_id: &str, limit: Option<f64>) -> anyho
         if !run.can_continue {
             anyhow::bail!("This council has ended and has nothing left to go on with.");
         }
+        if run.answer.is_some() && !replaces_answer(yes)? {
+            eprintln!("The answer stays as it is.");
+            return Ok(None);
+        }
         let next = send(client, run_id, json!({ "action": "continue" })).await?;
         eprintln!("Going on from its finished results as council {}.", next.id);
-        return Ok(next.id);
+        return Ok(Some(next.id));
     }
     let reason = run.hold.as_ref().map(|hold| hold.reason.as_str());
     if let Some(limit) = limit {
@@ -432,7 +494,7 @@ async fn resume(client: &CloudClient, run_id: &str, limit: Option<f64>) -> anyho
         )
         .await?;
         if now.hold.is_none() {
-            return Ok(now.id);
+            return Ok(Some(now.id));
         }
     }
     match reason {
@@ -455,7 +517,18 @@ async fn resume(client: &CloudClient, run_id: &str, limit: Option<f64>) -> anyho
             send(client, run_id, json!({ "action": "resume" })).await?;
         }
     }
-    Ok(run_id.to_string())
+    Ok(Some(run_id.to_string()))
+}
+
+/// Whether a new answer may take the place of the one in the chat.
+fn replaces_answer(yes: bool) -> anyhow::Result<bool> {
+    match crate::resolve_destructive_decision(yes, crate::interactive::can_prompt()) {
+        DestructiveDecision::Proceed => Ok(true),
+        DestructiveDecision::Refuse => anyhow::bail!(
+            "The council was not continued: this run cannot ask first. It uses more, and a new answer replaces the one in the chat for good. Re-run with --yes to go on."
+        ),
+        DestructiveDecision::Prompt => Ok(crate::output::confirm(CONTINUE_QUESTION, false)),
+    }
 }
 
 /// The new limit in the unit the council's own is stated in.
@@ -501,7 +574,7 @@ async fn stop(
     let run = send(client, run_id, json!({ "action": "cancel" })).await?;
     if mode != StructuredOutput::Text {
         crate::print_structured(
-            &json!({ "ok": true, "url": chat_url(client, &run), "run": run.raw }),
+            &json!({ "ok": true, "url": run_url(client, &run), "run": run.raw }),
             mode,
         )?;
         return Ok(0);

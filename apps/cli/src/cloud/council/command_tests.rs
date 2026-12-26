@@ -1,10 +1,18 @@
 use serde_json::json;
 
 use super::super::fixtures::{
-    account, changed, ended, ended_value, held, held_value, overview, refused, with, working_value,
-    RUN_ID,
+    account, changed, ended, ended_value, estimate_value, held, held_value, overview, refused,
+    with, working_value, RUN_ID,
 };
+use super::super::wire::EstimateReply;
 use super::*;
+
+fn asking(text: &str) -> Question {
+    Question {
+        text: text.to_string(),
+        attached: None,
+    }
+}
 
 fn acted(run: Value) -> (u16, Value) {
     (200, json!({ "run": run }))
@@ -19,9 +27,14 @@ async fn a_start_opens_a_chat_and_asks_with_fresh_ids() {
     .await;
     let config = overview().presets[0].config.clone();
 
-    let run = start(&client, "Which one?", Some(&config))
+    let limit = json!({ "unit": "plan_percent", "value": 30 });
+    let question = Question {
+        attached: Some("a,b\n1,2".to_string()),
+        ..asking("Which one?")
+    };
+    let run = start(&client, &question, Some(&config), Some(&limit))
         .await
-        .expect("a council");
+        .unwrap_or_else(|failure| panic!("{}", failure.error));
 
     assert_eq!(run.id, RUN_ID);
     let asked = asked.lock().expect("notes");
@@ -31,7 +44,12 @@ async fn a_start_opens_a_chat_and_asks_with_fresh_ids() {
     assert_eq!(sent["conversationId"], asked[0].body["id"]);
     assert_eq!(sent["objective"], "Which one?");
     assert_eq!(sent["surface"], "cli");
+    assert_eq!(
+        sent["attached"],
+        json!([{ "title": "Standard input", "text": "a,b\n1,2" }])
+    );
     assert_eq!(sent["config"], config);
+    assert_eq!(sent["limit"], limit);
     let mut ids: Vec<&str> = [
         "requestId",
         "conversationId",
@@ -63,15 +81,64 @@ async fn a_start_whose_answer_was_lost_is_asked_again_under_the_same_id() {
     })
     .await;
 
-    start(&client, "Which one?", None).await.expect("a council");
+    let started = start(&client, &asking("Which one?"), None, None).await;
+    assert!(started.is_ok());
 
     let asked = asked.lock().expect("notes");
     assert_eq!(asked.len(), 3);
     assert_eq!(asked[1].body, asked[2].body);
-    assert!(
-        asked[1].body.get("config").is_none(),
-        "the default is absent"
-    );
+    for absent in ["config", "limit", "attached"] {
+        assert!(asked[1].body.get(absent).is_none(), "{absent}");
+    }
+}
+
+#[tokio::test]
+async fn a_start_nobody_answered_names_the_chat_it_may_run_in() {
+    let (client, asked) = account(|request, _| match request.path.as_str() {
+        "/api/chat/conversations" => (201, conversation(&request.body["id"])),
+        _ => refused(502, "Bad gateway"),
+    })
+    .await;
+
+    let failure = start(&client, &asking("Which one?"), None, None)
+        .await
+        .expect_err("no answer");
+
+    let chat = asked.lock().expect("notes")[0].body["id"].clone();
+    assert_eq!(failure.may_run_in.as_deref(), chat.as_str());
+}
+
+#[test]
+fn the_shown_limit_is_sent_only_where_the_council_sets_none() {
+    let reply = |change| -> EstimateReply {
+        serde_json::from_value(with(estimate_value(), change)).expect("estimate")
+    };
+    let shown = estimate_value()["estimate"]["suggestedLimit"].take();
+    assert!(shown.is_object());
+    assert_eq!(reply(json!({})).shown_limit(), Some(&shown));
+
+    let own = json!({ "config": { "limits": { "spend": { "unit": "credits", "value": 5 } } } });
+    assert_eq!(reply(own).shown_limit(), None);
+}
+
+#[test]
+fn dense_characters_are_the_ones_every_app_counts() {
+    let owner = std::fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../packages/contracts/types/src/dense-script.ts"
+    ))
+    .expect("the shared script ranges");
+    let bounds: Vec<u16> = regex::Regex::new("0x([0-9a-f]{4})")
+        .expect("a pattern")
+        .captures_iter(&owner)
+        .map(|found| u16::from_str_radix(&found[1], 16).expect("a code unit"))
+        .collect();
+    let ours: Vec<u16> = super::super::DENSE_SCRIPTS
+        .iter()
+        .flat_map(|script| [*script.start(), *script.end()])
+        .collect();
+    assert_eq!(ours, bounds);
+    assert_eq!(super::super::dense_characters("Why 中文 한 か?"), 4);
 }
 
 #[tokio::test]
@@ -82,11 +149,13 @@ async fn a_refused_start_is_not_asked_again() {
     })
     .await;
 
-    let error = start(&client, "Which one?", None)
+    let failure = start(&client, &asking("Which one?"), None, None)
         .await
         .expect_err("refused");
 
-    assert!(error.to_string().contains("already working"), "{error}");
+    let error = failure.error.to_string();
+    assert!(error.contains("already working"), "{error}");
+    assert_eq!(failure.may_run_in, None);
     assert_eq!(asked.lock().expect("notes").len(), 2);
 }
 
@@ -132,15 +201,17 @@ async fn resuming_a_council_at_its_limit_needs_a_new_one_in_its_own_unit() {
     })
     .await;
 
-    let without = resume(&client, RUN_ID, None).await.expect_err("held");
+    let without = resume(&client, RUN_ID, None, true).await.expect_err("held");
     assert!(without.to_string().contains("--limit 45"), "{without}");
-    let over = resume(&client, RUN_ID, Some(140.0))
+    let over = resume(&client, RUN_ID, Some(140.0), true)
         .await
         .expect_err("over");
     assert!(over.to_string().contains("1 to 100"), "{over}");
     assert_eq!(asked.lock().expect("notes").len(), 2, "nothing was sent");
 
-    resume(&client, RUN_ID, Some(45.0)).await.expect("resumed");
+    resume(&client, RUN_ID, Some(45.0), true)
+        .await
+        .expect("resumed");
     let asked = asked.lock().expect("notes");
     assert_eq!(
         asked.last().expect("an action").body,
@@ -153,7 +224,7 @@ async fn resuming_a_plan_that_waits_names_the_command_that_approves_it() {
     let (client, asked) =
         account(|_, _| changed(held_value("plan_approval", "The plan is ready."))).await;
 
-    let error = resume(&client, RUN_ID, None).await.expect_err("held");
+    let error = resume(&client, RUN_ID, None, true).await.expect_err("held");
 
     assert!(
         error
@@ -176,8 +247,11 @@ async fn resuming_after_a_usage_window_asks_the_server_to_go_on() {
     .await;
 
     assert_eq!(
-        resume(&client, RUN_ID, None).await.expect("resumed"),
-        RUN_ID
+        resume(&client, RUN_ID, None, true)
+            .await
+            .expect("resumed")
+            .as_deref(),
+        Some(RUN_ID)
     );
 
     let asked = asked.lock().expect("notes");
@@ -199,7 +273,7 @@ async fn resuming_a_council_that_waits_for_paused_agents_asks_once_for_all_of_th
     })
     .await;
 
-    resume(&client, RUN_ID, None).await.expect("resumed");
+    resume(&client, RUN_ID, None, true).await.expect("resumed");
 
     let asked = asked.lock().expect("notes");
     assert_eq!(asked.len(), 2);
@@ -219,13 +293,28 @@ async fn going_on_from_an_ended_council_follows_the_new_one() {
     .await;
 
     assert_eq!(
-        resume(&client, RUN_ID, None).await.expect("continued"),
-        NEXT
+        resume(&client, RUN_ID, None, true)
+            .await
+            .expect("continued")
+            .as_deref(),
+        Some(NEXT)
     );
     assert_eq!(
         asked.lock().expect("notes")[1].body,
         json!({ "action": "continue" })
     );
+}
+
+#[tokio::test]
+async fn an_answer_is_not_replaced_by_a_run_that_cannot_ask() {
+    let (client, asked) = account(|_, _| changed(ended_value())).await;
+
+    let error = resume(&client, RUN_ID, None, false)
+        .await
+        .expect_err("not asked");
+
+    assert!(error.to_string().contains("--yes"), "{error}");
+    assert_eq!(asked.lock().expect("notes").len(), 1);
 }
 
 #[tokio::test]
@@ -238,7 +327,9 @@ async fn an_ended_council_with_nothing_left_is_not_resumed() {
     })
     .await;
 
-    let error = resume(&client, RUN_ID, None).await.expect_err("ended");
+    let error = resume(&client, RUN_ID, None, true)
+        .await
+        .expect_err("ended");
 
     assert!(error.to_string().contains("has ended"), "{error}");
     assert_eq!(asked.lock().expect("notes").len(), 1);
@@ -269,6 +360,12 @@ fn a_question_is_needed_and_has_a_length() {
     assert!(checked_question(" \n").is_err());
     let long = "a".repeat(super::super::MAX_QUESTION_CHARS + 1);
     assert!(checked_question(&long).is_err());
+    assert_eq!(checked_attachment(" \n").expect("nothing"), None);
+    assert_eq!(
+        checked_attachment("a,b\n").expect("text"),
+        Some("a,b".into())
+    );
+    assert!(checked_attachment(&long).is_err());
 }
 
 #[test]

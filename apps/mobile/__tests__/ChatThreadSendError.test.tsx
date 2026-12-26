@@ -1409,7 +1409,12 @@ describe('a send in a Cloud chat this account has not allowed to share with AI p
 });
 
 describe('a message for a council', () => {
-  const council: ArmedCouncil = { choice: 'default', name: null, config: null };
+  const council: ArmedCouncil = {
+    choice: 'default',
+    name: null,
+    config: null,
+    limit: { unit: 'plan_percent', value: 12 },
+  };
   const REFUSAL = 'A council is already working in this chat. Wait for it, or stop it first.';
 
   beforeEach(() => {
@@ -1436,6 +1441,7 @@ describe('a message for a council', () => {
         conversationId: 'thread-1',
         objective: 'Rewrite it?',
         config: null,
+        limit: council.limit,
       }),
     );
     expect(sendMessage).not.toHaveBeenCalled();

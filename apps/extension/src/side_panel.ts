@@ -36,6 +36,7 @@ import {
 } from '@agiworkforce/client-runtime';
 import {
   COUNCIL_LIMITS,
+  keepsEarlierAnswer,
   createManagedCloudAgentRunClient,
   createManagedCloudChatAttachmentsClient,
   MAX_CHAT_ATTACHMENT_BYTES,
@@ -235,6 +236,7 @@ import {
   buildCouncilSheet,
   type CouncilChoice,
   type CouncilSheet,
+  type CouncilSheetDependencies,
 } from './features/side-panel/councilSheet';
 import { CouncilFollower } from './features/side-panel/councilFollower';
 import {
@@ -7621,7 +7623,7 @@ const COUNCIL_UPGRADE_RECOVERY: ManagedQuotaRecovery = {
   ...(COUNCIL_PLAN ? { plan: COUNCIL_PLAN } : {}),
 };
 
-type CouncilAsk = Pick<CouncilStartRequest, 'objective' | 'attached' | 'config'>;
+type CouncilAsk = Pick<CouncilStartRequest, 'objective' | 'attached' | 'config' | 'limit'>;
 /** What each start asked, by request id, for a retry while this panel stays open. */
 const councilAsks = new Map<string, CouncilAsk>();
 /** The starts on their way now, by request id. */
@@ -7709,11 +7711,13 @@ function attachedPageText(): string | undefined {
     : text;
 }
 
-function councilEstimateRequest(): { objectiveChars: number; conversationId: string | null } {
+function councilEstimateRequest(): ReturnType<CouncilSheetDependencies['request']> {
   const input = document.getElementById('sp-input') as HTMLTextAreaElement | null;
+  const projectId = _ctx.activeProject?.id;
   return {
-    objectiveChars: (input?.value.trim() ?? '').length + (attachedPageText()?.length ?? 0),
+    text: `${input?.value.trim() ?? ''}${attachedPageText() ?? ''}`,
     conversationId: acknowledgedCloudConversationId(),
+    projectId: projectId && UUID_PATTERN.test(projectId) ? projectId : null,
   };
 }
 
@@ -7794,6 +7798,7 @@ function sendCouncilMessage(text: string, choice: CouncilChoice): boolean {
         }
       : {}),
     ...(choice.config ? { config: choice.config } : {}),
+    ...(choice.limit ? { limit: choice.limit } : {}),
   });
   trimLiveMessages();
   _ctx.needsMessageRebuild = true;
@@ -7940,7 +7945,10 @@ function councilChanged(runId: string): void {
   const { run } = councils.view(runId);
   if (run) {
     const reference = councilReference(run);
-    const answer = run.outcome === null ? '' : boundedCouncilAnswer(run.answer?.trim() ?? '');
+    const answer =
+      run.outcome === null || keepsEarlierAnswer(run)
+        ? ''
+        : boundedCouncilAnswer(run.answer?.trim() ?? '');
     // The account's own text may say more than the answer, such as a check that did not hold.
     const written = answer !== '' && !message.content.startsWith(answer);
     if (written) message.content = answer;

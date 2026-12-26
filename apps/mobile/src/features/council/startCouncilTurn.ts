@@ -2,7 +2,7 @@ import type { CouncilApi } from '@agiworkforce/client-runtime';
 import {
   COUNCIL_LIMITS,
   type CouncilConfig,
-  type CouncilStartReply,
+  type CouncilSpendLimit,
   type CouncilStartRequest,
 } from '@agiworkforce/cloud-contracts';
 import { uuidv7 } from '@agiworkforce/utils/uuidv7';
@@ -17,22 +17,34 @@ import { refuseFilteredSend } from '@/src/features/chat/utils/refuseFilteredSend
 import { useChatCloudMessageStore } from '@/stores/chat/chatCloudMessageStore';
 import { useCloudSyncStateStore } from '@/stores/chat/cloudSyncStateStore';
 import type { ChatMessage } from '@/types/chat';
+import {
+  forgetUnansweredStart,
+  rememberUnansweredStart,
+  unansweredStart,
+  type UnansweredStart,
+} from './composerStore';
 import { councilReferenceFrom } from './presentation';
 import { receiveCouncilRun, setCouncilStarting } from './runStore';
-import { councilApi, councilFailureMessage, statusOfFailure } from './service';
+import { councilApi, councilFailureMessage, isStartRefusal } from './service';
 
 export interface CouncilTurnInput {
   conversationId: string;
   objective: string;
   /** Null for the Default Council. */
   config: CouncilConfig | null;
+  /** The limit the person was shown, where the configuration sets none. */
+  limit: CouncilSpendLimit | null;
   onConsentDeclined?: () => void;
 }
 
 export type CouncilTurnResult =
   | { started: true }
-  /** `message` is null when the person already knows why: they declined, or were told. */
-  | { started: false; message: string | null };
+  /**
+   * `message` is null when the person already knows why: they declined, or were told.
+   * `unanswered` means that it may have started: the chat must stay, and the same message
+   * sent in it again asks for the same council.
+   */
+  | { started: false; message: string | null; unanswered?: true };
 
 const NOT_STARTED = { started: false, message: null } as const;
 const SYNC_TRIES = 3;
@@ -52,18 +64,13 @@ async function sendEarlierMessages(conversationId: string): Promise<void> {
   }
 }
 
-/** A start lost on the way is asked for once more: the same request id returns the same council. */
-async function startOnce(
-  api: CouncilApi,
-  request: CouncilStartRequest,
-): Promise<CouncilStartReply> {
-  try {
-    return await api.start(request);
-  } catch (error) {
-    const status = statusOfFailure(error);
-    if (status !== null && status < 500) throw error;
-    return api.start(request);
-  }
+/** The start this one repeats, unless its council has reached the chat since. */
+function unansweredBefore(input: CouncilTurnInput, objective: string): UnansweredStart | null {
+  const { conversationId, config } = input;
+  const start = unansweredStart(conversationId);
+  if (!start || start.objective !== objective || start.config !== config) return null;
+  const rows = useChatCloudMessageStore.getState().messages[conversationId] ?? [];
+  return rows.some((row) => row.id === start.assistantMessageId) ? null : start;
 }
 
 function changeRows(
@@ -77,7 +84,7 @@ function changeRows(
 /**
  * Shows the question and an answer in waiting at once and starts the council in
  * a saved Cloud chat. The server saves both messages itself under these ids, so
- * neither is queued for sync, and a refused start takes both off the screen.
+ * neither is queued for sync, and a start that failed takes both off the screen.
  */
 export async function startCouncilTurn(
   input: CouncilTurnInput,
@@ -99,8 +106,14 @@ export async function startCouncilTurn(
   // Without a leaf the chat has one line, and the server puts the question at its end.
   const parentId = conversation?.activeLeafMessageId ?? null;
   const threaded = parentId !== null;
-  const userMessageId = uuidv7();
-  const assistantMessageId = uuidv7();
+  const repeated = unansweredBefore(input, objective);
+  const turn = repeated ?? {
+    userMessageId: uuidv7(),
+    assistantMessageId: uuidv7(),
+    objective,
+    config: input.config,
+  };
+  const { userMessageId, assistantMessageId } = turn;
   const askedAt = Date.now();
   const question: ChatMessage = {
     id: userMessageId,
@@ -129,9 +142,10 @@ export async function startCouncilTurn(
     ...(threaded ? { activeLeafMessageId: assistantMessageId } : {}),
   });
 
+  let mayHaveStarted = repeated !== null;
   try {
     await sendEarlierMessages(conversationId);
-    const reply = await startOnce(api, {
+    const request: CouncilStartRequest = {
       requestId: assistantMessageId,
       conversationId,
       userMessageId,
@@ -139,7 +153,13 @@ export async function startCouncilTurn(
       ...(threaded ? { parentMessageId: parentId } : {}),
       objective,
       ...(input.config ? { config: input.config } : {}),
+      ...(input.limit ? { limit: input.limit } : {}),
       surface: 'mobile',
+    };
+    const reply = await api.start(request).catch((error: unknown) => {
+      if (isStartRefusal(error, mayHaveStarted)) throw error;
+      mayHaveStarted = true;
+      return api.start(request);
     });
     if (!isCloudAccountEpochCurrent(account)) return { started: true };
     changeRows(conversationId, (rows) =>
@@ -149,6 +169,7 @@ export async function startCouncilTurn(
           : row,
       ),
     );
+    forgetUnansweredStart(conversationId);
     receiveCouncilRun(reply.run);
     return { started: true };
   } catch (error) {
@@ -161,10 +182,16 @@ export async function startCouncilTurn(
       ...(conversation ? { updatedAt: conversation.updatedAt } : {}),
       ...(threaded ? { activeLeafMessageId: parentId } : {}),
     });
-    return {
-      started: false,
-      message: councilFailureMessage(error, i18next.t('council.composer.refused', { ns: 'chat' })),
-    };
+    const message = councilFailureMessage(
+      error,
+      i18next.t('council.composer.refused', { ns: 'chat' }),
+    );
+    if (isStartRefusal(error, mayHaveStarted)) {
+      forgetUnansweredStart(conversationId);
+      return { started: false, message };
+    }
+    rememberUnansweredStart(conversationId, turn);
+    return { started: false, message, unanswered: true };
   } finally {
     setCouncilStarting(conversationId, false);
   }

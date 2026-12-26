@@ -711,6 +711,7 @@ export default function ChatScreen() {
           conversationId: id,
           objective: finalText,
           config: dispatchOptions.council.config,
+          limit: dispatchOptions.council.limit,
           onConsentDeclined: dispatchOptions.onConsentDeclined,
         }).then((result) => {
           if (result.started) {

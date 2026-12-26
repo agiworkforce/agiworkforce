@@ -1234,7 +1234,12 @@ describe('Chat tab new chat Cloud send', () => {
   });
 
   describe('a first message for a council', () => {
-    const council: ArmedCouncil = { choice: 'default', name: null, config: null };
+    const council: ArmedCouncil = {
+      choice: 'default',
+      name: null,
+      config: null,
+      limit: { unit: 'plan_percent', value: 12 },
+    };
 
     beforeEach(() => useCouncilComposerStore.setState({ armed: { 'new-chat': council } }));
     afterEach(() => useCouncilComposerStore.setState({ armed: {} }));
@@ -1254,6 +1259,7 @@ describe('Chat tab new chat Cloud send', () => {
         conversationId: 'conv-1',
         objective: 'Rewrite it?',
         config: null,
+        limit: council.limit,
       });
       expect(mockSendMessage).not.toHaveBeenCalled();
       expect(mockPush).toHaveBeenCalledTimes(1);
@@ -1270,6 +1276,22 @@ describe('Chat tab new chat Cloud send', () => {
       expect(alertSpy).toHaveBeenCalledWith('Council', 'Not enough is left.');
       expect(mockPush).not.toHaveBeenCalled();
       expect(useCouncilComposerStore.getState().armed).toEqual({ 'new-chat': council });
+    });
+
+    it('keeps and opens the chat when it may have started, with the council ready to ask for again', async () => {
+      mockStartCouncilTurn.mockResolvedValue({
+        started: false,
+        unanswered: true,
+        message: 'Could not reach the server.',
+      });
+      render(<ChatTabScreen />);
+      await act(async () => {
+        await expect(mockChatInputOnSend?.('Rewrite it?', undefined, council)).resolves.toBe(false);
+      });
+      expect(mockDiscardUnsentConversation).not.toHaveBeenCalled();
+      expect(mockPush).toHaveBeenCalledTimes(1);
+      expect(alertSpy).toHaveBeenCalledWith('Council', 'Could not reach the server.');
+      expect(useCouncilComposerStore.getState().armed).toEqual({ 'conv-1': council });
     });
   });
 });

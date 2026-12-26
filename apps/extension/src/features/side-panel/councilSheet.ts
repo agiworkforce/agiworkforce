@@ -5,7 +5,9 @@ import {
   type CouncilEstimateReply,
   type CouncilOverviewReply,
   type CouncilResolvedSeat,
+  type CouncilSpendLimit,
 } from '@agiworkforce/cloud-contracts';
+import { denseScriptCharacters } from '@agiworkforce/types';
 import { X, renderIcon } from '../../assets/icons';
 import { t } from '../../i18n';
 import { councilErrorText } from '../cloud-bridge/councilClient';
@@ -19,6 +21,8 @@ export interface CouncilChoice {
   name: string;
   /** Null for the Default Council, which the server fills in. */
   config: CouncilConfig | null;
+  /** The most the person was told it may use. Null when the configuration sets it, or none was stated. */
+  limit: CouncilSpendLimit | null;
   /** The typical usage as it was shown when the person chose it. */
   usually: string | null;
 }
@@ -33,7 +37,7 @@ interface CouncilOption {
 export interface CouncilSheetDependencies {
   api: CouncilApi;
   /** What the next message would hold now, for the estimate. */
-  request: () => { objectiveChars: number; conversationId: string | null };
+  request: () => { text: string; conversationId: string | null; projectId: string | null };
   use: (choice: CouncilChoice) => void;
   turnOff: () => void;
   openWeb: (path: string) => void;
@@ -194,13 +198,15 @@ export function buildCouncilSheet(dependencies: CouncilSheetDependencies): Counc
     reply = null;
     use.disabled = true;
     estimate.replaceChildren(el('p', {}, t('spCouncilLoading')));
-    const { objectiveChars, conversationId } = dependencies.request();
+    const { text, conversationId, projectId } = dependencies.request();
+    const counted = text.slice(0, COUNCIL_LIMITS.maxObjectiveChars);
     try {
       const next = await dependencies.api.estimate(
         {
           ...(option.config ? { config: option.config } : {}),
-          objectiveChars: Math.min(objectiveChars, COUNCIL_LIMITS.maxObjectiveChars),
-          ...(conversationId ? { conversationId } : {}),
+          objectiveChars: counted.length,
+          denseChars: denseScriptCharacters(counted),
+          ...(conversationId ? { conversationId } : projectId ? { projectId } : {}),
         },
         controller.signal,
       );
@@ -297,7 +303,13 @@ export function buildCouncilSheet(dependencies: CouncilSheetDependencies): Counc
   use.addEventListener('click', () => {
     if (!chosen || !reply?.ready) return;
     const { id, name, config } = chosen;
-    dependencies.use({ id, name, config, usually: councilEstimateText(reply)?.usually ?? null });
+    dependencies.use({
+      id,
+      name,
+      config,
+      limit: reply.config.limits.spend === null ? reply.estimate.suggestedLimit : null,
+      usually: councilEstimateText(reply)?.usually ?? null,
+    });
     closeSheet();
   });
   wireSheetKeyboard(sheet, closeSheet);

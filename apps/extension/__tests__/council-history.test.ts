@@ -245,6 +245,19 @@ describe('a council in the account copy of the chat', () => {
     expect(pendingCloudMessages(entry)).toEqual([]);
   });
 
+  it('keeps the earlier answer on screen while another council goes on from it', async () => {
+    await upsertConversation(OWNER, CHAT, turn({ council: reference }));
+    await bound();
+    account.messages = [
+      wire('user', QUESTION_ID, 'Compare these'),
+      wire('assistant', START_ID, 'Take option A.', {
+        parent_id: QUESTION_ID,
+        metadata: { council: reference },
+      }),
+    ];
+    await expect(pull()).resolves.toMatchObject({ messages: [{}, { content: 'Take option A.' }] });
+  });
+
   it('is not taken for a chat of another privacy mode for want of a model name', async () => {
     await upsertConversation(OWNER, CHAT, turn({ council: reference }));
     await bound();

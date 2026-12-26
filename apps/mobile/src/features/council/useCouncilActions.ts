@@ -42,24 +42,43 @@ export function useCouncilActions(runId: string): CouncilActions {
   return { busy: busy ?? (stopping ? 'cancel' : null), failure, act };
 }
 
-/** The question before a step that ends work under way, naming what is lost or skipped by it. */
-export function useCouncilConfirm(): (action: 'cancel' | 'finish', onConfirm: () => void) => void {
+const QUESTIONS = {
+  cancel: {
+    title: 'council.stop.title',
+    description: 'council.stop.description',
+    keep: 'council.stop.cancel',
+    confirm: 'council.stop.confirm',
+    style: 'destructive',
+  },
+  finish: {
+    title: 'council.finish.title',
+    description: 'council.finish.description',
+    keep: 'council.stop.cancel',
+    confirm: 'council.actions.finish',
+    style: 'default',
+  },
+  continue: {
+    title: 'council.continue.title',
+    description: 'council.continue.description',
+    keep: 'council.continue.cancel',
+    confirm: 'council.continue.confirm',
+    style: 'default',
+  },
+} as const;
+
+/** The question before a step that cannot be taken back, naming what is lost, skipped or replaced by it. */
+export function useCouncilConfirm(): (
+  action: keyof typeof QUESTIONS,
+  onConfirm: () => void,
+) => void {
   const { t } = useTranslation('chat');
   return useCallback(
     (action, onConfirm) => {
-      const stopping = action === 'cancel';
-      Alert.alert(
-        t(stopping ? 'council.stop.title' : 'council.finish.title'),
-        t(stopping ? 'council.stop.description' : 'council.finish.description'),
-        [
-          { text: t('council.stop.cancel'), style: 'cancel' },
-          {
-            text: t(stopping ? 'council.stop.confirm' : 'council.actions.finish'),
-            style: stopping ? 'destructive' : 'default',
-            onPress: onConfirm,
-          },
-        ],
-      );
+      const { title, description, keep, confirm, style } = QUESTIONS[action];
+      Alert.alert(t(title), t(description), [
+        { text: t(keep), style: 'cancel' },
+        { text: t(confirm), style, onPress: onConfirm },
+      ]);
     },
     [t],
   );

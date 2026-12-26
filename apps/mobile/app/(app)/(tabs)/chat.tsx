@@ -599,10 +599,16 @@ export default function ChatTabScreen() {
             conversationId,
             objective: trimmed,
             config: council.config,
+            limit: council.limit,
           });
           if (!entryAccountCurrent()) return false;
           if (!result.started) {
-            discardAbandoned();
+            if (result.unanswered) {
+              // The council may be at work in it, so the words and the choice wait there.
+              useCouncilComposerStore.getState().arm(conversationId, council);
+              useCouncilComposerStore.getState().disarm(NEW_CHAT_COMPOSER_KEY);
+              openCreatedConversation(conversationId);
+            } else discardAbandoned();
             if (result.message) {
               Alert.alert(interactionMode('council').label, result.message);
             }
