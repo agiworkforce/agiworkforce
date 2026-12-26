@@ -120,6 +120,25 @@ describe('buildMeCapabilityHandshake, tier-layer honesty (the required property)
     expect(document.granted).toContain('canUseDeepResearch');
   });
 
+  it.each(['premium', 'max', 'ultra', 'team', 'team_premium', 'enterprise'])(
+    '%s tier: grants Council on web and desktop, and not on mobile, which cannot start one',
+    (tier) => {
+      const granted = (surface: 'web' | 'desktop' | 'mobile') =>
+        buildMeCapabilityHandshake({ ...BASE_INPUT, tier, surface }).granted;
+      expect(granted('web')).toContain('canUseCouncil');
+      expect(granted('desktop')).toContain('canUseCouncil');
+      expect(granted('mobile')).not.toContain('canUseCouncil');
+    },
+  );
+
+  it('free tier: Council is denied by the plan, and bought credits do not open it (D-2026-12-26-04)', () => {
+    for (const creditsPay of [false, true]) {
+      const document = buildMeCapabilityHandshake({ ...BASE_INPUT, tier: 'free', creditsPay });
+      expect(document.granted).not.toContain('canUseCouncil');
+      expect(document.deniedBy.canUseCouncil).toEqual(['tier']);
+    }
+  });
+
   it('a missing tier string reads as the free policy, not an open grant', () => {
     const missing = buildMeCapabilityHandshake({ ...BASE_INPUT, tier: null });
     expect(missing.granted).toContain('canUseWebSearch');
@@ -522,9 +541,10 @@ describe('the exclusions /api/me and the chat prompt both hand the handshake', (
       workspaceDisabledCapabilities({
         ...DEFAULT_WORKSPACE_FEATURE_ACCESS,
         research: false,
+        council: false,
         plugins: false,
       }),
-    ).toEqual(['canUseDeepResearch', 'canUsePlugins']);
+    ).toEqual(['canUseDeepResearch', 'canUseCouncil', 'canUsePlugins']);
     expect(workspaceDisabledCapabilities(DEFAULT_WORKSPACE_FEATURE_ACCESS)).toEqual([]);
     expect(workspaceDisabledCapabilities(null)).toEqual([]);
   });

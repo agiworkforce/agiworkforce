@@ -38,6 +38,7 @@ const IN_APP_CAPABILITIES: Readonly<Record<BillingPlanCapability, boolean>> = {
   cloud_sync: FEATURES.cloudChat,
   agi_work: FEATURES.cloudChat,
   deep_research: FEATURES.research,
+  council: false,
   image_generation: FEATURES.imageGen,
   video_generation: FEATURES.videoGen,
   managed_api: false,

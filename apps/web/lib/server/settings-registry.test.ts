@@ -591,6 +591,10 @@ describe('listing the settings a person may see', () => {
   });
 
   it('filters on the server: a role is sent only the settings it may read, and told which it may change', async () => {
+    const councilKeys = SETTING_DEFINITIONS.filter((entry) => entry.area === 'council').map(
+      (entry) => entry.key,
+    );
+    expect(councilKeys.length).toBeGreaterThan(0);
     const forEngineer = (await listSettings(engineer)).settings;
     expect(forEngineer.map((entry) => entry.key)).toEqual([
       'test_account_override_days',
@@ -598,6 +602,7 @@ describe('listing the settings a person may see', () => {
       'route_health_max_error_rate_rise',
       'route_health_max_ttft_p95_ratio',
       'test_account_list_limit',
+      ...councilKeys,
     ]);
     expect(forEngineer.filter((entry) => entry.editable).map((entry) => entry.key)).toEqual([
       'test_account_list_limit',
@@ -619,6 +624,7 @@ describe('listing the settings a person may see', () => {
       'route_health_max_success_rate_drop',
       'route_health_max_error_rate_rise',
       'route_health_max_ttft_p95_ratio',
+      ...councilKeys,
     ]);
     const serialised = JSON.stringify(forOperations);
     expect(serialised).not.toContain('ADS_MAX_PER_DAY');

@@ -25,6 +25,7 @@
     "canUseCloudExecution",
     "canUseWebSearch",
     "canUseDeepResearch",
+    "canUseCouncil",
     "canUseAgiWork",
     "canUseConnectors",
     "canUsePlugins",

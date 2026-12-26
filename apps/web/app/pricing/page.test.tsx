@@ -1313,6 +1313,7 @@ describe('PricingPage', () => {
         [CAPABILITY.remote_control]: plan === 'free' ? NOT_INCLUDED : COMING_SOON_LABEL,
         [CAPABILITY.agi_work]: included(facts.premiumFeatures),
         [CAPABILITY.deep_research]: included(facts.premiumFeatures),
+        [CAPABILITY.council]: included(facts.premiumFeatures),
         [CAPABILITY.image_generation]: included(facts.premiumFeatures),
         [CAPABILITY.video_generation]: included(facts.video),
         [CAPABILITY.managed_api]: included(facts.premiumFeatures),
@@ -1539,6 +1540,7 @@ describe('PricingPage', () => {
     ]);
     expect(groups[2]?.rows).toEqual([
       CAPABILITY.deep_research,
+      CAPABILITY.council,
       CAPABILITY.agi_work,
       CAPABILITY.image_generation,
       CAPABILITY.video_generation,
