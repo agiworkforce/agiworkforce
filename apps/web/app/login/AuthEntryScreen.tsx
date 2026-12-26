@@ -43,7 +43,7 @@ export async function AuthEntryScreen({ params }: { params: AuthEntryParams }) {
 
   return (
     <AuthLayout embedded={context.desktopSurface}>
-      <SessionEndedNotice className={AUTH_STATUS_SPOKEN_CLASS} />
+      <SessionEndedNotice className={`${AUTH_STATUS_SPOKEN_CLASS} mb-4`} />
       <AuthFlow
         providers={configuredAuthProviders()}
         passkeySignIn={configuredPasskeySignIn()}
