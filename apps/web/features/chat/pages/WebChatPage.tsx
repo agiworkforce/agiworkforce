@@ -994,7 +994,8 @@ export function toChatSession(conversation: Conversation, messageCount: number):
  * Answers with the leaf the route settled on, which is the one thing this client
  * cannot work out for itself: it may hold a single page of a long conversation,
  * so the surviving sibling the server descends into can be a row it has never
- * seen. Null means the conversation has gone back to its linear reading.
+ * seen. Null means the conversation has gone back to its linear reading, and
+ * undefined that the route did not say.
  */
 async function deleteConversationMessage(params: {
   conversationId: string;
@@ -1002,7 +1003,7 @@ async function deleteConversationMessage(params: {
   authToken: string;
   subtree?: boolean;
   missingIsDeleted?: boolean;
-}): Promise<string | null> {
+}): Promise<string | null | undefined> {
   const headers = await addCsrfHeaders({
     'Content-Type': 'application/json',
     Authorization: `Bearer ${params.authToken}`,
@@ -1017,13 +1018,13 @@ async function deleteConversationMessage(params: {
     },
   );
 
-  if (params.missingIsDeleted && response.status === 404) return null;
+  if (params.missingIsDeleted && response.status === 404) return undefined;
   if (!response.ok) {
     throw new Error(await readChatMutationError(response, 'Failed to delete message'));
   }
 
   const body = (await response.json().catch(() => ({}))) as { activeLeafMessageId?: string | null };
-  return body.activeLeafMessageId ?? null;
+  return body.activeLeafMessageId;
 }
 
 const MESSAGE_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -5656,7 +5657,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         }
 
         for (const messageId of mutationIds) {
-          await deleteConversationMessage({
+          const leafId = await deleteConversationMessage({
             conversationId,
             messageId,
             authToken,
@@ -5665,7 +5666,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
           // Delete from the conversation the row belongs
           // to; the loop awaits a network call per message and the user can
           // switch chats in between.
-          deleteMessage(messageId, conversationId);
+          deleteMessage(messageId, conversationId, leafId);
         }
         removeImageTranscriptRecoveriesForMessages(mutationIds);
         return true;
@@ -5833,7 +5834,13 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
             authToken,
             subtree: true,
           });
-          deleteMessageSubtree(messageId, activeLeafMessageId, conversationId);
+          deleteMessageSubtree(
+            messageId,
+            activeLeafMessageId === undefined
+              ? resolveSurvivingLeaf(rows, messageId)
+              : activeLeafMessageId,
+            conversationId,
+          );
           removeImageTranscriptRecoveriesForMessages(doomedIds);
         } catch (error) {
           setChatError(toUserMessage(error, 'Failed to delete this response'), conversationId);

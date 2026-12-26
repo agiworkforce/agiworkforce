@@ -292,7 +292,7 @@ async function handleDeleteMessage(request: NextRequest, context: RouteContext) 
     await spliceMessageChildren(tx, conversationId, messageId, target.parent_id);
     let leafId = readerLeafId;
     if (readerLeafId === messageId) {
-      leafId = target.parent_id;
+      leafId = await resolveSurvivingLeaf(tx, conversationId, messageId, target.parent_id);
       await setActiveLeaf(tx, threadScope, leafId);
     }
     await deleteMessages(tx, conversationId, [messageId], threadScope);

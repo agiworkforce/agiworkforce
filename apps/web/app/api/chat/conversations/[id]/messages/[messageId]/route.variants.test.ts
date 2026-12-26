@@ -137,6 +137,29 @@ describe('DELETE /api/chat/conversations/[id]/messages/[messageId], splice', () 
     expect(orderOf(LEAF_SET)).toBeLessThan(orderOf(REMOVE));
   });
 
+  it('moves the reader onto the version left when an edited opening message goes', async () => {
+    givenDatabase([
+      owned,
+      { match: LOCK, rows: [{ active_leaf_message_id: MESSAGE_ID }] },
+      { match: TARGET, rows: [{ id: MESSAGE_ID, parent_id: null }] },
+      { match: SIBLING, rows: [{ id: SIBLING_ID }] },
+      { match: DEEPEST, rows: [{ id: DEEPEST_ID }] },
+    ]);
+
+    const response = await DELETE(request(), context);
+
+    expect(entry(SIBLING)?.params).toEqual([CONVERSATION_ID, null, MESSAGE_ID]);
+    expect(entry(LEAF_SET)?.params).toEqual([
+      DEEPEST_ID,
+      CONVERSATION_ID,
+      USER_ID,
+      ORGANIZATION_ID,
+    ]);
+    expect(orderOf(SPLICE)).toBeLessThan(orderOf(SIBLING));
+    expect(orderOf(LEAF_SET)).toBeLessThan(orderOf(REMOVE));
+    await expect(response.json()).resolves.toMatchObject({ activeLeafMessageId: DEEPEST_ID });
+  });
+
   it('leaves the reader where they are when the deleted row is not on their path end', async () => {
     givenDatabase([
       owned,
