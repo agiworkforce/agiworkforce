@@ -925,7 +925,33 @@ describe('ChatInput', () => {
       expect(onStop).not.toHaveBeenCalled();
     });
 
+    it('keeps quick taps on Stop from opening voice, until the taps have ended', async () => {
+      let now = 1_000_000;
+      const clock = jest.spyOn(Date, 'now').mockImplementation(() => now);
+      const onOpenVoiceMode = jest.fn();
+      const props = { onStop: jest.fn(), onOpenVoiceMode };
+      const view = renderInput({ ...props, isStreaming: true });
+      const tap = () => {
+        fireEvent(view.getByTestId('send-button'), 'pressIn');
+        fireEvent.press(view.getByTestId('send-button'));
+      };
+      tap();
+      view.rerender(<ChatInput {...defaultProps} {...props} isStreaming={false} />);
+      await drawNextFrame();
+      for (let count = 0; count < 5; count += 1) {
+        now += 140;
+        tap();
+      }
+      expect(onOpenVoiceMode).not.toHaveBeenCalled();
+
+      now += 1_000;
+      tap();
+      expect(onOpenVoiceMode).toHaveBeenCalledTimes(1);
+      clock.mockRestore();
+    });
+
     it('drops a tap queued while Stop was on screen until the voice face has been drawn', async () => {
+      const pressedAt = Date.now();
       const onStop = jest.fn();
       const onOpenVoiceMode = jest.fn();
       const props = { onStop, onOpenVoiceMode };
@@ -939,8 +965,10 @@ describe('ChatInput', () => {
       expect(onOpenVoiceMode).not.toHaveBeenCalled();
 
       await drawNextFrame();
+      const later = jest.spyOn(Date, 'now').mockReturnValue(pressedAt + 60_000);
       fireEvent(view.getByTestId('send-button'), 'pressIn');
       fireEvent.press(view.getByTestId('send-button'));
+      later.mockRestore();
       expect(onOpenVoiceMode).toHaveBeenCalledTimes(1);
       expect(onStop).toHaveBeenCalledTimes(1);
     });

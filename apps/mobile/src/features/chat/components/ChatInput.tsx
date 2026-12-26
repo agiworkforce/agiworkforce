@@ -286,6 +286,7 @@ function textAfterSentText(current: string, sent: string): string | null {
  * Each such echo restarts the window.
  */
 const SENT_TEXT_ECHO_WINDOW_MS = 5_000;
+const PRESS_BURST_MS = 500;
 
 interface SentTextEcho {
   text: string;
@@ -1701,6 +1702,7 @@ ${current}`
   useEffect(() => {
     if (!slotStreaming) setStopRequested(false);
   }, [slotStreaming]);
+  const lastTurnPressAtRef = useRef<number | null>(null);
   const handleSendSlotButtonPress = useCallback(() => {
     const began =
       slotFaceAtPressInRef.current === undefined
@@ -1708,6 +1710,12 @@ ${current}`
         : slotFaceAtPressInRef.current;
     slotFaceAtPressInRef.current = undefined;
     if (began === null || began !== slotAction) return;
+    // Quick taps that began on Send or Stop never reach the voice face that took its place.
+    const now = Date.now();
+    const last = lastTurnPressAtRef.current;
+    const inBurst = last !== null && now - last < PRESS_BURST_MS;
+    lastTurnPressAtRef.current = began !== 'voice' || inBurst ? now : null;
+    if (began === 'voice' && inBurst) return;
     if (began === 'stop') setStopRequested(true);
     handleSendSlotPress();
   }, [actionableSlotFace, handleSendSlotPress, slotAction]);
