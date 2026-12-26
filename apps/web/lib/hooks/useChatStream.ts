@@ -807,6 +807,8 @@ function readStreamErrorFrame(raw: unknown): StreamErrorInfo | undefined {
 }
 
 const STOPPED_FINISH_REASON = 'stopped';
+/** Why a request ends when the person stops it, and not its session or its page. */
+const STOPPED_BY_PERSON = new DOMException('The person stopped the turn', 'AbortError');
 const RATE_LIMITED_SAVE_STATUS = 429;
 
 type AuthTokenProvider = ChatRequestAuthToken;
@@ -816,6 +818,24 @@ function authorityToken(
   requests?: ChatRequestSettlements,
 ): AuthTokenProvider {
   return Object.assign(() => authority.getToken(), { authority, requests });
+}
+
+function isSameSession(one: IdentitySessionSnapshot, other: IdentitySessionSnapshot): boolean {
+  return one.userId === other.userId && one.sessionId === other.sessionId;
+}
+
+type RenewAuthority = (conversationId: string, stale: RequestAuthority) => RequestAuthority | null;
+
+/** The same request under the person's session as it reads now, or null when it is not theirs. */
+function renewRequestOwner(
+  stale: AuthTokenProvider,
+  request: ChatRequestSettlement,
+  requests: ChatRequestSettlements,
+  renewAuthority: RenewAuthority | undefined,
+): AuthTokenProvider | null {
+  if (!stale.authority || !request.isCurrent()) return null;
+  const renewed = renewAuthority?.(request.conversationId, stale.authority);
+  return renewed ? settlementToken(authorityToken(renewed, requests), request, requests) : null;
 }
 
 function trackSettlement<T>(getAuthToken: AuthTokenProvider, work: Promise<T>): Promise<T> {
@@ -1182,13 +1202,16 @@ interface PendingInputTurn {
 
 const pendingInputTurns = new Map<string, PendingInputTurn>();
 
+/** The session of the person who was asked, also once it was read again since. */
 function bindPendingTurnAuthority(
   turn: PendingTurn | PendingInputTurn,
   captureSessionSnapshot: () => IdentitySessionSnapshot | null,
 ): RequestAuthority | null {
-  if (turn.authority) return turn.authority.isCurrent() ? turn.authority : null;
+  if (turn.authority?.isCurrent()) return turn.authority;
   const snapshot = captureSessionSnapshot();
-  if (!snapshot) return null;
+  if (!snapshot || (turn.authority && !isSameSession(turn.authority.session, snapshot))) {
+    return null;
+  }
   const authority = createRequestAuthority(snapshot);
   if (!authority.isCurrent()) return null;
   turn.authority = authority;
@@ -2195,6 +2218,9 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
   return leg;
 }
 
+const SESSION_RETURN_POLL_MS = 250;
+const SESSION_RETURN_WAIT_MS = 10_000;
+
 async function goOnAfterDeviceSteps(
   ctx: ConsumeStreamContext,
   leg: StreamOutcome,
@@ -2217,6 +2243,15 @@ async function goOnAfterDeviceSteps(
       getAuthToken = ctx.renewFollowAuthority?.(getAuthToken) ?? getAuthToken;
     }
     return getAuthToken;
+  };
+  /** A session that is read again is nobody's for a moment before the same person has it back. */
+  const ownerReturned = async (): Promise<boolean> => {
+    for (let waited = 0; !tokenOwnerCurrent(owner()); waited += SESSION_RETURN_POLL_MS) {
+      const replaced = getAuthToken.settlement?.isCurrent() !== true;
+      if (replaced || waited >= SESSION_RETURN_WAIT_MS) return false;
+      await new Promise((resolve) => setTimeout(resolve, SESSION_RETURN_POLL_MS));
+    }
+    return true;
   };
   const runs = createManagedCloudAgentRunClient({
     getAuthToken: () => owner()(),
@@ -2253,9 +2288,12 @@ async function goOnAfterDeviceSteps(
           chatApiErrorFromResponse(response, `Device step resume failed: ${response.status}`),
         signal,
         // An owner that is gone took its page along, and the step goes on for the next one.
-        wasStopped: () => (stopped = getAuthToken.authority?.isCurrent() ?? true),
+        wasStopped: () =>
+          (stopped = tokenOwnerCurrent(
+            signal?.reason === STOPPED_BY_PERSON ? owner() : getAuthToken,
+          )),
         onStepHere: (step, outcome) => {
-          if (!tokenOwnerCurrent(getAuthToken)) return;
+          if (!tokenOwnerCurrent(owner())) return;
           updateToolEntry(
             assistantMessageId,
             step.toolCallId,
@@ -2292,8 +2330,8 @@ async function goOnAfterDeviceSteps(
         endRun();
         throw new DeviceStepTurnError(error);
       }
-      if (stopped || !tokenOwnerCurrent(owner())) throw error;
-      signal = undefined;
+      if (stopped || !(await ownerReturned())) throw error;
+      signal = getAuthToken.settlement?.renewSignal();
     }
   }
   assertTokenOwner(getAuthToken);
@@ -3754,7 +3792,7 @@ async function consumeStreamLeg(ctx: ConsumeStreamContext): Promise<StreamOutcom
           const renewed = renewedFollowOwner(error);
           if (!renewed) throw error;
           getAuthToken = renewed;
-          followSignal = undefined;
+          followSignal = renewed.settlement?.renewSignal();
         }
       }
     };
@@ -4731,6 +4769,8 @@ export function useChatStream(
   const abortControllersRef = useRef<Map<string, AbortController>>(new Map());
   const activeRunsRef = useRef<ActiveRuns<ActiveRun>>(null!);
   activeRunsRef.current ??= new ActiveRuns();
+  /** The runs a session left when it was read again, for the same person to take up. */
+  const leftRunsRef = useRef<Map<string, ActiveRun>>(new Map());
   const recoveryVersionsRef = useRef<Map<string, number>>(new Map());
   const reattachedRunsRef = useRef<Set<string>>(new Set());
   const cancellationsRef = useRef<Map<string, 'pending' | 'unconfirmed'>>(new Map());
@@ -4780,7 +4820,7 @@ export function useChatStream(
     const controller = abortControllersRef.current.get(conversationId);
     if (!controller) return;
     abortControllersRef.current.delete(conversationId);
-    controller.abort();
+    controller.abort(STOPPED_BY_PERSON);
   }, []);
 
   const beginConversationRequest = useCallback(
@@ -4820,6 +4860,7 @@ export function useChatStream(
 
   useEffect(() => {
     const activeRuns = activeRunsRef.current;
+    const leftRuns = leftRunsRef.current;
     const cancellations = cancellationsRef.current;
     const recoveryVersions = recoveryVersionsRef.current;
     const controllers = abortControllersRef.current;
@@ -4827,6 +4868,7 @@ export function useChatStream(
     return () => {
       ownerVersionRef.current += 1;
       const left = new Set([...controllers.keys(), ...activeRuns.keys()]);
+      for (const [id, run] of activeRuns) leftRuns.set(id, run);
       activeRuns.clear();
       if (serverTurnsOpen()) {
         for (const id of left) {
@@ -4843,16 +4885,15 @@ export function useChatStream(
   /** The same person's session under a new snapshot, for a run that is followed for long. */
   const renewFollowedAuthority = useCallback(
     (conversationId: string, stale: RequestAuthority): RequestAuthority | null => {
-      const owner = stale.session;
       const snapshot = captureSessionSnapshot();
-      if (!snapshot || snapshot.userId !== owner.userId || snapshot.sessionId !== owner.sessionId) {
-        return null;
-      }
+      if (!snapshot || !isSameSession(stale.session, snapshot)) return null;
       const renewed = createRequestAuthority(snapshot);
       ownedAuthoritiesRef.current.add(renewed);
       requestAuthoritiesRef.current.set(conversationId, renewed);
-      const current = activeRunsRef.current.get(conversationId);
-      if (current && current.authority === stale) {
+      const current =
+        activeRunsRef.current.get(conversationId) ?? leftRunsRef.current.get(conversationId);
+      leftRunsRef.current.delete(conversationId);
+      if (current?.authority === stale && (current.settlement?.isCurrent() ?? true)) {
         activeRunsRef.current.set(conversationId, { ...current, authority: renewed });
       }
       return renewed;
@@ -5124,11 +5165,13 @@ export function useChatStream(
     abortControllersRef,
     requestSettlements,
     trackResumedRun,
+    renewFollowedAuthority,
   );
   const resolveToolInput = useResolveToolInput(
     abortControllersRef,
     requestSettlements,
     trackResumedRun,
+    renewFollowedAuthority,
   );
 
   const sendMessage = useCallback(
@@ -5811,29 +5854,14 @@ export function useChatStream(
             ...(latencyTrace ? { latencyTrace } : {}),
             ...(assistantParentId ? { assistantParentId } : {}),
             renewFollowAuthority: (stale) => {
-              const owner = stale.authority?.session;
-              if (!owner || !request.isCurrent()) return null;
-              const snapshot = captureSessionSnapshot();
-              if (
-                !snapshot ||
-                snapshot.userId !== owner.userId ||
-                snapshot.sessionId !== owner.sessionId
-              ) {
-                return null;
-              }
-              const renewed = createRequestAuthority(snapshot);
-              ownedAuthoritiesRef.current.add(renewed);
-              requestAuthoritiesRef.current.set(conversationId, renewed);
-              const activeRun = activeRunsRef.current.get(conversationId);
-              if (activeRun && activeRun.authority === stale.authority) {
-                activeRunsRef.current.set(conversationId, { ...activeRun, authority: renewed });
-              }
-              getAuthToken = settlementToken(
-                authorityToken(renewed, requestSettlements),
+              const renewed = renewRequestOwner(
+                stale,
                 request,
                 requestSettlements,
+                renewFollowedAuthority,
               );
-              return getAuthToken;
+              if (renewed) getAuthToken = renewed;
+              return renewed;
             },
             onRunHandle: (handle) => {
               if (!tokenOwnerCurrent(getAuthToken)) return;
@@ -5865,7 +5893,7 @@ export function useChatStream(
               throw new Error('The managed agent did not return a durable run handle.');
             }
             pendingTurns.set(assistantMessageId, {
-              authority,
+              authority: getAuthToken.authority,
               runId: outcome.runHandle.runId,
               model,
               conversationId,
@@ -5883,7 +5911,7 @@ export function useChatStream(
               throw new Error('The managed agent did not return a durable run handle.');
             }
             pendingInputTurns.set(assistantMessageId, {
-              authority,
+              authority: getAuthToken.authority,
               runId: outcome.runHandle.runId,
               model,
               conversationId,
@@ -5990,6 +6018,7 @@ export function useChatStream(
       beginConversationRequest,
       endConversationRequest,
       captureSessionSnapshot,
+      renewFollowedAuthority,
       requestSettlements,
     ],
   );
@@ -6022,7 +6051,7 @@ export function useChatStream(
       continuationClaimsRef.current.add(conversationId);
       const request = beginConversationRequest(conversationId, assistantMessageId);
       const abortController = request.controller;
-      const getAuthToken = settlementToken(
+      let getAuthToken = settlementToken(
         authorityToken(authority, requestSettlements),
         request,
         requestSettlements,
@@ -6166,6 +6195,16 @@ export function useChatStream(
             seedContent,
             seedTools,
             seedMetadata: priorMetadata,
+            renewFollowAuthority: (stale) => {
+              const renewed = renewRequestOwner(
+                stale,
+                request,
+                requestSettlements,
+                renewFollowedAuthority,
+              );
+              if (renewed) getAuthToken = renewed;
+              return renewed;
+            },
             onRunHandle: (handle) => {
               if (!tokenOwnerCurrent(getAuthToken)) return;
               if (handle) {
@@ -6330,6 +6369,7 @@ export function useChatStream(
       beginConversationRequest,
       endConversationRequest,
       captureSessionSnapshot,
+      renewFollowedAuthority,
       requestSettlements,
     ],
   );
@@ -6553,10 +6593,17 @@ export function useChatStream(
       const targetConversationId = conversationId ?? useChatStore.getState().activeConversationId;
       if (!targetConversationId) return;
 
+      const leftRun = leftRunsRef.current.get(targetConversationId);
+      let authority =
+        activeRunsRef.current.get(targetConversationId)?.authority ??
+        (leftRun?.settlement?.isCurrent()
+          ? leftRun.authority
+          : requestAuthoritiesRef.current.get(targetConversationId));
+      if (authority && !authority.isCurrent()) {
+        authority = renewFollowedAuthority(targetConversationId, authority) ?? undefined;
+        if (!authority) return;
+      }
       const activeRun = activeRunsRef.current.get(targetConversationId);
-      const authority =
-        activeRun?.authority ?? requestAuthoritiesRef.current.get(targetConversationId);
-      if (authority && !authority.isCurrent()) return;
       if (activeRun && !authority) return;
       if (activeRun && cancellationsRef.current.get(activeRun.runId) === 'pending') return;
       const version = invalidateRecovery(targetConversationId);
@@ -6624,7 +6671,7 @@ export function useChatStream(
       activeRunsRef.current.abandon(targetConversationId);
       stopServerTurn({ kind: 'chat', id: targetConversationId });
     },
-    [stopStreaming, setLoading, abortConversation, invalidateRecovery],
+    [stopStreaming, setLoading, abortConversation, invalidateRecovery, renewFollowedAuthority],
   );
 
   // A page holds several of these, and only the one that started a turn can end it: another would
@@ -6680,6 +6727,7 @@ export function useResolveToolApproval(
   sharedAbortControllers: MutableRefObject<Map<string, AbortController>>,
   sharedRequests?: ChatRequestSettlements,
   trackRun?: TrackResumedRun,
+  renewAuthority?: RenewAuthority,
 ): UseChatStreamReturn['resolveToolApproval'] {
   const captureSessionSnapshot = useSessionSnapshot();
   const abortControllers = sharedAbortControllers;
@@ -6747,7 +6795,7 @@ export function useResolveToolApproval(
         updateMessage(assistantMessageId, { metadata: selectedMetadata }, turn.conversationId);
 
         const accountToken = authorityToken(authority, requests);
-        const getAuthToken = settlementToken(accountToken, request, requests);
+        let getAuthToken = settlementToken(accountToken, request, requests);
         if (
           turn.decisions.size < turn.calls.length &&
           !turn.isTemporaryConversation &&
@@ -6945,6 +6993,11 @@ export function useResolveToolApproval(
             seedContent: assistantContent,
             seedMetadata: assistantMessage?.metadata ?? {},
             seedTools: seedTools ? seedTools.map((t) => ({ ...t })) : undefined,
+            renewFollowAuthority: (stale) => {
+              const renewed = renewRequestOwner(stale, request, requests, renewAuthority);
+              if (renewed) getAuthToken = renewed;
+              return renewed;
+            },
           });
 
           assertTokenOwner(getAuthToken);
@@ -7031,7 +7084,7 @@ export function useResolveToolApproval(
         request.finish();
       }
     },
-    [abortControllers, captureSessionSnapshot, requests, trackRun],
+    [abortControllers, captureSessionSnapshot, renewAuthority, requests, trackRun],
   );
 }
 
@@ -7042,6 +7095,7 @@ function useResolveToolInput(
   sharedAbortControllers: MutableRefObject<Map<string, AbortController>>,
   requests: ChatRequestSettlements,
   trackRun: TrackResumedRun,
+  renewAuthority: RenewAuthority,
 ): UseChatStreamReturn['resolveToolInput'] {
   const captureSessionSnapshot = useSessionSnapshot();
   const abortControllers = sharedAbortControllers;
@@ -7089,7 +7143,7 @@ function useResolveToolInput(
         }
 
         const accountToken = authorityToken(authority, requests);
-        const getAuthToken = settlementToken(accountToken, request, requests);
+        let getAuthToken = settlementToken(accountToken, request, requests);
 
         const restoreInputControls = () => {
           if (!tokenOwnerCurrent(getAuthToken)) return;
@@ -7208,6 +7262,11 @@ function useResolveToolInput(
             seedContent: assistantMessage?.content ?? '',
             seedMetadata: assistantMessage?.metadata ?? {},
             ...(seedTools ? { seedTools: seedTools.map((tool) => ({ ...tool })) } : {}),
+            renewFollowAuthority: (stale) => {
+              const renewed = renewRequestOwner(stale, request, requests, renewAuthority);
+              if (renewed) getAuthToken = renewed;
+              return renewed;
+            },
           });
 
           assertTokenOwner(getAuthToken);
@@ -7288,7 +7347,7 @@ function useResolveToolInput(
         request.finish();
       }
     },
-    [abortControllers, captureSessionSnapshot, requests, trackRun],
+    [abortControllers, captureSessionSnapshot, renewAuthority, requests, trackRun],
   );
 }
 

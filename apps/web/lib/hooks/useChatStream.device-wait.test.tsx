@@ -11,6 +11,7 @@ import { useChatStore, type Message } from '@shared/stores/web-chat-store';
 import { closeServerTurns, openServerTurns } from '@shared/lib/server-turns';
 import { hostBridgeStub } from '@/test/host-bridge-stub';
 import { deviceStepProgress } from '@/features/desktop-host';
+import { useServerTurns } from '@/features/desktop-host/hooks/use-server-turns';
 import { useChatStream, __resetPendingTurnsForTests } from './useChatStream';
 
 type CsrfModule = typeof import('@/lib/client/csrf');
@@ -352,6 +353,27 @@ function openChat() {
   return renderHook(() => useChatStream());
 }
 
+/** The chat as the desktop app shows it, beside what looks after the turns no page shows. */
+function openDesktopChat() {
+  return renderHook(() => {
+    useServerTurns();
+    return useChatStream();
+  });
+}
+
+/** The same person's session under a new snapshot, as when it is read again. */
+async function readSessionAgain(
+  { rerender }: { rerender: () => void },
+  goneForMs = 0,
+): Promise<void> {
+  authMocks.loaded = false;
+  rerender();
+  if (goneForMs > 0) await settle(goneForMs);
+  authMocks.loaded = true;
+  rerender();
+  await settle();
+}
+
 async function sendAndWaitForStep(options?: StepOptions) {
   server.onSend = () => sse(pausesForStep(options));
   const page = openChat();
@@ -546,11 +568,7 @@ describe('a turn that waits for a step on this computer', () => {
 
   it('goes on for the same person when their session is read again meanwhile', async () => {
     const { page, sent } = await sendAndWaitForStep();
-    authMocks.loaded = false;
-    page.rerender();
-    authMocks.loaded = true;
-    page.rerender();
-    await settle();
+    await readSessionAgain(page);
     expect(ended).toEqual([]);
     expect(steps.map(({ args }) => args['stepId'])).toEqual([`${RUN}:call_1`, `${RUN}:call_1`]);
     expectWorking();
@@ -618,6 +636,159 @@ describe('a turn that goes on from an approval to a step on this computer', () =
       false,
     );
     expect(reply()?.content).toContain('It appears to contain a secret.');
+  });
+});
+
+describe('a turn whose session is read again while a step runs here', () => {
+  async function send(frames: () => unknown[], open: typeof openChat) {
+    server.onSend = () => sse(frames());
+    const page = open();
+    await settle();
+    let turn: Promise<unknown> | undefined;
+    act(() => {
+      turn = page.result.current.sendMessage('Go on', { conversationId: CHAT });
+    });
+    await settle();
+    return { page, turn };
+  }
+
+  const reached = {
+    'a message': (open: typeof openChat) => send(() => pausesForStep(), open),
+    'an approval': async (open: typeof openChat) => {
+      const { page, turn: sent } = await send(
+        () => [
+          frame({
+            x_tool_approval_request: {
+              tool_call_id: 'ask_1',
+              name: 'mcp__github__merge',
+              args: {},
+            },
+          }),
+        ],
+        open,
+      );
+      await over(sent);
+      server.onApprove = () => sse(pausesForStep());
+      let turn: Promise<unknown> | undefined;
+      act(() => {
+        turn = page.result.current.resolveToolApproval(reply()!.id, 'ask_1', 'approved');
+      });
+      await settle();
+      return { page, turn };
+    },
+    'an answer': async (open: typeof openChat) => {
+      const { page, turn: sent } = await send(
+        () => [
+          frame({
+            x_tool_input_request: {
+              tool_call_id: 'ask_1',
+              name: 'mcp__github__merge',
+              connector_id: 'github',
+              input_requests: { branch: { type: 'string' } },
+            },
+          }),
+        ],
+        open,
+      );
+      await over(sent);
+      server.onAnswer = () => sse(pausesForStep());
+      let turn: Promise<unknown> | undefined;
+      act(() => {
+        turn = page.result.current.resolveToolInput(reply()!.id, 'ask_1', { branch: 'main' });
+      });
+      await settle();
+      return { page, turn };
+    },
+  };
+  const paths = Object.keys(reached) as (keyof typeof reached)[];
+  const pages = { 'a browser': openChat, 'the desktop app': openDesktopChat };
+  const cases = paths.flatMap((path) =>
+    (Object.keys(pages) as (keyof typeof pages)[]).map((where) => [path, where] as const),
+  );
+
+  it.each(cases)('is stopped at once after %s in %s', async (path, where) => {
+    const { page, turn } = await reached[path](pages[where]);
+    await readSessionAgain(page);
+    act(() => page.result.current.stopGeneration(CHAT));
+    await over(turn);
+    await settle(1_000);
+    expect(ended).toContain(`${RUN}:call_1`);
+    expect(server.cancelled).toBe(1);
+    expectOver();
+  });
+
+  it.each(cases)('goes on after %s in %s', async (path, where) => {
+    const { page, turn } = await reached[path](pages[where]);
+    expect(steps).toHaveLength(1);
+    await readSessionAgain(page, 300);
+    await settle(300);
+    expectWorking();
+    expect(ended).toEqual([]);
+    server.onResume = () => sse(goesOnAfterStep('The word is Marigold.'));
+    for (const { answer } of steps) answer(readText);
+    await over(turn);
+    await settle(5_000);
+    expect(server.resumes).toHaveLength(1);
+    expectOver();
+    expect(reply()?.content).toBe('The word is Marigold.');
+  });
+
+  it.each(cases)('is stopped after %s in %s', async (path, where) => {
+    const { page, turn } = await reached[path](pages[where]);
+    await readSessionAgain(page, 300);
+    await settle(300);
+    act(() => page.result.current.stopGeneration(CHAT));
+    await over(turn);
+    await settle(5_000);
+    expect(ended).toContain(`${RUN}:call_1`);
+    expect(server.cancelled).toBe(1);
+    expect(server.resumes).toEqual([]);
+    expectOver();
+    expect(reply()?.metadata?.finishReason).toBe('stopped');
+  });
+});
+
+describe('a request in the chat whose session is read again before it is answered', () => {
+  it.each([
+    [
+      'an approval',
+      { x_tool_approval_request: { tool_call_id: 'ask_1', name: 'mcp__github__merge', args: {} } },
+    ],
+    [
+      'a question',
+      {
+        x_tool_input_request: {
+          tool_call_id: 'ask_1',
+          name: 'mcp__github__merge',
+          connector_id: 'github',
+          input_requests: { branch: { type: 'string' } },
+        },
+      },
+    ],
+  ])('takes the answer to %s', async (_name, request) => {
+    server.onSend = () => sse([frame(request)]);
+    const answered = () => {
+      server.state = 'running';
+      return sse(goesOnAfterStep('Merged.'));
+    };
+    server.onApprove = answered;
+    server.onAnswer = answered;
+    const page = openChat();
+    await act(async () => {
+      await page.result.current.sendMessage('Merge it', { conversationId: CHAT });
+    });
+    await readSessionAgain(page, 300);
+    const { resolveToolApproval, resolveToolInput } = page.result.current;
+    let turn: Promise<unknown> | undefined;
+    act(() => {
+      turn =
+        'x_tool_approval_request' in request
+          ? resolveToolApproval(reply()!.id, 'ask_1', 'approved')
+          : resolveToolInput(reply()!.id, 'ask_1', { branch: 'main' });
+    });
+    await over(turn);
+    expect(reply()?.content).toBe('Merged.');
+    expectOver();
   });
 });
 
@@ -780,6 +951,31 @@ describe('a page that opens a chat whose turn waits for a step', () => {
 });
 
 describe('a page that is left while a step runs here', () => {
+  it('leaves the question open also for a turn answered under a session read again', async () => {
+    server.onSend = () =>
+      sse([
+        frame({
+          x_tool_approval_request: { tool_call_id: 'ask_1', name: 'mcp__github__merge', args: {} },
+        }),
+      ]);
+    const page = openChat();
+    await act(async () => {
+      await page.result.current.sendMessage('Merge it', { conversationId: CHAT });
+    });
+    await readSessionAgain(page, 300);
+    server.onApprove = () => sse(pausesForStep());
+    let turn: Promise<unknown> | undefined;
+    act(() => {
+      turn = page.result.current.resolveToolApproval(reply()!.id, 'ask_1', 'approved');
+    });
+    await settle();
+    expect(steps).toHaveLength(1);
+    page.unmount();
+    await over(turn);
+    expect(ended).toEqual([]);
+    expect(server.cancelled).toBe(0);
+  });
+
   it('neither closes the question nor answers for the page that takes it over', async () => {
     await openServerTurns('user-1');
     const { page, sent } = await sendAndWaitForStep();
