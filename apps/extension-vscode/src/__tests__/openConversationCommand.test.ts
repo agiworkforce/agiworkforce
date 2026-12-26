@@ -32,7 +32,11 @@ describe('open developer session command', () => {
     };
     const unused = new Proxy({}, { get: () => vi.fn() });
     setupCommands(
-      { subscriptions: [], secrets: {} } as unknown as vscode.ExtensionContext,
+      {
+        subscriptions: [],
+        secrets: {},
+        workspaceState: new vscode.ExtensionContext().workspaceState,
+      } as unknown as vscode.ExtensionContext,
       {
         sidebarProvider,
         conversationTreeProvider: unused,
@@ -68,7 +72,11 @@ describe('open developer session command', () => {
       const sidebarProvider = { reveal: vi.fn() };
       const unused = new Proxy({}, { get: () => vi.fn() });
       setupCommands(
-        { subscriptions: [], secrets: {} } as unknown as vscode.ExtensionContext,
+        {
+          subscriptions: [],
+          secrets: {},
+          workspaceState: new vscode.ExtensionContext().workspaceState,
+        } as unknown as vscode.ExtensionContext,
         {
           sidebarProvider,
           conversationTreeProvider: unused,
@@ -122,7 +130,11 @@ describe('palette entries that a tree row usually fills in', () => {
     }) as never);
     const unused = new Proxy({}, { get: () => vi.fn() });
     setupCommands(
-      { subscriptions: [], secrets: {} } as unknown as vscode.ExtensionContext,
+      {
+        subscriptions: [],
+        secrets: {},
+        workspaceState: new vscode.ExtensionContext().workspaceState,
+      } as unknown as vscode.ExtensionContext,
       {
         sidebarProvider: unused,
         conversationTreeProvider: unused,
@@ -240,7 +252,7 @@ describe('palette entries that a tree row usually fills in', () => {
 
   it('opens a fork in the editor chat that asked for it, not in the sidebar', async () => {
     const panel = {
-      resetConversation: vi.fn(),
+      startNewConversation: vi.fn(),
       resumeConversation: vi.fn().mockResolvedValue(true),
       checkpointsAvailable: vi.fn(),
       showCheckpoints: vi.fn(),
@@ -266,7 +278,7 @@ describe('palette entries that a tree row usually fills in', () => {
 
   it('opens checkpoints for the chat that has focus', async () => {
     const panel = {
-      resetConversation: vi.fn(),
+      startNewConversation: vi.fn(),
       resumeConversation: vi.fn(),
       checkpointsAvailable: vi.fn().mockResolvedValue(true),
       showCheckpoints: vi.fn().mockResolvedValue(undefined),

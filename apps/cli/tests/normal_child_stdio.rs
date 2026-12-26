@@ -233,7 +233,7 @@ async fn ask_mode_child_approval_and_durable_completion_cross_the_real_stdio_bin
                 assert_eq!(p["threadId"], thread["id"]);
                 assert_eq!(p["turnId"], turn["id"]);
                 let summary = p["summary"].as_str().unwrap();
-                assert!(summary.contains("Owned normal child"), "{summary}");
+                assert!(summary.contains("\"Owned normal child\""), "{summary}");
                 assert!(!summary.contains("subagent_"), "{summary}");
                 let snapshot = wire
                     .rpc("thread/read", json!({"threadId":thread["id"]}))

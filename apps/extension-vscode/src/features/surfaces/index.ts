@@ -37,6 +37,7 @@ export {
   BUILT_IN_SLASH_COMMANDS,
   SURFACE_MENU_ITEMS,
   commandForSurface,
+  slashCommandForPanel,
   slashMenuEntries,
 } from './surfaceMenu';
 export type {

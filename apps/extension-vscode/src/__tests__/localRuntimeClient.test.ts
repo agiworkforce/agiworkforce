@@ -2632,8 +2632,27 @@ describe('session handoff responses', () => {
 describe('moving a command to the background', () => {
   it('names the tool call and reads back the background command', async () => {
     const command = { id: 'shell_1', command: 'pnpm test', startedAt: 'now', state: 'running' };
+    const stopped = { ...command, state: 'stopped', leftAProcess: true };
     const runtime = fakeRuntime(8, {
-      replies: { 'backgroundCommand/detach': { result: { command, output: 'so far' } } },
+      initializeExtra: {
+        capabilities: {
+          threads: true,
+          turns: true,
+          streaming: true,
+          approvals: true,
+          tools: true,
+          mcp: true,
+          checkpoints: true,
+          worktrees: true,
+          models: true,
+          backgroundCommands: true,
+        },
+      },
+      replies: {
+        'backgroundCommand/detach': { result: { command, output: 'so far' } },
+        'backgroundCommand/stop': { result: { command: stopped, output: 'so far' } },
+        'backgroundCommand/list': { result: { commands: [stopped] } },
+      },
     });
     const client = new LocalRuntimeClient({
       workspaceTrusted: () => true,
@@ -2650,6 +2669,13 @@ describe('moving a command to the background', () => {
     expect(
       runtime.requests.find((request) => request.method === 'backgroundCommand/detach')?.params,
     ).toEqual({ threadId: 'thread-1', toolCallId: 'call-1' });
+    // What Stop could not reach is told both in its answer and in the list.
+    await expect(client.stopBackgroundCommand('thread-1', 'shell_1')).resolves.toMatchObject({
+      command: { state: 'stopped', leftAProcess: true },
+    });
+    await expect(client.listBackgroundCommands('thread-1')).resolves.toMatchObject({
+      commands: [{ id: 'shell_1', leftAProcess: true }],
+    });
     await client.dispose();
   });
 });

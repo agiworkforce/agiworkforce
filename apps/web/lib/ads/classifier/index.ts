@@ -13,15 +13,14 @@ import {
 import { modelRegistry } from '@agiworkforce/model-registry';
 import {
   BILLING_PLAN_PRICING,
-  getModelEffortOptions,
   getModelMetadataById,
   getRoutingSlotModel,
-  resolveReasoningSettings,
   type ChatRequest,
   type RoutingSlot,
   type StreamChunk,
 } from '@agiworkforce/types';
 import { logger } from '@/lib/logger';
+import { reasoningOff } from '@/lib/models/reasoning-off';
 import { resolvePrompt } from '@/lib/prompts/prompt-registry';
 import {
   admitManagedCloudRoute,
@@ -281,28 +280,6 @@ function dispatchable(
   if (admission.status !== 'admitted' || admission.route.modelKey !== modelKey) return false;
   const available = admission.request.availableProviderIds;
   return !available || available.has(admission.route.provider);
-}
-
-/**
- * A label is four short keys: thinking would only spend the output budget before the JSON.
- * The registry's own reasoning resolver turns "off" into what the slot model accepts, so a
- * new generation in the slot is handled by its own metadata.
- */
-export function reasoningOff(modelKey: string): Pick<ChatRequest, 'thinking' | 'effort'> {
-  // A model that offers "none" as an effort takes it alone: beside a disabled thinking block the
-  // OpenAI adapter sends no effort at all, and the model then thinks at its own default.
-  if (getModelEffortOptions(modelKey).includes('none')) return { effort: 'none' };
-  const reasoning = getModelMetadataById(modelKey)?.reasoning;
-  if (!reasoning) return {};
-  const policy = resolveReasoningSettings({
-    reasoning,
-    requestedThinking: false,
-    requestedEffort: 'none',
-  });
-  return {
-    ...(policy.thinkingEnabled === false ? { thinking: { type: 'disabled' as const } } : {}),
-    ...(policy.effort ? { effort: policy.effort } : {}),
-  };
 }
 
 function abortOutcome(signal: AbortSignal): AdClassifierOutcome {

@@ -205,6 +205,7 @@ import {
   type SessionRowInput,
   type SessionSource,
   type SlashMenuEntry,
+  slashCommandForPanel,
   slashMenuEntries,
 } from '../surfaces';
 import { UNREAD_SESSIONS_KEY } from '../surfaces/sessionRows';
@@ -219,13 +220,16 @@ import { SHOW_ARCHIVED_SESSIONS_COMMAND } from '../trees/sessionPickers';
 import { isCloudThread, showCloudSession } from '../trees/cloudSessions';
 import {
   previewSentContext,
-  rememberTypedText,
+  copyTypedMessages,
+  matchSentMessages,
+  rememberSentMessage,
   sentContextFor,
   typedTextFor,
   type SentContext,
 } from './typedMessages';
 import { conversationMarkdown, exportFileName } from './conversationExport';
 import {
+  LEFT_A_PROCESS,
   backgroundCommandStatus,
   showBackgroundCommandOutput,
   showSubagentTranscript,
@@ -411,6 +415,8 @@ const MANAGE_TRUST_LABEL = 'Manage Trust';
 const REWIND = 'Rewind';
 const FORK_AND_REWIND = 'Fork and rewind';
 const COMPACT = 'Summarize';
+const STOP_AND_START = 'Stop and start new chat';
+const NEW_CHAT_IN_TAB = 'Keep it, open new chat in a tab';
 const PLAN_FEEDBACK_LIMIT = 4_000;
 
 /** Where a rewind removes messages: a cloud chat is kept in the account too. */
@@ -588,7 +594,7 @@ export type WebviewToExtMessage =
   | { type: 'regenerate' }
   | { type: 'cancelQueuedMessage'; payload: { clientMessageId: string } }
   | { type: 'openSuggestedProject'; payload: { projectId: string } }
-  | { type: 'runSlashCommand'; payload: { name: string } }
+  | { type: 'runSlashCommand'; payload: { name: string; words?: string | undefined } }
   | { type: 'rateAnswer'; payload: { key: string; text: string; rating: AnswerRating | null } }
   | { type: 'reviewApprovalChange'; payload: { requestId: string; index?: number } };
 
@@ -782,7 +788,9 @@ export type ExtToWebviewMessage =
         expectedComposer?: ComposerBinding & { epoch: number };
       };
     }
-  | { type: 'addUserMessage'; payload: { text: string } }
+  | { type: 'addUserMessage'; payload: { text: string; clientMessageId: string } }
+  /** A reply that ended in an error: names the turn, so its files can be listed under it. */
+  | { type: 'turnEnded'; payload: { turnId: string } }
   | {
       type: 'modeChanged';
       payload: {
@@ -934,7 +942,7 @@ export type ExtToWebviewMessage =
   | { type: 'sessionGroupsChanged'; payload: { groups: SessionGroup[] } }
   | {
       type: 'slashCommands';
-      payload: { items: Array<{ name: string; description: string }> };
+      payload: { items: Array<ReturnType<typeof slashCommandForPanel>> };
     }
   | { type: 'showOnboarding' }
   | { type: 'hideOnboarding' };
@@ -1008,12 +1016,6 @@ interface PendingAttachment {
   label: string;
   input: UserInput;
   source?: { filePath: string; untitled?: boolean };
-}
-
-interface SentPresentation {
-  typed: string;
-  turnId: string;
-  context: SentContext[];
 }
 
 interface PendingChatSend {
@@ -1209,7 +1211,6 @@ export class ChatStateManager {
     runtime: LocalRuntimeClient;
     complete: () => void;
     isUiSettled: () => boolean;
-    sentFollowUps?: SentPresentation[];
   };
   private _cancelRequested = false;
   private _agentActivity?: AgentActivityState;
@@ -1849,6 +1850,7 @@ export class ChatStateManager {
       }
 
       case 'newChat': {
+        if (!(await this._agreesToEndReply())) break;
         void this._workspaceState?.update(this._unsentMessageKey(), undefined);
         this._resumeAttemptSeq++;
         this._startNewEpoch(null);
@@ -1866,6 +1868,7 @@ export class ChatStateManager {
         this._clearPendingApprovals();
         void this.pushEditorContext();
         this._post({ type: 'conversationCleared' });
+        this._postDictationAvailability();
         this._rememberOpenThread();
         await this._followDefaultModel();
         await this._pushUsageMeterOnBoundaryChange();
@@ -2110,7 +2113,7 @@ export class ChatStateManager {
       }
 
       case 'runSlashCommand': {
-        await this.runSlashCommand(msg.payload.name);
+        await this.runSlashCommand(msg.payload.name, msg.payload.words);
         break;
       }
 
@@ -2345,6 +2348,7 @@ export class ChatStateManager {
                   messageId: answerRatingId(thread.id, text),
                   conversationId: thread.id,
                   model: thread.model,
+                  trustMode: thread.trustMode,
                 });
           this._post({ type: 'answerRating', payload: { key, rating: settled } });
         };
@@ -2787,8 +2791,8 @@ export class ChatStateManager {
     }
     try {
       const { thread: original } = await thread.runtime.readThread(thread.id);
-      const copy = await thread.runtime.forkThread(
-        thread.id,
+      const copy = await this._copyThread(
+        thread,
         t('messageActions.branchTitle', { title: original.title }),
       );
       this._conversationTreeProvider?.refresh();
@@ -2835,11 +2839,22 @@ export class ChatStateManager {
   }
 
   /** Sends a message the person did not type: the panel shows it and, like its own sends, a Stop. */
-  private async _sendForPerson(text: string): Promise<void> {
+  private async _sendForPerson(text: string, { unattended = false } = {}): Promise<void> {
     const starts = !this.turnInFlight();
-    this._post({ type: 'addUserMessage', payload: { text } });
+    const clientMessageId = `host-${++this._clientMessageSeq}`;
+    this._post({ type: 'addUserMessage', payload: { text, clientMessageId } });
     if (starts) this._post({ type: 'turnResumed' });
-    await this._handleSendMessage(text);
+    await this._handleSendMessage(
+      text,
+      undefined,
+      false,
+      [],
+      unattended ? 'queue' : Config.composerFollowUpBehavior(),
+      clientMessageId,
+      unattended,
+      false,
+      unattended,
+    );
   }
 
   public async pushWebSearchSetup(): Promise<void> {
@@ -3127,10 +3142,7 @@ export class ChatStateManager {
 
   private async _pushSlashCommands(): Promise<void> {
     const entries = await this._loadSlashEntries();
-    const items = [...entries.values()].map((entry) => ({
-      name: entry.name,
-      description: entry.description,
-    }));
+    const items = [...entries.values()].map(slashCommandForPanel);
     this._post({ type: 'slashCommands', payload: { items } });
   }
 
@@ -3147,7 +3159,7 @@ export class ChatStateManager {
     if (picked !== undefined) await this.runSlashCommand(picked.label);
   }
 
-  async runSlashCommand(name: string): Promise<void> {
+  async runSlashCommand(name: string, words?: string): Promise<void> {
     const normalized = `/${name.trim().replace(/^\//u, '').toLowerCase()}`;
     const entries = this._slashEntries ?? (await this._loadSlashEntries());
     const entry = entries.get(normalized);
@@ -3160,7 +3172,7 @@ export class ChatStateManager {
     const bare = normalized.slice(1);
     switch (entry.action.kind) {
       case 'command':
-        if (await this._runConversationCommandHere(entry.action.command)) return;
+        if (await this._runConversationCommandHere(entry.action.command, words)) return;
         await vscode.commands.executeCommand(entry.action.command);
         return;
       case 'prompt':
@@ -3559,19 +3571,7 @@ export class ChatStateManager {
       this._disallowedTools.set(thread.id, turn.disallowedTools);
     }
     this._postAgentMode();
-    const text = t('chatNotice.continueAfterReload');
-    this._post({ type: 'addUserMessage', payload: { text } });
-    await this._handleSendMessage(
-      text,
-      undefined,
-      false,
-      [],
-      'queue',
-      undefined,
-      true,
-      false,
-      true,
-    );
+    await this._sendForPerson(t('chatNotice.continueAfterReload'), { unattended: true });
   }
 
   /** A turn that ended on its own, at its step limit say, shows why and waits for the person. */
@@ -3752,6 +3752,8 @@ export class ChatStateManager {
           MODEL_UNAVAILABLE,
         );
       }
+      await matchSentMessages(this._context.workspaceState, resumed.id, resolved.response.messages);
+      if (!isCurrentAttempt()) return false;
       this._setActiveModel(model);
       this._startNewEpoch(resumed.id);
       this._dropQueuedSends('Queued follow-up cancelled when another session was opened.');
@@ -3928,12 +3930,7 @@ export class ChatStateManager {
       }
       await completion;
       if (this._thread?.id === threadId && this._thread.runtime === runtime) {
-        await this._refreshLoadedConversation(
-          runtime,
-          threadId,
-          true,
-          this._activeTurn?.sentFollowUps,
-        );
+        await this._refreshLoadedConversation(runtime, threadId, true);
       }
     } finally {
       subscription.dispose();
@@ -4314,6 +4311,30 @@ export class ChatStateManager {
     const written = this._writtenFilesByTurn.get(attempt.turnId) ?? new Set<string>();
     written.add(attempt.filePath);
     this._writtenFilesByTurn.set(attempt.turnId, written);
+  }
+
+  /**
+   * What a turn that ended leaves to review: how the panel is told of it, and `list`, which reads
+   * the saved changes once the panel has been.
+   */
+  private _takeTurnWrites({ threadId, turnId }: { threadId: string; turnId: string }): {
+    named: { turnId?: string; changedFiles?: number };
+    list: () => void;
+  } {
+    const files = [...(this._writtenFilesByTurn.get(turnId) ?? [])];
+    const usedTools = this._turnsWithTools.has(turnId);
+    const startedAt = this._turnStartedAt.get(turnId) ?? 0;
+    this._clearTurnWrites(turnId);
+    if (files.length > 0) this._changedTurns.set(turnId, { threadId, files });
+    return {
+      named: {
+        ...(usedTools ? { turnId } : {}),
+        ...(files.length > 0 ? { changedFiles: files.length } : {}),
+      },
+      list: () => {
+        if (usedTools) void this._refreshTurnChanges(threadId, turnId, files.length, startedAt);
+      },
+    };
   }
 
   private _clearTurnWrites(turnId: string): void {
@@ -4714,13 +4735,13 @@ export class ChatStateManager {
     }
   }
 
-  private async _runConversationCommandHere(command: string): Promise<boolean> {
+  private async _runConversationCommandHere(command: string, words?: string): Promise<boolean> {
     switch (command) {
       case 'agi-workforce.showCheckpoints':
         await this.showCheckpoints();
         return true;
       case 'agi-workforce.compactConversation':
-        await this.compactConversation();
+        await this.compactConversation(words);
         return true;
       case 'agi-workforce.showSessionStatus':
         await this.showSessionStatus();
@@ -4825,7 +4846,10 @@ export class ChatStateManager {
       );
       return;
     }
-    if (fork) this._conversationTreeProvider?.refresh();
+    if (fork) {
+      await copyTypedMessages(this._context.workspaceState, thread.id, outcome.thread.id);
+      this._conversationTreeProvider?.refresh();
+    }
     const loaded =
       outcome.conversationRestored &&
       this._isCurrentNavigation(navigation) &&
@@ -5192,7 +5216,8 @@ export class ChatStateManager {
     this._post({ type: 'contextUsage', payload: { usedTokens: 0 } });
   }
 
-  async compactConversation(): Promise<void> {
+  async compactConversation(words?: string): Promise<void> {
+    const instructions = words?.trim() || undefined;
     const thread = this._thread;
     if (thread === undefined) {
       void vscode.window.showInformationMessage(
@@ -5210,12 +5235,17 @@ export class ChatStateManager {
       );
       return;
     }
+    if (instructions !== undefined && !(await thread.runtime.offers('threadCompactInstructions'))) {
+      void vscode.window.showWarningMessage(
+        `${PRODUCT_NAMES.code}: the installed AGI CLI cannot be told what a summary should keep. Update the AGI CLI, or run /compact alone.`,
+      );
+      return;
+    }
     const confirmed = await vscode.window.showWarningMessage(
       'Summarize this session to free context?',
       {
         modal: true,
-        detail:
-          'The older part of the conversation is replaced by a summary the model reads from now on. The chat you see stays, but you can no longer rewind or branch to the summarized prompts. Files are not changed.',
+        detail: `The older part of the conversation is replaced by a summary the model reads from now on. The chat you see stays, but you can no longer rewind or branch to the summarized prompts. Files are not changed.${instructions === undefined ? '' : `\n\nThe summary is asked to keep: ${instructions}`}`,
       },
       COMPACT,
     );
@@ -5227,7 +5257,7 @@ export class ChatStateManager {
           location: vscode.ProgressLocation.Notification,
           title: `${PRODUCT_NAMES.code}: summarizing this session…`,
         },
-        () => thread.runtime.compactThread(thread.id),
+        () => thread.runtime.compactThread(thread.id, instructions),
       );
     } catch (error) {
       void vscode.window.showErrorMessage(
@@ -5542,6 +5572,34 @@ export class ChatStateManager {
       placeHolder: 'Select a row to change it or see more',
     });
     await picked?.run?.();
+  }
+
+  /** A new chat takes the place of the one shown, so a reply that runs in it has to end first. */
+  private async _agreesToEndReply(): Promise<boolean> {
+    if (!this.turnInFlight() || this._lastReplyIsShown()) return true;
+    const epoch = this._conversationEpoch;
+    const waiting = this._sendQueue.size();
+    const choice = await vscode.window.showWarningMessage(
+      'Stop this reply and start a new chat?',
+      {
+        modal: true,
+        detail: `The agent is still working. Stopping ends what it runs now and leaves the rest of the task undone. Files it already changed stay changed.${waiting === 0 ? '' : waiting === 1 ? ' 1 queued message will not be sent.' : ` ${waiting} queued messages will not be sent.`}`,
+      },
+      STOP_AND_START,
+      NEW_CHAT_IN_TAB,
+    );
+    if (choice === NEW_CHAT_IN_TAB) {
+      await vscode.commands.executeCommand('agi-workforce.openChatInEditor');
+      return false;
+    }
+    return choice === STOP_AND_START && this._conversationEpoch === epoch;
+  }
+
+  /** For a person who asks for a new chat; false when they keep the reply that runs. */
+  async startNewConversation(): Promise<boolean> {
+    if (!(await this._agreesToEndReply())) return false;
+    this.resetConversation();
+    return true;
   }
 
   resetConversation(): void {
@@ -5951,7 +6009,11 @@ export class ChatStateManager {
     if (!thread || thread.id !== conversation.threadId || !vscode.workspace.isTrusted) return;
     const turnIds = new Set(
       conversation.messages
-        .filter((message) => message.role === 'assistant' && message.text.trim() !== '')
+        .filter(
+          (message) =>
+            message.role === 'assistant' &&
+            (message.text.trim() !== '' || message.stopped === true),
+        )
         .flatMap((message) => (message.turnId === undefined ? [] : [message.turnId])),
     );
     if (turnIds.size === 0) return;
@@ -6210,7 +6272,11 @@ export class ChatStateManager {
         input,
       });
       if (Boolean(request.cancelled) || request.epoch !== this._conversationEpoch) return true;
-      (active.sentFollowUps ??= []).push({ typed: request.text, turnId: active.turnId, context });
+      void rememberSentMessage(this._context.workspaceState, active.threadId, {
+        typed: request.text,
+        turnId: active.turnId,
+        context,
+      });
       this._postSentContext(request.clientMessageId, context);
       const turnStillActive = this._activeTurn === active && this._thread === thread;
       const attachmentIds = request.attachments.map((entry) => entry.id);
@@ -6817,6 +6883,11 @@ export class ChatStateManager {
         thread.model = requestedModel;
         activeTurnId = turn.id;
         this._rememberTurnStart(turn.id);
+        void rememberSentMessage(this._context.workspaceState, thread.id, {
+          typed: request.text,
+          turnId: turn.id,
+          context: sentContext,
+        });
         const active: NonNullable<ChatStateManager['_activeTurn']> = {
           threadId: thread.id,
           turnId: turn.id,
@@ -6865,10 +6936,7 @@ export class ChatStateManager {
         await completion;
         this._runningTurnRecord.end();
         if (this._thread?.id === thread.id && this._thread.runtime === runtime) {
-          await this._refreshLoadedConversation(runtime, thread.id, reloadedFromDisk, [
-            { typed: request.text, turnId: turn.id, context: sentContext },
-            ...(active.sentFollowUps ?? []),
-          ]);
+          await this._refreshLoadedConversation(runtime, thread.id, reloadedFromDisk);
         }
       } finally {
         notificationSubscription.dispose();
@@ -6896,7 +6964,6 @@ export class ChatStateManager {
     runtime: LocalRuntimeClient,
     threadId: string,
     announce = false,
-    presentations: readonly SentPresentation[] = [],
   ): Promise<boolean> {
     try {
       const response = await runtime.readThread(threadId);
@@ -6911,10 +6978,8 @@ export class ChatStateManager {
       ) {
         return false;
       }
-      if (presentations.length > 0) {
-        await this._rememberPresentations(threadId, response, presentations);
-        if (this._thread !== current) return false;
-      }
+      await matchSentMessages(this._context.workspaceState, threadId, response.messages);
+      if (this._thread !== current) return false;
       if (this._unfinishedTurn?.threadId === threadId) {
         const unfinished = this._unfinishedTurn;
         this._unfinishedTurn = undefined;
@@ -6969,42 +7034,6 @@ export class ChatStateManager {
       type: 'sentContext',
       payload: { clientMessageId, entries: previewSentContext(context) },
     });
-  }
-
-  private async _rememberPresentations(
-    threadId: string,
-    response: ThreadReadResponse,
-    presentations: readonly SentPresentation[],
-  ): Promise<void> {
-    const userMessages = [...response.messages]
-      .reverse()
-      .filter(
-        (message) =>
-          message.role.toLowerCase() === 'user' &&
-          message.index !== undefined &&
-          message.text.trim() !== '',
-      );
-    const claimed = new Set<number>();
-    for (const presentation of [...presentations].reverse()) {
-      const matchingTurn = userMessages.filter(
-        (message) =>
-          !claimed.has(message.index!) &&
-          (message.turnId === undefined || message.turnId === presentation.turnId),
-      );
-      const sentMessage =
-        matchingTurn.find((message) => message.text.includes(presentation.typed)) ??
-        (presentation.typed.trimStart().startsWith('/') ? matchingTurn[0] : undefined);
-      if (sentMessage?.index === undefined) continue;
-      claimed.add(sentMessage.index);
-      await rememberTypedText(
-        this._context.workspaceState,
-        threadId,
-        sentMessage.index,
-        sentMessage.text,
-        presentation.typed,
-        presentation.context,
-      );
-    }
   }
 
   private async _decidePlan(
@@ -7484,6 +7513,20 @@ export class ChatStateManager {
     }
   }
 
+  private async _copyThread(
+    thread: DeveloperThreadState,
+    title: string,
+    throughMessageIndex?: number,
+  ): Promise<ThreadSummary> {
+    const copy = await thread.runtime.forkThread(
+      thread.id,
+      title,
+      ...(throughMessageIndex === undefined ? [] : [throughMessageIndex]),
+    );
+    await copyTypedMessages(this._context.workspaceState, thread.id, copy.id);
+    return copy;
+  }
+
   private async _branchFromAnswer(
     thread: DeveloperThreadState,
     title: string,
@@ -7496,8 +7539,8 @@ export class ChatStateManager {
       void vscode.window.showWarningMessage(t('messageActions.needsUpdate'));
       return;
     }
-    const forked = await thread.runtime.forkThread(
-      thread.id,
+    const forked = await this._copyThread(
+      thread,
       t('messageActions.branchTitle', { title }),
       messageIndex,
     );
@@ -7526,8 +7569,8 @@ export class ChatStateManager {
       void vscode.window.showWarningMessage(t('messageActions.needsUpdate'));
       return;
     }
-    const forked = await thread.runtime.forkThread(
-      thread.id,
+    const forked = await this._copyThread(
+      thread,
       t('messageActions.branchTitle', { title }),
       messageIndex - 1,
     );
@@ -7644,14 +7687,8 @@ export class ChatStateManager {
     );
     const messages = normalizeTranscriptMessages(response.messages).map((message) => {
       if (message.role === 'user') {
-        const typed =
-          message.index === undefined
-            ? undefined
-            : typedTextFor(this._context.workspaceState, summary.id, message.index, message.text);
-        const context =
-          message.index === undefined
-            ? undefined
-            : sentContextFor(this._context.workspaceState, summary.id, message.index, message.text);
+        const typed = typedTextFor(this._context.workspaceState, summary.id, message.text);
+        const context = sentContextFor(this._context.workspaceState, summary.id, message.text);
         return {
           ...message,
           text: typed ?? message.text,
@@ -7739,9 +7776,11 @@ export class ChatStateManager {
     );
     if (choice !== stopAll) return;
     const failed: string[] = [];
+    const left: string[] = [];
     for (const command of running) {
       try {
-        await runtime.stopBackgroundCommand(threadId, command.id);
+        const stopped = await runtime.stopBackgroundCommand(threadId, command.id);
+        if (stopped.command.leftAProcess === true) left.push(command.id);
       } catch {
         failed.push(command.id);
       }
@@ -7749,6 +7788,11 @@ export class ChatStateManager {
     if (failed.length > 0) {
       void vscode.window.showErrorMessage(
         `${PRODUCT_NAMES.code}: could not stop ${failed.join(', ')}. Open Background Commands to try again.`,
+      );
+    }
+    if (left.length > 0) {
+      void vscode.window.showWarningMessage(
+        `${PRODUCT_NAMES.code}: stopped ${left.join(', ')}. ${LEFT_A_PROCESS}`,
       );
     }
   }
@@ -7817,7 +7861,7 @@ export class ChatStateManager {
           `Stop background command ${command.id}?`,
           {
             modal: true,
-            detail: `This ends the command and its subprocesses.\n\n${command.command}`,
+            detail: `This ends the command and its process group. A process that left the group goes on.\n\n${command.command}`,
           },
           'Stop command',
         );
@@ -8424,17 +8468,7 @@ export class ChatStateManager {
       this._expirePendingApprovals(event.turnId);
       const servedModel = this._servedModelByTurn.get(event.turnId);
       this._servedModelByTurn.delete(event.turnId);
-      const writtenFiles = [...(this._writtenFilesByTurn.get(event.turnId) ?? [])];
-      const usedTools = this._turnsWithTools.has(event.turnId);
-      this._turnsWithTools.delete(event.turnId);
-      const startedAt = this._turnStartedAt.get(event.turnId) ?? 0;
-      this._clearTurnWrites(event.turnId);
-      if (writtenFiles.length > 0) {
-        this._changedTurns.set(event.turnId, {
-          threadId: event.threadId,
-          files: writtenFiles,
-        });
-      }
+      const written = this._takeTurnWrites(event);
       const resolvedModel =
         servedModel ?? (this._thread?.id === event.threadId ? this._activeModel : Config.model());
       const localProvider = this._localModelProviders.get(resolvedModel);
@@ -8464,8 +8498,7 @@ export class ChatStateManager {
             : { cacheWriteTokens: event.cacheWriteTokens }),
           providerLabel,
           brandColor,
-          ...(usedTools ? { turnId: event.turnId } : {}),
-          ...(writtenFiles.length > 0 ? { changedFiles: writtenFiles.length } : {}),
+          ...written.named,
         },
       });
       if (this._turnShortfall?.turnId === event.turnId) {
@@ -8477,9 +8510,7 @@ export class ChatStateManager {
         });
       }
       this._turnShortfall = undefined;
-      if (usedTools) {
-        void this._refreshTurnChanges(event.threadId, event.turnId, writtenFiles.length, startedAt);
-      }
+      written.list();
       if (event.contextTokens === undefined) {
         this._forgetContextUsage(event.threadId);
       } else {
@@ -8504,8 +8535,10 @@ export class ChatStateManager {
       complete();
       return;
     }
+    // A reply that was cut short has written its files all the same.
+    const written = this._takeTurnWrites(event);
+    this._turnStartedAt.delete(event.turnId);
     if (event.type === 'turn_interrupted') {
-      this._turnStartedAt.delete(event.turnId);
       this._interruptedTurns.add(event.turnId);
       if (this._interruptedTurns.size > 64) {
         const oldest = this._interruptedTurns.values().next().value;
@@ -8513,15 +8546,17 @@ export class ChatStateManager {
       }
       this._expirePendingApprovals(event.turnId);
       this._servedModelByTurn.delete(event.turnId);
-      this._clearTurnWrites(event.turnId);
-      this._post({ type: 'done', payload: { stopped: true } });
+      this._post({ type: 'done', payload: { stopped: true, ...written.named } });
+      written.list();
       complete();
       return;
     }
     this._expirePendingApprovals(event.turnId);
     this._servedModelByTurn.delete(event.turnId);
-    this._turnStartedAt.delete(event.turnId);
-    this._clearTurnWrites(event.turnId);
+    if (written.named.turnId !== undefined) {
+      this._post({ type: 'turnEnded', payload: { turnId: written.named.turnId } });
+    }
+    written.list();
     if (event.failure !== undefined && event.failure !== null) {
       this._recoveryHref = safeRecoveryHref(event.failure.recoveryHref);
       if (await this._noteAccountRefusal(event.failure)) {

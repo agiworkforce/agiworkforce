@@ -823,6 +823,46 @@ async fn a_local_chat_is_summarized_on_the_device_when_its_route_leaves_the_boun
     assert!(server.requests().is_empty(), "the chat left the device");
 }
 
+#[tokio::test]
+async fn a_side_question_reads_the_summary_as_soon_as_a_running_turn_made_one() {
+    let folder = Folder::with_parts(9, 8_000);
+    let mut session = session_in(&folder);
+    session.side_view = Some(super::super::SideView::new(
+        CliConfig::default(),
+        session
+            .side_query(&CliConfig::default())
+            .expect("side query"),
+    ));
+    let view = session.side_view.clone().expect("view");
+    let answer = refusing_beyond(16_384, parts_of(&folder, 9));
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let kept = Arc::clone(&seen);
+    let server = FixtureServer::start(Some(16_384), move |request, earlier| {
+        if !is_summary(request) {
+            let summarized = |text: &str| {
+                text.contains(agiworkforce_agent_core::context::UNTRUSTED_SUMMARY_MARKER)
+            };
+            let side = view
+                .messages()
+                .iter()
+                .any(|message| summarized(&message.text_content()));
+            let sent = summarized(&request["messages"].to_string());
+            kept.lock().expect("seen").push((sent, side));
+        }
+        answer(request, earlier)
+    })
+    .await;
+
+    session
+        .send(&server.config(), "Read every part.", Box::new(|_| {}))
+        .await
+        .expect("the turn finishes");
+
+    let seen = seen.lock().expect("seen");
+    assert!(seen.iter().any(|(sent, _)| *sent), "nothing was summarized");
+    assert!(seen.iter().all(|(sent, side)| sent == side), "{seen:?}");
+}
+
 /// Give `session` a saved transcript of its own, as a chat a person can go
 /// back in has.
 fn save_beside(folder: &Folder, session: &mut AgentSession) {

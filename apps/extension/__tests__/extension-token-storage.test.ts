@@ -161,4 +161,25 @@ describe('signing out', () => {
       }),
     );
   });
+
+  it('takes the unsent reports of the account along, and only when the person logged out', async () => {
+    clerk.token = 'fresh-from-clerk';
+    const reportOf = (accountId: string) => ({
+      owner: { kind: 'account', accountId },
+      body: { report_id: `report-of-${accountId}`, occurred_at: new Date().toISOString() },
+    });
+    store.local['agi_feedback_outbox'] = {
+      retryAt: 0,
+      reports: [reportOf('acct'), reportOf('someone-else')],
+    };
+    const { clearAuthToken, signOutOfAccount } =
+      await import('../src/features/cloud-bridge/freeTrialClient');
+
+    await clearAuthToken();
+    expect(JSON.stringify(store.local)).toContain('report-of-acct');
+
+    await signOutOfAccount();
+    expect(JSON.stringify(store.local)).not.toContain('report-of-acct');
+    expect(JSON.stringify(store.local)).toContain('report-of-someone-else');
+  });
 });

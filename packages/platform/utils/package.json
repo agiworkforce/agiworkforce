@@ -15,6 +15,7 @@
     "./crypto": "./src/crypto.ts",
     "./deployment-environment": "./src/deploymentEnvironment.ts",
     "./display-name": "./src/displayName.ts",
+    "./draft-identity": "./src/draftIdentity.ts",
     "./fence": "./src/fence.ts",
     "./format": "./src/format.ts",
     "./greeting": "./src/greeting.ts",
@@ -82,6 +83,9 @@
       ],
       "display-name": [
         "./src/displayName.ts"
+      ],
+      "draft-identity": [
+        "./src/draftIdentity.ts"
       ],
       "fence": [
         "./src/fence.ts"

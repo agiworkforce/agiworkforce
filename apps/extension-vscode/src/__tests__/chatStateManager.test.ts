@@ -12,6 +12,7 @@ import {
   type ExtToWebviewMessage,
 } from '../features/sidebar-webview/ChatStateManager';
 import { onTurnWritten } from '../features/sidebar-webview/turnFiles';
+import { rememberTypedText, typedTextFor } from '../features/sidebar-webview/typedMessages';
 import {
   presentChatError,
   presentTurnFailure,
@@ -1133,6 +1134,24 @@ describe('ChatStateManager local turn lifecycle', () => {
       await own;
     });
 
+    it('tells the panel that the continued reply runs, and when it could not start', async () => {
+      const harness = await reopen(record());
+      await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+      const types = harness.posted.map(({ type }) => type);
+      expect(types).toContain('turnResumed');
+      expect(types.indexOf('turnResumed')).toBe(types.indexOf('addUserMessage') + 1);
+      harness.emit(complete('cut-1'));
+
+      const refused = await reopen(record(), undefined, Promise.reject(new Error('went away')));
+      await vi.waitFor(() =>
+        expect(refused.posted.map(({ type }) => type)).toEqual(
+          expect.arrayContaining(['turnResumed', 'error']),
+        ),
+      );
+      const ended = refused.posted.map(({ type }) => type);
+      expect(ended.lastIndexOf('error')).toBeGreaterThan(ended.indexOf('turnResumed'));
+    });
+
     it('goes on once, with the mode and the tools the chat had', async () => {
       const harness = await reopen(record());
       await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
@@ -1148,7 +1167,10 @@ describe('ChatStateManager local turn lifecycle', () => {
       expect(harness.manager.sessionDisallowedTools()).toEqual(['run_command']);
       expect(harness.posted).toContainEqual({
         type: 'addUserMessage',
-        payload: { text: expect.stringContaining('Continue from where you stopped') },
+        payload: {
+          text: expect.stringContaining('Continue from where you stopped'),
+          clientMessageId: expect.any(String),
+        },
       });
       await vi.waitFor(() =>
         expect(harness.context.workspaceState.get(RECORD)).toMatchObject({ continued: true }),
@@ -2560,6 +2582,9 @@ describe('ChatStateManager local turn lifecycle', () => {
     });
     await vi.waitFor(() => expect(harness.runtime.steerTurn).toHaveBeenCalledOnce());
 
+    vi.mocked(vscode.window.showWarningMessage).mockResolvedValueOnce(
+      'Stop and start new chat' as never,
+    );
     await harness.manager.handleMessage({ type: 'newChat' });
     resolveSteer({ id: 'turn-1' });
     await steer;
@@ -2687,6 +2712,9 @@ describe('ChatStateManager local turn lifecycle', () => {
       },
     });
 
+    vi.mocked(vscode.window.showWarningMessage).mockResolvedValueOnce(
+      'Stop and start new chat' as never,
+    );
     await harness.manager.handleMessage({ type: 'newChat' });
     await first;
     expect(harness.runtime.startTurn).toHaveBeenCalledOnce();
@@ -2738,6 +2766,9 @@ describe('ChatStateManager local turn lifecycle', () => {
     });
     await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
 
+    vi.mocked(vscode.window.showWarningMessage).mockResolvedValueOnce(
+      'Stop and start new chat' as never,
+    );
     const reset = harness.manager.handleMessage({ type: 'newChat' });
     await vi.waitFor(() => expect(harness.runtime.interruptTurn).toHaveBeenCalledOnce());
     await harness.manager.handleMessage({
@@ -2789,6 +2820,52 @@ describe('ChatStateManager local turn lifecycle', () => {
       ).toHaveLength(1);
     });
   });
+
+  it.each([
+    ['the plus button', (manager: ChatStateManager) => manager.handleMessage({ type: 'newChat' })],
+    ['the command', (manager: ChatStateManager) => manager.startNewConversation()],
+  ])(
+    'asks before %s ends a reply that runs, and keeps it unless told to stop',
+    async (...given) => {
+      const [, startNew] = given;
+      const harness = makeHarness();
+      const send = harness.manager.handleMessage({
+        type: 'sendMessage',
+        payload: { text: 'A long task' },
+      });
+      await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+      vi.mocked(vscode.window.showWarningMessage).mockClear();
+
+      vi.mocked(vscode.window.showWarningMessage).mockResolvedValueOnce(undefined);
+      await startNew(harness.manager);
+      expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(
+        'Stop this reply and start a new chat?',
+        expect.objectContaining({ modal: true, detail: expect.stringContaining('still working') }),
+        'Stop and start new chat',
+        'Keep it, open new chat in a tab',
+      );
+      vi.mocked(vscode.window.showWarningMessage).mockResolvedValueOnce(
+        'Keep it, open new chat in a tab' as never,
+      );
+      await startNew(harness.manager);
+      expect(vscode.commands.executeCommand).toHaveBeenCalledWith('agi-workforce.openChatInEditor');
+      expect(harness.runtime.interruptTurn).not.toHaveBeenCalled();
+      expect(harness.posted).not.toContainEqual({ type: 'conversationCleared' });
+      expect(harness.manager.activeThreadId()).toBe('thread-1');
+
+      vi.mocked(vscode.window.showWarningMessage).mockResolvedValueOnce(
+        'Stop and start new chat' as never,
+      );
+      await startNew(harness.manager);
+      await send;
+      expect(harness.runtime.interruptTurn).toHaveBeenCalledOnce();
+      expect(harness.posted).toContainEqual({ type: 'conversationCleared' });
+
+      vi.mocked(vscode.window.showWarningMessage).mockClear();
+      await startNew(harness.manager);
+      expect(vscode.window.showWarningMessage).not.toHaveBeenCalled();
+    },
+  );
 
   it('keeps a retired turn out of the cleared conversation while its interrupt settles', async () => {
     let resolveInterrupt!: () => void;
@@ -6273,6 +6350,40 @@ describe('ChatStateManager local turn lifecycle', () => {
     };
   }
 
+  it.each([
+    ['stopped', 'turn_interrupted', { type: 'done', payload: { stopped: true, turnId: 'turn-1' } }],
+    ['failed', 'turn_failed', { type: 'turnEnded', payload: { turnId: 'turn-1' } }],
+  ] as const)('lists what a reply had changed when it was %s', async (_how, type, told) => {
+    const harness = makeHarness();
+    const changed = oneChangedFile();
+    Object.assign(harness.runtime, changed);
+    const send = harness.manager.handleMessage({
+      type: 'sendMessage',
+      payload: { text: 'Change a file' },
+    });
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+    patchStarted(harness);
+    harness.emit({ type, threadId: 'thread-1', turnId: 'turn-1' } as LocalRuntimeEvent);
+    await send;
+
+    expect(harness.posted).toContainEqual(told);
+    await vi.waitFor(() =>
+      expect(harness.posted).toContainEqual(
+        expect.objectContaining({
+          type: 'turnFiles',
+          payload: expect.objectContaining({ turnId: 'turn-1' }),
+        }),
+      ),
+    );
+    const revertTurnFiles = vi.fn();
+    Object.assign(harness.runtime, { revertTurnFiles });
+    await harness.manager.handleMessage({
+      type: 'reviewTurnChanges',
+      payload: { turnId: 'turn-1' },
+    });
+    expect(changed.readTurnCheckpointDiff.mock.calls.length).toBeGreaterThan(1);
+  });
+
   function patchStarted(harness: ReturnType<typeof makeHarness>): void {
     harness.emit({
       type: 'tool_execution_start',
@@ -7646,6 +7757,9 @@ describe('ChatStateManager local turn lifecycle', () => {
       expect(harness.posted.some((message) => message.type === 'approvalRequested')).toBe(true),
     );
 
+    vi.mocked(vscode.window.showWarningMessage).mockResolvedValueOnce(
+      'Stop and start new chat' as never,
+    );
     await harness.manager.handleMessage({ type: 'newChat' });
     await send;
     await harness.manager.handleMessage({
@@ -7768,7 +7882,13 @@ describe('ChatStateManager local turn lifecycle', () => {
       ],
     });
     runtime.stopBackgroundCommand = vi.fn().mockResolvedValue({
-      command: { id: 'shell_1', command: 'sleep 45', startedAt: 'now', state: 'stopped' },
+      command: {
+        id: 'shell_1',
+        command: 'sleep 45',
+        startedAt: 'now',
+        state: 'stopped',
+        leftAProcess: true,
+      },
       output: '',
     });
     vi.mocked(vscode.window.showWarningMessage).mockResolvedValueOnce('Stop it' as never);
@@ -7789,6 +7909,11 @@ describe('ChatStateManager local turn lifecycle', () => {
       expect.stringContaining('still running in the background: sleep 45 && echo DONE'),
       'Stop it',
       'Keep running',
+    );
+    await vi.waitFor(() =>
+      expect(vscode.window.showWarningMessage).toHaveBeenLastCalledWith(
+        expect.stringContaining('stopped shell_1. A process it started had left its group'),
+      ),
     );
   });
 
@@ -8606,6 +8731,48 @@ describe('ChatStateManager session compaction', () => {
     return harness;
   }
 
+  it('passes what a summary should keep on to the CLI, and says when it cannot', async () => {
+    const harness = await startedHarness();
+    const compactThread = vi.fn().mockResolvedValue({
+      threadId: 'thread-1',
+      compacted: false,
+      messagesSummarized: 0,
+      tokensBefore: 0,
+      tokensAfter: 0,
+    });
+    let newer = false;
+    Object.assign(harness.runtime, {
+      compactThread,
+      offers: vi.fn(
+        async (capability: string) =>
+          capability === 'threadCompact' || (newer && capability === 'threadCompactInstructions'),
+      ),
+    });
+    const compact = () =>
+      harness.manager.handleMessage({
+        type: 'runSlashCommand',
+        payload: { name: '/compact', words: 'the harbour decisions' },
+      });
+
+    await compact();
+    expect(vscode.window.showWarningMessage).toHaveBeenLastCalledWith(
+      expect.stringContaining('cannot be told what a summary should keep'),
+    );
+    expect(compactThread).not.toHaveBeenCalled();
+
+    newer = true;
+    vi.mocked(vscode.window.showWarningMessage).mockResolvedValueOnce('Summarize' as never);
+    await compact();
+    expect(vscode.window.showWarningMessage).toHaveBeenLastCalledWith(
+      'Summarize this session to free context?',
+      expect.objectContaining({
+        detail: expect.stringContaining('asked to keep: the harbour decisions'),
+      }),
+      'Summarize',
+    );
+    expect(compactThread).toHaveBeenCalledWith('thread-1', 'the harbour decisions');
+  });
+
   it('summarizes the open session after the user confirms and reports the freed context', async () => {
     const harness = await startedHarness();
     const compactThread = vi.fn().mockResolvedValue({
@@ -8631,7 +8798,7 @@ describe('ChatStateManager session compaction', () => {
       }),
       'Summarize',
     );
-    expect(compactThread).toHaveBeenCalledWith('thread-1');
+    expect(compactThread).toHaveBeenCalledWith('thread-1', undefined);
     expect(harness.posted).toContainEqual({
       type: 'contextUsage',
       payload: { usedTokens: 8_000 },
@@ -9385,6 +9552,64 @@ describe('ChatStateManager composer-bound conversation navigation', () => {
     return { ...harness, forkThread, rewindThread, listCheckpoints };
   }
 
+  it('shows a message whose turn a window reload cut off as it was typed', async () => {
+    const before = makeHarness();
+    const send = before.manager.handleMessage({
+      type: 'sendMessage',
+      payload: { text: 'What does this do?' },
+    });
+    await vi.waitFor(() => expect(before.runtime.startTurn).toHaveBeenCalledOnce());
+    await vi.waitFor(() =>
+      expect(before.posted).toContainEqual(expect.objectContaining({ type: 'sentContext' })),
+    );
+
+    const stored = 'What does this do?\n\nThe active editor is src/cart.js (javascript).';
+    const after = makeHarness({
+      context: before.context,
+      resolvedConversation: {
+        thread: threadSummary({ id: 'thread-1' }),
+        messages: [
+          { role: 'user', text: stored, index: 0, turnId: 'turn-1' },
+          { role: 'assistant', text: 'Half', index: 1, turnId: 'turn-1' },
+        ],
+        transcriptTruncated: false,
+      },
+    });
+    await expect(after.manager.resumeConversation('thread-1')).resolves.toBe(true);
+
+    expect(after.posted).toContainEqual(
+      expect.objectContaining({
+        type: 'conversationLoaded',
+        payload: expect.objectContaining({
+          messages: [
+            expect.objectContaining({ role: 'user', text: 'What does this do?' }),
+            expect.objectContaining({ role: 'assistant' }),
+          ],
+        }),
+      }),
+    );
+    await completeTurnFor(before);
+    await send;
+  });
+
+  it('shows a message in a branch as it was typed', async () => {
+    const harness = await navigationHarness();
+    const memento = harness.context.workspaceState as unknown as vscode.Memento;
+    await rememberTypedText(memento, 'navigation-source', 'First prompt', 'First');
+
+    await navigate(harness, 'branch');
+
+    expect(harness.manager.activeThreadId()).toBe('navigation-fork');
+    expect(harness.posted).toContainEqual(
+      expect.objectContaining({
+        type: 'conversationLoaded',
+        payload: expect.objectContaining({
+          messages: expect.arrayContaining([expect.objectContaining({ text: 'First' })]),
+        }),
+      }),
+    );
+  });
+
   it('toggles a reply bookmark without storing the response in workspace settings', async () => {
     const harness = await navigationHarness();
     const action = {
@@ -9953,8 +10178,11 @@ describe('ChatStateManager composer-bound conversation navigation', () => {
       ...rewindOutcome,
       thread: threadSummary({ id: 'navigation-fork' }),
     });
+    const memento = harness.context.workspaceState as unknown as vscode.Memento;
+    await rememberTypedText(memento, 'navigation-source', 'First prompt', 'First');
 
     await harness.manager.showCheckpoints();
+    expect(typedTextFor(memento, 'navigation-fork', 'First prompt')).toBe('First');
 
     expect(harness.rewindThread).toHaveBeenCalledWith({
       threadId: 'navigation-source',

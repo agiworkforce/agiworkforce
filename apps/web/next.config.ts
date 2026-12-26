@@ -13,6 +13,7 @@ import {
 } from './lib/security/bot-protection';
 import { isPlatformHosted } from './lib/server/hosting';
 import { NEWEST_MIGRATION_ENV_VAR, newestMigrationIn } from './lib/server/newest-migration';
+import { builtWebVersion } from './lib/feedback/web-version';
 import { writeRouteIsolationCounts } from './lib/legal/route-isolation-counts';
 
 const configDir = path.dirname(fileURLToPath(import.meta.url));
@@ -58,8 +59,11 @@ const UNTRACED_TEST_FILES = [
 const botProtectionMode = resolveBotProtectionMode(process.env, isPlatformHosted(process.env));
 const botProtectionEnabled = botProtectionMode === BOT_PROTECTION_MODES.platform;
 
+const webVersion = builtWebVersion(process.env);
+
 const nextConfig: NextConfig = {
   env: {
+    ...(webVersion ? { NEXT_PUBLIC_APP_VERSION: webVersion } : {}),
     [NEWEST_MIGRATION_ENV_VAR]: newestMigrationIn(path.join(configDir, 'db/neon')),
     ...(process.env.NODE_ENV === 'development'
       ? { [BOT_PROTECTION_PUBLIC_ENV_VAR]: botProtectionMode }

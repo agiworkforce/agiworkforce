@@ -21,6 +21,36 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - A request that is too long and cannot be shortened moves to the next fallback model without being sent twice.
 - A single run in the terminal keeps its waiting notice and its time limit after a warning about a small context.
 
+## [Unreleased, editor tools and questions in VS Code], 2026-12-26
+
+### Added
+
+- The agent can read the problems, open tabs and, after you allow it, the terminals of your editor. Passwords, tokens and private keys are taken out first, and a very long list of problems says how many were left out.
+- Run in background on a command the agent is waiting for. The command keeps running, the agent goes on, and it is told when the command ends.
+- Agents, in the plus menu under Customize and as /agents, lists, creates and removes your own agents.
+- A reply that a window reload cut off goes on by itself, with Stop, when the window is back within two minutes and the same account is signed in. Otherwise the chat is shown with Retry.
+- With screen reader support turned on in the editor, a notice says at once that a question waits.
+
+### Changed
+
+- A question never takes the keyboard while you type. Typed words go to the message box, and only a press you choose on Allow, Deny or a choice answers it. In the empty message box Escape denies and Command or Control with Return allows once; a serious step has no key for yes.
+- /btw and other commands run while a reply is working or a question waits, and leave the question open.
+- New chat asks before it ends a reply that is still working, and can open in a tab instead. It keeps what you type and brings a draft back after a reload.
+- /compact followed by words tells the summary what to keep. A command that takes no words says so instead of sending the line to the model.
+- After you approve a plan its reply has a Stop button, and "Approve and auto-accept edits" writes the edits of that chat without asking. Commands still ask.
+- Git changes sends the changed lines, staged ones included, without private files, secrets or the inside of a submodule.
+
+### Fixed
+
+- After you sign the CLI in as another account, the panel shows that account, its plan and its usage, and nothing of the earlier account goes with the next message.
+- Your messages stay as you typed them after a branch, a fork, a reload or a summary.
+- A reply you stop, or one that fails, lists the files it changed, with Undo and Review.
+- Stop ends a command that was moved to the background, keeps its output, and says when a process it started may still be running.
+- Restore code after an earlier Restore conversation returns the file to how it stood just before the prompt you picked.
+- Something you denied is shown as denied, not as failed.
+- When two @agi chats ask at the same time, neither question is refused by itself.
+- Lines changed by AGI are marked in high contrast themes, and buttons keep their words whole in a narrow panel.
+
 ## [Unreleased, new look in VS Code], 2026-12-26
 
 ### Added

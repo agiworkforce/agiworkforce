@@ -27,6 +27,7 @@ mod tools;
 
 pub use crate::runtime::session::PrivacyMode;
 pub use chat::SideQuery;
+pub(crate) use chat::SideView;
 pub(crate) use checkpoints::{prompt_position_matches, Checkpoint, CheckpointLog, PromptTurn};
 pub use checkpoints::{CheckpointSummary, RestoreReport, RewindMode, RewindOutcome};
 pub(crate) use executor::value_to_legacy_args;
@@ -402,6 +403,9 @@ pub struct AgentSession {
     /// whose writes look like anyone else's (a command, a subagent, an MCP
     /// tool). Reset at the start of each developer-session turn.
     pub(crate) turn_writes: TurnWrites,
+    /// Where a running developer-session turn leaves the conversation for a
+    /// side question, which cannot wait for the lock the turn holds.
+    pub(crate) side_view: Option<SideView>,
     #[allow(dead_code)]
     pub session_name: Option<String>,
     /// Stable, filesystem-safe identifier for this process-local session run.
@@ -1062,6 +1066,7 @@ impl AgentSession {
             checkpoint_captures: std::collections::HashMap::new(),
             prompt_turn: None,
             turn_writes: TurnWrites::default(),
+            side_view: None,
             session_name: None,
             runtime_session_id: session_id,
             host_subagent_withheld: Vec::new(),

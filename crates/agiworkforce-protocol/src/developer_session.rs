@@ -836,6 +836,10 @@ pub struct AppServerCapabilities {
     /// turn on or the older part of all of it.
     #[serde(default, skip_serializing_if = "is_false")]
     pub thread_compact: bool,
+    /// `thread/compact` honours `instructions`. A host without it ignores
+    /// them, so a client says so instead of losing what the person asked.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub thread_compact_instructions: bool,
     /// A `turn/start` that names no `agentMode` runs in the thread's last
     /// saved mode, which is never bypass: bypass ends with the turn that
     /// named it. A host without this keeps whatever the last turn ran in, so
@@ -1896,7 +1900,8 @@ pub struct ThreadRenameResponse {
 }
 
 /// A question about a thread that is answered and then forgotten: neither the
-/// question nor the answer joins the conversation.
+/// question nor the answer joins the conversation. While a turn runs it is
+/// answered from the conversation up to the turn's last finished step.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(rename_all = "camelCase")]
@@ -2154,6 +2159,10 @@ pub struct ThreadCompactParams {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub from_turn_id: Option<String>,
+    /// What the person asked the summary to keep, in their words.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub instructions: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema, TS)]

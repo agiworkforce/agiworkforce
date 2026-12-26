@@ -265,6 +265,7 @@ const capabilitiesSchema = z.object({
   pullRequests: z.boolean().optional(),
   forkThroughTurn: z.boolean().optional(),
   threadCompact: z.boolean().optional(),
+  threadCompactInstructions: z.boolean().optional(),
   sideQuestion: z.boolean().optional(),
   bypassPerTurn: z.boolean().optional(),
   revertRestore: z.boolean().optional(),
@@ -434,6 +435,7 @@ const backgroundCommandSchema = z.object({
   startedAt: z.string().max(64),
   state: z.enum(['running', 'stopped', 'exited']),
   exitCode: z.number().int().optional(),
+  leftAProcess: z.boolean().optional(),
 });
 const backgroundCommandOutputSchema = z.object({
   command: backgroundCommandSchema,
@@ -2241,7 +2243,7 @@ export class LocalRuntimeClient {
     }
   }
 
-  async compactThread(threadId: string): Promise<ThreadCompactResponse> {
+  async compactThread(threadId: string, instructions?: string): Promise<ThreadCompactResponse> {
     const connection = await this.readyConnection();
     if (!(await this.offers('threadCompact'))) {
       throw new Error(
@@ -2249,7 +2251,11 @@ export class LocalRuntimeClient {
       );
     }
     return threadCompactResponseSchema.parse(
-      await connection.request('thread/compact', { threadId }, THREAD_COMPACT_TIMEOUT_MS),
+      await connection.request(
+        'thread/compact',
+        { threadId, ...(instructions === undefined ? {} : { instructions }) },
+        THREAD_COMPACT_TIMEOUT_MS,
+      ),
     );
   }
 

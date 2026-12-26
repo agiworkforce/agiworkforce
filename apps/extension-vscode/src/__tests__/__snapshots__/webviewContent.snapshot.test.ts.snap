@@ -5899,14 +5899,17 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
         (enterBehavior === 'modifierIfMultiline' && userInput.value.indexOf('\\n') !== -1);
     }
 
+    // A new turn makes an earlier stopped turn's Retry point at the wrong message.
+    function dropStaleRetries() {
+      messagesEl.querySelectorAll('.message-stopped-row button').forEach(function(retry) {
+        retry.remove();
+      });
+    }
+
     function setStreaming(value) {
       streaming = value;
       if (value) {
-        // A new turn makes an earlier stopped turn's Retry point at the wrong message.
-        var staleRetries = document.querySelectorAll('.message-stopped-row button');
-        for (var retryIndex = 0; retryIndex < staleRetries.length; retryIndex++) {
-          staleRetries[retryIndex].remove();
-        }
+        dropStaleRetries();
         removeUnfinishedTurn();
       }
       if (value) dropEarlierUndo(null);
@@ -6969,6 +6972,7 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
     var MAX_SEND_MESSAGE_CHARS = 100000;
     var MAX_SEND_MESSAGE_REFERENCES = 50;
     var MAX_SIDE_QUESTION_CHARS = 20000;
+    var MAX_COMMAND_WORDS_CHARS = 4000;
     var composerLimitShown = false;
 
     function refuseOverLimit(label, count, limit, unit) {
@@ -7023,7 +7027,50 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
     function asideCommand(text) {
       var side = text.match(/^\\/(?:btw|side)\\s+([\\s\\S]+)$/);
       if (side) return function() { askSideQuestion(side[1].trim()); };
-      return /^\\/plan\\s+open$/i.test(text) ? openPlanDocument : null;
+      if (/^\\/plan\\s+open$/i.test(text)) return openPlanDocument;
+      var command = slashCommandIn(text);
+      if (!command || command.entry.words === 'message') return null;
+      return command.words !== '' && command.entry.words === 'none'
+        ? function() { refuseCommandWords(command.entry.name); }
+        : function() { runTypedCommand(command.entry.name, command.words); };
+    }
+
+    function slashCommandIn(text) {
+      if (text.charAt(0) !== '/') return null;
+      var name = text.split(/\\s/, 1)[0];
+      var typed = name.toLowerCase();
+      var entry = slashCommands.find(function(command) {
+        return command.name === typed || (command.aliases || []).indexOf(typed) !== -1;
+      });
+      return entry ? { entry: entry, words: text.slice(name.length).trim() } : null;
+    }
+
+    function refuseCommandWords(name) {
+      composerLimitShown = true;
+      showFollowUpStatus(
+        name + ' takes no text after it. Send ' + name + ' alone to run it, or start the message with another word.',
+        'error',
+        true
+      );
+    }
+
+    function runTypedCommand(name, words) {
+      if (words.length > MAX_COMMAND_WORDS_CHARS) {
+        refuseOverLimit('Too long for ' + name, words.length, MAX_COMMAND_WORDS_CHARS, 'characters');
+        return;
+      }
+      closeSlashMenu();
+      // A command about the whole chat waits for the reply, so what was typed stays to be sent then.
+      if (words === '' || !streaming) {
+        userInput.value = '';
+        autoResize();
+        saveComposerDraft();
+        syncSendState();
+      }
+      vscode.postMessage({
+        type: 'runSlashCommand',
+        payload: words === '' ? { name: name } : { name: name, words: words },
+      });
     }
 
     function sendMessage(oneTurnBehavior, generatedText) {
@@ -7851,7 +7898,7 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
     }
 
     // ── Slash commands ────────────────────────────────────────────────────────
-    var slashCommands = [{"name":"/model","description":"Choose the model for this session"},{"name":"/plan","description":"Choose plan mode or another agent mode"},{"name":"/compact","description":"Summarize this session to free context"},{"name":"/rewind","description":"Go back to an earlier prompt: code, conversation or both"},{"name":"/clear","description":"Start a new chat"},{"name":"/resume","description":"Resume a developer session"},{"name":"/agents","description":"Agents that chats can hand work to"},{"name":"/btw","description":"Ask a side question that is not added to this chat"},{"name":"/cloud","description":"Continue this session in the cloud"},{"name":"/doctor","description":"Check the AGI CLI this window runs"},{"name":"/effort","description":"Choose how hard the model reasons"},{"name":"/export","description":"Copy or save this session as Markdown"},{"name":"/feedback","description":"Send feedback or report a problem"},{"name":"/fork","description":"Copy a session into a new one"},{"name":"/help","description":"Help and keyboard shortcuts"},{"name":"/hooks","description":"Hooks the CLI runs"},{"name":"/login","description":"Sign in to AGI"},{"name":"/logout","description":"Sign out of AGI"},{"name":"/mcp","description":"MCP servers"},{"name":"/memory","description":"Account memory and repository notes"},{"name":"/permissions","description":"What the agent may do: mode, tools, rules and trusted folders"},{"name":"/personalize","description":"How replies address you and read"},{"name":"/plugins","description":"Installed plugins"},{"name":"/remote-control","description":"Coming soon"},{"name":"/schedule","description":"Routines that run on a schedule"},{"name":"/settings","description":"Extension and runtime settings"},{"name":"/skills","description":"Skills the CLI loads"},{"name":"/status","description":"Session, model, context and plan usage"},{"name":"/upgrade","description":"Compare plans and upgrade"},{"name":"/usage","description":"Plan limits and usage for your account"},{"name":"/worktree","description":"Start a session in a new Git worktree"}];
+    var slashCommands = [{"name":"/model","description":"Choose the model for this session","aliases":["/m","/models","/providers"],"words":"none"},{"name":"/plan","description":"Choose plan mode or another agent mode","words":"none"},{"name":"/compact","description":"Summarize this session to free context","words":"command"},{"name":"/rewind","description":"Go back to an earlier prompt: code, conversation or both","words":"none"},{"name":"/clear","description":"Start a new chat","aliases":["/new"],"words":"none"},{"name":"/resume","description":"Resume a developer session","aliases":["/sessions","/history"],"words":"none"},{"name":"/agents","description":"Agents that chats can hand work to","words":"none"},{"name":"/btw","description":"Ask a side question that is not added to this chat","words":"message"},{"name":"/cloud","description":"Continue this session in the cloud","words":"none"},{"name":"/doctor","description":"Check the AGI CLI this window runs","aliases":["/diagnose","/health"],"words":"none"},{"name":"/effort","description":"Choose how hard the model reasons","words":"none"},{"name":"/export","description":"Copy or save this session as Markdown","words":"none"},{"name":"/feedback","description":"Send feedback or report a problem","aliases":["/bug"],"words":"none"},{"name":"/fork","description":"Copy a session into a new one","aliases":["/branch"],"words":"none"},{"name":"/help","description":"Help and keyboard shortcuts","aliases":["/h","/?"],"words":"none"},{"name":"/hooks","description":"Hooks the CLI runs","words":"none"},{"name":"/login","description":"Sign in to AGI","words":"none"},{"name":"/logout","description":"Sign out of AGI","words":"none"},{"name":"/mcp","description":"MCP servers","words":"none"},{"name":"/memory","description":"Account memory and repository notes","aliases":["/mem"],"words":"none"},{"name":"/permissions","description":"What the agent may do: mode, tools, rules and trusted folders","aliases":["/perms","/approvals"],"words":"none"},{"name":"/personalize","description":"How replies address you and read","words":"none"},{"name":"/plugins","description":"Installed plugins","aliases":["/plugin","/marketplace","/market"],"words":"none"},{"name":"/remote-control","description":"Coming soon","words":"none"},{"name":"/schedule","description":"Routines that run on a schedule","aliases":["/routines"],"words":"none"},{"name":"/settings","description":"Extension and runtime settings","aliases":["/config"],"words":"none"},{"name":"/skills","description":"Skills the CLI loads","words":"none"},{"name":"/status","description":"Session, model, context and plan usage","aliases":["/context","/ctx"],"words":"none"},{"name":"/upgrade","description":"Compare plans and upgrade","words":"none"},{"name":"/usage","description":"Plan limits and usage for your account","aliases":["/cost","/extra-usage","/pricing"],"words":"none"},{"name":"/worktree","description":"Start a session in a new Git worktree","aliases":["/wt"],"words":"none"}];
     var slashRequested = false;
     var slashCommandsLoaded = false;
     var slashHighlight = -1;
@@ -7897,9 +7944,12 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
     }
 
     function startNewChat() {
-      cancelDictation();
-      dictationBtn.hidden = true;
-      invalidateAttachmentBatches();
+      // While a reply runs the person is asked first, and may keep this chat with all that is in it.
+      if (!streaming) {
+        cancelDictation();
+        dictationBtn.hidden = true;
+        invalidateAttachmentBatches();
+      }
       vscode.postMessage({ type: 'newChat' });
     }
 
@@ -8481,10 +8531,7 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
     }
 
     function isCommandText(text) {
-      if (text.charAt(0) !== '/') return false;
-      var name = text.split(/\\s/, 1)[0];
-      return asideCommand(text) !== null ||
-        slashCommands.some(function(entry) { return entry.name === name; });
+      return asideCommand(text) !== null || slashCommandIn(text) !== null;
     }
 
     function answerFromComposer() {
@@ -9573,13 +9620,7 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
             appendTurnChanges(currentAssistantEl, msg.payload.turnId, msg.payload.changedFiles, true);
           }
         }
-        if (msg.payload && msg.payload.turnId) {
-          endedTurn = {
-            id: msg.payload.turnId,
-            el: currentAssistantEl,
-            after: toolCallStack || messagesEl.lastElementChild
-          };
-        }
+        if (msg.payload && msg.payload.turnId) noteEndedTurn(msg.payload.turnId);
         // A stopped answer otherwise ends mid-sentence and reads as complete. A stop
         // before the first word still ends the turn, so it gets its own marker.
         if (msg.payload && msg.payload.stopped) {
@@ -9597,6 +9638,10 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
           updateProviderBadge(msg.payload.providerLabel, msg.payload.brandColor || 'var(--border)');
         }
         setStreaming(false);
+        // A reply stopped before it wrote a word still lists the files it wrote.
+        if (msg.payload && msg.payload.turnId && msg.payload.changedFiles > 0) {
+          turnChangesBox(msg.payload.turnId, msg.payload.changedFiles);
+        }
         if (activeQueuedClientMessageId) {
           setUserMessageState(activeQueuedClientMessageId, '');
           activeQueuedClientMessageId = null;
@@ -10135,7 +10180,10 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
         for (var undeliveredIndex = 0; undeliveredIndex < undelivered.length; undeliveredIndex++) {
           messagesEl.appendChild(undelivered[undeliveredIndex]);
         }
-        if (streaming) showTyping();
+        if (streaming) {
+          dropStaleRetries();
+          showTyping();
+        }
         followTranscriptEnd();
       }
 
@@ -10224,7 +10272,14 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
 
       else if (msg.type === 'addUserMessage') {
         hideEmptyState();
-        addMessage('user', msg.payload.text);
+        var hostMessageEl = addMessage('user', msg.payload.text);
+        hostMessageEl.setAttribute('data-client-message-id', msg.payload.clientMessageId);
+        hostMessageEl.setAttribute('data-delivery-state', streaming ? 'queued' : 'sending');
+        if (!streaming) sendingClientMessageId = msg.payload.clientMessageId;
+      }
+
+      else if (msg.type === 'turnEnded') {
+        noteEndedTurn(msg.payload.turnId);
       }
 
       else if (msg.type === 'modeChanged') {
@@ -10757,6 +10812,14 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
     // The reply whose files are listed once the saved changes are read, a moment after it ended.
     var endedTurn = null;
     var LISTED_TURN_FILES = 6;
+
+    function noteEndedTurn(turnId) {
+      endedTurn = {
+        id: turnId,
+        el: currentAssistantEl,
+        after: toolCallStack || messagesEl.lastElementChild
+      };
+    }
 
     function filesChangedText(count) {
       return pluralText(L10N.filesChanged, count);
@@ -17561,14 +17624,17 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
         (enterBehavior === 'modifierIfMultiline' && userInput.value.indexOf('\\n') !== -1);
     }
 
+    // A new turn makes an earlier stopped turn's Retry point at the wrong message.
+    function dropStaleRetries() {
+      messagesEl.querySelectorAll('.message-stopped-row button').forEach(function(retry) {
+        retry.remove();
+      });
+    }
+
     function setStreaming(value) {
       streaming = value;
       if (value) {
-        // A new turn makes an earlier stopped turn's Retry point at the wrong message.
-        var staleRetries = document.querySelectorAll('.message-stopped-row button');
-        for (var retryIndex = 0; retryIndex < staleRetries.length; retryIndex++) {
-          staleRetries[retryIndex].remove();
-        }
+        dropStaleRetries();
         removeUnfinishedTurn();
       }
       if (value) dropEarlierUndo(null);
@@ -18631,6 +18697,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
     var MAX_SEND_MESSAGE_CHARS = 100000;
     var MAX_SEND_MESSAGE_REFERENCES = 50;
     var MAX_SIDE_QUESTION_CHARS = 20000;
+    var MAX_COMMAND_WORDS_CHARS = 4000;
     var composerLimitShown = false;
 
     function refuseOverLimit(label, count, limit, unit) {
@@ -18685,7 +18752,50 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
     function asideCommand(text) {
       var side = text.match(/^\\/(?:btw|side)\\s+([\\s\\S]+)$/);
       if (side) return function() { askSideQuestion(side[1].trim()); };
-      return /^\\/plan\\s+open$/i.test(text) ? openPlanDocument : null;
+      if (/^\\/plan\\s+open$/i.test(text)) return openPlanDocument;
+      var command = slashCommandIn(text);
+      if (!command || command.entry.words === 'message') return null;
+      return command.words !== '' && command.entry.words === 'none'
+        ? function() { refuseCommandWords(command.entry.name); }
+        : function() { runTypedCommand(command.entry.name, command.words); };
+    }
+
+    function slashCommandIn(text) {
+      if (text.charAt(0) !== '/') return null;
+      var name = text.split(/\\s/, 1)[0];
+      var typed = name.toLowerCase();
+      var entry = slashCommands.find(function(command) {
+        return command.name === typed || (command.aliases || []).indexOf(typed) !== -1;
+      });
+      return entry ? { entry: entry, words: text.slice(name.length).trim() } : null;
+    }
+
+    function refuseCommandWords(name) {
+      composerLimitShown = true;
+      showFollowUpStatus(
+        name + ' takes no text after it. Send ' + name + ' alone to run it, or start the message with another word.',
+        'error',
+        true
+      );
+    }
+
+    function runTypedCommand(name, words) {
+      if (words.length > MAX_COMMAND_WORDS_CHARS) {
+        refuseOverLimit('Too long for ' + name, words.length, MAX_COMMAND_WORDS_CHARS, 'characters');
+        return;
+      }
+      closeSlashMenu();
+      // A command about the whole chat waits for the reply, so what was typed stays to be sent then.
+      if (words === '' || !streaming) {
+        userInput.value = '';
+        autoResize();
+        saveComposerDraft();
+        syncSendState();
+      }
+      vscode.postMessage({
+        type: 'runSlashCommand',
+        payload: words === '' ? { name: name } : { name: name, words: words },
+      });
     }
 
     function sendMessage(oneTurnBehavior, generatedText) {
@@ -19513,7 +19623,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
     }
 
     // ── Slash commands ────────────────────────────────────────────────────────
-    var slashCommands = [{"name":"/model","description":"Choose the model for this session"},{"name":"/plan","description":"Choose plan mode or another agent mode"},{"name":"/compact","description":"Summarize this session to free context"},{"name":"/rewind","description":"Go back to an earlier prompt: code, conversation or both"},{"name":"/clear","description":"Start a new chat"},{"name":"/resume","description":"Resume a developer session"},{"name":"/agents","description":"Agents that chats can hand work to"},{"name":"/btw","description":"Ask a side question that is not added to this chat"},{"name":"/cloud","description":"Continue this session in the cloud"},{"name":"/doctor","description":"Check the AGI CLI this window runs"},{"name":"/effort","description":"Choose how hard the model reasons"},{"name":"/export","description":"Copy or save this session as Markdown"},{"name":"/feedback","description":"Send feedback or report a problem"},{"name":"/fork","description":"Copy a session into a new one"},{"name":"/help","description":"Help and keyboard shortcuts"},{"name":"/hooks","description":"Hooks the CLI runs"},{"name":"/login","description":"Sign in to AGI"},{"name":"/logout","description":"Sign out of AGI"},{"name":"/mcp","description":"MCP servers"},{"name":"/memory","description":"Account memory and repository notes"},{"name":"/permissions","description":"What the agent may do: mode, tools, rules and trusted folders"},{"name":"/personalize","description":"How replies address you and read"},{"name":"/plugins","description":"Installed plugins"},{"name":"/remote-control","description":"Coming soon"},{"name":"/schedule","description":"Routines that run on a schedule"},{"name":"/settings","description":"Extension and runtime settings"},{"name":"/skills","description":"Skills the CLI loads"},{"name":"/status","description":"Session, model, context and plan usage"},{"name":"/upgrade","description":"Compare plans and upgrade"},{"name":"/usage","description":"Plan limits and usage for your account"},{"name":"/worktree","description":"Start a session in a new Git worktree"}];
+    var slashCommands = [{"name":"/model","description":"Choose the model for this session","aliases":["/m","/models","/providers"],"words":"none"},{"name":"/plan","description":"Choose plan mode or another agent mode","words":"none"},{"name":"/compact","description":"Summarize this session to free context","words":"command"},{"name":"/rewind","description":"Go back to an earlier prompt: code, conversation or both","words":"none"},{"name":"/clear","description":"Start a new chat","aliases":["/new"],"words":"none"},{"name":"/resume","description":"Resume a developer session","aliases":["/sessions","/history"],"words":"none"},{"name":"/agents","description":"Agents that chats can hand work to","words":"none"},{"name":"/btw","description":"Ask a side question that is not added to this chat","words":"message"},{"name":"/cloud","description":"Continue this session in the cloud","words":"none"},{"name":"/doctor","description":"Check the AGI CLI this window runs","aliases":["/diagnose","/health"],"words":"none"},{"name":"/effort","description":"Choose how hard the model reasons","words":"none"},{"name":"/export","description":"Copy or save this session as Markdown","words":"none"},{"name":"/feedback","description":"Send feedback or report a problem","aliases":["/bug"],"words":"none"},{"name":"/fork","description":"Copy a session into a new one","aliases":["/branch"],"words":"none"},{"name":"/help","description":"Help and keyboard shortcuts","aliases":["/h","/?"],"words":"none"},{"name":"/hooks","description":"Hooks the CLI runs","words":"none"},{"name":"/login","description":"Sign in to AGI","words":"none"},{"name":"/logout","description":"Sign out of AGI","words":"none"},{"name":"/mcp","description":"MCP servers","words":"none"},{"name":"/memory","description":"Account memory and repository notes","aliases":["/mem"],"words":"none"},{"name":"/permissions","description":"What the agent may do: mode, tools, rules and trusted folders","aliases":["/perms","/approvals"],"words":"none"},{"name":"/personalize","description":"How replies address you and read","words":"none"},{"name":"/plugins","description":"Installed plugins","aliases":["/plugin","/marketplace","/market"],"words":"none"},{"name":"/remote-control","description":"Coming soon","words":"none"},{"name":"/schedule","description":"Routines that run on a schedule","aliases":["/routines"],"words":"none"},{"name":"/settings","description":"Extension and runtime settings","aliases":["/config"],"words":"none"},{"name":"/skills","description":"Skills the CLI loads","words":"none"},{"name":"/status","description":"Session, model, context and plan usage","aliases":["/context","/ctx"],"words":"none"},{"name":"/upgrade","description":"Compare plans and upgrade","words":"none"},{"name":"/usage","description":"Plan limits and usage for your account","aliases":["/cost","/extra-usage","/pricing"],"words":"none"},{"name":"/worktree","description":"Start a session in a new Git worktree","aliases":["/wt"],"words":"none"}];
     var slashRequested = false;
     var slashCommandsLoaded = false;
     var slashHighlight = -1;
@@ -19559,9 +19669,12 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
     }
 
     function startNewChat() {
-      cancelDictation();
-      dictationBtn.hidden = true;
-      invalidateAttachmentBatches();
+      // While a reply runs the person is asked first, and may keep this chat with all that is in it.
+      if (!streaming) {
+        cancelDictation();
+        dictationBtn.hidden = true;
+        invalidateAttachmentBatches();
+      }
       vscode.postMessage({ type: 'newChat' });
     }
 
@@ -20143,10 +20256,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
     }
 
     function isCommandText(text) {
-      if (text.charAt(0) !== '/') return false;
-      var name = text.split(/\\s/, 1)[0];
-      return asideCommand(text) !== null ||
-        slashCommands.some(function(entry) { return entry.name === name; });
+      return asideCommand(text) !== null || slashCommandIn(text) !== null;
     }
 
     function answerFromComposer() {
@@ -21235,13 +21345,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
             appendTurnChanges(currentAssistantEl, msg.payload.turnId, msg.payload.changedFiles, true);
           }
         }
-        if (msg.payload && msg.payload.turnId) {
-          endedTurn = {
-            id: msg.payload.turnId,
-            el: currentAssistantEl,
-            after: toolCallStack || messagesEl.lastElementChild
-          };
-        }
+        if (msg.payload && msg.payload.turnId) noteEndedTurn(msg.payload.turnId);
         // A stopped answer otherwise ends mid-sentence and reads as complete. A stop
         // before the first word still ends the turn, so it gets its own marker.
         if (msg.payload && msg.payload.stopped) {
@@ -21259,6 +21363,10 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
           updateProviderBadge(msg.payload.providerLabel, msg.payload.brandColor || 'var(--border)');
         }
         setStreaming(false);
+        // A reply stopped before it wrote a word still lists the files it wrote.
+        if (msg.payload && msg.payload.turnId && msg.payload.changedFiles > 0) {
+          turnChangesBox(msg.payload.turnId, msg.payload.changedFiles);
+        }
         if (activeQueuedClientMessageId) {
           setUserMessageState(activeQueuedClientMessageId, '');
           activeQueuedClientMessageId = null;
@@ -21797,7 +21905,10 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
         for (var undeliveredIndex = 0; undeliveredIndex < undelivered.length; undeliveredIndex++) {
           messagesEl.appendChild(undelivered[undeliveredIndex]);
         }
-        if (streaming) showTyping();
+        if (streaming) {
+          dropStaleRetries();
+          showTyping();
+        }
         followTranscriptEnd();
       }
 
@@ -21886,7 +21997,14 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
 
       else if (msg.type === 'addUserMessage') {
         hideEmptyState();
-        addMessage('user', msg.payload.text);
+        var hostMessageEl = addMessage('user', msg.payload.text);
+        hostMessageEl.setAttribute('data-client-message-id', msg.payload.clientMessageId);
+        hostMessageEl.setAttribute('data-delivery-state', streaming ? 'queued' : 'sending');
+        if (!streaming) sendingClientMessageId = msg.payload.clientMessageId;
+      }
+
+      else if (msg.type === 'turnEnded') {
+        noteEndedTurn(msg.payload.turnId);
       }
 
       else if (msg.type === 'modeChanged') {
@@ -22419,6 +22537,14 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
     // The reply whose files are listed once the saved changes are read, a moment after it ended.
     var endedTurn = null;
     var LISTED_TURN_FILES = 6;
+
+    function noteEndedTurn(turnId) {
+      endedTurn = {
+        id: turnId,
+        el: currentAssistantEl,
+        after: toolCallStack || messagesEl.lastElementChild
+      };
+    }
 
     function filesChangedText(count) {
       return pluralText(L10N.filesChanged, count);
@@ -29223,14 +29349,17 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
         (enterBehavior === 'modifierIfMultiline' && userInput.value.indexOf('\\n') !== -1);
     }
 
+    // A new turn makes an earlier stopped turn's Retry point at the wrong message.
+    function dropStaleRetries() {
+      messagesEl.querySelectorAll('.message-stopped-row button').forEach(function(retry) {
+        retry.remove();
+      });
+    }
+
     function setStreaming(value) {
       streaming = value;
       if (value) {
-        // A new turn makes an earlier stopped turn's Retry point at the wrong message.
-        var staleRetries = document.querySelectorAll('.message-stopped-row button');
-        for (var retryIndex = 0; retryIndex < staleRetries.length; retryIndex++) {
-          staleRetries[retryIndex].remove();
-        }
+        dropStaleRetries();
         removeUnfinishedTurn();
       }
       if (value) dropEarlierUndo(null);
@@ -30293,6 +30422,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
     var MAX_SEND_MESSAGE_CHARS = 100000;
     var MAX_SEND_MESSAGE_REFERENCES = 50;
     var MAX_SIDE_QUESTION_CHARS = 20000;
+    var MAX_COMMAND_WORDS_CHARS = 4000;
     var composerLimitShown = false;
 
     function refuseOverLimit(label, count, limit, unit) {
@@ -30347,7 +30477,50 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
     function asideCommand(text) {
       var side = text.match(/^\\/(?:btw|side)\\s+([\\s\\S]+)$/);
       if (side) return function() { askSideQuestion(side[1].trim()); };
-      return /^\\/plan\\s+open$/i.test(text) ? openPlanDocument : null;
+      if (/^\\/plan\\s+open$/i.test(text)) return openPlanDocument;
+      var command = slashCommandIn(text);
+      if (!command || command.entry.words === 'message') return null;
+      return command.words !== '' && command.entry.words === 'none'
+        ? function() { refuseCommandWords(command.entry.name); }
+        : function() { runTypedCommand(command.entry.name, command.words); };
+    }
+
+    function slashCommandIn(text) {
+      if (text.charAt(0) !== '/') return null;
+      var name = text.split(/\\s/, 1)[0];
+      var typed = name.toLowerCase();
+      var entry = slashCommands.find(function(command) {
+        return command.name === typed || (command.aliases || []).indexOf(typed) !== -1;
+      });
+      return entry ? { entry: entry, words: text.slice(name.length).trim() } : null;
+    }
+
+    function refuseCommandWords(name) {
+      composerLimitShown = true;
+      showFollowUpStatus(
+        name + ' takes no text after it. Send ' + name + ' alone to run it, or start the message with another word.',
+        'error',
+        true
+      );
+    }
+
+    function runTypedCommand(name, words) {
+      if (words.length > MAX_COMMAND_WORDS_CHARS) {
+        refuseOverLimit('Too long for ' + name, words.length, MAX_COMMAND_WORDS_CHARS, 'characters');
+        return;
+      }
+      closeSlashMenu();
+      // A command about the whole chat waits for the reply, so what was typed stays to be sent then.
+      if (words === '' || !streaming) {
+        userInput.value = '';
+        autoResize();
+        saveComposerDraft();
+        syncSendState();
+      }
+      vscode.postMessage({
+        type: 'runSlashCommand',
+        payload: words === '' ? { name: name } : { name: name, words: words },
+      });
     }
 
     function sendMessage(oneTurnBehavior, generatedText) {
@@ -31175,7 +31348,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
     }
 
     // ── Slash commands ────────────────────────────────────────────────────────
-    var slashCommands = [{"name":"/model","description":"Choose the model for this session"},{"name":"/plan","description":"Choose plan mode or another agent mode"},{"name":"/compact","description":"Summarize this session to free context"},{"name":"/rewind","description":"Go back to an earlier prompt: code, conversation or both"},{"name":"/clear","description":"Start a new chat"},{"name":"/resume","description":"Resume a developer session"},{"name":"/agents","description":"Agents that chats can hand work to"},{"name":"/btw","description":"Ask a side question that is not added to this chat"},{"name":"/cloud","description":"Continue this session in the cloud"},{"name":"/doctor","description":"Check the AGI CLI this window runs"},{"name":"/effort","description":"Choose how hard the model reasons"},{"name":"/export","description":"Copy or save this session as Markdown"},{"name":"/feedback","description":"Send feedback or report a problem"},{"name":"/fork","description":"Copy a session into a new one"},{"name":"/help","description":"Help and keyboard shortcuts"},{"name":"/hooks","description":"Hooks the CLI runs"},{"name":"/login","description":"Sign in to AGI"},{"name":"/logout","description":"Sign out of AGI"},{"name":"/mcp","description":"MCP servers"},{"name":"/memory","description":"Account memory and repository notes"},{"name":"/permissions","description":"What the agent may do: mode, tools, rules and trusted folders"},{"name":"/personalize","description":"How replies address you and read"},{"name":"/plugins","description":"Installed plugins"},{"name":"/remote-control","description":"Coming soon"},{"name":"/schedule","description":"Routines that run on a schedule"},{"name":"/settings","description":"Extension and runtime settings"},{"name":"/skills","description":"Skills the CLI loads"},{"name":"/status","description":"Session, model, context and plan usage"},{"name":"/upgrade","description":"Compare plans and upgrade"},{"name":"/usage","description":"Plan limits and usage for your account"},{"name":"/worktree","description":"Start a session in a new Git worktree"}];
+    var slashCommands = [{"name":"/model","description":"Choose the model for this session","aliases":["/m","/models","/providers"],"words":"none"},{"name":"/plan","description":"Choose plan mode or another agent mode","words":"none"},{"name":"/compact","description":"Summarize this session to free context","words":"command"},{"name":"/rewind","description":"Go back to an earlier prompt: code, conversation or both","words":"none"},{"name":"/clear","description":"Start a new chat","aliases":["/new"],"words":"none"},{"name":"/resume","description":"Resume a developer session","aliases":["/sessions","/history"],"words":"none"},{"name":"/agents","description":"Agents that chats can hand work to","words":"none"},{"name":"/btw","description":"Ask a side question that is not added to this chat","words":"message"},{"name":"/cloud","description":"Continue this session in the cloud","words":"none"},{"name":"/doctor","description":"Check the AGI CLI this window runs","aliases":["/diagnose","/health"],"words":"none"},{"name":"/effort","description":"Choose how hard the model reasons","words":"none"},{"name":"/export","description":"Copy or save this session as Markdown","words":"none"},{"name":"/feedback","description":"Send feedback or report a problem","aliases":["/bug"],"words":"none"},{"name":"/fork","description":"Copy a session into a new one","aliases":["/branch"],"words":"none"},{"name":"/help","description":"Help and keyboard shortcuts","aliases":["/h","/?"],"words":"none"},{"name":"/hooks","description":"Hooks the CLI runs","words":"none"},{"name":"/login","description":"Sign in to AGI","words":"none"},{"name":"/logout","description":"Sign out of AGI","words":"none"},{"name":"/mcp","description":"MCP servers","words":"none"},{"name":"/memory","description":"Account memory and repository notes","aliases":["/mem"],"words":"none"},{"name":"/permissions","description":"What the agent may do: mode, tools, rules and trusted folders","aliases":["/perms","/approvals"],"words":"none"},{"name":"/personalize","description":"How replies address you and read","words":"none"},{"name":"/plugins","description":"Installed plugins","aliases":["/plugin","/marketplace","/market"],"words":"none"},{"name":"/remote-control","description":"Coming soon","words":"none"},{"name":"/schedule","description":"Routines that run on a schedule","aliases":["/routines"],"words":"none"},{"name":"/settings","description":"Extension and runtime settings","aliases":["/config"],"words":"none"},{"name":"/skills","description":"Skills the CLI loads","words":"none"},{"name":"/status","description":"Session, model, context and plan usage","aliases":["/context","/ctx"],"words":"none"},{"name":"/upgrade","description":"Compare plans and upgrade","words":"none"},{"name":"/usage","description":"Plan limits and usage for your account","aliases":["/cost","/extra-usage","/pricing"],"words":"none"},{"name":"/worktree","description":"Start a session in a new Git worktree","aliases":["/wt"],"words":"none"}];
     var slashRequested = false;
     var slashCommandsLoaded = false;
     var slashHighlight = -1;
@@ -31221,9 +31394,12 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
     }
 
     function startNewChat() {
-      cancelDictation();
-      dictationBtn.hidden = true;
-      invalidateAttachmentBatches();
+      // While a reply runs the person is asked first, and may keep this chat with all that is in it.
+      if (!streaming) {
+        cancelDictation();
+        dictationBtn.hidden = true;
+        invalidateAttachmentBatches();
+      }
       vscode.postMessage({ type: 'newChat' });
     }
 
@@ -31805,10 +31981,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
     }
 
     function isCommandText(text) {
-      if (text.charAt(0) !== '/') return false;
-      var name = text.split(/\\s/, 1)[0];
-      return asideCommand(text) !== null ||
-        slashCommands.some(function(entry) { return entry.name === name; });
+      return asideCommand(text) !== null || slashCommandIn(text) !== null;
     }
 
     function answerFromComposer() {
@@ -32897,13 +33070,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
             appendTurnChanges(currentAssistantEl, msg.payload.turnId, msg.payload.changedFiles, true);
           }
         }
-        if (msg.payload && msg.payload.turnId) {
-          endedTurn = {
-            id: msg.payload.turnId,
-            el: currentAssistantEl,
-            after: toolCallStack || messagesEl.lastElementChild
-          };
-        }
+        if (msg.payload && msg.payload.turnId) noteEndedTurn(msg.payload.turnId);
         // A stopped answer otherwise ends mid-sentence and reads as complete. A stop
         // before the first word still ends the turn, so it gets its own marker.
         if (msg.payload && msg.payload.stopped) {
@@ -32921,6 +33088,10 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
           updateProviderBadge(msg.payload.providerLabel, msg.payload.brandColor || 'var(--border)');
         }
         setStreaming(false);
+        // A reply stopped before it wrote a word still lists the files it wrote.
+        if (msg.payload && msg.payload.turnId && msg.payload.changedFiles > 0) {
+          turnChangesBox(msg.payload.turnId, msg.payload.changedFiles);
+        }
         if (activeQueuedClientMessageId) {
           setUserMessageState(activeQueuedClientMessageId, '');
           activeQueuedClientMessageId = null;
@@ -33459,7 +33630,10 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
         for (var undeliveredIndex = 0; undeliveredIndex < undelivered.length; undeliveredIndex++) {
           messagesEl.appendChild(undelivered[undeliveredIndex]);
         }
-        if (streaming) showTyping();
+        if (streaming) {
+          dropStaleRetries();
+          showTyping();
+        }
         followTranscriptEnd();
       }
 
@@ -33548,7 +33722,14 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
 
       else if (msg.type === 'addUserMessage') {
         hideEmptyState();
-        addMessage('user', msg.payload.text);
+        var hostMessageEl = addMessage('user', msg.payload.text);
+        hostMessageEl.setAttribute('data-client-message-id', msg.payload.clientMessageId);
+        hostMessageEl.setAttribute('data-delivery-state', streaming ? 'queued' : 'sending');
+        if (!streaming) sendingClientMessageId = msg.payload.clientMessageId;
+      }
+
+      else if (msg.type === 'turnEnded') {
+        noteEndedTurn(msg.payload.turnId);
       }
 
       else if (msg.type === 'modeChanged') {
@@ -34081,6 +34262,14 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
     // The reply whose files are listed once the saved changes are read, a moment after it ended.
     var endedTurn = null;
     var LISTED_TURN_FILES = 6;
+
+    function noteEndedTurn(turnId) {
+      endedTurn = {
+        id: turnId,
+        el: currentAssistantEl,
+        after: toolCallStack || messagesEl.lastElementChild
+      };
+    }
 
     function filesChangedText(count) {
       return pluralText(L10N.filesChanged, count);

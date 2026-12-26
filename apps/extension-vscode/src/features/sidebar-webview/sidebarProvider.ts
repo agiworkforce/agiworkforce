@@ -371,6 +371,10 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
     return this._stateManager.chooseAgentMode(mode, editAutomatically);
   }
 
+  public startNewConversation(): Promise<boolean> {
+    return this._stateManager.startNewConversation();
+  }
+
   public resetConversation(): void {
     this._stateManager.resetConversation();
   }
