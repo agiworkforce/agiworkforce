@@ -94,6 +94,7 @@ import {
   DEVELOPER_AGENT_MODE_LABELS,
   developerEffortLadder,
   developerEffortLevels,
+  messageTextInputs,
 } from '@agiworkforce/local-runtime-contract';
 import type { DeveloperChildTask } from '@agiworkforce/types/protocol';
 import {
@@ -202,7 +203,7 @@ import {
   previewSentContext,
   rememberTypedText,
   sentContextFor,
-  typedTextFor,
+  typedMessageFor,
   type SentContext,
 } from './typedMessages';
 import { conversationMarkdown, exportFileName } from './conversationExport';
@@ -297,7 +298,6 @@ import { t, tPlural } from '../../l10n';
 import { connectionFailureMessage } from '../../utils/accountRefusal';
 import { hasUnsavedNotebook, openTurnChanges, writtenFilePath } from './turnChanges';
 import { openPathReference, openWorkspaceFileDiff, type PathReferenceTarget } from '../path-links';
-import { typedTextInput } from '../../data/typedTextInput';
 import { buildCustomInstructionInputs } from '../instructions';
 import { clearActiveCloudProject } from '../projects/activeProject';
 import { OPEN_PROJECT_COMMAND } from '../projects/projectsTree';
@@ -418,6 +418,8 @@ export type WebviewToExtMessage =
         followUpBehavior?: ComposerFollowUpBehavior;
         clientMessageId?: string;
         standalone?: boolean;
+        /** The parts of `text` the person did not write. */
+        added?: string[];
       };
     }
   | { type: 'ready' }
@@ -569,7 +571,7 @@ export type ExtToWebviewMessage =
       type: 'error';
       payload: ChatErrorPresentation & {
         /** The send never started: the webview takes the bubble back and refills the composer. */
-        refusedSend?: { clientMessageId: string; text: string };
+        refusedSend?: RefusedSend;
       };
     }
   | { type: 'turnUnfinished'; payload: ChatErrorPresentation }
@@ -640,6 +642,7 @@ export type ExtToWebviewMessage =
           stopped?: true;
           turnId?: string;
           sentContext?: SentContext[];
+          added?: string[];
         }>;
         plan?: PlanVisualization;
         subagents?: DeveloperChildTask[];
@@ -663,6 +666,7 @@ export type ExtToWebviewMessage =
             stopped?: true;
             turnId?: string;
             sentContext?: SentContext[];
+            added?: string[];
           }>;
           plan?: PlanVisualization;
         };
@@ -718,6 +722,8 @@ export type ExtToWebviewMessage =
       type: 'composerDraft';
       payload: {
         text: string;
+        /** The parts of `text` the person did not write. */
+        added?: string[];
         references: WorkspaceFileReference[];
         submit?: boolean;
         expectedComposer?: ComposerBinding & { epoch: number };
@@ -942,8 +948,19 @@ interface PendingAttachment {
   source?: { filePath: string; untitled?: boolean };
 }
 
+interface RefusedSend {
+  clientMessageId: string;
+  text: string;
+  added?: string[];
+}
+
+function addedPart(added: string[]): { added?: string[] } {
+  return added.length === 0 ? {} : { added };
+}
+
 interface SentPresentation {
   typed: string;
+  added: string[];
   turnId: string;
   context: SentContext[];
 }
@@ -953,6 +970,8 @@ interface PendingChatSend {
   cancelled?: boolean;
   clientMessageId: string;
   text: string;
+  /** The parts of `text` the person did not write. */
+  added: string[];
   model?: string;
   reasoningEffort?: DeveloperReasoningEffort;
   browseWeb: boolean;
@@ -1706,6 +1725,7 @@ export class ChatStateManager {
           msg.payload.clientMessageId,
           msg.payload.standalone === true,
           true,
+          msg.payload.added,
         );
         break;
       }
@@ -3273,9 +3293,13 @@ export class ChatStateManager {
    * while it still says "Sending" (a cold runtime start can take many seconds) does not lose the
    * message (VSCODE-UNSENT-MESSAGE-LOST-ON-CLOSE-01).
    */
-  private async _rememberUnsentMessage(text: string): Promise<void> {
+  private async _rememberUnsentMessage(text: string, added: string[]): Promise<void> {
     if (this._workspaceState === undefined || text.trim() === '') return;
-    await this._workspaceState.update(this._unsentMessageKey(), { text, at: Date.now() });
+    await this._workspaceState.update(this._unsentMessageKey(), {
+      text,
+      added,
+      at: Date.now(),
+    });
   }
 
   private async _forgetUnsentMessage(text: string): Promise<void> {
@@ -3288,13 +3312,16 @@ export class ChatStateManager {
   private async _restoreUnsentMessage(): Promise<void> {
     if (this._workspaceState === undefined) return;
     if (this._turnLifecycleActive || this._inFlightSend !== undefined) return;
-    const saved = this._workspaceState.get<{ text?: unknown; at?: unknown }>(
+    const saved = this._workspaceState.get<{ text?: unknown; added?: string[]; at?: unknown }>(
       this._unsentMessageKey(),
     );
     if (typeof saved?.text !== 'string' || saved.text.trim() === '') return;
     await this._workspaceState.update(this._unsentMessageKey(), undefined);
     if (typeof saved.at === 'number' && Date.now() - saved.at > UNSENT_MESSAGE_MAX_AGE_MS) return;
-    this._post({ type: 'composerDraft', payload: { text: saved.text, references: [] } });
+    this._post({
+      type: 'composerDraft',
+      payload: { text: saved.text, ...addedPart(saved.added ?? [saved.text]), references: [] },
+    });
     this._post({
       type: 'sessionNotice',
       payload: {
@@ -3708,11 +3735,7 @@ export class ChatStateManager {
     return getModelProviderInfo(this._activeModel).providerLabel;
   }
 
-  private _postError(
-    message: string,
-    hint?: ChatErrorHint,
-    refusedSend?: { clientMessageId: string; text: string },
-  ): void {
+  private _postError(message: string, hint?: ChatErrorHint, refusedSend?: RefusedSend): void {
     this._post({
       type: 'error',
       payload: {
@@ -3975,7 +3998,11 @@ export class ChatStateManager {
     const refusedSend =
       request === undefined
         ? undefined
-        : { clientMessageId: request.clientMessageId, text: request.text };
+        : {
+            clientMessageId: request.clientMessageId,
+            text: request.text,
+            ...addedPart(request.added),
+          };
     // Without the CLI no model runs at all, so signing in or changing plan
     // would not help; say what would.
     if (this._cliMissingMessage !== undefined) {
@@ -4442,7 +4469,7 @@ export class ChatStateManager {
         navigation,
       ));
     if (loaded) {
-      this._postNavigationDraft(navigation, outcome.prompt);
+      this._postNavigationDraft(navigation, outcome.prompt, [outcome.prompt]);
     }
     const forkNotice = fork
       ? loaded
@@ -4631,6 +4658,7 @@ export class ChatStateManager {
     const loaded: ChatTurn[] = (this._loadedConversation?.messages ?? []).map((message) => ({
       role: message.role,
       text: message.text,
+      ...(message.added === undefined ? {} : { added: message.added }),
     }));
     return this._lastUserTurn === undefined ? loaded : [...loaded, this._lastUserTurn];
   }
@@ -5466,6 +5494,7 @@ export class ChatStateManager {
     clientMessageId = `host-${++this._clientMessageSeq}`,
     standalone = false,
     useNextEffort = false,
+    added: string[] = [],
   ): Promise<void> {
     this._resumeAttemptSeq++;
     const dismissed = new Set(this._dismissedEditorContext);
@@ -5474,6 +5503,7 @@ export class ChatStateManager {
       epoch: this._conversationEpoch,
       clientMessageId,
       text,
+      added,
       ...(model === undefined ? {} : { model }),
       browseWeb,
       references: Array.isArray(references) ? references.filter(isWorkspaceFileReference) : [],
@@ -5484,8 +5514,8 @@ export class ChatStateManager {
         : {}),
     };
     this._dismissedEditorContext.clear();
-    this._lastUserTurn = { role: 'user', text, references: request.references };
-    void this._rememberUnsentMessage(text);
+    this._lastUserTurn = { role: 'user', text, added, references: request.references };
+    void this._rememberUnsentMessage(text, added);
     void this.pushEditorContext();
 
     if (
@@ -5678,7 +5708,12 @@ export class ChatStateManager {
         input,
       });
       if (Boolean(request.cancelled) || request.epoch !== this._conversationEpoch) return true;
-      (active.sentFollowUps ??= []).push({ typed: request.text, turnId: active.turnId, context });
+      (active.sentFollowUps ??= []).push({
+        typed: request.text,
+        added: request.added,
+        turnId: active.turnId,
+        context,
+      });
       this._postSentContext(request.clientMessageId, context);
       const turnStillActive = this._activeTurn === active && this._thread === thread;
       const attachmentIds = request.attachments.map((entry) => entry.id);
@@ -5736,9 +5771,17 @@ export class ChatStateManager {
     });
   }
 
-  private _typedTextInputs(text: string, browseWeb: boolean): UserInput[] {
+  private _messageInputs({ text, added, browseWeb }: PendingChatSend): UserInput[] {
+    const pieces = messageTextInputs(text, added);
+    // A quoted file or page is data once the person says what to do with it. A message with none
+    // of their words is itself what they chose to send.
+    const isAbout = pieces.some((piece) => piece.typed);
     return [
-      typedTextInput(text),
+      ...pieces.map((piece) =>
+        isAbout && !piece.typed && piece.text.includes('\n')
+          ? editorContextInput(piece.text)
+          : piece,
+      ),
       ...(browseWeb
         ? [{ type: 'text' as const, text: WEB_SEARCH_REQUEST, text_elements: [] }]
         : []),
@@ -5787,7 +5830,7 @@ export class ChatStateManager {
     );
     return {
       input: [
-        ...this._typedTextInputs(request.text, request.browseWeb),
+        ...this._messageInputs(request),
         ...references.map(({ input }) => input),
         ...attachments.map(({ input }) => input),
       ],
@@ -5931,7 +5974,7 @@ export class ChatStateManager {
       ? (this._thread?.providerBoundary ?? this._providerBoundaryForModel(requestedModel))
       : this._providerBoundaryForRequestedModel(requestedModel, this._thread?.trustMode);
     void this._pushUsageMeterOnBoundaryChange(() => conversationEpoch === this._conversationEpoch);
-    const typedInputs = this._typedTextInputs(text, browseWeb);
+    const messageInputs = this._messageInputs(request);
     if (!(await this._saveAttachedOpenFile(request, cwd))) return false;
     if (conversationEpoch !== this._conversationEpoch || this._cancelBeforeTurnStart())
       return false;
@@ -6234,7 +6277,7 @@ export class ChatStateManager {
           input: [
             ...customInstructionInputs,
             ...(styleInput === undefined ? [] : [styleInput]),
-            ...typedInputs,
+            ...messageInputs,
             ...(memoryCommandInput === undefined ? [] : [memoryCommandInput]),
             ...editorContextInputs,
             ...mentionInputs,
@@ -6320,7 +6363,7 @@ export class ChatStateManager {
         await completion;
         if (this._thread?.id === thread.id && this._thread.runtime === runtime) {
           await this._refreshLoadedConversation(runtime, thread.id, reloadedFromDisk, [
-            { typed: request.text, turnId: turn.id, context: sentContext },
+            { typed: request.text, added: request.added, turnId: turn.id, context: sentContext },
             ...(active.sentFollowUps ?? []),
           ]);
         }
@@ -6430,8 +6473,11 @@ export class ChatStateManager {
           (message.turnId === undefined || message.turnId === presentation.turnId),
       );
       const sentMessage =
-        matchingTurn.find((message) => message.text.includes(presentation.typed)) ??
-        (presentation.typed.trimStart().startsWith('/') ? matchingTurn[0] : undefined);
+        matchingTurn.find((message) =>
+          messageTextInputs(presentation.typed, presentation.added).every((piece) =>
+            message.text.includes(piece.text),
+          ),
+        ) ?? (presentation.typed.trimStart().startsWith('/') ? matchingTurn[0] : undefined);
       if (sentMessage?.index === undefined) continue;
       claimed.add(sentMessage.index);
       await rememberTypedText(
@@ -6441,6 +6487,7 @@ export class ChatStateManager {
         sentMessage.text,
         presentation.typed,
         presentation.context,
+        presentation.added,
       );
     }
   }
@@ -6870,11 +6917,11 @@ export class ChatStateManager {
     if (!this._canStartNavigation(navigation)) return;
     try {
       if (action.action === 'resend') {
-        await this._resendMessage(thread, target.index, target.text, navigation);
+        await this._resendMessage(thread, target.index, target, navigation);
       } else if (action.action === 'branchAnswer') {
         await this._branchFromAnswer(thread, loaded.title, target.index, navigation);
       } else {
-        await this._branchFromMessage(thread, loaded.title, target.index, target.text, navigation);
+        await this._branchFromMessage(thread, loaded.title, target.index, target, navigation);
       }
     } catch (error) {
       if (navigation.attempt !== this._resumeAttemptSeq) return;
@@ -6889,7 +6936,7 @@ export class ChatStateManager {
   private async _resendMessage(
     thread: DeveloperThreadState,
     messageIndex: number,
-    text: string,
+    { text, added }: { text: string; added?: string[] },
     navigation: ConversationNavigation,
   ): Promise<void> {
     const supported = await thread.runtime.offers('checkpoints');
@@ -6925,7 +6972,7 @@ export class ChatStateManager {
       return;
     }
     if (await this._resumeConversation(thread.id, navigation.attempt, navigation)) {
-      this._postNavigationDraft(navigation, text, true);
+      this._postNavigationDraft(navigation, text, added, true);
     }
   }
 
@@ -6955,14 +7002,14 @@ export class ChatStateManager {
     thread: DeveloperThreadState,
     title: string,
     messageIndex: number,
-    text: string,
+    { text, added }: { text: string; added?: string[] },
     navigation: ConversationNavigation,
   ): Promise<void> {
     if (messageIndex === 0) {
       if (!this._isCurrentNavigation(navigation)) return;
       this.resetConversation();
       navigation.attempt = this._resumeAttemptSeq;
-      this._postNavigationDraft(navigation, text);
+      this._postNavigationDraft(navigation, text, added);
       return;
     }
     const supported = await thread.runtime.offers('forkAtMessage');
@@ -6979,7 +7026,7 @@ export class ChatStateManager {
     this._conversationTreeProvider?.refresh();
     if (!this._isCurrentNavigation(navigation)) return;
     if (await this._resumeConversation(forked.id, navigation.attempt, navigation)) {
-      this._postNavigationDraft(navigation, text);
+      this._postNavigationDraft(navigation, text, added);
     }
   }
 
@@ -7041,6 +7088,7 @@ export class ChatStateManager {
   private _postNavigationDraft(
     navigation: ConversationNavigation,
     text: string,
+    added: string[] = [],
     submit = false,
   ): void {
     if (
@@ -7054,6 +7102,7 @@ export class ChatStateManager {
       type: 'composerDraft',
       payload: {
         text,
+        ...addedPart(added),
         references: [],
         submit: submit && this._pendingAttachments.length === 0,
         expectedComposer: { ...navigation.composer, epoch: this._conversationEpoch },
@@ -7078,17 +7127,24 @@ export class ChatStateManager {
     );
     const messages = normalizeTranscriptMessages(response.messages).map((message) => {
       if (message.role === 'user') {
-        const typed =
+        const written =
           message.index === undefined
             ? undefined
-            : typedTextFor(this._context.workspaceState, summary.id, message.index, message.text);
+            : typedMessageFor(
+                this._context.workspaceState,
+                summary.id,
+                message.index,
+                message.text,
+              );
         const context =
           message.index === undefined
             ? undefined
             : sentContextFor(this._context.workspaceState, summary.id, message.index, message.text);
         return {
           ...message,
-          text: typed ?? message.text,
+          text: written?.text ?? message.text,
+          // Without a record, nothing says which of its words the person wrote.
+          ...addedPart(written?.added ?? [message.text]),
           ...(context === undefined ? {} : { sentContext: context }),
         };
       }
@@ -7954,7 +8010,11 @@ export class ChatStateManager {
     }
     this._post({
       type: 'composerDraft',
-      payload: { text: held.map((request) => request.text).join('\n\n'), references: [] },
+      payload: {
+        text: held.map((request) => request.text).join('\n\n'),
+        ...addedPart(held.flatMap((request) => request.added)),
+        references: [],
+      },
     });
     this._post({ type: 'sessionNotice', payload: { message } });
   }

@@ -190,7 +190,7 @@ export function activate(context: vscode.ExtensionContext): void {
     if (provider === undefined) return undefined;
     markInUse('session-restore');
     return {
-      prefillComposer: (text: string) => provider.prefillComposer(text),
+      prefillComposer: (text, added) => provider.prefillComposer(text, [], added),
       reveal: async () => {
         try {
           await vscode.commands.executeCommand('agi-workforce.sidebar.focus');
@@ -283,8 +283,8 @@ export function activate(context: vscode.ExtensionContext): void {
   setEditorUtilityChat(
     sidebarProvider === undefined
       ? undefined
-      : async (prompt: string) => {
-          sidebarProvider.askInChat(prompt);
+      : async ({ prompt, added }) => {
+          sidebarProvider.askInChat(prompt, [], added);
           try {
             await vscode.commands.executeCommand('agi-workforce.sidebar.focus');
           } finally {

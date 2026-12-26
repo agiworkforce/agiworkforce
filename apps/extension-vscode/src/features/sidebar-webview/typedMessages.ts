@@ -20,7 +20,10 @@ interface StoredContext extends Omit<SentContext, 'text'> {
 }
 
 interface TypedMessage {
+  /** What the person sent, left out when it is all of the stored text. */
   typed?: string;
+  /** The parts of it they did not write. */
+  added?: string[];
   sent: string;
   context?: StoredContext[];
 }
@@ -42,15 +45,16 @@ function readStore(memento: vscode.Memento): TypedMessageStore {
   return typeof stored === 'object' && stored !== null ? (stored as TypedMessageStore) : {};
 }
 
-export function typedTextFor(
+/** What the person sent as the message at `index`, or nothing when this window has no record. */
+export function typedMessageFor(
   memento: vscode.Memento,
   threadId: string,
   index: number,
   storedText: string,
-): string | undefined {
+): { text: string; added: string[] } | undefined {
   const entry = readStore(memento)[threadId]?.messages[String(index)];
   if (entry === undefined || entry.sent !== fingerprint(storedText)) return undefined;
-  return entry.typed;
+  return { text: entry.typed ?? storedText, added: entry.added ?? [] };
 }
 
 export function sentContextFor(
@@ -95,9 +99,9 @@ export async function rememberTypedText(
   storedText: string,
   typed: string,
   context: readonly SentContext[] = [],
+  added: readonly string[] = [],
 ): Promise<void> {
-  if (typed.length > MAX_TYPED_TEXT_LENGTH || (typed === storedText && context.length === 0))
-    return;
+  if (typed.length > MAX_TYPED_TEXT_LENGTH) return;
   const previous = inProgress.get(memento);
   const write = (previous ?? Promise.resolve())
     .catch(() => undefined)
@@ -106,6 +110,7 @@ export async function rememberTypedText(
       const thread = store[threadId] ?? { touchedAt: 0, messages: {} };
       thread.messages[String(index)] = {
         ...(typed === storedText ? {} : { typed }),
+        ...(added.length === 0 ? {} : { added: [...added] }),
         sent: fingerprint(storedText),
         ...(context.length === 0 ? {} : { context: storeContext(context, storedText) }),
       };

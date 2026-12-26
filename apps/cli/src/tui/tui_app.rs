@@ -66,7 +66,7 @@ enum InteractionMode {
     Chat,
     /// Plan mode, read-only tools, no file edits.
     Plan,
-    /// Auto (`PermissionMode::AcceptEdits`): edits and known-safe commands run, a second model checks other commands.
+    /// Auto (`PermissionMode::AcceptEdits`): edits and known-safe commands run, a second model checks other ordinary commands.
     AcceptEdits,
     /// Bypass all tool permission prompts.
     BypassPermissions,
@@ -5911,7 +5911,7 @@ fn mode_description(mode: InteractionMode) -> &'static str {
             "read-only tools only, no file edits. The model plans before acting."
         }
         InteractionMode::AcceptEdits => {
-            "file edits, read-only tools and commands known to be safe run. A second model checks other commands and lets them run, stops them or asks you. With a local model you are asked instead. It can be wrong. /auto-mode-setup reviews this repository."
+            "file edits, read-only tools and commands known to be safe run. A second model checks other ordinary commands and lets them run, stops them or asks you. With a local model you are asked instead. It can be wrong. /auto-mode-setup reviews this repository."
         }
         InteractionMode::BypassPermissions => "all tool prompts skipped. Use with caution!",
         InteractionMode::FullAuto => "no prompts, no confirmations. Extreme caution required!",
@@ -7775,6 +7775,11 @@ async fn run_event_loop(
                 .iter()
                 .map(|prompt| prompt.turn_id.clone())
                 .collect();
+            // One unmarked message leaves only the marked words of the others.
+            let typed: Vec<String> = prompts
+                .iter()
+                .flat_map(|prompt| prompt.typed.iter().flatten().cloned())
+                .collect();
             let text = prompts
                 .into_iter()
                 .map(|prompt| prompt.text)
@@ -7787,7 +7792,7 @@ async fn run_event_loop(
             let staged = std::mem::take(&mut app.session.pending_image_blocks);
             let labels = std::mem::take(&mut app.staged_images);
             let context = std::mem::take(&mut app.turn_context);
-            app.session.typed_prompt = Some(vec![text.clone()]);
+            app.session.typed_prompt = (!typed.is_empty()).then_some(typed);
             let sent = send_message(terminal, app, &text).await;
             app.session.typed_prompt = None;
             app.session.pending_image_blocks = staged;
@@ -10086,7 +10091,7 @@ mod tests {
                 InteractionMode::AcceptEdits.label(),
                 mode_description(InteractionMode::AcceptEdits)
             ),
-            "Auto, file edits, read-only tools and commands known to be safe run. A second model checks other commands and lets them run, stops them or asks you. With a local model you are asked instead. It can be wrong. /auto-mode-setup reviews this repository."
+            "Auto, file edits, read-only tools and commands known to be safe run. A second model checks other ordinary commands and lets them run, stops them or asks you. With a local model you are asked instead. It can be wrong. /auto-mode-setup reviews this repository."
         );
     }
 

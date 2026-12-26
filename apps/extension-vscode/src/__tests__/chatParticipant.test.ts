@@ -111,9 +111,7 @@ describe('chat participant runtime input', () => {
     expect(buildUserMessage(request('fix', 'Keep the API stable'), editorContext)).toContain(
       'Find and fix any bugs',
     );
-    expect(buildUserMessage(request('tests', ''), editorContext)).toContain(
-      'selected typescript code',
-    );
+    expect(buildUserMessage(request('tests', ''), editorContext)).toContain('selected code');
   });
 
   it('wraps editor content as untrusted data and escapes closing tags', () => {

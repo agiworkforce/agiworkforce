@@ -1,6 +1,7 @@
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { TurnTextJoiner } from '../chat/turnTextJoiner';
 import * as vscode from 'vscode';
+import { messageTextInputs } from '@agiworkforce/local-runtime-contract';
 import { t } from '../../l10n';
 import { type ConversationTreeProvider } from '../trees';
 import {
@@ -23,7 +24,6 @@ import { contextFilesForWorkspace } from '../trees/contextPanelProvider';
 import { classifyDeveloperTurn, isAutoRoutingModel } from '../../integrations/routingTask';
 import { buildMemoryContextInput } from '../../memory/memoryStore';
 import { getAccountMemoryStore } from '../../memory/accountMemoryStore';
-import { typedTextInput } from '../../data/typedTextInput';
 import { buildCustomInstructionInputs } from '../instructions';
 import { type ActiveCloudProject } from '../projects/activeProject';
 import { CliCapabilityAdapter } from '../surfaces/cliCapabilities';
@@ -129,15 +129,14 @@ function buildUserMessage(request: vscode.ChatRequest, ctx: EditorContext): stri
   }
 
   if (command === 'tests') {
-    const lang = ctx.languageId;
     return (
-      `Generate unit tests for the selected ${lang} code using the appropriate testing framework. ` +
+      `Generate unit tests for the selected code using the appropriate testing framework. ` +
       `Cover happy paths, edge cases, and error conditions. ${prompt}`.trim()
     );
   }
 
   if (command === 'docs') {
-    return `Generate documentation comments for the selected ${ctx.languageId} code. ${prompt}`.trim();
+    return `Generate documentation comments for the selected code. ${prompt}`.trim();
   }
 
   if (command === 'model') {
@@ -358,7 +357,7 @@ function editorContextText(ctx: EditorContext): string {
 function buildRuntimeTurnInputs(request: vscode.ChatRequest, ctx: EditorContext): UserInput[] {
   const context = editorContextText(ctx);
   return [
-    typedTextInput(buildUserMessage(request, ctx)),
+    ...messageTextInputs(buildUserMessage(request, ctx)),
     ...(context === '' ? [] : [{ type: 'text' as const, text: context, text_elements: [] }]),
   ];
 }

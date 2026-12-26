@@ -10,7 +10,7 @@ import {
 } from './cloudUtilityErrorActions';
 import { describeOutboundRefusal } from './outboundContentGuard';
 import { cloudUtilityModel } from './cloudModelBoundary';
-import { runEditorUtility } from '../features/editor-utilities';
+import { promptAbout, runEditorUtility } from '../features/editor-utilities';
 
 export type InlineCommand = 'fix' | 'refactor' | 'tests' | 'docs';
 
@@ -99,12 +99,13 @@ async function runInlineCommandOnTarget(
   const lang = editor.document.languageId;
   if (cloudUtilityModel().route === 'local') {
     const path = vscode.workspace.asRelativePath(editor.document.uri);
-    await runEditorUtility({
-      ok: true,
-      prompt:
-        `${LOCAL_CHAT_INSTRUCTIONS[command]}\n\n${path}, lines ${explicitRange.start.line + 1}-${explicitRange.end.line + 1}:\n` +
-        `\`\`\`${lang}\n${selectedText}\n\`\`\``,
-    });
+    await runEditorUtility(
+      promptAbout(
+        LOCAL_CHAT_INSTRUCTIONS[command],
+        `${path}, lines ${explicitRange.start.line + 1}-${explicitRange.end.line + 1}:\n` +
+          `\`\`\`${lang}\n${selectedText}\n\`\`\``,
+      ),
+    );
     return;
   }
   const planModeEnabled = Config.planModeActive();

@@ -388,6 +388,7 @@ impl Desktop {
             input: vec![UserInput::Text {
                 text: text.clone(),
                 text_elements: Vec::new(),
+                typed: Some(true),
             }],
             model: conversation.transcript.thread.model.clone(),
             cwd: None,

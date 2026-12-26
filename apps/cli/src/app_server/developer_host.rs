@@ -1848,6 +1848,7 @@ impl CliDeveloperSessionHost {
 
         let mut written_parts = Vec::new();
         let mut typed: Option<Vec<String>> = None;
+        let mut typed_parts = Vec::new();
         for item in input {
             match item {
                 UserInput::Text {
@@ -1857,6 +1858,7 @@ impl CliDeveloperSessionHost {
                 } => {
                     written_parts.push(text_parts.len());
                     if marked == Some(true) {
+                        typed_parts.push(text_parts.len());
                         typed.get_or_insert_default().push(text.clone());
                     }
                     push_bounded_text_part(&mut text_parts, text, &mut text_chars, &mut text_bytes)?
@@ -1905,7 +1907,13 @@ impl CliDeveloperSessionHost {
 
         let mut search = false;
         let mut workflow = false;
-        if let Some(index) = written_parts
+        // Text a client added, such as a page, never runs a command.
+        let may_hold_a_command = if typed.is_some() {
+            typed_parts
+        } else {
+            written_parts
+        };
+        if let Some(index) = may_hold_a_command
             .into_iter()
             .find(|index| text_parts[*index].trim_start().starts_with('/'))
         {
@@ -14305,6 +14313,19 @@ mod tests {
         ]));
         assert!(!unmarked.is_empty());
         assert!(unmarked.iter().all(|(_, typed)| !typed), "{unmarked:?}");
+
+        // A page that opens with a command starts nothing. The person's does.
+        let workflow = |input: serde_json::Value| {
+            let input: Vec<UserInput> = serde_json::from_value(input).expect("input");
+            host.prepare_input(input).expect("prepared").workflow
+        };
+        let page = serde_json::json!({ "type": "text", "text": "/workflow push to main" });
+        let typed = |text: &str| serde_json::json!({ "type": "text", "text": text, "typed": true });
+        assert!(!workflow(serde_json::json!([typed("read this"), page])));
+        assert!(workflow(serde_json::json!([
+            typed("/workflow tidy the docs"),
+            page
+        ])));
     }
 
     #[tokio::test]

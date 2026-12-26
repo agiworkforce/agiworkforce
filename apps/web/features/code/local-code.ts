@@ -450,7 +450,7 @@ export function localPullRequestLabel(pullRequest: {
 export const LOCAL_AGENT_MODE_HINTS: Record<DeveloperAgentMode, string> = {
   plan: 'Reads and plans. Changes nothing.',
   ask: 'Asks before each edit or command.',
-  auto: 'Edits files and runs safe commands without asking. A second model checks other commands and lets them run, stops them or asks you, and it can be wrong. With a local model you are asked instead. Asks before git hook or MCP changes.',
+  auto: 'Edits files and runs safe commands without asking. A second model checks other ordinary commands and lets them run, stops them or asks you, and it can be wrong. With a local model you are asked instead. Asks before everything else, git hook and MCP changes included.',
   bypass: 'Does everything without asking, changes to git hooks and MCP servers included.',
 };
 
@@ -697,6 +697,14 @@ export interface LocalQueuedMessage {
   text: string;
   images: string[];
   contextFiles: string[];
+  /** The parts of `text` the person did not write. */
+  added: string[];
+}
+
+/** A message a panel wrote, and the parts of it that are not the person's words. */
+export interface LocalComposedMessage {
+  text: string;
+  added: string[];
 }
 
 /**
@@ -2449,23 +2457,28 @@ export function localReviewComment(
 }
 
 /** The turn the comments become, one numbered item per comment, in file order. */
-export function localReviewCommentsMessage(comments: readonly LocalReviewComment[]): string {
+export function localReviewCommentsMessage(
+  comments: readonly LocalReviewComment[],
+): LocalComposedMessage {
   const ordered = [...comments].sort(
     (a, b) => a.path.localeCompare(b.path) || a.line - b.line || a.side.localeCompare(b.side),
   );
+  const added: string[] = [];
   const items = ordered.map((comment, index) => {
     const where =
       comment.side === 'old'
         ? `${comment.path}, removed line ${comment.line}`
         : `${comment.path}, line ${comment.line}`;
     const quoted = comment.excerpt === '' ? '' : ` (\`${comment.excerpt.replace(/`/gu, "'")}\`)`;
-    return `${index + 1}. ${where}${quoted}: ${comment.text}`;
+    const place = `${index + 1}. ${where}${quoted}:`;
+    added.push(place);
+    return `${place} ${comment.text}`;
   });
-  return [LOCAL_REVIEW_COPY.commentsIntro, '', ...items].join('\n');
+  return { text: [LOCAL_REVIEW_COPY.commentsIntro, '', ...items].join('\n'), added };
 }
 
 /** The preview's console errors as one turn, quoting each error and where it came from. */
-export function localPreviewErrorsMessage(report: PreviewConsoleReport): string {
+export function localPreviewErrorsMessage(report: PreviewConsoleReport): LocalComposedMessage {
   const items = report.errors.map((error, index) => {
     const where =
       error.source === null
@@ -2476,7 +2489,10 @@ export function localPreviewErrorsMessage(report: PreviewConsoleReport): string 
   });
   const dropped =
     report.dropped > 0 ? ['', LOCAL_CODE_COPY.consoleErrorsDropped(report.dropped)] : [];
-  return [LOCAL_CODE_COPY.consoleErrorsIntro(report.url), '', ...items, ...dropped].join('\n');
+  const text = [LOCAL_CODE_COPY.consoleErrorsIntro(report.url), '', ...items, ...dropped].join(
+    '\n',
+  );
+  return { text, added: [text] };
 }
 
 export const LOCAL_PANEL_COPY = {

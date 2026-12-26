@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   rememberTypedText,
   sentContextFor,
-  typedTextFor,
+  typedMessageFor,
 } from '../features/sidebar-webview/typedMessages';
 
 describe('saved message context', () => {
@@ -23,7 +23,7 @@ describe('saved message context', () => {
       { label: 'notes.txt selection', kind: 'selection', text: selection },
     ]);
 
-    expect(typedTextFor(memento, 'thread-1', 3, message)).toBe(typed);
+    expect(typedMessageFor(memento, 'thread-1', 3, message)).toEqual({ text: typed, added: [] });
     expect(sentContextFor(memento, 'thread-1', 3, message)).toEqual([
       { label: 'notes.txt selection', kind: 'selection', text: selection },
     ]);

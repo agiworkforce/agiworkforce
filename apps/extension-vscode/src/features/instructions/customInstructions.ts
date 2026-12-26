@@ -5,7 +5,7 @@ import {
   loadProjectInstructionSources,
   type ProjectInstructionSource,
 } from '../../data/projectInstructions';
-import { typedTextInput } from '../../data/typedTextInput';
+import { messageTextInputs } from '@agiworkforce/local-runtime-contract';
 import { formatActiveProjectPrelude, type ActiveCloudProject } from '../projects/activeProject';
 
 export const HOST_CUSTOM_INSTRUCTIONS_KEY = 'agiWorkforce.customInstructions.host';
@@ -125,7 +125,7 @@ export function buildCustomInstructionInputs(
   const saved = formatCustomInstructionPrelude(getStoredCustomInstructions(context));
   return [
     ...(project === '' ? [] : [{ type: 'text' as const, text: project, text_elements: [] }]),
-    ...(saved === '' ? [] : [typedTextInput(saved)]),
+    ...messageTextInputs(saved),
   ];
 }
 
