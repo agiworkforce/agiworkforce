@@ -75,7 +75,7 @@ function caseTitle(subject: string | null, message: string, metadata: ReportMeta
   const own = subject?.trim();
   const named = own && own !== metadata?.['type'] ? own : null;
   const base = named || message.split('\n')[0]?.trim() || 'Your feedback';
-  return `Feedback: ${base}`.slice(0, FEEDBACK_TICKET_SUBJECT_MAX);
+  return clampCaseText(`Feedback: ${base}`, FEEDBACK_TICKET_SUBJECT_MAX);
 }
 
 /**

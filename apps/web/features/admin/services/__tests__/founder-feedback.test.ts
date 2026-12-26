@@ -109,6 +109,19 @@ describe('openTicketFromFeedback', () => {
     });
   });
 
+  it.each([
+    ['in the first line', 'My key '],
+    ['across the cut', `${'x'.repeat(95)} `],
+  ])('leaves a secret %s out of the title', async (_where, before) => {
+    const secret = `sk-live-${'a'.repeat(40)}`;
+    db.query.mockResolvedValue([{ ...row, message: `${before}${secret}` }]);
+    intake.openCaseFromIntakeIn.mockResolvedValue({ ticketId: 'ticket_1' });
+    await openTicketFromFeedback(ID, 'operator_1');
+    const { title } = intake.openCaseFromIntakeIn.mock.calls[0]?.[1] as { title: string };
+    expect(title).toContain(before.trim());
+    expect(title).not.toContain('sk-live-');
+  });
+
   it('returns the linked ticket instead of opening a second one', async () => {
     db.query.mockResolvedValue([{ ...row, support_ticket_id: 'ticket_0' }]);
     const result = await openTicketFromFeedback(ID, 'operator_1');

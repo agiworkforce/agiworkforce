@@ -82,3 +82,17 @@ describe('the surface a case from a form is filed under', () => {
     expect(await surfaceOf({})).toBeNull();
   });
 });
+
+it('keeps a secret in a title out of the conversation and the case', async () => {
+  const secret = `sk-live-${'a'.repeat(40)}`;
+  await openCaseFromIntake(db, { ...INTAKE, title: `Key ${secret} fails` });
+  const [, conversation] = mocks.createConversation.mock.calls[0] as [unknown, { title: string }];
+  const [, opened] = mocks.openOrReopenCase.mock.calls[0] as [
+    unknown,
+    { handover: { issue: string } },
+  ];
+  for (const title of [conversation.title, opened.handover.issue]) {
+    expect(title).toMatch(/^Key .+ fails$/);
+    expect(title).not.toContain(secret);
+  }
+});

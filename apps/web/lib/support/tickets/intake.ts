@@ -82,6 +82,7 @@ export async function openCaseFromIntakeIn(
   tx: DatabaseAdapter,
   intake: CaseIntake,
 ): Promise<OpenedIntakeCase> {
+  const title = redactTranscriptText(intake.title);
   const { conversationId } = await createConversation(tx, {
     ownerSessionKey: intake.owner.ownerSessionKey,
     ownerUserId: intake.owner.ownerUserId,
@@ -93,7 +94,7 @@ export async function openCaseFromIntakeIn(
     surface: 'app',
     productSurface: intake.productSurface ?? productSurfaceOfDiagnostics(intake.diagnostics),
     pagePath: null,
-    title: intake.title,
+    title,
     contactEmail: intake.contactEmail ?? null,
   });
   await appendCustomerMessage(tx, {
@@ -109,7 +110,7 @@ export async function openCaseFromIntakeIn(
     subjectUserId: intake.subjectUserId ?? null,
     diagnostics: intake.diagnostics ?? null,
     handover: {
-      issue: intake.title,
+      issue: title,
       findings: [],
       stepsTried: [],
       actionsTaken: [],
