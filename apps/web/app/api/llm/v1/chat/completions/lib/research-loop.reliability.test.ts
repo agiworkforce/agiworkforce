@@ -46,6 +46,7 @@ import {
 } from './research-loop';
 import { buildToolLoopStream } from './tool-loop-anthropic';
 import type { ProcessedRequest } from './request-processor';
+import type { ResearchConnectorRead } from './research-sources';
 
 const streamRequestMock = vi.mocked(buildToolLoopStream);
 const armedDeadlines = vi.mocked(armProviderDeadlines);
@@ -336,6 +337,54 @@ describe('asking before the plan', () => {
     const directive = String(planRequest.messages.at(-1)?.content);
     expect(directive).toContain('already answered');
     expect(planEvents(raw).some((plan) => 'clarify' in plan)).toBe(false);
+  });
+});
+
+describe('connected apps in the run journal', () => {
+  async function lastProgressOf(reads: ResearchConnectorRead[]): Promise<Record<string, string>> {
+    streamRequestMock
+      .mockResolvedValueOnce(planStream())
+      .mockResolvedValueOnce(sseStream([content('notes\nREADY_TO_REPORT'), finish()]))
+      .mockResolvedValue(sseStream([content('report'), finish()]));
+    const decoder = new TextDecoder();
+    let raw = '';
+    for await (const chunk of runResearchLoop(makeProcessed(), BILLING, {
+      readConnectorSources: async () => reads,
+    })) {
+      raw += decoder.decode(chunk);
+    }
+    const last: Record<string, string> = {};
+    for (const line of raw.split('\n')) {
+      if (!line.startsWith('data: ') || !line.includes('x_agent_event')) continue;
+      const { event } = (
+        JSON.parse(line.slice(6)) as {
+          choices: Array<{ delta: { x_agent_event: { event: Record<string, string> } } }>;
+        }
+      ).choices[0]!.delta.x_agent_event;
+      if (event['type'] === 'progress-update') last[event['summary']!] = event['status']!;
+    }
+    return last;
+  }
+
+  it('ends the step that stood for all the apps once each app has its own', async () => {
+    expect(
+      await lastProgressOf([
+        { connectorId: 'gmail', label: 'Gmail', outcome: 'read', sources: [] },
+        { connectorId: 'slack', label: 'Slack', outcome: 'failed', sources: [] },
+      ]),
+    ).toMatchObject({
+      'Search your connected apps': 'completed',
+      'Search Gmail': 'completed',
+      'Search Slack': 'failed',
+    });
+  });
+
+  it('ends it as failed when no app could be searched, and as done when there was none', async () => {
+    const failed = await lastProgressOf([
+      { connectorId: 'gmail', label: 'Gmail', outcome: 'unavailable', sources: [] },
+    ]);
+    expect(failed['Search your connected apps']).toBe('failed');
+    expect((await lastProgressOf([]))['Search your connected apps']).toBe('completed');
   });
 });
 

@@ -3266,6 +3266,11 @@ export async function* runResearchLoop(
       return;
     }
 
+    // The journal has no event for a step that leaves the plan, so this one ends there first.
+    const answered = reads.some((read) => read.outcome === 'read' || read.outcome === 'partial');
+    markPlanSteps([placeholderId], answered || reads.length === 0 ? 'completed' : 'failed');
+    yield encoder.encode(planProgress());
+
     const completedAt = new Date(now()).toISOString();
     const placeholder = plan.findIndex((step) => step.id === placeholderId);
     const startedAt = plan[placeholder]?.startedAt ?? completedAt;
