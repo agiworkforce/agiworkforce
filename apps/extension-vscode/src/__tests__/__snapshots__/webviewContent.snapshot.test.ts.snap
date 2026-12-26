@@ -5104,7 +5104,6 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
           goOn.textContent = presentation.continuation.label;
           goOn.addEventListener('click', function () {
             if (streaming || composerBlocked() || awaitingComposerThread) return;
-            block.remove();
             sendMessage(undefined, presentation.continuation.label);
           });
           actions.appendChild(goOn);
@@ -5751,6 +5750,16 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
         notice.id = 'storedTurnNotice';
         notice.setAttribute('role', 'status');
       }
+      if (conversation.unfinishedTurn && !streaming) showUnfinishedTurn(conversation.unfinishedTurn);
+    }
+
+    function showUnfinishedTurn(presentation) {
+      removeUnfinishedTurn();
+      addErrorMessage(presentation, true).id = 'unfinishedTurnNotice';
+    }
+
+    function removeUnfinishedTurn() {
+      document.getElementById('unfinishedTurnNotice')?.remove();
     }
 
     function composerKeys() {
@@ -5774,6 +5783,7 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
         for (var retryIndex = 0; retryIndex < staleRetries.length; retryIndex++) {
           staleRetries[retryIndex].remove();
         }
+        removeUnfinishedTurn();
       }
       renderPlanDecision();
       if (!value && stopBtn && stopBtn.getAttribute('aria-busy') === 'true') {
@@ -9235,7 +9245,7 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
       }
 
       else if (msg.type === 'turnUnfinished') {
-        addErrorMessage(msg.payload, true);
+        showUnfinishedTurn(msg.payload);
       }
 
       else if (msg.type === 'sessionNotice') {
@@ -9757,6 +9767,7 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
 
       else if (msg.type === 'sentContext') {
         document.getElementById('storedTurnNotice')?.remove();
+        removeUnfinishedTurn();
         leaveTodoCardBehind();
         const sentMessage = userMessageById(msg.payload.clientMessageId);
         if (sentMessage) {
@@ -15878,7 +15889,6 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
           goOn.textContent = presentation.continuation.label;
           goOn.addEventListener('click', function () {
             if (streaming || composerBlocked() || awaitingComposerThread) return;
-            block.remove();
             sendMessage(undefined, presentation.continuation.label);
           });
           actions.appendChild(goOn);
@@ -16525,6 +16535,16 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
         notice.id = 'storedTurnNotice';
         notice.setAttribute('role', 'status');
       }
+      if (conversation.unfinishedTurn && !streaming) showUnfinishedTurn(conversation.unfinishedTurn);
+    }
+
+    function showUnfinishedTurn(presentation) {
+      removeUnfinishedTurn();
+      addErrorMessage(presentation, true).id = 'unfinishedTurnNotice';
+    }
+
+    function removeUnfinishedTurn() {
+      document.getElementById('unfinishedTurnNotice')?.remove();
     }
 
     function composerKeys() {
@@ -16548,6 +16568,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
         for (var retryIndex = 0; retryIndex < staleRetries.length; retryIndex++) {
           staleRetries[retryIndex].remove();
         }
+        removeUnfinishedTurn();
       }
       renderPlanDecision();
       if (!value && stopBtn && stopBtn.getAttribute('aria-busy') === 'true') {
@@ -20009,7 +20030,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
       }
 
       else if (msg.type === 'turnUnfinished') {
-        addErrorMessage(msg.payload, true);
+        showUnfinishedTurn(msg.payload);
       }
 
       else if (msg.type === 'sessionNotice') {
@@ -20531,6 +20552,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
 
       else if (msg.type === 'sentContext') {
         document.getElementById('storedTurnNotice')?.remove();
+        removeUnfinishedTurn();
         leaveTodoCardBehind();
         const sentMessage = userMessageById(msg.payload.clientMessageId);
         if (sentMessage) {
@@ -26652,7 +26674,6 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
           goOn.textContent = presentation.continuation.label;
           goOn.addEventListener('click', function () {
             if (streaming || composerBlocked() || awaitingComposerThread) return;
-            block.remove();
             sendMessage(undefined, presentation.continuation.label);
           });
           actions.appendChild(goOn);
@@ -27299,6 +27320,16 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
         notice.id = 'storedTurnNotice';
         notice.setAttribute('role', 'status');
       }
+      if (conversation.unfinishedTurn && !streaming) showUnfinishedTurn(conversation.unfinishedTurn);
+    }
+
+    function showUnfinishedTurn(presentation) {
+      removeUnfinishedTurn();
+      addErrorMessage(presentation, true).id = 'unfinishedTurnNotice';
+    }
+
+    function removeUnfinishedTurn() {
+      document.getElementById('unfinishedTurnNotice')?.remove();
     }
 
     function composerKeys() {
@@ -27322,6 +27353,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
         for (var retryIndex = 0; retryIndex < staleRetries.length; retryIndex++) {
           staleRetries[retryIndex].remove();
         }
+        removeUnfinishedTurn();
       }
       renderPlanDecision();
       if (!value && stopBtn && stopBtn.getAttribute('aria-busy') === 'true') {
@@ -30783,7 +30815,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
       }
 
       else if (msg.type === 'turnUnfinished') {
-        addErrorMessage(msg.payload, true);
+        showUnfinishedTurn(msg.payload);
       }
 
       else if (msg.type === 'sessionNotice') {
@@ -31305,6 +31337,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
 
       else if (msg.type === 'sentContext') {
         document.getElementById('storedTurnNotice')?.remove();
+        removeUnfinishedTurn();
         leaveTodoCardBehind();
         const sentMessage = userMessageById(msg.payload.clientMessageId);
         if (sentMessage) {

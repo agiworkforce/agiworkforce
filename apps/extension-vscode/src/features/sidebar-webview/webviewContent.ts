@@ -5164,7 +5164,6 @@ export function getWebviewContent(
           goOn.textContent = presentation.continuation.label;
           goOn.addEventListener('click', function () {
             if (streaming || composerBlocked() || awaitingComposerThread) return;
-            block.remove();
             sendMessage(undefined, presentation.continuation.label);
           });
           actions.appendChild(goOn);
@@ -5811,6 +5810,16 @@ export function getWebviewContent(
         notice.id = 'storedTurnNotice';
         notice.setAttribute('role', 'status');
       }
+      if (conversation.unfinishedTurn && !streaming) showUnfinishedTurn(conversation.unfinishedTurn);
+    }
+
+    function showUnfinishedTurn(presentation) {
+      removeUnfinishedTurn();
+      addErrorMessage(presentation, true).id = 'unfinishedTurnNotice';
+    }
+
+    function removeUnfinishedTurn() {
+      document.getElementById('unfinishedTurnNotice')?.remove();
     }
 
     function composerKeys() {
@@ -5834,6 +5843,7 @@ export function getWebviewContent(
         for (var retryIndex = 0; retryIndex < staleRetries.length; retryIndex++) {
           staleRetries[retryIndex].remove();
         }
+        removeUnfinishedTurn();
       }
       renderPlanDecision();
       if (!value && stopBtn && stopBtn.getAttribute('aria-busy') === 'true') {
@@ -9297,7 +9307,7 @@ export function getWebviewContent(
       }
 
       else if (msg.type === 'turnUnfinished') {
-        addErrorMessage(msg.payload, true);
+        showUnfinishedTurn(msg.payload);
       }
 
       else if (msg.type === 'sessionNotice') {
@@ -9819,6 +9829,7 @@ export function getWebviewContent(
 
       else if (msg.type === 'sentContext') {
         document.getElementById('storedTurnNotice')?.remove();
+        removeUnfinishedTurn();
         leaveTodoCardBehind();
         const sentMessage = userMessageById(msg.payload.clientMessageId);
         if (sentMessage) {

@@ -5749,6 +5749,118 @@ describe('ChatStateManager local turn lifecycle', () => {
     expect(kinds().filter((kind) => kind === 'turnUnfinished')).toHaveLength(1);
   });
 
+  const outOfSteps = (threadId: string): LocalRuntimeEvent =>
+    ({
+      type: 'agent_event',
+      threadId,
+      turnId: 'turn-1',
+      envelope: {
+        sessionId: threadId,
+        turnId: 'turn-1',
+        sequence: 9,
+        emittedAtMs: 0,
+        event: { type: 'error', message: 'Out of steps.', code: 'step_limit_reached' },
+      },
+    }) as unknown as LocalRuntimeEvent;
+  const reachedStepLimit = {
+    category: 'runtime',
+    headline: 'This turn reached its step limit before the work was done.',
+    retryable: false,
+    continuation: { label: 'Continue' },
+  };
+  const cutOffChat = (...messages: ThreadReadResponse['messages']) =>
+    ({
+      thread: threadSummary({ id: 'history-1', status: 'idle' }),
+      messages: [{ role: 'user', text: 'Go' }, { role: 'assistant', text: 'Halfway' }, ...messages],
+      transcriptTruncated: false,
+    }) satisfies ThreadReadResponse;
+
+  async function pickUpRunningTurn(harness: ReturnType<typeof makeHarness>): Promise<void> {
+    harness.runtime.offers.mockImplementation(async (name: string) => name === 'reconnect');
+    harness.runtime.reconnectThread.mockResolvedValueOnce({
+      turnId: 'turn-1',
+      partialResponse: 'Half',
+      nextDeltaIndex: 1,
+      pendingApprovals: [],
+    });
+    await expect(harness.manager.resumeConversation('history-1')).resolves.toBe(true);
+    await vi.waitFor(() => expect(harness.posted).toContainEqual({ type: 'turnResumed' }));
+  }
+
+  async function endAtStepLimit(harness: ReturnType<typeof makeHarness>): Promise<void> {
+    harness.emit(outOfSteps('history-1'));
+    harness.emit({
+      type: 'turn_completed',
+      threadId: 'history-1',
+      turnId: 'turn-1',
+      status: 'completed',
+      response: 'Halfway',
+      inputTokens: 1,
+      outputTokens: 1,
+    });
+    await vi.waitFor(() =>
+      expect(harness.posted.some((message) => message.type === 'transcriptRefreshed')).toBe(true),
+    );
+  }
+
+  it('keeps the step limit in the redraw that follows a turn picked up after a reload', async () => {
+    const harness = makeHarness({ resolvedConversation: cutOffChat() });
+    await pickUpRunningTurn(harness);
+    await endAtStepLimit(harness);
+
+    expect(harness.posted.find((message) => message.type === 'transcriptRefreshed')).toMatchObject({
+      payload: { conversation: { unfinishedTurn: reachedStepLimit } },
+    });
+  });
+
+  it('still says a turn ran out of steps when its chat is opened again, until a message follows', async () => {
+    const harness = makeHarness({ resolvedConversation: cutOffChat() });
+    await pickUpRunningTurn(harness);
+    await endAtStepLimit(harness);
+
+    const opened = async (stored: ThreadReadResponse) => {
+      const later = makeHarness({ context: harness.context, resolvedConversation: stored });
+      await expect(later.manager.resumeConversation('history-1')).resolves.toBe(true);
+      const loaded = later.posted.find((message) => message.type === 'conversationLoaded');
+      return loaded?.type === 'conversationLoaded' ? loaded.payload.unfinishedTurn : undefined;
+    };
+    expect(await opened(cutOffChat())).toEqual(reachedStepLimit);
+    expect(await opened(cutOffChat({ role: 'user', text: 'Go' }))).toBeUndefined();
+    expect(await opened(cutOffChat())).toEqual(reachedStepLimit);
+  });
+
+  it('drops the step limit from the open chat once the next message is taken', async () => {
+    const harness = makeHarness({ resolvedConversation: cutOffChat() });
+    await pickUpRunningTurn(harness);
+    await endAtStepLimit(harness);
+    await vi.waitFor(() => expect(harness.manager.turnInFlight()).toBe(false));
+
+    const send = harness.manager.handleMessage({
+      type: 'sendMessage',
+      payload: { text: 'Continue' },
+    });
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+    await vi.waitFor(() =>
+      expect(harness.posted.some((message) => message.type === 'sentContext')).toBe(true),
+    );
+    harness.posted.length = 0;
+    await harness.manager.handleMessage({ type: 'ready' });
+    const replayed = harness.posted.find((message) => message.type === 'conversationLoaded');
+    expect(replayed).toBeDefined();
+    expect(replayed).not.toHaveProperty('payload.unfinishedTurn');
+
+    harness.emit({
+      type: 'turn_failed',
+      threadId: 'history-1',
+      turnId: 'turn-1',
+      status: 'failed',
+      error: 'The network went away.',
+      inputTokens: 1,
+      outputTokens: 1,
+    } as unknown as LocalRuntimeEvent);
+    await send;
+  });
+
   it('marks an answer to an approval the runtime no longer holds as expired, keeping the turn', async () => {
     const harness = makeHarness({
       approvalFailure: new LocalRuntimeProtocolError(

@@ -144,6 +144,11 @@ import {
 import { RETRY_LAST_MESSAGE_COMMAND, type ChatTurn } from '../chat/retry';
 import { TurnTextJoiner } from '../chat/turnTextJoiner';
 import {
+  rememberUnfinishedTurn,
+  unfinishedTurnFor,
+  type UnfinishedTurn,
+} from '../chat/unfinishedTurns';
+import {
   getActiveWorkspaceFolder,
   getActiveWorkspaceFolderSync,
   getDefaultWorkspaceFolder,
@@ -631,6 +636,7 @@ export type ExtToWebviewMessage =
         provider?: string;
         transcriptTruncated: boolean;
         stoppedTurnNotice?: string;
+        unfinishedTurn?: ChatErrorPresentation;
         messages: Array<{
           role: 'user' | 'assistant';
           text: string;
@@ -655,6 +661,7 @@ export type ExtToWebviewMessage =
         conversation: {
           transcriptTruncated: boolean;
           stoppedTurnNotice?: string;
+          unfinishedTurn?: ChatErrorPresentation;
           messages: Array<{
             role: 'user' | 'assistant';
             text: string;
@@ -1201,8 +1208,8 @@ export class ChatStateManager {
   private _lastMeterBoundary: string | undefined;
   private _dictation?: { id: number; controller: AbortController };
   private readonly _servedModelByTurn = new Map<string, string>();
-  private _unfinishedTurn:
-    { turnId: string; message: string; code?: string | undefined } | undefined;
+  private _turnShortfall: (UnfinishedTurn & { turnId: string }) | undefined;
+  private _unfinishedTurn: (UnfinishedTurn & { threadId: string }) | undefined;
   private readonly _writtenFilesByTurn = new Map<string, Set<string>>();
   /**
    * Turns the user stopped. The CLI can still flush text it had in flight; shown
@@ -3643,6 +3650,7 @@ export class ChatStateManager {
         complete,
         isUiSettled: () => uiSettled,
       };
+      if (this._loadedConversation) delete this._loadedConversation.unfinishedTurn;
       this._post({ type: 'turnResumed' });
       this._textJoiner = {
         turnId: active.turnId,
@@ -6375,6 +6383,17 @@ export class ChatStateManager {
         await this._rememberPresentations(threadId, response, presentations);
         if (this._thread !== current) return false;
       }
+      if (this._unfinishedTurn?.threadId === threadId) {
+        const unfinished = this._unfinishedTurn;
+        this._unfinishedTurn = undefined;
+        await rememberUnfinishedTurn(
+          this._context.workspaceState,
+          threadId,
+          unfinished,
+          response.messages,
+        );
+        if (this._thread !== current) return false;
+      }
 
       current.trustMode = response.thread.trustMode;
       if (response.thread.provider === undefined) delete current.provider;
@@ -6409,7 +6428,11 @@ export class ChatStateManager {
   }
 
   private _postSentContext(clientMessageId: string, context: SentContext[]): void {
-    if (this._loadedConversation) delete this._loadedConversation.stoppedTurnNotice;
+    this._unfinishedTurn = undefined;
+    if (this._loadedConversation) {
+      delete this._loadedConversation.stoppedTurnNotice;
+      delete this._loadedConversation.unfinishedTurn;
+    }
     this._post({
       type: 'sentContext',
       payload: { clientMessageId, entries: previewSentContext(context) },
@@ -7071,6 +7094,11 @@ export class ChatStateManager {
   ): ConversationLoadedPayload {
     const plan = planFromThread(response.plan);
     const todos = todosFromThread(response.todos);
+    const unfinished = unfinishedTurnFor(
+      this._context.workspaceState,
+      summary.id,
+      response.messages,
+    );
     const bookmarks = new Map(
       this._workspaceState
         ?.get<ReplyBookmark[]>(REPLY_BOOKMARKS_KEY, [])
@@ -7119,6 +7147,7 @@ export class ChatStateManager {
       ...(summary.status === 'failed' && !endsWithStoppedMarker(messages)
         ? { stoppedTurnNotice: t('chatNotice.storedTurnStopped') }
         : {}),
+      ...(unfinished === undefined ? {} : { unfinishedTurn: presentUnfinishedTurn(unfinished) }),
       messages,
       ...(plan === undefined ? {} : { plan }),
       ...(todos.length === 0 ? {} : { todos }),
@@ -7617,7 +7646,7 @@ export class ChatStateManager {
       }
       if (event.envelope.event.type === 'error') {
         const { message, code } = event.envelope.event;
-        this._unfinishedTurn = { turnId: event.turnId, message, code };
+        this._turnShortfall = { turnId: event.turnId, message, code };
       }
       this._foldAgentEvent(event.envelope);
       return;
@@ -7830,13 +7859,15 @@ export class ChatStateManager {
             : {}),
         },
       });
-      if (this._unfinishedTurn?.turnId === event.turnId) {
+      if (this._turnShortfall?.turnId === event.turnId) {
+        const { message, code } = this._turnShortfall;
+        this._unfinishedTurn = { threadId: event.threadId, message, code };
         this._post({
           type: 'turnUnfinished',
           payload: presentUnfinishedTurn(this._unfinishedTurn),
         });
       }
-      this._unfinishedTurn = undefined;
+      this._turnShortfall = undefined;
       if (writtenFiles.length > 0)
         void this._refreshTurnChangeCount(event.threadId, event.turnId, writtenFiles.length);
       if (event.contextTokens === undefined) {
