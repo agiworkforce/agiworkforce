@@ -49,7 +49,9 @@ function LeverCard({
   const target = opposite(lever.effective);
   const pinned = lever.pinnedByEnv;
   const targetPhrase = lever.typedPhrase[target];
-  const rollbackTo = lever.rollbackTo !== lever.effective ? lever.rollbackTo : null;
+  const refused = lever.refused[target];
+  const mayRollBack = lever.rollbackTo !== lever.effective && !refused;
+  const rollbackTo = mayRollBack ? lever.rollbackTo : null;
   const rollbackPhrase = rollbackTo ? lever.typedPhrase[rollbackTo] : undefined;
   const phrase = targetPhrase ?? rollbackPhrase;
   const phraseOk = (needed: string | undefined) => needed === undefined || typed.trim() === needed;
@@ -83,7 +85,8 @@ function LeverCard({
           ? `${turnedLabel(lever.lastChange.after[0])} by ${lever.lastChange.actorLabel ?? 'an unknown operator'} on ${formatDateTime(lever.lastChange.at)}${lever.lastChange.status === 'rolled_back' ? ' (a rollback)' : ''}.`
           : 'Never changed in this console.'}
       </p>
-      {phrase ? (
+      {refused ? <p className="mt-3 text-sm text-muted-foreground">{refused}</p> : null}
+      {phrase && !refused ? (
         <div className="mt-3 flex flex-col gap-1">
           <label htmlFor={fieldId} className="text-sm text-muted-foreground">
             Type {phrase} to confirm
@@ -99,14 +102,16 @@ function LeverCard({
         </div>
       ) : null}
       <div className="mt-4 flex flex-wrap gap-2">
-        <button
-          type="button"
-          disabled={busy || blockedByPin(target) || !phraseOk(targetPhrase)}
-          onClick={() => onChange(lever, target, false, typed)}
-          className={targetPhrase ? DESTRUCTIVE_CLASS : ACTION_CLASS}
-        >
-          {turnLabel(target)}
-        </button>
+        {refused ? null : (
+          <button
+            type="button"
+            disabled={busy || blockedByPin(target) || !phraseOk(targetPhrase)}
+            onClick={() => onChange(lever, target, false, typed)}
+            className={targetPhrase ? DESTRUCTIVE_CLASS : ACTION_CLASS}
+          >
+            {turnLabel(target)}
+          </button>
+        )}
         {rollbackTo ? (
           <button
             type="button"

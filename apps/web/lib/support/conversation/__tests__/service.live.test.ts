@@ -323,7 +323,6 @@ describe.skipIf(!connectionString)(
             isSignedIn: signedIn,
             userId: signedIn ? owner : null,
             organizationId: null,
-            planTier: null,
           },
           lease: sent.lease!,
         });

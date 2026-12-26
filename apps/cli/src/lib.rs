@@ -160,6 +160,7 @@ pub mod skill_learner; // used by agent/chat.rs session-end hook
 pub use features::a2a;
 
 pub mod features;
+pub mod feedback_queue;
 pub mod file_state;
 #[allow(dead_code)]
 pub mod platform;

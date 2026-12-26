@@ -1,4 +1,5 @@
 import { redactSecrets } from '@/lib/redaction';
+import { DIAGNOSTIC_PLATFORM_MAX_CHARS } from '@/lib/support/diagnostics/collect';
 import { redactTranscriptText as redactLeakPatterns } from '@/lib/support/handoff/transcript';
 import {
   MAX_DIAGNOSTIC_EVENTS,
@@ -26,6 +27,22 @@ export function safePath(value: string | null): string | null {
   return withoutQuery.length > 0 ? withoutQuery.slice(0, 500) : null;
 }
 
+/**
+ * Installed clients send the whole user agent and path. A long one is cut rather than left to
+ * fail the schema, which would drop everything else in the bundle with it.
+ */
+function clipFreeText(input: unknown): unknown {
+  if (typeof input !== 'object' || input === null || Array.isArray(input)) return input;
+  const bundle = input as Record<string, unknown>;
+  return {
+    ...bundle,
+    ...(typeof bundle['platform'] === 'string'
+      ? { platform: bundle['platform'].slice(0, DIAGNOSTIC_PLATFORM_MAX_CHARS) }
+      : {}),
+    ...(typeof bundle['pagePath'] === 'string' ? { pagePath: safePath(bundle['pagePath']) } : {}),
+  };
+}
+
 export interface ServerDiagnosticFacts {
   releaseSha?: string | null;
   deployEnv?: string | null;
@@ -40,7 +57,7 @@ export function normalizeDiagnostics(
   input: unknown,
   server: ServerDiagnosticFacts = {},
 ): SupportDiagnostics | null {
-  const parsed = supportDiagnosticsSchema.safeParse(input);
+  const parsed = supportDiagnosticsSchema.safeParse(clipFreeText(input));
   if (!parsed.success) return null;
 
   const value = parsed.data;

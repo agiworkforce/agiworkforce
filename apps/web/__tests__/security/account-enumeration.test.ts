@@ -52,12 +52,12 @@ const LOOKUPS: Record<string, { count: number; reason: string }> = {
   'lib/support/tickets/appeals.ts': {
     count: 1,
     reason:
-      'submitSignedOutAppeal files an appeal only for a suspended account, after /api/support/appeal has already answered 202 received, which it does whether or not an account uses the address.',
+      'submitSignedOutAppeal files an appeal only for a suspended account; /api/support/appeal answers 202 received after the same minimum time whether or not an account uses the address, and a failure to store answers 503.',
   },
   'lib/support/tickets/recovery.ts': {
     count: 2,
     reason:
-      'The request lookup runs after /api/support/recovery has already answered 202 received, the same whether or not an account uses the address; the second match is the staff-run update that writes a verified new address by profile id.',
+      'The request lookup runs before /api/support/recovery answers, and the route answers 202 received after the same minimum time whether or not an account uses the address; the second match is the staff-run update that writes a verified new address by profile id.',
   },
   'lib/services/organization-invitation-service.ts': {
     count: 1,

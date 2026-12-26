@@ -5,7 +5,7 @@ import { logger } from '@/lib/logger';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { sendCustomerTicketEmail } from '@/lib/support/handoff/escalation-email';
 
-import { findLatestTicket, openTicket, readTicket, replyToTicket } from './service';
+import { fileTicket, findLatestTicket, readTicket, replyToTicket } from './service';
 import {
   APPEAL_FOLLOW_PATH,
   APPEAL_TICKET_SUBJECT,
@@ -56,7 +56,7 @@ async function appendToAppeal(
   if (latest && OPEN_TICKET_STATUSES.includes(latest.ticket.status)) {
     return replyToTicket({ ticketId: latest.ticket.id, userId: profile.id, message });
   }
-  const { ticket } = await openTicket({
+  const ticket = await fileTicket({
     userId: profile.id,
     name: profile.email,
     email: profile.email,
@@ -86,30 +86,44 @@ export async function submitAccountAppeal(
 export const SIGNED_OUT_APPEAL_NOTICE =
   "[Sent while signed out. The sender gave this account's email address and was not verified as its owner.]";
 
+export interface FiledSignedOutAppeal {
+  userId: string;
+  ticketId: string;
+  /** Emails the account's own address a receipt. Run it after the answer has gone out. */
+  sendReceipt: () => Promise<void>;
+}
+
+/** Stores the appeal, or returns null when the address is not a suspended account's. */
 export async function submitSignedOutAppeal(input: {
   email: string;
   message: string;
-}): Promise<{ userId: string; ticketId: string } | null> {
+}): Promise<FiledSignedOutAppeal | null> {
   const profile = await readSuspendedProfile('email', input.email);
   if (!profile?.email) return null;
+  const email = profile.email;
   const { ticket } = await appendToAppeal(
-    { ...profile, email: profile.email },
+    { ...profile, email },
     `${SIGNED_OUT_APPEAL_NOTICE}\n\n${input.message}`,
   );
 
-  const sent = await sendCustomerTicketEmail({
-    to: profile.email,
+  return {
+    userId: profile.id,
     ticketId: ticket.id,
-    subject: APPEAL_TICKET_SUBJECT,
-    body: 'We received your appeal. A person reviews it and replies to this address.',
-    followPath: APPEAL_FOLLOW_PATH,
-    idempotencyKey: `support-appeal-received-${ticket.id}-${ticket.updatedAt}`,
-  });
-  if (!sent.delivered) {
-    logger.error(
-      { ticketId: ticket.id, reason: sent.reason },
-      '[support-appeal] appellant was not emailed a receipt',
-    );
-  }
-  return { userId: profile.id, ticketId: ticket.id };
+    sendReceipt: async () => {
+      const sent = await sendCustomerTicketEmail({
+        to: email,
+        ticketId: ticket.id,
+        subject: APPEAL_TICKET_SUBJECT,
+        body: 'We received your appeal. A person reviews it and replies to this address.',
+        followPath: APPEAL_FOLLOW_PATH,
+        idempotencyKey: `support-appeal-received-${ticket.id}-${ticket.updatedAt}`,
+      });
+      if (!sent.delivered) {
+        logger.error(
+          { ticketId: ticket.id, reason: sent.reason },
+          '[support-appeal] appellant was not emailed a receipt',
+        );
+      }
+    },
+  };
 }

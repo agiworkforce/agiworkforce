@@ -41,6 +41,12 @@ const CUSTOMER_SUBJECT: Readonly<Record<CustomerNotificationEvent, string>> = {
   refund_update: 'Update on your refund request',
 };
 
+const STAFF_SUBJECT: Readonly<Record<StaffNotificationEvent, string>> = {
+  staff_case_opened: 'New case',
+  staff_customer_waiting: 'Customer waiting',
+  staff_case_overdue: 'Overdue',
+};
+
 const NO_EMAIL_REPLIES =
   'Replies to this email are not read. To answer, open the conversation with the link above.';
 
@@ -80,6 +86,7 @@ export function buildCustomerEmail(input: {
 
 const STAFF_LINE: Readonly<Record<StaffNotificationEvent, string>> = {
   staff_case_opened: 'A support case is waiting for a specialist.',
+  staff_customer_waiting: 'A customer is waiting for a reply on a support case.',
   staff_case_overdue: 'A support case has passed its response deadline.',
 };
 
@@ -102,9 +109,8 @@ export function buildStaffAlertEmail(input: {
     ...facts.map(paragraph),
     `<p style="margin:0"><a href="${escapeHtml(input.deskUrl)}">Open it in the support desk</a></p>`,
   ]);
-  const prefix = input.event === 'staff_case_overdue' ? 'Overdue' : 'New case';
   return {
-    subject: `[${SUPPORT_NAME}] ${prefix} ${input.reference} · ${input.priority} · ${SUPPORT_CASE_CATEGORY_LABEL[input.category]}`,
+    subject: `[${SUPPORT_NAME}] ${STAFF_SUBJECT[input.event]} ${input.reference} · ${input.priority} · ${SUPPORT_CASE_CATEGORY_LABEL[input.category]}`,
     text,
     html,
   };
