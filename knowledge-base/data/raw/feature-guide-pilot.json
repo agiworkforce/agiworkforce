@@ -2396,7 +2396,7 @@
               ],
               "use": "Run a routine immediately and read what each run produced, see when the next and last run are, and see the history list.",
               "how_people_use_it": [
-                "Press Run now on a routine card (web, desktop, mobile, Chrome side panel); VS Code command 'Code: Run Schedule Now'; CLI agi schedules run <name>.",
+                "Press Run now on a routine card (web, desktop, mobile, Chrome side panel); VS Code command 'AGI Code: Run Schedule Now'; CLI agi schedules run <name>.",
                 "Open History or Runs on a routine to see status and time for each run; open one to read the output.",
                 "Web also has a 'latest result' panel and a recent results list."
               ],

@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F068-05 Hand a local session to the cloud
 
@@ -53,14 +54,14 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Run agi code start "fix the failing test" in a checkout.
 - Run agi code handoff to continue a local session in the cloud.
-- In VS Code, run Code: Continue in the Cloud, type a task and confirm.
+- In VS Code, run AGI Code: Continue in the Cloud, type a task and confirm.
 
 ## 2. User experience
 
 **Where to find it**
 
 - CLI: agi code start <task> and agi code handoff [session] (apps/cli/src/lib.rs:1163-1196).
-- VS Code: command palette 'Code: Continue in the Cloud' (apps/extension-vscode/package.json:592-595) and the Sessions sheet on the Cloud tab (doc: audit/partial/068-session-continuity-and-remote-session-product.md, S68.16 note).
+- VS Code: command palette 'AGI Code: Continue in the Cloud' (apps/extension-vscode/package.json:592-595) and the Chats sheet on the Cloud tab (doc: audit/partial/068-session-continuity-and-remote-session-product.md, S68.16 note).
 - Web, desktop, phone: not available.
 
 **Before you start**
@@ -307,5 +308,5 @@ What has actually been seen by a person is in the Status table above. This secti
 - Where the hand-off record is stored on the server and for how long.
 - Whether the CLI scans the record for secrets (session_handoff.rs not opened).
 - What plan names include AGI Code.
-- Webview code for the Sessions sheet entry (webviewContent.ts) was not opened; cited from the brief.
+- Webview code for the entry in the Chats sheet (webviewContent.ts) was not opened; cited from the brief.
 - Whether the CLI wait limit actually cuts a long turn.

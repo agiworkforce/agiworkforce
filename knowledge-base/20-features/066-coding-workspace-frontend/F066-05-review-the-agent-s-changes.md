@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F066-05 Review the agent's changes
 
@@ -63,7 +64,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Desktop and web in Electron: side panel 'Changes' (aria-label 'Changes', LocalChangesPanel.tsx:141-165; code-surface.ts:174) with button 'Review code', and the 'Review' pane (shortcut Ctrl+Shift+G or Cmd+Shift+G, local-code.ts:'Review changes (Ctrl+Shift+G...)', LocalSessionPanel.tsx:700-712).
 - Cloud session: changes panel with commit and discard (CodeChangesPanel.tsx).
 - CLI: /diff-review (apps/cli/src/tui/tui_app.rs:6582-6670) and /diff.
-- VS Code: 'Code: Accept Diff', 'Reject Diff', 'Accept All Diffs in File', 'Reject Current Diff', batch variants, 'Restore Discarded Changes' (package.json).
+- VS Code: the list of changed files under a reply, with 'Review' and 'Undo'; 'Keep', 'Undo' and 'compare' above lines a reply wrote in an open file; for proposed changes 'AGI Code: Accept Diff', 'Reject Diff', 'Accept All Diffs in File', 'Reject Current Diff', batch variants, 'Restore Discarded Changes' (package.json).
 - Mobile: 'Changes' pill and changes sheet (CodeSessionView.tsx:448-490; CodeSessionChangesSheet.tsx), plus cloud changes sheet for cloud sessions.
 
 **Before you start**
@@ -77,7 +78,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Changes: filter box, file rows with state marker and +/- counts, pencil 'Edit <path>', undo icon 'Discard the changes to <path>' (LocalChangesPanel.tsx:33-110).
 - Review: Turn list, per-file Stage file and Revert file, per-hunk Stage and Revert, comment field 'What should change here?', 'Send to the agent', 'Discard comments' (LocalReviewPane.tsx; local-code.ts:1518-1550).
 - CLI diff overlay: ↑↓ file, ←→ hunk, y approve, n reject, s skip, Enter done, d twice discards an unstaged hunk (tui_app.rs:6660-6670).
-- VS Code: inline diff decorations with accept and reject.
+- VS Code: proposed changes in the file with Accept and Reject, and green marks on written lines with Keep and Undo.
 
 **Journey**
 

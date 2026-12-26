@@ -31,7 +31,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** User can open an artifact from the chat or from an artifact list into a view that shows its content.
 - **Code:** done. Evidence present: apps/extension-vscode/src/core/commandSetup.ts:2645; apps/extension-vscode/src/features/artifacts/artifactActions.ts:104
-- **Where to find it:** Chat panel > More > Artifacts, then click a row. The palette command is Code: Open Artifact (labels found in the code)
+- **Where to find it:** Chat panel > More > Artifacts, then click a row. The palette command is AGI Code: Open Artifact (labels found in the code)
 - **Needs:** a signed-in account with an artifact
 
 ## S26.06 Close artifact without deleting it.

@@ -17,5 +17,5 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A view lists the user's artifacts and opens each one.
 - **Code:** done. Evidence present: apps/extension-vscode/src/core/chatSetup.ts:107; apps/extension-vscode/src/features/artifacts/artifactsTree.ts:112
-- **Where to find it:** Chat panel > More actions ("More" button) > Artifacts; or Command Palette > "Code: Show Artifacts" (labels found in the code)
+- **Where to find it:** Chat panel > More actions ("More" button) > Artifacts; or Command Palette > "AGI Code: Show Artifacts" (labels found in the code)
 - **Needs:** a Free or paid AGI Cloud account; at least one artifact made by a chat (for the open step)

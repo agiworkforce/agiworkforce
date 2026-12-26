@@ -13,7 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
-corrected_on: "2026-12-25"
+corrected_on: "2026-12-26"
 ---
 # F040-01 About you (name, background, role)
 
@@ -65,7 +65,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 - Web and Desktop (Electron shows the hosted web app, AGENTS.md section 5 and apps/desktop/electron/config.ts:17): Settings, Personalization, section 'About you' (apps/web/features/settings/sections/PersonalizationSection.tsx:525-602). The draft's 'Settings, General' is out of date: the fields are in PersonalizationSection, and their storage namespace is named 'general' (PersonalizationSection.tsx:29).
 - Mobile: Profile, row 'Personalization' (apps/mobile/app/(app)/profile/index.tsx:196-197), screen titled 'Personalization' (or 'Cloud Personalization' in Cloud mode) with fields 'Full Name', 'Nickname', 'Occupation', 'More about you' (apps/mobile/src/features/settings/personalization/index.tsx:479-560).
 - CLI (Managed mode only): slash command /personalize with fields name, work, about (apps/cli/src/cloud/personalization.rs:27-48,134-140).
-- VS Code: command 'Code: Personalization' (apps/extension-vscode/package.json command agi-workforce.personalize); items 'What should AGI call you?' and 'What do you do?' (apps/extension-vscode/src/features/personalization/personalization.ts:133-142). About-you text is not offered there.
+- VS Code: command 'AGI Code: Personalization' (apps/extension-vscode/package.json command agi-workforce.personalize); items 'What should AGI call you?' and 'What do you do?' (apps/extension-vscode/src/features/personalization/personalization.ts:133-142). About-you text is not offered there.
 - Chrome: no editing screen found in apps/extension (a search for personalization terms found only a greeting-name opt-out read in apps/extension/src/features/cloud-bridge/capabilityDocument.ts:28-49).
 
 **Before you start**

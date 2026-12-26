@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F010-01 Create and rename
 
@@ -66,7 +67,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Desktop: the public Electron window loads the hosted web app, so the web screens apply (doc: AGENTS.md section 5; apps/desktop/electron/main.ts:1065-1067).
 - Mobile: Projects tab, floating button 'New project' (accessibility label 'Create new project'); chat row action sheet item 'Rename'; project action sheet item 'Edit project' (apps/mobile/app/(app)/(tabs)/projects.tsx:435-445; apps/mobile/src/features/conversation-actions/useConversationActions.ts:260-275; apps/mobile/src/features/projects/useProjectActions.ts:105-112).
 - CLI: agi projects create <name>, agi projects edit <project> --name; in the terminal UI the /rename <id> <new title> slash command (apps/cli/src/lib.rs:3750-3798; apps/cli/src/tui/tui_app.rs:6026-6031).
-- VS Code: command 'Code: New Project' (apps/extension-vscode/package.json:665); rename of a developer session was not found (see unknowns).
+- VS Code: command 'AGI Code: New Project' (apps/extension-vscode/package.json:665); rename of a developer session was not found (see unknowns).
 - Chrome: side panel recent chats menu item 'Rename' (apps/extension/src/side_panel.ts:12756; apps/extension/_locales/en/messages.json spHistoryRename).
 
 **Before you start**
