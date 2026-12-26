@@ -1544,10 +1544,13 @@ impl ManagedSession {
     fn read_first_release_rows(&mut self) {
         let hosted = std::mem::take(&mut self.hosted_message_ids);
         if !self.account_copy.is_unrecorded() {
+            let turns = self.account_turns(&self.messages);
+            self.account_copy.keep_only(&turns);
             return;
         }
         self.account_copy = if self.is_managed() || !hosted.is_empty() {
             let conversation_id = crate::cloud::chat::conversation_id_for(&self.session_id);
+            let from_account = self.end_of_first_spoken(hosted.len());
             AccountCopy::of_first_release(
                 self.said_in(&self.messages, |ordinal, index, role, words| {
                     (
@@ -1558,14 +1561,45 @@ impl ManagedSession {
                             index,
                         ),
                         account_copy::fingerprint(role, words),
+                        index < from_account,
                     )
                 }),
                 !hosted.is_empty(),
-                !hosted.is_empty() || self.transcript.is_some(),
             )
         } else {
             AccountCopy::default()
         };
+    }
+
+    /// Where, among the shown messages, the first `count` from the person and the
+    /// model end.
+    fn end_of_first_spoken(&self, count: usize) -> usize {
+        let transcript = self.transcript_for(&self.messages);
+        let (earlier, base) = transcript.as_deref().map_or((&[][..], 0), |transcript| {
+            (transcript.messages.as_slice(), transcript.context_base)
+        });
+        earlier
+            .iter()
+            .chain(self.messages.get(base..).unwrap_or_default())
+            .enumerate()
+            .filter(|(_, message)| message.role != "system")
+            .take(count)
+            .last()
+            .map_or(0, |(index, _)| index + 1)
+    }
+
+    /// What the first release reads in place of `account`: the id of each message
+    /// of the context, in the order it sends them. Without it that release gives
+    /// every message a name of its own, and the account gets the chat twice.
+    fn ids_for_first_release(&self) -> Vec<String> {
+        if !self.is_managed() || !self.account_copy.is_given() {
+            return Vec::new();
+        }
+        account_copy::ids_for_first_release(
+            &crate::cloud::chat::conversation_id_for(&self.session_id),
+            &self.account_turns(&self.messages),
+            &self.messages,
+        )
     }
 
     /// Whether cutting `context` at `position` would lose what a summary before
@@ -2382,7 +2416,7 @@ impl ManagedSession {
                 context: transcript.context.clone(),
                 earlier: transcript.earlier.clone(),
             }),
-            hosted_message_ids: self.hosted_message_ids.clone(),
+            hosted_message_ids: self.ids_for_first_release(),
             account_copy: self.account_copy.clone(),
             memory_nonce: self.memory_nonce.clone(),
         }));

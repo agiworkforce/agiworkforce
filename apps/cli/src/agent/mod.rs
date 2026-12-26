@@ -2526,6 +2526,17 @@ impl AgentSession {
         }
     }
 
+    /// [`Self::claim_writer_lease`], and hold it until the answer is dropped.
+    pub(crate) fn keep_writer_lease(&self) -> Option<crate::runtime::writer_lease::KeptLease> {
+        use crate::runtime::writer_lease;
+        self.claim_writer_lease();
+        let path = self.managed_session_path.clone();
+        path.filter(|_| self.session_persistence).map(|path| {
+            let identity = writer_lease::process_writer(crate::PRODUCT_NAME);
+            writer_lease::keep(path, identity, |_| {})
+        })
+    }
+
     pub(crate) fn session_status_lines(&self) -> Vec<String> {
         use crate::runtime::writer_lease;
         let Some(managed) = self
@@ -3083,6 +3094,9 @@ impl AgentSession {
     /// Send the account what it does not have of this session, and remember
     /// what it answered, so nothing is sent or removed twice.
     pub(crate) async fn push_to_account(&mut self) -> Result<(), crate::cloud::client::CloudError> {
+        if self.is_left_behind() {
+            return Ok(());
+        }
         let Some(snapshot) = self.cloud_snapshot() else {
             return Ok(());
         };
@@ -3114,15 +3128,20 @@ impl AgentSession {
         saved != self.loaded_fingerprint
     }
 
-    /// Save on the way out, unless another program went on with the chat and
-    /// nothing was said here since this session last had it: its newer copy
-    /// would be put aside for an older one.
-    pub(crate) fn persist_on_exit(&mut self) -> Result<()> {
+    /// Whether another program went on with the chat and nothing was said here
+    /// since this session last had it. What this session holds is then only the
+    /// older copy: saved, it would put the newer one aside, and sent to the
+    /// account, it would bring back what was taken back there.
+    fn is_left_behind(&self) -> bool {
         use crate::runtime::session::context_fingerprint;
         let nothing_new = self.managed_session.as_ref().is_some_and(|session| {
             context_fingerprint(&session.messages) == context_fingerprint(&self.messages)
         });
-        if nothing_new && self.is_saved_by_another() {
+        nothing_new && self.is_saved_by_another()
+    }
+
+    pub(crate) fn persist_on_exit(&mut self) -> Result<()> {
+        if self.is_left_behind() {
             return Ok(());
         }
         self.persist_managed_session()
@@ -4134,8 +4153,10 @@ mod tests {
 
         session.persist_on_exit().expect("exit");
         assert_eq!(last_said(), "from the editor", "on the way out");
+        assert!(session.is_left_behind(), "nor is the older copy sent");
 
         session.messages.push(Message::text("user", "said here"));
+        assert!(!session.is_left_behind());
         session.persist_on_exit().expect("exit");
         assert_eq!(last_said(), "said here", "what was said here is kept");
     }

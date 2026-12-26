@@ -402,6 +402,8 @@ pub struct PushAnswer {
     pub moved: bool,
     /// Whether the account has something else in place of what was pushed.
     pub differs: bool,
+    /// Whether it took no new message because it does not show the conversation.
+    pub not_shown: bool,
 }
 
 /// Fold a push response into the device's sync state and into the turns that
@@ -429,7 +431,7 @@ pub fn apply_push_response(
         state.messages.record(&row.id, &row.server_version);
     }
 
-    let mut differs = false;
+    let (mut differs, mut not_shown) = (false, false);
     for conflict in &response.conflicts.conversations {
         // The model is only what the chat last ran on, so another one in the
         // account is nothing the person has to settle.
@@ -462,7 +464,7 @@ pub fn apply_push_response(
         };
         match &conflict.current {
             None if pushed.base_version == INITIAL_CURSOR => {
-                differs = true;
+                not_shown = true;
                 refused.insert(conflict.id.as_str());
             }
             None => {}
@@ -488,7 +490,11 @@ pub fn apply_push_response(
             turn.standing = Standing::Held;
         }
     }
-    PushAnswer { moved, differs }
+    PushAnswer {
+        moved,
+        differs,
+        not_shown,
+    }
 }
 
 pub fn delete_message_route(conversation_id: &str, message_id: &str) -> Route {
@@ -530,8 +536,9 @@ impl Removal {
     }
 }
 
-/// Remove `rows` from the account's copy of a conversation, newest first, so one
-/// that stops half way ends sooner rather than missing its middle.
+/// Remove `rows` from the account's copy of a conversation, at most `most` of
+/// them, newest first, so one that stops half way ends sooner rather than missing
+/// its middle.
 ///
 /// The account's copy is read before anything is asked of it. A row that was
 /// never sent, or that another device removed, is not there to remove, and one
@@ -543,6 +550,7 @@ pub async fn remove_messages(
     client: &CloudClient,
     conversation_id: &str,
     rows: &[TakenBack],
+    most: usize,
 ) -> Removal {
     let mut removal = Removal::default();
     let there: HashMap<String, Option<String>> =
@@ -569,7 +577,7 @@ pub async fn remove_messages(
     removal
         .settled
         .extend(absent.into_iter().map(|row| row.id.clone()));
-    for row in present.into_iter().rev().take(REMOVALS_PER_SYNC) {
+    for row in present.into_iter().rev().take(most) {
         let answer: Result<serde_json::Value, CloudError> = client
             .call(&delete_message_route(conversation_id, &row.id), &[], None)
             .await;
@@ -1987,7 +1995,7 @@ mod tests {
         let answer = apply_push_response(&request, &response, &mut state, &mut turns);
         assert_eq!(state.conversations.base_version(&pushed.id), "7");
         assert_eq!(state.messages.base_version("row-1"), "8");
-        assert!(answer.moved && answer.differs);
+        assert!(answer.moved && answer.not_shown && !answer.differs);
         assert_eq!(
             turns.iter().map(AccountTurn::is_held).collect::<Vec<_>>(),
             [true, false],

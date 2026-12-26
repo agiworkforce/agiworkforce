@@ -190,6 +190,48 @@ pub fn claim(session_path: &Path, identity: &WriterIdentity) -> Result<LeaseClai
     claim_at(session_path, identity, Utc::now(), false)
 }
 
+/// Keeps a lease alive while a turn runs, which can take longer than the lease
+/// lasts, until this is dropped.
+pub struct KeptLease(tokio::task::JoinHandle<()>);
+
+impl Drop for KeptLease {
+    fn drop(&mut self) {
+        self.0.abort();
+    }
+}
+
+/// Renew the lease of `identity` until the answer is dropped. When another
+/// writer has explicitly taken the session, say so once to `lost` and stop; the
+/// turn still finishes, and its messages are kept by the collision check on save.
+pub fn keep(
+    session_path: PathBuf,
+    identity: &'static WriterIdentity,
+    lost: impl FnOnce(WriterLease) + Send + 'static,
+) -> KeptLease {
+    keep_every(WRITER_LEASE_RENEW_INTERVAL, session_path, identity, lost)
+}
+
+fn keep_every(
+    period: std::time::Duration,
+    session_path: PathBuf,
+    identity: &'static WriterIdentity,
+    lost: impl FnOnce(WriterLease) + Send + 'static,
+) -> KeptLease {
+    KeptLease(tokio::spawn(async move {
+        let mut interval = tokio::time::interval(period);
+        interval.tick().await;
+        loop {
+            interval.tick().await;
+            let path = session_path.clone();
+            let renewed = tokio::task::spawn_blocking(move || claim(&path, identity)).await;
+            if let Ok(Ok(LeaseClaim::HeldBy(holder))) = renewed {
+                lost(holder);
+                return;
+            }
+        }
+    }))
+}
+
 /// Take the lease whoever holds it. Only for an explicit user decision.
 pub fn take_over(session_path: &Path, identity: &WriterIdentity) -> Result<LeaseClaim> {
     claim_at(session_path, identity, Utc::now(), true)
@@ -388,6 +430,44 @@ mod tests {
             other => panic!("an expired lease must be taken over: {other:?}"),
         }
         assert_eq!(read(&path).expect("lease").holder_id, "b");
+    }
+
+    #[tokio::test]
+    async fn a_kept_lease_does_not_expire_until_it_is_let_go_or_taken() {
+        const PERIOD: std::time::Duration = std::time::Duration::from_millis(5);
+        static KEEPER: std::sync::LazyLock<WriterIdentity> =
+            std::sync::LazyLock::new(|| identity("keeper"));
+        let dir = tempdir().expect("tempdir");
+        let path = session_path(dir.path());
+        let long_ago = Utc::now() - chrono::Duration::from_std(WRITER_LEASE_TTL).unwrap();
+        let is_stale = || read(&path).expect("lease").is_stale(Utc::now());
+        let (said, mut lost) = tokio::sync::mpsc::unbounded_channel();
+
+        claim_at(&path, &KEEPER, long_ago, false).expect("claim");
+        assert!(is_stale());
+        let kept = keep_every(PERIOD, path.clone(), &KEEPER, |_| {});
+        let renewed = async {
+            while is_stale() {
+                tokio::time::sleep(PERIOD).await;
+            }
+        };
+        tokio::time::timeout(PERIOD * 1000, renewed)
+            .await
+            .expect("renewed while the turn runs");
+
+        drop(kept);
+        // One renewal may have been under way.
+        tokio::time::sleep(PERIOD * 10).await;
+        claim_at(&path, &KEEPER, long_ago, false).expect("claim");
+        tokio::time::sleep(PERIOD * 10).await;
+        assert!(is_stale(), "let go with the turn");
+
+        let _kept = keep_every(PERIOD, path.clone(), &KEEPER, move |holder| {
+            said.send(holder.holder_id).expect("listening");
+        });
+        take_over(&path, &identity("another")).expect("taken");
+        assert_eq!(lost.recv().await.as_deref(), Some("another"));
+        assert_eq!(read(&path).expect("lease").holder_id, "another");
     }
 
     #[cfg(unix)]

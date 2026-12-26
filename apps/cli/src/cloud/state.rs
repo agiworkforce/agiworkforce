@@ -111,16 +111,7 @@ impl SyncState {
         if self == loaded {
             return Ok(());
         }
-        let lock_path = state_path(config_dir).with_extension("lock");
-        if let Some(parent) = lock_path.parent() {
-            std::fs::create_dir_all(parent)?;
-        }
-        let lock = std::fs::File::options()
-            .create(true)
-            .truncate(false)
-            .write(true)
-            .open(lock_path)?;
-        lock.lock()?;
+        let _lock = lock_beside(&state_path(config_dir))?;
         let mut current = Self::load(config_dir, &self.owner);
         for (section, before, after) in [
             (
@@ -151,6 +142,22 @@ impl SyncState {
         std::fs::write(&temp, serialized)?;
         std::fs::rename(&temp, &path)
     }
+}
+
+/// Wait for, and take, the lock that goes with the file at `path`. It is held
+/// until the answer is dropped.
+pub(super) fn lock_beside(path: &Path) -> std::io::Result<std::fs::File> {
+    let path = path.with_extension("lock");
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    let lock = std::fs::File::options()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(path)?;
+    lock.lock()?;
+    Ok(lock)
 }
 
 pub fn pull_frontier(section: &SyncSection, cached_through: Option<&str>) -> String {

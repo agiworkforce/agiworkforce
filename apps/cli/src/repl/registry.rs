@@ -1134,6 +1134,8 @@ pub async fn handle_compact(arg: &str, session: &mut AgentSession, config: &CliC
 
 const REWIND_USAGE: &str = "Usage: /rewind [list] · /rewind <n> [both|conversation|code], where n counts back from your latest prompt (1 is the latest).";
 
+pub(crate) const CONTINUED_ELSEWHERE: &str = "This conversation continued in another app, so nothing was rewound. It now has the saved version: use /rewind list to choose the point again.";
+
 pub fn rewind_session_for_display(arg: &str, session: &mut AgentSession) -> CommandOutcome {
     rewind_session(arg, session).0
 }
@@ -1144,7 +1146,30 @@ pub fn rewind_session(
 ) -> (CommandOutcome, Option<crate::agent::RewindOutcome>) {
     let mut words = arg.split_whitespace();
     let first = words.next().unwrap_or("");
-    if first.is_empty() || first == "list" {
+    let listing = first.is_empty() || first == "list";
+    // Counted back from an older copy, `n` names another prompt, and what the
+    // other program added would stay in the account.
+    match session.reload_if_changed_on_disk() {
+        Ok(None) => {}
+        Ok(Some(_)) if listing => {}
+        Ok(Some(saved_mode)) => {
+            let mut text = CONTINUED_ELSEWHERE.to_string();
+            if let Some(saved) = saved_mode {
+                text.push('\n');
+                text.push_str(&super::kept_mode_notice(saved, session.permission_mode));
+            }
+            return (CommandOutcome::Warn(text), None);
+        }
+        Err(error) => {
+            return (
+                CommandOutcome::Warn(format!(
+                    "This conversation changed in another app and could not be read again, so nothing was rewound: {error:#}"
+                )),
+                None,
+            )
+        }
+    }
+    if listing {
         return (checkpoint_list(session), None);
     }
     let (Ok(steps), Some(mode)) = (
@@ -1369,6 +1394,32 @@ mod rewind_tests {
                 assert_eq!(said.contains(words), expected, "{arg}: {said}");
             }
         }
+    }
+
+    #[test]
+    fn takes_nothing_back_from_a_chat_that_went_on_in_another_app() {
+        let store = tempfile::tempdir().unwrap();
+        let mut session = test_session(true);
+        session.messages.push(Message::text("user", "first"));
+        seed_managed_session(&mut session, store.path(), "rewound-chat");
+        session.save_checkpoint();
+        session.messages.push(Message::text("user", "second"));
+        session.persist_managed_session().unwrap();
+        let path = session.managed_session_path.clone().unwrap();
+        let mut elsewhere = crate::runtime::session::ManagedSession::load_from_path(&path).unwrap();
+        elsewhere
+            .messages
+            .push(Message::text("user", "from the editor"));
+        elsewhere.save_to_path(&path).unwrap();
+        let written = std::fs::read(&path).unwrap();
+
+        match rewind_session_for_display("1", &mut session) {
+            CommandOutcome::Warn(message) => assert_eq!(message, super::CONTINUED_ELSEWHERE),
+            other => panic!("the point was counted on an older copy: {other:?}"),
+        }
+        assert_eq!(std::fs::read(&path).unwrap(), written);
+        let last = session.messages.last().unwrap().text_content();
+        assert_eq!(last, "from the editor", "it now has the saved version");
     }
 
     #[test]

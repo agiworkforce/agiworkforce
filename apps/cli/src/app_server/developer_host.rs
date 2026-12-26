@@ -931,6 +931,7 @@ impl CliDeveloperSessionHost {
     /// repository its git bookkeeping is pinned to, and lock the worktree it
     /// serves so cleanup leaves it alone from the start.
     pub async fn prepare(&self) {
+        crate::cloud::resume_removals(self.config.account_privacy_mode());
         review::pin_workspace(&self.workspace_root).await;
         if let Some(checkout) = self.worktree_checkout.as_deref() {
             agiworkforce_worktree::managed::lock_checkout(
@@ -4666,12 +4667,20 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
         let task_mcp_reloads = self.mcp_reloads.clone();
         let process_owner = crate::process_tree::ProcessTreeOwner::new();
         let handle = tokio::spawn(crate::process_tree::scope(process_owner, async move {
-            let _lease_heartbeat = AbortOnDrop(tokio::spawn(renew_writer_lease(
-                task_session_path,
-                task_writer,
-                task_thread_id.clone(),
-                task_notifications.clone(),
-            )));
+            let _kept_lease = {
+                let (thread_id, notifications) =
+                    (task_thread_id.clone(), task_notifications.clone());
+                writer_lease::keep(task_session_path, task_writer, move |holder| {
+                    emit_writer_change(
+                        &notifications,
+                        task_writer,
+                        &thread_id,
+                        DeveloperSessionWriterChange::TakenOver,
+                        Some(holder),
+                        None,
+                    );
+                })
+            };
             if start_receiver.await.is_err() {
                 leave_bypass(&mut *task_session.lock().await);
                 close_running_turn_claim(
@@ -6929,14 +6938,6 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
     }
 }
 
-struct AbortOnDrop(tokio::task::JoinHandle<()>);
-
-impl Drop for AbortOnDrop {
-    fn drop(&mut self) {
-        self.0.abort();
-    }
-}
-
 fn emit_writer_change(
     notifications: &broadcast::Sender<AppServerNotification>,
     identity: &WriterIdentity,
@@ -6955,35 +6956,6 @@ fn emit_writer_change(
         },
     ) {
         let _ = notifications.send(notification);
-    }
-}
-
-/// Keep a running turn's lease alive. When another process has explicitly
-/// taken the thread, say so once; the turn still finishes and its messages are
-/// kept by the collision check on save.
-async fn renew_writer_lease(
-    session_path: PathBuf,
-    identity: &'static WriterIdentity,
-    thread_id: String,
-    notifications: broadcast::Sender<AppServerNotification>,
-) {
-    let mut interval = tokio::time::interval(writer_lease::WRITER_LEASE_RENEW_INTERVAL);
-    interval.tick().await;
-    loop {
-        interval.tick().await;
-        let path = session_path.clone();
-        let claim = tokio::task::spawn_blocking(move || writer_lease::claim(&path, identity)).await;
-        if let Ok(Ok(LeaseClaim::HeldBy(holder))) = claim {
-            emit_writer_change(
-                &notifications,
-                identity,
-                &thread_id,
-                DeveloperSessionWriterChange::TakenOver,
-                Some(holder),
-                None,
-            );
-            return;
-        }
     }
 }
 

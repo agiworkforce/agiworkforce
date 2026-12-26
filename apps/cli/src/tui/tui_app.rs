@@ -4695,6 +4695,7 @@ fn resume_session(reference: &str, app: &mut TuiApp) {
 fn open_checkpoint_picker(app: &mut TuiApp) {
     use crate::tui::widgets::checkpoint_picker::{CheckpointEntry, CheckpointPickerView};
 
+    reload_changed_session(app, "so it now shows the saved version.");
     let summaries = app.session.checkpoint_summaries();
     let entries: Vec<CheckpointEntry> = summaries
         .iter()
@@ -4725,6 +4726,12 @@ fn open_checkpoint_picker(app: &mut TuiApp) {
 }
 
 fn apply_rewind(app: &mut TuiApp, arg: &str) {
+    if reload_changed_session(
+        app,
+        "so nothing was rewound. It now shows the saved version: choose the point again.",
+    ) {
+        return;
+    }
     let (message, rewound) = crate::repl::rewind_session(arg, &mut app.session);
     let conversation_restored = rewound
         .as_ref()
@@ -7408,6 +7415,7 @@ pub async fn run(
 ) -> Result<()> {
     crate::tier_cache::ensure_plan_models_cached().await;
     crate::tools::enable_interactive_questions();
+    crate::cloud::resume_removals(config.account_privacy_mode());
     let effective_provider_override = crate::models::plan_first_provider_override(
         config,
         &crate::models::AccountRoute::load(),
@@ -8598,14 +8606,16 @@ fn kept_mode_notice(
     })
 }
 
-fn reload_changed_session(app: &mut TuiApp) {
+/// Whether another app went on with the chat, which then shows what that app
+/// saved, with a line that ends in `so`.
+fn reload_changed_session(app: &mut TuiApp, so: &str) -> bool {
     match app.session.reload_if_changed_on_disk() {
         Ok(Some(saved_mode)) => {
             show_session_mode(app);
             rebuild_transcript_from_session(app);
             app.chat_messages.push(ChatMessage {
                 role: ChatRole::System,
-                text: "This conversation continued in another app, so it now shows the saved version and your message continues from there.".to_string(),
+                text: format!("This conversation continued in another app, {so}"),
             });
             if let Some(text) = kept_mode_notice(app, saved_mode) {
                 app.chat_messages.push(ChatMessage {
@@ -8613,15 +8623,19 @@ fn reload_changed_session(app: &mut TuiApp) {
                     text,
                 });
             }
+            true
         }
-        Ok(None) => {}
-        Err(error) => app.chat_messages.push(ChatMessage {
-            role: ChatRole::System,
-            text: format!(
-                "This conversation changed in another app and could not be reloaded: {}",
-                sanitize_terminal_text(&format!("{error:#}"))
-            ),
-        }),
+        Ok(None) => false,
+        Err(error) => {
+            app.chat_messages.push(ChatMessage {
+                role: ChatRole::System,
+                text: format!(
+                    "This conversation changed in another app and could not be reloaded: {}",
+                    sanitize_terminal_text(&format!("{error:#}"))
+                ),
+            });
+            false
+        }
     }
 }
 
@@ -8657,7 +8671,10 @@ async fn send_message_with_prompt(
         return Ok(());
     }
 
-    reload_changed_session(app);
+    reload_changed_session(
+        app,
+        "so it now shows the saved version and your message continues from there.",
+    );
     let context: Vec<String> = std::mem::take(&mut app.turn_context)
         .into_iter()
         .chain(app.staged_images.iter().cloned())
@@ -9448,7 +9465,7 @@ mod tests {
             .push(crate::models::Message::text("user", "continued elsewhere"));
         managed.save_to_path(&path).expect("save from another app");
 
-        reload_changed_session(&mut app);
+        assert!(reload_changed_session(&mut app, "so it now shows this."));
 
         assert_eq!(app.session.messages.len(), 1);
         assert_eq!(app.session.permission_mode, PermissionMode::Plan);
@@ -9465,6 +9482,21 @@ mod tests {
         assert_eq!(notices.len(), 1, "{notices:?}");
         assert!(notices[0].contains(InteractionMode::AcceptEdits.label()));
         assert!(notices[0].contains(InteractionMode::Plan.label()));
+
+        app.session.save_checkpoint();
+        managed
+            .messages
+            .push(crate::models::Message::text("user", "and again"));
+        managed.save_to_path(&path).expect("save from another app");
+        apply_rewind(&mut app, "1");
+        let shown: Vec<&str> = app
+            .chat_messages
+            .iter()
+            .map(|message| message.text.as_str())
+            .collect();
+        assert_eq!(shown[..2], ["continued elsewhere", "and again"]);
+        assert!(shown[2].contains("nothing was rewound"), "{shown:?}");
+        assert_eq!(app.session.messages.len(), 2);
     }
 
     #[test]

@@ -33,6 +33,7 @@ pub mod product_analytics;
 pub mod project_files;
 pub mod projects;
 pub mod referrals;
+mod removals;
 pub mod shares;
 pub mod skills;
 pub mod state;
@@ -328,8 +329,18 @@ pub async fn sync_session(
 ) -> (Synced, Result<(), CloudError>) {
     match CloudSession::open(privacy) {
         Ok(mut session) => {
+            let conversation_id = chat::conversation_id_for(&snapshot.session_id);
             let outcome = sync_in(&session.client, &mut session.state, snapshot).await;
             session.persist();
+            let settled = &outcome.0.removal.settled;
+            if !settled.is_empty() {
+                let owner = session.client.owner();
+                if let Err(error) =
+                    removals::settled(&session.config_dir, owner, &conversation_id, settled)
+                {
+                    tracing::warn!("could not write down which messages were removed: {error}");
+                }
+            }
             outcome
         }
         Err(error) => (
@@ -342,45 +353,36 @@ pub async fn sync_session(
     }
 }
 
-/// How often a removal that did not get through is tried again, and how many
-/// times, before it is left for the chat's next sync.
-const REMOVAL_INTERVAL: Duration = Duration::from_secs(60);
-const REMOVAL_ROUNDS: usize = 10;
-
 /// Remove from the account what the person took back in one CLI session, without
-/// anyone waiting for it and without sending anything new. Nothing is written
-/// down here: the next sync finds these rows gone and settles them.
-pub(crate) fn remove_in_background(
-    privacy: PrivacyMode,
-    session_id: &str,
-    mut rows: Vec<TakenBack>,
-) {
+/// anyone waiting for it and without sending anything new. It goes on in the
+/// next program if this one is closed first.
+pub(crate) fn remove_in_background(privacy: PrivacyMode, session_id: &str, rows: Vec<TakenBack>) {
     // A test runs with the sign-in of whoever runs it.
     if cfg!(test) {
         return;
     }
-    let Ok(runtime) = tokio::runtime::Handle::try_current() else {
+    let (Ok(client), Ok(config_dir)) = (CloudClient::connect(privacy), CliConfig::config_dir())
+    else {
         return;
     };
     let conversation_id = chat::conversation_id_for(session_id);
-    runtime.spawn(async move {
-        for _ in 0..REMOVAL_ROUNDS {
-            let removal = match CloudClient::connect(privacy) {
-                Ok(client) => chat::remove_messages(&client, &conversation_id, &rows).await,
-                Err(_) => return,
-            };
-            rows.retain(|row| !removal.settled.contains(&row.id));
-            let no_use = match &removal.stopped_by {
-                Some(error) => error.is_boundary(),
-                None => removal.settled.is_empty(),
-            };
-            // A row the account must keep stays noted, and the next sync says why.
-            if rows.is_empty() || no_use || removal.kept_because.is_some() {
-                return;
-            }
-            tokio::time::sleep(REMOVAL_INTERVAL).await;
-        }
-    });
+    if let Err(error) = removals::note(&config_dir, client.owner(), &conversation_id, rows) {
+        tracing::warn!("could not write down which messages to remove: {error}");
+    }
+    removals::start(privacy);
+}
+
+/// Go on with what an earlier program was still removing from the account.
+pub(crate) fn resume_removals(privacy: PrivacyMode) {
+    if cfg!(test) {
+        return;
+    }
+    let (Some(owner), Ok(config_dir)) = (signed_in_owner(), CliConfig::config_dir()) else {
+        return;
+    };
+    if !removals::waiting(&config_dir, &owner).is_empty() {
+        removals::start(privacy);
+    }
 }
 
 async fn sync_in(
@@ -393,7 +395,9 @@ async fn sync_in(
     let read = read_first(client, &conversation_id, &mut snapshot).await;
     let pending = snapshot.copy.pending();
     if read.is_ok() && !pending.is_empty() {
-        removal = chat::remove_messages(client, &conversation_id, &pending).await;
+        removal =
+            chat::remove_messages(client, &conversation_id, &pending, chat::REMOVALS_PER_SYNC)
+                .await;
         snapshot.copy.settle(&removal.settled);
     }
     let pushed = match read {
@@ -420,7 +424,13 @@ async fn read_first(
     }
     if let Some(conversation) = chat::fetch_conversation(client, conversation_id).await? {
         let rows = chat::rows_of(&conversation);
-        snapshot.copy.learn(&mut snapshot.turns, &rows);
+        let missing = snapshot.copy.learn(&mut snapshot.turns, &rows);
+        if missing > 0 {
+            crate::output::print_warn(&format!(
+                "earlier messages of this chat that are not in your account: {missing}. They stay \
+                 on this device"
+            ));
+        }
     }
     Ok(())
 }
@@ -431,7 +441,7 @@ async fn push_turns(
     snapshot: &mut chat::SessionSnapshot,
 ) -> Result<(), CloudError> {
     let sync = chat::ChatSync::new(client);
-    let mut differs = false;
+    let (mut differs, mut not_shown) = (false, false);
     loop {
         let mut request = chat::build_push(snapshot, state);
         let response = match sync.push(&request).await {
@@ -453,6 +463,7 @@ async fn push_turns(
         };
         let answer = chat::apply_push_response(&request, &response, state, &mut snapshot.turns);
         differs |= answer.differs;
+        not_shown |= answer.not_shown;
         if !answer.moved || snapshot.turns.iter().all(AccountTurn::is_held) {
             break;
         }
@@ -460,7 +471,12 @@ async fn push_turns(
         // arrives, and shows them by date, so the next push waits its turn.
         tokio::time::sleep(Duration::from_millis(request.messages.len() as u64)).await;
     }
-    if differs {
+    if not_shown {
+        crate::output::print_warn(
+            "your account no longer shows this chat, so what you say here stays on this device. \
+             It was deleted there, or belongs to another account or workspace.",
+        );
+    } else if differs {
         crate::output::print_warn(
             "Your local copy is preserved, but cloud sync has unresolved conflicts. \
              Use /export markdown <path> to save a separate copy, then compare it with \

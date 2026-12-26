@@ -183,24 +183,25 @@ impl AccountCopy {
         self.unrecorded
     }
 
-    /// For a file of the first release: the ids it would have given each turn,
-    /// which are guesses if the chat is `unread`.
+    /// For a file of the first release: the id it would have given each turn, its
+    /// fingerprint, and whether it came from the account. The ids are guesses
+    /// until the account is read, because that release counted places and places
+    /// shift.
     pub(super) fn of_first_release(
-        turns: impl IntoIterator<Item = (String, String)>,
+        turns: impl IntoIterator<Item = (String, String, bool)>,
         opened_from_account: bool,
-        unread: bool,
     ) -> Self {
         Self {
             rows: turns
                 .into_iter()
-                .map(|(id, fingerprint)| AccountRow {
+                .map(|(id, fingerprint, from_account)| AccountRow {
                     id,
                     fingerprint,
-                    unsure: true,
+                    unsure: !from_account,
                 })
                 .collect(),
             given: opened_from_account,
-            unread,
+            unread: true,
             ..Self::default()
         }
     }
@@ -314,33 +315,43 @@ impl AccountCopy {
     }
 
     /// Learn which of the account's rows, as `(id, fingerprint)` in their order,
-    /// stand for the `turns` of a chat the first release saved, and for those
-    /// taken back since.
+    /// stand for the turns of a chat the first release saved, and for those taken
+    /// back since. Answers how many of the turns the account does not have and is
+    /// not given.
     ///
-    /// Turns are sent in order, so one that is not in the account while a later
-    /// one is was deleted there, and is not sent again.
-    pub fn learn(&mut self, turns: &mut [AccountTurn], account: &[(String, String)]) {
+    /// A turn said since then is in no row yet, whatever it says. One that is not
+    /// in the account while a later one is was deleted there, or refused, and is
+    /// not sent again: it would be shown after everything that followed it.
+    /// Neither is one that came from the account.
+    pub fn learn(&mut self, turns: &mut [AccountTurn], account: &[(String, String)]) -> usize {
         let there: Vec<&(String, String)> = account
             .iter()
             .filter(|(id, fingerprint)| !self.is_taken_back(id, fingerprint))
             .collect();
+        let taken: HashSet<&str> = account.iter().map(|(id, _)| id.as_str()).collect();
+        let mut saved: Vec<&mut AccountTurn> = turns
+            .iter_mut()
+            .filter(|turn| turn.standing != Standing::New)
+            .collect();
         let rows = same_turns(
-            &fingerprints(turns, |turn| &turn.fingerprint),
+            &fingerprints(&saved, |turn| &turn.fingerprint),
             &fingerprints(&there, |row| &row.1),
         );
-        let named: HashSet<&str> = rows
-            .iter()
-            .flatten()
-            .map(|row| there[*row].0.as_str())
-            .collect();
         let last = rows.iter().rposition(Option::is_some);
-        for (index, (turn, row)) in turns.iter_mut().zip(&rows).enumerate() {
+        let mut missing = 0;
+        for (index, (turn, row)) in saved.iter_mut().zip(&rows).enumerate() {
+            let held = turn.is_held() || last.is_some_and(|last| index <= last);
             if let Some(row) = row {
                 turn.id.clone_from(&there[*row].0);
-            } else if named.contains(turn.id.as_str()) {
-                turn.use_own_id();
+            } else {
+                missing += usize::from(held);
+                // The account has other words under the id this was guessed to
+                // have, and sent under it, this would be written over them.
+                if taken.contains(turn.id.as_str()) {
+                    turn.use_own_id();
+                }
             }
-            if last.is_some_and(|last| index <= last) {
+            if held {
                 turn.standing = Standing::Held;
             }
         }
@@ -370,6 +381,15 @@ impl AccountCopy {
             }
         }
         self.unread = false;
+        missing
+    }
+
+    /// Forget the rows of turns the chat no longer shows, such as one whose line
+    /// in the file could not be read, before the same is said again and taken
+    /// for it.
+    pub(super) fn keep_only(&mut self, turns: &[AccountTurn]) {
+        let shown: HashSet<&str> = turns.iter().map(|turn| turn.id.as_str()).collect();
+        self.rows.retain(|row| shown.contains(row.id.as_str()));
     }
 
     /// The person took `turns` out of the chat, so the account is to lose them.
@@ -405,6 +425,42 @@ impl AccountCopy {
             }
         }
     }
+}
+
+/// The id of each message of `context` the first release sends, in its order, up
+/// to the first the account does not have. It sends a summary like any other
+/// message, so that gets an id no turn has.
+pub(super) fn ids_for_first_release(
+    conversation_id: &str,
+    turns: &[AccountTurn],
+    context: &[Message],
+) -> Vec<String> {
+    let sent: Vec<String> = context
+        .iter()
+        .filter_map(|message| {
+            let text = message.text_content();
+            let words = match message.role.as_str() {
+                "user" => crate::agent::user_words(&text),
+                "assistant" => &text,
+                _ => return None,
+            };
+            (!words.trim().is_empty()).then(|| match said(message) {
+                Some((role, words)) => fingerprint(role, &words),
+                None => fingerprint(&message.role, words),
+            })
+        })
+        .collect();
+    let rows = same_turns(
+        &fingerprints(&sent, |said| said),
+        &fingerprints(turns, |turn| &turn.fingerprint),
+    );
+    sent.iter()
+        .zip(rows)
+        .map_while(|(said, row)| match row.map(|row| &turns[row]) {
+            Some(turn) => turn.is_held().then(|| turn.id.clone()),
+            None => Some(crate::cloud::chat::turn_id_for(conversation_id, said, 0)),
+        })
+        .collect()
 }
 
 /// How many turns both have, from the first, in the same words.
@@ -623,7 +679,38 @@ mod tests {
     }
 
     fn first_release(words: &[&str]) -> AccountCopy {
-        AccountCopy::of_first_release(account("guess", words), true, true)
+        first_release_from_web(words, 0)
+    }
+
+    /// The first `from_web` of `words` came with the chat from the account.
+    fn first_release_from_web(words: &[&str], from_web: usize) -> AccountCopy {
+        let turns = account("guess", words)
+            .into_iter()
+            .enumerate()
+            .map(|(index, (id, fingerprint))| (id, fingerprint, index < from_web));
+        AccountCopy::of_first_release(turns, true)
+    }
+
+    #[test]
+    fn a_message_from_the_account_that_it_lost_is_not_new_to_it() {
+        let said = ["q1", "a1", "q2", "mine"];
+        let mut copy = first_release_from_web(&said, 3);
+        let mut turns = copy.turns("chat", say(&said));
+        // The place the first release counted for "a1" is another row's by now.
+        let there = [
+            ("web-0".to_string(), fingerprint("user", "q1")),
+            ("guess-2".to_string(), fingerprint("assistant", "other")),
+        ];
+        assert_eq!(copy.learn(&mut turns, &there), 2);
+        assert_eq!(
+            standing(&turns),
+            [
+                Standing::Held,
+                Standing::Held,
+                Standing::Held,
+                Standing::Unsure
+            ]
+        );
     }
 
     #[test]
@@ -635,7 +722,7 @@ mod tests {
 
         let mut there = account("web", &said[..4]);
         there.remove(1);
-        copy.learn(&mut turns, &there);
+        assert_eq!(copy.learn(&mut turns, &there), 1);
         assert_eq!(
             ids(&turns),
             ["web-0", "guess-1", "web-2", "web-3", "guess-4"]
@@ -661,11 +748,11 @@ mod tests {
         assert_eq!(ids(&turns)[2], "guess-1");
         assert!(!ids(&turns)[1].starts_with("guess"));
         assert_eq!(standing(&turns)[..3], [Standing::Held; 3]);
-        assert_eq!(
-            ids(&turns)[3],
-            "guess-3",
-            "it may be this turn, edited on the web"
+        assert!(
+            !ids(&turns)[3].starts_with("guess"),
+            "sent under it, this would be written over someone else's words"
         );
+        assert_eq!(standing(&turns)[3], Standing::New);
     }
 
     #[test]

@@ -304,6 +304,7 @@ impl Program {
             let mut header: Value = serde_json::from_str(header).unwrap();
             let fields = header.as_object_mut().unwrap();
             assert!(fields.remove("account").is_some(), "the file's own record");
+            fields.remove("hosted_message_ids");
             if !hosted.is_empty() {
                 fields.insert("hosted_message_ids".to_string(), json!(hosted));
             }
@@ -586,6 +587,7 @@ async fn a_chat_the_first_release_sent_is_not_sent_again() {
 
     chat.say(&[("user", "q3")]);
     chat.sync(&client).await.expect("sent");
+    assert_eq!(account.asked()[0], "GET", "its places may have shifted");
     assert_eq!(account.says(), ["q1", "q2", "a2", "q3"]);
 
     chat.rewind(3);
@@ -624,6 +626,163 @@ async fn a_web_chat_the_first_release_opened_keeps_the_rows_it_has() {
     rewound_first.sync(&client).await.expect("removed");
     server.abort();
     assert_eq!(account.says(), ["draw", ""], "found by what they said");
+}
+
+#[tokio::test]
+async fn a_web_message_deleted_there_stays_deleted_although_nothing_follows_it() {
+    let account = Account::holding(&TWO_TURNS);
+    let (client, server) = account.serve().await;
+    let hosted = ["row-0", "row-1", "row-2", "row-3"];
+    let mut chat = Program::saying(&TWO_TURNS).of_first_release(&hosted);
+    account.set(|kept| drop(kept.rows.pop()));
+
+    chat.say(&[("user", "q3")]);
+    chat.sync(&client).await.expect("sent");
+    server.abort();
+    assert_eq!(account.says(), ["q1", "a1", "q2", "q3"]);
+}
+
+/// Taking a folder out moved every later message up one place in the first
+/// release, and it had named its rows after their places.
+#[tokio::test]
+async fn a_chat_whose_places_shifted_in_the_first_release_is_matched_by_its_words() {
+    let account = Account::holding(&TWO_TURNS);
+    account.set(|kept| {
+        for (row, place) in kept.rows.iter_mut().zip([1, 2, 4, 5]) {
+            row.id = chat::first_release_id_for(CHAT, &[], 0, place);
+        }
+    });
+    let (client, server) = account.serve().await;
+
+    let mut chat = Program::saying(&TWO_TURNS).of_first_release(&[]);
+    chat.say(&[("user", "q3")]);
+    chat.sync(&client).await.expect("sent");
+    assert_eq!(account.says(), ["q1", "a1", "q2", "a2", "q3"]);
+
+    let mut rewound = Program::saying(&TWO_TURNS).of_first_release(&[]);
+    rewound.rewind(2);
+    rewound.sync(&client).await.expect("removed");
+    server.abort();
+    assert_eq!(account.says(), ["q1", "a1", "q3"]);
+}
+
+/// `/clear` emptied a chat of the first release and kept its id, so what was
+/// said next got the places, and the ids, of what was there before.
+#[tokio::test]
+async fn nothing_is_written_over_what_a_cleared_chat_of_the_first_release_had() {
+    let account = as_first_release_sent(&TWO_TURNS);
+    let (client, server) = account.serve().await;
+    let mut chat =
+        Program::saying(&[("user", "new"), ("assistant", "other")]).of_first_release(&[]);
+    for row in account.ids() {
+        chat.state.messages.record(&row, "1");
+    }
+    chat.state.conversations.record(CHAT, "1");
+
+    chat.sync(&client).await.expect("sent");
+    assert_eq!(account.says(), ["q1", "a1", "q2", "a2", "new", "other"]);
+    chat.rewind(0);
+    chat.sync(&client).await.expect("removed");
+    server.abort();
+    assert_eq!(account.says(), ["q1", "a1", "q2", "a2"]);
+}
+
+#[tokio::test]
+async fn words_said_again_are_not_taken_for_an_older_row() {
+    let web = [
+        ("user", "fix it"),
+        ("assistant", "Fixed."),
+        ("user", "continue"),
+        ("assistant", "Done."),
+    ];
+    let account = Account::holding(&web);
+    let (client, server) = account.serve().await;
+    let hosted = ["row-0", "row-1", "row-2", "row-3"];
+    let mut chat = Program::saying(&web).of_first_release(&hosted);
+    account.set(|kept| drop(kept.rows.remove(1)));
+
+    chat.say(&web[2..]);
+    chat.sync(&client).await.expect("sent");
+    let once = ["fix it", "continue", "Done."];
+    assert_eq!(account.says(), [&once[..], &once[1..]].concat());
+    chat.rewind(4);
+    chat.sync(&client).await.expect("removed");
+    assert_eq!(account.says(), once);
+
+    // The same in a chat of this release whose last line cannot be read.
+    let account = Account::default();
+    let (client, other_server) = account.serve().await;
+    let mut chat = Program::saying(&web[2..]);
+    chat.sync(&client).await.expect("sent");
+    let mut chat = chat.reopened(|written| {
+        let end = written.trim_end().rfind('\n').unwrap();
+        written[..=end].to_string()
+    });
+    chat.say(&web[2..]);
+    chat.sync(&client).await.expect("sent");
+    assert_eq!(account.says(), ["continue", "Done.", "continue", "Done."]);
+    chat.rewind(1);
+    chat.sync(&client).await.expect("removed");
+    server.abort();
+    other_server.abort();
+    assert_eq!(account.says(), ["continue", "Done."]);
+}
+
+/// The ids the first release sends a chat under, message by message.
+fn sent_by_first_release(program: &Program) -> Vec<String> {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("chat.jsonl");
+    program.session.save_to_path(&path).unwrap();
+    let written = std::fs::read_to_string(&path).unwrap();
+    let header: Value = serde_json::from_str(written.lines().next().unwrap()).unwrap();
+    let hosted: Vec<String> =
+        serde_json::from_value(header["hosted_message_ids"].clone()).unwrap_or_default();
+    let mut ordinal = 0;
+    let mut ids = Vec::new();
+    for (index, message) in program.session.messages.iter().enumerate() {
+        if message.role != "system" && !message.text_content().trim().is_empty() {
+            ids.push(chat::first_release_id_for(CHAT, &hosted, ordinal, index));
+            ordinal += 1;
+        }
+    }
+    ids
+}
+
+#[tokio::test]
+async fn the_first_release_goes_on_with_a_chat_under_the_rows_it_has() {
+    let account = Account::default();
+    let (client, server) = account.serve().await;
+    let mut chat = Program::saying(&TWO_TURNS);
+    assert_eq!(
+        sent_by_first_release(&chat)[0],
+        chat::first_release_id_for(CHAT, &[], 0, 1),
+        "a chat the account was never given goes up as it always did"
+    );
+    chat.sync(&client).await.expect("sent");
+    assert_eq!(sent_by_first_release(&chat), account.ids());
+
+    let before = chat.session.messages.clone();
+    let summary = format!(
+        "{} a summary",
+        agiworkforce_agent_core::context::UNTRUSTED_SUMMARY_MARKER
+    );
+    let after = vec![
+        before[0].clone(),
+        Message::text("user", summary),
+        before[3].clone(),
+        before[4].clone(),
+    ];
+    chat.session.record_compaction(&before, &after);
+    chat.session.messages = after;
+    chat.say(&[("user", "q3")]);
+    chat.sync(&client).await.expect("sent");
+    server.abort();
+    let (rows, sent) = (account.ids(), sent_by_first_release(&chat));
+    assert!(
+        !rows.contains(&sent[0]),
+        "the summary is written over no turn"
+    );
+    assert_eq!(sent[1..], rows[2..]);
 }
 
 #[tokio::test]
@@ -693,6 +852,7 @@ async fn rows_leave_the_account_newest_first_and_only_those_it_has() {
             taken_back("row-2", "assistant", "answer"),
             taken_back("never sent", "user", "words"),
         ],
+        REMOVALS_PER_SYNC,
     )
     .await;
     server.abort();
@@ -719,7 +879,7 @@ async fn a_removal_that_is_stopped_leaves_the_rest_for_the_next_sync() {
     account.set(|kept| kept.refuses = Some(("two".to_string(), 429)));
     let (client, server) = account.serve().await;
 
-    let removal = chat::remove_messages(&client, CHAT, &rows).await;
+    let removal = chat::remove_messages(&client, CHAT, &rows, REMOVALS_PER_SYNC).await;
     server.abort();
 
     assert_eq!(removal.settled, ["row-2"]);
@@ -735,7 +895,7 @@ async fn a_row_the_account_must_keep_is_said_once_and_not_asked_for_again() {
     account.set(|kept| kept.refuses = Some(("two".to_string(), 403)));
     let (client, server) = account.serve().await;
 
-    let removal = chat::remove_messages(&client, CHAT, &rows).await;
+    let removal = chat::remove_messages(&client, CHAT, &rows, REMOVALS_PER_SYNC).await;
     server.abort();
 
     assert_eq!(removal.settled, ["row-2", "row-1", "row-0"]);
@@ -749,7 +909,7 @@ async fn rows_of_a_chat_the_account_does_not_show_wait_without_a_word() {
     account.set(|kept| kept.hidden = true);
     let (client, server) = account.serve().await;
 
-    let removal = chat::remove_messages(&client, CHAT, &rows).await;
+    let removal = chat::remove_messages(&client, CHAT, &rows, REMOVALS_PER_SYNC).await;
     server.abort();
 
     assert_eq!(account.asked(), ["GET"]);
@@ -796,4 +956,53 @@ async fn a_removal_that_fails_does_not_hold_back_the_new_turns() {
     assert_eq!(account.says(), ["q1", "a1", "q2", "a2", "instead"]);
     assert!(synced.removal.stopped_by.is_some());
     assert_eq!(chat.left(), 2, "asked for again next time");
+}
+
+#[tokio::test]
+async fn a_removal_goes_on_in_the_next_program() {
+    use super::removals::{note, round, waiting, Round};
+
+    let (account, rows) = three_rows();
+    let (client, server) = account.serve().await;
+    let dir = tempfile::tempdir().unwrap();
+    let nowhere = CloudClient::for_test("http://127.0.0.1:9");
+    let owner = client.owner();
+    note(dir.path(), owner, CHAT, rows[1..].to_vec()).unwrap();
+    note(dir.path(), owner, CHAT, rows[1..].to_vec()).unwrap();
+    note(dir.path(), "someone else", CHAT, rows.to_vec()).unwrap();
+
+    assert_eq!(round(&nowhere, dir.path()).await.unwrap(), Round::Stopped);
+    assert_eq!(waiting(dir.path(), owner)[CHAT], rows[1..]);
+
+    assert_eq!(round(&client, dir.path()).await.unwrap(), Round::Done);
+    server.abort();
+    assert_eq!(account.says(), ["one"]);
+    assert!(waiting(dir.path(), owner).is_empty());
+    assert_eq!(waiting(dir.path(), "someone else")[CHAT].len(), 3);
+}
+
+#[tokio::test]
+async fn a_long_removal_asks_for_no_more_at_once_than_the_account_allows() {
+    use super::removals::{note, round, waiting, Round};
+
+    let said: Vec<String> = (0..REMOVALS_PER_SYNC + 2)
+        .map(|index| format!("said {index}"))
+        .collect();
+    let turns: Vec<(&str, &str)> = said.iter().map(|words| ("user", words.as_str())).collect();
+    let account = Account::holding(&turns);
+    let (client, server) = account.serve().await;
+    let dir = tempfile::tempdir().unwrap();
+    let rows = said
+        .iter()
+        .enumerate()
+        .map(|(index, words)| taken_back(&format!("row-{index}"), "user", words))
+        .collect();
+    note(dir.path(), client.owner(), CHAT, rows).unwrap();
+
+    assert_eq!(round(&client, dir.path()).await.unwrap(), Round::Moved);
+    assert_eq!(account.says(), ["said 0", "said 1"]);
+    assert_eq!(round(&client, dir.path()).await.unwrap(), Round::Done);
+    server.abort();
+    assert!(account.says().is_empty());
+    assert!(waiting(dir.path(), client.owner()).is_empty());
 }

@@ -1271,7 +1271,7 @@ impl AgentSession {
         // prompt can leave Local mode. The source file/session stays untouched.
         self.complete_pending_privacy_handoff(user_input)?;
         self.validate_privacy_boundary()?;
-        self.claim_writer_lease();
+        let _kept_lease = self.keep_writer_lease();
         crate::cloud::workspace_policy::refresh_when_due().await;
         self.close_unanswered_tool_calls();
 
