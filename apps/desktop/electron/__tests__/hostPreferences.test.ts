@@ -630,6 +630,19 @@ describe('the host preferences channel', () => {
     expect(loginItem).not.toHaveBeenCalled();
   });
 
+  // Regression: at launch nothing had tried another chord, so the row showed one that did nothing.
+  it('shows the chord Stop Agents really answers to when another app holds the chosen one', async () => {
+    const [chosen, second] = HOST_SHORTCUT_CHOICES.stop as readonly [string, string];
+    heldByAnotherApp = [chosen];
+
+    const state = (await invoke({ voiceShortcut: HOST_SHORTCUT_CHOICES.voice[1] })) as State;
+
+    expect(state.refusal).toBeUndefined();
+    expect(state.preferences['stopShortcut']).toBe(second);
+    expect(state.shortcutStatus['stop']).toBe('registered');
+    expect(registeredAccelerators).toContain(second);
+  });
+
   it('lets a shortcut that may be off report taken, as before, since nothing rests on it', async () => {
     const held = HOST_SHORTCUT_CHOICES.voice[1] as string;
     heldByAnotherApp = [held];

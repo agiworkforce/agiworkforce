@@ -214,6 +214,8 @@ vi.mock('../tray', async (importOriginal) => ({
 }));
 
 let shortcutHandlers: Record<string, () => void> | null = null;
+let aShortcutCameBack = false;
+const retryTakenShortcuts = vi.fn(() => aShortcutCameBack);
 vi.mock('../shortcuts', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   registerGarnishShortcuts: vi.fn((handlers: Record<string, () => void>) => {
@@ -222,6 +224,7 @@ vi.mock('../shortcuts', async (importOriginal) => ({
   }),
   unregisterGarnishShortcuts: vi.fn(),
   shortcutRegistrations: () => [],
+  retryTakenShortcuts: () => retryTakenShortcuts(),
 }));
 
 let emitSessionEvent: ((rootId: string, event: DeveloperSessionEvent) => void) | null = null;
@@ -345,6 +348,9 @@ await import('../main');
 await new Promise((resolve) => setTimeout(resolve, 0));
 const electron = await import('electron');
 const startupAboutCalls = [...vi.mocked(electron.app.setAboutPanelOptions).mock.calls];
+const startupPowerCalls = [...vi.mocked(electron.powerMonitor.on).mock.calls] as unknown as Array<
+  [string, Listener]
+>;
 const startupMessageBoxCalls = [...vi.mocked(electron.dialog.showMessageBox).mock.calls];
 const startupMoveCalls = [...vi.mocked(electron.app.moveToApplicationsFolder).mock.calls];
 const showMessageBox = vi.mocked(electron.dialog.showMessageBox);
@@ -799,6 +805,32 @@ describe('closing the last window', () => {
 
     expect(quit).not.toHaveBeenCalled();
     trayShown = true;
+  });
+});
+
+describe('shortcuts another app held', () => {
+  const monitored = (event: string): Listener | undefined =>
+    startupPowerCalls.find(([name]) => name === event)?.[1];
+
+  it.each([
+    ['the computer wakes', () => monitored('resume')],
+    ['the screen is unlocked', () => monitored('unlock-screen')],
+    ['a window of the app is focused', () => appHandlers.get('browser-window-focus')],
+  ])('are asked for again when %s, and the tray follows only a change', (_moment, listener) => {
+    retryTakenShortcuts.mockClear();
+    refreshTrayMenu.mockClear();
+    aShortcutCameBack = false;
+    const run = listener();
+    expect(run).toBeDefined();
+
+    run?.();
+    expect(retryTakenShortcuts).toHaveBeenCalledTimes(1);
+    expect(refreshTrayMenu).not.toHaveBeenCalled();
+
+    aShortcutCameBack = true;
+    run?.();
+    expect(refreshTrayMenu).toHaveBeenCalledTimes(1);
+    aShortcutCameBack = false;
   });
 });
 

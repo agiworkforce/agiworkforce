@@ -3,9 +3,13 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { agiCodeWorkLine } from './quitGuard';
-import { getShortcuts } from './settingsStore';
 import { createNativeNotification } from './runtime/nativeSurface';
-import { changeGarnishShortcuts, shortcutRegistrations, shortcutStatusDetail } from './shortcuts';
+import {
+  changeGarnishShortcuts,
+  shortcutRegistrations,
+  shortcutsInForce,
+  shortcutStatusDetail,
+} from './shortcuts';
 import {
   SHORTCUT_KEYS,
   SHORTCUT_LABELS,
@@ -175,7 +179,7 @@ function activityItems(handlers: TrayHandlers): Electron.MenuItemConstructorOpti
 }
 
 function buildMenu(handlers: TrayHandlers): Electron.Menu {
-  const shortcuts = getShortcuts();
+  const shortcuts = shortcutsInForce();
   return Menu.buildFromTemplate([
     { label: `Open ${PRODUCT_NAMES.desktop}`, click: handlers.onOpen },
     { label: 'New Chat', click: handlers.onNewChat },

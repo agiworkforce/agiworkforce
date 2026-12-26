@@ -65,12 +65,14 @@ const changeGarnishShortcuts = vi.fn((patch: Partial<GarnishShortcuts>, _handler
   return refusal;
 });
 let statuses: { key: keyof GarnishShortcuts; accelerator: string; status: string }[] = [];
+let inForce: Partial<GarnishShortcuts> = {};
 
 vi.mock('../shortcuts', async (importOriginal) => ({
   ...(await importOriginal<ShortcutsModule>()),
   changeGarnishShortcuts: (patch: Partial<GarnishShortcuts>, handlers: unknown) =>
     changeGarnishShortcuts(patch, handlers),
   shortcutRegistrations: () => statuses,
+  shortcutsInForce: () => ({ ...stored, ...inForce }),
   shortcutStatusDetail: (status: string) =>
     status === 'taken' ? 'is already in use by another app' : null,
 }));
@@ -202,6 +204,19 @@ describe('tray shortcut customization', () => {
         describeAccelerator(working, process.platform),
       ).checked,
     ).toBe(true);
+  });
+
+  it('marks the chord Stop Agents answers to while another app holds the chosen one', () => {
+    const second = shortcutChoices('stopShortcut', stored.stopShortcut)[1] as string;
+    inForce = { stopShortcut: second };
+    createTray(makeHandlers());
+    inForce = {};
+
+    const choices = submenuOf(latestMenu(), 'Shortcuts');
+    expect(itemLabelled(choices, describeAccelerator(second, process.platform)).checked).toBe(true);
+    expect(
+      itemLabelled(choices, describeAccelerator(stored.stopShortcut, process.platform)).checked,
+    ).toBe(false);
   });
 
   it('leaves the other shortcut untouched when one is changed', () => {

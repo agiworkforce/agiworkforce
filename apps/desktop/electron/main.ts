@@ -261,7 +261,9 @@ import { getPreferences, getShortcuts, saveSettings, saveSettingsDurably } from 
 import {
   changeGarnishShortcuts,
   registerGarnishShortcuts,
+  retryTakenShortcuts,
   shortcutRegistrations,
+  shortcutsInForce,
   unregisterGarnishShortcuts,
   type GarnishShortcutHandlers,
 } from './shortcuts';
@@ -2040,6 +2042,10 @@ function applyGarnishShortcuts(): void {
   registerGarnishShortcuts(garnishShortcutHandlers);
 }
 
+function retryHeldShortcuts(): void {
+  if (retryTakenShortcuts()) refreshTrayMenu(garnishHandlers);
+}
+
 /**
  * What the hosted settings panel sees.
  *
@@ -2049,7 +2055,7 @@ function applyGarnishShortcuts(): void {
  */
 function hostPreferencesState(): HostPreferencesState {
   const preferences = getPreferences();
-  const shortcuts = getShortcuts();
+  const shortcuts = shortcutsInForce();
   const registrations = shortcutRegistrations();
 
   return {
@@ -2780,10 +2786,15 @@ if (!hasSingleInstanceLock) {
     });
     // The Window menu says whether the front window is on a conversation, so it
     // is rebuilt when the front window changes rather than once at launch.
-    app.on('browser-window-focus', installMenu);
+    app.on('browser-window-focus', () => {
+      installMenu();
+      retryHeldShortcuts();
+    });
     app.on('browser-window-blur', installMenu);
     syncLaunchAtLogin();
     applyGarnishShortcuts();
+    powerMonitor.on('resume', retryHeldShortcuts);
+    powerMonitor.on('unlock-screen', retryHeldShortcuts);
 
     configureSimulator({
       onChange: (status) => sendRuntimeEvent({ kind: 'simulator-changed', status }),
