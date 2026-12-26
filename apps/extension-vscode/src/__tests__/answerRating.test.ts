@@ -17,6 +17,7 @@ vi.mock('../platform/platformHeaders', async (importOriginal) => ({
 }));
 
 import { applyAnswerRating } from '../features/feedback/answerRating';
+import { submitFeedback } from '../features/feedback/submitFeedback';
 
 function memento(): vscode.Memento {
   const values = new Map<string, unknown>();
@@ -31,6 +32,26 @@ function memento(): vscode.Memento {
 
 const secrets = {} as vscode.SecretStorage;
 const answer = { messageId: 'msg-1', conversationId: 'thread-1' };
+
+describe('sending a report', () => {
+  it('says what kind it is, so a bug is tagged and mailed as one', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response('{}', { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    for (const kind of ['bug', 'feature', 'general'] as const) {
+      await expect(submitFeedback(secrets, kind, ' It hangs ')).resolves.toEqual({
+        status: 'sent',
+      });
+    }
+
+    const sent = fetchMock.mock.calls.map(([, init]) => JSON.parse(String(init.body)));
+    expect(sent.map((body) => [body.metadata.source, body.metadata.type, body.subject])).toEqual([
+      ['vscode', 'bug', 'Bug report: It hangs'],
+      ['vscode', 'feature', 'Feature request: It hangs'],
+      ['vscode', 'general', 'Feedback: It hangs'],
+    ]);
+  });
+});
 
 describe('removing an answer rating', () => {
   const fetchMock = vi.fn();

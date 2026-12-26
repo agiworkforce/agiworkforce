@@ -16,6 +16,8 @@ pub enum FeedbackKind {
 #[derive(Serialize)]
 struct FeedbackMetadata {
     source: &'static str,
+    #[serde(rename = "type")]
+    kind: &'static str,
     platform: String,
     version: &'static str,
     user_agent: String,
@@ -35,6 +37,25 @@ struct FeedbackResponse {
 }
 
 pub const USAGE: &str = "Describe it after the command, for example `/bug the diff view hangs on large files` or `/feedback I would like a dark theme`; start with `/feedback feature` for a feature request. It goes to the AGI Workforce team with this CLI's version and platform.";
+
+fn request(kind: FeedbackKind, message: String) -> FeedbackRequest {
+    let platform = format!("{}-{}", std::env::consts::OS, std::env::consts::ARCH);
+    FeedbackRequest {
+        subject: subject(kind, &message),
+        message,
+        metadata: FeedbackMetadata {
+            source: "cli",
+            kind: match kind {
+                FeedbackKind::Bug => "bug",
+                FeedbackKind::Feature => "feature",
+                FeedbackKind::Feedback => "general",
+            },
+            user_agent: format!("agi/{} ({platform})", env!("CARGO_PKG_VERSION")),
+            platform,
+            version: env!("CARGO_PKG_VERSION"),
+        },
+    }
+}
 
 fn subject(kind: FeedbackKind, message: &str) -> String {
     let prefix = match kind {
@@ -67,18 +88,7 @@ pub async fn submit(
     kind: FeedbackKind,
     message: &str,
 ) -> Result<String, CloudError> {
-    let message = admitted_message(message)?;
-    let platform = format!("{}-{}", std::env::consts::OS, std::env::consts::ARCH);
-    let request = FeedbackRequest {
-        subject: subject(kind, &message),
-        message,
-        metadata: FeedbackMetadata {
-            source: "cli",
-            user_agent: format!("agi/{} ({platform})", env!("CARGO_PKG_VERSION")),
-            platform,
-            version: env!("CARGO_PKG_VERSION"),
-        },
-    };
+    let request = request(kind, admitted_message(message)?);
     let response: FeedbackResponse = client.post(FEEDBACK_PATH, &request).await?;
     Ok(if response.success {
         match kind {
@@ -95,6 +105,19 @@ pub async fn submit(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_report_says_its_kind_so_a_bug_is_tagged_and_mailed_as_one() {
+        for (kind, sent) in [
+            (FeedbackKind::Bug, "bug"),
+            (FeedbackKind::Feature, "feature"),
+            (FeedbackKind::Feedback, "general"),
+        ] {
+            let body = serde_json::to_value(request(kind, "it hangs".into())).unwrap();
+            assert_eq!(body["metadata"]["type"], sent);
+            assert_eq!(body["metadata"]["source"], "cli");
+        }
+    }
 
     #[test]
     fn message_at_the_limit_is_sent_whole() {

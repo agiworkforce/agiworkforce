@@ -85,6 +85,7 @@ export function submitFeedback(
   return postFeedback(secrets, {
     subject: `${FEEDBACK_KIND_LABELS[kind]}: ${message.slice(0, SUBJECT_PREVIEW_CHARS)}`,
     message,
+    metadata: { type: kind },
   });
 }
 
