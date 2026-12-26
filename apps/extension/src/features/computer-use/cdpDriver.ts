@@ -4606,11 +4606,15 @@ export function findInPage(
 }
 
 const WAIT_POLL_MS = 250;
+/** Something can be missing for a moment while the page redraws: gone means gone twice in a row. */
+const LOOKS_TO_BE_GONE = 2;
+
+export type PageWaitEnd = 'met' | 'time' | 'interrupted';
 
 /**
  * Waits until the page meets `condition`, for at most `timeoutMs`; with no condition, for that long.
  * It asks the page again on every turn, so a page that loads anew in between is simply asked next.
- * Resolves false when the time ran out or `interrupted` says so, and rejects as soon as `signal` aborts.
+ * Rejects as soon as `signal` aborts.
  */
 export async function waitForPageCondition(
   tabId: number,
@@ -4618,11 +4622,13 @@ export async function waitForPageCondition(
   timeoutMs: number,
   signal?: AbortSignal,
   interrupted: () => boolean = () => false,
-): Promise<boolean> {
+): Promise<PageWaitEnd> {
   const deadline = Date.now() + timeoutMs;
   const expression = condition
     ? `(${pageMeetsCondition.toString()})(${toScriptLiteral(condition)}, ${toScriptLiteral(INTERACTABLE_SELECTOR)}, ${toScriptLiteral(PAGE_READ_LIMITS)}, ${DOM_ELEMENT_READER_JS}, ${DOM_TARGET_HELPERS_JS}, ${DESCRIBE_CONTROL_JS})`
     : null;
+  const looksNeeded = condition?.gone === true ? LOOKS_TO_BE_GONE : 1;
+  let looksMet = 0;
   let failure: unknown = null;
   while (!interrupted()) {
     const askedAt = Date.now();
@@ -4642,9 +4648,11 @@ export async function waitForPageCondition(
         failure = result.exceptionDetails
           ? new Error('The page could not be checked while waiting.')
           : null;
-        if (result.result.value === true) return true;
+        looksMet = result.result.value === true ? looksMet + 1 : 0;
+        if (looksMet >= looksNeeded) return 'met';
       } catch (error) {
         throwIfCdpCancelled(signal);
+        looksMet = 0;
         // A page between two documents, or behind its own dialog, answers again on a later turn.
         failure = error;
       }
@@ -4657,8 +4665,9 @@ export async function waitForPageCondition(
       signal,
     );
   }
+  if (interrupted()) return 'interrupted';
   if (failure) throw failure;
-  return expression === null && !interrupted();
+  return expression === null ? 'met' : 'time';
 }
 
 async function readPage(

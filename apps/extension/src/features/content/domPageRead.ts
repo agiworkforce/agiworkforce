@@ -338,11 +338,16 @@ export function pageMeetsCondition(
   describe: typeof describeDomControl,
 ): boolean {
   const plain = (text: string): string => text.replace(/\s+/gu, ' ').trim().toLowerCase();
+  const shown = plain(document.body?.innerText || '');
+  // A page that is only arriving shows nothing yet, which does not mean that something went away.
+  if (
+    condition.gone === true &&
+    (document.readyState !== 'complete' ||
+      (!shown && !document.querySelector('img,svg,canvas,video,iframe,input,button')))
+  )
+    return false;
   if (condition.text !== undefined)
-    return (
-      plain(document.body?.innerText || '').includes(plain(condition.text)) !==
-      (condition.gone === true)
-    );
+    return shown.includes(plain(condition.text)) !== (condition.gone === true);
   const sought = plain(condition.element ?? '').match(/[\p{L}\p{N}]+/gu) ?? [];
   const found = targets.elements().elements.some((element) => {
     if (!element.matches(interactable)) return false;

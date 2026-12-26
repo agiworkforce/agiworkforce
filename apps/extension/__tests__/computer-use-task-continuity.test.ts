@@ -486,6 +486,51 @@ describe('waiting for a slow page', () => {
     expect(pressed).toBe(0);
   });
 
+  it('does not take a page that is only arriving for something gone', async () => {
+    const { body } = report().state.ownerDocument;
+    run.model([wait({ text: 'Checking rows', gone: true, seconds: 20 }), { text: 'Done.' }]);
+    const from = Date.now();
+    setTimeout(() => (body.innerHTML = ''), 900);
+    setTimeout(() => (body.innerHTML = '<p>318 rows checked</p>'), 2_000);
+    await runAgentLoop('Get the report', TAB);
+    expect(Date.now() - from).toBeGreaterThanOrEqual(1_950);
+    const [answer] = run.toolResults(run.requests.at(-1)!);
+    expect(answer).toContain('is over: it happened');
+    expect(answer).toContain('318 rows checked');
+  });
+
+  it('takes a page left with a picture and no words for the text gone', async () => {
+    const { body } = report().state.ownerDocument;
+    run.model([wait({ text: 'Checking rows', gone: true, seconds: 5 }), { text: 'Done.' }]);
+    setTimeout(() => (body.innerHTML = '<canvas></canvas>'), 900);
+    await runAgentLoop('Get the chart', TAB);
+    expect(run.toolResults(run.requests.at(-1)!)[0]).toContain('is over: it happened');
+  });
+
+  it('is not over while what it waits to go away is only being redrawn', async () => {
+    const { state } = report();
+    let looks = 0;
+    Object.defineProperty(state.ownerDocument.body, 'innerText', {
+      get: () => ((looks += 1) % 2 ? 'Checking rows' : 'Rows'),
+    });
+    run.model([wait({ text: 'Checking rows', gone: true, seconds: 2 }), { text: 'Done.' }]);
+    await runAgentLoop('Get the report', TAB);
+    expect(run.toolResults(run.requests.at(-1)!)[0]).toContain('Waited in vain');
+  });
+
+  it('says that the person took over instead of calling it a wait in vain', async () => {
+    report();
+    let takenOver = false;
+    run.model([wait({ text: 'Finished', seconds: 60 }), { text: 'Done.' }]);
+    const from = Date.now();
+    setTimeout(() => (takenOver = true), 1_000);
+    await runAgentLoop('Get the report', TAB, { isTakenOver: () => takenOver });
+    expect(Date.now() - from).toBeLessThan(6_000);
+    const [answer] = run.toolResults(run.requests.at(-1)!);
+    expect(answer).toContain('the user took over the page');
+    expect(answer).not.toContain('did not happen');
+  });
+
   it('ends at once when the person stops the task', async () => {
     report();
     run.model([wait({ text: 'Finished', seconds: 60 })]);

@@ -441,6 +441,7 @@ function assertNoInjection(tabId: number, content: string): void {
 }
 
 const WAITED_IN_VAIN = 'Waited in vain for';
+const WAIT_INTERRUPTED = 'The wait ended early';
 
 function waitArguments(args: Record<string, unknown>): {
   condition: PageWaitCondition | null;
@@ -1262,12 +1263,12 @@ async function executeTool(
 
     case 'read_dom': {
       const from = readOnFrom(args);
-      await runOwnedOperation(options, () =>
+      const settled = await runOwnedOperation(options, () =>
         waitForStable(tabId, { timeoutMs: 2_000, signal: options.signal }),
       );
       const content = await readGuardedPageContent(tabId, options, from);
       return {
-        result: content,
+        result: settled === false ? `${content}\n${STILL_CHANGING}` : content,
         verification: {
           check: 'the page returned a dom summary',
           passed: content.length > 0,
@@ -1435,7 +1436,7 @@ async function executeTool(
 
     case 'wait': {
       const { condition, seconds } = waitArguments(args);
-      const met = await runOwnedOperation(options, () =>
+      const end = await runOwnedOperation(options, () =>
         cdp.waitForPageCondition(
           tabId,
           condition,
@@ -1448,14 +1449,17 @@ async function executeTool(
         ? `${condition.text !== undefined ? 'the text' : 'a usable control with the words'} ${JSON.stringify(condition.text ?? condition.element)}${condition.gone ? ' to go away' : ''}`
         : '';
       return {
-        result: !condition
-          ? `Waited ${seconds} s.`
-          : met
-            ? `The wait for ${what} is over: it happened.`
-            : `${WAITED_IN_VAIN} ${what}: ${seconds} s passed and it did not happen. Read the page before you wait again.`,
+        result:
+          end === 'interrupted'
+            ? `${WAIT_INTERRUPTED}: the user took over the page.`
+            : !condition
+              ? `Waited ${seconds} s.`
+              : end === 'met'
+                ? `The wait for ${what} is over: it happened.`
+                : `${WAITED_IN_VAIN} ${what}: ${seconds} s passed and it did not happen. Read the page before you wait again.`,
         verification: {
           check: condition ? 'the page met the condition' : 'the time passed',
-          passed: met,
+          passed: end === 'met',
         },
         target: await runOwnedOperation(options, () => getTabUrl(tabId)),
       };
@@ -1465,18 +1469,19 @@ async function executeTool(
       const words = typeof args['description'] === 'string' ? args['description'].trim() : '';
       if (!words || words.length > MAX_PAGE_FIND_CHARACTERS)
         throw new Error(`find requires 1 to ${MAX_PAGE_FIND_CHARACTERS} characters to look for.`);
-      await runOwnedOperation(options, () =>
+      const settled = await runOwnedOperation(options, () =>
         waitForStable(tabId, { timeoutMs: 1_500, signal: options.signal }),
       );
       const found = await runOwnedOperation(options, () =>
         cdp.findInPage(tabId, words, options.signal),
       );
       if (found !== null) assertNoInjection(tabId, found);
+      const answer =
+        found !== null
+          ? `Searching for: ${words}\n\n${DOM_SUMMARY_HEADING}, where it holds these words:\n${found}`
+          : `${FOUND_NOTHING}: ${words}\n\n${DOM_SUMMARY_HEADING}:\n${await readGuardedPageContent(tabId, options)}`;
       return {
-        result:
-          found !== null
-            ? `Searching for: ${words}\n\n${DOM_SUMMARY_HEADING}, where it holds these words:\n${found}`
-            : `${FOUND_NOTHING}: ${words}\n\n${DOM_SUMMARY_HEADING}:\n${await readGuardedPageContent(tabId, options)}`,
+        result: settled === false ? `${answer}\n${STILL_CHANGING}` : answer,
         verification: {
           check: 'the page was searched for the words',
           passed: true,
@@ -1611,7 +1616,9 @@ function partRead(call: ToolCall, result: AgentMessage | undefined): string | nu
   if (typeof result?.content !== 'string' || result.content.startsWith(FOUND_NOTHING)) return null;
   // A wait that got what it waited for is progress, on a page that otherwise looks the same as well.
   if (name === 'wait')
-    return /"(?:text|element)"/u.test(args) && !result.content.startsWith(WAITED_IN_VAIN)
+    return /"(?:text|element)"/u.test(args) &&
+      !result.content.startsWith(WAITED_IN_VAIN) &&
+      !result.content.startsWith(WAIT_INTERRUPTED)
       ? `wait ${args}`
       : null;
   if (name === 'find') return `find ${args}`;
@@ -2000,17 +2007,18 @@ export async function runAgentLoop(
       }
       if (observeAfterBatch && !options.pendingTakeover?.()) {
         await syncTarget();
-        if (!readyToRead.has(options))
-          await runOwnedOperation(options, () =>
+        const settled =
+          readyToRead.has(options) ||
+          (await runOwnedOperation(options, () =>
             waitForStable(drivenTabId, {
               timeoutMs: 1_500,
               stableCount: SETTLED_AFTER_LAST_CHOICE,
               signal: options.signal,
             }),
-          );
+          )) !== false;
         const currentDom = await readGuardedPageContent(drivenTabId, options);
         const lastResult = toolResults[toolResults.length - 1]!;
-        lastResult.content = `${lastResult.content}\n\n${DOM_SUMMARY_HEADING}:\n${currentDom}`;
+        lastResult.content = `${lastResult.content}\n\n${settled ? '' : `${STILL_CHANGING}\n`}${DOM_SUMMARY_HEADING}:\n${currentDom}`;
         const read = parsePageRead(currentDom);
         if (read) stepReads.push(read);
       }

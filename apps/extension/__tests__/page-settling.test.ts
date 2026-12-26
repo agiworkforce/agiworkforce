@@ -126,6 +126,36 @@ describe('waiting for a page to take an action', () => {
   }, 15_000);
 });
 
+describe('a page read while it is still changing', () => {
+  function growingPage(): () => void {
+    const { document } = run.page('<input name="who"><main></main>');
+    const growing = setInterval(() => {
+      const parents = document.querySelectorAll('main, section');
+      parents[parents.length - 1]!.append(document.createElement('section'));
+    }, 30);
+    return () => clearInterval(growing);
+  }
+
+  it.each([
+    ['typing', ['type', { index: 1, text: 'Ada', commits: 'none' }]],
+    ['a wait', ['wait', { seconds: 0.1 }]],
+    ['a read', ['read_dom', {}]],
+    ['a search', ['find', { description: 'who' }]],
+  ] as Array<[string, [string, Record<string, unknown>]]>)(
+    'is given with a word of warning after %s',
+    async (_name, call) => {
+      const stop = growingPage();
+      run.model([{ calls: [call] }, { text: 'Done.' }]);
+      await runAgentLoop('Fill it in', TAB);
+      stop();
+      const [result] = lastResults();
+      expect(result!.match(/still loading or changing/gu)).toHaveLength(1);
+      expect(result).toContain('INTERACTABLE ELEMENTS');
+    },
+    15_000,
+  );
+});
+
 describe('a page that is still sending what a press started', () => {
   const PAGE =
     '<input name="who"><button type="button" id="save">Save</button><button type="button" id="next">Next</button><input type="checkbox" aria-label="Row">';
