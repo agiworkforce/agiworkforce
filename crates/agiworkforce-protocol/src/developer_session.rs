@@ -6452,7 +6452,7 @@ mod tests {
     #[test]
     fn a_client_that_says_nothing_about_its_editor_has_none() {
         let params: InitializeParams = serde_json::from_value(serde_json::json!({
-            "clientInfo": {"name": "older", "version": "1.0.0"}
+            "clientInfo": {"name": "older", "title": "Older", "version": "1.0.0"}
         }))
         .expect("older client");
         assert!(!params.editor_context);
