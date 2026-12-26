@@ -1,12 +1,15 @@
 import { Modal } from 'react-native';
-import { render, fireEvent } from '@testing-library/react-native';
+import { render, fireEvent, screen, within } from '@testing-library/react-native';
 import { AppLockOverlay } from '../src/features/auth/components/AppLockOverlay';
 import { SecureStorageUnavailable } from '../src/features/auth/components/SecureStorageUnavailable';
 
+/** The copy in the app's own window; the other one is in a window above any open sheet. */
+const inApp = () => within(screen.getByTestId('app-lock-in-app'));
+
 describe('AppLockOverlay', () => {
   it('covers the whole surface so the app behind it cannot be seen or touched', () => {
-    const { getByTestId } = render(<AppLockOverlay onUnlock={jest.fn()} />);
-    const overlay = getByTestId('app-lock-overlay');
+    render(<AppLockOverlay onUnlock={jest.fn()} />);
+    const overlay = inApp().getByTestId('app-lock-overlay');
     const style = Object.assign({}, ...[overlay.props.style].flat(Infinity).filter(Boolean));
 
     expect(style.position).toBe('absolute');
@@ -20,15 +23,17 @@ describe('AppLockOverlay', () => {
 
   it('runs the unlock action from the button', () => {
     const onUnlock = jest.fn();
-    const { getByTestId } = render(<AppLockOverlay onUnlock={onUnlock} />);
-    fireEvent.press(getByTestId('app-lock-unlock'));
+    const { UNSAFE_getByType } = render(<AppLockOverlay onUnlock={onUnlock} />);
+    fireEvent.press(inApp().getByTestId('app-lock-unlock'));
     expect(onUnlock).toHaveBeenCalledTimes(1);
+    fireEvent.press(within(UNSAFE_getByType(Modal)).getByTestId('app-lock-unlock'));
+    expect(onUnlock).toHaveBeenCalledTimes(2);
   });
 
   it('offers a way out for a gate that can no longer be satisfied', () => {
     const onReset = jest.fn();
-    const { getByTestId } = render(<AppLockOverlay onUnlock={jest.fn()} onReset={onReset} />);
-    fireEvent.press(getByTestId('app-lock-reset'));
+    render(<AppLockOverlay onUnlock={jest.fn()} onReset={onReset} />);
+    fireEvent.press(inApp().getByTestId('app-lock-reset'));
     expect(onReset).toHaveBeenCalledTimes(1);
   });
 
@@ -45,6 +50,17 @@ describe('AppLockOverlay', () => {
       window.props.onRequestClose();
       expect(onUnlock).not.toHaveBeenCalled();
       expect(UNSAFE_getByType(Modal)).toBeTruthy();
+    },
+  );
+
+  it.each([
+    ['locked', 'app-lock-overlay'],
+    ['cover', 'app-screen-cover'],
+  ] as const)(
+    'is in the app as well when %s, for an iPhone that opens no second window',
+    (variant, testID) => {
+      render(<AppLockOverlay onUnlock={jest.fn()} variant={variant} />);
+      expect(inApp().getByTestId(testID, { includeHiddenElements: true })).toBeTruthy();
     },
   );
 
