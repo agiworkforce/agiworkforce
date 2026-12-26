@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Check } from 'lucide-react';
-import { Action, Arrow } from '@/features/site/components/Action';
+import { Action } from '@/features/site/components/Action';
 import styles from './home-plans.module.css';
 import type { HomePlan } from './plan-cards';
 
@@ -56,7 +56,6 @@ export function HomePlans({
           {links.map((link) => (
             <Link key={link.href} href={link.href} className={styles['more']}>
               {link.label}
-              <Arrow />
             </Link>
           ))}
         </div>

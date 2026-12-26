@@ -907,7 +907,7 @@ mod tests {
             code: None,
             transcript: None,
             hosted_message_ids: Vec::new(),
-            cut_message_ids: Vec::new(),
+            account_copy: Default::default(),
             memory_nonce: None,
             persistence: Default::default(),
         };
@@ -949,7 +949,7 @@ mod tests {
             code: None,
             transcript: None,
             hosted_message_ids: Vec::new(),
-            cut_message_ids: Vec::new(),
+            account_copy: Default::default(),
             memory_nonce: None,
             persistence: Default::default(),
         };

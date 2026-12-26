@@ -129,9 +129,7 @@ describe('nav, the release archive', () => {
       'utf8',
     );
     expect(releases).toMatch(
-      new RegExp(
-        `<Link href="${RELEASE_ARCHIVE}"[^>]*>\\s*All release notes\\s*<Arrow />\\s*</Link>`,
-      ),
+      new RegExp(`<Link href="${RELEASE_ARCHIVE}"[^>]*>\\s*All release notes\\s*</Link>`),
     );
     expect(home + releases).not.toMatch(new RegExp(`['"]${RELEASE_ARCHIVE_ALIAS}['"]`));
   });

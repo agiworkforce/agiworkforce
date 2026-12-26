@@ -190,7 +190,7 @@ Make them once: `mkdir -p ~/agi-qa-files && cd ~/agi-qa-files`, then `printf 'Th
 
 A flow names these with "Set up". What to see afterwards is in the flow, for its own screen.
 
-- **SIGN-IN name.** Open `http://localhost:3000/login`. If a cookie notice shows, click "Necessary only". Type the account's address, press Return. If a password is asked, click "Email me a code". Type `424242`.
+- **SIGN-IN name.** Open `http://localhost:3000/login`. If a cookie notice shows, click "Necessary only". Click "Log In", type the account's address, press Return. If a password is asked, click "Email me a code". Type `424242`.
 - **SECOND-TAB.** Press Command T in the same browser window and open `http://localhost:3000/chat`.
 - **SESSION-END.** SECOND-TAB, click the account button at the bottom of the sidebar, click "Log out", then switch back to the first tab without reloading it. This ends the session for both tabs, and your chats and name go from the first. In AGI Desktop and on a phone there is no second tab: log out there. Logging out also throws away every word that was typed and never sent, in a new chat and in a saved one, on purpose. The app asks first when something would be lost in an artifact.
 - **SESSION-REVOKED.** In a second browser, signed in as the same account: Settings, Account, "Log out" beside "Log out of all devices", then "Log out everywhere". The first screen keeps working until its ticket runs out, so the wait belongs to this step: switch back and touch nothing for 70 seconds in a browser or in AGI Desktop, 90 seconds on a phone.

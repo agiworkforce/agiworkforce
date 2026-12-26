@@ -201,9 +201,10 @@
 }
 
 .body > blockquote {
-  padding-inline-start: 1.25rem;
-  border-inline-start: 2px solid var(--s-ink);
   color: var(--s-ink);
+  font-size: var(--s-t-3);
+  font-weight: 540;
+  letter-spacing: -0.014em;
 }
 
 /* Tables are wider than the words around them, because their contents are. */

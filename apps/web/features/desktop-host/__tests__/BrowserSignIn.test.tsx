@@ -77,11 +77,11 @@ describe('desktop browser sign-in recovery', () => {
     renderSignIn();
     fireEvent.click(screen.getByRole('button', { name: /Continue with Google/ }));
     await screen.findByRole('button', { name: 'Open the browser again' });
-    expect(screen.getByRole('button', { name: 'Continue', hidden: true })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Log In', hidden: true })).toBeDisabled();
     expect(screen.getByTestId('auth-phase')).toHaveTextContent('Finish signing in in your browser');
     fireEvent.click(screen.getByRole('button', { name: 'Cancel sign-in' }));
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Continue', hidden: true })).toBeEnabled(),
+      expect(screen.getByRole('button', { name: 'Log In', hidden: true })).toBeEnabled(),
     );
     expect(screen.queryByRole('button', { name: 'Cancel sign-in' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Continue with Google/ }));
@@ -95,10 +95,10 @@ describe('desktop browser sign-in recovery', () => {
     native = { kind: 'waiting', expiresAtMs: Date.now() + 60_000 };
     renderSignIn();
     await screen.findByRole('button', { name: 'Open the browser again' });
-    expect(screen.getByRole('button', { name: 'Continue', hidden: true })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Log In', hidden: true })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel sign-in' }));
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Continue', hidden: true })).toBeEnabled(),
+      expect(screen.getByRole('button', { name: 'Log In', hidden: true })).toBeEnabled(),
     );
   });
 
@@ -117,7 +117,7 @@ describe('desktop browser sign-in recovery', () => {
     await screen.findByRole('button', { name: 'Opening your browser' });
     fireEvent.click(screen.getByRole('button', { name: 'Cancel sign-in' }));
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Continue', hidden: true })).toBeEnabled(),
+      expect(screen.getByRole('button', { name: 'Log In', hidden: true })).toBeEnabled(),
     );
     invoke.mockImplementation(usual);
     fireEvent.click(screen.getByRole('button', { name: /Continue with Google/ }));
@@ -125,7 +125,7 @@ describe('desktop browser sign-in recovery', () => {
     await act(async () => {
       settle({ ok: true, value: { started: true, expiresAtMs: Date.now() + 60_000 } });
     });
-    expect(screen.getByRole('button', { name: 'Continue', hidden: true })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Log In', hidden: true })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Cancel sign-in' })).toBeEnabled();
     expect(screen.queryByText('Could not start sign-in')).not.toBeInTheDocument();
   });
@@ -140,10 +140,10 @@ describe('desktop browser sign-in recovery', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Cancel sign-in' }));
     await screen.findByText('Cannot cancel now');
-    expect(screen.getByRole('button', { name: 'Continue', hidden: true })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Log In', hidden: true })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel sign-in' }));
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Continue', hidden: true })).toBeEnabled(),
+      expect(screen.getByRole('button', { name: 'Log In', hidden: true })).toBeEnabled(),
     );
   });
 
@@ -156,7 +156,7 @@ describe('desktop browser sign-in recovery', () => {
       await vi.advanceTimersByTimeAsync(1000);
     });
     expect(screen.getByRole('button', { name: 'Back to sign in' })).toBeEnabled();
-    expect(screen.getByRole('button', { name: 'Continue', hidden: true })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Log In', hidden: true })).toBeEnabled();
     expect(screen.getByText(/That sign-in link has expired/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Back to sign in' }));
     await act(async () => {});
@@ -175,7 +175,7 @@ it('leaves older Desktop login usable without probing unsupported native command
   renderSignIn();
   await act(async () => {});
   expect(invoke).not.toHaveBeenCalled();
-  expect(screen.getByRole('button', { name: 'Continue', hidden: true })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Log In', hidden: true })).toBeEnabled();
   expect(screen.getByRole('button', { name: 'Continue in your browser' })).toBeDisabled();
   expect(
     screen.getByText(new RegExp(`Update ${PRODUCT_NAMES.desktop} to use browser sign-in`)),

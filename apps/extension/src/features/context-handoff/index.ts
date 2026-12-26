@@ -286,7 +286,7 @@ export function mountContextHandoffPreview(
 
   const metadata = document.createElement('p');
   metadata.className = 'sp-context-handoff-source';
-  metadata.textContent = `Browser tab: ${pending.tabId} · Selected: ${new Date(pending.createdAt).toLocaleString()}`;
+  metadata.textContent = `Browser tab: ${pending.tabId}, Selected: ${new Date(pending.createdAt).toLocaleString()}`;
 
   const redaction = document.createElement('p');
   redaction.className = 'sp-context-handoff-redaction';

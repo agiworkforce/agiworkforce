@@ -224,9 +224,9 @@ describe('PluginsPage status labels', () => {
     render(await PluginsPage());
 
     expect(screen.queryByText('Installable')).not.toBeInTheDocument();
-    expect(screen.queryByText(/· Installable$/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/, Installable$/)).not.toBeInTheDocument();
     expect(
-      screen.getByText(`Developer · Built-in · ${pluginStatusLabel(cliPack)}`),
+      screen.getByText(`Developer, Built-in, ${pluginStatusLabel(cliPack)}`),
     ).toBeInTheDocument();
   });
 });

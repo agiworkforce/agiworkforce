@@ -91,7 +91,7 @@ describe('More menu rows that open a tab', () => {
   it('end with an external-link mark that assistive technology skips', () => {
     expect(sidePanel).toContain("renderIcon(ExternalLink, 14, 'sp-external-mark')");
     expect(sidePanel).toMatch(
-      /destination\.external === false[\s\S]*?: buildExternalMenuRow\(destination\.label\)/,
+      /destination\.external === false[\s\S]*?: buildExternalMenuRow\(destination\.icon, destination\.label\)/,
     );
     expect(sidePanel).toContain('const openChatInWebItem = buildExternalMenuRow(');
     expect(sidePanel).toMatch(

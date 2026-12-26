@@ -8,26 +8,16 @@
 //! This module preserves the older `sessions::*` surface so existing CLI
 //! commands keep compiling, but it no longer depends on SQLite.
 //!
-//! # Sync-rule isolation
+//! # What reaches the account
 //!
-//! Per the locked product rule: **Consumer chat sync is only Web, Desktop, and
-//! Mobile.  CLI, VS Code, and Chrome must not sync consumer chat history.**
+//! A session that runs on AGI Cloud is also kept in its person's account, one
+//! row for each turn the chat shows (`crate::cloud`). A Local or BYOK session
+//! never is. The file here stays the session's own record: the account's copy
+//! only ever adds turns to it ([`adopt_hosted_conversation`]).
 //!
-//! The CLI satisfies this rule by design:
-//! - All session data is written to the local filesystem under
-//!   `~/.agiworkforce/managed_sessions/` and
-//!   `~/.agiworkforce/conversations/`.
-//! - No code in `apps/cli/` reads or writes the synced app `chat_messages`,
-//!   `conversations`, or `user_projects` cloud tables.
-//! - No code in `apps/cli/` constructs `ProjectSourceSurface::Web`,
-//!   `::Desktop`, or `::Mobile`.
-//! - `tier_cache.rs` calls `/api/me` over HTTPS for subscription-tier
-//!   resolution only, it does not touch consumer-chat tables.
-//!
-//! `ProjectSourceSurface::Cli.is_developer_session_surface()` returns `true`
-//! and `is_synced_app_surface()` returns `false`; a unit test below enforces
-//! this at build time.  See `crates/agiworkforce-protocol/src/projects.rs` for
-//! the canonical rule implementation.
+//! Projects are apart from that: `ProjectSourceSurface::Cli` is a developer
+//! session surface, not a synced app surface, which a unit test below holds to.
+//! See `crates/agiworkforce-protocol/src/projects.rs`.
 
 use anyhow::{bail, Context, Result};
 use chrono::{DateTime, Utc};
@@ -40,6 +30,7 @@ use std::sync::LazyLock;
 use uuid::Uuid;
 
 use crate::models::{ContentBlock, Message, MessageContent};
+use crate::runtime::account_copy::{fingerprint, said, shared};
 use crate::runtime::session::{
     validate_managed_session_id, validate_summary_text, ManagedSession,
     MANAGED_SESSION_CWD_MAX_UTF16, MANAGED_SESSION_JSONL_EXTENSION,
@@ -633,15 +624,21 @@ pub fn import_hosted_session(
             ManagedSession::new(session_id.to_string(), Utc::now()),
             HostedImport::Created,
         ),
-        Some(session) => {
-            let local = synced_turns(&session.messages);
-            let incoming = synced_turns(&messages);
-            if incoming.starts_with(&local) {
+        Some(mut session) => {
+            let local = session.account_turns(&session.messages);
+            let incoming: Vec<_> = messages
+                .iter()
+                .filter_map(said)
+                .map(|(role, words)| fingerprint(role, &words))
+                .collect();
+            let shared = shared(&local, &incoming);
+            if shared == local.len() {
                 (session, HostedImport::Replaced)
-            } else if local.starts_with(&incoming) {
+            } else if shared == incoming.len() {
                 return Ok(HostedImport::KeptLocal);
             } else {
                 let local_copy = fork_session(conn, session_id)?;
+                session.account_copy.let_go(&local[shared..]);
                 (session, HostedImport::PreservedLocal { local_copy })
             }
         }
@@ -690,22 +687,6 @@ pub enum HostedAdoption {
     Kept,
 }
 
-fn synced_turns(messages: &[Message]) -> Vec<(&str, String)> {
-    messages
-        .iter()
-        .filter(|message| matches!(message.role.as_str(), "user" | "assistant"))
-        .map(|message| {
-            let text = message.text_content();
-            let typed = match message.role.as_str() {
-                "user" => crate::agent::user_words(&text).to_string(),
-                _ => text,
-            };
-            (message.role.as_str(), typed)
-        })
-        .filter(|(_, text)| !text.trim().is_empty())
-        .collect()
-}
-
 pub struct HostedCopy {
     /// The account's own model is often a web-only routing mode.
     pub model: String,
@@ -725,36 +706,36 @@ pub fn adopt_hosted_conversation(
     let existing = find_session_path(&conn.base_dir, &conversation.id)
         .map(|path| load_managed_session_from_path(&path))
         .transpose()?;
-    let cut_here = |id: &String| {
-        existing
-            .as_ref()
-            .is_some_and(|session| session.cut_message_ids.contains(id))
-    };
-    let (hosted_ids, hosted): (Vec<String>, Vec<Message>) = conversation
+    let mut account_copy = existing
+        .as_ref()
+        .map(|session| session.account_copy.clone())
+        .unwrap_or_default();
+    let mut rows = crate::cloud::chat::rows_of(conversation);
+    if let Some(session) = existing.as_ref().filter(|_| account_copy.is_unread()) {
+        account_copy.learn(&mut session.account_turns(&session.messages), &rows);
+    }
+    rows.retain(|row| !account_copy.is_taken_back(&row.id, &row.fingerprint));
+    let ids: HashSet<&str> = rows.iter().map(|row| row.id.as_str()).collect();
+    let hosted = conversation
         .messages
         .iter()
-        .filter(|message| !cut_here(&message.id))
-        .map(|message| {
-            (
-                message.id.clone(),
-                Message::text(&message.role, &message.content),
-            )
-        })
-        .unzip();
+        .filter(|message| ids.contains(message.id.as_str()))
+        .map(|message| Message::text(&message.role, &message.content));
 
     let (mut session, adoption) = match existing {
         Some(mut session) => {
-            let local = synced_turns(&session.messages);
-            let account = synced_turns(&hosted);
+            let local = session.account_turns(&session.messages);
             let managed = session.routing_authority.as_ref().is_some_and(|authority| {
                 authority.privacy_mode == crate::platform::runtime::session::PrivacyMode::Managed
             });
-            if !managed || account.len() <= local.len() || !account.starts_with(&local) {
+            let news = rows.len() > local.len();
+            if !managed
+                || !news
+                || shared(&local, rows.iter().map(|row| &row.fingerprint)) < local.len()
+            {
                 return Ok(HostedAdoption::Kept);
             }
-            session
-                .messages
-                .extend(hosted.into_iter().skip(local.len()));
+            session.messages.extend(hosted.skip(local.len()));
             (session, HostedAdoption::Updated)
         }
         None => {
@@ -772,7 +753,8 @@ pub fn adopt_hosted_conversation(
     if session.workspace_root.is_none() {
         session.workspace_root = copy.workspace_root;
     }
-    session.hosted_message_ids = hosted_ids;
+    account_copy.adopt(rows);
+    session.account_copy = account_copy;
     session.version = crate::platform::runtime::session::MANAGED_SESSION_VERSION;
     session.touch();
     save_session_to_default_path(&conn.base_dir, &session)?;
@@ -1354,7 +1336,7 @@ mod tests {
                 .collect::<Vec<_>>(),
             ["system", "user", "assistant"]
         );
-        assert_eq!(session.hosted_message_ids, ["hosted-0", "hosted-1"]);
+        assert_eq!(held_rows(&session), ["hosted-0", "hosted-1"]);
         assert_eq!(
             session.require_routing_authority().unwrap().privacy_mode,
             crate::platform::runtime::session::PrivacyMode::Managed
@@ -1389,12 +1371,27 @@ mod tests {
         assert_eq!(session.messages.len(), 5);
         assert_eq!(session.messages[0].role, "system");
         assert_eq!(session.messages[4].text_content(), "answered on the web");
-        assert_eq!(session.hosted_message_ids.len(), 4);
+        assert_eq!(held_rows(&session).len(), 4);
         assert_eq!(session.workspace_root.as_deref(), Some(workspace.path()));
     }
 
+    fn held_rows(session: &ManagedSession) -> Vec<String> {
+        session
+            .account_turns(&session.messages)
+            .into_iter()
+            .filter(|turn| turn.is_held())
+            .map(|turn| turn.id)
+            .collect()
+    }
+
+    fn rewind(session: &mut ManagedSession, count: usize) {
+        let context = session.messages.clone();
+        session.taken_back_to(&context, count);
+        session.messages.truncate(count);
+    }
+
     #[test]
-    fn turns_cut_here_stay_cut_while_the_account_still_has_them() {
+    fn turns_taken_back_here_stay_gone_while_the_account_still_has_them() {
         let (_tempdir, conn) = temp_connection();
         let workspace = tempdir().unwrap();
         let mut turns = vec![
@@ -1403,51 +1400,43 @@ mod tests {
             ("user", "cut"),
             ("assistant", "cut answer"),
         ];
-        let adopt = |turns: &[(&str, &str)]| {
-            let conversation = account_conversation(turns);
+        let adopt = |account: &crate::cloud::chat::HostedConversation| {
             let adoption =
-                adopt_hosted_conversation(&conn, &conversation, first_copy(workspace.path()))
-                    .unwrap();
-            let path = find_session_path(&conn.base_dir, &conversation.id).unwrap();
+                adopt_hosted_conversation(&conn, account, first_copy(workspace.path())).unwrap();
+            let path = find_session_path(&conn.base_dir, &account.id).unwrap();
             let session = load_managed_session_from_path(&path).unwrap();
             (adoption, session, path)
         };
-        let (_, mut session, path) = adopt(&turns);
-        let kept = session.messages[..3].to_vec();
-        session.replace_messages(kept);
+        let (_, mut session, path) = adopt(&account_conversation(&turns));
+        rewind(&mut session, 3);
         session.save_to_path(&path).unwrap();
 
-        let (adoption, mut session, _) = adopt(&turns);
+        let (adoption, mut session, _) = adopt(&account_conversation(&turns));
         assert_eq!(adoption, HostedAdoption::Kept);
-        assert_eq!(synced_turns(&session.messages).len(), 2);
-
-        let mut messages = session.messages.clone();
-        messages.push(Message::text("user", "asked instead"));
-        session.replace_messages(messages);
-        session.save_to_path(&path).unwrap();
-        assert_eq!(session.cut_message_ids, ["hosted-2", "hosted-3"]);
-        let new_id = crate::cloud::chat::synced_message_ids(
-            &session.session_id,
-            &session.hosted_message_ids,
-            [("user", "q"), ("assistant", "a"), ("user", "asked instead")].into_iter(),
-        )
-        .pop()
-        .unwrap()
-        .1;
-        assert!(
-            !new_id.starts_with("hosted-"),
-            "the account's own rows cannot be updated from here"
+        assert_eq!(session.account_turns(&session.messages).len(), 2);
+        let pending = session.account_copy.pending();
+        assert_eq!(
+            pending
+                .iter()
+                .map(|row| row.id.as_str())
+                .collect::<Vec<_>>(),
+            ["hosted-2", "hosted-3"]
         );
+
+        session
+            .messages
+            .push(Message::text("user", "asked instead"));
+        session.save_to_path(&path).unwrap();
+        let new_id = session.account_turns(&session.messages)[2].id.clone();
+        assert!(!new_id.starts_with("hosted-"), "that row is being removed");
 
         turns.extend([("user", "asked instead"), ("assistant", "web answer")]);
         let mut account = account_conversation(&turns);
         account.messages[4].id = new_id.clone();
-        let adoption =
-            adopt_hosted_conversation(&conn, &account, first_copy(workspace.path())).unwrap();
+        let (adoption, session, _) = adopt(&account);
         assert_eq!(adoption, HostedAdoption::Updated);
-        let session = load_managed_session_from_path(&path).unwrap();
         assert_eq!(
-            session.hosted_message_ids,
+            held_rows(&session),
             ["hosted-0", "hosted-1", new_id.as_str(), "hosted-5"]
         );
         assert_eq!(
@@ -1464,42 +1453,81 @@ mod tests {
         adopt_hosted_conversation(&conn, &conversation, first_copy(workspace.path())).unwrap();
         let path = find_session_path(&conn.base_dir, &conversation.id).unwrap();
         let mut session = load_managed_session_from_path(&path).unwrap();
-        session.replace_messages(session.messages[..1].to_vec());
+        rewind(&mut session, 1);
 
-        assert!(session.hosted_message_ids.is_empty());
-        assert!(session.names_account_messages());
-        assert!(!ManagedSession::new("new-chat", Utc::now()).names_account_messages());
+        assert!(held_rows(&session).is_empty());
+        assert!(session.in_account());
+        assert!(!ManagedSession::new("new-chat", Utc::now()).in_account());
     }
 
     #[test]
-    fn turns_cut_after_a_summary_stay_cut_too() {
+    fn a_summary_takes_nothing_back_and_web_turns_still_arrive_after_it() {
         let (_tempdir, conn) = temp_connection();
         let workspace = tempdir().unwrap();
-        let conversation = account_conversation(&[
+        let mut turns = vec![
             ("user", "ask 1"),
             ("assistant", "answer 1"),
             ("user", "ask 2"),
             ("assistant", "answer 2"),
-            ("user", "ask 3"),
-            ("assistant", "answer 3"),
-        ]);
-        let adopt = || {
-            adopt_hosted_conversation(&conn, &conversation, first_copy(workspace.path())).unwrap()
+        ];
+        let adopt = |turns: &[(&str, &str)]| {
+            adopt_hosted_conversation(
+                &conn,
+                &account_conversation(turns),
+                first_copy(workspace.path()),
+            )
+            .unwrap()
         };
-        adopt();
-        let path = find_session_path(&conn.base_dir, &conversation.id).unwrap();
+        adopt(&turns);
+        let id = account_conversation(&turns).id;
+        let path = find_session_path(&conn.base_dir, &id).unwrap();
         let mut session = load_managed_session_from_path(&path).unwrap();
         let before = session.messages.clone();
-        let mut summarized = before[..3].to_vec();
-        summarized.push(Message::text("assistant", "a summary of the rest"));
-        session.replace_messages(summarized);
-        session.save_to_path(&path).unwrap();
-        session.replace_messages(before[..3].to_vec());
+        let after = vec![
+            before[0].clone(),
+            Message::text("assistant", "a summary of everything"),
+        ];
+        session.record_compaction(&before, &after);
+        session.messages = after;
         session.save_to_path(&path).unwrap();
 
-        assert_eq!(adopt(), HostedAdoption::Kept);
+        turns.push(("user", "asked on the web"));
+        assert_eq!(adopt(&turns), HostedAdoption::Updated);
+
         let session = load_managed_session_from_path(&path).unwrap();
-        assert_eq!(synced_turns(&session.messages).len(), 2);
+        assert!(session.account_copy.pending().is_empty());
+        assert_eq!(held_rows(&session).len(), 5);
+        assert_eq!(
+            session
+                .account_turns(&session.messages)
+                .iter()
+                .map(|turn| turn.words.as_str())
+                .collect::<Vec<_>>(),
+            ["ask 1", "answer 1", "ask 2", "answer 2", "asked on the web"]
+        );
+        assert_eq!(
+            session.messages.last().unwrap().text_content(),
+            "asked on the web",
+            "the model reads it too"
+        );
+    }
+
+    #[test]
+    fn an_account_row_with_no_words_does_not_shift_the_ones_after_it() {
+        let (_tempdir, conn) = temp_connection();
+        let workspace = tempdir().unwrap();
+        let conversation =
+            account_conversation(&[("user", "draw"), ("assistant", ""), ("user", "again")]);
+        adopt_hosted_conversation(&conn, &conversation, first_copy(workspace.path())).unwrap();
+        let path = find_session_path(&conn.base_dir, &conversation.id).unwrap();
+        let session = load_managed_session_from_path(&path).unwrap();
+
+        assert_eq!(held_rows(&session), ["hosted-0", "hosted-2"]);
+        let last = &session.account_turns(&session.messages)[1];
+        assert_eq!(
+            (last.id.as_str(), last.words.as_str()),
+            ("hosted-2", "again")
+        );
     }
 
     #[test]
@@ -1623,6 +1651,15 @@ mod tests {
             &[("user", "goal"), ("assistant", "done in the cloud")],
         );
         continue_locally(&conn, &[("user", "continued here")]);
+        let path = find_session_path(&conn.base_dir, TELEPORTED_ID).unwrap();
+        let mut session = load_managed_session_from_path(&path).unwrap();
+        let mut turns = session.account_turns(&session.messages);
+        for turn in &mut turns {
+            turn.standing = crate::runtime::account_copy::Standing::Held;
+        }
+        session.account_copy.record(&turns);
+        session.save_to_path(&path).unwrap();
+        let sent = held_rows(&session);
 
         let imported = teleport(
             &conn,
@@ -1637,6 +1674,12 @@ mod tests {
         let HostedImport::PreservedLocal { local_copy } = imported else {
             panic!("expected the local continuation to be preserved, got {imported:?}");
         };
+        let replaced = load_managed_session_from_path(&path).unwrap();
+        assert_eq!(held_rows(&replaced), sent[..2]);
+        assert!(
+            replaced.account_copy.pending().is_empty(),
+            "nobody took the local turn back, so the account keeps it"
+        );
         assert_ne!(local_copy, TELEPORTED_ID);
         assert_eq!(
             texts(&conn, &local_copy),

@@ -102,7 +102,7 @@ describe('user-selected browser upload approval', () => {
       true,
     );
     chooseFile();
-    expect(panel.panelEl.textContent).toContain('resume.txt · 5 bytes');
+    expect(panel.panelEl.textContent).toContain('resume.txt, 5 bytes');
     expect(panel.panelEl.textContent).toContain('AGI Cloud for inspection');
     expect(panel.panelEl.textContent).toContain('https://example.com');
     expect(panel.panelEl.textContent).toContain('Choosing files sends nothing');

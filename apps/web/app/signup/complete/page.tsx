@@ -36,14 +36,14 @@ export default async function SignupCompletePage({
     const adultEligibility = await readAdultEligibilityState(userId);
     if (adultEligibility === 'ineligible') {
       return (
-        <AuthLayout scene>
+        <AuthLayout>
           <AgeIneligibleNotice footer={<TermsReviewSignOut />} />
         </AuthLayout>
       );
     }
     if (adultEligibility === 'unconfirmed') {
       return (
-        <AuthLayout scene>
+        <AuthLayout>
           <AgeConfirmationStep surface="web-signup" footer={<TermsReviewSignOut />} />
         </AuthLayout>
       );
@@ -52,7 +52,7 @@ export default async function SignupCompletePage({
   }
 
   return (
-    <AuthLayout scene>
+    <AuthLayout>
       <RecordTermsAcceptance redirectTo={destination} />
     </AuthLayout>
   );

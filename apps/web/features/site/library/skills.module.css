@@ -96,7 +96,7 @@
 
 .box:focus-within {
   box-shadow:
-    0 0 0 2px var(--s-mark),
+    0 0 0 1px var(--s-line-strong),
     var(--s-lift-window);
 }
 
@@ -213,7 +213,7 @@ a.send {
 
 .find:focus-within {
   box-shadow:
-    0 0 0 2px var(--s-mark),
+    0 0 0 1px var(--s-line-strong),
     var(--s-lift-card-near);
 }
 

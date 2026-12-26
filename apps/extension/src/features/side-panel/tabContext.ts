@@ -7,20 +7,24 @@ import { MAX_TAB_CLEANUP_SELECTION } from '../browser-tools/tabCleanup';
 import { isRestrictedPageUrl } from './surface-policy';
 
 export const TAB_CONTEXT_PICKER_CSS = `
-  .sp-tab-picker-overlay { position: fixed; inset: 0; z-index: 110; display: flex; align-items: center; justify-content: center; padding: 12px; background: var(--agi-ext-bg); }
-  .sp-tab-picker { display: flex; flex-direction: column; width: 100%; max-width: 440px; max-height: 80vh; min-height: 0; padding: 16px; gap: 12px; background: var(--agi-ext-surface); color: var(--agi-ext-text); border: 1px solid var(--agi-ext-border-control); border-radius: 14px; }
-  .sp-tab-picker h2 { margin: 0; font-size: 16px; }
+  .sp-tab-picker-overlay { position: fixed; inset: 0; z-index: 110; display: flex; align-items: flex-end; justify-content: center; padding: 8px; background: var(--agi-ext-scrim); }
+  .sp-tab-picker { display: flex; flex-direction: column; width: 100%; max-width: 480px; max-height: calc(100vh - 56px); min-height: 0; padding: 20px 18px 18px; gap: 12px; background: var(--agi-ext-surface); color: var(--agi-ext-text); border: 1px solid var(--agi-ext-border); border-radius: 16px; box-shadow: var(--agi-ext-elevation-4); }
+  .sp-tab-picker h2 { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -0.028em; line-height: 1.3; }
   .sp-tab-picker p { margin: 0; color: var(--agi-ext-text-muted); font-size: 14px; line-height: 1.5; }
-  .sp-tab-picker-list { display: flex; flex-direction: column; gap: 4px; overflow: auto; min-height: 0; }
-  .sp-tab-picker-row { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px; border: 1px solid var(--agi-ext-border); border-radius: 8px; cursor: pointer; }
-  .sp-tab-picker-row input { accent-color: var(--agi-ext-accent); flex-shrink: 0; }
-  .sp-tab-picker-row-copy { display: flex; flex-direction: column; min-width: 0; gap: 3px; }
-  .sp-tab-picker-row-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
-  .sp-tab-picker-row-origin { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--agi-ext-text-muted); font-size: 14px; }
-  .sp-tab-picker-actions { display: flex; justify-content: flex-end; gap: 8px; }
-  .sp-tab-picker-actions button { padding: 8px 12px; min-height: 36px; border: 1px solid var(--agi-ext-border-control); border-radius: 8px; background: var(--agi-ext-bg); color: var(--agi-ext-text); cursor: pointer; }
-  .sp-tab-picker-actions button[data-primary='true'] { background: var(--agi-ext-primary); color: var(--agi-ext-on-primary); border-color: var(--agi-ext-primary); }
-  .sp-tab-picker-actions button:disabled { background: var(--agi-ext-hover); color: var(--agi-ext-text-muted); cursor: not-allowed; }
+  .sp-tab-picker-list { display: flex; flex-direction: column; overflow: auto; min-height: 0; margin: 0 -10px; }
+  .sp-tab-picker-row { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 10px; border-radius: 10px; cursor: pointer; }
+  .sp-tab-picker-row:hover { background: var(--agi-ext-hover); }
+  .sp-tab-picker-row input { width: 16px; height: 16px; accent-color: var(--agi-ext-accent); flex-shrink: 0; }
+  .sp-tab-picker-row-copy { display: flex; flex-direction: column; min-width: 0; }
+  .sp-tab-picker-row-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: 520; }
+  .sp-tab-picker-row-origin { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--agi-ext-text-placeholder); font-size: 14px; }
+  .sp-tab-picker-actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 4px; }
+  .sp-tab-picker-actions button { padding: 0 16px; min-height: 36px; border: 1px solid var(--agi-ext-border); border-radius: 10px; background: transparent; color: var(--agi-ext-text); font: inherit; font-weight: 540; cursor: pointer; }
+  .sp-tab-picker-actions button:hover:not(:disabled) { background: var(--agi-ext-hover); }
+  .sp-tab-picker-actions button[data-primary='true'],
+  .sp-tab-picker-actions button[data-primary='true']:hover:not(:disabled) { background: var(--agi-ext-primary); color: var(--agi-ext-on-primary); border-color: transparent; }
+  .sp-tab-picker-actions button:disabled,
+  .sp-tab-picker-actions button[data-primary='true']:disabled { background: var(--agi-ext-hover); color: var(--agi-ext-text-muted); border-color: transparent; cursor: not-allowed; }
   .sp-tab-picker-actions button:focus-visible, .sp-tab-picker-row input:focus-visible { outline: 2px solid var(--agi-ext-focus); outline-offset: 2px; }
 `;
 

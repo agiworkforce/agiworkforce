@@ -58,7 +58,7 @@ export default async function LoginCompletePage({
       isDesktopSurface ? '&surface=desktop' : ''
     }&authRetry=1`;
     return (
-      <AuthLayout embedded={isDesktopSurface} scene>
+      <AuthLayout embedded={isDesktopSurface}>
         <StaleSessionRecovery loginUrl={loginUrl} alreadyRetried={params.authRetry === '1'} />
       </AuthLayout>
     );
@@ -72,7 +72,7 @@ export default async function LoginCompletePage({
       isDesktopSurface ? '&surface=desktop' : ''
     }`;
     return (
-      <AuthLayout embedded={isDesktopSurface} scene>
+      <AuthLayout embedded={isDesktopSurface}>
         <AccountAccessNotice denial={access} signInHref={loginHref} />
       </AuthLayout>
     );
@@ -80,7 +80,7 @@ export default async function LoginCompletePage({
 
   if (!(await readPrimaryEmailState(userId, IDENTITY_SIGN_IN_LOOKUP_TIMEOUT_MS)).confirmed) {
     return (
-      <AuthLayout embedded={isDesktopSurface} scene>
+      <AuthLayout embedded={isDesktopSurface}>
         <ConfirmEmailStep footer={<TermsReviewSignOut />} />
       </AuthLayout>
     );
@@ -91,14 +91,14 @@ export default async function LoginCompletePage({
   const adultEligibility = await readAdultEligibilityState(userId);
   if (adultEligibility === 'ineligible') {
     return (
-      <AuthLayout embedded={isDesktopSurface} scene>
+      <AuthLayout embedded={isDesktopSurface}>
         <AgeIneligibleNotice footer={<TermsReviewSignOut />} />
       </AuthLayout>
     );
   }
   if (adultEligibility === 'unconfirmed') {
     return (
-      <AuthLayout embedded={isDesktopSurface} scene>
+      <AuthLayout embedded={isDesktopSurface}>
         <AgeConfirmationStep footer={<TermsReviewSignOut />} />
       </AuthLayout>
     );
@@ -112,7 +112,7 @@ export default async function LoginCompletePage({
       : await mustAcceptTerms(userId, 'login-complete');
   if (!mustAccept) {
     return (
-      <AuthLayout embedded={isDesktopSurface} scene>
+      <AuthLayout embedded={isDesktopSurface}>
         <ContinueWithCurrentTerms redirectTo={redirectTo} />
       </AuthLayout>
     );
@@ -122,7 +122,7 @@ export default async function LoginCompletePage({
   const optedOutBySignal = offerMarketingEmail && readGlobalPrivacyControlHeader(await headers());
 
   return (
-    <AuthLayout embedded={isDesktopSurface} scene>
+    <AuthLayout embedded={isDesktopSurface}>
       <AuthStepFrame
         heading="Finish signing in"
         detail={<p>Review the details below to continue.</p>}

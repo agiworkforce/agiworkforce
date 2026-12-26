@@ -391,7 +391,7 @@ pub(super) async fn handle_slash_command(
             registry::handle_sessions(arg);
         }
         "/rename" => {
-            registry::handle_rename(arg);
+            registry::handle_rename(arg, session);
         }
         "/import" | "/migrate" => {
             registry::handle_migrate();

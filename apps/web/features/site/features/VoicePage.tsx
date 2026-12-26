@@ -62,9 +62,7 @@ export function VoicePage({
           <ServiceNote capability="voice" />
           <p className="s-lead">{lead}</p>
           <div className="s-actions">
-            <Action href={open.href} arrow>
-              {open.label}
-            </Action>
+            <Action href={open.href}>{open.label}</Action>
             <Action href={plans.href} kind="line">
               {plans.label}
             </Action>

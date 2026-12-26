@@ -2,7 +2,6 @@ import Link from 'next/link';
 import { buildMetadata } from '@/lib/seo/metadata';
 import { ChromeAppPreview } from '@/features/marketing/components/app-preview/AppPreviews';
 import { Action } from '@/features/site/components/Action';
-import { Reveal } from '@/features/site/components/Reveal';
 import { SitePage } from '@/features/site/components/SitePage';
 import { Slate } from '@/features/site/components/Slate';
 import { Window } from '@/features/site/components/Window';
@@ -167,12 +166,12 @@ export default function IntegrationsPage() {
               captures, and queued messages through native messaging. Panel chat remains Cloud.
             </p>
           </div>
-          <Reveal>
+          <div>
             <Window shared>
               <ChromeAppPreview />
             </Window>
             <Slate>{BRIDGE_SURFACE_STATES}</Slate>
-          </Reveal>
+          </div>
           <ol className={styles['road']} role="list" aria-label="How Chrome reaches Desktop">
             <li>
               <strong>{PRODUCT_NAMES.extension}</strong>

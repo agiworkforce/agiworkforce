@@ -242,10 +242,7 @@ export default function TeamsPage() {
           </p>
           <p className="s-small">{PAID_UPGRADE_ACCESS_NOTE}</p>
           <div className="s-actions">
-            <Action
-              href="/pricing#pricing-team-title"
-              arrow
-            >{`Start with ${MIN_PURCHASABLE_SEATS} seats`}</Action>
+            <Action href="/pricing#pricing-team-title">{`Start with ${MIN_PURCHASABLE_SEATS} seats`}</Action>
             <Action href="/workspace" kind="line">
               Open the workspace console
             </Action>

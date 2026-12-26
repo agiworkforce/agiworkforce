@@ -6,7 +6,7 @@ import { AUTH_LOGIN_PATH } from './authRoutes';
 
 export function AccountUnavailableScreen({ refusal }: { refusal: AccountUnavailableRefusal }) {
   return (
-    <AuthLayout scene>
+    <AuthLayout>
       <AccountAccessNotice denial={refusal} signInHref={AUTH_LOGIN_PATH} />
     </AuthLayout>
   );

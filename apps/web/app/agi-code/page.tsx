@@ -4,7 +4,6 @@ import { billingPlanCapabilityPlanLabels, PRODUCT_NAMES } from '@agiworkforce/ty
 import { Action } from '@/features/site/components/Action';
 import { AppMark, CONNECTED_APPS } from '@/features/site/components/AppMark';
 import { Box } from '@/features/site/components/Box';
-import { Reveal } from '@/features/site/components/Reveal';
 import { SitePage } from '@/features/site/components/SitePage';
 import styles from '@/features/site/developers/code/code.module.css';
 import { RUN_FRAMES } from '@/features/site/developers/code/RunFrames';
@@ -39,7 +38,7 @@ const APPS = [
       'Privacy modes',
       'Offline with local models',
     ],
-    platforms: 'macOS · Linux · Windows',
+    platforms: 'macOS, Linux and Windows',
     status: SURFACE_STATUS.cli,
     href: '/cli',
   },
@@ -53,7 +52,7 @@ const APPS = [
       '@agi chat participant',
       'Workspace-scoped context',
       'Diff review',
-      '/explain · /fix · /tests · /docs',
+      '/explain, /fix, /tests and /docs',
       'Explicit handoffs',
     ],
     platforms: 'VS Code',
@@ -149,10 +148,10 @@ export default function AgiCodePage() {
       <section className={styles['start']} aria-labelledby="agi-fl-dev-title-local-first">
         <div className="s-wrap">
           <div className={styles['startHead']}>
-            <Reveal as="h2" className="s-h1" id="agi-fl-dev-title-local-first">
+            <h2 className="s-h1" id="agi-fl-dev-title-local-first">
               Works offline and routes on your rules.{' '}
               <span className="s-tone">Set the rules, copy the command.</span>
-            </Reveal>
+            </h2>
           </div>
           <StartCommand binary="agi" questions={START} />
           <div className={styles['startMore']}>
@@ -168,9 +167,9 @@ export default function AgiCodePage() {
 
       <section className="s-wrap s-chapter" aria-labelledby="agi-surfaces-title">
         <div className={styles['pairHead']}>
-          <Reveal as="h2" className="s-h1" id="agi-surfaces-title">
+          <h2 className="s-h1" id="agi-surfaces-title">
             Two developer surfaces with one workflow
-          </Reveal>
+          </h2>
           <p>
             The same agent and the same permission model, and you can always see where your work
             runs.
@@ -211,9 +210,9 @@ export default function AgiCodePage() {
 
       <section className="s-mist s-chapter" aria-labelledby="agi-fl-cap-title">
         <div className="s-wrap">
-          <Reveal as="h2" className={`s-h1 ${styles['doesTitle']}`} id="agi-fl-cap-title">
+          <h2 className={`s-h1 ${styles['doesTitle']}`} id="agi-fl-cap-title">
             What the agent does
-          </Reveal>
+          </h2>
           <div className={`s-boxes ${styles['boxes']}`}>
             <Box
               name="Code review"

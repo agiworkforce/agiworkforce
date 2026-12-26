@@ -407,7 +407,7 @@ revision: "f51d16e747"
 
 ## `packages/ui/ui/src/index.ts header comment`
 
-- **Outdated:** Says the package is shared by web and desktop only. **The code says:** Still true for package.json dependencies (web and desktop, plus unified-chat), but the ui package also exports auth-scene, sidebar and directory areas that are not 'plain config'. The header understates the scope. (packages/ui/ui/package.json exports; directory listing of packages/ui/ui/src; found by SYS-shared-ui-and-design)
+- **Outdated:** Says the package is shared by web and desktop only. **The code says:** Still true for package.json dependencies (web and desktop, plus unified-chat), but the ui package also exports sidebar and directory areas that are not 'plain config'. The header understates the scope. (packages/ui/ui/package.json exports; directory listing of packages/ui/ui/src; found by SYS-shared-ui-and-design)
 
 ## `scripts/neon-migrate.mjs (help and error text)`
 
