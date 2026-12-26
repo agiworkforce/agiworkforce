@@ -110,6 +110,7 @@ vi.mock('@features/settings/components/DeviceSignInToggle', () => ({
   DeviceSignInToggle: () => null,
 }));
 
+import { OtherDevicesNotice } from '@shared/components/OtherDevicesNotice';
 import { SecuritySection } from './SecuritySection';
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -148,6 +149,7 @@ describe('SecuritySection sessions', () => {
     mocks.watching = false;
     mocks.watched = [];
     mocks.logout.mockResolvedValue(undefined);
+    sessionStorage.clear();
   });
 
   it('renders a Sessions block that links to the session list in Account', () => {
@@ -302,14 +304,69 @@ describe('SecuritySection sessions', () => {
       fireEvent.click(await screen.findByRole('button', { name: 'Log out everywhere' }));
 
       await waitFor(() => expect(mocks.noticeWarning).toHaveBeenCalledOnce());
-      expect(mocks.noticeWarning).toHaveBeenCalledWith(expect.stringMatching(said), {
-        duration: Infinity,
-      });
+      expect(mocks.noticeWarning).toHaveBeenCalledWith(
+        expect.stringMatching(said),
+        expect.objectContaining({ duration: Infinity }),
+      );
       expect(mocks.logout).toHaveBeenCalledWith({ alreadyEnded: true, redirectUrl: '/login' });
       expect(requests).toHaveLength(sent ? 1 : 0);
       expect(mocks.noticeError).not.toHaveBeenCalled();
     },
   );
+
+  it.each([
+    [500, true, /could not confirm/],
+    [504, true, /could not confirm/],
+    [401, true, /were not logged out/],
+    [500, false, null],
+    [401, false, null],
+  ])(
+    'asks whether this session is over when the server answers %i (over: %s)',
+    async (status, over, said) => {
+      stubSessionsDelete(() => jsonResponse({}, status));
+      mocks.sessionHasEnded.mockResolvedValue(over);
+
+      renderSecurity();
+      fireEvent.click(screen.getByRole('button', { name: 'Log out of all devices' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Log out everywhere' }));
+
+      if (said === null) {
+        expect(await screen.findByText('Unable to log out every device.')).toHaveAttribute(
+          'role',
+          'alert',
+        );
+        expect(mocks.logout).not.toHaveBeenCalled();
+        expect(mocks.noticeWarning).not.toHaveBeenCalled();
+      } else {
+        await waitFor(() => expect(mocks.noticeWarning).toHaveBeenCalledOnce());
+        expect(mocks.noticeWarning.mock.calls[0]![0]).toMatch(said);
+        expect(mocks.logout).toHaveBeenCalledWith({ alreadyEnded: true, redirectUrl: '/login' });
+      }
+    },
+  );
+
+  it('keeps what is left to check for the page that loads next', async () => {
+    stubSessionsDelete(() => jsonResponse({ error: 'Internal server error' }, 500));
+    mocks.sessionHasEnded.mockResolvedValue(true);
+    let keptWhenThePageMoved: string | null = null;
+    mocks.logout.mockImplementation(async () => {
+      keptWhenThePageMoved = sessionStorage.getItem('agi.notice.other-devices');
+    });
+
+    const { unmount } = renderSecurity();
+    fireEvent.click(screen.getByRole('button', { name: 'Log out of all devices' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Log out everywhere' }));
+    await waitFor(() => expect(mocks.logout).toHaveBeenCalled());
+    expect(keptWhenThePageMoved).not.toBeNull();
+    unmount();
+
+    mocks.noticeWarning.mockClear();
+    render(<OtherDevicesNotice />);
+    await waitFor(() => expect(mocks.noticeWarning).toHaveBeenCalledOnce());
+    expect(mocks.noticeWarning.mock.calls[0]![0]).toMatch(/could not confirm/);
+    mocks.noticeWarning.mock.calls[0]![1].onDismiss();
+    expect(sessionStorage.getItem('agi.notice.other-devices')).toBeNull();
+  });
 
   it('changes nothing and offers it again when our server was not reached', async () => {
     const requests = stubSessionsDelete(() => {

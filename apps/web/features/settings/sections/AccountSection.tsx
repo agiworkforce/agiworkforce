@@ -348,7 +348,8 @@ export function AccountSection({
           headers,
           signal: AbortSignal.timeout(TimeoutPresets.FAST),
         });
-        answered = true;
+        // An error of the server, or a refusal of this session, can follow the end of it.
+        answered = response.status < 500 && response.status !== 401;
         const data: unknown = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(readApiError(data, 'Unable to revoke this session.'));
 
@@ -361,7 +362,7 @@ export function AccountSection({
         setSessionTotalCount((current) => (current === null ? current : Math.max(0, current - 1)));
       } catch (error) {
         if (!answered && session.isCurrent) {
-          // Our server did not answer, perhaps after it ended the session: the sign-in service knows.
+          // Our server did not say, perhaps after it ended the session: the sign-in service knows.
           await logOutOrOfferAgain(() =>
             logout({ sessionId: session.id, redirectUrl: signedOutPath }),
           );

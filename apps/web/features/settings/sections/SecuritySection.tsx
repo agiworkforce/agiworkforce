@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useForm, type Resolver } from 'react-hook-form';
 import { ChevronRight, LogOut } from 'lucide-react';
-import { toast } from 'sonner';
 import { useConfirmAction } from '@agiworkforce/ui';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useUserSettings, useUpdateSettings } from '@features/settings/hooks/use-settings-queries';
@@ -31,6 +30,12 @@ import { useSessionSnapshot } from '@/lib/identity/useSessionSnapshot';
 import { createRequestAuthority } from '@/lib/identity/request-authority';
 import { HelpArticleLink } from '@/features/support/components/HelpArticleLink';
 import { useAuthStore } from '@shared/stores/authentication-store';
+import {
+  forgetOtherDevicesNotice,
+  keepOtherDevicesNotice,
+  showOtherDevicesNotice,
+  type OtherDevices,
+} from '@shared/components/OtherDevicesNotice';
 import { closeFailedNotice, logOutOrOfferAgain } from '@shared/hooks/useLogOut';
 import { TimeoutPresets } from '@shared/lib/error-utils';
 import { addCsrfHeaders } from '@/lib/client/csrf';
@@ -54,10 +59,10 @@ const sessionRowStyle = {
 const sessionLabelStyle = { margin: 0, fontSize: 14, color: 'var(--text-1)' } as const;
 const sessionHintStyle = { margin: 0, fontSize: 12, color: 'var(--text-3)' } as const;
 
-const OTHERS_UNCONFIRMED =
-  'You are logged out here. We could not confirm that your other devices were logged out too. Sign in and check Active sessions.';
-const OTHERS_STILL_IN =
-  'Your session here ended first, so your other devices were not logged out. Sign in and log them out again.';
+/** The route's own account of a run that stopped part way: this session is alive, and it says so. */
+function saysHowFarItCame(data: unknown): boolean {
+  return data !== null && typeof data === 'object' && 'currentSessionRevoked' in data;
+}
 
 function SessionsPanel() {
   const { confirm, dialog: confirmDialog } = useConfirmAction();
@@ -94,6 +99,8 @@ function SessionsPanel() {
     }
     const authority = createRequestAuthority(session, () => mounted.current);
     const request: { is: 'unsent' | 'sent' | 'answered' } = { is: 'unsent' };
+    /** What can be said of the other devices, should this session turn out to be over. */
+    let others: OtherDevices | null = null;
     const leave = () => logout({ alreadyEnded: true, redirectUrl: signedOutPath });
     try {
       const response = await withStepUp(
@@ -113,17 +120,25 @@ function SessionsPanel() {
         { authority },
       );
       const data: unknown = await response.json().catch(() => ({}));
+      // It ends this session last but one step, so an error after that comes from a session that is over.
+      if (response.status === 401) others = 'still-in';
+      else if (response.status >= 500 && !saysHowFarItCame(data)) others = 'unconfirmed';
       if (!response.ok) throw new Error(readApiError(data, 'Unable to log out every device.'));
       await leave();
     } catch (err) {
       const cancelled = isStepUpCancelled(err);
       const unanswered = !cancelled && request.is !== 'answered';
-      if (unanswered && (await sessionHasEnded(session.sessionId))) {
+      if (unanswered) others = request.is === 'sent' ? 'unconfirmed' : 'still-in';
+      if (others !== null && (await sessionHasEnded(session.sessionId))) {
         // This session can be over for a reason of its own, which says nothing about the others.
-        await leave();
-        toast.warning(request.is === 'sent' ? OTHERS_UNCONFIRMED : OTHERS_STILL_IN, {
-          duration: Infinity,
-        });
+        keepOtherDevicesNotice(others);
+        try {
+          await leave();
+        } catch (error) {
+          forgetOtherDevicesNotice();
+          throw error;
+        }
+        showOtherDevicesNotice(others);
         return;
       }
       setLoggingOut(false);

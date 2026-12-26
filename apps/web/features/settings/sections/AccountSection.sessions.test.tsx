@@ -231,6 +231,16 @@ describe('AccountSection active sessions', () => {
       expect(mockNoticeError).not.toHaveBeenCalled();
     });
 
+    it.each([500, 504, 401])('asks it also when our server answers %i', async (status) => {
+      await logOutHere(() => jsonResponse({}, status));
+      await waitFor(() =>
+        expect(mockLogout).toHaveBeenCalledExactlyOnceWith({
+          sessionId: 'sess_current',
+          redirectUrl: '/login',
+        }),
+      );
+    });
+
     it('says so and offers it again when nobody can be reached', async () => {
       mockLogout.mockRejectedValueOnce(new Error('still active'));
       await logOutHere(() => {
