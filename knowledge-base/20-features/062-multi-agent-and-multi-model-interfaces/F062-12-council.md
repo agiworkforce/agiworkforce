@@ -253,7 +253,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Other apps, not run yet**
   1. docs/qa/mobile/council.md
   2. CHROME-COUNCIL-01 in docs/qa/chrome/answers-artifacts-and-files.md
-  3. VSC-CMD-COUNCIL-01 in docs/qa/vscode/commands-editing-and-review.md
+  3. VSC-CMD-COUNCIL-01 in docs/qa/vscode/council.md
   4. CLI-CMD-COUNCIL-01 in docs/qa/cli/commands-schedules-marketplaces-and-code.md
   - Expected: As the files say.
 

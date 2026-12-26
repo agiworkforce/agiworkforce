@@ -46599,7 +46599,7 @@
                   "steps": [
                     "docs/qa/mobile/council.md",
                     "CHROME-COUNCIL-01 in docs/qa/chrome/answers-artifacts-and-files.md",
-                    "VSC-CMD-COUNCIL-01 in docs/qa/vscode/commands-editing-and-review.md",
+                    "VSC-CMD-COUNCIL-01 in docs/qa/vscode/council.md",
                     "CLI-CMD-COUNCIL-01 in docs/qa/cli/commands-schedules-marketplaces-and-code.md"
                   ],
                   "expected": "As the files say."

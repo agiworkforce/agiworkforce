@@ -1600,12 +1600,21 @@
     },
     {
       "file": "vscode/commands-editing-and-review.md",
-      "title": "VS Code commands: chat, code, diffs, review, git, terminal, council",
+      "title": "VS Code commands: chat, code, diffs, review, git, terminal",
       "slot": 6,
       "risk": 1,
       "accounts": ["lane-vscode"],
       "run": "mac",
       "parts": ["command:vscode/*"]
+    },
+    {
+      "file": "vscode/council.md",
+      "title": "VS Code: ask a council and follow it",
+      "slot": 6,
+      "risk": 1,
+      "accounts": ["lane-vscode"],
+      "run": "mac",
+      "parts": ["command:vscode/ask-council", "command:vscode/follow-council"]
     },
     {
       "file": "vscode/commands-account-and-lists.md",

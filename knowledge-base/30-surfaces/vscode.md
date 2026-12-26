@@ -333,7 +333,7 @@ Defects live in `audit/registers/known-flaws.md`; this table points to them and 
 | Fact | Basis | Source |
 | --- | --- | --- |
 | Named AGI Code, package `agi-workforce`, manifest 0.0.2, publisher `agiworkforce`, preview. | read in the code | `apps/extension-vscode/package.json` |
-| 152 commands (121 in the palette, both counted 2026-12-26), 36 settings, 216 Vitest files. | counted 2026-12-13 | `package.json`; `src/__tests__` |
+| 162 commands (131 in the palette, both counted 2026-12-26), 37 settings, 216 Vitest files. | counted 2026-12-13 | `package.json`; `src/__tests__` |
 | Chat and agent runs happen in a local `agi app-server` process, one per workspace root. | read in the code | `src/integrations/localRuntimeClient.ts` |
 | Approval modes: Plan, Ask first, Edit and run, Bypass permissions, plus VS Code's Edit automatically. | read in the code | `developer-session.ts`; `editAutomatically.ts` |
 | Managed models in the editor need `developer_surfaces` (Premium and higher). | read in the code | `billing-catalog.ts`; `modelConstants.ts` |
