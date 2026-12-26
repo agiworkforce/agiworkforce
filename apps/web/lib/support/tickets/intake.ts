@@ -11,6 +11,7 @@ import type {
   SupportResponseCommitment,
 } from '@agiworkforce/cloud-contracts/support';
 
+import { sliceWholeCodePoints } from '@/lib/server/chat-file-preparation/text-stream';
 import { appendCustomerMessage, createConversation } from '@/lib/support/conversation';
 import { redactReportText } from '@/lib/support/handoff/transcript';
 import { productSurfaceOfDiagnostics } from '@/lib/support/product-surface';
@@ -60,7 +61,9 @@ export interface OpenedIntakeCase {
 /** A form's text as a case keeps it: secrets redacted, and cut with a mark where it was cut. */
 export function clampCaseText(value: string, limit: number): string {
   const redacted = redactReportText(value.trim());
-  return redacted.length <= limit ? redacted : `${redacted.slice(0, limit)}… [truncated]`;
+  return redacted.length <= limit
+    ? redacted
+    : `${sliceWholeCodePoints(redacted, limit)}… [truncated]`;
 }
 
 function clientId(kind: string, owner: string, key: string): string {

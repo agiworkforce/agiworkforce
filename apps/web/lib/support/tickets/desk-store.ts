@@ -15,10 +15,8 @@ import {
 import {
   SUPPORT_DESK_PAGE_SIZE,
   SUPPORT_DESK_VIEWS,
-  SupportCaseHandoverSchema,
   supportConversationStatus,
   type SupportCaseEvent,
-  type SupportCaseHandover,
   type SupportCaseNote,
   type SupportConversationListState,
   type SupportConversationStoredStatus,
@@ -48,6 +46,7 @@ import {
   RECENT_SORT_KEY,
   WORK_SORT_KEY,
 } from './desk-views';
+import { readHandover } from './handover';
 import { entitledPlanLabels } from './customer-plans';
 
 /**
@@ -361,11 +360,6 @@ export async function listDeskInbox(
 
 // --- One case ---------------------------------------------------------------------
 
-function parseHandover(value: unknown): SupportCaseHandover {
-  const parsed = SupportCaseHandoverSchema.safeParse(value ?? {});
-  return parsed.success ? parsed.data : SupportCaseHandoverSchema.parse({});
-}
-
 export async function readDeskCase(
   db: Db,
   ticketId: string,
@@ -382,7 +376,7 @@ export async function readDeskCase(
   if (!row) return null;
   return {
     ...toCaseRow(row, canSeeEmail, await entitledPlanLabels([row.user_id])),
-    handover: parseHandover(row.handover),
+    handover: readHandover(row.handover),
     assignedAt: iso(row.assigned_at),
     reopenedCount: row.reopened_count,
     reopenedAt: iso(row.reopened_at),

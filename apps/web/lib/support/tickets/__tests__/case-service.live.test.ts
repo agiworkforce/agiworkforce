@@ -1111,6 +1111,42 @@ describe.skipIf(!connectionString)(
       });
     });
 
+    it('keeps no part of a secret or of a character where the issue of a case is cut', async () => {
+      const { cases } = await modules();
+      const refund = (tail: string) => `Refund requested. Customer's words: ${tail}`;
+      const lead = 2_000 - refund('').length;
+      for (const tail of [
+        `${'a '.repeat(lead / 2 - 10)}AKIAABCDEFGHIJ123456 end`,
+        `${'a'.repeat(lead - 1)}\u{1F600} end`,
+      ]) {
+        const conversationId = await newConversation();
+        const { ticketId } = await db.transaction((tx) =>
+          cases.openOrReopenCase(tx, {
+            conversationId,
+            escalationReason: 'refund_review',
+            category: 'refund',
+            handover: {
+              issue: refund(tail),
+              findings: [],
+              stepsTried: [],
+              actionsTaken: [],
+              references: {},
+            },
+            actor: { kind: 'customer', userId: CUSTOMER },
+          }),
+        );
+        const [row] = await db.query<{ message: string; handover: { issue: string } }>(
+          'select message, handover from public.support_tickets where id = $1',
+          [ticketId],
+        );
+        for (const text of [row!.message, row!.handover.issue]) {
+          expect(text).toContain('Refund requested.');
+          expect(text.length).toBeLessThanOrEqual(2_000);
+          expect(text).not.toMatch(/AKIA|\uFFFD/);
+        }
+      }
+    });
+
     it('gives the improvement engine what the form says, not only its title', async () => {
       const { openTicket } = await import('../service');
       const { readSourceText } = await import('@/lib/improvement/intake/sources');

@@ -22,6 +22,7 @@ import { getNeonDb } from '@/lib/server/neon-db';
 import { normalizeDiagnostics, safePath } from '@/lib/support/diagnostics/schema';
 import { mailBugReportWithinLimits } from '@/lib/support/handoff/bug-report-mail';
 import { redactReportText } from '@/lib/support/handoff/transcript';
+import { storable } from '@/lib/support/stored-text';
 import type { SupportDiagnostics } from '@agiworkforce/cloud-contracts/support';
 
 export const MAX_FEEDBACK_LOGS_CHARS = 20_000;
@@ -85,16 +86,6 @@ export function reportedClient(value: unknown): Record<string, unknown> | undefi
   if (!parsed.success) return undefined;
   const facts = Object.entries(parsed.data).filter(([, fact]) => fact != null);
   return facts.length > 0 ? Object.fromEntries(facts) : undefined;
-}
-
-/** The database takes no NUL and no half of a surrogate pair, and would refuse the row each time. */
-function storable<T>(value: T): T {
-  if (typeof value === 'string') return value.replaceAll('\0', '').toWellFormed() as T;
-  if (Array.isArray(value)) return value.map(storable) as T;
-  if (typeof value !== 'object' || value === null) return value;
-  return Object.fromEntries(
-    Object.entries(value).map(([key, entry]) => [key, storable(entry)]),
-  ) as T;
 }
 
 /** The one row builder: whatever the route, the person's words and logs are cleared of secrets. */

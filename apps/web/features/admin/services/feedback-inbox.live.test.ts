@@ -221,4 +221,25 @@ describe.skipIf(!connectionString)('feedback inbox against PostgreSQL', () => {
     await setCaseStatus(ticketId, 'open');
     expect(await statusOf()).toBe('read');
   });
+
+  it.each([
+    ['its title', 109],
+    ['its text', 7_999],
+  ])('opens a case from a report with an emoji across the end of %s', async (_what, before) => {
+    const { openTicketFromFeedback } = await import('./founder-feedback');
+    const message = `${'a'.repeat(before)}${'\u{1F600}'.repeat(10)}`;
+    const id = await report({ source: 'web', type: 'bug' }, { message });
+    const { ticketId } = await openTicketFromFeedback(id, STAFF);
+    const [row] = await db.query<{ subject: string; body: string }>(
+      `select t.subject, m.body from public.support_tickets t
+         join public.support_handoff_messages m on m.session_id = t.handoff_session_id and m.seq = 1
+        where t.id = $1`,
+      [ticketId],
+    );
+    for (const text of [row!.subject, row!.body]) {
+      expect(text).toContain('aaa');
+      expect(text).not.toContain('\uFFFD');
+    }
+    expect(row!.subject).toBe(`Feedback: ${'a'.repeat(Math.min(before, 110))}… [truncated]`);
+  });
 });

@@ -21,6 +21,7 @@ import {
 } from '@agiworkforce/cloud-contracts/support';
 
 import { logger } from '@/lib/logger';
+import { sliceWholeCodePoints } from '@/lib/server/chat-file-preparation/text-stream';
 import {
   priorityRank,
   resolveSupportPriority,
@@ -34,6 +35,7 @@ import {
   type SupportResponsePolicy,
 } from '@/lib/support/sla/policy';
 import { loadResponsePolicy } from '@/lib/support/sla/settings';
+import { storable } from '@/lib/support/stored-text';
 
 import {
   appendAgentMessage,
@@ -42,7 +44,9 @@ import {
   lockConversation,
   setConversationHandler,
 } from '@/lib/support/conversation';
+import { UNPROVEN_REQUESTER_REASONS } from './case-words';
 import { listAssignableStaff } from './desk-store';
+import { handoverIssue, readHandover } from './handover';
 
 /**
  * The case service (D-2026-12-13-02): one support case per conversation, its
@@ -107,9 +111,6 @@ export class AssigneeNotEligibleError extends Error {
  * not be the account holder (they reach the conversation through an emailed link), so
  * the assistant, which acts with the account's tools, never takes such a case back.
  */
-/** Cases that stay with a person: a reopen or a new escalation never replaces these reasons. */
-const PERSON_ONLY_REASONS: ReadonlySet<string> = new Set(['recovery', 'appeal']);
-
 export class PersonOnlyCaseError extends Error {
   constructor() {
     super('Only a person answers this case');
@@ -267,13 +268,14 @@ export async function staffFirstName(tx: Tx, userId: string): Promise<string> {
   return 'Support';
 }
 
+/** Every path that opens a case hands over here, whatever it had cleared or cut before. */
 function mergeHandover(
   current: unknown,
-  next: SupportCaseHandover | undefined,
+  given: SupportCaseHandover | undefined,
 ): SupportCaseHandover {
-  const base = SupportCaseHandoverSchema.safeParse(current ?? {});
-  const prior = base.success ? base.data : SupportCaseHandoverSchema.parse({});
-  if (!next) return prior;
+  const prior = readHandover(current);
+  if (!given) return prior;
+  const next = storable({ ...given, issue: handoverIssue(given.issue) });
   const unique = <T>(items: T[], key: (item: T) => string, max: number): T[] => {
     const seen = new Set<string>();
     return items
@@ -433,7 +435,7 @@ export async function openOrReopenCase(tx: Tx, input: OpenOrReopenCaseInput): Pr
         accountId,
         profile?.display_name?.trim() || 'Customer',
         conversation.contact_email ?? profile?.email ?? '',
-        subject.slice(0, 200),
+        sliceWholeCodePoints(subject, 200),
         handover.issue || subject,
         priority,
         conversation.support_tier,
@@ -444,7 +446,7 @@ export async function openOrReopenCase(tx: Tx, input: OpenOrReopenCaseInput): Pr
         JSON.stringify(handover),
         dueAt,
         conversation.last_customer_message_at,
-        input.diagnostics ? JSON.stringify(input.diagnostics) : null,
+        input.diagnostics ? JSON.stringify(storable(input.diagnostics)) : null,
       ],
     );
     const ticketId = (inserted[0] as { id: string }).id;
@@ -490,7 +492,7 @@ export async function openOrReopenCase(tx: Tx, input: OpenOrReopenCaseInput): Pr
   if (input.diagnostics) {
     await tx.query(`update public.support_tickets set diagnostics = $2::jsonb where id = $1`, [
       existing.id,
-      JSON.stringify(input.diagnostics),
+      JSON.stringify(storable(input.diagnostics)),
     ]);
   }
 
@@ -518,7 +520,7 @@ export async function openOrReopenCase(tx: Tx, input: OpenOrReopenCaseInput): Pr
         input.escalationReason,
         JSON.stringify(handover),
         reopenedCategory,
-        [...PERSON_ONLY_REASONS],
+        [...UNPROVEN_REQUESTER_REASONS],
         reopenedPriority,
       ],
     );
@@ -600,7 +602,7 @@ export async function openOrReopenCase(tx: Tx, input: OpenOrReopenCaseInput): Pr
       dueAt,
       JSON.stringify(handover),
       input.escalationReason,
-      [...PERSON_ONLY_REASONS],
+      [...UNPROVEN_REQUESTER_REASONS],
     ],
   );
   const commitment = commitmentView(existing.priority, now, policy, canEmail);
@@ -1194,7 +1196,7 @@ export async function returnCaseToAssistant(
 ): Promise<CaseMutationResult> {
   const row = await lockCaseById(tx, input.ticketId);
   assertVersion(row, input.expectedVersion);
-  if (row.escalation_reason && PERSON_ONLY_REASONS.has(row.escalation_reason)) {
+  if (row.escalation_reason && UNPROVEN_REQUESTER_REASONS.has(row.escalation_reason)) {
     throw new PersonOnlyCaseError();
   }
   if (row.handler === 'ai') return { ticketId: row.id, messages: [], replayed: true };
