@@ -6,9 +6,7 @@ import { projectTitle } from './projectPresentation';
 import { resolveProjectsWorkspace } from './projectsClient';
 
 export const ACTIVE_CLOUD_PROJECT_KEY = 'agiWorkforce.activeCloudProject';
-/** How long the stored copy is used before the account is asked for the project again. */
 export const PROJECT_READ_FRESH_MS = 30_000;
-/** How long a turn waits for that answer before it goes with the copy it has. */
 const PROJECT_READ_BUDGET_MS = 3_000;
 
 export interface ActiveCloudProject {
@@ -24,7 +22,6 @@ interface ProjectRead {
   settled: Promise<void>;
 }
 
-/** When each window's stored copy last came from the account, or was asked for. */
 const lastReads = new WeakMap<ProjectMemento, ProjectRead>();
 
 function isActiveCloudProject(value: unknown): value is ActiveCloudProject {

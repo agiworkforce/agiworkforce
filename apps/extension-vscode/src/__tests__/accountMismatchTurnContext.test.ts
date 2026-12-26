@@ -481,7 +481,6 @@ describe('what a turn takes from the editor account', () => {
       return () => vi.mocked(projectsClient.resolveProjectsWorkspace).mockRestore();
     });
 
-    /** A window that finds the project applied when it opens. */
     async function openedWindow() {
       const context = new ExtensionContext();
       await context.workspaceState.update(ACTIVE_CLOUD_PROJECT_KEY, PROJECT);

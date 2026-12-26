@@ -105,7 +105,6 @@ export function copyBringsChatBack(standing: ThreadAccountStanding): boolean {
   return standing.kind === 'not_shown' || standing.kind === 'not_in_project';
 }
 
-/** Who adds the project to a turn beside its prelude: nobody on a Local or own-key turn. */
 export async function projectAddedBy(
   runtime: Pick<LocalRuntimeClient, 'offers'>,
   trustMode: ThreadSummary['trustMode'] | undefined,
