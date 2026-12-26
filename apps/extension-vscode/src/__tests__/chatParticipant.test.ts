@@ -17,6 +17,7 @@ import {
   isExecutionConfirmation,
   localThreadAuthorityFromHistory,
   localThreadIdFromHistory,
+  participantFollowups,
   resolveParticipantModel,
   type EditorContext,
 } from '../features/chat-participant/chatParticipant';
@@ -33,8 +34,10 @@ import {
 } from '../memory/accountMemoryStore';
 import { HOST_CUSTOM_INSTRUCTIONS_KEY } from '../features/instructions';
 import { setActiveCloudProject } from '../features/projects/activeProject';
+import { Config } from '../platform/config';
 import { getTokenCounter } from '../data/tokenCounter';
 import * as accountApi from '../utils/api';
+import { unfinishedTurnFor } from '../features/chat/unfinishedTurns';
 import { keepAccountComparisonsIn } from '../features/surfaces/accountAccess';
 
 const editorContext: EditorContext = {
@@ -2130,4 +2133,132 @@ describe('participant turns with the editor and the agent on different accounts'
       );
     },
   );
+});
+
+describe('a chat participant turn that ran out of steps', () => {
+  const stored = [
+    { role: 'user', text: 'Fix the tests' },
+    { role: 'assistant', text: 'Halfway' },
+  ];
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vscode.workspace.isTrusted = true;
+    vscode.workspace.workspaceFolders = [
+      { name: 'workspace', index: 0, uri: vscode.Uri.file('/workspace') },
+    ];
+  });
+
+  async function ask(
+    prompt: string,
+    mode: 'ask' | 'plan',
+    { after, code }: { after?: vscode.ChatResult; code?: string } = {},
+  ) {
+    vi.spyOn(Config, 'agentMode').mockReturnValue(mode);
+    mockConfiguredModel('auto');
+    const listeners = new Set<(event: LocalRuntimeEvent) => void>();
+    const runtime = {
+      startThread: vi.fn(async () => threadSummary()),
+      resumeThread: vi.fn(async () => threadSummary()),
+      readThread: vi.fn(async () => ({
+        thread: threadSummary(),
+        messages: stored,
+        transcriptTruncated: false,
+      })),
+      startTurn: vi.fn().mockResolvedValue({ id: 'turn-1' }),
+      interruptTurn: vi.fn().mockResolvedValue(undefined),
+      onEvent: vi.fn((listener: (event: LocalRuntimeEvent) => void) => {
+        listeners.add(listener);
+        return { dispose: () => listeners.delete(listener) };
+      }),
+    };
+    const context = new vscode.ExtensionContext();
+    const markdown = vi.fn();
+    const response = createChatHandler(
+      context.secrets,
+      undefined,
+      context.globalState,
+      {
+        forWorkspace: vi.fn(() => runtime as unknown as LocalRuntimeClient),
+      } as unknown as LocalRuntimePool,
+      context.workspaceState,
+    )(
+      request(undefined, prompt),
+      {
+        history: after === undefined ? [] : [new vscode.ChatResponseTurn([], after)],
+      } as unknown as vscode.ChatContext,
+      { progress: vi.fn(), markdown, button: vi.fn() } as unknown as vscode.ChatResponseStream,
+      {
+        isCancellationRequested: false,
+        onCancellationRequested: vi.fn(() => ({ dispose: vi.fn() })),
+      } as unknown as vscode.CancellationToken,
+    );
+    await vi.waitFor(() => expect(runtime.startTurn).toHaveBeenCalledOnce());
+    for (const listener of [...listeners]) {
+      if (code !== undefined) {
+        listener({
+          type: 'agent_event',
+          threadId: 'thread-1',
+          turnId: 'turn-1',
+          envelope: {
+            sessionId: 'thread-1',
+            turnId: 'turn-1',
+            sequence: 1,
+            emittedAtMs: 0,
+            event: { type: 'error', message: 'Out of steps.', code },
+          },
+        } as unknown as LocalRuntimeEvent);
+      }
+      listener({
+        type: 'turn_completed',
+        threadId: 'thread-1',
+        turnId: 'turn-1',
+        status: 'completed',
+        response: 'Halfway',
+        inputTokens: 1,
+        outputTokens: 1,
+      });
+    }
+    return {
+      result: (await response) as vscode.ChatResult,
+      said: markdown.mock.calls.map(([text]) => String(text)).join(''),
+      mode: runtime.startTurn.mock.calls[0]![0].agentMode as string,
+      workspaceState: context.workspaceState,
+    };
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('says so after the answer, offers to go on, and tells the sidebar', async () => {
+    const turn = await ask('Fix the tests', 'ask', { code: 'step_limit_reached' });
+
+    expect(turn.said).toContain('This turn reached its step limit before the work was done.');
+    expect(participantFollowups(turn.result)).toEqual([{ prompt: 'Continue' }]);
+    expect(unfinishedTurnFor(turn.workspaceState, 'thread-1', stored)).toMatchObject({
+      code: 'step_limit_reached',
+    });
+  });
+
+  it('says nothing of it when the turn finished, or when going on would not help', async () => {
+    const finished = await ask('Fix the tests', 'ask');
+    expect(finished.said).not.toContain('step limit');
+    expect(participantFollowups(finished.result)).not.toContainEqual({ prompt: 'Continue' });
+
+    const tooLong = await ask('Fix the tests', 'ask', { code: 'output_limit_reached' });
+    expect(tooLong.said).toContain('maximum length');
+    expect(participantFollowups(tooLong.result)).not.toContainEqual({ prompt: 'Continue' });
+  });
+
+  it('goes on in Plan mode the way the turn that was cut off ran', async () => {
+    const planning = await ask('Fix the tests', 'plan', { code: 'step_limit_reached' });
+    expect(planning.mode).toBe('plan');
+    expect((await ask('Continue', 'plan', { after: planning.result })).mode).toBe('plan');
+    expect((await ask('proceed', 'plan', { after: planning.result })).mode).toBe('auto');
+
+    const working = await ask('proceed', 'plan', { code: 'step_limit_reached' });
+    expect(working.mode).toBe('auto');
+    expect((await ask('Continue', 'plan', { after: working.result })).mode).toBe('auto');
+  });
 });
