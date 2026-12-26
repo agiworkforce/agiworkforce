@@ -119,6 +119,44 @@ describe('the Git changes attachment', () => {
     await expect(fs.stat(marker)).rejects.toThrow();
   });
 
+  describe('with a submodule that the settings ask to show in full', () => {
+    let source: Awaited<ReturnType<typeof workspaceFileFixture>>;
+    beforeEach(async () => {
+      source = await workspaceFileFixture(['.env']);
+      vscode.workspace.workspaceFolders = [
+        { name: 'workspace', index: 0, uri: vscode.Uri.file(fixture.root) },
+      ];
+      git('-C', source.root, 'add', '-A', '-f');
+      git('-C', source.root, 'commit', '-q', '-m', 'first');
+      git('-c', 'protocol.file.allow=always', 'submodule', 'add', '-q', source.root, 'config');
+      git('commit', '-q', '-m', 'submodule');
+      git('config', 'diff.submodule', 'diff');
+      await write('config/.env', 'TOKEN_FOR_TESTS=inside-the-submodule');
+    });
+    afterEach(() => source.dispose());
+
+    it.each(['changed', 'committed'])('keeps its %s private lines out', async (state) => {
+      if (state === 'committed') git('-C', 'config', 'commit', '-q', '-a', '-m', 'second');
+
+      const text = await attached();
+
+      expect(text).toContain('+Subproject commit');
+      expect(text).not.toContain('inside-the-submodule');
+      expect(git('diff', 'HEAD').toString()).toContain('inside-the-submodule');
+    });
+
+    it('runs no program the submodule names for its diffs', async () => {
+      const marker = path.join(source.root, 'ran');
+      git('-C', 'config', 'config', 'diff.external', `touch '${marker}' #`);
+
+      await attached();
+      await expect(fs.stat(marker)).rejects.toThrow();
+
+      git('diff', 'HEAD', '--no-ext-diff');
+      await expect(fs.stat(marker)).resolves.toBeDefined();
+    });
+  });
+
   it('reads only the status when the menu asks whether anything changed', async () => {
     await write('src/tax.js', '// Shown');
     const text = await new ContextBuilder().getGitContext({ diff: false });

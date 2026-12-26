@@ -135,7 +135,9 @@ async function changedLines(cwd: string): Promise<string[]> {
     () => 'HEAD',
     () => '--cached',
   );
-  const diff = ['diff', base, '--no-renames', '--relative'];
+  // A submodule shown in full would bring the lines of files no rule here has judged, from a git
+  // that runs the diff programs the submodule's own settings name.
+  const diff = ['diff', base, '--no-renames', '--relative', '--submodule=short'];
   const changed = (await runGit(cwd, [...diff, '--name-only', '-z']))
     .split('\0')
     .filter((file) => file !== '');

@@ -455,6 +455,8 @@ export class VscodeRemoteControl implements vscode.Disposable {
               'diff',
               '--no-color',
               '--no-ext-diff',
+              '--no-textconv',
+              '--submodule=short',
               'HEAD',
               '--',
               ...paths,
