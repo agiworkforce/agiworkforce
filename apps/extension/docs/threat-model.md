@@ -329,7 +329,8 @@ screenshot-using computer-use run, remains a disclosure decision.
 The mirrored copy contains the prompt text and answer stored in the browser
 conversation, plus the assistant turn's exact catalog model/provider and any
 validated, metadata-bounded generated-file descriptors, interactive-card
-envelopes, and durable user attachment references. Request-only page context and
+envelopes, and durable user attachment references. Request-only page context (a council's
+request is not request-only, see Council) and
 attachment bytes are not serialized into that record. The references name owned
 assets whose bytes remain in the authenticated file store. The
 account copy is retained under server-side policy, not this document's 30-day
@@ -345,6 +346,27 @@ remain until an exactly scoped server delete succeeds or reports the row
 already absent. At the 100-entry safety bound, a new deletion is refused and
 the visible local row is retained rather than silently dropping an older
 pending delete.
+
+### Council
+
+Council is off until the person sets it up for the next message, in a chat the account holds. It is
+refused in a temporary chat, with chat sync off, and in a chat with any turn that did not run on
+Managed Cloud. The server owns the plan, the models, the limits and every step
+(`docs/specs/council/README.md`); the panel asks `/api/council`, starts, reads and controls through the
+shared client, with the signed-in account's bearer credential.
+
+1. The request holds the person's words and the page text, selection or tabs on the composer's own
+   chips. The page shared by default does not ride on it, and no chip shows it as shared while Council
+   is on. A command that would read the open page is refused until the page is attached by hand.
+2. Attached page text went through the redactor when it was read, and is fenced as untrusted data under
+   a random tag, as in a chat turn. Unlike a chat turn's request-only page context, it is part of the
+   council's request, so the account saves it with the question. The composer says so before it is sent.
+3. The account writes the question and the answer. The mirror never sends this device's copy of either,
+   because an older copy would replace the answer. A start that was refused is an ordinary failed turn.
+4. A start whose answer was lost is sent once more under the same request id, which returns the council
+   it began. Closing the panel or leaving the chat stops the reading, never the council.
+5. What agents, sources and checks say is set as text. The answer goes through the same sanitized
+   Markdown as every reply, and a source is a link only when it is `http` or `https`.
 
 ### Browser automation and computer use
 

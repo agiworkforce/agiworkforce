@@ -5,6 +5,7 @@ import {
   ManagedCloudCreateConversationBranchRequestSchema,
   ManagedCloudChatHttpError,
   parseGeneratedFilesDelta,
+  readCouncilMessageReference,
   readPersistedInteractiveCards,
   readPersistedAttachments,
   resolveChatAttachmentMimeType,
@@ -48,6 +49,7 @@ import {
 } from './conversationSyncClient';
 import { sameManagedCloudOwner, type ManagedCloudOwner } from './managedCloudAuthority';
 import { readCloudMirroringEnabled } from '../privacy/cloudMirroring';
+import { isOpenCouncil } from '../../lib/councilTurn';
 import { platformRequestHeaders } from '../../platformHeaders';
 import { t } from '../../i18n';
 
@@ -152,6 +154,7 @@ function boundedPublicContent(message: ManagedCloudMessage): string {
 function isManagedHistoryMessage(
   message: ManagedCloudMessage,
   conversation: ManagedCloudConversation,
+  councilTurn = false,
 ): boolean {
   const metadata = message.metadata ?? {};
   if (metadata['runtime'] !== undefined && metadata['runtime'] !== 'managed-cloud') return false;
@@ -166,22 +169,16 @@ function isManagedHistoryMessage(
     return false;
   const reference = message.model ?? conversation.model;
   const model = getModelMetadataById(reference ?? '');
+  // A council runs only in the cloud, and the account saves its question without naming a model.
   const explicitlyManaged =
+    councilTurn ||
     metadata['runtime'] === 'managed-cloud' ||
     metadata['privacyMode'] === 'managed' ||
     mode === 'ManagedGateway' ||
     mode === 'ManagedNative';
   if (!model && !isAutoModeModelId(reference) && !explicitlyManaged) return false;
   if (model && getProviderSurface(model.provider) === 'local') return false;
-  if (
-    model &&
-    getProviderSurface(model.provider) === 'byok' &&
-    metadata['runtime'] !== 'managed-cloud' &&
-    metadata['privacyMode'] !== 'managed' &&
-    mode !== 'ManagedGateway' &&
-    mode !== 'ManagedNative'
-  )
-    return false;
+  if (model && getProviderSurface(model.provider) === 'byok' && !explicitlyManaged) return false;
   return true;
 }
 
@@ -211,6 +208,7 @@ export function projectPublicHistoryMessage(message: ManagedCloudMessage): Histo
   });
   const generatedFiles = parseGeneratedFilesDelta({ files });
   const interactiveCards = readPersistedInteractiveCards(metadata);
+  const council = message.role === 'assistant' ? readCouncilMessageReference(metadata) : null;
   const attachments = (readPersistedAttachments(metadata['attachments']) ?? []).flatMap(
     (attachment) => {
       const mimeType = resolveChatAttachmentMimeType(attachment.name, attachment.mimeType ?? '');
@@ -221,12 +219,15 @@ export function projectPublicHistoryMessage(message: ManagedCloudMessage): Histo
   );
   return {
     role: message.role,
-    content: boundedPublicContent(message),
+    // Until a council ends its message holds a placeholder for apps that cannot show one.
+    content: council && isOpenCouncil(council) ? '' : boundedPublicContent(message),
     timestamp,
     runtime: 'managed-cloud',
     cloudMessageId: message.id,
-    ...(message.model ? { model: message.model } : {}),
-    ...(message.provider ? { provider: message.provider } : {}),
+    // A council's answer has no single model to name.
+    ...(message.model && !council ? { model: message.model } : {}),
+    ...(message.provider && !council ? { provider: message.provider } : {}),
+    ...(council ? { council } : {}),
     ...(metadata['managedQuickMode'] === true ? { managedQuickMode: true } : {}),
     ...(message.role === 'assistant' && metadata['agiWorkPlanDeclined'] === true
       ? { agiWorkPlanDeclined: true }
@@ -447,9 +448,24 @@ export async function refreshManagedCloudConversationHistory(
     detail.conversation.organizationId !== organizationId
   )
     throw new Error('This account chat cannot be imported into Chrome.');
+  // Whether the first question belongs to a council is only seen on the answer after it.
+  const opening =
+    limit < first.total - 1 &&
+    first.messages.some((message) => !isManagedHistoryMessage(message, detail.conversation))
+      ? (await readWindow(2, 0)).messages
+      : first.messages;
+  const readMessages = [...opening, ...detail.messages];
+  const councilTurns = new Set(
+    readMessages.flatMap((message) =>
+      message.role === 'assistant' && readCouncilMessageReference(message.metadata)
+        ? [message.id, message.parentId]
+        : [],
+    ),
+  );
   if (
-    [...first.messages, ...detail.messages].some(
-      (message) => !isManagedHistoryMessage(message, detail.conversation),
+    readMessages.some(
+      (message) =>
+        !isManagedHistoryMessage(message, detail.conversation, councilTurns.has(message.id)),
     )
   ) {
     if (options.isCurrent() && !signal.aborted)

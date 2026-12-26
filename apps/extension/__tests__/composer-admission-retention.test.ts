@@ -48,6 +48,7 @@ function harness() {
     pendingAttachmentCount: vi.fn(() => 0),
     composerAttachmentIntakes: new Set(),
     composerVideoMode: false,
+    composerCouncil: null,
     composerSkill: null,
   };
   const compiled = ts.transpileModule(
@@ -255,7 +256,7 @@ describe('composer input clearing', () => {
     const senderStart = source.indexOf('  function sendFromComposer(');
     const senderSource = source.slice(senderStart, source.indexOf('\n  }\n', senderStart) + 5);
     const compiled = ts.transpileModule(
-      `let otherTabsOfferedFor = '';\nlet composerContextNotice = null;\n${senderSource}\n${listenerSource}`,
+      `let otherTabsOfferedFor = '';\nlet composerCouncil = null;\nlet composerContextNotice = null;\n${senderSource}\n${listenerSource}`,
       { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } },
     ).outputText;
     // llm-guardrail-allow: runs the repository-owned composer listener; draft data is passed as arguments.

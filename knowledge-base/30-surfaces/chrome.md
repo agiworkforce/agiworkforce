@@ -36,6 +36,7 @@ Evidence tags used below, from weakest to strongest: [code] read in source, [tes
 | Browser control through a Chrome DevTools Protocol driver, four permission modes: ask, auto (default), full, yolo | features/computer-use (cdpDriver.ts, approvalPolicy.ts, askBeforeActing.ts, crucialActions.ts) | [code] [tested]; not driven on a real site in this review |
 | Unattended tasks with `-yolo` or `--always-approve`, recorded shortcuts, scheduled tasks, job-application autofill | apps/extension/README.md; features/background; features/content/autofill | [code] |
 | Video generation, skills list, connector input form, account chat share | cloud-bridge (videoGenerationClient, skillsClient, shareClient), side-panel (connectorInputForm) | [code] only; see Differences |
+| Council, compact: chosen from the + menu, set up from the default, ready-made or saved councils, followed and controlled in the reply; editing seats and following each agent stay on the web | features/side-panel (councilSheet, councilFollower, councilBlock), features/cloud-bridge/councilClient.ts; docs/specs/council/README.md | [code] [tested] 2026-12-26; not driven against a server |
 | Close finished tabs without reading them | features/browser-tools/tabCleanup.ts | [code] |
 | Bridge to AGI Desktop over native messaging | features/native-bridge | [code] |
 

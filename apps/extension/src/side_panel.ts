@@ -35,6 +35,7 @@ import {
   type ConnectorInputResponse,
 } from '@agiworkforce/client-runtime';
 import {
+  COUNCIL_LIMITS,
   createManagedCloudAgentRunClient,
   createManagedCloudChatAttachmentsClient,
   MAX_CHAT_ATTACHMENT_BYTES,
@@ -43,6 +44,8 @@ import {
   RESPONSE_RATING_REMOVE_FAILED,
   RESPONSE_RATING_SEND_FAILED,
   TOOL_APPROVAL_GUIDANCE_MAX_LENGTH,
+  type CouncilOverviewReply,
+  type CouncilStartRequest,
   type GeneratedFileWire,
   type ManagedCloudAgentRunReference,
   type ManagedCloudChatAttachment,
@@ -201,11 +204,14 @@ import {
   patchStoredBrowserTurn,
   recordCloudSyncState,
   replaceStoredBrowserTurn,
+  settleStoredCouncilStart,
   settleStoredVideoStart,
   upsertConversation,
   updateConversationEntry,
   startNewConversation,
+  BACKGROUND_ANSWER_TRUNCATION_NOTICE,
   BROWSER_STORE_KEY,
+  MAX_HISTORY_CONTENT_CHARS,
   type ConversationEntry,
   type ConversationEntryChanges,
 } from './features/background/conversation-history';
@@ -225,6 +231,26 @@ import { fetchOwnSkills, type AccountSkill } from './features/cloud-bridge/skill
 import { buildMemorySheet, type MemorySheet } from './features/side-panel/memorySheet';
 import { buildTasksSheet, type TasksSheet } from './features/side-panel/tasksSheet';
 import { buildPhoneSheet } from './features/side-panel/phoneSheet';
+import {
+  buildCouncilSheet,
+  type CouncilChoice,
+  type CouncilSheet,
+} from './features/side-panel/councilSheet';
+import { CouncilFollower } from './features/side-panel/councilFollower';
+import {
+  buildCouncilRoot,
+  buildCouncilStarting,
+  COUNCIL_CSS,
+  renderCouncilBlock,
+  resetCouncilBlocks,
+} from './features/side-panel/councilBlock';
+import {
+  councilErrorText,
+  createChromeCouncilApi,
+  isCouncilRefusal,
+} from './features/cloud-bridge/councilClient';
+import { buildUserContent } from './features/cloud-bridge/pageContextFence';
+import { councilReference, sameCouncilReference } from './lib/councilTurn';
 import { SIDE_PANEL_PORT_NAME } from './features/side-panel/panelPresence';
 import { OPTIONS_DESTINATION, openOptionsDestination } from './features/side-panel/optionsLinks';
 import { compactAge } from './features/side-panel/compactAge';
@@ -481,6 +507,7 @@ import {
   Shield,
   X,
   Play,
+  Scale,
   Check,
   Plug,
   Navigation,
@@ -1603,6 +1630,10 @@ function serializeMessageForHistory(message: ChatMessage) {
     ...(message.role === 'assistant' && message.videoStartId
       ? { videoStartId: message.videoStartId }
       : {}),
+    ...(message.role === 'assistant' && message.council ? { council: message.council } : {}),
+    ...(message.role === 'assistant' && message.councilStart
+      ? { councilStart: message.councilStart }
+      : {}),
     ...(message.role === 'assistant' && message.sources ? { sources: message.sources } : {}),
     ...(message.role === 'assistant' && message.citations ? { citations: message.citations } : {}),
     ...(message.role === 'assistant' && message.durationMs !== undefined
@@ -2297,6 +2328,7 @@ async function transitionManagedCloudOwner(nextOwner: ManagedCloudOwner | null):
 
   accountMemorySheet?.reset();
   accountTasksSheet?.reset();
+  resetCouncilAccount();
   accountCommandPalette?.close();
   resetAccountSkillMenu();
   clearAnswerFilePreviews();
@@ -6546,6 +6578,7 @@ function injectStyles(): void {
     ARTIFACT_PANEL_CSS,
     COMMAND_PALETTE_CSS,
     AGIWORK_PLAN_REVIEW_CSS,
+    COUNCIL_CSS,
     HELP_LINK_CSS,
   ].join('\n');
   if (
@@ -7106,6 +7139,7 @@ function renderMessages(): void {
     container.querySelectorAll('.sp-msg, .sp-thinking-wrap').forEach((n) => n.remove());
     _ctx.lastRenderedCount = 0;
     _ctx.needsMessageRebuild = false;
+    councils.show([]);
     return;
   }
 
@@ -7142,8 +7176,10 @@ function renderMessages(): void {
         finishedBrowserGalleries.set(msg, restored);
       }
       const videoTurn = isVideoTurn(msg) || isVideoTurn(_ctx.messages[i + 1]);
+      const councilTurn = isCouncilTurn(msg) || isCouncilTurn(_ctx.messages[i + 1]);
       const regenerable =
         !videoTurn &&
+        !councilTurn &&
         lastUserIndex >= 0 &&
         (msg.role === 'user' ? i === lastUserIndex : i === _ctx.messages.length - 1) &&
         i >= lastUserIndex;
@@ -7174,7 +7210,9 @@ function renderMessages(): void {
               ? undefined
               : videoTurn
                 ? (messageId) => retryVideoTurn(messageId)
-                : (messageId) => retryFailedMessage(messageId),
+                : councilTurn
+                  ? (messageId) => retryCouncilTurn(messageId)
+                  : (messageId) => retryFailedMessage(messageId),
           onSwitchModel: () => document.getElementById('sp-model-selector-btn')?.click(),
           quotaRecovery: { label: inlineQuotaRecoveryLabel, open: openQuotaRecovery },
           ...(regenerable
@@ -7197,6 +7235,7 @@ function renderMessages(): void {
               }),
           ...(msg.role === 'assistant'
             ? {
+                council: buildCouncilElement(msg),
                 rating: answerRatingBinding,
                 browserControls:
                   browserControlsByMessageId.get(msg.id)?.element ??
@@ -7224,6 +7263,7 @@ function renderMessages(): void {
   _ctx.lastRenderedCount = _ctx.messages.length;
   artifactOutputs.sync(_ctx.messages);
   resumeVideoPolling();
+  followShownCouncils();
   renderTemporaryChatState();
 
   scrollToBottom();
@@ -7566,6 +7606,402 @@ function retryVideoTurn(messageId: string): void {
   _ctx.needsMessageRebuild = true;
   void runVideoTurn(assistant, userMsg.content, owner);
   renderMessages();
+}
+
+let composerCouncil: CouncilChoice | null = null;
+let councilSheet: CouncilSheet | undefined;
+let renderCouncilItem: () => void = () => undefined;
+let councilAccess: Pick<CouncilOverviewReply, 'available' | 'unavailable'> | null = null;
+let councilAccessReadAt = 0;
+let councilAccessAbort: AbortController | null = null;
+const COUNCIL_ACCESS_TTL_MS = 5 * 60_000;
+const COUNCIL_PLAN = capabilityUpgradeTier('council');
+const COUNCIL_UPGRADE_RECOVERY: ManagedQuotaRecovery = {
+  action: 'upgrade',
+  href: '/upgrade',
+  ...(COUNCIL_PLAN ? { plan: COUNCIL_PLAN } : {}),
+};
+
+type CouncilAsk = Pick<CouncilStartRequest, 'objective' | 'config'>;
+/** What each start asked, by request id, for a retry while this panel stays open. */
+const councilAsks = new Map<string, CouncilAsk>();
+/** The starts on their way now, by request id. */
+const councilStarts = new Set<string>();
+
+const councilApi = createChromeCouncilApi({
+  getAuthToken: async () => {
+    const owner = _ctx.managedCloudOwner;
+    return owner ? videoAccountToken(owner)() : null;
+  },
+});
+const councils = new CouncilFollower({ api: councilApi, changed: councilChanged });
+
+function isCouncilTurn(msg: ChatMessage | undefined): boolean {
+  return Boolean(msg && (msg.council || msg.councilStart));
+}
+
+/** A council works on a chat the account holds: not a temporary one, and not one kept only here. */
+function councilChatIsInAccount(): boolean {
+  return (
+    managedModelAccess !== null &&
+    _ctx.managedCloudOwner !== null &&
+    !_ctx.temporaryChat &&
+    cloudMirroringEnabledSnapshot() &&
+    activePersistenceEntry?.cloudSync?.blockedReason !== 'non-cloud-runtime' &&
+    _ctx.messages.every((message) => message.runtime !== 'local')
+  );
+}
+
+/** Asks the account whether Council is open to it, when the menu that would offer it opens. */
+function readCouncilAccess(): void {
+  const owner = _ctx.managedCloudOwner;
+  if (!owner || !councilChatIsInAccount() || councilAccessAbort) return;
+  if (councilAccess && Date.now() - councilAccessReadAt < COUNCIL_ACCESS_TTL_MS) return;
+  const controller = new AbortController();
+  councilAccessAbort = controller;
+  void councilApi
+    .overview(controller.signal)
+    .then(({ available, unavailable }) => {
+      if (controller.signal.aborted) return;
+      councilAccess = { available, unavailable };
+      councilAccessReadAt = Date.now();
+      if (!available) turnOffCouncil();
+      renderCouncilItem();
+    })
+    .catch(() => undefined)
+    .finally(() => {
+      if (councilAccessAbort === controller) councilAccessAbort = null;
+    });
+}
+
+function turnOffCouncil(): void {
+  if (!composerCouncil) return;
+  composerCouncil = null;
+  updateAttachmentPreview();
+}
+
+function resetCouncilAccount(): void {
+  councilAccessAbort?.abort();
+  councilAccessAbort = null;
+  councilAccess = null;
+  councilSheet?.close();
+  composerCouncil = null;
+  councilAsks.clear();
+  councils.reset();
+  resetCouncilBlocks();
+}
+
+function acknowledgedCloudConversationId(): string | null {
+  const sync = activePersistenceEntry?.cloudSync;
+  return sync?.createAcknowledged === true &&
+    sync.conversationId &&
+    UUID_PATTERN.test(sync.conversationId)
+    ? sync.conversationId
+    : null;
+}
+
+/** The page text on the composer's own chips: what the person attached and can see and remove. */
+function attachedPageText(): string | undefined {
+  const text = _ctx.pendingPageContext;
+  if (text === null) return undefined;
+  const source = _ctx.pendingPageContextSource;
+  return source && pendingBrowserContextTabs.length === 0
+    ? labelPageContext(text, source, pendingSelectionAttached() ? 'selection' : 'page')
+    : text;
+}
+
+function councilEstimateRequest(): { objectiveChars: number; conversationId: string | null } {
+  const input = document.getElementById('sp-input') as HTMLTextAreaElement | null;
+  return {
+    objectiveChars: buildUserContent(input?.value.trim() ?? '', attachedPageText()).length,
+    conversationId: acknowledgedCloudConversationId(),
+  };
+}
+
+/** Sends the composer's message to a council. False leaves the draft and the council as they are. */
+function sendCouncilMessage(text: string, choice: CouncilChoice): boolean {
+  const refuse = (notice: string): false => {
+    composerContextNotice = notice;
+    updateAttachmentPreview();
+    return false;
+  };
+  if (!councilChatIsInAccount()) return refuse(t('spCouncilNeedsAccountChat'));
+  if (_ctx.isStreaming && text.trim()) return refuse(t('spCouncilBusy'));
+  if (pendingAttachmentCount() > 0) return refuse(t('spCouncilNoFiles'));
+  if (editableRewrites.current()) return refuse(t('spCouncilNoRewrite'));
+  if (!canAdmitComposerMessage(text)) return false;
+  const pageText = attachedPageText();
+  const written = expandPromptShortcut(text.trim(), promptShortcuts);
+  const command = expandSlashCommand(written);
+  if (command?.captureContext && !pageText) return refuse(t('spCouncilAttachPage'));
+  const objective = buildUserContent(command?.prompt ?? written, pageText);
+  if (objective.length > COUNCIL_LIMITS.maxObjectiveChars) return refuse(t('spCouncilTooLong'));
+
+  const pages = !pageText
+    ? []
+    : _ctx.pendingPageContextSource
+      ? [pageReference(_ctx.pendingPageContextSource)]
+      : pendingBrowserContextTabs.map(({ source }) =>
+          pageReference({ title: source.title, url: new URL(source.url).origin }),
+        );
+  advanceConversationGeneration();
+  dismissAllPendingApprovals();
+  renderModelNotice(null);
+  composerCouncil = null;
+  clearPendingPageContext();
+  composerAttachmentNotices = [];
+  composerContextNotice = null;
+  updateContextButton();
+  updateAttachmentPreview();
+
+  const startId = crypto.randomUUID();
+  const question: ChatMessage = {
+    id: `u-${Date.now()}`,
+    role: 'user',
+    content: command?.prompt ?? written,
+    timestamp: Date.now(),
+    runtime: 'managed-cloud',
+    cloudMessageId: crypto.randomUUID(),
+    ...(pages.length > 0 ? { pages } : {}),
+  };
+  const answer: ChatMessage = {
+    id: `c-${startId}`,
+    role: 'assistant',
+    content: '',
+    timestamp: Date.now(),
+    runtime: 'managed-cloud',
+    cloudMessageId: startId,
+    councilStart: { id: startId },
+  };
+  _ctx.messages.push(question, answer);
+  councilAsks.set(startId, {
+    objective,
+    ...(choice.config ? { config: choice.config } : {}),
+  });
+  trimLiveMessages();
+  _ctx.needsMessageRebuild = true;
+  void runCouncilStart(question, answer);
+  renderMessages();
+  return true;
+}
+
+async function runCouncilStart(question: ChatMessage, answer: ChatMessage): Promise<void> {
+  const owner = _ctx.managedCloudOwner;
+  const startId = answer.councilStart?.id;
+  const ask = startId ? councilAsks.get(startId) : undefined;
+  const userMessageId = question.cloudMessageId;
+  if (!owner || !startId || !ask || !userMessageId || councilStarts.has(startId)) return;
+  const conversationId = _ctx.conversationId;
+  const api = createChromeCouncilApi({ getAuthToken: videoAccountToken(owner) });
+  councilStarts.add(startId);
+  try {
+    let result: Parameters<typeof settleStoredCouncilStart>[3];
+    let started: Awaited<ReturnType<typeof api.start>> | undefined;
+    try {
+      await persistMessages();
+      const saved = (await chrome.runtime.sendMessage({
+        type: 'ENSURE_CLOUD_CONVERSATION',
+        owner,
+        conversationId,
+      })) as { success?: boolean; cloudConversationId?: string } | undefined;
+      if (!saved?.success || !saved.cloudConversationId) {
+        result = { errorText: t('spWorkChatNotSaved'), refused: true };
+      } else {
+        const request: CouncilStartRequest = {
+          requestId: startId,
+          conversationId: saved.cloudConversationId,
+          userMessageId,
+          assistantMessageId: startId,
+          ...ask,
+          surface: 'chrome',
+        };
+        // An answer lost on the way is asked for once more: the same id returns the same council.
+        started = await api.start(request).catch((error: unknown) => {
+          if (isCouncilRefusal(error)) throw error;
+          return api.start(request);
+        });
+        result = { council: councilReference(started.run) };
+      }
+    } catch (error) {
+      result = {
+        errorText: councilErrorText(error, t('spCouncilStartFailed')),
+        refused: isCouncilRefusal(error),
+      };
+    }
+    if (!sameManagedCloudOwner(_ctx.managedCloudOwner, owner)) return;
+    await settleStoredCouncilStart(owner, conversationId, startId, result);
+    const live =
+      _ctx.conversationId === conversationId
+        ? _ctx.messages.find((message) => message.councilStart?.id === startId)
+        : undefined;
+    if (!live) return;
+    if ('council' in result) {
+      delete live.councilStart;
+      live.council = result.council;
+      councilAsks.delete(startId);
+    } else {
+      live.councilStart = { id: startId, ...(result.refused ? { refused: true as const } : {}) };
+      live.error = true;
+      live.errorText = result.errorText;
+    }
+    _ctx.needsMessageRebuild = true;
+    if (started) councils.receive(started.run);
+    saveMessages();
+    renderMessages();
+  } catch (error) {
+    console.warn('[SidePanel] Could not settle the council start:', error);
+  } finally {
+    councilStarts.delete(startId);
+  }
+}
+
+function retryCouncilTurn(messageId: string): void {
+  const index = _ctx.messages.findIndex((message) => message.id === messageId);
+  const answer = _ctx.messages[index];
+  const question = _ctx.messages[index - 1];
+  if (!answer?.councilStart || question?.role !== 'user') return;
+  const ask = councilAsks.get(answer.councilStart.id);
+  if (!ask) {
+    // Which council was chosen is not known any more, and an ordinary answer is not what was asked.
+    restoreTurnToComposer(question);
+    if (composerContextNotice === t('spRetryNeedsAttachments')) {
+      composerContextNotice = t('spCouncilAskAgain');
+      updateAttachmentPreview();
+    }
+    return;
+  }
+  // The account said no to the old id. A start that may have arrived keeps its id.
+  if (answer.councilStart.refused) {
+    const startId = crypto.randomUUID();
+    councilAsks.delete(answer.councilStart.id);
+    councilAsks.set(startId, ask);
+    answer.councilStart = { id: startId };
+    answer.cloudMessageId = startId;
+  }
+  delete answer.error;
+  delete answer.errorText;
+  _ctx.needsMessageRebuild = true;
+  void runCouncilStart(question, answer);
+  renderMessages();
+}
+
+function openCouncilOnWeb(): void {
+  const conversationId = acknowledgedCloudConversationId();
+  void openAgiWebTab(
+    conversationId ? `/chat/${encodeURIComponent(conversationId)}` : '/chat',
+  ).catch(() => {});
+}
+
+function drawCouncil(root: HTMLElement, reference: NonNullable<ChatMessage['council']>): void {
+  const { runId } = reference;
+  renderCouncilBlock(root, reference, councils.view(runId), {
+    act: (action) => void councils.act(runId, action),
+    open: () => councils.open(runId),
+    openWeb: openCouncilOnWeb,
+  });
+}
+
+function buildCouncilElement(msg: ChatMessage): HTMLElement | null {
+  if (msg.council) {
+    const root = buildCouncilRoot(msg.council);
+    drawCouncil(root, msg.council);
+    return root;
+  }
+  return msg.councilStart && !msg.error ? buildCouncilStarting() : null;
+}
+
+function boundedCouncilAnswer(answer: string): string {
+  return answer.length <= MAX_HISTORY_CONTENT_CHARS
+    ? answer
+    : `${answer.slice(0, MAX_HISTORY_CONTENT_CHARS - BACKGROUND_ANSWER_TRUNCATION_NOTICE.length)}${BACKGROUND_ANSWER_TRUNCATION_NOTICE}`;
+}
+
+/** Brings what the panel just learned of a council to its message in the open chat. */
+function councilChanged(runId: string): void {
+  const message = _ctx.messages.find((candidate) => candidate.council?.runId === runId);
+  if (!message?.council) return;
+  const { run } = councils.view(runId);
+  if (run) {
+    const reference = councilReference(run);
+    const answer = run.outcome === null ? '' : boundedCouncilAnswer(run.answer?.trim() ?? '');
+    // The account's own text may say more than the answer, such as a check that did not hold.
+    const written = answer !== '' && !message.content.startsWith(answer);
+    if (written) message.content = answer;
+    if (written || !sameCouncilReference(message.council, reference)) {
+      message.council = reference;
+      saveMessages();
+    }
+    if (written) {
+      _ctx.needsMessageRebuild = true;
+      renderMessages();
+      return;
+    }
+  }
+  const root = document.querySelector<HTMLElement>(`[data-council="${CSS.escape(runId)}"]`);
+  if (root) drawCouncil(root, message.council);
+}
+
+/** Follows the councils of the open chat. One that lost its start is said to have. */
+function followShownCouncils(): void {
+  councils.show(_ctx.messages.flatMap((message) => (message.council ? [message.council] : [])));
+  for (const message of _ctx.messages) {
+    const start = message.councilStart;
+    if (!start || message.council || message.error || councilStarts.has(start.id)) continue;
+    message.error = true;
+    message.errorText = t('spCouncilStartInterrupted');
+    _ctx.needsMessageRebuild = true;
+    queueMicrotask(renderMessages);
+  }
+}
+
+function renderCouncilChip(bar: HTMLElement): void {
+  if (!composerCouncil) return;
+  const choice = composerCouncil;
+  const chip = el('div', { class: 'sp-attachment-chip sp-attachment-doc', id: 'sp-council-chip' });
+  const icon = el('span', { class: 'sp-attachment-doc-icon', 'aria-hidden': 'true' });
+  icon.appendChild(renderIcon(Scale, 16));
+  chip.appendChild(icon);
+  chip.appendChild(
+    el(
+      'div',
+      { class: 'sp-attachment-doc-copy' },
+      el('span', { class: 'sp-attachment-doc-name' }, choice.name),
+      el(
+        'span',
+        { class: 'sp-attachment-doc-status' },
+        choice.usually ? t('spCouncilChipUsually', [choice.usually]) : t('spCouncilCost'),
+      ),
+    ),
+  );
+  const change = el(
+    'button',
+    { class: 'sp-attachment-doc-retry', type: 'button' },
+    t('spCouncilChange'),
+  );
+  change.addEventListener('click', () =>
+    councilSheet?.open(choice, document.getElementById('sp-input')),
+  );
+  chip.appendChild(change);
+  const removeBtn = el(
+    'button',
+    {
+      class: 'sp-attachment-remove',
+      type: 'button',
+      title: t('spCouncilTurnOff'),
+      'aria-label': t('spCouncilTurnOff'),
+    },
+    '×',
+  );
+  removeBtn.addEventListener('click', () => {
+    turnOffCouncil();
+    document.getElementById('sp-input')?.focus();
+  });
+  chip.appendChild(removeBtn);
+  bar.appendChild(chip);
+  if (_ctx.pendingPageContext !== null)
+    bar.appendChild(
+      el('div', { class: 'sp-attachment-retention', role: 'status' }, t('spCouncilPageSaved')),
+    );
 }
 
 function messageArtifactsBinding(msg: ChatMessage): MessageArtifactsBinding {
@@ -12044,6 +12480,7 @@ function leaveTemporaryChat(): void {
 function startTemporaryChat(): void {
   if (_ctx.messages.length > 0 || _ctx.isStreaming) return;
   _ctx.temporaryChat = true;
+  composerCouncil = null;
   bindComposerDraft();
   _ctx.temporaryConversationId = null;
   temporaryEndPending = false;
@@ -14148,7 +14585,9 @@ function updateAttachmentPreview(): void {
   clearChildren(bar);
   const editableChip = editableRewrites.renderChip();
   const pageAttached = _ctx.pendingPageContext !== null;
+  // A council reads only what is attached by hand, so an armed one shows no page as shared.
   const sharingChip =
+    composerCouncil === null &&
     (pageSharingState === 'sharing' || pageSharingState === 'needs-access') &&
     !hasExplicitPageContext() &&
     currentPageHostname !== '';
@@ -14161,6 +14600,7 @@ function updateAttachmentPreview(): void {
     !pageAttached &&
     !editableChip &&
     !composerVideoMode &&
+    !composerCouncil &&
     !composerSkill &&
     composerAttachmentIntakes.size === 0
   ) {
@@ -14171,6 +14611,7 @@ function updateAttachmentPreview(): void {
   if (editableChip) bar.appendChild(editableChip);
   bar.style.display = 'flex';
   renderVideoModeChip(bar);
+  renderCouncilChip(bar);
   renderSkillChip(bar);
   const pageSource = _ctx.pendingPageContextSource;
   if (_ctx.pendingPageContext && pageSource)
@@ -14186,7 +14627,7 @@ function updateAttachmentPreview(): void {
     });
   }
   for (const entry of pendingDocuments) bar.appendChild(renderComposerDocumentChip(entry));
-  renderPageSharingChip(bar);
+  if (composerCouncil === null) renderPageSharingChip(bar);
   if (composerContextNotice) {
     bar.appendChild(
       el(
@@ -15904,6 +16345,19 @@ function buildUI(): void {
   });
   accountTasksSheet = tasksSheet;
   document.body.appendChild(tasksSheet.element);
+  councilSheet = buildCouncilSheet({
+    api: councilApi,
+    request: councilEstimateRequest,
+    use: (choice) => {
+      composerCouncil = choice;
+      composerVideoMode = false;
+      composerSkill = null;
+      updateAttachmentPreview();
+    },
+    turnOff: turnOffCouncil,
+    openWeb: (path) => void openAgiWebTab(path).catch(() => {}),
+  });
+  document.body.appendChild(councilSheet.element);
   const phoneSheet = buildPhoneSheet({ copy: (text) => navigator.clipboard.writeText(text) });
   document.body.appendChild(phoneSheet.element);
   const accountBlock = el('div', { class: 'sp-more-account', role: 'none' });
@@ -18592,6 +19046,7 @@ function buildUI(): void {
     if (option.kind === 'skill') {
       replaceComposerRange(inputEl, mention.start, mention.end, '');
       composerSkill = option.skill;
+      composerCouncil = null;
       updateAttachmentPreview();
       updateSendButton();
       return;
@@ -18658,7 +19113,13 @@ function buildUI(): void {
 
   function sendFromComposer(viaClick: boolean): void {
     const text = inputEl.value;
-    if (!(viaClick ? sendMessage(text) : submitComposerText(text))) {
+    if (
+      !(composerCouncil
+        ? sendCouncilMessage(text, composerCouncil)
+        : viaClick
+          ? sendMessage(text)
+          : submitComposerText(text))
+    ) {
       // A file still being added or checked holds the message; say so instead of doing nothing.
       if (
         text.trim() &&
@@ -19514,6 +19975,7 @@ function buildUI(): void {
       return;
     }
     composerVideoMode = !composerVideoMode;
+    if (composerVideoMode) composerCouncil = null;
     updateAttachmentPreview();
     document.getElementById('sp-input')?.focus();
   });
@@ -19580,6 +20042,7 @@ function buildUI(): void {
         () => {
           closeSkillMenu(false);
           composerSkill = composerSkill === skill.name ? null : skill.name;
+          if (composerSkill) composerCouncil = null;
           updateAttachmentPreview();
           inputEl.focus();
         },
@@ -19689,6 +20152,38 @@ function buildUI(): void {
       chrome.storage.local.set({ agi_thinking_enabled: _ctx.thinkingEnabled }).catch(() => {});
     },
   );
+  const councilItem = el('button', {
+    class: 'sp-attach-menu-item',
+    id: 'sp-council-item',
+    type: 'button',
+    role: 'menuitem',
+    title: t('spCouncilHint'),
+    hidden: '',
+  }) as HTMLButtonElement;
+  councilItem.appendChild(renderIcon(Scale, 16));
+  const councilLabel = el('span', { class: 'sp-attach-menu-label' }, t('spCouncil'));
+  councilItem.appendChild(councilLabel);
+  const councilCost = el('span', { class: 'sp-attach-menu-hint' }, t('spCouncilCost'));
+  councilItem.appendChild(councilCost);
+  const councilCheck = el('span', { class: 'sp-attach-menu-check' });
+  councilItem.appendChild(councilCheck);
+  renderCouncilItem = () => {
+    const access = councilAccess;
+    const locked = access?.available === false && access.unavailable?.reason === 'plan';
+    councilItem.hidden = !(access?.available || locked) || !councilChatIsInAccount();
+    councilLabel.textContent = locked ? t('spCouncilUpgrade') : t('spCouncil');
+    councilCost.hidden = locked;
+    if (locked) councilItem.removeAttribute('aria-haspopup');
+    else councilItem.setAttribute('aria-haspopup', 'dialog');
+    clearChildren(councilCheck);
+    if (composerCouncil) councilCheck.appendChild(renderIcon(Check, 14));
+  };
+  councilItem.addEventListener('click', () => {
+    attachMenu.classList.remove('open');
+    attachBtn.setAttribute('aria-expanded', 'false');
+    if (councilAccess?.available) councilSheet?.open(composerCouncil, attachBtn);
+    else openQuotaRecovery(COUNCIL_UPGRADE_RECOVERY);
+  });
   const renderModeItems = (): void => {
     const researchAllowed =
       managedModelAccess !== null && capabilityAllowed(capabilityDocument, 'canUseDeepResearch');
@@ -19714,6 +20209,7 @@ function buildUI(): void {
     skillsItem,
     connectorsItem,
     researchMode.item,
+    councilItem,
     thinkingMode.item,
     sharingItem,
     temporaryItem,
@@ -19747,6 +20243,8 @@ function buildUI(): void {
     e.stopPropagation();
     renderVideoModeItem();
     renderModeItems();
+    renderCouncilItem();
+    readCouncilAccess();
     const isOpen = attachMenu.classList.toggle('open');
     attachBtn.setAttribute('aria-expanded', String(isOpen));
     if (isOpen) fitMenuToViewport(attachMenu);
@@ -20705,6 +21203,7 @@ function refreshOpenAccountChatOnReturn(): void {
     openChatRefreshAbort ||
     document.getElementById('sp-recents')?.hidden === false ||
     _ctx.isStreaming ||
+    councilStarts.size > 0 ||
     tabCleanupInProgress ||
     _ctx.temporaryChat ||
     _ctx.messages.length === 0 ||
@@ -20888,6 +21387,7 @@ function pendingChatInvocationCurrent(): () => boolean {
   }));
   const intakes = [...composerAttachmentIntakes];
   const video = composerVideoMode;
+  const council = composerCouncil;
   const skill = composerSkill;
   const model = _ctx.selectedModel;
   const quickMode = _ctx.quickMode;
@@ -20913,6 +21413,7 @@ function pendingChatInvocationCurrent(): () => boolean {
     intakes.length === composerAttachmentIntakes.size &&
     intakes.every((entry) => composerAttachmentIntakes.has(entry)) &&
     video === composerVideoMode &&
+    council === composerCouncil &&
     skill === composerSkill &&
     model === _ctx.selectedModel &&
     quickMode === _ctx.quickMode;
@@ -20938,6 +21439,7 @@ function composerAvailableForContext(requireEmptyText: boolean): boolean {
     pendingAttachmentCount() === 0 &&
     composerAttachmentIntakes.size === 0 &&
     !composerVideoMode &&
+    composerCouncil === null &&
     composerSkill === null
   );
 }

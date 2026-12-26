@@ -5955,5 +5955,511 @@
   "spModelsFiltersNone": {
     "message": "All models",
     "description": "Value of the model picker's Filters row when no filter is on"
+  },
+  "spCouncil": {
+    "message": "Council",
+    "description": "Name of the mode in which several models work on one request as a team"
+  },
+  "spCouncilCost": {
+    "message": "Very high cost",
+    "description": "Quiet tag beside Council in the composer menu and on its chip"
+  },
+  "spCouncilUpgrade": {
+    "message": "Council (upgrade)",
+    "description": "Composer menu item on a plan without Council; opens pricing"
+  },
+  "spCouncilHint": {
+    "message": "Several models plan, answer, review and decide as a team. This uses much more than one reply.",
+    "description": "Tooltip of the Council menu item and introduction of its setup sheet"
+  },
+  "spCouncilClose": {
+    "message": "Close Council setup",
+    "description": "Accessible name of the close button of the setup sheet"
+  },
+  "spCouncilLoading": {
+    "message": "Loading…",
+    "description": "Setup sheet status while the account is asked"
+  },
+  "spCouncilLoadFailed": {
+    "message": "The council setup did not load.",
+    "description": "Setup sheet status when the account could not be asked"
+  },
+  "spCouncilUnavailable": {
+    "message": "Council is not available for your account.",
+    "description": "Setup sheet status when the account gives no reason"
+  },
+  "spCouncilRetry": {
+    "message": "Try again",
+    "description": "Button that reads the council setup, estimate or progress again"
+  },
+  "spCouncilChoose": {
+    "message": "Which council",
+    "description": "Accessible name of the list of councils"
+  },
+  "spCouncilDefault": {
+    "message": "Default Council",
+    "description": "The council the account proposes"
+  },
+  "spCouncilDefaultDetail": {
+    "message": "Ready to go, with models chosen for you.",
+    "description": "Second line of Default Council"
+  },
+  "spCouncilStarters": {
+    "message": "Ready-made",
+    "description": "Heading of the ready-made councils"
+  },
+  "spCouncilSaved": {
+    "message": "Your councils",
+    "description": "Heading of the councils the person saved on the web"
+  },
+  "spCouncilMembers": {
+    "message": "Who takes part",
+    "description": "Heading of the list of roles and models"
+  },
+  "spCouncilNoModel": {
+    "message": "No model available",
+    "description": "Shown for a role no model can fill"
+  },
+  "spCouncilMember": {
+    "message": "$ROLE$, $MODEL$",
+    "description": "One member of a council: its role and its model",
+    "placeholders": {
+      "role": {
+        "content": "$1"
+      },
+      "model": {
+        "content": "$2"
+      }
+    }
+  },
+  "spCouncilEstimate": {
+    "message": "Estimate",
+    "description": "Heading of the estimated usage"
+  },
+  "spCouncilEstimateUsually": {
+    "message": "Usually",
+    "description": "Label before the typical usage of a council"
+  },
+  "spCouncilEstimateMost": {
+    "message": "At most, then it stops",
+    "description": "Label before the most a council can use"
+  },
+  "spCouncilEstimateUpTo": {
+    "message": "Up to",
+    "description": "Label before the most a council can use when its own limit is lower"
+  },
+  "spCouncilEstimateLimit": {
+    "message": "Stops at",
+    "description": "Label before the limit of a council"
+  },
+  "spCouncilEstimateUnpriced": {
+    "message": "The estimate is unavailable because a model here has no price.",
+    "description": "Shown when the account states no figure"
+  },
+  "spCouncilEstimateFailed": {
+    "message": "The estimate could not be read.",
+    "description": "Shown when the estimate request failed"
+  },
+  "spCouncilUse": {
+    "message": "Use this council",
+    "description": "Button that makes the next message start the chosen council"
+  },
+  "spCouncilTurnOff": {
+    "message": "Turn off Council",
+    "description": "Button that makes the next message an ordinary one again"
+  },
+  "spCouncilCustomizeWeb": {
+    "message": "Customize Council on the web",
+    "description": "Link to the web app, where each role and model can be changed"
+  },
+  "spCouncilChipUsually": {
+    "message": "Very high cost, usually $AMOUNT$",
+    "description": "Second line of the composer chip",
+    "placeholders": {
+      "amount": {
+        "content": "$1"
+      }
+    }
+  },
+  "spCouncilChange": {
+    "message": "Change",
+    "description": "Button on the composer chip that opens the setup sheet"
+  },
+  "spCouncilBusy": {
+    "message": "Wait for this reply to finish, then start the council.",
+    "description": "Composer notice when a reply is still running"
+  },
+  "spCouncilNoFiles": {
+    "message": "Council reads text, not attached files. Remove the files, or turn off Council.",
+    "description": "Composer notice when files are attached"
+  },
+  "spCouncilNoRewrite": {
+    "message": "Council answers in the chat. Remove the text you are rewriting, or turn off Council.",
+    "description": "Composer notice when a page selection is being rewritten"
+  },
+  "spCouncilAttachPage": {
+    "message": "Council reads only the pages you attach. Add this page from the + menu, then send.",
+    "description": "Composer notice when a command needs the open page"
+  },
+  "spCouncilPageSaved": {
+    "message": "What you attached becomes part of your message, and is saved with this chat.",
+    "description": "Composer line while a page is attached to a message for a council"
+  },
+  "spCouncilTooLong": {
+    "message": "This is too long for a council. Shorten it, or attach less.",
+    "description": "Composer notice when the message and its pages are over the limit"
+  },
+  "spCouncilNeedsAccountChat": {
+    "message": "Council needs a chat saved to your account. Turn off temporary chat, or turn on chat sync.",
+    "description": "Composer notice when the chat stays on this device"
+  },
+  "spCouncilSignIn": {
+    "message": "Sign in to your AGI account to use Council.",
+    "description": "Failure line when the account session ended"
+  },
+  "spCouncilStarting": {
+    "message": "Starting the council…",
+    "description": "Status in the reply until the council has started"
+  },
+  "spCouncilStartFailed": {
+    "message": "The council could not start. Try again.",
+    "description": "Failure line when the account gave no reason"
+  },
+  "spCouncilStartInterrupted": {
+    "message": "The start of this council was interrupted. Open this chat again to see whether it is running.",
+    "description": "Failure line for a start this panel lost sight of"
+  },
+  "spCouncilAskAgain": {
+    "message": "Your message is back in the box. Turn on Council again before you send it, or send it as an ordinary message.",
+    "description": "Composer notice after Retry when the chosen council is no longer known"
+  },
+  "spCouncilOpening": {
+    "message": "Opening the council…",
+    "description": "Status in the reply until its council was read"
+  },
+  "spCouncilUnreachable": {
+    "message": "The council’s progress could not be read. It keeps running.",
+    "description": "Status when the council could not be read for a while"
+  },
+  "spCouncilGone": {
+    "message": "This council can no longer be opened here.",
+    "description": "Status when the account refuses to show the council"
+  },
+  "spCouncilStagePlan": {
+    "message": "Planning",
+    "description": "What a council is doing now"
+  },
+  "spCouncilStageChallenge": {
+    "message": "Testing the plan",
+    "description": "What a council is doing now"
+  },
+  "spCouncilStageWork": {
+    "message": "Researching and preparing",
+    "description": "What a council is doing now"
+  },
+  "spCouncilStageRespond": {
+    "message": "Answering independently",
+    "description": "What a council is doing now"
+  },
+  "spCouncilStageReview": {
+    "message": "Reviewing the answers",
+    "description": "What a council is doing now"
+  },
+  "spCouncilStageRevise": {
+    "message": "Improving the answers",
+    "description": "What a council is doing now"
+  },
+  "spCouncilStageDecide": {
+    "message": "Writing the final answer",
+    "description": "What a council is doing now"
+  },
+  "spCouncilStageVerify": {
+    "message": "Checking the answer",
+    "description": "What a council is doing now"
+  },
+  "spCouncilStageDone": {
+    "message": "Finishing",
+    "description": "What a council is doing now"
+  },
+  "spCouncilStep": {
+    "message": "Stage $STEP$ of $STEPS$",
+    "description": "Where a council is",
+    "placeholders": {
+      "step": {
+        "content": "$1"
+      },
+      "steps": {
+        "content": "$2"
+      }
+    }
+  },
+  "spCouncilWorking_one": {
+    "message": "$COUNT$ agent working",
+    "description": "Agents working now, one plural form",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "spCouncilWorking_other": {
+    "message": "$COUNT$ agents working",
+    "description": "Agents working now, every other plural form",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "spCouncilUsed": {
+    "message": "$AMOUNT$ used",
+    "description": "What a council has used so far",
+    "placeholders": {
+      "amount": {
+        "content": "$1"
+      }
+    }
+  },
+  "spCouncilAgents": {
+    "message": "Agents working now",
+    "description": "Accessible name of the list of agents"
+  },
+  "spCouncilMoreAgents": {
+    "message": "and $NUMBER$ more",
+    "description": "Last row of the list of agents",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      }
+    }
+  },
+  "spCouncilPause": {
+    "message": "Pause"
+  },
+  "spCouncilPausing": {
+    "message": "Pausing…"
+  },
+  "spCouncilResume": {
+    "message": "Resume"
+  },
+  "spCouncilResuming": {
+    "message": "Resuming…"
+  },
+  "spCouncilApprove": {
+    "message": "Approve and start"
+  },
+  "spCouncilApproving": {
+    "message": "Starting…"
+  },
+  "spCouncilStop": {
+    "message": "Stop"
+  },
+  "spCouncilStopping": {
+    "message": "Stopping…"
+  },
+  "spCouncilStopTitle": {
+    "message": "Stop this council?",
+    "description": "Question before a council is stopped for good"
+  },
+  "spCouncilStopDetail": {
+    "message": "Answers still being written are lost and no final answer is written. What it already used stays used.",
+    "description": "Consequence of stopping a council"
+  },
+  "spCouncilStopConfirm": {
+    "message": "Stop council"
+  },
+  "spCouncilStopCancel": {
+    "message": "Keep going"
+  },
+  "spCouncilActionFailed": {
+    "message": "That did not reach the council. Try again.",
+    "description": "Shown when an action failed without a reason"
+  },
+  "spCouncilHeld": {
+    "message": "Council paused",
+    "description": "Heading while a council waits"
+  },
+  "spCouncilHeldPlan": {
+    "message": "Review the plan",
+    "description": "Heading while a council waits for its plan to be approved"
+  },
+  "spCouncilPlanCriteria": {
+    "message": "Finished when",
+    "description": "Heading of the completion criteria of a plan"
+  },
+  "spCouncilLimitCredits": {
+    "message": "New limit in credits",
+    "description": "Label of the field that raises the limit"
+  },
+  "spCouncilLimitPercent": {
+    "message": "New limit, % of your week",
+    "description": "Label of the field that raises the limit"
+  },
+  "spCouncilRaise": {
+    "message": "Raise limit"
+  },
+  "spCouncilRaising": {
+    "message": "Raising…"
+  },
+  "spCouncilOpenWeb": {
+    "message": "Open on the web",
+    "description": "Link to the same chat in the web app, where every agent can be followed"
+  },
+  "spCouncilSize_one": {
+    "message": "Council of $COUNT$ agent",
+    "description": "Line above a council’s answer, one plural form",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "spCouncilSize_other": {
+    "message": "Council of $COUNT$ agents",
+    "description": "Line above a council’s answer, every other plural form",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "spCouncilSizeAndTime": {
+    "message": "$SIZE$, $TIME$",
+    "description": "Size and working time of a finished council",
+    "placeholders": {
+      "size": {
+        "content": "$1"
+      },
+      "time": {
+        "content": "$2"
+      }
+    }
+  },
+  "spCouncilPartial": {
+    "message": "Finished with gaps.",
+    "description": "Outcome of a council"
+  },
+  "spCouncilFailed": {
+    "message": "The council could not finish.",
+    "description": "Outcome of a council"
+  },
+  "spCouncilStopped": {
+    "message": "Council stopped.",
+    "description": "Outcome of a council"
+  },
+  "spCouncilReport": {
+    "message": "Report",
+    "description": "Heading that opens the short report of a council"
+  },
+  "spCouncilReportOutcome": {
+    "message": "Outcome",
+    "description": "Heading in the report"
+  },
+  "spCouncilReportCompleted": {
+    "message": "Finished",
+    "description": "Outcome of a council"
+  },
+  "spCouncilReportLimits": {
+    "message": "What it could not do",
+    "description": "Heading in the report"
+  },
+  "spCouncilReportOpen": {
+    "message": "Still open",
+    "description": "Heading in the report over disagreements nothing settled"
+  },
+  "spCouncilReportFailedChecks": {
+    "message": "Checks that did not hold",
+    "description": "Heading in the report"
+  },
+  "spCouncilReportSources": {
+    "message": "Sources",
+    "description": "Heading in the report"
+  },
+  "spCouncilReportUsage": {
+    "message": "Usage",
+    "description": "Heading in the report"
+  },
+  "spCouncilReportOfLimit": {
+    "message": "$PERCENT$ of its limit used",
+    "description": "Usage line in the report",
+    "placeholders": {
+      "percent": {
+        "content": "$1"
+      }
+    }
+  },
+  "spCouncilReportWeb": {
+    "message": "Full report on the web",
+    "description": "Link to the same chat in the web app"
+  },
+  "spCouncilPosition": {
+    "message": "$NAME$: $POSITION$",
+    "description": "One side of a disagreement",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      },
+      "position": {
+        "content": "$2"
+      }
+    }
+  },
+  "spCouncilCredits_one": {
+    "message": "$AMOUNT$ credit",
+    "description": "Usage in bought credits, one plural form",
+    "placeholders": {
+      "amount": {
+        "content": "$2"
+      }
+    }
+  },
+  "spCouncilCredits_other": {
+    "message": "$AMOUNT$ credits",
+    "description": "Usage in bought credits, every other plural form",
+    "placeholders": {
+      "amount": {
+        "content": "$2"
+      }
+    }
+  },
+  "spCouncilWeek": {
+    "message": "$PERCENT$ of your week",
+    "description": "Usage as a share of the plan’s week",
+    "placeholders": {
+      "percent": {
+        "content": "$1"
+      }
+    }
+  },
+  "spCouncilWeekUnderOne": {
+    "message": "under 1% of your week",
+    "description": "Usage as a share of the plan’s week"
+  },
+  "spCouncilSeconds": {
+    "message": "$SECONDS$ sec",
+    "placeholders": {
+      "seconds": {
+        "content": "$1"
+      }
+    }
+  },
+  "spCouncilMinutes": {
+    "message": "$MINUTES$ min",
+    "placeholders": {
+      "minutes": {
+        "content": "$1"
+      }
+    }
+  },
+  "spCouncilHours": {
+    "message": "$HOURS$ hr $MINUTES$ min",
+    "placeholders": {
+      "hours": {
+        "content": "$1"
+      },
+      "minutes": {
+        "content": "$2"
+      }
+    }
   }
 }

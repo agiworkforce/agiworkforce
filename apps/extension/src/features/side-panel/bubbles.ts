@@ -111,6 +111,8 @@ export interface RegenerateModelOption {
 }
 
 export interface BubbleInteractionOptions {
+  /** The council that writes this answer, drawn above it. */
+  council?: HTMLElement | null;
   approvalDecisions?: Readonly<Record<string, ManagedApprovalDecision>>;
   approvalError?: string;
   approvalGuidance?: Readonly<Record<string, string>>;
@@ -844,6 +846,7 @@ function buildBubble(msg: ChatMessage, options: BubbleInteractionOptions = {}): 
   }
   const leadingCards = buildInteractiveCardStack(msg, options, true);
   if (leadingCards) wrapper.appendChild(leadingCards);
+  if (!isUser && options.council) wrapper.appendChild(options.council);
   wrapper.appendChild(bubble);
   if (!isUser && options.artifacts?.cards) wrapper.appendChild(options.artifacts.cards);
 

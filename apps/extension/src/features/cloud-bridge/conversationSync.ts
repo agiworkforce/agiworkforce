@@ -40,6 +40,7 @@ import {
 } from '../privacy/cloudMirroring';
 import { FREE_TRIAL_GATEWAY, getManagedCloudAuthContext } from './freeTrialClient';
 import { platformRequestHeaders } from '../../platformHeaders';
+import { councilOwnsAnswer } from '../../lib/councilTurn';
 import { UUID_PATTERN } from '../../lib/uuid';
 import {
   captureCloudRefusals,
@@ -430,8 +431,13 @@ async function flushEligibleConversation(
     candidate.cloudSync?.conversationId !== undefined &&
     (candidate.cloudSync.organizationId === undefined ||
       candidate.cloudSync.createAcknowledged !== true);
+  // A council saves its own question, so a chat that begins with one is created before it starts.
+  const needsCouncilChat =
+    candidate.cloudSync?.conversationId === undefined &&
+    candidate.messages.some((message) => councilOwnsAnswer(message));
   if (
     selectFlushableMessages(candidate, streaming).length === 0 &&
+    !needsCouncilChat &&
     !needsMetadataUpdate &&
     !needsWorkspaceRecovery
   ) {
