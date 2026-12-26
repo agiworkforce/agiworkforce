@@ -123,8 +123,26 @@ export function signedOutRedirectUrl(
   return isAuthPath(redirectUrl) ? redirectUrl : AUTH_LOGIN_PATH;
 }
 
+function identityReady(clerk: ReturnType<typeof useClerk>): Promise<void> {
+  if (clerk.loaded !== false) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const settle = (status: string) => {
+      if (status === 'error') reject(new Error('The identity client did not load.'));
+      else if (clerk.loaded) resolve();
+      else return;
+      clerk.off('status', settle);
+    };
+    clerk.on('status', settle, { notify: true });
+  });
+}
+
+/**
+ * The SDK resolves a sign-out asked for before it has loaded without having ended anything, and one
+ * with no session to end without going to `redirectUrl`. A page that waits to be sent on would wait
+ * for ever, so this waits for the SDK and goes there itself.
+ */
 export function useSignOut(): IdentitySignOut {
-  const { signOut } = useClerk();
+  const clerk = useClerk();
   return useCallback(
     async (options?: IdentitySignOutOptions) => {
       const redirectUrl = signedOutRedirectUrl(options?.redirectUrl, getHostBridge() !== null);
@@ -136,9 +154,12 @@ export function useSignOut(): IdentitySignOut {
           // Leaving the browser registered must not keep the person signed in.
         }
       }
-      await signOut(redirectUrl === undefined ? options : { ...options, redirectUrl });
+      await identityReady(clerk);
+      const nothingToEnd = clerk.client?.sessions.length === 0;
+      await clerk.signOut(redirectUrl === undefined ? options : { ...options, redirectUrl });
+      if (nothingToEnd && redirectUrl !== undefined) window.location.replace(redirectUrl);
     },
-    [signOut],
+    [clerk],
   );
 }
 
