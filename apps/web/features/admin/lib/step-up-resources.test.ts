@@ -4,6 +4,9 @@ import {
   creditGrantResource,
   flagOverrideResource,
   grantBankedResetResource,
+  improvementAgentResource,
+  improvementApprovalResource,
+  improvementAreaResource,
   upgradeCodeIssueResource,
   usageResetResource,
   spendBankedResetResource,
@@ -48,5 +51,38 @@ describe('what a proof is bound to', () => {
 
   it('does not throw on an expiry that is not a timestamp', () => {
     expect(() => upgradeCodeIssueResource({ maxRedemptions: 1, expiresAt: 'soon' })).not.toThrow();
+  });
+
+  it('binds an approval to the decision and the commit that was shown', () => {
+    const all = [
+      improvementApprovalResource('a1', 'approved', 'a'.repeat(40)),
+      improvementApprovalResource('a1', 'approved', 'b'.repeat(40)),
+      improvementApprovalResource('a1', 'approved', null),
+      improvementApprovalResource('a1', 'rejected', 'a'.repeat(40)),
+      improvementApprovalResource('a2', 'approved', 'a'.repeat(40)),
+      improvementAreaResource('composer'),
+      improvementAreaResource('router'),
+    ];
+    expect(new Set(all).size).toBe(all.length);
+  });
+
+  it('binds an AI employee’s change to every value, in a string a proof can hold', async () => {
+    const base = { expectedVersion: 3, instructions: 'x'.repeat(4_000) };
+    const all = await Promise.all([
+      improvementAgentResource('software_engineer', base),
+      improvementAgentResource('code_reviewer', base),
+      improvementAgentResource('software_engineer', { ...base, expectedVersion: 4 }),
+      improvementAgentResource('software_engineer', { ...base, enabled: false }),
+      improvementAgentResource('software_engineer', { ...base, modelTier: 'balanced' }),
+      improvementAgentResource('software_engineer', { ...base, dailyBudgetMicrousd: 1 }),
+      improvementAgentResource('software_engineer', { ...base, instructions: 'y' }),
+    ]);
+    expect(new Set(all).size).toBe(all.length);
+    // The proof endpoint refuses a longer target.
+    for (const resource of all) expect(resource.length).toBeLessThanOrEqual(255);
+    // The route trims what it stores, so the page's own spelling gives the same proof.
+    expect(await improvementAgentResource('a', { expectedVersion: 1, instructions: ' x ' })).toBe(
+      await improvementAgentResource('a', { expectedVersion: 1, instructions: 'x' }),
+    );
   });
 });
