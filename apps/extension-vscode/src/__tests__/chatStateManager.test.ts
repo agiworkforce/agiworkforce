@@ -1121,6 +1121,65 @@ describe('ChatStateManager local turn lifecycle', () => {
     );
   });
 
+  it.each([
+    { name: 'only the rewind points changed', text: 'Inspect this workspace', notice: false },
+    { name: 'another program changed the words', text: 'Asked in the terminal', notice: true },
+  ])('says a session continued elsewhere only when it did: $name', async ({ text, notice }) => {
+    const stored = {
+      thread: threadSummary({ id: 'history-1', status: 'idle' }),
+      messages: [{ role: 'user', text: 'Inspect this workspace', index: 0, turnId: 'turn-1' }],
+      transcriptTruncated: false,
+    } satisfies ThreadReadResponse;
+    const harness = makeHarness({ resolvedConversation: stored });
+    await expect(harness.manager.resumeConversation('history-1')).resolves.toBe(true);
+    harness.runtime.readThread.mockResolvedValueOnce({
+      ...stored,
+      thread: { ...stored.thread, updatedAt: '2026-12-25T12:00:00Z' },
+      messages: [{ role: 'user', text }],
+    });
+
+    await harness.manager.syncStoredTranscript();
+
+    const refreshed = harness.posted.filter((message) => message.type === 'transcriptRefreshed');
+    expect(refreshed).toHaveLength(1);
+    expect('notice' in refreshed[0]!.payload).toBe(notice);
+  });
+
+  it('redraws the chat before it says what a summary did, not after', async () => {
+    const stored = {
+      thread: threadSummary({ id: 'history-1', status: 'idle' }),
+      messages: [{ role: 'user', text: 'Inspect this workspace', index: 0, turnId: 'turn-1' }],
+      transcriptTruncated: false,
+    } satisfies ThreadReadResponse;
+    const harness = makeHarness({ resolvedConversation: stored });
+    await expect(harness.manager.resumeConversation('history-1')).resolves.toBe(true);
+    harness.runtime.offers.mockResolvedValue(true);
+    Object.assign(harness.runtime, {
+      compactThread: vi.fn().mockResolvedValue({
+        threadId: 'history-1',
+        compacted: true,
+        messagesSummarized: 1,
+        tokensBefore: 900,
+        tokensAfter: 100,
+      }),
+    });
+    harness.runtime.readThread.mockResolvedValue({
+      ...stored,
+      thread: { ...stored.thread, updatedAt: '2026-12-25T12:00:00Z' },
+      messages: [{ role: 'user', text: 'Inspect this workspace' }],
+    });
+    vi.mocked(vscode.window.showWarningMessage).mockResolvedValueOnce('Summarize' as never);
+    harness.posted.length = 0;
+
+    await harness.manager.compactConversation();
+
+    expect(
+      harness.posted
+        .map((message) => message.type)
+        .filter((type) => type === 'transcriptRefreshed' || type === 'sessionNotice'),
+    ).toEqual(['transcriptRefreshed', 'sessionNotice']);
+  });
+
   it('shows an interrupted session after its writer disappears with no new transcript bytes', async () => {
     const stored = {
       thread: threadSummary({ id: 'history-1', status: 'idle' }),

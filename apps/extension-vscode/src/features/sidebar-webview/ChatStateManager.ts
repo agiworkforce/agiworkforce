@@ -4628,6 +4628,9 @@ export class ChatStateManager {
       );
       return;
     }
+    // The summarized prompts can no longer be rewound to. Reading that now keeps
+    // the next message from finding it and redrawing the chat over this notice.
+    if (this._thread?.id === outcome.threadId) await this.syncStoredTranscript();
     if (this._thread?.id === outcome.threadId) {
       this._postContextUsage(
         outcome.threadId,
@@ -7291,7 +7294,7 @@ export class ChatStateManager {
       type: 'transcriptRefreshed',
       payload: {
         conversation: stored,
-        ...(transcriptChanged
+        ...(!sameWords(shown.messages, stored.messages)
           ? {
               notice:
                 writer === undefined || writer.heldByThisHost
@@ -8046,7 +8049,7 @@ function localServerHealthText(
   }
 }
 
-function sameTranscript(
+function sameWords(
   shown: ConversationLoadedPayload['messages'],
   stored: ConversationLoadedPayload['messages'],
 ): boolean {
@@ -8054,9 +8057,17 @@ function sameTranscript(
     shown.length === stored.length &&
     shown.every(
       (message, index) =>
-        message.role === stored[index]?.role &&
-        message.text === stored[index]?.text &&
-        message.turnId === stored[index]?.turnId,
+        message.role === stored[index]?.role && message.text === stored[index]?.text,
     )
+  );
+}
+
+function sameTranscript(
+  shown: ConversationLoadedPayload['messages'],
+  stored: ConversationLoadedPayload['messages'],
+): boolean {
+  return (
+    sameWords(shown, stored) &&
+    shown.every((message, index) => message.turnId === stored[index]?.turnId)
   );
 }

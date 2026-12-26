@@ -17,6 +17,7 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - Those messages now also leave your account, so the website and your other devices no longer show them. VS Code, the desktop app and the terminal say so before you rewind.
 - A long cloud coding chat keeps its earlier messages in your account after it is summarized. Later messages used to replace some of them there.
 - In VS Code you can choose any reasoning effort for the first message of a new chat, not only from the second one.
+- VS Code no longer says that a chat continued in another app after you summarize it, and the line that says what was summarized stays.
 - VS Code says in plain words when a plan limit is reached, and no longer asks for an OpenAI key above models of other providers.
 
 ## [Unreleased, attaching tabs in Chrome], 2026-12-25
