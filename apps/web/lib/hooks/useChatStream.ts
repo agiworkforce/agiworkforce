@@ -5622,6 +5622,9 @@ export function useChatStream(
                 userMessageAccepted,
               }
             : {}),
+          ...(regenerateParentId && !branchesFromSibling
+            ? { retriedQuestionId: regenerateParentId }
+            : {}),
           ...(regenerateParentId && branchesFromSibling
             ? { variantRestore: { previousLeafId: restoreLeafId } }
             : {}),
@@ -7000,6 +7003,8 @@ interface StreamErrorContext {
   };
   /** The completions route answered, so it has already saved the user message. */
   userMessageAccepted?: boolean;
+  /** The saved question a Retry sent again, when nothing had answered it yet. */
+  retriedQuestionId?: string;
   getAuthToken: AuthTokenProvider;
   setError: (message: string | null, conversationId?: string) => void;
   stopStreaming: (conversationId?: string) => void;
@@ -7013,6 +7018,16 @@ interface StreamErrorContext {
    *, a half-written variant is still something the reader can page back to.
    */
   variantRestore?: { previousLeafId: string | null };
+}
+
+function readRetriedQuestion(
+  conversationId: string,
+  questionId: string | undefined,
+): StreamErrorContext['userMessage'] {
+  if (!questionId) return undefined;
+  return readConversationRows(conversationId).find(
+    (row) => row.id === questionId && row.role === 'user',
+  );
 }
 
 async function handleStreamError(error: unknown, ctx: StreamErrorContext): Promise<void> {
@@ -7101,18 +7116,58 @@ async function handleStreamError(error: unknown, ctx: StreamErrorContext): Promi
   }
 
   const errorMessage = getVisibleErrorMessage(error);
+  const errorCode = error instanceof ChatApiError ? error.code : undefined;
+
+  const subscription = useBillingStore.getState().subscription;
+  const paywall = resolveQuotaPaywallSlot({
+    code: errorCode,
+    message: errorMessage,
+    planTier: subscription?.tier,
+    subscriptionSource: subscription?.subscription_source,
+    requestedModel: model,
+    ...(error instanceof ChatApiError && error.recovery.length > 0
+      ? { recovery: error.recovery }
+      : {}),
+    ...(error instanceof ChatApiError && error.resetAt ? { resetAt: error.resetAt } : {}),
+    ...(error instanceof ChatApiError && error.retryAt ? { retryAt: error.retryAt } : {}),
+    ...(error instanceof ChatApiError && error.freeLimit ? { freeLimit: error.freeLimit } : {}),
+    ...(error instanceof ChatApiError && error.alternativeModel
+      ? { alternativeModel: error.alternativeModel }
+      : {}),
+  });
+  // A refusal the account cannot send its way out of outlives this turn and
+  // this conversation, so it is raised to the composer instead of being left
+  // behind as one card in one transcript. Anything a different request could
+  // satisfy stays inline.
+  const accountWide = paywall !== null && isAccountWideUsageBlock(paywall);
+  const question = ctx.userMessage ?? readRetriedQuestion(conversationId, ctx.retriedQuestionId);
+  // The refused reply is never saved, so the question is the one row that can
+  // still say after a reload why it has no answer.
+  const usageRefusal = accountWide && !paywall.freeLimit ? { usageRefusal: paywall } : null;
+  if (question && usageRefusal) {
+    updateMessage(
+      question.id,
+      {
+        metadata: {
+          ...findConversationMessage(conversationId, question.id)?.metadata,
+          ...usageRefusal,
+        },
+      },
+      conversationId,
+    );
+  }
 
   let userMessagePersisted = true;
-  if (!isTemporaryConversation && ctx.userMessage) {
+  if (!isTemporaryConversation && question && (ctx.userMessage || usageRefusal)) {
     try {
       await saveMessageToDb(
         conversationId,
         {
-          id: ctx.userMessage.id,
+          id: question.id,
           role: 'user',
-          content: ctx.userMessage.content,
-          metadata: ctx.userMessage.metadata,
-          ...(ctx.userMessage.parentId !== undefined ? { parentId: ctx.userMessage.parentId } : {}),
+          content: question.content,
+          metadata: usageRefusal ? { ...question.metadata, ...usageRefusal } : question.metadata,
+          ...(question.parentId !== undefined ? { parentId: question.parentId } : {}),
         },
         getAuthToken,
       );
@@ -7157,34 +7212,10 @@ async function handleStreamError(error: unknown, ctx: StreamErrorContext): Promi
     );
   }
 
-  const errorCode = error instanceof ChatApiError ? error.code : undefined;
-
-  const subscription = useBillingStore.getState().subscription;
-  const paywall = resolveQuotaPaywallSlot({
-    code: errorCode,
-    message: errorMessage,
-    planTier: subscription?.tier,
-    subscriptionSource: subscription?.subscription_source,
-    requestedModel: model,
-    ...(error instanceof ChatApiError && error.recovery.length > 0
-      ? { recovery: error.recovery }
-      : {}),
-    ...(error instanceof ChatApiError && error.resetAt ? { resetAt: error.resetAt } : {}),
-    ...(error instanceof ChatApiError && error.retryAt ? { retryAt: error.retryAt } : {}),
-    ...(error instanceof ChatApiError && error.freeLimit ? { freeLimit: error.freeLimit } : {}),
-    ...(error instanceof ChatApiError && error.alternativeModel
-      ? { alternativeModel: error.alternativeModel }
-      : {}),
-  });
   if (paywall) {
     if (errorCode === 'free_trial_token_budget_reached') {
       useFreeTrialStore.getState().markLimitReached();
     }
-    // A refusal the account cannot send its way out of outlives this turn and
-    // this conversation, so it is raised to the composer instead of being left
-    // behind as one card in one transcript. Anything a different request could
-    // satisfy stays inline.
-    const accountWide = isAccountWideUsageBlock(paywall);
     if (accountWide) {
       useChatStore.getState().setAccountUsageBlock(paywall);
     }

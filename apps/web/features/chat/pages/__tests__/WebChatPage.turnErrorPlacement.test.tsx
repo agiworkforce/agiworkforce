@@ -1,6 +1,6 @@
 import { createWebChatWorkspaceFixture } from './WebChatWorkspaceFixture';
 import type { ReactNode } from 'react';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 type ScanModule0 = typeof import('react-i18next');
 type ScanModule1 = typeof import('@/app/settings/_lib/preferences-client');
@@ -351,6 +351,35 @@ describe('WebChatPage turn error notice placement', () => {
     render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
 
     expect(screen.getByTestId('message-list').contains(noticeFor(UNANSWERED))).toBe(false);
+  });
+
+  it('states the limit, not Retry, when the saved question says the limit refused it', async () => {
+    openStalledTurn(120_000);
+    const rows = useChatStore.getState().messagesByConversation[CONVERSATION_ID] ?? [];
+    const last = rows.at(-1)!;
+    useChatStore.getState().updateMessage(
+      last.id,
+      {
+        metadata: {
+          usageRefusal: {
+            feature: 'rolling_capacity',
+            requiredTier: 'max',
+            reason: 'Your rolling weekly usage limit is reached.',
+            showResetTime: true,
+            resetAt: '2099-01-01T00:00:00.000Z',
+          },
+        },
+      },
+      CONVERSATION_ID,
+    );
+
+    render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+
+    await waitFor(() => expect(screen.queryByText(UNANSWERED)).toBeNull());
+    expect(useChatStore.getState().accountUsageBlock).toMatchObject({
+      reason: 'Your rolling weekly usage limit is reached.',
+    });
+    useChatStore.getState().setAccountUsageBlock(null);
   });
 
   it('carries the retry control the founder used', () => {

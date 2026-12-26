@@ -503,6 +503,7 @@ import { UnavailableModelNotice } from '../components/UnavailableModelNotice';
 import { LocalByokHandoffDialog, type ChatMessage } from '@agiworkforce/unified-chat';
 import { useFreeTrialStore } from '../stores/freeTrialStore';
 import { useFreeLimitHydration } from '../hooks/use-free-limit-hydration';
+import { useSavedUsageRefusal } from '../hooks/use-saved-usage-refusal';
 import { cn } from '@shared/lib/utils';
 import {
   useManagedCloudProjects,
@@ -2044,12 +2045,12 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     refresh: refreshManagedUsageSummary,
   } = useManagedUsageSummary();
   const managedUsageRead = managedUsageSummary !== null || Boolean(managedUsageError);
+  const usageLimitsBindModel =
+    localModelSelection === null &&
+    !freeQuotaSelection(activeModelId) &&
+    activeModelId !== freeModelPromotion?.modelId;
   useFreeLimitHydration(managedUsageSummary, {
-    enabled:
-      isWebsiteFreeTrial &&
-      localModelSelection === null &&
-      !freeQuotaSelection(activeModelId) &&
-      activeModelId !== freeModelPromotion?.modelId,
+    enabled: isWebsiteFreeTrial && usageLimitsBindModel,
   });
   /*
    * The one limit worth warning about, named in prose above the composer, so
@@ -7775,6 +7776,11 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     paywallOwnsTurn: showsInlinePaywall,
   });
   const lastChatMessage = chatMessages[chatMessages.length - 1];
+  useSavedUsageRefusal(lastChatMessage, {
+    usage: managedUsageSummary,
+    usageFailed: Boolean(managedUsageError),
+    enabled: usageLimitsBindModel && !creditsPay,
+  });
   const linkedFrom = displayedConversation?.continuedFrom ?? null;
   const continuationSummary = displayedConversation?.continuationSummary ?? null;
   const continuedFromHeader = useMemo(() => {

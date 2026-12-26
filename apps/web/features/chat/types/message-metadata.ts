@@ -305,6 +305,8 @@ export interface WebChatMessageMetadata {
   artifactManifest?: unknown;
 
   paywall?: PaywallSlot;
+  /** On a question the account's usage limit refused: the limit as the refusal stated it. */
+  usageRefusal?: PaywallSlot;
 
   citations?: Array<{
     type?: string;

@@ -388,6 +388,90 @@ describe('useChatStream', () => {
     ).toBe(false);
   });
 
+  describe('a question the account limit refused', () => {
+    const resetsAt = '2099-01-01T00:00:00.000Z';
+    const conversation = { ...TEMP_CONVERSATION, id: 'conv-usage-limit', isTemporary: false };
+    const refusal = {
+      feature: 'rolling_capacity',
+      reason: 'Your rolling weekly usage limit is reached.',
+      resetAt: resetsAt,
+    };
+    let saves: Array<Record<string, unknown>>;
+
+    beforeEach(() => {
+      saves = [];
+      useChatStore.setState({
+        activeConversationId: conversation.id,
+        conversations: [conversation],
+      });
+      vi.mocked(fetch).mockImplementation(async (input, init) => {
+        if (String(input).includes('/messages')) {
+          const body = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
+          saves.push(body);
+          return new Response(JSON.stringify({ message: { id: body['id'] } }), { status: 200 });
+        }
+        return new Response(
+          JSON.stringify({
+            error: {
+              code: 'rolling_weekly_limit_reached',
+              message: refusal.reason,
+              resets_at: resetsAt,
+            },
+          }),
+          { status: 429 },
+        );
+      });
+    });
+
+    it('is saved with the limit, and no reply is saved', async () => {
+      const { result } = renderHook(() => useChatStream());
+      await act(async () => {
+        await result.current.sendMessage('Hello', { conversationId: conversation.id });
+      });
+
+      const question = saves.filter((body) => body['role'] === 'user').at(-1);
+      expect(question).toMatchObject({
+        content: 'Hello',
+        metadata: { usageRefusal: refusal },
+      });
+      expect(saves.some((body) => body['role'] === 'assistant')).toBe(false);
+      expect(
+        useChatStore.getState().messagesByConversation[conversation.id]?.at(-1)?.metadata,
+      ).toMatchObject({ usageRefusal: refusal });
+    });
+
+    it('is saved with the newest limit when Retry is refused as well', async () => {
+      const questionId = '0190a000-0000-7000-8000-0000000000a1';
+      const question = {
+        id: questionId,
+        role: 'user' as const,
+        content: 'Hello',
+        createdAt: '2026-10-02T00:00:00.000Z',
+        metadata: { isPinned: true },
+      };
+      useChatStore.setState({
+        messages: [question],
+        messagesByConversation: { [conversation.id]: [question] },
+      });
+      const { result } = renderHook(() => useChatStream());
+      await act(async () => {
+        await result.current.sendMessage('Hello', {
+          conversationId: conversation.id,
+          regenerateParentMessageId: questionId,
+        });
+      });
+
+      expect(saves).toMatchObject([
+        {
+          id: questionId,
+          role: 'user',
+          content: 'Hello',
+          metadata: { isPinned: true, usageRefusal: refusal },
+        },
+      ]);
+    });
+  });
+
   it('saves a reached free limit with its card, so a reload keeps the reply and the resend guard', async () => {
     const conversation = { ...TEMP_CONVERSATION, id: 'conv-free-limit', isTemporary: false };
     useChatStore.setState({ activeConversationId: conversation.id, conversations: [conversation] });
