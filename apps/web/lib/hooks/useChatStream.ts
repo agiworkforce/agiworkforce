@@ -248,9 +248,9 @@ import { deriveAgentActivityLabel, extractToolActivityArgument } from './agentAc
 import {
   isAnswerDeleted,
   isUnbranchedThread,
-  linearTail,
   resolveVisibleThread,
   stampLinearParents,
+  threadEnd,
 } from '@/features/chat/lib/messageThread';
 import {
   parseAgiWorkPlanEvent,
@@ -989,7 +989,7 @@ function resolveUserMessageParentId(
   if (explicitParentId !== undefined) return explicitParentId;
   if (!isThreadedConversation(conversationId)) return undefined;
   return (
-    readActiveLeaf(conversationId) ?? linearTail(readConversationRows(conversationId)) ?? undefined
+    threadEnd(readConversationRows(conversationId), readActiveLeaf(conversationId)) ?? undefined
   );
 }
 
@@ -4936,7 +4936,7 @@ export function useChatStream(
       const branchesFromSibling = regenerateParentId
         ? regenerateCreatesSibling(conversationId, regenerateParentId)
         : options.userMessageParentId !== undefined;
-      if (branchesFromSibling) {
+      if (branchesFromSibling || isThreadedConversation(conversationId)) {
         useChatStore.getState().ensureLocalThreadParents(conversationId);
       }
       // Where the visible path has to go back to if this turn never commits.

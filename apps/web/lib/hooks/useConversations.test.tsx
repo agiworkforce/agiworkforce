@@ -1104,6 +1104,29 @@ describe('useConversations.loadConversation pagination races', () => {
         expect(shown()).toEqual(['q1:q1', 'a1:a1', 'q2:q2']);
       });
 
+      it('keeps every turn above an unsent message in a chat stored without most parents', async () => {
+        const inLine: ServerRow[] = [{ id: q1 }, { id: a1, parent: q1 }, { id: q2 }, { id: a2 }];
+        const typed = 'c0000000-0000-4000-8000-000000000001';
+        const reopen = await reopened([inLine, null], () =>
+          useChatStore.getState().addMessage({
+            id: typed,
+            role: 'user',
+            content: 'not sent',
+            createdAt: '2026-08-01T00:00:09.000Z',
+          }),
+        );
+
+        await reopen([inLine, null]);
+
+        expect(useChatStore.getState().messages.map((message) => message.content)).toEqual([
+          'q1',
+          'a1',
+          'q2',
+          'a2',
+          'not sent',
+        ]);
+      });
+
       it('keeps a message that was never sent when the one before it is deleted', async () => {
         const unsent = () =>
           useChatStore

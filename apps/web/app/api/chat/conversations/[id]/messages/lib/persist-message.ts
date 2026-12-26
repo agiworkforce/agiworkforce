@@ -20,7 +20,7 @@ import {
 } from '@/app/api/llm/v1/chat/completions/lib/stopped-run-turn';
 import {
   assertParentInConversation,
-  conversationIsUnbranched,
+  conversationReadsInLine,
   deleteMessages,
   HAS_THREAD_PARENTS_SQL,
   INSERT_MESSAGE_SQL,
@@ -149,7 +149,7 @@ export async function persistConversationMessage(input: {
         }
         if (
           lockedLeafMessageId === null &&
-          (await conversationIsUnbranched(tx, scope.conversationId))
+          (await conversationReadsInLine(tx, scope.conversationId))
         ) {
           await stampLinearParents(tx, scope.conversationId);
         }

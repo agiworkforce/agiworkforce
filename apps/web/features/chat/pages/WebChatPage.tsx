@@ -184,6 +184,7 @@ import {
   resolveLeafForSibling,
   resolveSurvivingLeaf,
   sameVariantInfoMap,
+  stampLinearParents,
   subtreeIds,
   variantInfoByMessage,
   type VariantInfoByMessageId,
@@ -5904,7 +5905,8 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         ? {}
         : {
             userMessageParentId:
-              rowsBefore.find((row) => row.id === mutationIds[0])?.parentId ?? null,
+              stampLinearParents(rowsBefore, leafBefore).find((row) => row.id === mutationIds[0])
+                ?.parentId ?? null,
           };
       // Fire the durable delete at commit, not at stream end, so a reload
       // mid-regeneration never shows the old rows next to the new user row.

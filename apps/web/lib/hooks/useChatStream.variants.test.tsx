@@ -242,6 +242,35 @@ describe('useChatStream, variant-aware context assembly', () => {
     });
   });
 
+  it('keeps every turn of a chat Siri started and the phone continued without parents', async () => {
+    useChatStore.setState({
+      conversations: [CONVERSATION],
+      activeConversationId: CONVERSATION.id,
+    });
+    useChatStore
+      .getState()
+      .setActiveConversationWithMessages(
+        CONVERSATION.id,
+        [
+          message(USER_ONE, 'first', { parentId: null, minute: 0 }),
+          message(ANSWER_ONE, 'one', { parentId: USER_ONE, minute: 1, role: 'assistant' }),
+          message(USER_TWO, 'second', { parentId: null, minute: 2 }),
+          message(ANSWER_TWO, 'two', { parentId: null, minute: 3, role: 'assistant' }),
+        ],
+        null,
+      );
+    const captured = captureRequests();
+
+    const { result } = renderHook(() => useChatStream());
+    await act(async () => {
+      await result.current.sendMessage('third', { conversationId: CONVERSATION.id });
+    });
+
+    expect(promptContents(captured)).toEqual(['first', 'one', 'second', 'two', 'third']);
+    expect(userAdmission(captured)?.['parent_id']).toBe(ANSWER_TWO);
+    expect(useChatStore.getState().messages).toHaveLength(6);
+  });
+
   describe('regenerate as a sibling', () => {
     it('answers the same question again without creating a second user message', async () => {
       seedBranchedConversation(ANSWER_ONE);

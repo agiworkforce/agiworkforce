@@ -14,12 +14,15 @@ const MAX_THREAD_WALK_DEPTH = 10_000;
  *
  * `createdAt` is optional because unified-chat's shape leaves it so. A row
  * without one sorts ahead of every row that has one, and ties break by id, so
- * the order stays total either way.
+ * the order stays total either way. `role` and `metadata` are only read by
+ * {@link readsInLine}.
  */
 export interface ThreadedMessage {
   id: string;
   parentId?: string | null;
   createdAt?: string;
+  role?: string;
+  metadata?: unknown;
 }
 
 export interface SiblingGroup {
@@ -88,7 +91,10 @@ function newestChildByParent<TMessage extends ThreadedMessage>(
  * would have got to by paging to this variant by hand.
  */
 export function deepestDescendant(rows: readonly ThreadedMessage[], id: string): string {
-  const newest = newestChildByParent(rows);
+  return lineEnd(newestChildByParent(rows), id);
+}
+
+function lineEnd(newest: ReadonlyMap<string | null, ThreadedMessage>, id: string): string {
   const seen = new Set<string>([id]);
   let current = id;
   for (let depth = 0; depth < MAX_THREAD_WALK_DEPTH; depth += 1) {
@@ -309,24 +315,65 @@ export function isUnbranchedThread(
   return !activeLeafId && rows.every((row) => parentOf(row) === null);
 }
 
+/** Written on the question and the answer of a chat that was started through Siri. */
+export const SIRI_MESSAGE_SOURCE = 'siri';
+
+function startedThroughSiri(row: ThreadedMessage): boolean {
+  const { metadata } = row;
+  return (
+    typeof metadata === 'object' &&
+    metadata !== null &&
+    (metadata as Record<string, unknown>)['source'] === SIRI_MESSAGE_SOURCE
+  );
+}
+
 /**
- * Gives a conversation that has only ever been linear the parent pointers its
+ * Whether the rows are turns one after another even though some of them may name
+ * a parent. A chat started through Siri, or one whose tree lost its end, was
+ * continued by clients that named no parent, so its later turns are parentless
+ * rows and not versions of the first message. An answer is never a version of a
+ * question, and that is what tells them apart; a Siri follow-up still waiting for
+ * its answer is told by where the chat came from.
+ *
+ * The client mirror of the server's `conversationReadsInLine`.
+ */
+export function readsInLine(
+  rows: readonly ThreadedMessage[],
+  activeLeafId: string | null | undefined,
+): boolean {
+  if (activeLeafId) return false;
+  const parents = new Set(rows.map(parentOf).filter((id) => id !== null));
+  if (parents.size === 0) return true;
+  const roots = rows.filter((row) => parentOf(row) === null);
+  if (roots.length < 2) return false;
+  if (roots.some((row) => row.role === 'assistant')) return true;
+  return (
+    roots.some(startedThroughSiri) &&
+    roots.every((row) => startedThroughSiri(row) || !parents.has(row.id))
+  );
+}
+
+/**
+ * Gives a conversation whose turns stand one after another the parent pointers its
  * history implies, so the row about to be added has something to branch from.
  *
- * The client mirror of the server's `stampLinearParents`, down to the ordering
- * key and the precondition: it chains by `(created_at, id)` over all rows, and
- * only while {@link isUnbranchedThread}. On a tree the rows come back by
- * identity, because chaining a parentless version onto whichever row precedes
- * it would put the version it replaced back into the transcript and the prompt.
+ * The client mirror of the server's `stampLinearParents`, down to the ordering key
+ * and the precondition: every row without a parent here is hung from the end of the
+ * line the one before it begins, and only while {@link readsInLine}. On a tree
+ * the rows come back by identity, because chaining a parentless version onto
+ * whichever row precedes it would put the version it replaced back into the
+ * transcript and the prompt.
  */
 export function stampLinearParents<TMessage extends ThreadedMessage>(
   rows: readonly TMessage[],
   activeLeafId: string | null | undefined,
 ): TMessage[] {
-  if (rows.length < 2 || !isUnbranchedThread(rows, activeLeafId)) return rows as TMessage[];
-  const ordered = [...rows].sort(compareThreadOrder);
+  if (rows.length < 2 || !readsInLine(rows, activeLeafId)) return rows as TMessage[];
+  const byId = indexById(rows);
+  const roots = rows.filter((row) => !byId.has(parentOf(row) ?? '')).sort(compareThreadOrder);
+  const newest = newestChildByParent(rows);
   const previousOf = new Map(
-    ordered.slice(1).map((row, index) => [row.id, ordered[index]?.id ?? null]),
+    roots.slice(1).map((row, index) => [row.id, lineEnd(newest, roots[index]!.id)]),
   );
   return rows.map((row) => {
     const parentId = previousOf.get(row.id);
@@ -334,11 +381,18 @@ export function stampLinearParents<TMessage extends ThreadedMessage>(
   });
 }
 
-/** The row a parentless write continues from once a conversation is a tree. */
-export function linearTail(rows: readonly ThreadedMessage[]): string | null {
-  if (rows.length === 0) return null;
-  const ordered = [...rows].sort(compareThreadOrder);
-  return ordered[ordered.length - 1]?.id ?? null;
+/**
+ * The row a write that names no parent continues from: the reader's leaf, the last
+ * turn of a chat whose turns stand in a line, or the end of a tree's newest
+ * version. The client mirror of the server's `resolveThreadEnd`.
+ */
+export function threadEnd(
+  rows: readonly ThreadedMessage[],
+  activeLeafId: string | null | undefined,
+): string | null {
+  if (activeLeafId) return activeLeafId;
+  const chain = deepestLatestChain(stampLinearParents(rows, null));
+  return chain[chain.length - 1]?.id ?? null;
 }
 
 /**
@@ -346,10 +400,9 @@ export function linearTail(rows: readonly ThreadedMessage[]): string | null {
  * asked for, and says where the reader ends up.
  *
  * The client mirror of the server's `resolveParentId` for a write that names no
- * parent: a chat with versions continues from the reader's leaf, or from its last
- * row when it never recorded one, and the last added row becomes the end of the
- * path. Left out of the tree they would be saved and yet shown to nobody. A chat
- * that has never branched keeps naming no parents.
+ * parent: a chat with versions continues from {@link threadEnd}, and the last added
+ * row becomes the end of the path. Left out of the tree they would be saved and yet
+ * shown to nobody. A chat that has never branched keeps naming no parents.
  */
 export function appendToThread<TMessage extends ThreadedMessage>(
   rows: readonly TMessage[],
@@ -360,19 +413,18 @@ export function appendToThread<TMessage extends ThreadedMessage>(
   if (added.length === 0 || isUnbranchedThread(rows, leafId)) {
     return { rows: [...rows, ...added], activeLeafId: leafId };
   }
-  let end = leafId ?? linearTail(rows);
+  let end = threadEnd(rows, leafId);
   const placed = added.map((row) => {
     const parentId = end;
     end = row.id;
     return { ...row, parentId };
   });
-  return { rows: [...rows, ...placed], activeLeafId: end };
+  return { rows: [...stampLinearParents(rows, leafId), ...placed], activeLeafId: end };
 }
 
 /**
  * Set on a question whose last answer a person deleted, so every reader can tell
- * it from a question nobody ever answered. A save of the question writes its
- * metadata whole and so drops it, which is what asking again does.
+ * it from a question nobody ever answered. Asking the question again takes it back.
  */
 export const ANSWER_DELETED_METADATA_KEY = 'answerDeleted';
 

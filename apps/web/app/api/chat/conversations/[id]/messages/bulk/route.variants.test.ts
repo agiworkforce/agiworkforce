@@ -49,10 +49,10 @@ const { POST } = await import('./route');
 
 const CONVERSATION_SELECT = /select id, active_leaf_message_id/;
 const LOCK = /for update/;
-const CONVERSION = /lag\(id\) over/;
-const BRANCH_PROBE = /select not exists/;
+const CONVERSION = /row_number\(\) over \(order by message\.created_at, message\.id\)/;
+const LINE_PROBE = /as in_line/;
 const TAIL = /order by created_at desc, id desc/;
-const UNRECORDED_LEAF = /with recursive newest_row/;
+const UNRECORDED_LEAF = /with recursive line as/;
 const PARENT_CHECK = /select id from web_messages where id = \$1 and conversation_id = \$2/;
 const INSERT = /insert into web_messages/;
 const LEAF_SET = /update web_conversations\s+set active_leaf_message_id/;
@@ -128,8 +128,8 @@ describe('POST /api/chat/conversations/[id]/messages/bulk, sibling writes', () =
         rows: [{ id: CONVERSATION_ID, active_leaf_message_id: null }],
       },
       { match: LOCK, rows: [{ active_leaf_message_id: null }] },
-      { match: BRANCH_PROBE, rows: [{ unbranched: true }] },
-      { match: TAIL, rows: [{ id: TAIL_ID }] },
+      { match: LINE_PROBE, rows: [{ in_line: true }] },
+      { match: CONVERSION, rows: [{ id: TAIL_ID }] },
       { match: PARENT_CHECK, rows: [{ id: PARENT_ID }] },
       insertEchoesTheRow,
     ]);
@@ -158,8 +158,8 @@ describe('POST /api/chat/conversations/[id]/messages/bulk, sibling writes', () =
         rows: [{ id: CONVERSATION_ID, active_leaf_message_id: null }],
       },
       { match: LOCK, rows: [{ active_leaf_message_id: null }] },
-      { match: BRANCH_PROBE, rows: [{ unbranched: true }] },
-      { match: TAIL, rows: [{ id: TAIL_ID }] },
+      { match: LINE_PROBE, rows: [{ in_line: true }] },
+      { match: CONVERSION, rows: [{ id: TAIL_ID }] },
       { match: PARENT_CHECK, rows: [{ id: PARENT_ID }] },
       insertEchoesTheRow,
     ]);
@@ -211,8 +211,8 @@ describe('POST /api/chat/conversations/[id]/messages/bulk, sibling writes', () =
         rows: [{ id: CONVERSATION_ID, active_leaf_message_id: null }],
       },
       { match: LOCK, rows: [{ active_leaf_message_id: null }] },
-      { match: BRANCH_PROBE, rows: [{ unbranched: true }] },
-      { match: TAIL, rows: [{ id: TAIL_ID }] },
+      { match: LINE_PROBE, rows: [{ in_line: true }] },
+      { match: CONVERSION, rows: [{ id: TAIL_ID }] },
       insertEchoesTheRow,
     ]);
 
@@ -244,8 +244,8 @@ describe('POST /api/chat/conversations/[id]/messages/bulk, sibling writes', () =
         rows: [{ id: CONVERSATION_ID, active_leaf_message_id: null }],
       },
       { match: LOCK, rows: [{ active_leaf_message_id: null }] },
-      { match: BRANCH_PROBE, rows: [{ unbranched: true }] },
-      { match: TAIL, rows: [{ id: TAIL_ID }] },
+      { match: LINE_PROBE, rows: [{ in_line: true }] },
+      { match: CONVERSION, rows: [{ id: TAIL_ID }] },
       { match: PARENT_CHECK, rows: [] },
       insertEchoesTheRow,
     ]);
@@ -295,7 +295,7 @@ describe('POST /api/chat/conversations/[id]/messages/bulk, sibling writes', () =
         rows: [{ id: CONVERSATION_ID, active_leaf_message_id: null }],
       },
       { match: LOCK, rows: [{ active_leaf_message_id: null }] },
-      { match: BRANCH_PROBE, rows: [{ unbranched: false }] },
+      { match: LINE_PROBE, rows: [{ in_line: false }] },
       { match: UNRECORDED_LEAF, rows: [{ conversation_id: CONVERSATION_ID, id: PARENT_ID }] },
       { match: TAIL, rows: [{ id: TAIL_ID }] },
       { match: PARENT_CHECK, rows: [{ id: PARENT_ID }] },
@@ -312,7 +312,7 @@ describe('POST /api/chat/conversations/[id]/messages/bulk, sibling writes', () =
     );
 
     expect(response.status).toBe(200);
-    expect(entry(BRANCH_PROBE)).toBeDefined();
+    expect(entry(LINE_PROBE)).toBeDefined();
     expect(entry(CONVERSION)).toBeUndefined();
     expect(entry(TAIL)).toBeUndefined();
     expect(entries(INSERT)[0]?.params[6]).toBe(PARENT_ID);

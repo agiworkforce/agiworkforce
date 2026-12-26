@@ -1,6 +1,6 @@
 import { EMPTY_KEPT_ASSISTANT_CONTENT } from '@/lib/chat-kept-messages';
 import type { Message } from '@shared/stores/web-chat-store';
-import { stampLinearParents } from './messageThread';
+import { readsInLine, stampLinearParents } from './messageThread';
 
 /**
  * What this tab knows the server holds: the ids it saved or read, each with a
@@ -129,7 +129,11 @@ export function reconcileCachedTranscript(input: {
   loaded: readonly Message[];
   serverLeafId: string | null;
 }): { rows: Message[]; leafId: string | null } | null {
-  const { before, cached, cachedLeafId, loaded, serverLeafId } = input;
+  const { before, cached, cachedLeafId, serverLeafId } = input;
+  // This tab can stand on a turn of a chat the server still reads in a line, and
+  // its path back needs the parents that reading implies.
+  const loaded =
+    cachedLeafId === null ? input.loaded : stampLinearParents(input.loaded, serverLeafId);
   const cachedById = new Map(cached.map((row) => [row.id, row]));
   const loadedIds = new Set(loaded.map((row) => row.id));
   const current = loaded.flatMap((row) => {
@@ -142,10 +146,7 @@ export function reconcileCachedTranscript(input: {
     (row) => !loadedIds.has(row.id) && (row.isStreaming || !before.saved.has(row.id)),
   );
 
-  const threaded =
-    serverLeafId !== null ||
-    cachedLeafId !== null ||
-    current.some((row) => (row.parentId ?? null) !== null);
+  const threaded = cachedLeafId !== null || !readsInLine(current, serverLeafId);
   let rows = withUnsentRows(current, cached, unsent);
   if (threaded && unsent.length > 0) {
     const place = new Map(

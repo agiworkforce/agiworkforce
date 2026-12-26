@@ -4,8 +4,8 @@ import {
   appendToThread,
   compareThreadOrder,
   deepestDescendant,
-  linearTail,
   questionLeftUnanswered,
+  readsInLine,
   resolveLeafForSibling,
   resolveSurvivingLeaf,
   resolveVisibleThread,
@@ -13,6 +13,7 @@ import {
   siblingGroup,
   stampLinearParents,
   subtreeIds,
+  threadEnd,
   variantInfoByMessage,
   type ThreadedMessage,
 } from '../message-thread';
@@ -154,7 +155,7 @@ describe('sibling ordering', () => {
 
     expect(compareThreadOrder(undated[0]!, undated[1]!)).toBeGreaterThan(0);
     expect(compareThreadOrder(undated[0]!, message('z', { minute: 0 }))).toBeLessThan(0);
-    expect(linearTail(undated)).toBe('b');
+    expect(threadEnd(undated, null)).toBe('b');
   });
 });
 
@@ -253,13 +254,75 @@ describe('stampLinearParents', () => {
   });
 });
 
-describe('linearTail', () => {
+describe('threadEnd', () => {
   it('names the last row in thread order, not in array order', () => {
-    expect(linearTail([message('b', { minute: 5 }), message('a', { minute: 0 })])).toBe('b');
+    expect(threadEnd([message('b', { minute: 5 }), message('a', { minute: 0 })], null)).toBe('b');
   });
 
-  it('has no tail for an empty conversation', () => {
-    expect(linearTail([])).toBeNull();
+  it('has no end for an empty conversation', () => {
+    expect(threadEnd([], null)).toBeNull();
+  });
+
+  it('is where the reader stands, or the newest version when nobody recorded it', () => {
+    const versions = [
+      message('q1', { minute: 0 }),
+      message('a1', { parentId: 'q1', minute: 1, role: 'assistant' }),
+      message('q1b', { minute: 2 }),
+      message('a1b', { parentId: 'q1b', minute: 3, role: 'assistant' }),
+      message('q2', { parentId: 'a1', minute: 4 }),
+    ];
+
+    expect(threadEnd(versions, 'q2')).toBe('q2');
+    expect(threadEnd(versions, null)).toBe('a1b');
+  });
+});
+
+describe('a chat started through Siri and continued without parents', () => {
+  const siri = { metadata: { source: 'siri' } };
+  /** Siri writes the question and its answer in one transaction, so both have one time. */
+  const start = (): SurfaceMessage[] => [
+    { ...message('z-q1', { minute: 0 }), ...siri },
+    { ...message('a1', { parentId: 'z-q1', minute: 0, role: 'assistant' }), ...siri },
+  ];
+  const continued = () => [
+    ...start(),
+    message('q2', { minute: 2 }),
+    message('a2', { minute: 3, role: 'assistant' }),
+  ];
+  const parents = (rows: SurfaceMessage[]) => rows.map((row) => [row.id, row.parentId ?? null]);
+  const chained = [
+    ['z-q1', null],
+    ['a1', 'z-q1'],
+    ['q2', 'a1'],
+    ['a2', 'q2'],
+  ];
+
+  it('reads as turns, not as versions of the first message', () => {
+    expect(readsInLine(continued(), null)).toBe(true);
+    expect(readsInLine(start(), null)).toBe(false);
+    expect(parents(stampLinearParents(continued(), null))).toEqual(chained);
+  });
+
+  it('keeps every turn on the path when a message is added', () => {
+    const next = appendToThread(continued(), null, [message('q3', { minute: 4 })]);
+
+    expect(parents(next.rows)).toEqual([...chained, ['q3', 'a2']]);
+    expect(resolveVisibleThread(next.rows, next.activeLeafId)).toHaveLength(5);
+  });
+
+  it('knows a follow-up that has no answer yet, but not an edited first message', () => {
+    const waiting = [...start(), message('q2', { minute: 2 })];
+    const edited = [
+      ...waiting,
+      message('a2', { parentId: 'q2', minute: 3, role: 'assistant' as const }),
+    ];
+
+    expect(readsInLine(waiting, null)).toBe(true);
+    expect(readsInLine(edited, null)).toBe(false);
+  });
+
+  it('names the question of a deleted answer that has no parent', () => {
+    expect(questionLeftUnanswered(continued(), 'a2', null)).toBe('q2');
   });
 });
 

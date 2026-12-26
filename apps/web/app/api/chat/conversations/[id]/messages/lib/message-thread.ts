@@ -5,6 +5,7 @@ import {
   ANSWER_DELETED_METADATA_KEY,
   MANAGED_CLOUD_MESSAGE_SUBTREE_PARAM,
   MANAGED_CLOUD_MESSAGE_SUBTREE_VALUE,
+  SIRI_MESSAGE_SOURCE,
 } from '@agiworkforce/cloud-contracts';
 import { createError } from '@/lib/errors';
 import { mergeJsonbObjectSql } from '@/lib/server/jsonb-object-merge';
@@ -144,9 +145,8 @@ export async function resolveAnsweredParentId(
 }
 
 /**
- * Whether this conversation has never been given a tree, which is the question
- * {@link stampLinearParents} and {@link resolveLinearTail} both need answered
- * before they are allowed to run.
+ * Whether this conversation has never been given a tree, which is what lets a write
+ * that names no parent stay a parentless insert.
  *
  * A null leaf is not that answer. The leaf goes back to null whenever the row
  * it pointed at is deleted and that row was a thread root, so a conversation
@@ -170,18 +170,89 @@ export async function conversationIsUnbranched(
 }
 
 /**
- * Gives a conversation that has only ever been linear the parent pointers its
- * history implies, so the row about to be inserted has something to branch
- * from. Must run before that insert: the new row would otherwise fall inside
- * the same window and be chained onto the transcript instead of branching off
- * it.
+ * Whether the turns of a conversation without a recorded leaf stand one after
+ * another, although some of them may name a parent. A chat started through Siri, or
+ * one whose tree lost its end, was continued by clients that named no parent, and
+ * those turns were stored parentless: they are not versions of the first message.
+ * An answer is never a version of a question, which tells them apart. A Siri
+ * follow-up still waiting for its answer is told by where the chat came from.
  *
- * `parent_id is null` makes it safe to run twice, a conversion that already
- * happened matches no rows. It is NOT safe to run on a conversation that has
+ * `conversationId` is an SQL expression. The client twin is `readsInLine`.
+ */
+function readsInLineSql(conversationId: string): string {
+  return `(
+    not exists (
+      select 1
+        from web_messages as child
+       where child.conversation_id = ${conversationId}
+         and child.parent_id is not null
+         and child.deleted_at is null
+    )
+    or exists (
+      select 1
+        from web_messages as root
+       where root.conversation_id = ${conversationId}
+         and root.parent_id is null
+         and root.deleted_at is null
+      having count(*) > 1
+         and (
+           bool_or(root.role = 'assistant')
+           or (
+             bool_or(root.metadata ->> 'source' is not distinct from '${SIRI_MESSAGE_SOURCE}')
+             and bool_and(
+               root.metadata ->> 'source' is not distinct from '${SIRI_MESSAGE_SOURCE}'
+               or not exists (
+                 select 1
+                   from web_messages as reply
+                  where reply.conversation_id = ${conversationId}
+                    and reply.parent_id = root.id
+                    and reply.deleted_at is null
+               )
+             )
+           )
+         )
+    )
+  )`;
+}
+
+export async function conversationReadsInLine(
+  tx: DatabaseAdapter,
+  conversationId: string,
+): Promise<boolean> {
+  const [row] = await tx.query<{ in_line: boolean }>(
+    `select ${readsInLineSql('$1::uuid')} as in_line`,
+    [conversationId],
+  );
+  return row?.in_line ?? false;
+}
+
+/** The newest live message hung from `parent`, for a walk that takes one step per row. */
+function newestChildSql(conversationId: string, parent: string): string {
+  return `(
+    select message.id
+      from web_messages as message
+     where message.conversation_id = ${conversationId}
+       and message.parent_id ${parent}
+       and message.deleted_at is null
+     order by message.created_at desc, message.id desc
+     limit 1
+  )`;
+}
+
+/**
+ * Gives a conversation whose turns stand one after another the parent pointers its
+ * history implies, so the row about to be inserted has something to branch
+ * from. Must run before that insert: the new row would otherwise be chained onto
+ * the transcript instead of branching off it.
+ *
+ * Every row without a live parent is hung from the end of the line the one before it
+ * begins, and the end of the last line, the last turn, is returned. That end is followed through the parents and not read off the clock: Siri
+ * wrote a question and its answer in one transaction, so both carry one timestamp.
+ *
+ * Running it twice changes nothing. It is NOT safe to run on a conversation that has
  * branched: every root of a sibling group is deliberately null-parented, and
- * the window below would chain each one onto whichever row happens to precede
- * it in time, folding separate branches into a single line. Callers gate on
- * {@link conversationIsUnbranched}, never on the leaf being null.
+ * chaining them would fold separate branches into a single line. Callers gate on
+ * {@link conversationReadsInLine}, never on the leaf being null.
  *
  * A deleted row is left out of the chain: no reader is sent it, so a turn hung
  * off one would end the walk up from the leaf and hide every turn before it.
@@ -189,57 +260,59 @@ export async function conversationIsUnbranched(
 export async function stampLinearParents(
   tx: DatabaseAdapter,
   conversationId: string,
-): Promise<void> {
-  await tx.execute(
-    `update web_messages as message
-        set parent_id = ordered.previous_id
-       from (
-         select id, lag(id) over (order by created_at, id) as previous_id
-           from web_messages
-          where conversation_id = $1
-            and deleted_at is null
-       ) as ordered
-      where message.id = ordered.id
-        and message.conversation_id = $1
-        and message.parent_id is null
-        and ordered.previous_id is not null`,
-    [conversationId],
-  );
-}
-
-/**
- * The last row of a conversation in the ordering {@link stampLinearParents}
- * chains by, which is the leaf a just-converted conversation has but has never
- * had to record. A write that names no parent of its own continues from here
- * rather than starting a second root.
- *
- * Carries the same precondition as the conversion it follows: on a conversation
- * that has already branched this returns the newest row across every branch,
- * which is the end of no particular thread. {@link resolveThreadEnd} answers for
- * both kinds.
- */
-export async function resolveLinearTail(
-  tx: DatabaseAdapter,
-  conversationId: string,
 ): Promise<string | null> {
-  const [tail] = await tx.query<{ id: string }>(
-    `select id
-       from web_messages
-      where conversation_id = $1
-        and deleted_at is null
-      order by created_at desc, id desc
-      limit 1`,
-    [conversationId],
+  const [last] = await tx.query<{ id: string }>(
+    `with recursive root as (
+       select message.id,
+              row_number() over (order by message.created_at, message.id) as place
+         from web_messages as message
+        where message.conversation_id = $1
+          and message.deleted_at is null
+          and not exists (
+            select 1
+              from web_messages as parent
+             where parent.id = message.parent_id
+               and parent.conversation_id = $1
+               and parent.deleted_at is null
+          )
+     ),
+     line as (
+       select place, id, 0 as depth
+         from root
+       union all
+       select line.place, child.id, line.depth + 1
+         from line
+        cross join lateral ${newestChildSql('$1', '= line.id')} as child
+        where line.depth < $2
+     ),
+     line_end as (
+       select distinct on (place) place, id
+         from line
+        order by place, depth desc
+     ),
+     stamped as (
+       update web_messages as message
+          set parent_id = line_end.id
+         from root
+         join line_end on line_end.place = root.place - 1
+        where message.id = root.id
+          and message.conversation_id = $1
+     )
+     select id from line_end order by place desc limit 1`,
+    [conversationId, MAX_THREAD_WALK_DEPTH],
   );
-  return tail?.id ?? null;
+  return last?.id ?? null;
 }
 
 /**
  * Where a tree that records no leaf ends: its newest first message, then the
  * newest child at each step. That is where the pager lands by default and where a
  * delete leaves the reader, so for a leaf lost by an older delete it is the answer
- * that delete would give today. A conversation with no parent pointer is absent
- * from the result: it is linear, or its versions cannot be told from turns.
+ * that delete would give today. A conversation whose turns stand in a line is absent
+ * from the result: every message of it is on the path.
+ *
+ * It runs on every read of a chat without a leaf, so a chat that never branched
+ * costs one index probe, and a tree one probe for each message on its path.
  */
 export async function resolveUnrecordedLeaves(
   db: DatabaseAdapter,
@@ -247,31 +320,15 @@ export async function resolveUnrecordedLeaves(
 ): Promise<Map<string, string>> {
   if (conversationIds.length === 0) return new Map();
   const rows = await db.query<{ conversation_id: string; id: string }>(
-    `with recursive newest_row as (
-       select distinct on (message.conversation_id, message.parent_id)
-              message.conversation_id, message.parent_id, message.id
-         from web_messages as message
-        where message.conversation_id = any($1::uuid[])
-          and message.deleted_at is null
-          and exists (
-            select 1
-              from web_messages as child
-             where child.conversation_id = message.conversation_id
-               and child.parent_id is not null
-               and child.deleted_at is null
-          )
-        order by message.conversation_id, message.parent_id, message.created_at desc, message.id desc
-     ),
-     line as (
-       select conversation_id, id, 0 as depth
-         from newest_row
-        where parent_id is null
+    `with recursive line as (
+       select conversation.id as conversation_id, root.id, 0 as depth
+         from unnest($1::uuid[]) as conversation(id)
+        cross join lateral ${newestChildSql('conversation.id', 'is null')} as root
+        where not ${readsInLineSql('conversation.id')}
        union all
-       select newest_row.conversation_id, newest_row.id, line.depth + 1
+       select line.conversation_id, child.id, line.depth + 1
          from line
-         join newest_row
-           on newest_row.conversation_id = line.conversation_id
-          and newest_row.parent_id = line.id
+        cross join lateral ${newestChildSql('line.conversation_id', '= line.id')} as child
         where line.depth < $2
      )
      select distinct on (conversation_id) conversation_id::text as conversation_id, id::text as id
@@ -283,9 +340,9 @@ export async function resolveUnrecordedLeaves(
 }
 
 /**
- * The row a write that names no parent continues from: the recorded leaf, the
- * last row of a conversation that has never branched, which is given its parents
- * first, or the end of a tree nobody recorded. Null only when there is no row.
+ * The row a write that names no parent continues from: the recorded leaf, the last
+ * turn of a conversation that reads in a line, which is given its parents first, or
+ * the end of a tree nobody recorded. Null only when there is no row.
  */
 export async function resolveThreadEnd(
   tx: DatabaseAdapter,
@@ -293,14 +350,28 @@ export async function resolveThreadEnd(
   activeLeafMessageId: string | null,
 ): Promise<string | null> {
   if (activeLeafMessageId !== null) return activeLeafMessageId;
-  if (await conversationIsUnbranched(tx, conversationId)) {
-    await stampLinearParents(tx, conversationId);
-  } else {
-    const leaves = await resolveUnrecordedLeaves(tx, [conversationId]);
-    const leaf = leaves.get(conversationId);
-    if (leaf) return leaf;
+  if (await conversationReadsInLine(tx, conversationId)) {
+    return stampLinearParents(tx, conversationId);
   }
-  return resolveLinearTail(tx, conversationId);
+  const leaves = await resolveUnrecordedLeaves(tx, [conversationId]);
+  return leaves.get(conversationId) ?? resolveNewestMessage(tx, conversationId);
+}
+
+/** The last resort for a tree whose every message hangs from one that is gone. */
+async function resolveNewestMessage(
+  tx: DatabaseAdapter,
+  conversationId: string,
+): Promise<string | null> {
+  const [newest] = await tx.query<{ id: string }>(
+    `select id
+       from web_messages
+      where conversation_id = $1
+        and deleted_at is null
+      order by created_at desc, id desc
+      limit 1`,
+    [conversationId],
+  );
+  return newest?.id ?? null;
 }
 
 /** Selects, for a row of `web_conversations`, whether any of its messages names a parent. */
@@ -452,8 +523,8 @@ export async function resolveSurvivingLeaf(
 /**
  * Says on a question that its last answer was deleted, so no reader takes it for
  * one the model never answered. The server twin of `questionLeftUnanswered`: a
- * question is its answer's parent, or in a chat that has never branched the live
- * row right before it. Runs while the answer is still a row, after its children
+ * question is its answer's parent, or in a chat that reads in a line the live row
+ * right before it. Runs while the answer is still a row, after its children
  * were handed on.
  */
 const MARK_ANSWER_DELETED_SQL = `
@@ -469,9 +540,7 @@ const MARK_ANSWER_DELETED_SQL = `
        and before.deleted_at is null
        and case when answer.parent_id is not null then before.id = answer.parent_id
              else (before.created_at, before.id) < (answer.created_at, answer.id)
-              and not exists (
-                select 1 from web_messages where conversation_id = $1 and parent_id is not null
-              ) end
+              and ${readsInLineSql('$1')} end
      order by before.created_at desc, before.id desc
      limit 1
   )

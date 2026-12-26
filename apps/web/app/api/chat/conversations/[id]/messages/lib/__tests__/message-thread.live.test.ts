@@ -121,7 +121,12 @@ function joined(tx: DatabaseAdapter): DatabaseAdapter {
 
 const FIRST_TURN_AT = Date.parse('2026-01-01T00:00:00.000Z');
 
-type SeedRow = [name: string, role: 'user' | 'assistant', parent: string | null];
+type SeedRow = [
+  name: string,
+  role: 'user' | 'assistant',
+  parent: string | null,
+  extra?: { metadata?: Record<string, unknown>; minute?: number; deleted?: boolean },
+];
 
 interface Chat {
   conversationId: string;
@@ -166,17 +171,19 @@ async function withChat(
         conversationId,
         scope.userId,
       ]);
-      for (const [index, [name, role, parent]] of rows.entries()) {
+      for (const [index, [name, role, parent, extra]] of rows.entries()) {
         await tx.execute(
-          `insert into public.web_messages (id, conversation_id, role, content, parent_id, created_at)
-           values ($1, $2, $3, $4, $5, $6)`,
+          `insert into public.web_messages (id, conversation_id, role, content, parent_id, created_at, metadata, deleted_at)
+           values ($1, $2, $3, $4, $5, $6, $7, $8)`,
           [
             id(name),
             conversationId,
             role,
             name,
             parent === null ? null : id(parent),
-            new Date(FIRST_TURN_AT + index * 60_000).toISOString(),
+            new Date(FIRST_TURN_AT + (extra?.minute ?? index) * 60_000).toISOString(),
+            JSON.stringify(extra?.metadata ?? {}),
+            extra?.deleted ? new Date(FIRST_TURN_AT).toISOString() : null,
           ],
         );
       }
@@ -277,6 +284,18 @@ const SIRI: SeedRow[] = [
   ['q1', 'user', null],
   ['a1', 'assistant', 'q1'],
 ];
+/** Siri wrote both rows in one transaction, so they carry one time and either can sort first. */
+const FROM_SIRI: SeedRow[] = [
+  ['q1', 'user', null, { metadata: { source: 'siri' }, minute: 0 }],
+  ['a1', 'assistant', 'q1', { metadata: { source: 'siri' }, minute: 0 }],
+];
+const SIRI_CONTINUED: SeedRow[] = [
+  ...FROM_SIRI,
+  ['q2', 'user', null],
+  ['a2', 'assistant', null],
+  ['q3', 'user', null],
+  ['a3', 'assistant', null],
+];
 const TWO_ANSWERS: SeedRow[] = [...SIRI, ['a1b', 'assistant', 'q1'], ['q2', 'user', 'a1b']];
 /** The opening message edited twice, and the last edit deleted by a build that lost the leaf. */
 const LEAFLESS_VERSIONS: SeedRow[] = [...SIRI, ['q1b', 'user', null], ['a1b', 'assistant', 'q1b']];
@@ -301,6 +320,13 @@ describe.skipIf(!live)('a question whose answer was deleted', () => {
     });
   });
 
+  it('says so for an answer that names no parent in a chat started through Siri', async () => {
+    await withChat(SIRI_CONTINUED, null, async (chat) => {
+      await chat.remove('a3');
+      expect(await chat.answerDeleted()).toEqual(['q3']);
+    });
+  });
+
   it('forgets it when the question is asked again', async () => {
     await withChat(LINEAR, null, async (chat) => {
       await chat.remove('a2');
@@ -317,6 +343,48 @@ describe.skipIf(!live)('a message that names no parent', () => {
       await chat.send('q2', 'user');
       expect(await chat.tree()).toEqual(['q1<-null', 'a1<-q1', 'q2<-a1']);
       expect(await chat.leaf()).toBe('q2');
+    });
+  });
+
+  it('keeps every turn of a chat started through Siri and continued without parents', async () => {
+    const whole = ['q1<-null', 'a1<-q1', 'q2<-a1', 'a2<-q2', 'q3<-a2', 'a3<-q3', 'q4<-a3'];
+    // The random ids decide which half of the Siri turn sorts first, so both orders come up.
+    for (let round = 0; round < 6; round += 1) {
+      await withChat(SIRI_CONTINUED, null, async (chat) => {
+        await chat.send('q4', 'user');
+        expect((await chat.tree()).toSorted()).toEqual(whole.toSorted());
+        expect(await chat.leaf()).toBe('q4');
+      });
+    }
+    await withChat(SIRI_CONTINUED, null, async (chat) => {
+      await chat.send('q4', 'user', { parentId: chat.id('a3') });
+      expect((await chat.tree()).toSorted()).toEqual(whole.toSorted());
+    });
+    await withChat(SIRI_CONTINUED, null, async (chat) => {
+      await chat.push([{ id: chat.id('q4'), role: 'user', content: 'q4', baseVersion: '0' }]);
+      expect((await chat.tree()).toSorted()).toEqual(whole.toSorted());
+      expect(await chat.leaf()).toBe('q4');
+    });
+  });
+
+  it('never hangs a turn off one the page is not sent', async () => {
+    const rows: SeedRow[] = [
+      ['q1', 'user', null],
+      ['a1', 'assistant', null, { deleted: true }],
+      ['q2', 'user', null],
+      ['a2', 'assistant', null],
+      ['q3', 'user', null, { deleted: true }],
+    ];
+    await withChat(rows, null, async (chat) => {
+      await chat.send('q4', 'user', { parentId: chat.id('a2') });
+      expect(await chat.tree()).toEqual(['q1<-null', 'q2<-q1', 'a2<-q2', 'q4<-a2']);
+    });
+  });
+
+  it('keeps a Siri follow-up that has no answer yet', async () => {
+    await withChat([...FROM_SIRI, ['q2', 'user', null]], null, async (chat) => {
+      await chat.send('q3', 'user');
+      expect((await chat.tree()).slice(2)).toEqual(['q2<-a1', 'q3<-q2']);
     });
   });
 
@@ -456,10 +524,24 @@ describe.skipIf(!live)('a chat with versions that lost its recorded end', () => 
     });
   });
 
-  it('is left alone when no message names a parent', async () => {
-    await withChat(LINEAR, null, async (chat) => {
-      expect(await readLeaf(chat)).toBeNull();
-      expect(await pulledLeaf(chat)).toBeNull();
+  it('is left alone when its turns stand in a line', async () => {
+    const continuedVersions: SeedRow[] = [
+      ...LEAFLESS_VERSIONS,
+      ['q2', 'user', null],
+      ['a2', 'assistant', null],
+    ];
+    const waiting: SeedRow[] = [...FROM_SIRI, ['q2', 'user', null]];
+    for (const rows of [LINEAR, SIRI_CONTINUED, waiting, continuedVersions]) {
+      await withChat(rows, null, async (chat) => {
+        expect(await readLeaf(chat)).toBeNull();
+        expect(await pulledLeaf(chat)).toBeNull();
+      });
+    }
+  });
+
+  it('is read at the answer of a chat Siri started and nobody continued', async () => {
+    await withChat(FROM_SIRI, null, async (chat) => {
+      expect(await readLeaf(chat)).toBe(chat.id('a1'));
     });
   });
 

@@ -28,8 +28,8 @@ interface FakeState {
     agent_id: string | null;
   } | null;
   reusable: { id: string; active_leaf_message_id: string | null } | null;
-  unbranched?: boolean;
-  linearTail?: string | null;
+  readsInLine?: boolean;
+  lastTurn?: string | null;
   failOn?: string;
 }
 
@@ -53,9 +53,9 @@ function fakeDb(state: FakeState) {
       }
       if (sql.includes('insert into web_conversations')) return [{ id: 'conv-new' }];
       if (sql.includes('insert into web_messages')) return [{ id: `msg-${++messageSeq}` }];
-      if (sql.includes('as unbranched')) return [{ unbranched: state.unbranched ?? false }];
-      if (sql.includes('order by created_at desc, id desc')) {
-        return state.linearTail ? [{ id: state.linearTail }] : [];
+      if (sql.includes('as in_line')) return [{ in_line: state.readsInLine ?? false }];
+      if (sql.includes('set parent_id = line_end.id')) {
+        return state.lastTurn ? [{ id: state.lastTurn }] : [];
       }
       throw new Error(`unexpected query: ${sql}`);
     }),
@@ -241,13 +241,13 @@ describe('writeScheduleRunIntoChat', () => {
       run: { status: 'success', answer_conversation_id: null, result: { text: 'Update.' } },
       task: { ...freshTask, answer_conversation_id: 'conv-task' },
       reusable: { id: 'conv-task', active_leaf_message_id: null },
-      unbranched: true,
-      linearTail: 'msg-last',
+      readsInLine: true,
+      lastTurn: 'msg-last',
     });
 
     await writeScheduleRunIntoChat(fake.db, TARGET);
 
-    expect(fake.writes('set parent_id = ordered.previous_id')).toHaveLength(1);
+    expect(fake.writes('set parent_id = line_end.id')).toHaveLength(1);
     expect(fake.messages()[0]).toMatchObject({ parentId: 'msg-last' });
   });
 

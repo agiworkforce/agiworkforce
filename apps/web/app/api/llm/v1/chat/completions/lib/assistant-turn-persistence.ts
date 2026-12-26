@@ -41,6 +41,7 @@ import { scheduleArtifactIndexing } from '@/app/api/chat/conversations/[id]/mess
 import {
   assertParentInConversation,
   conversationIsUnbranched,
+  conversationReadsInLine,
   HAS_THREAD_PARENTS_SQL,
   lockConversationThread,
   messageExists,
@@ -856,12 +857,18 @@ export async function persistAssistantTurn(params: {
         ? await db.execute(INSERT_ASSISTANT_TURN_SQL, insertParams(null))
         : await db.transaction(async (tx) => {
             const lockedLeafMessageId = await lockConversationThread(tx, threadScope);
-            const unbranched =
-              lockedLeafMessageId === null && (await conversationIsUnbranched(tx, conversationId));
             if (explicitParentId) {
               await assertParentInConversation(tx, conversationId, explicitParentId);
-              if (unbranched) await stampLinearParents(tx, conversationId);
-            } else if (unbranched) {
+              if (
+                lockedLeafMessageId === null &&
+                (await conversationReadsInLine(tx, conversationId))
+              ) {
+                await stampLinearParents(tx, conversationId);
+              }
+            } else if (
+              lockedLeafMessageId === null &&
+              (await conversationIsUnbranched(tx, conversationId))
+            ) {
               return tx.execute(INSERT_ASSISTANT_TURN_SQL, insertParams(null));
             }
 
