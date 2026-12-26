@@ -12,10 +12,10 @@ import {
 } from '@agiworkforce/types';
 import type { ZodType } from 'zod';
 
-import { reasoningOff } from '@/lib/ads/classifier';
 import { assertNoLeaks } from '@/lib/leak-detector';
 import { logger } from '@/lib/logger';
 import type { PromptId } from '@/lib/prompts/prompt-manifest';
+import { reasoningOff } from '@/lib/models/reasoning-off';
 import { resolvePrompt } from '@/lib/prompts/prompt-registry';
 import {
   admitManagedCloudRoute,
