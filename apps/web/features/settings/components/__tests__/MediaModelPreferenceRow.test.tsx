@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const fetchMock = vi.hoisted(() => vi.fn());
@@ -118,6 +118,28 @@ describe('MediaModelPreferenceRow', () => {
 
     expect(await screen.findByRole('button', { name: 'Retry loading' })).toHaveClass('h-8');
     expect(screen.getByText(/Used when you ask any model for a video/)).toBeInTheDocument();
+  });
+
+  it('gives the hint the same width while loading, after a failure and with the list', async () => {
+    // jsdom has no layout: the hint wraps alike when the column beside it has one fixed share.
+    const column = () => screen.getByText('Image model').parentElement!.nextElementSibling!;
+    let refuse = true;
+    const answers = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation(async (path: string, init?: RequestInit) =>
+      refuse ? json({}, init, 500) : answers(path, init),
+    );
+    render(<MediaModelPreferenceRow media="image" />);
+
+    expect(within(column() as HTMLElement).getByRole('status')).toBeInTheDocument();
+    const whileLoading = column().className;
+    const retry = await screen.findByRole('button', { name: 'Retry loading' });
+    const afterFailure = column().className;
+    refuse = false;
+    fireEvent.click(retry);
+    await screen.findByRole('combobox', { name: 'Image model' });
+
+    expect(column()).toHaveClass('sm:w-1/2', 'sm:shrink-0');
+    expect([whileLoading, afterFailure]).toEqual([column().className, column().className]);
   });
 
   it('reads both answers even though the request is retired once the row has them', async () => {
