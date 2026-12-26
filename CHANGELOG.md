@@ -17,6 +17,10 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 
 ### Fixed
 
+- Continuing a long shared chat keeps its messages in order, and a question sent right after stays last.
+- A chat that lost a message in its middle shows all its earlier turns, on the web and on the phone, also while something else is being saved to it.
+- Live voice and a new chat started with a summary know every turn the chat shows, also after a question was sent again and got no answer.
+- In a chat with versions, a spoken answer stays under the question it answers when you type a message meanwhile.
 - Asking for a new answer no longer hides the old one and everything after it when the connection drops before the new answer arrives. Chats already cut short this way show all of their messages again.
 - In a chat with more than one version, a question you send from one device while another is still being answered stays in the conversation, after that answer.
 - After part of a voice conversation could not be saved, the messages you type next are sent and saved.
