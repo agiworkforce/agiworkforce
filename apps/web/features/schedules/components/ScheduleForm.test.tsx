@@ -45,6 +45,20 @@ function renderForm(
   return onChange;
 }
 
+describe('ScheduleForm missed runs', () => {
+  it('says a one-time task more than a day late is paused, and says it for no other', () => {
+    renderForm({ recurrence: 'once' });
+    expect(screen.getByText(/A missed occurrence is recorded/)).toHaveTextContent(
+      'A one-time task that is more than a day late is paused instead of run.',
+    );
+  });
+
+  it('keeps the plain sentence for a repeating task', () => {
+    renderForm({ recurrence: 'daily' });
+    expect(screen.getByText(/A missed occurrence is recorded/)).not.toHaveTextContent('one-time');
+  });
+});
+
 describe('ScheduleForm end date', () => {
   it('offers an optional end date for a recurring schedule and writes it to the expiry', () => {
     const onChange = renderForm({ recurrence: 'daily', timezone: 'UTC' });

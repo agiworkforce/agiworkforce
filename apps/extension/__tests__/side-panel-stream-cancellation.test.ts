@@ -130,6 +130,7 @@ function harness() {
     quickModeByStreamId: new Map(),
     managedCloudChatState: 'ready',
     historyRestoreInProgress: false,
+    temporaryChatIsEnding: () => false,
     stoppingStreamId: null,
     composerAttachmentIntakes: new Set(),
     composerDocumentsSettled: () => true,

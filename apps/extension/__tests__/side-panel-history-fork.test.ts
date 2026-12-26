@@ -124,6 +124,7 @@ function harness() {
     browserTaskCanMoveOffScreen: vi.fn(() => false),
     moveOpenBrowserTaskOffScreen: vi.fn(),
     chatStreamCanDetach: vi.fn(() => false),
+    temporaryChatIsEnding: () => false,
     detachOpenChatStream: vi.fn(),
     bringBrowserTasksOnScreen: vi.fn(),
     adoptLiveComposerRunsAtBoot: vi.fn(async () => undefined),

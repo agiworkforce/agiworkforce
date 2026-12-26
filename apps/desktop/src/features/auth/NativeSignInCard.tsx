@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AuthProviderId } from '@agiworkforce/client-runtime';
-import { PRODUCT_BRAND } from '@agiworkforce/types';
+import { PRODUCT_BRAND, toAsciiDigits } from '@agiworkforce/types';
 import { Spinner } from '@/ui/Spinner';
 import { WEB_APP_URL } from '../../api/config';
 import { supportsLocalAppMode } from '../../lib/runtimeEnvironment';
@@ -324,7 +324,7 @@ export function NativeSignInCard({ onSuccess }: NativeSignInCardProps) {
     beginAttempt();
     setBusy('code');
     try {
-      await applySignInState(await attemptEmailCode(signIn.id, code.trim()));
+      await applySignInState(await attemptEmailCode(signIn.id, toAsciiDigits(code.trim())));
     } catch (attemptError) {
       setError(describeFailure(attemptError));
     } finally {
@@ -343,7 +343,7 @@ export function NativeSignInCard({ onSuccess }: NativeSignInCardProps) {
     setBusy('mfa');
     try {
       await applySignInState(
-        await attemptSecondFactor(signIn.id, secondFactor.strategy, code.trim()),
+        await attemptSecondFactor(signIn.id, secondFactor.strategy, toAsciiDigits(code.trim())),
       );
     } catch (attemptError) {
       setError(describeFailure(attemptError));

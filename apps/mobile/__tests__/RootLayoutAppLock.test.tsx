@@ -234,6 +234,9 @@ jest.mock('../src/integrations/universalLinks', () => ({
 jest.mock('../src/lib/Capabilities', () => ({
   CapabilityProvider: ({ children }: { children: React.ReactNode }) => children,
 }));
+jest.mock('../src/features/chat/actions/resumeGeneratedMedia', () => ({
+  resumeGeneratedMedia: jest.fn(),
+}));
 jest.mock('../services/cloudSyncEngine', () => ({
   startCloudSyncLoop: jest.fn(),
   stopCloudSyncLoop: jest.fn(),
@@ -278,6 +281,10 @@ beforeEach(() => {
   mockPurgeDsarTemporaryFiles.mockReset().mockResolvedValue(undefined);
 });
 
+const mockFinishInterruptedSignOut = jest.fn(async () => undefined);
+jest.mock('@/src/features/auth/services/clerkCredential', () => ({
+  finishInterruptedSignOut: () => mockFinishInterruptedSignOut(),
+}));
 jest.mock('@/src/features/auth/services/reinstallReset', () => ({
   forgetKeychainAfterReinstall: jest.fn().mockResolvedValue(false),
 }));
@@ -338,6 +345,20 @@ describe('RootLayout app lock at cold launch', () => {
     await renderRootLayout();
 
     expect(order).toEqual(['keychain reset', 'app lock read']);
+  });
+
+  it('finishes a log-out the app closed on before anything else can start', async () => {
+    let finish!: () => void;
+    mockFinishInterruptedSignOut.mockImplementationOnce(
+      () => new Promise<undefined>((resolve) => (finish = () => resolve(undefined))),
+    );
+
+    await renderRootLayout();
+    expect(mockHydrateBiometricFlag).not.toHaveBeenCalled();
+    expect(mockRestoreLanguage).not.toHaveBeenCalled();
+
+    await act(async () => finish());
+    expect(mockHydrateBiometricFlag).toHaveBeenCalledTimes(1);
   });
 
   it('shows the lock overlay, not only a spinner, while the gate is locked before initialize', async () => {

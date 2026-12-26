@@ -41,12 +41,24 @@ vi.stubGlobal('chrome', {
   },
 });
 
-const authToken = vi.hoisted(() => ({ value: 'bearer-for-this-test' as string | null }));
+const authToken = vi.hoisted(() => ({
+  value: 'bearer-for-this-test' as string | null,
+  accountId: 'acct_a',
+}));
 
 vi.mock('../src/features/cloud-bridge/freeTrialClient', async (importOriginal) => ({
   ...(await importOriginal<ScanModule0>()),
   FREE_TRIAL_GATEWAY: 'https://agiworkforce.example',
   getAuthToken: () => Promise.resolve(authToken.value),
+  getManagedCloudAuthContext: () =>
+    Promise.resolve(
+      authToken.value === null
+        ? null
+        : {
+            token: authToken.value,
+            owner: { accountId: authToken.accountId, authIncarnation: 'session' },
+          },
+    ),
 }));
 
 const {
@@ -72,6 +84,7 @@ function attempt(action = 'click'): ReturnType<typeof startAutomationAttempt> {
 beforeEach(() => {
   storage.reset();
   authToken.value = 'bearer-for-this-test';
+  authToken.accountId = 'acct_a';
   resetAutomationAuditFlushForTests();
 });
 
@@ -183,6 +196,7 @@ describe('the outbox between the action and the account', () => {
       attempt(),
       { claim: 'succeeded', verification: { check: 'the tab url was read', passed: true } },
       'https://example.com/a',
+      'acct_a',
     );
 
     const queued = storage.local[AUTOMATION_AUDIT_OUTBOX_KEY] as unknown[];
@@ -194,7 +208,12 @@ describe('the outbox between the action and the account', () => {
       ok: true,
       json: () => Promise.resolve({ accepted: 1 }),
     });
-    await recordAutomationAction(attempt(), { claim: 'failed', reason: 'it failed' }, null);
+    await recordAutomationAction(
+      attempt(),
+      { claim: 'failed', reason: 'it failed' },
+      null,
+      'acct_a',
+    );
 
     await expect(flushAutomationAuditOutbox(fetchMock as unknown as typeof fetch)).resolves.toBe(
       true,
@@ -210,7 +229,12 @@ describe('the outbox between the action and the account', () => {
 
   it('keeps the queue when the ingest refused it', async () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: false, json: () => Promise.resolve({}) });
-    await recordAutomationAction(attempt(), { claim: 'failed', reason: 'it failed' }, null);
+    await recordAutomationAction(
+      attempt(),
+      { claim: 'failed', reason: 'it failed' },
+      null,
+      'acct_a',
+    );
 
     await expect(flushAutomationAuditOutbox(fetchMock as unknown as typeof fetch)).resolves.toBe(
       false,
@@ -223,7 +247,12 @@ describe('the outbox between the action and the account', () => {
       ok: true,
       json: () => Promise.resolve({ accepted: 0 }),
     });
-    await recordAutomationAction(attempt(), { claim: 'failed', reason: 'it failed' }, null);
+    await recordAutomationAction(
+      attempt(),
+      { claim: 'failed', reason: 'it failed' },
+      null,
+      'acct_a',
+    );
 
     await expect(flushAutomationAuditOutbox(fetchMock as unknown as typeof fetch)).resolves.toBe(
       false,
@@ -234,7 +263,12 @@ describe('the outbox between the action and the account', () => {
   it('sends nothing when nobody is signed in, and keeps the receipt for when they are', async () => {
     authToken.value = null;
     const fetchMock = vi.fn();
-    await recordAutomationAction(attempt(), { claim: 'failed', reason: 'it failed' }, null);
+    await recordAutomationAction(
+      attempt(),
+      { claim: 'failed', reason: 'it failed' },
+      null,
+      'acct_a',
+    );
 
     await expect(flushAutomationAuditOutbox(fetchMock as unknown as typeof fetch)).resolves.toBe(
       false,
@@ -243,12 +277,56 @@ describe('the outbox between the action and the account', () => {
     expect(storage.local[AUTOMATION_AUDIT_OUTBOX_KEY]).toHaveLength(1);
   });
 
+  it('sends one account its own receipts and keeps the others for the account that made them', async () => {
+    const accepts = (count: number) =>
+      vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({ accepted: count }) });
+    const sentActions = (fetchMock: ReturnType<typeof accepts>): string[] =>
+      fetchMock.mock.calls.flatMap((call) =>
+        (
+          JSON.parse(String((call[1] as RequestInit).body)) as {
+            outcomes: Array<Record<string, unknown>>;
+          }
+        ).outcomes.map((outcome) => {
+          expect(outcome).not.toHaveProperty('ownerAccountId');
+          return String(outcome['action']);
+        }),
+      );
+    const failed = { claim: 'failed', reason: 'it failed' } as const;
+    await recordAutomationAction(attempt('a-1'), failed, 'https://a.example', 'acct_a');
+    await recordAutomationAction(attempt('a-2'), failed, 'https://a.example', 'acct_a');
+
+    authToken.accountId = 'acct_b';
+    const nothing = accepts(0);
+    await expect(flushAutomationAuditOutbox(nothing as unknown as typeof fetch)).resolves.toBe(
+      true,
+    );
+    expect(nothing).not.toHaveBeenCalled();
+    await recordAutomationAction(attempt('b-1'), failed, 'https://b.example', 'acct_b');
+    const forB = accepts(1);
+    await flushAutomationAuditOutbox(forB as unknown as typeof fetch);
+    expect(sentActions(forB)).toEqual(['b-1']);
+
+    authToken.accountId = 'acct_a';
+    const forA = accepts(2);
+    await flushAutomationAuditOutbox(forA as unknown as typeof fetch);
+    expect(sentActions(forA)).toEqual(['a-1', 'a-2']);
+    expect(storage.local[AUTOMATION_AUDIT_OUTBOX_KEY]).toEqual([]);
+  });
+
+  it('never sends a receipt that does not say whose it is', async () => {
+    storage.local[AUTOMATION_AUDIT_OUTBOX_KEY] = [{ eventId: 'older', action: 'click' }];
+    const fetchMock = vi.fn();
+    await flushAutomationAuditOutbox(fetchMock as unknown as typeof fetch);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('drops the oldest receipts rather than refusing the newest', async () => {
     for (let index = 0; index < AUTOMATION_AUDIT_BATCH_SIZE + 5; index += 1) {
       await recordAutomationAction(
         attempt(`action-${index}`),
         { claim: 'failed', reason: 'it failed' },
         null,
+        'acct_a',
       );
     }
 
@@ -259,8 +337,18 @@ describe('the outbox between the action and the account', () => {
 
   it('keeps both receipts when two actions settle at once', async () => {
     await Promise.all([
-      recordAutomationAction(attempt('first'), { claim: 'failed', reason: 'it failed' }, null),
-      recordAutomationAction(attempt('second'), { claim: 'failed', reason: 'it failed' }, null),
+      recordAutomationAction(
+        attempt('first'),
+        { claim: 'failed', reason: 'it failed' },
+        null,
+        'acct_a',
+      ),
+      recordAutomationAction(
+        attempt('second'),
+        { claim: 'failed', reason: 'it failed' },
+        null,
+        'acct_a',
+      ),
     ]);
 
     const queued = storage.local[AUTOMATION_AUDIT_OUTBOX_KEY] as { action: string }[];
@@ -273,6 +361,7 @@ describe('the outbox between the action and the account', () => {
         attempt(`sent-${index}`),
         { claim: 'failed', reason: 'it failed' },
         null,
+        'acct_a',
       );
     }
     let accept: (value: unknown) => void = () => undefined;
@@ -284,7 +373,12 @@ describe('the outbox between the action and the account', () => {
 
     const flushed = flushAutomationAuditOutbox(fetchMock as unknown as typeof fetch);
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
-    await recordAutomationAction(attempt('unsent'), { claim: 'failed', reason: 'it failed' }, null);
+    await recordAutomationAction(
+      attempt('unsent'),
+      { claim: 'failed', reason: 'it failed' },
+      null,
+      'acct_a',
+    );
     accept({ ok: true, json: () => Promise.resolve({ accepted: AUTOMATION_AUDIT_BATCH_SIZE }) });
 
     await expect(flushed).resolves.toBe(true);

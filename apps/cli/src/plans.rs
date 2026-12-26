@@ -237,7 +237,7 @@ const PLAN_CAPABILITY_LABELS: [(&str, &str); 18] = [
     ("slack_app", "Chat in Slack"),
     ("artifact_connectors", "Connected apps in published apps"),
     ("team_admin", "Team administration"),
-    ("enterprise_controls", "SSO, SCIM and admin controls"),
+    ("enterprise_controls", "SCIM and admin controls"),
 ];
 
 fn capability_label(capability: &str) -> &str {

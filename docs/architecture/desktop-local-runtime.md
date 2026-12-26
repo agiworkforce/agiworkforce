@@ -303,7 +303,7 @@ minute and three Cancels quiet the rest of that kind (`nativeQuestions.ts`).
 | iOS simulator, Android emulator       | ⚠️ iOS on macOS through `simctl`: screen, captures, settings; no tap or type; no Android       |
 | Worktree isolation, parallel sessions | ✅ worktrees the CLI makes, admitted per run                                                   |
 | Local MCP                             | ✅ project servers, each launch approved in main                                               |
-| Scheduled tasks                       | ✅ local routines: a scheduled prompt in an approved folder, run as a developer session        |
+| Scheduled tasks                       | ✅ local routines in an approved folder; after a restart they wait for the folder's grant      |
 | SSH                                   | ⚠️ developer sessions on an SSH host; no PTY, file editor, worktrees or jump hosts             |
 
 The contract carries a capability name only once a command is gated on it. A

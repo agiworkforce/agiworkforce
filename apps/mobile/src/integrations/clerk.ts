@@ -1,5 +1,6 @@
 import { MOBILE_SESSION_TOKEN_TEMPLATE } from '@agiworkforce/types';
 import { getClerkInstance } from '@clerk/expo';
+import { isLoggedOutClerkSession } from '@/src/features/auth/services/clerkSessionRecord';
 
 const appEnv = process.env.EXPO_PUBLIC_APP_ENV ?? 'development';
 const configuredPublishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY?.trim();
@@ -114,7 +115,8 @@ function currentMinter(): TokenMinter | null {
   if (tokenMinter) return tokenMinter;
   try {
     const session = getClerkInstance({ publishableKey: CLERK_PUBLISHABLE_KEY }).session;
-    return session ? (options) => session.getToken(options) : null;
+    if (!session || isLoggedOutClerkSession(session.id)) return null;
+    return (options) => session.getToken(options);
   } catch {
     return null;
   }
@@ -123,8 +125,12 @@ function currentMinter(): TokenMinter | null {
 async function mintWith(
   read: (mint: TokenMinter) => Promise<string | null>,
 ): Promise<string | null> {
-  await clerkAnswer();
-  const mint = currentMinter();
+  // Read before the first wait: a log-out asks for its last token and refuses its session at once.
+  let mint = unansweredSession ? null : currentMinter();
+  if (!mint) {
+    await clerkAnswer();
+    mint = currentMinter();
+  }
   if (!mint) return null;
   try {
     return await read(mint);
@@ -155,7 +161,8 @@ export function getClerkUserId(): string | null {
     }
   }
   try {
-    return getClerkInstance({ publishableKey: CLERK_PUBLISHABLE_KEY }).user?.id ?? null;
+    const clerk = getClerkInstance({ publishableKey: CLERK_PUBLISHABLE_KEY });
+    return isLoggedOutClerkSession(clerk.session?.id) ? null : (clerk.user?.id ?? null);
   } catch {
     return null;
   }

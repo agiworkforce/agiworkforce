@@ -92,8 +92,9 @@ import {
   isExtensionAccountOrigin,
 } from './features/computer-use/accountOrigins';
 import {
-  AUTOFILL_PROFILE_STORAGE_KEY as AUTOFILL_PROFILE_KEY,
+  autofillProfileHidden,
   clearAutofillProfile,
+  loadAutofillProfile,
   saveAutofillProfile,
 } from './features/content/autofill/profile-storage';
 import { guardStartup } from './features/surface/errorScreen';
@@ -1878,10 +1879,17 @@ function buildPage(): void {
     el(
       'div',
       { class: 'opt-row-hint', style: 'padding-top:4px' },
-      'Saved on this device. When you ask chat to use it on a form, contact details are sent with that request. Log out or Delete profile removes the saved copy.',
+      'Saved on this device. When you ask chat to use it on a form, contact details are sent with that request. Log out, Delete profile or another account signing in removes the saved copy.',
     ),
   );
   profileSection.appendChild(profileHeader);
+  const profileHiddenNotice = el(
+    'p',
+    { class: 'opt-row-hint', id: 'opt-profile-hidden', role: 'status', style: 'padding:12px 0' },
+    'Your saved profile is hidden while you are signed out. Sign in to the same account, then reload this page to see it.',
+  );
+  profileHiddenNotice.hidden = true;
+  profileSection.appendChild(profileHiddenNotice);
 
   type ProfileKey =
     | 'firstName'
@@ -1974,22 +1982,49 @@ function buildPage(): void {
   profileSection.appendChild(profileActions);
   let profileStatusTimer: ReturnType<typeof setTimeout> | null = null;
 
-  chrome.storage.local.get([AUTOFILL_PROFILE_KEY], (result) => {
-    const runtimeError = chrome.runtime.lastError;
-    if (runtimeError) {
+  void Promise.all([loadAutofillProfile({ throwOnError: true }), autofillProfileHidden()])
+    .then(([saved, hidden]) => {
+      profileHiddenNotice.hidden = !hidden;
+      for (const field of PROFILE_FIELDS) {
+        const input = profileInputs[field.key];
+        if (input && saved[field.key]) input.value = String(saved[field.key]);
+      }
+    })
+    .catch(() => {
       saveStatus.textContent = 'Could not load the saved profile.';
       saveStatus.className = 'opt-save-status error';
-      return;
-    }
-    const saved = result[AUTOFILL_PROFILE_KEY] as Record<string, string> | undefined;
-    if (!saved) return;
-    for (const field of PROFILE_FIELDS) {
-      const input = profileInputs[field.key];
-      if (input && saved[field.key]) input.value = String(saved[field.key]);
-    }
-  });
+    });
+
+  let replaceProfileTimer: ReturnType<typeof setTimeout> | null = null;
+  const resetReplaceProfile = (): void => {
+    if (replaceProfileTimer !== null) clearTimeout(replaceProfileTimer);
+    replaceProfileTimer = null;
+    saveProfileBtn.classList.remove('is-confirm');
+    saveProfileBtn.textContent = 'Save profile';
+    saveProfileBtn.removeAttribute('aria-describedby');
+  };
+  // The notice stands for the fields being empty: signing in elsewhere does not fill this open page.
+  const replacesHiddenProfile = async (): Promise<boolean> =>
+    !profileHiddenNotice.hidden || (await autofillProfileHidden().catch(() => false));
 
   saveProfileBtn.addEventListener('click', async () => {
+    if (!saveProfileBtn.classList.contains('is-confirm') && (await replacesHiddenProfile())) {
+      if (profileStatusTimer !== null) clearTimeout(profileStatusTimer);
+      profileStatusTimer = null;
+      resetReplaceProfile();
+      saveProfileBtn.classList.add('is-confirm');
+      saveProfileBtn.textContent = 'Click again to replace';
+      saveProfileBtn.setAttribute('aria-describedby', saveStatus.id);
+      saveStatus.textContent =
+        'Click again to replace the hidden profile with these fields. It cannot be recovered.';
+      saveStatus.className = 'opt-save-status';
+      replaceProfileTimer = setTimeout(() => {
+        resetReplaceProfile();
+        saveStatus.textContent = '';
+      }, 4000);
+      return;
+    }
+    resetReplaceProfile();
     const profile: Partial<Record<ProfileKey, string>> = {};
     for (const field of PROFILE_FIELDS) {
       const input = profileInputs[field.key];
@@ -2004,6 +2039,7 @@ function buildPage(): void {
     saveStatus.className = 'opt-save-status';
     try {
       await saveAutofillProfile(profile);
+      profileHiddenNotice.hidden = true;
       saveStatus.textContent = 'Saved';
       saveStatus.className = 'opt-save-status saved';
       profileStatusTimer = setTimeout(() => {
@@ -2053,6 +2089,7 @@ function buildPage(): void {
     saveStatus.className = 'opt-save-status';
     try {
       await clearAutofillProfile();
+      profileHiddenNotice.hidden = true;
       for (const field of PROFILE_FIELDS) {
         const input = profileInputs[field.key];
         if (input) input.value = '';

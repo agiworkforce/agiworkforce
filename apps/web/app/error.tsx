@@ -9,6 +9,7 @@ import { logger } from '@shared/lib/logger';
 import { PRODUCT_HOME_PATH } from '@/features/desktop-host/lib/deep-links';
 import { useHomeHref } from '@/features/desktop-host/hooks/use-home-href';
 import { useFriendlyErrorCopy } from '@/shared/hooks/use-friendly-error-copy';
+import { useRecoveryAction } from '@/shared/hooks/use-recovery-action';
 import { LEGAL_ENTITY } from '@/lib/legal-constants';
 
 const SIGN_IN_HREF = '/login';
@@ -30,6 +31,7 @@ export default function Error({
   const { t } = useUiTranslation('errors');
   const friendlyError = getFriendlyError(error);
   const friendly = useFriendlyErrorCopy(friendlyError);
+  const { label, recover } = useRecoveryAction(error, retry);
   const homeHref = useHomeHref();
   const signInHref = useEmbeddedSignInPath() ?? SIGN_IN_HREF;
   const signInAction = friendlyError.icon === 'auth' && friendlyError.title === 'Sign In Required';
@@ -47,8 +49,8 @@ export default function Error({
       }
       actions={
         <>
-          <button type="button" onClick={retry} className="s-btn">
-            {t('boundary.tryAgain', 'Try again')}
+          <button type="button" onClick={recover} className="s-btn">
+            {label}
           </button>
           <PageLink href={homeHref} omitWhenEmbedded className="s-btn" data-kind="line">
             {homeHref === PRODUCT_HOME_PATH

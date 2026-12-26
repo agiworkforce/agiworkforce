@@ -24,6 +24,7 @@ import { isProductionRuntime } from './config/runtime-environment';
 import { recordConfigurationState } from './observability/metrics';
 import { DEFAULT_OTEL_SERVICE_NAME } from './observability/otel-config';
 import { totpKeysourceValidationError } from './crypto/totp-keysource';
+import { minimumClientVersionsProblem } from './client-version-floor';
 import { hasSharedStoreCredentials } from './redis-outage-policy';
 import { parseMaintenanceWindow } from './service-notices/maintenance-window';
 import {
@@ -1240,7 +1241,8 @@ const CONFIG_KEY_DESCRIPTORS: readonly ConfigKeyDescriptor[] = [
     defaultValue: null,
     requiredIn: [],
     validate: isBooleanish,
-    description: 'whether the server accepts a checkout or top-up request at all',
+    description:
+      'off closes checkout and top-ups and locks the switch on the operator page; unset leaves that switch in charge',
   }),
   published('AGI_DB_LOW_POWER', {
     type: 'enum',
@@ -1250,6 +1252,15 @@ const CONFIG_KEY_DESCRIPTORS: readonly ConfigKeyDescriptor[] = [
     validate: oneOf('0', '1'),
     description:
       'database low-power switch: 1 runs the frequent crons only in the first quarter of each hour so a Free-plan Neon compute can suspend',
+  }),
+  published('AGI_MINIMUM_CLIENT_VERSIONS', {
+    type: 'string',
+    owner: 'apps/web/lib/client-version-floor.ts',
+    defaultValue: null,
+    requiredIn: [],
+    validate: minimumClientVersionsProblem,
+    description:
+      'the oldest build of each installed app the server answers, such as cli=0.0.2,chrome=0.0.6; older ones are told to update, and unset answers every build',
   }),
   published('AGI_CHAT_SEARCH_PATH', {
     type: 'enum',
@@ -1302,7 +1313,8 @@ const CONFIG_KEY_DESCRIPTORS: readonly ConfigKeyDescriptor[] = [
     defaultValue: null,
     requiredIn: [],
     validate: isBooleanish,
-    description: 'whether the pricing page offers checkout; kept equal to the server switch',
+    description:
+      'off keeps checkout closed in the built pages whatever the server and the operator page say; it never opens it',
   }),
   retiredBillingKey(
     'PRICE_ID_OVERRIDES',

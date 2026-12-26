@@ -15,6 +15,9 @@ cd "${REPO_ROOT}"
 
 node apps/web/scripts/check-hosting-disclosure.mjs
 
+AGI_BUILD_MARK="$(node apps/web/scripts/deployment-mark.mjs)"
+export AGI_BUILD_MARK
+
 echo "Building Next.js..."
 NODE_OPTIONS="${NODE_OPTIONS:-} --max-old-space-size=8192" pnpm --filter @agiworkforce/web build:next-only
 node apps/web/scripts/verify-built-css.mjs

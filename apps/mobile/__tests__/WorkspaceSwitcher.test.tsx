@@ -10,6 +10,7 @@ const mockFetchOverview = jest.fn();
 const mockFetchMembers = jest.fn();
 const mockSetActiveWorkspace = jest.fn();
 const mockLoadConversations = jest.fn();
+const mockSyncNow = jest.fn();
 const mockTransferOwnership = jest.fn();
 const mockWithStepUp = jest.fn();
 let mockRolePickerProps: {
@@ -102,6 +103,7 @@ jest.mock('@/src/features/settings/Common', () => ({
   CloudSyncBlockedBanner: () => null,
 }));
 
+jest.mock('@/services/cloudSyncEngine', () => ({ syncAfterCurrentPass: () => mockSyncNow() }));
 jest.mock('@/stores/chatStore', () => ({
   useChatStore: { getState: () => ({ loadConversations: mockLoadConversations }) },
 }));
@@ -153,6 +155,7 @@ describe('mobile workspace switcher (UI-86)', () => {
 
     await waitFor(() => expect(mockSetActiveWorkspace).toHaveBeenCalledWith('ws-acme'));
     await waitFor(() => expect(mockLoadConversations).toHaveBeenCalled());
+    expect(mockSyncNow).toHaveBeenCalledTimes(1);
   });
 
   it('does not report a failed switch after the workspace changed but chats failed to refresh', async () => {

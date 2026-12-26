@@ -1,5 +1,6 @@
 import { Alert } from 'react-native';
 import { useChatStore } from '@/stores/chatStore';
+import { syncAfterCurrentPass } from '@/services/cloudSyncEngine';
 import { setActiveWorkspace } from '@/src/features/team';
 
 export async function switchWorkspace(organizationId: string | null): Promise<boolean> {
@@ -9,6 +10,7 @@ export async function switchWorkspace(organizationId: string | null): Promise<bo
     Alert.alert('Could not switch workspace', 'Your workspace was not changed. Try again.');
     return false;
   }
+  void syncAfterCurrentPass();
   try {
     await useChatStore.getState().loadConversations();
   } catch {

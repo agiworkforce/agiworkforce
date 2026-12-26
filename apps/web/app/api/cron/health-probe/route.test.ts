@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type * as HandoffConfigModule from '@/lib/support/handoff/config';
 
 const mocks = vi.hoisted(() => ({
   verifyCronRequest: vi.fn(),
@@ -9,8 +10,12 @@ const mocks = vi.hoisted(() => ({
   sendSupportEmail: vi.fn(),
   getHandoffConfig: vi.fn(),
   getKeyValueStore: vi.fn(),
+  reportMissingMigrations: vi.fn(),
 }));
 
+vi.mock('@/lib/server/schema-version', () => ({
+  reportMissingMigrations: mocks.reportMissingMigrations,
+}));
 vi.mock('@/lib/server/cron-auth', () => ({ verifyCronRequest: mocks.verifyCronRequest }));
 vi.mock('@/lib/server/health-check', async (importOriginal) => ({
   ...(await importOriginal<ImportedModule0>()),
@@ -19,9 +24,11 @@ vi.mock('@/lib/server/health-check', async (importOriginal) => ({
 vi.mock('@/lib/support/handoff/resend-client', () => ({
   sendSupportEmail: mocks.sendSupportEmail,
 }));
-vi.mock('@/lib/support/handoff/config', () => ({
+vi.mock('@/lib/support/handoff/config', async (importOriginal) => ({
+  ...(await importOriginal<typeof HandoffConfigModule>()),
   getHandoffConfig: mocks.getHandoffConfig,
   isValidEmail: vi.fn(() => true),
+  supportMailboxConfigured: vi.fn(() => true),
 }));
 vi.mock('@/lib/server/key-value', () => ({ getKeyValueStore: mocks.getKeyValueStore }));
 vi.mock('@/lib/logger', () => ({
@@ -472,6 +479,21 @@ describe('health probe external heartbeat', () => {
 
     await GET(req());
     expect(pinged()).toEqual([`${HEARTBEAT}/fail`]);
+  });
+
+  it('makes the migration check a server start leaves out in low power', async () => {
+    await GET(req());
+    expect(mocks.reportMissingMigrations).not.toHaveBeenCalled();
+
+    vi.stubEnv('AGI_DB_LOW_POWER', '1');
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date('2026-12-04T10:00:00.000Z'));
+      expect((await GET(req())).status).toBe(200);
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(mocks.reportMissingMigrations).toHaveBeenCalledTimes(1);
   });
 
   it('sends nothing for a run that measured nothing', async () => {

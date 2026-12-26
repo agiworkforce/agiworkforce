@@ -81,6 +81,14 @@ A build older than the minimum is refused with `CLIENT_UPDATE_REQUIRED` (HTTP 42
 version it needs; a build between the minimum and the current version keeps working and is told an
 update is optional (`resolveClientUpgrade` in `packages/contracts/types/src/client-capability-manifest.ts`).
 
+One broken release can be refused without touching the contract: `AGI_MINIMUM_CLIENT_VERSIONS` on the
+web deployment names the oldest build of an installed app that is answered, such as
+`cli=0.0.11,chrome=0.0.6`. None is set by default, a build that sends no version is still served, and
+the release feeds always answer so an old build can update itself
+(`apps/web/lib/client-version-floor.ts`). Never name a new contract version in a client before the
+server that accepts it has been live, and is in every version we could roll back to: a server that
+does not know the version refuses that client.
+
 Raising the minimum is the deprecation of every older installed build, and a user cannot be made to
 update on the day it happens: store review and staged rollouts delay the new build. The notice
 therefore starts only when the replacement build is live on every store and download channel that

@@ -2030,6 +2030,14 @@ function moveLeafOffRemovedRow(
   if (survivor) setLocalActiveLeaf(conversationId, survivor);
 }
 
+/** A turn is answered in the workspace its chat belongs to, whichever one is selected by then. */
+function workspaceOfChat(conversationId: string): { organizationId?: string | null } {
+  const organizationId = getConversationMessageStore(conversationId)
+    .getState()
+    .conversations.find((candidate) => candidate.id === conversationId)?.organizationId;
+  return organizationId === undefined ? {} : { organizationId };
+}
+
 /**
  * Writes the row a branch hangs off through the messages route rather than the
  * sync push, because only that route stamps a linear history into a tree and
@@ -2997,7 +3005,11 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
 
     if (isFreeQuotaChat) {
       try {
-        await managedCloudChat.getConversation(conversationId);
+        await managedCloudChat.getConversation(
+          conversationId,
+          undefined,
+          workspaceOfChat(conversationId),
+        );
       } catch (error) {
         if (!isTurnAccountCurrent()) return false;
         if (!(error instanceof ManagedCloudChatHttpError) || error.status !== 404) {
@@ -3538,6 +3550,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
           ? {
               model: executionModel,
               conversation_id: conversationId,
+              ...workspaceOfChat(conversationId),
               assistant_message_id: assistantMessageId,
               operationId: assistantMessageId,
               ...(userMessage
@@ -3560,7 +3573,11 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
               stream: true,
               operationId: assistantMessageId,
               ...(CLOUD_CONVERSATION_ID.test(conversationId)
-                ? { conversation_id: conversationId, ...serverSavedTurn }
+                ? {
+                    conversation_id: conversationId,
+                    ...workspaceOfChat(conversationId),
+                    ...serverSavedTurn,
+                  }
                 : {}),
               thinking: thinkingToSend,
               ...(turnEffort ? { effort: turnEffort } : {}),
@@ -5452,7 +5469,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
           stream: true,
           operationId: uuidv7(),
           ...(CLOUD_CONVERSATION_ID.test(conversationId)
-            ? { conversation_id: conversationId }
+            ? { conversation_id: conversationId, ...workspaceOfChat(conversationId) }
             : {}),
           ...(useChatViewStore.getState().features.webSearch === false
             ? { web_search: false }

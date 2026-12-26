@@ -80,6 +80,15 @@ describe('readPlatformLever', () => {
     vi.unstubAllEnvs();
   });
 
+  it('answers from the setting alone when it holds the lever off, so nobody wakes the database', async () => {
+    vi.stubEnv('STRIPE_CHECKOUT_ENABLED', 'false');
+    store.getFlagDefinition.mockClear();
+    const result = await readPlatformLever(CHECKOUT_LEVER);
+    expect(result).toEqual({ effective: 'off', pinnedByEnv: true, source: 'env_pin' });
+    expect(store.getFlagDefinition).not.toHaveBeenCalled();
+    vi.unstubAllEnvs();
+  });
+
   it('reads a killed definition as off', async () => {
     store.getFlagDefinition.mockResolvedValueOnce({
       key: CHECKOUT_LEVER,

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { memoryFreeOfGoogleUserDataSql } from '@/lib/connectors/google-user-data';
 import {
+  MANAGED_CLOUD_PERSONAL_WORKSPACE_HEADER_VALUE,
   MemorySyncPushRequestSchema,
   SYNC_PROTOCOL_VERSION,
   ServerVersionSchema,
@@ -93,6 +94,7 @@ async function handlePull(request: NextRequest, url: URL) {
       cursor,
       hasMore: saturated,
       memoryEnabled,
+      workspaceScope: organizationId ?? MANAGED_CLOUD_PERSONAL_WORKSPACE_HEADER_VALUE,
     });
   } catch (error) {
     logger.error({ error, userId }, 'Memory sync pull failed');

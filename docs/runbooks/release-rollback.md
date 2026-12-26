@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-12
+Last updated: 2026-12-26
 
 Until 2026-09-18 the only rollback in this repository was a step inside the job
 that deployed, and that step still exists. It fires on `failure()` of the same
@@ -36,17 +36,59 @@ migrations:
 
 0. Build the candidate deployment without promoting it, so no migration is applied for code that
    does not build (`docs/decisions/2026-11-28-recorded-founder-instructions.md`, R-03).
-1. Apply every pending migration (no backup or rehearsal branch, D-2026-12-03-02)
-   with `pnpm db:migrate -- apply --target production --confirm-production`.
-   Record the new applied-through number in
-   `scripts/config/production-migrations-applied.json`.
-2. Only then probe and promote the new code.
+   Make sure there is a way back first: read "The rollback floor" and "Secrets and the way back" below.
+1. Export the production address in the same terminal. `vercel pull` writes a file and exports nothing,
+   and `AGI_DATABASE_URL` wins over `DATABASE_URL`, so set that one:
+
+   ```sh
+   export AGI_DATABASE_URL="$(neonctl connection-string --project-id <project id>)"
+   pnpm db:migrate -- status
+   ```
+
+   The first line it prints is the host and the database, without the login. Go on only when that is
+   production's. `apply` refuses an address on this computer, and a database that is not at the number
+   in `scripts/config/production-migrations-applied.json`. That is staging or another branch, unless
+   production was restored to an earlier moment or an apply was not written down: only then, and with
+   the host checked, add `--record-differs`.
+
+2. Apply every pending migration (no backup or rehearsal branch, D-2026-12-03-02):
+
+   ```sh
+   pnpm db:migrate -- apply --target production --confirm-production
+   pnpm db:migrate -- verify
+   ```
+
+   A migration and its ledger row are written together or not at all; one that builds an index without
+   locking its table, like 0489, may be left unrecorded and is safe to run again. If a file fails, the
+   ones before it stay applied: run `status` to see where it stopped, fix the cause and run `apply` again,
+   now with `--record-differs`, because production is ahead of its record.
+   Record the new applied-through number in `scripts/config/production-migrations-applied.json` and
+   commit it. Check the data now: the time in which Neon can go back is short
+   (`docs/runbooks/database-backup-restore.md`, "What Neon actually retains").
+
+3. Only then probe the new code. On the candidate's own address, in a browser signed in to Vercel,
+   `migration.sequence` at `/api/version` must be the number of the newest migration: it is read from
+   the database that build uses. Then promote it.
+4. Record what production now serves, or `/admin/releases` shows a mismatch:
+
+   ```sh
+   pnpm db:migrate -- record --surface web --commit <the full commit> \
+     --target production --confirm-production --deployment-ref <the deployment's address>
+   unset AGI_DATABASE_URL
+   ```
+
+A tab that was open before the promotion still runs the old version. Every build carries its own
+deployment id (`apps/web/scripts/deployment-mark.mjs`), so such a tab reloads by itself when it moves
+to another page, and a part of the page it can no longer fetch asks for a reload. With Vercel's Skew
+Protection switched on for the project, old tabs also keep the parts they need for as long as its
+maximum age says. A tab loaded from a build without an id, which is every one before 2027, has
+neither: expect Settings to fail once in it and say so to anyone who asks.
 
 Migration 0453 (`mandatory_inference_restrictions`) makes the order load-bearing. A cold
 instance reads that table before it serves managed traffic and refuses all of it when the
-table is missing, so promoting the code before step 1 takes managed inference down on every
+table is missing, so promoting the code before step 2 takes managed inference down on every
 fresh instance rather than on one route. Apply 0453 first, as part of the single apply from 0426
-onward, and confirm it with `pnpm db:migrate -- verify` before step 2.
+onward, and confirm it with `pnpm db:migrate -- verify` before step 3.
 
 The production record in `scripts/config/production-migrations-applied.json` reads applied
 through 0486 on 2026-12-21, so production has 0453; the order matters again for any
@@ -59,19 +101,20 @@ those turns fail for every paid plan with a billing error. Besides that, buying 
 is not credited until Stripe's retry after the migration, top-up refunds, lost and won disputes and
 fraud warnings on purchases fail and are retried, a plan upgraded in the middle of its period is not
 credited, the refund console cannot look an account up, credit balances read as unknown and the
-usage-credits switch does not save. Free's own chat is not affected. Apply it with 0487 in step 1.
+usage-credits switch does not save. Free's own chat is not affected. Apply it with 0487 in step 2.
 
 Nothing refuses a deploy made in the wrong order. `pnpm check:migration-dependencies` fails in the
 repository, but an entry in its allowlist passes it, and a deploy by hand with the Vercel CLI runs
 no check at all. The deploy workflow does stop on a pending migration, but it is disabled. Compare `appliedThrough` in the
-production record with the newest file in `apps/web/db/neon` before step 2. A version that is ahead of its
+production record with the newest file in `apps/web/db/neon` before step 3. A version that is ahead of its
 database starts all the same and logs the error `migrations_missing` once per server start, with both numbers:
-look for it in the logs right after promoting.
+look for it in the logs right after promoting. With `AGI_DB_LOW_POWER=1` a server start does not ask
+the database, and the hourly health probe logs it instead.
 
 Code that reads a table or column from a migration production has not yet applied
 is written for this order. `pnpm check:migration-dependencies` fails any such
 reference that `scripts/config/migration-dependency-allowlist.json` does not name
-by file and migration number. Promoting that code before step 1 breaks the routes
+by file and migration number. Promoting that code before step 2 breaks the routes
 that read the new schema until the migration is applied, and a rollback does not
 undo the migration (see "What the rollback does not do").
 
@@ -107,9 +150,14 @@ using the dispatch below; until then use the laptop path under it.
    required; it is what the audit trail records and what the postmortem reads.
 3. Leave `rollback_to` empty unless you know which deployment you want. Empty
    picks the newest READY production deployment created **before** the one
-   serving now, which is not the same as "the newest READY deployment": after a
-   previous rollback the build that was reverted away from stays READY and is
-   newer than the one actually serving.
+   serving now that production has served. A build that was uploaded and never
+   made live is READY too, and Vercel cannot go back to it, so the script asks
+   for rollback candidates only and passes over what Vercel does not call
+   `PROMOTED`. If Vercel does not say whether the build was live, the script
+   stops and asks for `rollback_to`. After a previous rollback the build that
+   was reverted away from stays READY and is newer than the one serving, which
+   is why "newest" alone is wrong. A Vercel Hobby project can only go back to
+   the deployment immediately before the one serving.
 4. Approve the `production-web` environment when GitHub asks. The rollback takes
    the same approval as a deploy, deliberately: it changes what users get.
 
@@ -123,9 +171,21 @@ failure, so the serving-path verification still runs.
 ### The rollback floor
 
 `scripts/config/rollback-floor.json` holds the oldest web deployment production
-may be rolled back to. It is `{"web": null}` until the deploy that first carries
-a stored-size check on chat files is live, and that deploy's step writes
-`{"web": {"deploymentId", "createdAt", "reason"}}` (`createdAt` is the
+may be rolled back to. It is `{"web": null}` today, and that is not safe: a build
+from before migration 0474 knows the plans by their old names, so paying
+customers would not be recognised. **Set the floor before the next release**, while
+the build of 2026-12-21 (`dpl_6Ye5cJTeAZcxLcbqUof2HMZcJG1J`) is still the one
+serving: run the dry run below, copy the `createdAt` it prints for the serving
+deployment, write it with the id and the reason "older builds cannot read the plan
+names after 0474", and commit it. Raise the floor again in three cases:
+
+- the way back becomes a rebuilt copy of an older commit ("Secrets and the way
+  back"): name the copy;
+- the database moves to another address: name the first build made for the new one,
+  so nothing goes back to a build that writes to the old database;
+- the deploy that first carries a stored-size check on chat files is live: name it.
+
+The record is `{"web": {"deploymentId", "createdAt", "reason"}}` (`createdAt` is the
 deployment's creation time in epoch milliseconds, copied from the provider's own
 `createdAt`; seconds or a date string are refused or caught below). From then on
 `scripts/release/rollback.mjs` refuses a `--to` target created before the floor
@@ -147,11 +207,59 @@ export AGI_DATABASE_URL=...   # omit and the act is not audited, only warned abo
 node scripts/release/rollback.mjs --reason "why production is being reverted"
 ```
 
-Add `--dry-run` to resolve the target and print it without acting. Add
+Add `--dry-run` to resolve the target and print it without acting; it also prints the
+deployment production serves and its `createdAt`. Add
 `--to dpl_...` to name the deployment yourself.
+
+### Secrets and the way back
+
+A rollback builds nothing, so the old build comes back with the settings and secrets it
+was built with ([Vercel](https://vercel.com/docs/environment-variables/rotating-secrets), read
+2026-12-26). Once an old database password, Stripe key or storage key is revoked, a
+build that carries it cannot reach that service, and a Neon password reset ends the old
+one at once. So revoke a secret the web app uses only after the new release is accepted.
+
+If one must go earlier, make a new way back first, before any launch setting such as
+`STRIPE_CHECKOUT_ENABLED` changes, because a rebuild takes every current setting and
+not only the new secret:
+
+1. Build the commit production serves, with the new secret in place. For the build of
+   2026-12-21 that is `808f2b7a1f`: `/api/version` names `e6a9340529`, the same commit
+   before the history rewrite of 2026-12-22, which no clone can read.
+2. Upload it with `--env AGI_RELEASE_SHA=<that commit>`, make it live once, and check it.
+   Only a build that was live can be gone back to.
+3. Write it into the rollback floor, and name it with `--to` when you need it.
+
+### Right after a rollback to a build from before 0488
+
+Those builds keep the extra-usage switch on the subscription, and the database reads it from
+the profile. The new build writes both, but a person who turned credits on without a plan and
+then bought one still has "off" on the subscription, and would see "off" while credits are
+spent. The subscription also keeps its old value when the switch moved at the moment Stripe
+was changing the plan. Copy the switch back at once, and again after every later rollback:
+
+```sql
+set row_security = off;
+update public.subscriptions subscription_row
+set overage_enabled = profile_row.usage_credits_enabled
+from public.profiles profile_row
+where profile_row.id = subscription_row.user_id
+  and subscription_row.overage_enabled is distinct from profile_row.usage_credits_enabled;
+```
+
+The first line makes a login that cannot see every account fail instead of changing nothing.
+Until the new build is live again, look in Stripe by hand for new disputes and fraud
+warnings: the old build neither holds bought credits for them nor takes them back.
+
+Expected loss: from 2027-01-06 cloud read aloud fails on those builds, live or rolled back
+to, because OpenAI shuts down the model they use
+([OpenAI](https://developers.openai.com/api/docs/deprecations), read 2026-12-26).
 
 ### What the rollback does not do
 
+- It does not bring back the extra-usage switch by itself for a build from before 0488
+  ("Right after a rollback to a build from before 0488" above).
+- It does not renew a secret in the build it brings back ("Secrets and the way back" above).
 - It does not revert the database. A deployment that ran a destructive migration
   is not recoverable by pointing traffic at an older build; see
   `docs/runbooks/database-backup-restore.md`.
@@ -213,12 +321,10 @@ the fault is the one to pull.
 | One capability, on some builds          | A version disable (`apps/web/lib/feature-flags/version-disable.ts`): the same switch with a version range and a surface list, carrying the sentence the reader is shown and the incident reference support will be asked for | On its next request                |
 | The app's JavaScript                    | An over-the-air update through `expo-updates` (`apps/mobile/app.config.js`); the fingerprint runtime version keeps it off binaries whose native code differs                                                                 | On its next launch after the fetch |
 | The app's native code                   | A new binary through the store, and the store's staged rollout controls for the one already out                                                                                                                              | After store review                 |
-| A whole build that must stop being used | Raising the minimum supported contract version, which answers that build with `CLIENT_UPDATE_REQUIRED`                                                                                                                       | On its next request, see below     |
+| A whole build that must stop being used | `AGI_MINIMUM_CLIENT_VERSIONS=mobile=<oldest build to serve>` on the web deployment, which answers older builds with `CLIENT_UPDATE_REQUIRED`                                                                                 | After a web deployment, see below  |
 
-The last row is weaker on mobile than anywhere else. The server refuses the
-build, but `apps/mobile/services/api.ts` does not recognise the refusal: the
-reader sees the generic request failure instead of being told to update. It
-is a recorded gap in `scripts/check-client-handshake-coverage.mjs`, so a
-forced update stops a broken build from being used without telling its reader
-why. Prefer a version disable, which the server answers as an ordinary
-capability refusal carrying its sentence, until that gap is closed.
+The last row reaches every installed app, one surface at a time: `cli`, `chrome`, `vscode`
+and `mobile`, separated by commas. The app shows its own sentence asking for the update
+(`apps/mobile/services/apiErrors.ts`), so use it only when the newer build is live in both
+stores. Nothing is set by default, and the feeds an app updates itself from always answer.
+When one capability is what broke, prefer a version disable, which needs no deployment.
