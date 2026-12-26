@@ -1009,10 +1009,10 @@ describe('useConversations.loadConversation pagination races', () => {
     });
 
     describe('after another tab or device changed it', () => {
-      const [q1, a1, q2, a2, q3] = [31, 32, 33, 34, 35].map(
+      const [q1, a1, q2, a2, q3, q4] = [31, 32, 33, 34, 35, 36].map(
         (suffix) => `10000000-0000-4000-8000-0000000000${suffix}`,
-      ) as [string, string, string, string, string];
-      const names: Record<string, string> = { q1, a1, q2, a2, q3 };
+      ) as [string, string, string, string, string, string];
+      const names: Record<string, string> = { q1, a1, q2, a2, q3, q4 };
       const nameOf = (id: string | null | undefined) =>
         Object.keys(names).find((name) => names[name] === id) ?? null;
       type ServerRow = { id: string; parent?: string | null; content?: string; metadata?: object };
@@ -1092,6 +1092,72 @@ describe('useConversations.loadConversation pagination races', () => {
         await reopen([linear.slice(0, 2), null]);
 
         expect(shown()).toEqual(['q1:q1', 'a1:a1']);
+      });
+
+      describe('while its pages are being read', () => {
+        type Page = { rows: ServerRow[]; total: number };
+        /** Answers one page after the other; the last two repeat for as long as they are asked for. */
+        const serverAnswers = (pages: Page[]) => {
+          let asked = 0;
+          vi.stubGlobal(
+            'fetch',
+            vi.fn(async (input: RequestInfo | URL) => {
+              if (!String(input).includes(DEEP_LINK_CONVERSATION.id)) {
+                return conversationListResponse([WIRE_CONVERSATION]);
+              }
+              const page = pages[asked < pages.length ? asked : pages.length - 2 + (asked % 2)]!;
+              const first = asked % 2 === 0;
+              asked += 1;
+              return new Response(
+                JSON.stringify({
+                  conversation: { ...DEEP_LINK_CONVERSATION, active_leaf_message_id: null },
+                  messages: page.rows.map((row) => ({
+                    ...wireMessage(row.id, nameOf(row.id) ?? '', null),
+                    role: nameOf(row.id)?.startsWith('q') ? 'user' : 'assistant',
+                  })),
+                  total: page.total,
+                  hasMore: first,
+                }),
+                { status: 200 },
+              );
+            }),
+          );
+          return () => asked;
+        };
+        const all: ServerRow[] = [...linear, { id: q4 }];
+        // a1 goes after the first page was sent, so a2 moves up and is in neither page.
+        const moved: Page[] = [
+          { rows: [{ id: q1 }, { id: a1 }, { id: q2 }], total: 5 },
+          { rows: [{ id: q4 }], total: 4 },
+        ];
+
+        it('reads again instead of dropping a message that only moved', async () => {
+          await reopened([all, null]);
+          const asked = serverAnswers([
+            ...moved,
+            { rows: [{ id: q1 }, { id: q2 }, { id: a2 }], total: 4 },
+            { rows: [{ id: q4 }], total: 4 },
+          ]);
+          const { result } = renderHook(() => useConversations());
+          await act(async () => {
+            await result.current.loadConversation(DEEP_LINK_CONVERSATION.id);
+          });
+
+          expect(asked()).toBe(4);
+          expect(shown()).toEqual(['q1:q1', 'q2:q2', 'a2:a2', 'q4:q4']);
+        });
+
+        it('keeps what is here when the chat moves again', async () => {
+          await reopened([all, null]);
+          const asked = serverAnswers(moved);
+          const { result } = renderHook(() => useConversations());
+          await act(async () => {
+            await result.current.loadConversation(DEEP_LINK_CONVERSATION.id);
+          });
+
+          expect(asked()).toBe(4);
+          expect(shown()).toEqual(['q1:q1', 'a1:a1', 'q2:q2', 'a2:a2', 'q4:q4']);
+        });
       });
 
       it('moves a reader whose version was deleted, and only that reader', async () => {

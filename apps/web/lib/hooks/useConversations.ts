@@ -727,6 +727,9 @@ export function useConversations(): UseConversationsReturn {
 
       try {
         let offset = 0;
+        let firstTotal: number | undefined;
+        let readAgain = true;
+        let missesMessages = false;
         let loadedConversationWire: ManagedCloudConversationWire | undefined;
         const loadedMessageWires: ManagedCloudMessageWire[] = [];
         const loadedMessageIds = new Set<string>();
@@ -761,7 +764,21 @@ export function useConversations(): UseConversationsReturn {
             loadedMessageIds.add(message.id);
           }
           loadedMessageWires.push(...page.messages);
-          if (!page.hasMore) break;
+          firstTotal ??= page.total;
+          if (!page.hasMore) {
+            // Pages are counted from the start, so a message deleted elsewhere between
+            // two of them moves a live one into neither.
+            missesMessages =
+              offset > 0 && (page.total !== firstTotal || loadedMessageWires.length !== page.total);
+            if (!missesMessages || !readAgain) break;
+            readAgain = false;
+            offset = 0;
+            firstTotal = undefined;
+            loadedConversationWire = undefined;
+            loadedMessageWires.length = 0;
+            loadedMessageIds.clear();
+            continue;
+          }
           if (page.messages.length === 0) {
             throw new Error('Conversation pagination did not advance');
           }
@@ -836,6 +853,12 @@ export function useConversations(): UseConversationsReturn {
         const turnInFlight =
           state.streamingConversationIds.includes(id) || state.loadingConversationIds.includes(id);
         if (cachedMessages.length > 0 && turnInFlight) {
+          if (!quiet) setActiveConversation(id);
+          return true;
+        }
+        // A second read that also moved cannot say which messages are gone, so the
+        // copy here stays until the next one.
+        if (cachedMessages.length > 0 && missesMessages) {
           if (!quiet) setActiveConversation(id);
           return true;
         }

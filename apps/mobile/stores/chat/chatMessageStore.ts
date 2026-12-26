@@ -846,6 +846,9 @@ export const useChatMessageStore = create<MessageState>()(
           const normalizedMessages: ChatMessage[] = [];
           let loadedConversation: ManagedCloudConversation | undefined;
           let messageOffset = 0;
+          let firstTotal: number | undefined;
+          let readAgain = true;
+          let missesMessages = false;
           let hasMoreMessages = true;
           while (hasMoreMessages) {
             if (!isCurrent()) return;
@@ -868,9 +871,26 @@ export const useChatMessageStore = create<MessageState>()(
             if (hasMoreMessages && nextOffset <= messageOffset) {
               throw new Error('Cloud message pagination did not advance.');
             }
+            firstTotal ??= page.total;
+            // Pages are counted from the start, so a message deleted elsewhere between
+            // two of them moves a live one into neither.
+            missesMessages =
+              !hasMoreMessages &&
+              messageOffset > 0 &&
+              (page.total !== firstTotal || nextOffset !== page.total);
             messageOffset = nextOffset;
+            if (missesMessages && readAgain) {
+              readAgain = false;
+              normalizedMessages.length = 0;
+              firstTotal = undefined;
+              messageOffset = 0;
+              hasMoreMessages = true;
+            }
           }
           if (!isCurrent() || !loadedConversation) return;
+          // A second read that also moved cannot say which messages are gone, so the
+          // copy here stays until the next one.
+          if (missesMessages && cloudStore.getState().messages[conversationId]?.length) return;
           if (!cloudConversation) {
             if (
               cloudStore
