@@ -1,6 +1,9 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { capturePageObservation } from '../src/features/content/pageObservation';
-import { readTabObservation } from '../src/features/side-panel/pageObservation';
+import {
+  isRetryableReadFailure,
+  readTabObservation,
+} from '../src/features/side-panel/pageObservation';
 import { MAX_PAGE_TEXT_CHARACTERS } from '../src/features/content/in-page-panel/pageActions';
 import { watchPasswordFields } from '../src/features/content/pageElements';
 
@@ -22,6 +25,25 @@ afterEach(() => {
   document.body.replaceChildren();
   vi.unstubAllGlobals();
   Reflect.deleteProperty(HTMLElement.prototype, 'innerText');
+});
+
+describe('reading a page whose script never ends', () => {
+  it.each([
+    ['is asked where it is', () => new Promise(() => undefined)],
+    ['is asked for its text', async () => [{ documentId: 'doc-1', result: 'https://a.example/' }]],
+  ])('gives up when it %s, and does not ask again another way', async (_name, script) => {
+    vi.useFakeTimers();
+    onTestFinished(() => void vi.useRealTimers());
+    vi.stubGlobal('chrome', {
+      scripting: { executeScript: vi.fn(script) },
+      tabs: { sendMessage: () => new Promise(() => undefined) },
+    });
+    const failed = vi.fn();
+    void readTabObservation(3, 'https://a.example/').catch((error: Error) => failed(error.message));
+    await vi.advanceTimersByTimeAsync(31_000);
+    expect(failed).toHaveBeenCalledWith('The page stopped responding.');
+    expect(isRetryableReadFailure('The page stopped responding.')).toBe(false);
+  });
 });
 
 describe('live page observation', () => {

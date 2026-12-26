@@ -52,28 +52,50 @@ export function parseFormObservationReference(value: unknown): FormObservationRe
   };
 }
 
+const PAGE_ANSWER_LIMIT_MS = 30_000;
+
+/** What a page is asked by a script has no end of its own when the page's script never ends. */
+export async function whilePageResponds<T>(answer: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      answer,
+      new Promise<never>((_resolve, reject) => {
+        timer = setTimeout(
+          () => reject(new Error('The page stopped responding.')),
+          PAGE_ANSWER_LIMIT_MS,
+        );
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function readPageDocument(
   tabId: number,
   expectedUrl: string,
   expectedDocumentId?: string,
   frame?: { id: number; topUrl: string },
 ): Promise<PageDocumentReference> {
-  const [observed] = await chrome.scripting.executeScript({
-    target: frame ? { tabId, frameIds: [frame.id] } : { tabId },
-    func: (topUrl?: string) => {
-      if (topUrl !== undefined) {
-        for (let ancestor = window.parent; ; ancestor = ancestor.parent) {
-          if (ancestor.location.origin !== location.origin) return null;
-          if (ancestor === window.top) {
-            if (ancestor.location.href !== topUrl) return null;
-            break;
+  const [observed] = await whilePageResponds(
+    chrome.scripting.executeScript({
+      target: frame ? { tabId, frameIds: [frame.id] } : { tabId },
+      func: (topUrl?: string) => {
+        if (topUrl !== undefined) {
+          for (let ancestor = window.parent; ; ancestor = ancestor.parent) {
+            if (ancestor.location.origin !== location.origin) return null;
+            if (ancestor === window.top) {
+              if (ancestor.location.href !== topUrl) return null;
+              break;
+            }
           }
         }
-      }
-      return location.href;
-    },
-    ...(frame ? { args: [frame.topUrl] } : {}),
-  });
+        return location.href;
+      },
+      ...(frame ? { args: [frame.topUrl] } : {}),
+    }),
+  );
   if (
     !isPageDocumentId(observed?.documentId) ||
     observed.result !== expectedUrl ||

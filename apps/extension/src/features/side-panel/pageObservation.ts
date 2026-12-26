@@ -1,5 +1,9 @@
 import type { PageTextWindowRequest } from '../content/pageTextWindow';
-import { readPageDocument, sendPageDocumentMessage } from '../browser-tools/documentBridge';
+import {
+  readPageDocument,
+  sendPageDocumentMessage,
+  whilePageResponds,
+} from '../browser-tools/documentBridge';
 import { MAX_PAGE_TEXT_CHARACTERS } from '../content/in-page-panel/pageActions';
 import type { SidePanelChatMessage } from './chat-state';
 import { isChromeScriptingRefusal } from './surface-policy';
@@ -34,10 +38,12 @@ export async function readTabObservation(
   matchCount?: number;
 }> {
   const reference = await readPageDocument(tabId, expectedUrl, expectedDocumentId);
-  const response = (await sendPageDocumentMessage(
-    reference,
-    { type: 'GET_PAGE_OBSERVATION', pageUrl: expectedUrl, ...(window ?? {}) },
-    true,
+  const response = (await whilePageResponds(
+    sendPageDocumentMessage(
+      reference,
+      { type: 'GET_PAGE_OBSERVATION', pageUrl: expectedUrl, ...(window ?? {}) },
+      true,
+    ),
   )) as {
     success?: boolean;
     text?: unknown;
@@ -74,7 +80,7 @@ export async function readTabObservation(
 export function isRetryableReadFailure(message: string): boolean {
   return (
     !isChromeScriptingRefusal(message) &&
-    !/page changed|no tab with id|cannot access|host permission|must request permission/i.test(
+    !/page changed|stopped responding|no tab with id|cannot access|host permission|must request permission/i.test(
       message,
     )
   );
