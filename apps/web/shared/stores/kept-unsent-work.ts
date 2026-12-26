@@ -4,6 +4,7 @@ import {
   ARTIFACT_RECORD_KEY_BESIDE_NEWER,
   unsentPartOfArtifactRecord,
 } from '@/features/chat/lib/unsent-artifact-record';
+import { clerkSessionEnded } from '@/lib/clerk-session';
 import { logger } from '@shared/lib/logger';
 import { isOnlyAccountSince, noteSignedInAccount, sessionReachedItsEnd } from './session-note';
 
@@ -154,7 +155,7 @@ function withEarlier(earlier: Entries, latest: Entries): Entries {
   return joined;
 }
 
-function isBeingLoggedOut(accountId: string, now: number): boolean {
+export function isBeingLoggedOut(accountId: string, now: number = Date.now()): boolean {
   try {
     const note = JSON.parse(window.localStorage.getItem(LOGGING_OUT_KEY) ?? 'null') as {
       accountId?: unknown;
@@ -208,6 +209,15 @@ export function keepUnsentWork(
     logger.warn('Unsent work could not be kept after the session ended:', error);
     return false;
   }
+}
+
+/**
+ * Whether this browser still holds an account whose session is over: nobody logged out here, and no
+ * page that could clean up after it has noticed yet.
+ */
+export function holdsAccountOfEndedSession(now: number = Date.now()): boolean {
+  const accountId = clerkSessionEnded() ? recordedAccountId() : null;
+  return accountId !== null && !isBeingLoggedOut(accountId, now);
 }
 
 /** Whether the entry holds work of this account that may still wait. */

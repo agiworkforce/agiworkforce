@@ -739,3 +739,39 @@ describe('what is remembered of the session', () => {
     expect(appKeys()).toEqual([KEPT_KEY]);
   });
 });
+
+describe('what the sign-in screen may say of a session that is over', () => {
+  const said = async () => {
+    const { takeSessionEndedWhileShown } = await import('../session-note');
+    return takeSessionEndedWhileShown();
+  };
+
+  it('is told once when the session was ended elsewhere while this page showed the account', async () => {
+    const page = await openPage();
+    await page.noticesTheEnd();
+    expect(await said()).toBe(true);
+    expect(await said()).toBe(false);
+  });
+
+  it('is not told when the person logged out here, or signed in again since', async () => {
+    const loggedOut = await openPage();
+    await loggedOut.inTab(() => loggedOut.auth.getState().logout());
+    expect(await said()).toBe(false);
+
+    signInCookies('user-1');
+    const back = await openPage();
+    await back.noticesTheEnd();
+    signInCookies('user-1');
+    providerSession('user-1');
+    await back.inTab(() => back.auth.getState().resyncSession());
+    expect(await said()).toBe(false);
+  });
+
+  it('knows the account of a page that went away before it could notice', async () => {
+    const page = await openPage();
+    signOutCookies();
+    expect(page.kept.holdsAccountOfEndedSession()).toBe(true);
+    page.kept.noteLoggingOut('user-1');
+    expect(page.kept.holdsAccountOfEndedSession()).toBe(false);
+  });
+});

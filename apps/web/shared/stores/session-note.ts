@@ -12,6 +12,8 @@ const MINUTE_MS = 60_000;
 /** The clocks of the browser and of the sign-in service, and the moment of noticing, differ a little. */
 const TOLERANCE_MS = 2 * MINUTE_MS;
 
+let endedWhileShown = false;
+
 interface SessionNote {
   accountId: string;
   /** More than one account was signed in since the last cleanup: nothing here is surely anybody's. */
@@ -48,6 +50,7 @@ function writeNote(note: SessionNote): void {
 }
 
 export function noteSignedInAccount(accountId: string): void {
+  endedWhileShown = false;
   const note = readNote();
   if (note === null) writeNote({ accountId });
   else if (note.accountId !== accountId) writeNote({ ...note, accountId, shared: true });
@@ -107,6 +110,17 @@ export function noteSessionEnd(): void {
 export function noteSessionLifetime(accountId: string, session: { id: string; endsAt: number }) {
   const note = noteOfSession(accountId, session.id);
   if (note !== null) writeNote({ ...note, lifetimeEndsAt: session.endsAt });
+}
+
+/** This page was showing an account when its session was found to be over, and the person did not end it here. */
+export function noteSessionEndedWhileShown(): void {
+  endedWhileShown = true;
+}
+
+export function takeSessionEndedWhileShown(): boolean {
+  const ended = endedWhileShown;
+  endedWhileShown = false;
+  return ended;
 }
 
 /** `minutes` of 0 is no limit. */
