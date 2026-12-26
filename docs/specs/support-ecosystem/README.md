@@ -39,7 +39,8 @@ when signed in, else the `__Host-anon-session-id` value, never client-supplied).
 - `handler`: `ai` | `human_requested` | `human`.
   - `ai -> human_requested`: the customer asks for a person, or accepts the assistant's
     recommendation, or a refund needs review, or the customer replies on the ticket itself
-    (`PATCH /api/support/tickets/:id`), which starts no assistant turn. Opens or reopens the case.
+    (`PATCH /api/support/tickets/:id`), which starts no assistant turn, or the customer writes
+    anywhere on a resolved or closed case. Opens or reopens the case.
   - `human_requested -> human`, `ai -> human`: a specialist takes the case (claim, assign to self,
     takeover from a live assistant conversation, or first public reply).
   - `human | human_requested -> ai`: staff only ("Return to assistant"), with a system event.
@@ -77,7 +78,9 @@ label derived from it:
 
 `waiting_on` (`support` | `customer` | `none`) and `response_due_at` drive the inbox and overdue
 detection; `first_response_due_at` and `first_response_at` measure first response. `version`
-increments on every staff change; a change names the version it read and fails with 409 if stale.
+increments on every staff change and every customer message; a change names the version it read and
+fails with 409 if stale. A reply names the last thread row the specialist had: over a newer customer
+message, a resolving reply is refused and any other one leaves the case waiting on support.
 `handover` is the staff-only structured summary written when the case opens.
 
 ### Staff-only tables

@@ -47,7 +47,7 @@ const STATUS_EFFECT: Readonly<Record<TicketStatus, string>> = {
 };
 
 const STALE_NOTICE =
-  'Someone else changed this case a moment ago. It now shows their change; check it and make yours again if it still applies.';
+  'This case changed a moment ago: someone else changed it, or the customer wrote again. It now shows the change; check it and make yours again if it still applies.';
 
 export function DeskCaseView({
   ticketId,

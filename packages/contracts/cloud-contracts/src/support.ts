@@ -632,9 +632,18 @@ export const SupportTicketCreateRequestSchema = z.object({
   diagnostics: z.unknown().optional(),
 });
 
+/** support_messages_client_id_check and support_ticket_notes client_note_id. */
+export const SUPPORT_CLIENT_ID_PATTERN = /^[A-Za-z0-9_-]{8,64}$/;
+
 export const SupportTicketPatchRequestSchema = z.union([
   z.object({ status: z.enum(CUSTOMER_SETTABLE_STATUSES) }).strict(),
-  z.object({ reply: z.string().trim().min(1).max(MAX_TICKET_MESSAGE_CHARS) }).strict(),
+  z
+    .object({
+      reply: z.string().trim().min(1).max(MAX_TICKET_MESSAGE_CHARS),
+      /** Makes a retried send one message. Phone builds from before 2026-12-26 send none. */
+      clientMessageId: z.string().regex(SUPPORT_CLIENT_ID_PATTERN).optional(),
+    })
+    .strict(),
 ]);
 
 export const SupportTicketEscalateRequestSchema = z
@@ -772,9 +781,6 @@ export type SupportMessageKind = (typeof SUPPORT_MESSAGE_KINDS)[number];
 
 /** support_messages_kind_check event_type pattern, also support_ticket_events.event_type. */
 export const SUPPORT_EVENT_TYPE_PATTERN = /^[a-z][a-z0-9_]{0,63}$/;
-
-/** support_messages_client_id_check and support_ticket_notes client_note_id. */
-export const SUPPORT_CLIENT_ID_PATTERN = /^[A-Za-z0-9_-]{8,64}$/;
 
 export const SUPPORT_CONVERSATION_TITLE_MAX_CHARS = 160;
 export const SUPPORT_AUTHOR_DISPLAY_NAME_MAX_CHARS = 80;
@@ -1389,6 +1395,7 @@ export const SUPPORT_ERROR_REASONS = [
   'case_closed',
   'assistant_not_handling',
   'stale_version',
+  'unseen_customer_message',
   'client_id_reused',
   'contact_email_required',
   'access_link_invalid',
@@ -1400,7 +1407,7 @@ export type SupportErrorReason = (typeof SUPPORT_ERROR_REASONS)[number];
 
 export interface SupportErrorDetails {
   reason: SupportErrorReason;
-  /** Present with stale_version: the version the server holds now. */
+  /** Present with stale_version and unseen_customer_message: the version the server holds now. */
   currentVersion?: number;
 }
 
@@ -1788,8 +1795,14 @@ export const SupportDeskReplySchema = z
     body: z.string().trim().min(1).max(SUPPORT_STAFF_MESSAGE_MAX_CHARS),
     /** What the case becomes after the reply. */
     then: z.enum(['awaiting_customer', 'in_progress', 'resolved']).default('awaiting_customer'),
+    /** The last thread row the desk showed, so a reply cannot finish a case over a newer message. */
+    lastSeenSeq: z.number().int().min(0).optional(),
   })
-  .strict();
+  .strict()
+  .refine((reply) => reply.then !== 'resolved' || reply.lastSeenSeq !== undefined, {
+    message: 'Name the last message read to resolve the case.',
+    path: ['lastSeenSeq'],
+  });
 export type SupportDeskReply = z.infer<typeof SupportDeskReplySchema>;
 
 export const SupportDeskNoteSchema = z

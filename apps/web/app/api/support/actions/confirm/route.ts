@@ -9,6 +9,7 @@ import { createError } from '@/lib/errors';
 import { withRateLimit } from '@/lib/rate-limit';
 import { confirmSupportAction } from '@/lib/support/actions/service';
 import { SupportActionRefusal } from '@/lib/support/actions/types';
+import { dispatchSupportNotificationsAfterResponse } from '@/lib/support/notifications/after-response';
 import { SupportActionConfirmRequestSchema } from '@agiworkforce/cloud-contracts/support';
 
 import { refusalResponse } from '../refusal-response';
@@ -37,6 +38,7 @@ async function handlePost(request: NextRequest) {
       surface: parsed.data.surface ?? 'web',
       request,
     });
+    dispatchSupportNotificationsAfterResponse();
     return NextResponse.json({ outcome: 'success', actionId, result });
   } catch (error) {
     if (error instanceof SupportActionRefusal) return refusalResponse(error);

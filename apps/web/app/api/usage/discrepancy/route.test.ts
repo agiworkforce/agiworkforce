@@ -23,6 +23,7 @@ const mocks = vi.hoisted(() => ({
   summary: vi.fn(),
   openTicket: vi.fn(),
   identityUser: vi.fn(),
+  dispatch: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -64,6 +65,10 @@ vi.mock('@/lib/services/account-usage-history-service', async (importOriginal) =
 vi.mock('@/lib/services/managed-usage-summary-service', async (importOriginal) => ({
   ...(await importOriginal<ScanModule7>()),
   getManagedUsageSummary: (...args: unknown[]) => mocks.summary(...args),
+}));
+
+vi.mock('@/lib/support/notifications/after-response', () => ({
+  dispatchSupportNotificationsAfterResponse: () => mocks.dispatch(),
 }));
 
 import { createError } from '@/lib/errors';
@@ -189,8 +194,10 @@ describe('POST /api/usage/discrepancy', () => {
         name: 'reader@example.com',
         email: 'reader@example.com',
         subject: 'Billing discrepancy: usage from 2026-08-01 to 2026-08-31',
+        category: 'billing',
       }),
     );
+    expect(mocks.dispatch).toHaveBeenCalledTimes(1);
     const message = filedMessage();
     expect(message.startsWith('Charged twice for one turn\n\n')).toBe(true);
     for (const line of [

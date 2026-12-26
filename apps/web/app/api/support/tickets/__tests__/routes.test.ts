@@ -25,6 +25,7 @@ const mocks = vi.hoisted(() => ({
   closeTicket: vi.fn(),
   normalizeDiagnostics: vi.fn(() => null as unknown),
   getIdentityUser: vi.fn(),
+  dispatch: vi.fn(),
 }));
 
 vi.mock('@/lib/api-auth', async (importOriginal) => ({
@@ -61,8 +62,13 @@ vi.mock('@/lib/support/tickets/service', async () => {
   };
 });
 
+vi.mock('@/lib/support/notifications/after-response', () => ({
+  dispatchSupportNotificationsAfterResponse: mocks.dispatch,
+}));
+
 import { GET as listTicketsRoute, POST as createTicketRoute } from '../route';
 import { GET as readTicketRoute, PATCH as patchTicketRoute } from '../[ticketId]/route';
+import { SupportConversationError } from '@/lib/support/conversation/errors';
 import { TicketNotFoundError } from '@/lib/support/tickets/service';
 
 const TICKET = {
@@ -142,6 +148,55 @@ describe('support ticket routes', () => {
 
     expect(response.status).toBe(201);
     await expect(response.json()).resolves.toEqual({ ticket: TICKET, staffNotified: false });
+  });
+
+  it('sends the queued alert to the team once a ticket is raised, and none when it is refused', async () => {
+    await createTicketRoute(post({ subject: 'Invoice doubled', message: 'twice' }) as never);
+    expect(mocks.dispatch).toHaveBeenCalledTimes(1);
+
+    await createTicketRoute(post({ subject: 'Invoice doubled' }) as never);
+    expect(mocks.dispatch).toHaveBeenCalledTimes(1);
+  });
+
+  it('passes a reply on with the id its app gave it, then sends the queued alert', async () => {
+    mocks.replyToTicket.mockResolvedValue({ ticket: TICKET, replies: [] });
+    const response = await patchTicketRoute(
+      patch({ reply: 'Still broken', clientMessageId: 'phone-reply-1' }) as never,
+      context as never,
+    );
+    expect(response.status).toBe(200);
+    expect(mocks.replyToTicket).toHaveBeenCalledWith({
+      ticketId: TICKET.id,
+      userId: 'user_1',
+      message: 'Still broken',
+      clientMessageId: 'phone-reply-1',
+    });
+    expect(mocks.dispatch).toHaveBeenCalledTimes(1);
+  });
+
+  it('still takes a reply from an app that sends no id', async () => {
+    mocks.replyToTicket.mockResolvedValue({ ticket: TICKET, replies: [] });
+    const response = await patchTicketRoute(
+      patch({ reply: 'Still broken' }) as never,
+      context as never,
+    );
+    expect(response.status).toBe(200);
+    expect(mocks.replyToTicket).toHaveBeenCalledWith({
+      ticketId: TICKET.id,
+      userId: 'user_1',
+      message: 'Still broken',
+    });
+  });
+
+  it('answers a reply id used for other words with a conflict', async () => {
+    mocks.replyToTicket.mockRejectedValue(
+      new SupportConversationError('client_id_reused', 'That message id was already used.'),
+    );
+    const response = await patchTicketRoute(
+      patch({ reply: 'Other words', clientMessageId: 'phone-reply-1' }) as never,
+      context as never,
+    );
+    expect(response.status).toBe(409);
   });
 
   it.each([

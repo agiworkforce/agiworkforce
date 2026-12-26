@@ -248,9 +248,58 @@ describe('SupportDesk', () => {
     expect(sent).toMatchObject({
       body: 'I can see the duplicate charge.',
       then: 'awaiting_customer',
+      lastSeenSeq: 2,
     });
     expect(String(sent['clientMessageId'])).toMatch(/^[A-Za-z0-9_-]{8,64}$/);
     expect((box as HTMLTextAreaElement).value).toBe('');
+  });
+
+  it('keeps the case open, the text and the newer message when a resolving reply was refused', async () => {
+    const served = fetchMock.getMockImplementation() as (
+      url: string,
+      init?: RequestInit,
+    ) => Promise<Response>;
+    let wroteAgain = false;
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (url.endsWith('/replies')) {
+        wroteAgain = true;
+        return json(
+          { error: { message: 'x', details: { reason: 'unseen_customer_message' } } },
+          409,
+        );
+      }
+      if (wroteAgain && url === `/api/support/staff/tickets/${TICKET}`) {
+        return json({
+          ...DETAIL,
+          messages: [
+            ...DETAIL.messages,
+            { ...DETAIL.messages[0], seq: 3, body: 'Wait, it also deleted my file.' },
+          ],
+          nextAfter: 3,
+        });
+      }
+      return served(url, init);
+    });
+    renderDesk();
+    const thread = await screen.findByRole('log', { name: 'Conversation with the customer' });
+    const box = screen.getByLabelText('Reply to the customer') as HTMLTextAreaElement;
+    fireEvent.change(box, { target: { value: 'All done.' } });
+    fireEvent.change(screen.getByLabelText('After sending'), { target: { value: 'resolved' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send reply' }));
+
+    expect(await within(thread).findByText('Wait, it also deleted my file.')).toBeTruthy();
+    expect((await screen.findByRole('alert')).textContent).toMatch(/customer wrote again/);
+    expect(box.value).toBe('All done.');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Send reply' }));
+    await waitFor(() => {
+      const sends = fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/replies'));
+      expect(sends).toHaveLength(2);
+      expect(JSON.parse(String((sends[1]?.[1] as RequestInit).body))).toMatchObject({
+        then: 'resolved',
+        lastSeenSeq: 3,
+      });
+    });
   });
 
   it('keeps an unsent reply when the desk is opened again', async () => {

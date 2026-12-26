@@ -49,6 +49,11 @@ export function isStaleVersion(error: unknown): boolean {
   return error instanceof DeskRequestError && error.reason === 'stale_version';
 }
 
+/** The customer wrote after the last message this desk had, so a resolving reply was refused. */
+export function isUnseenMessage(error: unknown): boolean {
+  return error instanceof DeskRequestError && error.reason === 'unseen_customer_message';
+}
+
 async function deskRequest<T>(url: string, init: RequestInit, fallback: string): Promise<T> {
   let response: Response;
   try {

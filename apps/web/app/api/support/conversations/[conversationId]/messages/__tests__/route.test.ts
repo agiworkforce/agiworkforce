@@ -73,6 +73,8 @@ describe('support conversation messages', () => {
     expect(mocks.runAssistantTurns).not.toHaveBeenCalled();
     await (mocks.after.mock.calls[0]![0] as () => Promise<void>)();
     expect(mocks.runAssistantTurns).toHaveBeenCalledWith(expect.objectContaining({ lease }));
+    // The assistant may have handed the conversation to a person, which queues an alert.
+    expect(mocks.dispatchSupportNotificationsAfterResponse).toHaveBeenCalledTimes(1);
   });
 
   it('schedules no turn for a replayed send or while a person handles the conversation', async () => {

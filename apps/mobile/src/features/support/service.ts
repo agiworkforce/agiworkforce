@@ -115,11 +115,12 @@ export async function readSupportTicket(
   return parseThread(response);
 }
 
+/** `clientMessageId` stays the same when a reply is sent again, so it is stored once. */
 export async function replyToSupportTicket(
   ticketId: string,
-  reply: string,
+  message: { reply: string; clientMessageId: string },
 ): Promise<SupportTicketThreadView> {
-  const response = await api.patch<unknown>(supportTicketPath(ticketId), { reply });
+  const response = await api.patch<unknown>(supportTicketPath(ticketId), message);
   return parseThread(response);
 }
 

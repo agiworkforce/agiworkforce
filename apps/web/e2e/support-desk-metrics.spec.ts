@@ -214,11 +214,14 @@ test.describe('with signed-in personas', () => {
         return (answer.json as { case: { ticketId: string } }).case.ticketId;
       };
       const resolveByPerson = async (ticketId: string, body: string) => {
+        const read = await call(staff.page, 'GET', `/api/support/staff/tickets/${ticketId}`);
+        expect(read.status, read.text).toBe(200);
+        const { nextAfter: lastSeenSeq } = read.json as { nextAfter: number };
         const answer = await call(
           staff.page,
           'POST',
           `/api/support/staff/tickets/${ticketId}/replies`,
-          { clientMessageId: clientId('reply'), body, then: 'resolved' },
+          { clientMessageId: clientId('reply'), body, then: 'resolved', lastSeenSeq },
         );
         expect(answer.status, answer.text).toBeLessThan(300);
       };

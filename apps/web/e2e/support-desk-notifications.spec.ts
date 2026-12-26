@@ -182,6 +182,8 @@ test.describe('with signed-in personas', () => {
         },
       );
       expect(answered.status, answered.text).toBeLessThan(300);
+      const read = await call(staff.page, 'GET', `/api/support/staff/tickets/${ticketId}`);
+      expect(read.status, read.text).toBe(200);
       const resolvedText = `J9 resolution ${randomUUID().slice(0, 8)}: corrected.`;
       const resolved = await call(
         staff.page,
@@ -191,6 +193,7 @@ test.describe('with signed-in personas', () => {
           clientMessageId: clientId('reply'),
           body: resolvedText,
           then: 'resolved',
+          lastSeenSeq: (read.json as { nextAfter: number }).nextAfter,
         },
       );
       expect(resolved.status, resolved.text).toBeLessThan(300);

@@ -36,7 +36,15 @@ interface TicketRow {
   resolved_at: string | null;
 }
 
-const TICKET_COLUMNS = `id, subject, message, status, priority, support_tier,
+/**
+ * A case's own `message` holds the title or the staff-only handover's summary. What the
+ * customer wrote is the first customer row of its conversation.
+ */
+const TICKET_COLUMNS = `id, subject,
+  coalesce((select m.body from public.support_handoff_messages m
+             where m.session_id = support_tickets.handoff_session_id and m.author = 'user'
+             order by m.seq limit 1), message) as message,
+  status, priority, support_tier,
   handoff_session_id, diagnostics, created_at, updated_at, resolved_at`;
 
 function toTicket(row: TicketRow): SupportTicket {

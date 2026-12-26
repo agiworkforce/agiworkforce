@@ -11,6 +11,7 @@ import { readJsonBody } from '@/lib/read-json-body';
 import { requireHumanCaller } from '@/lib/security/bot-challenge';
 import { BOT_CHALLENGED_ENDPOINTS } from '@/lib/security/bot-challenge-routes';
 import { SupportRecoveryRequestSchema } from '@agiworkforce/cloud-contracts/support';
+import { dispatchSupportNotificationsAfterResponse } from '@/lib/support/notifications/after-response';
 import { submitAccountRecoveryRequest } from '@/lib/support/tickets/recovery';
 
 export const runtime = 'nodejs';
@@ -30,11 +31,14 @@ async function handleRecovery(request: NextRequest) {
   }
 
   const recoveryRequest = { ...parsed.data, request };
-  after(() =>
-    submitAccountRecoveryRequest(recoveryRequest).catch((error: unknown) => {
+  after(async () => {
+    try {
+      await submitAccountRecoveryRequest(recoveryRequest);
+      dispatchSupportNotificationsAfterResponse();
+    } catch (error) {
       logger.error({ error }, '[support-recovery] a recovery request could not be filed');
-    }),
-  );
+    }
+  });
   return NextResponse.json(
     { received: true },
     { status: 202, headers: { 'cache-control': 'no-store' } },

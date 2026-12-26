@@ -20,6 +20,7 @@ const mocks = vi.hoisted(() => ({
   listConversationMessages: vi.fn(),
   appendCustomerMessage: vi.fn(),
   lockConversation: vi.fn(),
+  findRepeatedCustomerSend: vi.fn(async (): Promise<string | null> => null),
   onCustomerMessage: vi.fn(),
   closeCaseForCustomer: vi.fn(),
 }));
@@ -46,6 +47,7 @@ vi.mock('@/lib/support/conversation', async (importOriginal) => ({
   appendCustomerMessage: mocks.appendCustomerMessage,
   listConversationMessages: mocks.listConversationMessages,
   lockConversation: mocks.lockConversation,
+  findRepeatedCustomerSend: mocks.findRepeatedCustomerSend,
 }));
 vi.mock('../store', async (importOriginal) => ({
   ...(await importOriginal<ModuleStore>()),

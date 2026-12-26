@@ -84,6 +84,7 @@ import {
   filterKpis,
   filterOverview,
 } from '@/features/admin/services/operator-field-filters';
+import { dispatchSupportNotificationsAfterResponse } from '@/lib/support/notifications/after-response';
 import {
   ingestBudgetForMaxDuration,
   ingestConnectorDirectory,
@@ -546,6 +547,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       const feedbackId = typeof body.feedbackId === 'string' ? body.feedbackId.trim() : '';
       if (!UUID.test(feedbackId)) throw createError.validation('feedbackId is required.');
       const ticket = await openTicketFromFeedback(feedbackId, actorId);
+      if (ticket.created) dispatchSupportNotificationsAfterResponse();
       await recordAuditEvent({
         userId: actorId,
         eventType: 'admin_policy_changed',

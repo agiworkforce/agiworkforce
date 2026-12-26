@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, StyleSheet, TextInput, View } from 'react-native';
+import * as Crypto from 'expo-crypto';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Button } from '@/components/ui/Button';
 import { Text } from '@/components/ui/Text';
@@ -71,6 +72,7 @@ function SupportTicketThread({ ticketId }: { ticketId: string }) {
   const [reply, setReply] = useState('');
   const [sending, setSending] = useState(false);
   const [closing, setClosing] = useState(false);
+  const unconfirmed = useRef<{ reply: string; clientMessageId: string } | null>(null);
 
   useFocusEffect(useCallback(() => () => setReply(''), []));
 
@@ -99,7 +101,11 @@ function SupportTicketThread({ ticketId }: { ticketId: string }) {
     void (async () => {
       setSending(true);
       try {
-        setThread(await replyToSupportTicket(ticketId, trimmed));
+        if (unconfirmed.current?.reply !== trimmed) {
+          unconfirmed.current = { reply: trimmed, clientMessageId: Crypto.randomUUID() };
+        }
+        setThread(await replyToSupportTicket(ticketId, unconfirmed.current));
+        unconfirmed.current = null;
         setReply('');
       } catch (error) {
         Alert.alert('That reply was not added', toUserMessage(error, 'Please try again.'));

@@ -445,7 +445,11 @@ shows the live counts. `/operator/support` (the retired live-wait queue) redirec
   asks for a person again. It asks for confirmation first. Taking the case back gives it a new
   deadline. A reply the customer writes on the ticket itself (the phone's ticket screen) asks for a
   person: the assistant does not answer there, so the case waits on support again, with a new
-  deadline, and a resolved or closed one reopens.
+  deadline. A resolved or closed case reopens for a person wherever the customer writes, the
+  messenger included, and the support inbox is told each time.
+- A change is refused when the customer wrote after what you have on screen: the case reloads, your
+  text is kept, and nothing was sent or resolved. "Send, waiting for customer" over a newer message
+  sends the reply and keeps the case with support.
 - Access recovery and account appeals never go back to the assistant: the requester may not be the
   account holder, and the assistant acts with the account's tools.
 - Status and assignee changes ask for confirmation, because each posts a line in the customer's
@@ -488,7 +492,7 @@ the change it reports, sent after the response and retried by the daily sweep (f
 | `information_requested` | customer      | support needs more information, reference, link                 |
 | `case_resolved`         | customer      | marked resolved; replying reopens it; reference, link           |
 | `refund_update`         | customer      | there is an update on your refund; reference, link              |
-| `staff_case_opened`     | support inbox | reference, category, priority, desk link                        |
+| `staff_case_opened`     | support inbox | a case opened or reopened: reference, category, priority, link  |
 | `staff_case_overdue`    | support inbox | reference, category, priority, desk link                        |
 
 No email carries message text, a transcript, a note or an amount. Replies to the email are not

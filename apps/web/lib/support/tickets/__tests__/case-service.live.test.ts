@@ -105,6 +105,25 @@ async function version(ticketId: string): Promise<number> {
   return (rows[0] as { version: number }).version;
 }
 
+async function caseState(ticketId: string): Promise<Record<string, unknown>> {
+  const rows = await db.query<Record<string, unknown>>(
+    `select t.status, t.waiting_on, t.reopened_count, t.response_due_at is not null as due, s.handler
+       from public.support_tickets t
+       join public.support_handoff_sessions s on s.id = t.handoff_session_id
+      where t.id = $1`,
+    [ticketId],
+  );
+  return rows[0] ?? {};
+}
+
+async function lastSeq(conversationId: string): Promise<number> {
+  const rows = await db.query<{ message_seq: string }>(
+    'select message_seq from public.support_handoff_sessions where id = $1',
+    [conversationId],
+  );
+  return Number(rows[0]?.message_seq);
+}
+
 // llm-guardrail-allow: needs AGI_TEST_LIVE_SUPPORT=1 and AGI_LIVE_DATABASE_URL at a local disposable Postgres whose name ends in _test and holds the migration chain through 0484.
 describe.skipIf(!connectionString)(
   'support case service (live database)',
@@ -783,6 +802,262 @@ describe.skipIf(!connectionString)(
       });
     });
 
+    it.each(['resolved', 'closed'] as const)(
+      'refuses to mark a case %s over a customer message the specialist has not seen',
+      async (status) => {
+        const { cases } = await modules();
+        const conversationId = await newConversation();
+        const { ticketId } = await openCase(conversationId);
+        const read = await version(ticketId);
+        await customerSays(conversationId, 'Wait, it also deleted my file.');
+
+        await expect(
+          db.transaction((tx) =>
+            cases.updateCase(tx, {
+              ticketId,
+              staffUserId: STAFF,
+              patch: { expectedVersion: read, status },
+            }),
+          ),
+        ).rejects.toBeInstanceOf(cases.StaleCaseVersionError);
+        expect(await caseState(ticketId)).toMatchObject({ status: 'open', waiting_on: 'support' });
+      },
+    );
+
+    it('refuses to hand a case back over a customer message the specialist has not seen', async () => {
+      const { cases } = await modules();
+      const conversationId = await newConversation();
+      const { ticketId } = await openCase(conversationId);
+      const read = await version(ticketId);
+      await customerSays(conversationId, 'Wait, it also deleted my file.');
+      await expect(
+        db.transaction((tx) =>
+          cases.returnCaseToAssistant(tx, { ticketId, staffUserId: STAFF, expectedVersion: read }),
+        ),
+      ).rejects.toBeInstanceOf(cases.StaleCaseVersionError);
+      expect(await caseState(ticketId)).toMatchObject({ waiting_on: 'support' });
+    });
+
+    it('sends no resolving reply over an unseen message, and resolves once it was seen', async () => {
+      const { cases, conversation } = await modules();
+      const conversationId = await newConversation();
+      const { ticketId } = await openCase(conversationId);
+      const seen = await lastSeq(conversationId);
+      await customerSays(conversationId, 'Wait, it also deleted my file.');
+      const resolve = (lastSeenSeq: number) =>
+        db.transaction((tx) =>
+          cases.replyToCase(tx, {
+            ticketId,
+            staffUserId: STAFF,
+            clientMessageId: `seen${RUN}${lastSeenSeq}`,
+            body: 'All done.',
+            then: 'resolved',
+            lastSeenSeq,
+          }),
+        );
+
+      await expect(resolve(seen)).rejects.toBeInstanceOf(cases.UnseenCustomerMessageError);
+      expect(await caseState(ticketId)).toMatchObject({ status: 'open', waiting_on: 'support' });
+      const thread = await conversation.listConversationMessages(db, conversationId, {
+        after: 0,
+        limit: 50,
+      });
+      expect(thread.some((message) => message.body === 'All done.')).toBe(false);
+
+      await resolve(await lastSeq(conversationId));
+      expect(await caseState(ticketId)).toMatchObject({ status: 'resolved', waiting_on: 'none' });
+    });
+
+    it('keeps the case with support when a reply crosses a message the specialist has not seen', async () => {
+      const { cases } = await modules();
+      const conversationId = await newConversation();
+      const { ticketId } = await openCase(conversationId);
+      const seen = await lastSeq(conversationId);
+      await customerSays(conversationId, 'Wait, it also deleted my file.');
+      const sent = await db.transaction((tx) =>
+        cases.replyToCase(tx, {
+          ticketId,
+          staffUserId: STAFF,
+          clientMessageId: `cross${RUN}0001`,
+          body: 'Which invoice was it?',
+          then: 'awaiting_customer',
+          lastSeenSeq: seen,
+        }),
+      );
+      expect(sent.status).toBe('in_progress');
+      expect(await caseState(ticketId)).toMatchObject({
+        status: 'in_progress',
+        waiting_on: 'support',
+        due: true,
+      });
+    });
+
+    it('tells the team when a customer reopens a case a person holds, once per reopening', async () => {
+      const { cases } = await modules();
+      const conversationId = await newConversation();
+      const { ticketId } = await openCase(conversationId);
+      const alerts = async () =>
+        Number(
+          (
+            await db.query<{ count: string }>(
+              `select count(*) from public.support_notifications
+                where ticket_id = $1 and event_type = 'staff_case_opened'`,
+              [ticketId],
+            )
+          )[0]?.count,
+        );
+      expect(await alerts()).toBe(1);
+      for (const round of [1, 2]) {
+        await db.transaction((tx) =>
+          cases.replyToCase(tx, {
+            ticketId,
+            staffUserId: STAFF,
+            clientMessageId: `round${RUN}000${round}`,
+            body: 'Refunded the duplicate.',
+            then: 'resolved',
+            lastSeenSeq: Number.MAX_SAFE_INTEGER,
+          }),
+        );
+        await customerSays(conversationId, `It is still there, ${round}.`);
+        expect(await alerts()).toBe(round + 1);
+      }
+    });
+
+    it.each(['resolved', 'closed'] as const)(
+      'reopens a %s case for a person when the customer writes in the messenger while the assistant holds it',
+      async (status) => {
+        const { cases } = await modules();
+        const conversationId = await newConversation();
+        const { ticketId } = await openCase(conversationId);
+        await db.transaction(async (tx) =>
+          cases.takeOverCase(tx, {
+            ticketId,
+            staffUserId: STAFF,
+            expectedVersion: await version(ticketId),
+          }),
+        );
+        await db.transaction(async (tx) =>
+          cases.returnCaseToAssistant(tx, {
+            ticketId,
+            staffUserId: STAFF,
+            expectedVersion: await version(ticketId),
+          }),
+        );
+        await db.transaction(async (tx) =>
+          cases.updateCase(tx, {
+            ticketId,
+            staffUserId: STAFF,
+            patch: { expectedVersion: await version(ticketId), status },
+          }),
+        );
+
+        await customerSays(conversationId, 'It is not fixed.');
+
+        expect(await caseState(ticketId)).toMatchObject({
+          status: 'in_progress',
+          waiting_on: 'support',
+          reopened_count: 1,
+          due: true,
+          handler: 'human_requested',
+        });
+      },
+    );
+
+    it('shows the customer what they wrote as the ticket’s message, not its title again', async () => {
+      const { listTicketsPage, openTicket, readTicket } = await import('../service');
+      const message = 'The export of my chats never arrives. I tried three times today.';
+      const { ticket } = await openTicket({
+        userId: CUSTOMER,
+        name: 'Casey',
+        email: `${CUSTOMER}@example.test`,
+        subject: 'Export',
+        message,
+      });
+      expect(ticket).toMatchObject({ subject: 'Export', message });
+      const thread = await readTicket(ticket.id, CUSTOMER);
+      expect(thread.ticket).toMatchObject({ subject: 'Export', message });
+      expect(thread.replies).toEqual([]);
+      const { tickets } = await listTicketsPage(CUSTOMER);
+      expect(tickets.find((entry) => entry.id === ticket.id)?.message).toBe(message);
+    });
+
+    describe('a reply on the ticket itself', () => {
+      const bodies = (thread: { replies: readonly { message: string; isStaff: boolean }[] }) =>
+        thread.replies.filter((reply) => !reply.isStaff).map((reply) => reply.message);
+
+      async function openedTicket() {
+        const conversationId = await newConversation();
+        const { ticketId } = await openCase(conversationId);
+        return ticketId;
+      }
+
+      it('is a new message when the same words follow a closure, and reopens the case', async () => {
+        const { closeTicket, replyToTicket } = await import('../service');
+        const ticketId = await openedTicket();
+        const reply = () => replyToTicket({ ticketId, userId: CUSTOMER, message: 'Still broken' });
+        await reply();
+        await closeTicket(ticketId, CUSTOMER);
+        const thread = await reply();
+        expect(bodies(thread)).toEqual(['Still broken', 'Still broken']);
+        expect(await caseState(ticketId)).toMatchObject({
+          waiting_on: 'support',
+          reopened_count: 1,
+        });
+      });
+
+      it('is a new message when the same words follow a specialist’s answer', async () => {
+        const { replyToTicket } = await import('../service');
+        const { cases } = await modules();
+        const ticketId = await openedTicket();
+        await replyToTicket({ ticketId, userId: CUSTOMER, message: 'Still broken' });
+        await db.transaction((tx) =>
+          cases.replyToCase(tx, {
+            ticketId,
+            staffUserId: STAFF,
+            clientMessageId: `same${RUN}0001`,
+            body: 'Try it now.',
+            then: 'awaiting_customer',
+          }),
+        );
+        const thread = await replyToTicket({
+          ticketId,
+          userId: CUSTOMER,
+          message: 'Still broken',
+        });
+        expect(bodies(thread)).toEqual(['Still broken', 'Still broken']);
+      });
+
+      it('is stored once when an app that sends no id retries it across a minute', async () => {
+        const { closeTicket, replyToTicket } = await import('../service');
+        const ticketId = await openedTicket();
+        await closeTicket(ticketId, CUSTOMER);
+        await replyToTicket({ ticketId, userId: CUSTOMER, message: 'Still broken' });
+        // The clock of the server that reads it moved into the next minute.
+        vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 61_000 });
+        try {
+          const thread = await replyToTicket({
+            ticketId,
+            userId: CUSTOMER,
+            message: 'Still broken',
+          });
+          expect(bodies(thread)).toEqual(['Still broken']);
+        } finally {
+          vi.useRealTimers();
+        }
+      });
+
+      it('is one message per id the app sends', async () => {
+        const { replyToTicket } = await import('../service');
+        const ticketId = await openedTicket();
+        const reply = (clientMessageId: string) =>
+          replyToTicket({ ticketId, userId: CUSTOMER, message: 'Still broken', clientMessageId });
+        await reply(`phone${RUN}0001`);
+        await reply(`phone${RUN}0001`);
+        const thread = await reply(`phone${RUN}0002`);
+        expect(bodies(thread)).toEqual(['Still broken', 'Still broken']);
+      });
+    });
+
     it('polls only the rows after the cursor, with the version to compare', async () => {
       const service = await import('../desk-service');
       const conversationId = await newConversation();
@@ -794,7 +1069,8 @@ describe.skipIf(!connectionString)(
       await customerSays(conversationId, 'One more detail.');
       const poll = await service.readDeskCasePoll(db, ticketId, full.nextAfter);
       expect(poll.messages.map((message) => message.body)).toEqual(['One more detail.']);
-      expect(poll.version).toBe(full.case.version);
+      // A message the desk has not read makes every change from the version it read stale.
+      expect(poll.version).toBe(full.case.version + 1);
       expect(poll.nextAfter).toBeGreaterThan(full.nextAfter);
     });
   },

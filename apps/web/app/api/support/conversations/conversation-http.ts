@@ -72,16 +72,18 @@ export async function sendResponseFor(
       request,
       requester.viaAccessLink ? null : requester.userId,
     );
-    after(() =>
-      runAssistantTurns({
+    after(async () => {
+      await runAssistantTurns({
         request,
         conversation,
         ownerSessionKey: conversation.owner_session_key,
         userId: viewer.userId,
         viewer,
         lease,
-      }),
-    );
+      });
+      // The assistant hands a conversation to a person in its own turn, which queues an alert.
+      dispatchSupportNotificationsAfterResponse();
+    });
   }
   // A customer reply that moved or reopened a case may have queued a staff alert.
   if (result.events.length > 0) dispatchSupportNotificationsAfterResponse();

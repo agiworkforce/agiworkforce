@@ -62,6 +62,11 @@ vi.mock('@/lib/server/step-up-auth', async (importOriginal) => ({
   requireStepUp: stepUp.requireStepUp,
 }));
 
+const alerts = vi.hoisted(() => ({ dispatch: vi.fn() }));
+vi.mock('@/lib/support/notifications/after-response', () => ({
+  dispatchSupportNotificationsAfterResponse: alerts.dispatch,
+}));
+
 const storage = vi.hoisted(() => ({ getPrivateObject: vi.fn() }));
 vi.mock('@/lib/server/object-storage', () => storage);
 
@@ -255,6 +260,7 @@ describe('feedback triage', () => {
     });
     const res = await POST(post({ action: 'feedback-ticket', feedbackId: FEEDBACK_ID }));
     expect(res.status).toBe(200);
+    expect(alerts.dispatch).toHaveBeenCalledTimes(1);
     expect(audits[0]).toMatchObject({
       detail: {
         resourceType: 'feedback',

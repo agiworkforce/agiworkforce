@@ -4,6 +4,7 @@ import { act, fireEvent, render } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 
 const mockReadSupportTicket = jest.fn();
+const mockReplyToSupportTicket = jest.fn();
 let mockAuth: { isClerkLoaded: boolean; isClerkSignedIn: boolean; clerkUserId: string | null } = {
   isClerkLoaded: true,
   isClerkSignedIn: true,
@@ -11,6 +12,11 @@ let mockAuth: { isClerkLoaded: boolean; isClerkSignedIn: boolean; clerkUserId: s
 };
 let mockAppMode = 'cloud';
 const mockFocusEffects: Array<{ blur: () => void; focus: () => void }> = [];
+
+jest.mock('expo-crypto', () => ({
+  ...jest.requireActual('expo-crypto'),
+  randomUUID: () => jest.requireActual('node:crypto').randomUUID(),
+}));
 
 jest.mock('expo-router', () => ({
   ...jest.requireActual('@/__mocks__/expo-router.mock').expoRouterMock(),
@@ -78,7 +84,7 @@ jest.mock('@/src/features/settings/Common', () => {
 jest.mock('../src/features/support/service', () => ({
   closeSupportTicket: jest.fn(),
   readSupportTicket: (...args: unknown[]) => mockReadSupportTicket(...args),
-  replyToSupportTicket: jest.fn(),
+  replyToSupportTicket: (...args: unknown[]) => mockReplyToSupportTicket(...args),
 }));
 
 import { SupportTicketScreen } from '../src/features/support/SupportTicketScreen';
@@ -136,6 +142,33 @@ describe('SupportTicketScreen account custody', () => {
     expect(await screen.findByText(/^Resolved · Answered\./)).toBeTruthy();
     expect(screen.getByLabelText('Reply')).toBeTruthy();
     expect(screen.queryByText('Close ticket')).toBeNull();
+  });
+
+  it('sends a reply again under the same id after a failure, and the next one under a new id', async () => {
+    const alerted = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const loaded = thread('t1', 'Billing question', 'Private text');
+    mockReadSupportTicket.mockResolvedValueOnce(loaded);
+    mockReplyToSupportTicket.mockRejectedValueOnce(new Error('offline')).mockResolvedValue(loaded);
+    const screen = render(<SupportTicketScreen ticketId="t1" />);
+    const send = async (calls: number) => {
+      fireEvent.changeText(await screen.findByLabelText('Reply'), 'Still broken');
+      await act(async () => fireEvent.press(screen.getByText('Send reply')));
+      expect(mockReplyToSupportTicket).toHaveBeenCalledTimes(calls);
+    };
+    await send(1);
+    await send(2);
+    await send(3);
+
+    const ids = mockReplyToSupportTicket.mock.calls.map(
+      ([, message]) => (message as { clientMessageId: string }).clientMessageId,
+    );
+    expect(mockReplyToSupportTicket.mock.calls[0]).toEqual([
+      't1',
+      { reply: 'Still broken', clientMessageId: expect.stringMatching(/^[A-Za-z0-9_-]{8,64}$/) },
+    ]);
+    expect(ids[1]).toBe(ids[0]);
+    expect(ids[2]).not.toBe(ids[0]);
+    alerted.mockRestore();
   });
 
   it('says closing keeps the ticket readable and open to a reply', async () => {

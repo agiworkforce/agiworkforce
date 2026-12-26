@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 
 import { logger } from '@/lib/logger';
 import { getNeonDb } from '@/lib/server/neon-db';
@@ -26,6 +26,7 @@ import {
 import { notifyIncident } from '@/lib/server/incident/dispatch';
 import {
   appendCustomerMessage,
+  findRepeatedCustomerSend,
   listConversationMessages,
   lockConversation,
 } from '@/lib/support/conversation';
@@ -178,27 +179,29 @@ export async function readTicket(
 /**
  * The customer answers on their case: a message in its conversation. A finished case
  * reopens, and support owes the answer even when the assistant held the conversation:
- * nothing here starts an assistant turn, and the ticket view does not show one.
+ * nothing here starts an assistant turn, and the ticket view does not show one. An app that
+ * names its message with an id sends it once however often it retries.
  */
 export async function replyToTicket(input: {
   ticketId: string;
   userId: string;
   message: string;
+  clientMessageId?: string;
 }): Promise<SupportTicketThread> {
   const ticket = await getTicketForUser(input.ticketId, input.userId);
   if (!ticket || !ticket.handoffSessionId) throw new TicketNotFoundError();
   const conversationId = ticket.handoffSessionId;
   const body = clampCaseText(input.message, MAX_TICKET_MESSAGE_CHARS);
   await getNeonDb().transaction(async (tx) => {
+    await lockConversation(tx, conversationId);
+    const clientMessageId =
+      input.clientMessageId ??
+      (await findRepeatedCustomerSend(tx, { conversationId, body })) ??
+      randomUUID();
     const sent = await appendCustomerMessage(tx, {
       conversationId,
       ownerSessionKey: input.userId,
-      clientMessageId: contentKey(
-        'reply',
-        ticket.id,
-        body,
-        new Date().toISOString().slice(0, 16),
-      ).slice(0, 40),
+      clientMessageId,
       body,
     });
     if (!sent.replayed) {

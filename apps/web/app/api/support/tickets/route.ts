@@ -12,6 +12,7 @@ import { withRateLimit } from '@/lib/rate-limit';
 import { readJsonBody } from '@/lib/read-json-body';
 import { normalizeDiagnostics } from '@/lib/support/diagnostics/schema';
 import { deployEnvironment, releaseSha } from '@/lib/server/hosting';
+import { dispatchSupportNotificationsAfterResponse } from '@/lib/support/notifications/after-response';
 import {
   productSurfaceOfDiagnostics,
   productSurfaceOfRequest,
@@ -79,6 +80,8 @@ async function handleCreate(request: NextRequest) {
     diagnostics,
     productSurface: productSurfaceOfDiagnostics(diagnostics) ?? productSurfaceOfRequest(request),
   });
+
+  dispatchSupportNotificationsAfterResponse();
 
   const body: OpenedSupportTicket = { ticket, staffNotified };
   return NextResponse.json(body, { status: 201, headers: { 'cache-control': 'no-store' } });

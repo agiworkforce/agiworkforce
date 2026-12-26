@@ -12,6 +12,7 @@ import { readJsonBody } from '@/lib/read-json-body';
 import { recordAuditEvent } from '@/lib/security-audit';
 import { requireHumanCaller } from '@/lib/security/bot-challenge';
 import { BOT_CHALLENGED_ENDPOINTS } from '@/lib/security/bot-challenge-routes';
+import { dispatchSupportNotificationsAfterResponse } from '@/lib/support/notifications/after-response';
 import {
   AppealContactMissingError,
   readLatestAppeal,
@@ -64,6 +65,7 @@ async function handleSubmit(request: NextRequest) {
   if (userId) {
     try {
       const appeal = await submitAccountAppeal(userId, parsed.data.message);
+      dispatchSupportNotificationsAfterResponse();
       await recordAuditEvent({
         userId,
         eventType: 'support_appeal_submitted',
@@ -95,6 +97,7 @@ async function handleSubmit(request: NextRequest) {
     try {
       const filed = await submitSignedOutAppeal({ email, message });
       if (!filed) return;
+      dispatchSupportNotificationsAfterResponse();
       await recordAuditEvent({
         userId: filed.userId,
         eventType: 'support_appeal_submitted',
