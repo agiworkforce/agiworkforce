@@ -51,12 +51,15 @@ export interface AppearanceNamespace {
   followUpBehavior?: FollowUpBehavior;
   dictationEnabled?: boolean;
   voiceSpeed?: VoiceSpeed;
-  hiddenNavIds?: string[];
+  [hidden: `hiddenNav.${string}`]: true | null | undefined;
   [keys: `shortcutKeys.${string}`]: ShortcutChord | null | undefined;
   [off: `shortcutOff.${string}`]: true | null | undefined;
 }
 
-type ShortcutSettings = Pick<AppearanceSettings, 'shortcutBindings' | 'disabledShortcutIds'>;
+type EntrySettings = Pick<
+  AppearanceSettings,
+  'hiddenNavIds' | 'shortcutBindings' | 'disabledShortcutIds'
+>;
 
 // Mobile's vocabulary (cloudSettingsMapping.ts), so the two surfaces share one
 // copy. Mobile's 'neutral' has no web equivalent and is absent from the reverse
@@ -96,11 +99,15 @@ const THEMES: readonly SyncedTheme[] = ['light', 'dark', 'system'];
 const TEXT_SIZES: readonly ChatTextSize[] = ['small', 'default', 'large'];
 const MOTIONS: readonly MotionPreference[] = ['system', 'reduced'];
 const VOICE_SPEEDS: readonly VoiceSpeed[] = ['slow', 'normal', 'fast'];
-// A save replaces whole keys of this namespace, so each shortcut has its own: browsers that change
-// different shortcuts must not undo each other. Null is a default chosen on purpose; a missing key
-// is a shortcut the account has never been told about, which a browser may still have to send.
+// A save replaces whole keys of this namespace, so each shortcut and each sidebar item has its own:
+// browsers that change different ones must not undo each other. Null is a default chosen on purpose;
+// a missing key is one the account has never been told about, which a browser may still have to send.
+const HIDDEN_NAV = 'hiddenNav.';
 const SHORTCUT_KEYS = 'shortcutKeys.';
 const SHORTCUT_OFF = 'shortcutOff.';
+const ENTRY_PREFIXES = [HIDDEN_NAV, SHORTCUT_KEYS, SHORTCUT_OFF];
+/** Where accounts saved before sidebar items had their own entries still hold them. */
+export const HIDDEN_NAV_LIST = 'hiddenNavIds';
 const CHORD_MODIFIERS = ['ctrl', 'meta', 'control', 'shift', 'alt'] as const;
 const FOLLOW_UP_BEHAVIORS: readonly FollowUpBehavior[] = ['queue', 'steer'];
 
@@ -134,25 +141,26 @@ function isChord(value: unknown): value is ShortcutChord {
   );
 }
 
-function isShortcutKey(key: string): boolean {
-  return key.startsWith(SHORTCUT_KEYS) || key.startsWith(SHORTCUT_OFF);
+function isOwnEntryKey(key: string): boolean {
+  return ENTRY_PREFIXES.some((prefix) => key.startsWith(prefix));
 }
 
-function isShortcutEntry(key: string, value: unknown): boolean {
-  if (!isShortcutKey(key)) return false;
+function isOwnEntry(key: string, value: unknown): boolean {
+  if (!isOwnEntryKey(key)) return false;
   return value === null || (key.startsWith(SHORTCUT_KEYS) ? isChord(value) : value === true);
 }
 
-/** What a stored namespace says about single shortcuts, leaving out what this build cannot read. */
-export function storedShortcuts(stored: unknown): Record<string, unknown> {
+/** What a stored namespace says about single entries, leaving out what this build cannot read. */
+export function storedEntries(stored: unknown): Record<string, unknown> {
   if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return {};
   return Object.fromEntries(
-    Object.entries(stored).filter(([key, value]) => isShortcutEntry(key, value)),
+    Object.entries(stored).filter(([key, value]) => isOwnEntry(key, value)),
   );
 }
 
-export function shortcutsAsStored(settings: ShortcutSettings): Record<string, unknown> {
+export function entriesAsStored(settings: EntrySettings): Record<string, unknown> {
   return Object.fromEntries([
+    ...(settings.hiddenNavIds ?? []).map((id) => [HIDDEN_NAV + id, true]),
     ...Object.entries(settings.shortcutBindings ?? {}).map(([id, chord]) => [
       SHORTCUT_KEYS + id,
       chord,
@@ -161,12 +169,12 @@ export function shortcutsAsStored(settings: ShortcutSettings): Record<string, un
   ]);
 }
 
-/** The shortcuts here with `entries` over them; a shortcut no entry names stays as it is. */
-export function withStoredShortcuts(
-  settings: ShortcutSettings,
+/** The settings here with `entries` over them; one that no entry names stays as it is. */
+export function withStoredEntries(
+  settings: EntrySettings,
   entries: Record<string, unknown>,
-): ShortcutSettings {
-  const merged = Object.entries({ ...shortcutsAsStored(settings), ...entries }).filter(
+): EntrySettings {
+  const merged = Object.entries({ ...entriesAsStored(settings), ...entries }).filter(
     ([, value]) => value !== null,
   );
   const named = (prefix: string) =>
@@ -174,9 +182,37 @@ export function withStoredShortcuts(
       .filter(([key]) => key.startsWith(prefix))
       .map(([key, value]) => [key.slice(prefix.length), value] as const);
   return {
+    hiddenNavIds: named(HIDDEN_NAV).map(([id]) => id),
     shortcutBindings: Object.fromEntries(named(SHORTCUT_KEYS)) as Record<string, ShortcutChord>,
     disabledShortcutIds: named(SHORTCUT_OFF).map(([id]) => id),
   };
+}
+
+/**
+ * `stored` with an entry for every sidebar item its old list settled: those on it are hidden, and
+ * one hidden only here (`local`) is shown again. An entry of its own is newer than the list.
+ */
+export function withHiddenNavEntries(
+  stored: AppearanceNamespace,
+  local: readonly string[],
+): AppearanceNamespace {
+  const listed = stringList((stored as Record<string, unknown> | null)?.[HIDDEN_NAV_LIST]);
+  if (!listed) return stored;
+  return {
+    ...Object.fromEntries(local.map((id) => [HIDDEN_NAV + id, null])),
+    ...Object.fromEntries(listed.map((id) => [HIDDEN_NAV + id, true])),
+    ...stored,
+  };
+}
+
+/** The single changes in an unsent change of the old list, as [entry key, value, what it replaced]. */
+export function hiddenNavListChanges(value: unknown, base: unknown) {
+  const now = stringList(value) ?? [];
+  const before = stringList(base) ?? [];
+  const held = (list: string[], id: string) => (list.includes(id) ? true : null);
+  return [...new Set([...now, ...before])]
+    .filter((id) => now.includes(id) !== before.includes(id))
+    .map((id) => [HIDDEN_NAV + id, held(now, id), held(before, id)] as const);
 }
 
 export function toAppearanceNamespace(settings: AppearanceSettings): Required<AppearanceNamespace> {
@@ -195,14 +231,13 @@ export function toAppearanceNamespace(settings: AppearanceSettings): Required<Ap
     followUpBehavior: settings.followUpBehavior,
     dictationEnabled: settings.dictationEnabled,
     voiceSpeed: settings.voiceSpeed,
-    hiddenNavIds: settings.hiddenNavIds,
-    ...shortcutsAsStored(settings),
+    ...entriesAsStored(settings),
   };
 }
 
 export function fromAppearanceNamespace(
   stored: unknown,
-): Partial<Omit<AppearanceSettings, keyof ShortcutSettings>> {
+): Partial<Omit<AppearanceSettings, keyof EntrySettings>> {
   if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return {};
   const source = stored as Record<string, unknown>;
   const patch: ReturnType<typeof fromAppearanceNamespace> = {};
@@ -248,9 +283,6 @@ export function fromAppearanceNamespace(
   const voiceSpeed = oneOf(VOICE_SPEEDS, source['voiceSpeed']);
   if (voiceSpeed) patch.voiceSpeed = voiceSpeed;
 
-  const hiddenNavIds = stringList(source['hiddenNavIds']);
-  if (hiddenNavIds) patch.hiddenNavIds = hiddenNavIds;
-
   return patch;
 }
 
@@ -264,7 +296,7 @@ export function appearanceDelta(
     const previous = (acknowledged as Record<string, unknown>)[key];
     if (!sameSetting(previous, value)) delta[key] = value;
   }
-  for (const [key, value] of Object.entries(storedShortcuts(acknowledged))) {
+  for (const [key, value] of Object.entries(storedEntries(acknowledged))) {
     if (value !== null && !(key in next)) delta[key] = null;
   }
   return Object.keys(delta).length > 0 ? (delta as AppearanceNamespace) : null;
@@ -278,7 +310,7 @@ export function acknowledgedAppearance(
   const acknowledged: Record<string, unknown> = { ...stored };
   const localValues = local as Record<string, unknown>;
   for (const [key, value] of Object.entries(stored)) {
-    if (!(key in localValues) || isShortcutEntry(key, value)) continue;
+    if (!(key in localValues) || isOwnEntry(key, value)) continue;
     if (Object.keys(fromAppearanceNamespace({ [key]: value })).length > 0) continue;
     acknowledged[key] = localValues[key];
   }
