@@ -1516,6 +1516,26 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
     [api, replaceSession],
   );
 
+  const shellStopFor = useCallback(
+    (
+      session: CloudCodeSession,
+      text: string,
+      identity: NonNullable<ReturnType<typeof sessionSnapshot>>,
+    ) => ({
+      stop: () => {
+        if (!identity.isCurrent()) return;
+        void backgroundApi.cancelAgentTurn(session.id).catch((cause: unknown) => {
+          if (identity.isCurrent())
+            toast.error(friendlyError(cause), { description: session.title });
+        });
+      },
+      giveBack: () => {
+        if (identity.isCurrent()) setDraftText(session.id, text);
+      },
+    }),
+    [backgroundApi, setDraftText],
+  );
+
   const startBackgroundTurn = useCallback(
     (
       session: CloudCodeSession,
@@ -1537,6 +1557,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
         {
           goal: text,
           mode: runtimeRunsOwnAgent(session.runtimeId) ? CLOUD_CODE_DEFAULT_TURN_MODE : mode,
+          ...shellStopFor(session, text, identity),
         },
         () => requestTurn(backgroundApi, session, text, mode),
       );
@@ -1574,6 +1595,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
       runtimeRunsOwnAgent,
       sessionSnapshot,
       setTask,
+      shellStopFor,
     ],
   );
 
@@ -1589,6 +1611,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
       const task = {
         goal: text,
         mode: runtimeRunsOwnAgent(session.runtimeId) ? CLOUD_CODE_DEFAULT_TURN_MODE : mode,
+        ...shellStopFor(session, text, identity),
       };
       const running =
         session.state === 'provisioning'
@@ -1615,7 +1638,15 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
         },
       );
     },
-    [backgroundApi, loadSessions, requestTurn, runtimeRunsOwnAgent, sessionSnapshot, setDraftText],
+    [
+      backgroundApi,
+      loadSessions,
+      requestTurn,
+      runtimeRunsOwnAgent,
+      sessionSnapshot,
+      setDraftText,
+      shellStopFor,
+    ],
   );
 
   const handleSubmit = useCallback(
@@ -1856,19 +1887,9 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
   useEffect(
     () =>
       onAppCommand('stop-running-turns', () => {
-        void handleStopTurn();
-        for (const [sessionId, turn] of backgroundTurns) {
-          if (sessionId === selectedId) continue;
-          if (turn.queued) {
-            if (cancelQueuedCloudCodeTurn(sessionId)) setDraftText(sessionId, turn.goal);
-            continue;
-          }
-          void api
-            .cancelAgentTurn(sessionId)
-            .catch((stopError: unknown) => setError(friendlyError(stopError)));
-        }
+        if (!selectedBackgroundTurn) void handleStopTurn();
       }),
-    [api, backgroundTurns, handleStopTurn, selectedId, setDraftText],
+    [handleStopTurn, selectedBackgroundTurn],
   );
 
   const handleRunCommand = useCallback(

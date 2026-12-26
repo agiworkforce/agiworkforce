@@ -3167,10 +3167,56 @@ describe('CloudCodePage', () => {
     ).toBeInTheDocument();
   });
 
+  it.each([
+    ['a task still waiting for its environment, and gives its words back', 'provisioning'],
+    ['a sent task', 'ready'],
+  ] as const)('ends %s from the desktop shell after the page is gone', async (_what, state) => {
+    const user = userEvent.setup();
+    const goal = 'Run the tests in the background';
+    const created = { ...session, state };
+    let end: (reason: Error) => void = () => undefined;
+    const answer = () =>
+      new Promise<never>((_resolve, reject) => {
+        end = reject;
+      });
+    const api = createApi({
+      create: vi.fn(async () => ({ session: created, terminalEntries: [], turns: [] })),
+      get: vi.fn(async (...args: Parameters<CloudCodeApi['get']>) =>
+        args.length === 1 && state === 'provisioning'
+          ? answer()
+          : { session: created, terminalEntries: [], turns: [] },
+      ),
+      startAgentTurn: vi.fn(answer),
+    });
+    const view = render(<CloudCodePage api={api} />);
+    await user.type(await enabledComposer(), `${goal}{Enter}`);
+    await waitFor(() => expect(reportedRunningTurns()).toContain(session.id));
+    if (state === 'ready') await waitFor(() => expect(api.startAgentTurn).toHaveBeenCalled());
+    view.unmount();
+    expect(reportedRunningTurns()).toEqual([session.id]);
+
+    emitAppCommand('stop-running-turns');
+
+    if (state === 'ready') {
+      expect(api.cancelAgentTurn).toHaveBeenCalledExactlyOnceWith(session.id);
+      end(new Error('stopped'));
+      await waitFor(() => expect(reportedRunningTurns()).toEqual([]));
+    } else {
+      expect(reportedRunningTurns()).toEqual([]);
+      expect(api.startAgentTurn).not.toHaveBeenCalled();
+    }
+  });
+
   it('stops the running turn when the desktop shell says Stop, and tells the shell of it', async () => {
     const user = userEvent.setup();
+    let end: (reason: Error) => void = () => undefined;
     const api = createApi({
-      startAgentTurn: vi.fn(() => new Promise<CloudCodeAgentTurn>(() => undefined)),
+      startAgentTurn: vi.fn(
+        () =>
+          new Promise<never>((_resolve, reject) => {
+            end = reject;
+          }),
+      ),
       list: vi.fn(async () => ({ availability, sessions: [session], runtimes: [] })),
     });
     render(<CloudCodePage api={api} />);
@@ -3184,6 +3230,8 @@ describe('CloudCodePage', () => {
     });
 
     await waitFor(() => expect(api.cancelAgentTurn).toHaveBeenCalledExactlyOnceWith(session.id));
+    end(new Error('stopped'));
+    await waitFor(() => expect(reportedRunningTurns()).toEqual([]));
   });
 
   it('offers a stop while a turn runs and records the cancelled turn', async () => {

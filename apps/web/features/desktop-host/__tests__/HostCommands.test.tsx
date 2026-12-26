@@ -225,7 +225,7 @@ describe('host commands', () => {
     const release = onAppCommand('stop-running-turns', stopped);
     const waiting: QueuedFollowUp = {
       id: 'q1',
-      args: { content: 'and then this' } as QueuedFollowUp['args'],
+      args: { content: 'and then this' } as unknown as QueuedFollowUp['args'],
       toolsLabel: null,
       invertFollowUp: false,
     };

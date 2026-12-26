@@ -968,7 +968,7 @@ describe('stopping the chats and tasks of the windows', () => {
 
   it('does not speak for a page that never said what it has working', async () => {
     report(windowPage(), []);
-    pageHandlers.get('did-start-navigation')?.({ isMainFrame: true, isSameDocument: false });
+    pageHandlers.get('did-navigate')?.();
 
     shortcutHandlers?.['onStop']?.();
     await vi.waitFor(() => expect(electron.Notification).toHaveBeenCalled());

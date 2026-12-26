@@ -1843,15 +1843,12 @@ const hostedTurns = createHostedTurns(() => syncTray());
 function forgetTurnsWhenPageGoes(page: WebContents): void {
   const pageId = page.id;
   const forget = (): void => {
-    page.off('did-start-navigation', leaving);
+    page.off('did-navigate', forget);
     page.off('render-process-gone', forget);
     page.off('destroyed', forget);
     hostedTurns.forget(pageId);
   };
-  const leaving = (details: { isMainFrame: boolean; isSameDocument: boolean }): void => {
-    if (details.isMainFrame && !details.isSameDocument) forget();
-  };
-  page.on('did-start-navigation', leaving);
+  page.on('did-navigate', forget);
   page.on('render-process-gone', forget);
   page.on('destroyed', forget);
 }
