@@ -726,6 +726,11 @@ describe('cloud completion error envelopes', () => {
     ['points at another origin', { action: 'upgrade', href: 'https://attacker.example/pricing' }],
     ['is protocol-relative', { action: 'upgrade', href: '//attacker.example/pricing' }],
     ['names an action the editor cannot take', { action: 'open_anything', href: '/pricing' }],
+    [
+      'reaches another site through a backslash',
+      { action: 'top_up', href: '/\\attacker.example/pay' },
+    ],
+    ['reaches another site through a tab', { action: 'top_up', href: '/\t/attacker.example/pay' }],
   ])('drops a recovery link that %s', (_case, recovery) => {
     const error = parseCloudCompletionError(
       429,

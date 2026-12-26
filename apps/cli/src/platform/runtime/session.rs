@@ -94,6 +94,26 @@ impl Clone for SessionPersistence {
     }
 }
 
+impl SessionPersistence {
+    /// Whether both snapshots last read or wrote the very same file contents.
+    fn holds_the_same_file_as(&self, other: &Self) -> bool {
+        // Cloned one at a time: two snapshots compared from two threads must
+        // never hold each other's lock.
+        let known = |persistence: &Self| {
+            persistence
+                .baseline
+                .lock()
+                .ok()
+                .and_then(|baseline| baseline.clone())
+                .filter(|baseline| baseline.complete)
+        };
+        match (known(self), known(other)) {
+            (Some(mine), Some(theirs)) => mine.path == theirs.path && mine.digest == theirs.digest,
+            _ => false,
+        }
+    }
+}
+
 fn session_digest(bytes: &[u8]) -> [u8; 32] {
     Sha256::digest(bytes).into()
 }
@@ -213,6 +233,18 @@ fn preserve_conflicting_session(path: &Path, contents: &[u8]) -> Result<PathBuf>
         .keep()
         .map_err(|error| anyhow::anyhow!("Failed to retain session recovery copy: {error}"))?;
     Ok(kept)
+}
+
+/// Keep the session file as it is now beside itself, for a cut about to remove
+/// turns another process added.
+pub(crate) fn keep_session_copy(path: &Path) -> Result<()> {
+    let target = session_target(path)?;
+    let _saves = lock_session_saves(&target)?;
+    if let Some(current) = read_session_bytes(&target)? {
+        let kept = preserve_conflicting_session(&target, &current)?;
+        eprintln!("{}", kept_copy_notice(&kept));
+    }
+    Ok(())
 }
 
 /// Current on-disk schema version for managed CLI sessions.
@@ -652,6 +684,10 @@ pub struct ManagedSession {
     /// Sync updates these rows; new ids would duplicate the account's history.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub hosted_message_ids: Vec<String>,
+    /// Messages a rewind cut here while the account still holds them. Reading
+    /// the account's copy leaves them out, or it would undo the rewind.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cut_message_ids: Vec<String>,
     /// The nonce this session's memory origin tags carry in its stored system
     /// prompt, so a resumed session still recognizes them. Absent on files
     /// written before tags carried one.
@@ -974,6 +1010,8 @@ struct ManagedSessionJsonlHeader {
     transcript: Option<ManagedSessionTranscript>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     hosted_message_ids: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    cut_message_ids: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     memory_nonce: Option<String>,
 }
@@ -1052,6 +1090,7 @@ impl ManagedSession {
             code: None,
             transcript: None,
             hosted_message_ids: Vec::new(),
+            cut_message_ids: Vec::new(),
             memory_nonce: None,
             persistence: Default::default(),
         }
@@ -1159,6 +1198,7 @@ impl ManagedSession {
             code: None,
             transcript: None,
             hosted_message_ids: Vec::new(),
+            cut_message_ids: Vec::new(),
             memory_nonce: None,
             persistence: Default::default(),
         }
@@ -1423,6 +1463,46 @@ impl ManagedSession {
         }
     }
 
+    /// Whether this session names messages the account holds, kept or cut. A
+    /// chat rewound to its first prompt has only cut ones left.
+    pub fn names_account_messages(&self) -> bool {
+        !self.hosted_message_ids.is_empty() || !self.cut_message_ids.is_empty()
+    }
+
+    /// Take `messages` as the conversation, remembering the account's ids of
+    /// the turns it no longer has. A turn added after a cut is synced over the
+    /// one it replaces when this device wrote that row; a row the account told
+    /// us about has no version here to update it with, so the turn gets a new id.
+    pub fn replace_messages(&mut self, messages: Vec<Message>) {
+        let managed = self
+            .routing_authority
+            .as_ref()
+            .is_some_and(|authority| authority.privacy_mode == PrivacyMode::Managed);
+        if managed {
+            let ids = |messages: &[Message]| -> Vec<String> {
+                let turns: Vec<(&str, String)> = messages
+                    .iter()
+                    .map(|message| (message.role.as_str(), message.text_content()))
+                    .collect();
+                crate::cloud::chat::synced_message_ids(
+                    &crate::cloud::chat::conversation_id_for(&self.session_id),
+                    &self.hosted_message_ids,
+                    turns.iter().map(|(role, text)| (*role, text.as_str())),
+                )
+                .into_iter()
+                .map(|(_, id)| id)
+                .collect()
+            };
+            let before = ids(&self.messages);
+            let now: std::collections::HashSet<String> = ids(&messages).into_iter().collect();
+            self.cut_message_ids.retain(|cut| !now.contains(cut));
+            let cut = before.into_iter().filter(|id| !now.contains(id));
+            self.cut_message_ids.extend(cut);
+            self.hosted_message_ids.truncate(now.len());
+        }
+        self.messages = messages;
+    }
+
     /// The context was cut back to its first `count` messages, as a rewind
     /// or a fork through a turn does. A cut that lands in the part a
     /// compaction left untouched undoes that compaction's entry, so the
@@ -1643,6 +1723,16 @@ impl ManagedSession {
         self.code_session().permission_profile_id
     }
 
+    /// Name the session in both places its file keeps the title. A name set on
+    /// the header alone would be undone by the next change to the canonical
+    /// record, which rewrites the header from its own.
+    pub fn set_title(&mut self, title: Option<String>) {
+        if let Some(code) = self.code.as_mut() {
+            code.title.clone_from(&title);
+        }
+        self.title = title;
+    }
+
     /// Store the canonical record, keeping the legacy fields the rest of the
     /// CLI still reads in step with it.
     pub fn set_code_session(&mut self, session: CodeSession) {
@@ -1791,6 +1881,19 @@ impl ManagedSession {
         Ok(buf)
     }
 
+    /// Take over a rename that was written to this session's file for it, so the
+    /// next save does not mistake that write for another process's.
+    pub(crate) fn adopt_rename(&mut self, renamed: &ManagedSession) {
+        self.set_title(renamed.title.clone());
+        self.persistence = renamed.persistence.clone();
+    }
+
+    /// Whether this snapshot was read from the contents `open` last read or
+    /// wrote, so nothing another process added stands between them.
+    pub(crate) fn follows(&self, open: &SessionPersistence) -> bool {
+        self.persistence.holds_the_same_file_as(open)
+    }
+
     /// Load a managed session from a JSONL or JSON file.
     pub fn load_from_path(path: impl AsRef<Path>) -> Result<Self> {
         let target = session_target(path.as_ref())?;
@@ -1801,6 +1904,11 @@ impl ManagedSession {
         let mut session = Self::from_serialized_str(contents).with_context(|| {
             format!("Failed to parse managed session file {}", target.display())
         })?;
+        // Earlier builds renamed a session on its header alone, so a header
+        // that disagrees with the canonical record holds the later name.
+        if session.title.is_some() {
+            session.set_title(session.title.clone());
+        }
         let complete = !session.persistence.incomplete;
         *session
             .persistence
@@ -1897,6 +2005,7 @@ impl ManagedSession {
                         code: record.code,
                         transcript: record.transcript,
                         hosted_message_ids: record.hosted_message_ids,
+                        cut_message_ids: record.cut_message_ids,
                         memory_nonce: record.memory_nonce,
                         persistence: Default::default(),
                     });
@@ -2152,6 +2261,7 @@ impl ManagedSession {
                 earlier: transcript.earlier.clone(),
             }),
             hosted_message_ids: self.hosted_message_ids.clone(),
+            cut_message_ids: self.cut_message_ids.clone(),
             memory_nonce: self.memory_nonce.clone(),
         }));
         serde_json::to_writer(&mut *writer, &header)
@@ -2317,6 +2427,22 @@ mod tests {
         assert_eq!(loaded.session_identity().as_str(), "session-embedded");
     }
 
+    #[test]
+    fn a_session_an_earlier_build_renamed_keeps_that_name() {
+        let temp_dir = tempdir().unwrap();
+        let path = temp_dir.path().join("session.jsonl");
+        let mut session = ManagedSession::new("session-renamed", Utc::now());
+        session.title = Some("First words of the chat".to_string());
+        session.set_code_session(session.code_session());
+        session.title = Some("Checkout tax".to_string());
+        session.save_to_path(&path).unwrap();
+
+        let mut loaded = ManagedSession::load_from_path(&path).unwrap();
+        loaded.set_code_session(loaded.code_session());
+
+        assert_eq!(loaded.title.as_deref(), Some("Checkout tax"));
+    }
+
     fn null_state_fields() -> (
         Option<crate::cli_options::PermissionMode>,
         Option<bool>,
@@ -2384,6 +2510,7 @@ mod tests {
             code: None,
             transcript: None,
             hosted_message_ids: Vec::new(),
+            cut_message_ids: Vec::new(),
             memory_nonce: None,
             persistence: Default::default(),
         };
@@ -2445,6 +2572,7 @@ mod tests {
             code: None,
             transcript: None,
             hosted_message_ids: Vec::new(),
+            cut_message_ids: Vec::new(),
             memory_nonce: None,
             persistence: Default::default(),
         };

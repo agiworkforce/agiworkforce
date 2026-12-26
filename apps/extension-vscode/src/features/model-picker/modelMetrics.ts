@@ -1,6 +1,7 @@
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 import * as vscode from 'vscode';
 import { escapeHtml, getNonce } from '../sidebar-webview/webviewContent';
+import { modelDisplayLabel } from './modelConstants';
 
 export interface ModelMetricsEntry {
   model: string;
@@ -145,13 +146,13 @@ export class ModelMetricsPanel {
               const avgLatency =
                 e.requestCount > 0 ? Math.round(e.totalLatencyMs / e.requestCount) : 0;
               return `<tr>
-            <td>${escapeHtml(e.model)}</td>
+            <td>${escapeHtml(modelDisplayLabel(e.model))}</td>
             <td>${e.requestCount}</td>
-            <td>${avgLatency}ms</td>
+            <td>${(avgLatency / 1000).toFixed(1)} s</td>
           </tr>`;
             })
             .join('')
-        : '<tr><td colspan="3" style="text-align:center;color:var(--vscode-descriptionForeground)">No requests recorded yet. Start chatting to see metrics.</td></tr>';
+        : '<tr><td colspan="3" class="empty">No requests recorded yet. Start chatting to see metrics.</td></tr>';
 
     return /*html*/ `<!DOCTYPE html>
 <html lang="en">
@@ -189,7 +190,7 @@ export class ModelMetricsPanel {
     table { width: 100%; border-collapse: collapse; }
     th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--vscode-panel-border); }
     th { font-weight: 600; color: var(--vscode-descriptionForeground); }
-    td { font-family: var(--vscode-editor-font-family, monospace); }
+    td.empty { text-align: center; color: var(--vscode-descriptionForeground); }
     tr:hover { background: var(--vscode-list-hoverBackground); }
   </style>
 </head>
