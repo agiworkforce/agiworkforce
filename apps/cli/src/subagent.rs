@@ -697,7 +697,7 @@ impl SubagentManager {
             named_agent,
             approval: self.approval.clone(),
             workspace_authority: self.workspace_authority.clone(),
-            label: format!("{id}: {description}"),
+            label: approval_label(&id, description),
         };
         let task_status = Arc::clone(&status);
         let task_result = Arc::clone(&result);
@@ -870,7 +870,10 @@ impl SubagentManager {
         if let Some(result) = entry.result.read().await.as_ref() {
             return result.transcript.clone();
         }
-        let transcript = entry.unfinished_transcript.read().await.clone();
+        let mut transcript = entry.unfinished_transcript.read().await.clone();
+        if let SubagentStatus::Failed(reason) = &*entry.status.read().await {
+            transcript.push(format!("Stopped: {}", clipped(reason)));
+        }
         transcript
     }
 
@@ -1289,6 +1292,15 @@ pub(crate) fn workflow_prompt(goal: &str) -> String {
     )
 }
 
+/// Names the subagent on the approval cards it raises. The id is for the
+/// model and the audit; a person is told what the subagent was asked to do.
+fn approval_label(id: &str, description: &str) -> String {
+    match description.trim() {
+        "" => format!("Subagent {id}"),
+        task => format!("Subagent \"{task}\""),
+    }
+}
+
 fn subagent_failure_line(task_id: &str, message: &str) -> String {
     format!(
         "  {} Subagent {} failed: {}",
@@ -1301,6 +1313,41 @@ fn subagent_failure_line(task_id: &str, message: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn an_approval_from_a_subagent_names_its_task_and_not_its_id() {
+        use crate::tui::approval_broker::{ApprovalDecision, ApprovalRequest, ApprovalRequestKind};
+
+        let shown = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let record = shown.clone();
+        let inner = crate::agent::ToolApprovalSink(std::sync::Arc::new(move |request| {
+            record.lock().unwrap().push(request.summary);
+            Box::pin(async { ApprovalDecision::Deny })
+        }));
+        for (id, description) in [
+            ("subagent_2b333d49", "Write docs/tax.md"),
+            ("subagent_4", " "),
+        ] {
+            let sink =
+                crate::teams::named_approval(inner.clone(), &approval_label(id, description));
+            let request = ApprovalRequest::new(
+                ApprovalRequestKind::Exec {
+                    command: "npm test".to_string(),
+                },
+                "Allow this command?",
+                Vec::new(),
+            );
+            sink.0(request).await;
+        }
+
+        assert_eq!(
+            *shown.lock().unwrap(),
+            [
+                "Subagent \"Write docs/tax.md\": Allow this command?",
+                "Subagent subagent_4: Allow this command?",
+            ]
+        );
+    }
 
     #[test]
     fn a_failed_subagent_line_carries_no_terminal_escape_from_the_provider() {
@@ -1709,6 +1756,36 @@ mod tests {
         assert!(manager.get_result("failed-child").await.is_none());
         assert_eq!(manager.get_spent("failed-child").await, Some(spent));
         assert_eq!(manager.get_spent("never-spawned").await, None);
+    }
+
+    #[tokio::test]
+    async fn a_failed_child_s_transcript_ends_with_why_it_stopped() {
+        let manager = root_manager();
+        seed_entry(
+            &manager,
+            "failed-child",
+            SubagentStatus::Failed("You have reached a usage limit".to_string()),
+        )
+        .await;
+        seed_entry(&manager, "stopped-child", SubagentStatus::Cancelled).await;
+        for id in ["failed-child", "stopped-child"] {
+            *manager.entries.read().await[id]
+                .unfinished_transcript
+                .write()
+                .await = vec!["user: write the tax page".to_string()];
+        }
+
+        assert_eq!(
+            manager.get_transcript("failed-child").await,
+            [
+                "user: write the tax page",
+                "Stopped: You have reached a usage limit",
+            ]
+        );
+        assert_eq!(
+            manager.get_transcript("stopped-child").await,
+            ["user: write the tax page"]
+        );
     }
 
     #[tokio::test]
