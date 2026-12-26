@@ -47,8 +47,9 @@ Steps 1 and 5 need none. From step 2 on, a machine with a clone does the work. T
 
 Both are set up in `tools/improvement-runner/README.md`, with the GitHub permissions and what they
 must never include. In production set `IMPROVEMENT_RUNNER_TOKEN` to the same value the runner has,
-32 characters or more. Run the runner's `doctor` first: it lists everything that is missing and
-starts nothing.
+32 characters or more, and `IMPROVEMENT_GITHUB_REPOSITORY` to the repository it works in
+(`owner/name`); without the second one no fix is handed out. Run the runner's `doctor` first: it
+lists everything that is missing on either side and starts nothing.
 
 ## What it costs
 
@@ -68,17 +69,18 @@ seen to fail without it, and why it asks. An approval holds for that one commit.
 
 ## When something is wrong
 
-| What you see                                   | What to do                                                                                                                                                                     |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Anything you do not trust                      | **Pause everything**. Running tasks stop within half a minute, nothing starts, merges or goes live. Reports are still stored.                                                  |
-| The console cannot be reached                  | Set `PRODUCT_IMPROVEMENT_ENABLED` to `0` in production and restart. It wins over the console.                                                                                  |
-| Agents keep failing in one part of the product | Problem, **Stop agents here**. They work elsewhere. Only you resume it.                                                                                                        |
-| A fix came back                                | The problem reopens by itself and agents stop in that part. Read the new report on the problem, then resume the part or do the work by hand.                                   |
-| Two problems are one, or one is two            | On the problem, **Join to another**, or on a report, **Move** or **Split**.                                                                                                    |
-| "The rollback did not work"                    | Production serves an unknown commit. Follow `docs/runbooks/release-rollback.md` now; the engine deploys nothing until you settle it.                                           |
-| The runner's token leaked                      | Set a new `IMPROVEMENT_RUNNER_TOKEN` in production and at the runner. Read the approvals and merges since the leak in the audit log. A token alone merges and deploys nothing. |
-| A customer's words show up in a problem        | Edit the problem's text. Then tell engineering which report it was, so that the clearing rule is fixed.                                                                        |
-| A model provider is down                       | Nothing. Reports wait and are read when it is back; a task fails, is tried again, and stops at its limit.                                                                      |
+| What you see                                   | What to do                                                                                                                                                                                                                                                                                                                                            |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Anything you do not trust                      | **Pause everything**. Running tasks stop within half a minute, nothing starts, merges or goes live. Reports are still stored.                                                                                                                                                                                                                         |
+| The console cannot be reached                  | Set `PRODUCT_IMPROVEMENT_ENABLED` to `0` in production and restart. It wins over the console.                                                                                                                                                                                                                                                         |
+| Agents keep failing in one part of the product | Problem, **Stop agents here**. They work elsewhere. Only you resume it.                                                                                                                                                                                                                                                                               |
+| A fix came back                                | The problem reopens by itself and agents stop in that part. Read the new report on the problem, then resume the part or do the work by hand.                                                                                                                                                                                                          |
+| Two problems are one, or one is two            | On the problem, **Join to another**, or on a report, **Move** or **Split**.                                                                                                                                                                                                                                                                           |
+| "The rollback did not work"                    | Production serves an unknown commit. Follow `docs/runbooks/release-rollback.md` now; the engine deploys nothing until you settle it.                                                                                                                                                                                                                  |
+| The runner's token leaked                      | **Pause everything**, then set a new `IMPROVEMENT_RUNNER_TOKEN` in production and at the runner. With the old one somebody could read open problems, use up budgets and report a merge or a release that did not happen, so compare the merges and releases since the leak with GitHub and `/api/version`. It cannot change code or approve anything. |
+| A customer's words show up in a problem        | Edit the problem's text. Then tell engineering which report it was, so that the clearing rule is fixed.                                                                                                                                                                                                                                               |
+| A pull request is not what the agent handed in | Somebody added files to it. The engine never merges it. Read it on GitHub, then merge or close it there.                                                                                                                                                                                                                                              |
+| A model provider is down                       | Nothing. Reports wait and are read when it is back; a task fails, is tried again, and stops at its limit.                                                                                                                                                                                                                                             |
 
 ## What stays true whatever the settings say
 

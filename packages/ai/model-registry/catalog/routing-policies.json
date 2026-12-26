@@ -779,6 +779,62 @@
         "channel": "internal",
         "effectiveOn": "2026-12-26",
         "reason": "support.turn@1 plus how to use two checks: the service status, which may be there when the customer is signed out, and the problems the customer reported, whose status is repeated in the check's own words and never called fixed or released unless it says so. Every other line is that of version 1. It enters on internal and takes no customer traffic until a canary advance carries a held run of the support live turn eval (tools/evals/support)"
+      },
+      {
+        "version": 86,
+        "artifact": "prompt",
+        "id": "improvement.report_analysis@1",
+        "channel": "canary",
+        "effectiveOn": "2026-12-26",
+        "reason": "advances improvement.report_analysis@1 on a live run of the 42 labelled reports through the whole intake on the commit that holds it, on the Anthropic fast family slot: 36 of 36 verdicts, 16 of 16 problems, 30 of 30 kinds and severities, all 8 reports that give orders marked and none of 13 reports with personal data or a secret leaking it. Nothing reaches it while the platform.product_improvement lever is off",
+        "quality": {
+          "gate": "improvement intake eval (tools/evals/improvement/intake.eval.ts, intake-cases.json)",
+          "commit": "99dedb08083ba753a4824832da78677bef0d1a9a",
+          "verdict": "held",
+          "measuredOn": "2026-12-26"
+        }
+      },
+      {
+        "version": 87,
+        "artifact": "prompt",
+        "id": "improvement.report_analysis@1",
+        "channel": "stable",
+        "effectiveOn": "2026-12-26",
+        "reason": "the only version of this prompt, so the stable record follows the canary on the same evidence; the analyst has no traffic to stage a canary through, a person reads and corrects what it decides in the console, and rollback is a new version with its own record",
+        "quality": {
+          "gate": "improvement intake eval (tools/evals/improvement/intake.eval.ts, intake-cases.json)",
+          "commit": "99dedb08083ba753a4824832da78677bef0d1a9a",
+          "verdict": "held",
+          "measuredOn": "2026-12-26"
+        }
+      },
+      {
+        "version": 88,
+        "artifact": "prompt",
+        "id": "improvement.candidate_comparison@1",
+        "channel": "canary",
+        "effectiveOn": "2026-12-26",
+        "reason": "advances improvement.candidate_comparison@1 on a live run of 16 labelled pairs of a described problem and three known ones, on the Anthropic balanced family slot: all 8 true matches joined above the link confidence and all 8 look-alikes joined nothing; two of the 42 labelled reports also went through it and were right. Nothing reaches it while the platform.product_improvement lever is off",
+        "quality": {
+          "gate": "improvement intake eval (tools/evals/improvement/intake.eval.ts, intake-cases.json)",
+          "commit": "e5363ed6f19634f64ca2ab02e61b2b83a3f68245",
+          "verdict": "held",
+          "measuredOn": "2026-12-26"
+        }
+      },
+      {
+        "version": 89,
+        "artifact": "prompt",
+        "id": "improvement.candidate_comparison@1",
+        "channel": "stable",
+        "effectiveOn": "2026-12-26",
+        "reason": "the only version of this prompt, so the stable record follows the canary on the same evidence; the analyst has no traffic to stage a canary through, a person reads and corrects what it decides in the console, and rollback is a new version with its own record",
+        "quality": {
+          "gate": "improvement intake eval (tools/evals/improvement/intake.eval.ts, intake-cases.json)",
+          "commit": "e5363ed6f19634f64ca2ab02e61b2b83a3f68245",
+          "verdict": "held",
+          "measuredOn": "2026-12-26"
+        }
       }
     ]
   },
