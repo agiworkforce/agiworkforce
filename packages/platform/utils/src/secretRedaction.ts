@@ -459,7 +459,7 @@ function namesCredential(name: string): boolean {
 /** The value is an expression of source code or a shell, not the secret itself. */
 function isCodeReference(value: string): boolean {
   return (
-    /^[$:]/.test(value) ||
+    /^(?:[$:]|-----)/.test(value) ||
     /[()[\]<>{]|::/.test(value) ||
     /^[A-Za-z_]+(?:\.[A-Za-z_]+)+$/.test(value) ||
     /^[A-Z][A-Z0-9]*_[A-Z0-9_]*=?$/.test(value)
@@ -471,21 +471,22 @@ const KNOWN_CREDENTIAL_NAME =
 
 function isPlainWords(value: string): boolean {
   return value
-    .replace(/^[*&]/, '')
+    .replace(/^`+|`+$/g, '')
+    .replace(/^[*&!]/, '')
     .split(/[-_.:/]+/)
     .every((word) => word === '' || /^(?:[A-Za-z]+|v?[0-9]{1,3})$/.test(word));
 }
 
 /**
  * Under a compound name a count is no secret, and neither are plain words where the line is code:
- * `refresh_token = current_token`, or `const DRAFT_KEY = 'agi-draft:v1'`. In the way a shell lists
- * its environment, `DB_PASSWORD=correcthorse` is one.
+ * `refresh_token = current_token`, `const DRAFT_KEY = 'agi-draft:v1'`, or a pattern. Written as a
+ * shell writes a variable, `DB_PASSWORD=correcthorse` is one.
  */
 function isOrdinaryUnderCompoundName(name: string, between: string, value: string): boolean {
   if (!/[_-]/.test(name) || KNOWN_CREDENTIAL_NAME.test(name)) return false;
   if (/^[0-9_]+$/.test(value)) return /s$/i.test(name);
-  const isShellVariable = !/[a-z]/.test(name) && (between === '=' || !/keys?$/i.test(name));
-  return !isShellVariable && isPlainWords(value);
+  const isShellVariable = !/[a-z]/.test(name) && /^=["']?$/.test(between);
+  return !isShellVariable && (isPlainWords(value) || /[|\\]/.test(value));
 }
 
 function withoutNamedCredential(match: string, name = '', between = '', value = ''): string {

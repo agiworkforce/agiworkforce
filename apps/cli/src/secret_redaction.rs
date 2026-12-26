@@ -262,7 +262,8 @@ const KNOWN_CREDENTIAL_NAMES: &[&str] = &[
 ];
 
 fn is_plain_words(value: &str) -> bool {
-    let value = value.strip_prefix(&['*', '&'][..]).unwrap_or(value);
+    let value = value.trim_matches('`');
+    let value = value.strip_prefix(&['*', '&', '!'][..]).unwrap_or(value);
     value.split(&['-', '_', '.', ':', '/'][..]).all(|word| {
         let digits = word.strip_prefix('v').unwrap_or(word);
         word.chars().all(|c| c.is_ascii_alphabetic())
@@ -272,8 +273,9 @@ fn is_plain_words(value: &str) -> bool {
 
 /// Whether `value` under a compound name is no secret: the key opens nothing,
 /// the value is a count, or it is plain words where the line is code, as in
-/// `refresh_token = current_token` or `const DRAFT_KEY = "agi-draft:v1"`. In the
-/// way a shell lists its environment, `DB_PASSWORD=correcthorse` is a secret.
+/// `refresh_token = current_token` or `const DRAFT_KEY = "agi-draft:v1"`, or a
+/// pattern. Written as a shell writes a variable, `DB_PASSWORD=correcthorse` is
+/// a secret.
 fn is_ordinary_under_compound_name(name: &str, between: &str, value: &str) -> bool {
     let is_shell_name = !name.contains(|c: char| c.is_ascii_lowercase());
     let name = name.to_ascii_lowercase().replace('-', "_");
@@ -292,8 +294,8 @@ fn is_ordinary_under_compound_name(name: &str, between: &str, value: &str) -> bo
     if value.chars().all(|c| c.is_ascii_digit() || c == '_') {
         return is_plural;
     }
-    let is_shell_variable = is_shell_name && (between == "=" || of_key.is_none());
-    !is_shell_variable && is_plain_words(value)
+    let is_shell_variable = is_shell_name && matches!(between, "=" | "=\"" | "='");
+    !is_shell_variable && (is_plain_words(value) || value.contains(&['|', '\\'][..]))
 }
 
 /// The lines of a key hold capitals, small letters and digits together. A path
@@ -328,6 +330,7 @@ fn kept_as_written(value: Value, captures: &regex::Captures<'_>) -> bool {
             let found = captures[value].trim_end_matches(';');
             found.len() < 8
                 || found.starts_with(':')
+                || found.starts_with("-----")
                 || is_code_reference(found)
                 || is_ordinary_under_compound_name(&captures[name], &captures[between], found)
         }
