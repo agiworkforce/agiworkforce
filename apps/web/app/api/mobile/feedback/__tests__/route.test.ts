@@ -114,7 +114,7 @@ describe('POST /api/mobile/feedback', () => {
     ['an API key', `sk-proj-${'a1'.repeat(20)}`],
     ['an AWS key', 'AKIAABCDEFGHIJ123456'],
     ['a GitHub token', `ghp_${'a1B2'.repeat(9)}`],
-    ['a database address with a password', 'postgres://user:hunter2secret@db.example.com:5432'],
+    ['a database address with a password', 'postgres://user:password@db.example.com:5432'],
   ])('stores and mails a report without %s it holds', async (_what, secret) => {
     mockOptionalUser.mockResolvedValue({ userId: 'user-1' });
 

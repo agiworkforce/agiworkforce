@@ -353,7 +353,7 @@ describe('POST /api/feedback', () => {
   it.each([
     ['an AWS key', 'AKIAABCDEFGHIJ123456'],
     ['a GitHub token', `ghp_${'a1B2'.repeat(9)}`],
-    ['a database address with a password', 'postgres://user:hunter2secret@db.example.com:5432'],
+    ['a database address with a password', 'postgres://user:password@db.example.com:5432'],
   ])('stores a report without %s it holds', async (_what, secret) => {
     const response = await POST(
       request({

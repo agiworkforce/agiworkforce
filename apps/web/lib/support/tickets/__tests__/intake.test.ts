@@ -87,7 +87,7 @@ it.each([
   ['an API key', `sk-proj-${'a1'.repeat(20)}`],
   ['an AWS key', 'AKIAABCDEFGHIJ123456'],
   ['a GitHub token', `ghp_${'a1B2'.repeat(9)}`],
-  ['a database address with a password', 'postgres://user:hunter2secret@db.example.com:5432'],
+  ['a database address with a password', 'postgres://user:password@db.example.com:5432'],
 ])('keeps %s out of the conversation, its first message and the case', async (_what, secret) => {
   await openCaseFromIntake(db, {
     ...INTAKE,
