@@ -17,7 +17,7 @@ What has been documented, read in the code, tested by a person, and what is stil
 | Area pages written from the code | 106 |
 | Feature pages with all ten sections | 1148 |
 | Hands-on test items (item x app) | 7200 |
-| ...with a path whose labels are confirmed in the code | 5648 |
+| ...with a path whose labels are confirmed in the code | 5642 |
 | Built in the code (item x app) | 7608 |
 | ...seen working by a person | 157 |
 | Open gaps linked to an area | 8587 |
@@ -27,22 +27,22 @@ What has been documented, read in the code, tested by a person, and what is stil
 | # | Area | Items | Features | Area page | Feature pages | Test items | Path confirmed | Built in code | Seen working | Gaps |
 |---:|---|---:|---:|---|---:|---:|---:|---:|---:|---:|
 | 2 | [Public website and acquisition screens](../20-features/002-public-website-and-acquisition-screens/README.md) | 40 | 12 | yes | 12 | 37 | 36 | 37 | 18 | 58 |
-| 3 | [Authentication and onboarding screens](../20-features/003-authentication-and-onboarding-screens/README.md) | 37 | 12 | yes | 12 | 96 | 85 | 97 | 0 | 101 |
-| 4 | [Signed-in application destinations](../20-features/004-signed-in-application-destinations/README.md) | 44 | 15 | yes | 15 | 171 | 150 | 178 | 15 | 107 |
+| 3 | [Authentication and onboarding screens](../20-features/003-authentication-and-onboarding-screens/README.md) | 37 | 12 | yes | 12 | 96 | 84 | 97 | 0 | 101 |
+| 4 | [Signed-in application destinations](../20-features/004-signed-in-application-destinations/README.md) | 44 | 15 | yes | 15 | 171 | 151 | 178 | 15 | 107 |
 | 5 | [Application shell and navigation components](../20-features/005-application-shell-and-navigation-components/README.md) | 40 | 12 | yes | 11 | 147 | 131 | 148 | 7 | 60 |
 | 6 | [Visual foundations and spacing conventions](../20-features/006-visual-foundations-and-spacing-conventions/README.md) | 35 | 12 | yes | 12 | 198 | 63 | 198 | 0 | 52 |
 | 7 | [Layout systems](../20-features/007-layout-systems/README.md) | 32 | 10 | yes | 10 | 101 | 62 | 101 | 2 | 68 |
 | 8 | [Basic interactive elements](../20-features/008-basic-interactive-elements/README.md) | 50 | 12 | yes | 12 | 228 | 185 | 230 | 2 | 68 |
 | 9 | [Compound interface components](../20-features/009-compound-interface-components/README.md) | 38 | 11 | yes | 11 | 152 | 131 | 154 | 0 | 76 |
 | 10 | [Modal and dialog inventory](../20-features/010-modal-and-dialog-inventory/README.md) | 48 | 12 | yes | 12 | 175 | 149 | 178 | 1 | 72 |
-| 11 | [Accessibility and localization components](../20-features/011-accessibility-and-localization-components/README.md) | 28 | 12 | yes | 12 | 112 | 70 | 112 | 0 | 84 |
+| 11 | [Accessibility and localization components](../20-features/011-accessibility-and-localization-components/README.md) | 28 | 12 | yes | 12 | 112 | 69 | 112 | 0 | 84 |
 | 12 | [New-chat experience](../20-features/012-new-chat-experience/README.md) | 24 | 12 | yes | 12 | 104 | 69 | 106 | 3 | 71 |
 | 13 | [Composer text interaction](../20-features/013-composer-text-interaction/README.md) | 41 | 13 | yes | 13 | 167 | 144 | 174 | 4 | 85 |
 | 14 | [Attachment intake components](../20-features/014-attachment-intake-components/README.md) | 36 | 12 | yes | 12 | 118 | 87 | 119 | 7 | 104 |
-| 15 | [Model-selector interface](../20-features/015-model-selector-interface/README.md) | 35 | 12 | yes | 12 | 136 | 123 | 135 | 6 | 118 |
+| 15 | [Model-selector interface](../20-features/015-model-selector-interface/README.md) | 35 | 12 | yes | 12 | 136 | 119 | 135 | 6 | 118 |
 | 16 | [User-message components](../20-features/016-user-message-components/README.md) | 22 | 11 | yes | 11 | 73 | 53 | 80 | 1 | 71 |
 | 17 | [Assistant-message components](../20-features/017-assistant-message-components/README.md) | 40 | 9 | yes | 9 | 144 | 122 | 145 | 4 | 58 |
-| 18 | [Conversation-level controls](../20-features/018-conversation-level-controls/README.md) | 28 | 2 | yes | 2 | 89 | 68 | 85 | 6 | 26 |
+| 18 | [Conversation-level controls](../20-features/018-conversation-level-controls/README.md) | 28 | 2 | yes | 2 | 89 | 67 | 85 | 6 | 26 |
 | 19 | [Streaming and response-presentation states](../20-features/019-streaming-and-response-presentation-states/README.md) | 29 | 8 | yes | 8 | 158 | 126 | 158 | 4 | 87 |
 | 20 | [Markdown and text rendering](../20-features/020-markdown-and-text-rendering/README.md) | 30 | 9 | yes | 9 | 154 | 100 | 156 | 16 | 67 |
 | 21 | [Code blocks and executable code presentation](../20-features/021-code-blocks-and-executable-code-presentation/README.md) | 30 | 11 | yes | 11 | 81 | 64 | 94 | 2 | 94 |
@@ -78,11 +78,11 @@ What has been documented, read in the code, tested by a person, and what is stil
 | 51 | [Voice-agent builder and telephony extensions](../20-features/051-voice-agent-builder-and-telephony-extensions/README.md) | 25 | 11 | yes | 11 | 0 | 0 | 0 | 0 | 45 |
 | 52 | [Custom-assistant builder](../20-features/052-custom-assistant-builder/README.md) | 41 | 12 | yes | 12 | 13 | 8 | 82 | 0 | 79 |
 | 53 | [Skill creation and management](../20-features/053-skill-creation-and-management/README.md) | 36 | 12 | yes | 12 | 65 | 53 | 79 | 4 | 101 |
-| 54 | [Plugin marketplace and customization](../20-features/054-plugin-marketplace-and-customization/README.md) | 40 | 11 | yes | 11 | 92 | 85 | 126 | 7 | 107 |
+| 54 | [Plugin marketplace and customization](../20-features/054-plugin-marketplace-and-customization/README.md) | 40 | 11 | yes | 11 | 92 | 86 | 126 | 7 | 107 |
 | 55 | [Connector setup and account management](../20-features/055-connector-setup-and-account-management/README.md) | 32 | 12 | yes | 12 | 80 | 65 | 80 | 4 | 98 |
 | 56 | [Concrete integration families](../20-features/056-concrete-integration-families/README.md) | 47 | 11 | yes | 11 | 219 | 169 | 219 | 7 | 106 |
 | 57 | [Tool catalog and invocation experience](../20-features/057-tool-catalog-and-invocation-experience/README.md) | 38 | 12 | yes | 12 | 165 | 95 | 165 | 1 | 76 |
-| 58 | [MCP and interactive extension products](../20-features/058-mcp-and-interactive-extension-products/README.md) | 28 | 10 | yes | 10 | 66 | 48 | 72 | 0 | 96 |
+| 58 | [MCP and interactive extension products](../20-features/058-mcp-and-interactive-extension-products/README.md) | 28 | 10 | yes | 10 | 66 | 50 | 72 | 0 | 96 |
 | 59 | [Approvals and human-in-the-loop UI](../20-features/059-approvals-and-human-in-the-loop-ui/README.md) | 31 | 10 | yes | 10 | 161 | 146 | 161 | 0 | 130 |
 | 60 | [Agentic work product](../20-features/060-agentic-work-product/README.md) | 34 | 11 | yes | 11 | 128 | 112 | 132 | 0 | 113 |
 | 61 | [Persistent agents and agent rosters](../20-features/061-persistent-agents-and-agent-rosters/README.md) | 24 | 9 | yes | 9 | 16 | 15 | 16 | 0 | 76 |
@@ -101,8 +101,8 @@ What has been documented, read in the code, tested by a person, and what is stil
 | 74 | [Browser extension](../20-features/074-browser-extension/README.md) | 28 | 11 | yes | 11 | 22 | 19 | 22 | 0 | 49 |
 | 76 | [Model-capability registry](../20-features/076-model-capability-registry/README.md) | 38 | 13 | yes | 13 | 127 | 74 | 130 | 0 | 96 |
 | 78 | [UI gating and adaptation components](../20-features/078-ui-gating-and-adaptation-components/README.md) | 30 | 9 | yes | 9 | 127 | 84 | 127 | 0 | 43 |
-| 79 | [Routing and model-neutral orchestration](../20-features/079-routing-and-model-neutral-orchestration/README.md) | 31 | 11 | yes | 11 | 130 | 51 | 127 | 0 | 97 |
-| 81 | [Free / Basic / Pro / Max 5x / Max 20x planning structure](../20-features/081-free-basic-pro-max-5x-max-20x-planning-structure/README.md) | 28 | 7 | yes | 7 | 88 | 70 | 85 | 0 | 88 |
+| 79 | [Routing and model-neutral orchestration](../20-features/079-routing-and-model-neutral-orchestration/README.md) | 31 | 11 | yes | 11 | 130 | 50 | 127 | 0 | 97 |
+| 81 | [Free / Basic / Pro / Max 5x / Max 20x planning structure](../20-features/081-free-basic-pro-max-5x-max-20x-planning-structure/README.md) | 28 | 7 | yes | 7 | 88 | 69 | 85 | 0 | 88 |
 | 82 | [Usage dashboard and limit UI](../20-features/082-usage-dashboard-and-limit-ui/README.md) | 33 | 12 | yes | 12 | 125 | 107 | 128 | 1 | 108 |
 | 83 | [Billing and subscription screens](../20-features/083-billing-and-subscription-screens/README.md) | 33 | 11 | yes | 11 | 77 | 68 | 77 | 0 | 86 |
 | 84 | [General and appearance settings](../20-features/084-general-and-appearance-settings/README.md) | 27 | 13 | yes | 12 | 57 | 53 | 59 | 0 | 94 |
@@ -130,14 +130,14 @@ What has been documented, read in the code, tested by a person, and what is stil
 | 106 | [Office, collaboration-channel, and email surfaces](../20-features/106-office-collaboration-channel-and-email-surfaces/README.md) | 25 | 11 | yes | 11 | 10 | 8 | 16 | 0 | 51 |
 | 107 | [Discovery, social, and public-content products](../20-features/107-discovery-social-and-public-content-products/README.md) | 23 | 12 | yes | 12 | 14 | 10 | 16 | 0 | 66 |
 | 108 | [Specialist workspaces](../20-features/108-specialist-workspaces/README.md) | 35 | 12 | yes | 12 | 50 | 43 | 50 | 0 | 75 |
-| 109 | [Optional native and ambient extensions](../20-features/109-optional-native-and-ambient-extensions/README.md) | 25 | 13 | yes | 13 | 23 | 20 | 23 | 0 | 86 |
+| 109 | [Optional native and ambient extensions](../20-features/109-optional-native-and-ambient-extensions/README.md) | 25 | 13 | yes | 13 | 23 | 19 | 23 | 0 | 86 |
 | 110 | [Cross-product experiences to include in the product map](../20-features/110-cross-product-experiences-to-include-in-the-product-map/README.md) | 30 | 12 | yes | 12 | 67 | 43 | 71 | 0 | 109 |
 
 ## Checks on this knowledge base
 
 - Pages: 2088 (0 without a metadata header).
 - Links checked: 28358; broken: 0.
-- References to project files checked: 37794; not found: 213 ({'00-start': 11, '20-features': 120, '30-surfaces': 12, '40-systems': 43, '50-competitors': 19, '60-engineering': 1, '70-qa': 7}).
+- References to project files checked: 37793; not found: 213 ({'00-start': 11, '20-features': 120, '30-surfaces': 12, '40-systems': 43, '50-competitors': 19, '60-engineering': 1, '70-qa': 7}).
 - Duplicate identifiers: 0.
 - Relationship map: 25176 nodes, 88189 edges.
 

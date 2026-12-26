@@ -27,6 +27,7 @@ import { isBillingPolicyReady } from '@shared/stores/billing-policy';
 import { useBillingStore } from '@shared/stores/web-auth-store';
 import { toUserMessage } from '@/lib/user-error-message';
 import { translateDaysAgoLabel } from '@agiworkforce/ui';
+import { ProjectLoadError } from './ProjectLoadError';
 
 export interface ProjectWorkPanelProps {
   projectId: string;
@@ -69,6 +70,7 @@ export function ProjectWorkPanel({
     workCapability && (workDecision !== null || canUseBillingPlanCapability(tier, 'agi_work'));
   const needsPlan = agiWorkNeedsPlan({ policyReady, granted: workGranted, tier });
   const [state, setState] = useState<WorkState>({ runs: [], loaded: false, error: null });
+  const [retryToken, setRetryToken] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -102,7 +104,7 @@ export function ProjectWorkPanel({
       cancelled = true;
       controller.abort();
     };
-  }, [projectId]);
+  }, [projectId, retryToken]);
 
   if (!state.loaded) {
     return (
@@ -155,9 +157,13 @@ export function ProjectWorkPanel({
 
   if (state.error) {
     return (
-      <p role="alert" style={{ color: 'var(--agi-ink-2)', fontSize: 13, textAlign: 'center' }}>
-        {state.error}
-      </p>
+      <ProjectLoadError
+        message={state.error}
+        onRetry={() => {
+          setState({ runs: [], loaded: false, error: null });
+          setRetryToken((token) => token + 1);
+        }}
+      />
     );
   }
 

@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F054-02 Browse and search the marketplace
 
@@ -63,7 +64,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web and Desktop: Settings, Plugins (packages/ui/ui/src/settings-nav.ts:378). Search box placeholder 'Search plugins' (packages/ui/ui/src/directory/constants.ts:58-62).
 - Mobile: Customize, Plugins; bottom search bar 'Search plugins' (apps/mobile/src/features/plugins/PluginsScreen.tsx:845-851).
 - CLI: 'agi marketplace browse', 'agi marketplace search <query>', 'agi marketplace show <plugin>@<marketplace>' (apps/cli/src/lib.rs:2340-2380, 7552-7632).
-- VS Code: 'Code: Browse AGI Cloud Marketplace' with a search box 'Search plugins by name, description, or source' (apps/extension-vscode/src/features/surfaces/accountMarketplace.ts:104).
+- VS Code: 'AGI Code: Browse AGI Cloud Marketplace' with a search box 'Search plugins by name, description, or source' (apps/extension-vscode/src/features/surfaces/accountMarketplace.ts:104).
 - Chrome: not available.
 
 **Before you start**

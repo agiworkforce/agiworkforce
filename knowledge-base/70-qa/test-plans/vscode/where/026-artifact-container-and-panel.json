@@ -39,11 +39,11 @@
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Show Artifacts"
+    "text": "AGI Code: Show Artifacts"
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Open Artifact"
+    "text": "AGI Code: Open Artifact"
    },
    {
     "file": "apps/extension-vscode/src/features/surfaces/surfaceMenu.ts",
@@ -51,9 +51,9 @@
    }
   ],
   "needs": "a signed-in account with an artifact",
-  "note": "No control to open an artifact was found in the chat webview, so the list is the only path from the UI; the palette command Code: Open Artifact takes an artifact id and no picker was found for it.",
+  "note": "No control to open an artifact was found in the chat webview, so the list is the only path from the UI; the palette command AGI Code: Open Artifact takes an artifact id and no picker was found for it.",
   "reachable": "yes",
-  "where": "Chat panel > More > Artifacts, then click a row. The palette command is Code: Open Artifact"
+  "where": "Chat panel > More > Artifacts, then click a row. The palette command is AGI Code: Open Artifact"
  },
  "S26.06": {
   "labels": [
@@ -79,7 +79,7 @@
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Show Artifacts"
+    "text": "AGI Code: Show Artifacts"
    }
   ],
   "needs": "a signed-in account with an artifact; the reload step needs VS Code's Developer: Reload Window command",

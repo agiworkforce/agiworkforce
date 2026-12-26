@@ -2,12 +2,15 @@ import { LibraryListResponseSchema, type LibraryItem } from '@agiworkforce/cloud
 
 import livePage from './__fixtures__/hosted-library-page.json';
 
-jest.mock('@/services/api', () => ({ api: { get: jest.fn(), delete: jest.fn() } }));
+jest.mock('@/services/api', () => ({
+  api: { get: jest.fn(), post: jest.fn(), delete: jest.fn() },
+}));
 
 import { api } from '@/services/api';
 import {
   deleteLibraryAsset,
   fetchLibraryPage,
+  holdLibraryFileForChat,
   libraryAssetKind,
   libraryListPath,
   mapLibraryItem,
@@ -16,7 +19,7 @@ import { useLibraryCacheStore } from '@/src/features/library/libraryCacheStore';
 import { getShortDisplayName, UNKNOWN_MODEL_LABEL } from '@/src/features/model-picker/service';
 import { requireMediaSlotModel, requireMobileCloudModel } from '../test-utils/modelFixtures';
 
-const mockApi = api as unknown as { get: jest.Mock; delete: jest.Mock };
+const mockApi = api as unknown as { get: jest.Mock; post: jest.Mock; delete: jest.Mock };
 
 function item(overrides: Partial<LibraryItem>): LibraryItem {
   return {
@@ -41,6 +44,19 @@ function item(overrides: Partial<LibraryItem>): LibraryItem {
 beforeEach(() => {
   jest.clearAllMocks();
   useLibraryCacheStore.getState().clearLibraryCache();
+});
+
+describe('taking a Library file into a chat', () => {
+  it('asks the server to hold it, and leaves the pick alone when the server cannot', async () => {
+    mockApi.post.mockRejectedValue(new Error('not found'));
+
+    expect(holdLibraryFileForChat('asset-1')).toBeUndefined();
+    await new Promise((resolve) => setImmediate(resolve));
+
+    expect(mockApi.post).toHaveBeenCalledWith('/api/uploads/chat-attachment/from-library', {
+      assetId: 'asset-1',
+    });
+  });
 });
 
 describe('library client mapping', () => {

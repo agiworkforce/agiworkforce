@@ -469,6 +469,7 @@ describe('useChatStream deep research handling', () => {
 
     const msg = assistantMessage();
     expect(msg?.metadata?.research?.phase).toBe('interrupted');
+    expect(msg?.metadata?.research?.label).toBeUndefined();
     expect(msg?.content).toBe('Partial repo');
 
     await waitFor(() => {

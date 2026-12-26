@@ -1,10 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SessionAuthority } from '@/lib/identity/request-authority';
 import {
   admitWorkspace,
   beginWorkspaceSwitch,
+  failWorkspaceRead,
   finishWorkspaceSwitch,
   observeWorkspaceOwner,
+  retryWorkspaceRead,
   workspaceOwnerIsCurrent,
   workspaceQueryKey,
 } from './workspace-admission';
@@ -88,5 +90,61 @@ describe('canonical workspace admission', () => {
     const nextEpoch = beginWorkspaceSwitch(replacement, replacement.epoch);
     finishWorkspaceSwitch(replacement, nextEpoch, true);
     second.retire();
+  });
+});
+
+describe('a workspace read that failed', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+  const A_MINUTE = 60_000;
+  const serverError = Object.assign(new Error('down'), { status: 500 });
+
+  it('is asked for again without a press, and again after another failure', () => {
+    const identity = session('recovers');
+    const owner = observeWorkspaceOwner(identity.identity)!;
+    failWorkspaceRead(owner, owner.epoch, serverError);
+    expect(owner.phase).toBe('unavailable');
+
+    vi.advanceTimersByTime(A_MINUTE);
+    expect(owner.phase).toBe('resolving');
+
+    failWorkspaceRead(owner, owner.epoch, serverError);
+    vi.advanceTimersByTime(A_MINUTE);
+    expect(owner.phase).toBe('resolving');
+    identity.retire();
+  });
+
+  it('is left to a press once the server has stayed away for several minutes', () => {
+    const identity = session('long-outage');
+    const owner = observeWorkspaceOwner(identity.identity)!;
+    let unasked = 0;
+    do {
+      failWorkspaceRead(owner, owner.epoch, serverError);
+      vi.advanceTimersByTime(A_MINUTE);
+      unasked += 1;
+    } while (owner.phase === 'resolving' && unasked < 50);
+
+    expect(unasked).toBeGreaterThan(5);
+    expect(owner.phase).toBe('unavailable');
+    retryWorkspaceRead(owner);
+    expect(owner.phase).toBe('resolving');
+    identity.retire();
+  });
+
+  it('is not repeated when the server refused it, or when the account has gone', () => {
+    const refused = session('refused');
+    const owner = observeWorkspaceOwner(refused.identity)!;
+    failWorkspaceRead(owner, owner.epoch, Object.assign(new Error('no'), { status: 403 }));
+    vi.advanceTimersByTime(A_MINUTE);
+    expect(owner.phase).toBe('unavailable');
+    refused.retire();
+
+    const gone = session('gone');
+    const left = observeWorkspaceOwner(gone.identity)!;
+    failWorkspaceRead(left, left.epoch, serverError);
+    gone.retire();
+    vi.advanceTimersByTime(A_MINUTE);
+    expect(left.phase).toBe('unavailable');
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

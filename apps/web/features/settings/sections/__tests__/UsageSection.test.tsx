@@ -814,6 +814,50 @@ describe('UsageSection monthly spend limit', () => {
     expect(writes).toEqual([{ method: 'PUT', body: { monthlyCapCredits: 1500 } }]);
   });
 
+  it('shows the saved limit at once, not the one it replaced while it reads again', async () => {
+    const before = spendState({ configured: true, monthlyCapCredits: 25, remainingCredits: 25 });
+    const after = spendState({ configured: true, monthlyCapCredits: 60, remainingCredits: 60 });
+    stubSpend({ spendLimit: () => answer(before), spendLimitWrite: () => answer(after) });
+    renderSection();
+
+    fireEvent.click(await within(await waitForCard()).findByRole('button', { name: 'Manage' }));
+    const stubbed = global.fetch;
+    global.fetch = vi.fn((input: RequestInfo | URL, init?: RequestInit) =>
+      String(input) === '/api/settings/spend-limit' && (init?.method ?? 'GET') === 'GET'
+        ? new Promise<Response>(() => undefined)
+        : stubbed(input, init),
+    ) as unknown as typeof fetch;
+    fireEvent.change(screen.getByLabelText('Monthly limit in credits'), {
+      target: { value: '60' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save limit' }));
+
+    expect((await screen.findByTestId('usage-spend-limit-status')).textContent).toMatch(
+      /^0 credits of 60 credits used this month/,
+    );
+  });
+
+  it('waits for a fresh reading when the save answers without one', async () => {
+    const before = spendState({ configured: true, monthlyCapCredits: 25, remainingCredits: 25 });
+    stubSpend({ spendLimit: () => answer(before), spendLimitWrite: () => answer({}) });
+    renderSection();
+
+    fireEvent.click(await within(await waitForCard()).findByRole('button', { name: 'Manage' }));
+    const stubbed = global.fetch;
+    global.fetch = vi.fn((input: RequestInfo | URL, init?: RequestInit) =>
+      String(input) === '/api/settings/spend-limit' && (init?.method ?? 'GET') === 'GET'
+        ? new Promise<Response>(() => undefined)
+        : stubbed(input, init),
+    ) as unknown as typeof fetch;
+    fireEvent.change(screen.getByLabelText('Monthly limit in credits'), {
+      target: { value: '60' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save limit' }));
+
+    expect(await screen.findByText('Loading spend limit…')).toBeTruthy();
+    expect(screen.queryByTestId('usage-spend-limit-status')).toBeNull();
+  });
+
   it('refuses a limit that is not a whole number of credits without sending it', async () => {
     stubSpend({ spendLimitWrite: () => answer(spendState()) });
     renderSection();

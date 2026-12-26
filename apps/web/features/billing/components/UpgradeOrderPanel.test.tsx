@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 type ScanModule0 = typeof import('../services/stripe-payments');
 
 const paymentMocks = vi.hoisted(() => ({
@@ -19,8 +19,17 @@ const waitlistState = vi.hoisted(() => ({
   checking: false,
 }));
 
+const waitlistRead = vi.hoisted(() => vi.fn());
+
+const authState = vi.hoisted(() => ({
+  initialized: true,
+  user: { id: 'user-1' } as { id: string } | null,
+  unconfirmedSession: null as 'checking' | 'unavailable' | null,
+  retrySession: vi.fn(async () => undefined),
+}));
+
 vi.mock('../hooks/use-upgrade-waitlist', () => ({
-  resolveUpgradeWaitlistStatus: vi.fn(),
+  resolveUpgradeWaitlistStatus: waitlistRead,
   useUpgradeWaitlistStatus: () => ({
     status: waitlistState.status,
     checking: waitlistState.checking,
@@ -47,8 +56,7 @@ vi.mock('./UpgradeWaitlistDialog', () => ({
 }));
 
 vi.mock('@shared/stores/authentication-store', () => ({
-  useAuthStore: (selector: (s: unknown) => unknown) =>
-    selector({ initialized: true, isAuthenticated: true, user: { id: 'user-1' } }),
+  useAuthStore: (selector: (s: unknown) => unknown) => selector(authState),
 }));
 
 vi.mock('../services/stripe-payments', async () => {
@@ -66,6 +74,7 @@ import * as actualErrors from '../services/stripe-payments';
 import { useBillingStore, type SubscriptionPlan } from '@shared/stores/web-auth-store';
 import { getBillingPlanPricing } from '@agiworkforce/types';
 import { UNUSED_TIME_NOTE } from '../lib/upgrade-line-labels';
+import { RECHECK_INTERVAL_MS } from '../hooks/use-recheck-while';
 import { UpgradeOrderPanel } from './UpgradeOrderPanel';
 
 const PREMIUM_SUBSCRIBER: SubscriptionPlan = {
@@ -147,6 +156,8 @@ describe('UpgradeOrderPanel', () => {
     vi.clearAllMocks();
     waitlistState.status = null;
     waitlistState.checking = false;
+    authState.user = { id: 'user-1' };
+    authState.unconfirmedSession = null;
     holdAccount(PREMIUM_SUBSCRIBER);
     paymentMocks.previewUpgrade.mockResolvedValue(PRORATED_PREVIEW);
     paymentMocks.upgradePlanMidCycle.mockResolvedValue({ activation: 'webhook_pending' });
@@ -340,6 +351,45 @@ describe('UpgradeOrderPanel', () => {
 
     settle('handed-off');
     expect(await screen.findByRole('button', { name: 'Change' })).toBeEnabled();
+  });
+
+  describe('while it is not known whose session this is', () => {
+    beforeEach(() => {
+      authState.user = null;
+      useBillingStore.setState({ refreshUser: vi.fn(async () => undefined) });
+    });
+
+    it.each([
+      ['a paying account', PREMIUM_SUBSCRIBER, 'max'],
+      ['a Free account', FREE_ACCOUNT, 'premium'],
+    ] as const)('says it is checking for %s, then shows the order', async (_who, held, plan) => {
+      authState.unconfirmedSession = 'checking';
+      holdAccount(held);
+      const view = render(<UpgradeOrderPanel plan={plan} returnPath={`/upgrade/${plan}`} />);
+
+      expect(screen.getByText('Loading your account…')).toBeVisible();
+      expect(screen.queryByText(/Calculating/)).toBeNull();
+      expect(screen.queryByRole('region', { name: /upgrade waitlist/ })).toBeNull();
+
+      authState.user = { id: 'user-1' };
+      authState.unconfirmedSession = null;
+      waitlistState.status = { joinedPlans: [], upgradeGateEnabled: false, accessGranted: false };
+      view.rerender(<UpgradeOrderPanel plan={plan} returnPath={`/upgrade/${plan}`} />);
+
+      expect(await screen.findByText('$92.56')).toBeVisible();
+    });
+
+    it('says the check failed and asks again for both the session and the plan', () => {
+      authState.unconfirmedSession = 'unavailable';
+      useBillingStore.setState({ subscription: null, isLoading: false, error: 'HTTP 503' });
+      renderPanel();
+
+      expect(screen.getByRole('alert')).toHaveTextContent('Nothing has been charged.');
+      fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+      expect(authState.retrySession).toHaveBeenCalledTimes(1);
+      expect(useBillingStore.getState().refreshUser).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('says so, and offers no purchase, on the page of the plan already held', async () => {
@@ -632,12 +682,41 @@ describe('UpgradeOrderPanel', () => {
       expect(screen.queryByTestId('service-notices')).toBeNull();
     });
 
-    it('keeps the waitlist when upgrade access cannot be read', async () => {
+    it('offers neither a waitlist nor an order when upgrade access cannot be read, and asks again', async () => {
       waitlistState.status = null;
       render(<UpgradeOrderPanel plan="premium" returnPath="/upgrade/premium" />);
 
-      expect(await screen.findByRole('region', { name: 'premium upgrade waitlist' })).toBeVisible();
+      const order = screen.getByRole('region', { name: 'Order details' });
+      expect(within(order).getByRole('alert')).toHaveTextContent('Nothing has been charged.');
+      expect(screen.queryByRole('region', { name: 'premium upgrade waitlist' })).toBeNull();
       expect(screen.queryByRole('button', { name: /subscribe to/i })).toBeNull();
+      expect(paymentMocks.previewUpgrade).not.toHaveBeenCalled();
+
+      fireEvent.click(within(order).getByRole('button', { name: 'Try again' }));
+      expect(waitlistRead).toHaveBeenCalledWith('user-1');
+    });
+
+    it('asks again by itself while the plan cannot be read, without taking back what it said', () => {
+      vi.useFakeTimers();
+      try {
+        const refreshUser = vi.fn(async () => useBillingStore.setState({ isLoading: true }));
+        useBillingStore.setState({
+          subscription: null,
+          initialized: true,
+          isLoading: false,
+          error: '/api/me returned 503',
+          refreshUser,
+        });
+        render(<UpgradeOrderPanel plan="premium" returnPath="/upgrade/premium" />);
+
+        act(() => void vi.advanceTimersByTime(RECHECK_INTERVAL_MS));
+
+        expect(refreshUser).toHaveBeenCalledTimes(1);
+        expect(screen.getByRole('alert')).toHaveTextContent('Nothing has been charged.');
+        expect(screen.queryByText('Loading your account…')).toBeNull();
+      } finally {
+        vi.useRealTimers();
+      }
     });
 
     it('offers the waitlist and the catalog price while the Stripe preview is still pending', async () => {

@@ -636,6 +636,7 @@
         "file:apps/web/features/settings/sections/Memory*",
         "file:apps/web/features/settings/components/Memory*",
         "file:apps/web/features/settings/components/ImportMemory*",
+        "file:apps/web/features/memory/*",
         "file:packages/ui/unified-chat/src/components/MemoryEditor*"
       ]
     },
@@ -1552,7 +1553,8 @@
       "accounts": ["lane-vscode"],
       "run": "mac",
       "parts": [
-        "panel:vscode/webview-content",
+        "panel:vscode/webview-content-surface-menu-rows",
+        "panel:vscode/webview-content-get-webview-content",
         "view:vscode/*",
         "walkthrough:vscode/*",
         "outside:vscode/*"
@@ -1565,7 +1567,7 @@
       "risk": 1,
       "accounts": ["lane-vscode"],
       "run": "mac",
-      "parts": ["panel:vscode/webview-content", "panel:vscode/*", "chat-command:vscode/*"]
+      "parts": ["panel:vscode/*", "chat-command:vscode/*"]
     },
     {
       "file": "vscode/commands-editing-and-review.md",

@@ -22,6 +22,10 @@ const clerkLocalization = {
   },
 };
 
+// Without this the SDK answers a request made offline as if it had worked, and the
+// sign-in form then says a code was sent.
+const REPORT_OFFLINE_REQUESTS = { rethrowOfflineNetworkErrors: true };
+
 /**
  * `nonce` is the page's script nonce. The provider renders the tag that loads the identity
  * scripts into the server HTML, so under `'strict-dynamic'` that tag is trusted only when it carries
@@ -38,6 +42,7 @@ export default function BrowserIdentityProvider({
     <ClerkProvider
       localization={clerkLocalization}
       telemetry={{ disabled: true }}
+      experimental={REPORT_OFFLINE_REQUESTS}
       {...(nonce ? { nonce } : {})}
     >
       {children}

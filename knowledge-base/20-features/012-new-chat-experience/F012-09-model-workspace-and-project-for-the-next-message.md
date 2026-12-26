@@ -13,7 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
-corrected_on: "2026-12-25"
+corrected_on: "2026-12-26"
 ---
 # F012-09 Model, workspace and project for the next message
 
@@ -183,7 +183,7 @@ From reading the code. Not a test result.
 | hook | useNewChatWorkspace | `apps/mobile/src/features/team/useNewChatWorkspace.ts` | Fetches workspace overview; returns active org or Personal. |
 | screen | Mobile new chat screen | `apps/mobile/app/(app)/(tabs)/chat.tsx` | Renders workspace line, project line, project bar (lines 385, 1328, 1395). |
 | component | VS Code project strip | `apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts` | Model pill, 'Active project' strip (lines 3192, 3295). |
-| command | useProjectInChat command | `apps/extension-vscode/package.json` | 'Code: Use Project in This Chat' command. |
+| command | useProjectInChat command | `apps/extension-vscode/package.json` | 'AGI Code: Use Project in This Chat' command. |
 | component | Chrome model and project chip | `apps/extension/src/side_panel.ts` | sp-model-selector-btn and sp-project-chip (lines 2049-2052). |
 | command | /model (CLI) | `apps/cli/src/tui/tui_app.rs` | Model switch command (line 5553). |
 | test | NewChatModelChoice.test | `apps/mobile/__tests__/NewChatModelChoice.test.tsx` | Mobile new-chat model choice. |

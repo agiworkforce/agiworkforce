@@ -11,7 +11,14 @@ const SECTIONS = [
   { key: 'keyboard', heading: 'Keyboard', content: <p>Shortcut list</p> },
 ] as const;
 
-afterEach(cleanup);
+beforeEach(() => {
+  Object.defineProperty(HTMLElement.prototype, 'scrollHeight', { configurable: true, value: 3000 });
+});
+
+afterEach(() => {
+  cleanup();
+  Reflect.deleteProperty(HTMLElement.prototype, 'scrollHeight');
+});
 
 describe('StackedSettingsPane', () => {
   it('stacks the sections in order, each under a real heading with its former name', () => {
@@ -87,18 +94,28 @@ describe('StackedSettingsPane', () => {
     expect(screen.queryByRole('button', { name: 'Show Referrals' })).toBeNull();
   });
 
-  it('scrolls to the heading of the section an address names', () => {
-    const scrolled: string[] = [];
-    const spy = vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      scrolled.push(this.id);
-    });
+  it('scrolls only its own column to the section an address names, never the window around it', () => {
+    const place = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: HTMLElement) {
+        const top = this.id === stackedSectionId('keyboard') ? 900 : 100;
+        return { top, bottom: top + 40, height: 40 } as DOMRect;
+      });
+    const intoView = vi.spyOn(HTMLElement.prototype, 'scrollIntoView');
     try {
-      render(<StackedSettingsPane sections={SECTIONS} anchor="keyboard" epoch={0} />);
-      expect(scrolled).toEqual([stackedSectionId('keyboard')]);
+      render(
+        <div data-testid="window" style={{ overflowY: 'hidden' }}>
+          <div data-testid="column" style={{ overflowY: 'auto' }}>
+            <StackedSettingsPane sections={SECTIONS} anchor="keyboard" epoch={0} />
+          </div>
+        </div>,
+      );
+      expect(screen.getByTestId('column').scrollTop).toBe(800);
+      expect(screen.getByTestId('window').scrollTop).toBe(0);
+      expect(intoView).not.toHaveBeenCalled();
     } finally {
-      spy.mockRestore();
+      place.mockRestore();
+      intoView.mockRestore();
     }
   });
 
@@ -128,18 +145,10 @@ describe('StackedSettingsPane', () => {
       disconnect() {}
     }
     const fire = () => observers.forEach((notify) => notify());
-    let scrolled: Array<{ id: string; block: string | undefined }>;
 
     beforeEach(() => {
       observers.length = 0;
-      scrolled = [];
       vi.stubGlobal('ResizeObserver', FakeObserver);
-      vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(function (
-        this: HTMLElement,
-        arg?: boolean | ScrollIntoViewOptions,
-      ) {
-        scrolled.push({ id: this.id, block: typeof arg === 'object' ? arg.block : undefined });
-      });
     });
     afterEach(() => {
       vi.restoreAllMocks();
@@ -162,15 +171,19 @@ describe('StackedSettingsPane', () => {
       vi.spyOn(heading, 'getBoundingClientRect').mockReturnValue({
         top: 900,
         bottom: 930,
+        height: 30,
       } as DOMRect);
-      vi.spyOn(column, 'getBoundingClientRect').mockReturnValue({ top: 0, bottom: 600 } as DOMRect);
+      vi.spyOn(column, 'getBoundingClientRect').mockReturnValue({
+        top: 0,
+        bottom: 600,
+        height: 600,
+      } as DOMRect);
       column.scrollTop = 700;
       heading.focus();
 
       fire();
 
-      expect(column.scrollTop).toBe(700);
-      expect(scrolled).toContainEqual({ id: 'settings-heading-keyboard', block: 'center' });
+      expect(column.scrollTop).toBe(700 + 900 - (600 - 30) / 2);
     });
 
     it('leaves a search result that is already in view alone', () => {
@@ -181,29 +194,30 @@ describe('StackedSettingsPane', () => {
         bottom: 130,
       } as DOMRect);
       vi.spyOn(column, 'getBoundingClientRect').mockReturnValue({ top: 0, bottom: 600 } as DOMRect);
+      column.scrollTop = 200;
       heading.focus();
       fire();
-      expect(scrolled).toEqual([]);
+      expect(column.scrollTop).toBe(200);
     });
 
     it('does nothing as sections resize when nothing was addressed and nothing is focused', () => {
       const column = (mount(null), screen.getByTestId('column'));
       column.scrollTop = 0;
       fire();
-      expect(scrolled).toEqual([]);
       expect(column.scrollTop).toBe(0);
     });
 
     it('keeps an addressed section placed well past the old two and a half seconds, until the person acts', () => {
       vi.useFakeTimers();
       const column = (mount('keyboard'), screen.getByTestId('column'));
-      expect(scrolled).toHaveLength(1);
+      const section = document.getElementById(stackedSectionId('keyboard'))!;
+      vi.spyOn(section, 'getBoundingClientRect').mockReturnValue({ top: 300 } as DOMRect);
       vi.advanceTimersByTime(10_000);
       fire();
-      expect(scrolled).toHaveLength(2);
+      expect(column.scrollTop).toBe(300);
       fireEvent.pointerDown(column);
       fire();
-      expect(scrolled).toHaveLength(2);
+      expect(column.scrollTop).toBe(300);
     });
 
     it('does not open a deferred section when its heading is clicked or selected with the mouse', async () => {

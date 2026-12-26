@@ -15,25 +15,25 @@
    }
   ],
   "needs": "none",
-  "note": "The header title is always the word \"Chat\"; the conversation name is not shown there, only a small session identity line when a session is active.",
+  "note": "The name is the first message of the chat until the session has a title. Where the chat runs, for example \"Local\", stands under the message box. The account button is hidden while the account loads and while an account notice shows.",
   "reachable": "yes",
-  "where": "Sidebar header at the top of the AGI Code panel: \"Chat\" title, then the Sessions, Settings, New chat and More buttons"
+  "where": "Sidebar header at the top of the AGI Code panel: the name of the chat (or \"Chat\"), then the buttons Chats, New chat and More and the account button; Open Settings (gear) stands above them in the title bar of the view"
  },
  "S5.07": {
   "labels": [
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Sessions"
+    "text": "Chats"
    },
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Search sessions"
+    "text": "Search chats"
    }
   ],
   "needs": "a few saved sessions in this workspace",
-  "note": "The search box is hidden when the Sessions list is empty, so it only appears once there are sessions.",
+  "note": "The search box is hidden when the Chats list is empty, so it only appears once there are sessions.",
   "reachable": "yes",
-  "where": "Sessions (clock icon in the header) > Search sessions"
+  "where": "Chats (clock icon in the header) > Search chats"
  },
  "S5.08": {
   "labels": [
@@ -43,7 +43,7 @@
    }
   ],
   "needs": "none",
-  "note": "The shortcut comes from the keybindings in package.json (command \"Code: New Conversation\").",
+  "note": "The shortcut comes from the keybindings in package.json (command \"AGI Code: New Conversation\").",
   "reachable": "yes",
   "where": "Header \"+\" button, title \"New chat\""
  },
@@ -59,7 +59,7 @@
    }
   ],
   "needs": "at least one saved conversation",
-  "note": "When there are more sessions than shown, a \"View all\" button under the list opens the Sessions list.",
+  "note": "When there are more sessions than shown, a \"View all\" button under the list opens the Chats list.",
   "reachable": "yes",
   "where": "Start screen of an empty chat > \"Recent chats\" section"
  },
@@ -67,13 +67,13 @@
   "labels": [
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Sessions"
+    "text": "Chats"
    }
   ],
   "needs": "at least two saved sessions",
   "note": "Rows open on click and show title, age, unread state and metadata, but the session list data has no active flag and the markup shows no active-row marker. I found no active marker, so the active-row part of Expected may not be met.",
   "reachable": "yes",
-  "where": "Sessions (clock icon in the header) > any session row"
+  "where": "Chats (clock icon in the header) > any session row"
  },
  "S5.14": {
   "labels": [
@@ -87,7 +87,7 @@
    }
   ],
   "needs": "a project in the workspace",
-  "note": "The project list is a VS Code quick pick, not a panel in the sidebar; it also has a command \"Code: Show Projects\" in the Command Palette.",
+  "note": "The project list is a VS Code quick pick, not a panel in the sidebar; it also has a command \"AGI Code: Show Projects\" in the Command Palette.",
   "reachable": "yes",
   "where": "More (...) > Projects, then pick a project row"
  },
@@ -95,7 +95,7 @@
   "labels": [
    {
     "file": "apps/extension-vscode/src/features/surfaces/surfaceMenu.ts",
-    "text": "Work"
+    "text": "Tasks"
    },
    {
     "file": "apps/extension-vscode/src/features/surfaces/index.ts",
@@ -103,9 +103,9 @@
    }
   ],
   "needs": "a signed-in AGI Cloud account with at least one cloud task",
-  "note": "Cloud tasks show up in a VS Code quick pick, not in the Sessions list. Signed-out users get no cloud rows.",
+  "note": "Cloud tasks show up in a VS Code quick pick, not in the Chats list. Signed-out users get no cloud rows.",
   "reachable": "yes",
-  "where": "More (...) > Work, then the \"Cloud tasks\" section"
+  "where": "More (...) > Tasks, then the \"Cloud tasks\" section"
  },
  "S5.17": {
   "labels": [
@@ -121,7 +121,7 @@
   "needs": "a signed-in AGI Cloud account with a running cloud task",
   "note": "The screen reader label is built from the task title and its state description (accessibilityInformation); I did not confirm the spoken output.",
   "reachable": "yes",
-  "where": "More (...) > Work, then the \"Working\" group under \"Cloud tasks\""
+  "where": "More (...) > Tasks, then the \"Working\" group under \"Cloud tasks\""
  },
  "S5.18": {
   "labels": [
@@ -137,19 +137,19 @@
   "needs": "a signed-in AGI Cloud account with a cloud task that is waiting for approval or input",
   "note": "The \"Approve this run\" button only appears for runs with a pending approval; runs waiting for input show a question icon instead.",
   "reachable": "yes",
-  "where": "More (...) > Work, then the \"Needs you\" group"
+  "where": "More (...) > Tasks, then the \"Needs you\" group"
  },
  "S5.26": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Show Cloud Tasks"
+    "text": "AGI Code: Show Cloud Tasks"
    }
   ],
   "needs": "none",
-  "note": "The app has no palette of its own; it uses VS Code's Command Palette. The line numbers in the plan (package.json:627, commandSetup.ts:2309) no longer match; the \"Code:\" titles are in package.json.",
+  "note": "The app has no palette of its own; it uses VS Code's Command Palette. The line numbers in the plan (package.json:627, commandSetup.ts:2309) no longer match; the \"AGI Code:\" titles are in package.json.",
   "reachable": "yes",
-  "where": "VS Code Command Palette, type \"Code:\" (for example \"Code: Show Cloud Tasks\")"
+  "where": "VS Code Command Palette, type \"AGI Code:\" (for example \"AGI Code: Show Cloud Tasks\")"
  },
  "S5.27": {
   "labels": [
@@ -163,7 +163,7 @@
    }
   ],
   "needs": "none",
-  "note": "The shortcut list is VS Code's own editor, filtered by the word \"Code\"; it is not a page inside the panel.",
+  "note": "The shortcut list is VS Code's own editor, filtered by the words \"AGI Code\"; it is not a page inside the panel.",
   "reachable": "yes",
   "where": "More (...) > Help > Keyboard shortcuts"
  },
@@ -183,9 +183,9 @@
    }
   ],
   "needs": "none (a signed-in account to see the name and plan)",
-  "note": "This menu does not hold Settings; Settings is the gear button in the header (title \"Settings\"). The menu is a dropdown, not a separate profile page.",
+  "note": "Settings also opens with the gear \"Open Settings\" in the title bar of the view. The menu is a dropdown, not a separate profile page.",
   "reachable": "yes",
-  "where": "More (...) menu, top account block (\"Not signed in\" or the account name) with \"Sign in\" or \"Sign out\" and \"Account & usage\"; Settings is the gear in the header"
+  "where": "More (...) menu, account block near the end (\"Not signed in\" or the account name) with \"Sign in\" or \"Sign out\" and \"Account & usage\"; \"Settings\" and \"Help\" stand above it in the same menu"
  },
  "S5.30": {
   "labels": [
@@ -205,7 +205,7 @@
   "needs": "none; a browser for the web pages",
   "note": "Most items open a web page in the browser; \"Keyboard shortcuts\" and \"Send feedback\" run inside VS Code.",
   "reachable": "yes",
-  "where": "More (...) > Help, a list titled \"Code, Help\""
+  "where": "More (...) > Help, a list titled \"AGI Code, Help\""
  },
  "S5.31": {
   "labels": [
@@ -215,7 +215,7 @@
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Upgrade Your Plan"
+    "text": "AGI Code: Upgrade Your Plan"
    }
   ],
   "needs": "an account whose usage meter shows the Upgrade button (I did not check which plan or state)",
@@ -247,12 +247,12 @@
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Show Session Activity"
+    "text": "AGI Code: Show Session Activity"
    }
   ],
   "needs": "an open or started session",
   "note": "Only sessions get a copy link in the code I read; I found no copy-link action for projects or cloud tasks. Without an open session the command shows a message instead.",
   "reachable": "yes",
-  "where": "VS Code Command Palette > \"Code: Show Session Activity\" > \"Copy a link to this session\""
+  "where": "VS Code Command Palette > \"AGI Code: Show Session Activity\" > \"Copy a link to this session\""
  }
 }

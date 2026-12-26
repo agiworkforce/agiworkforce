@@ -38,7 +38,10 @@ function deferred<T>() {
   return { promise, resolve };
 }
 
+let signIns = 0;
 function replaceSession() {
+  signIns += 1;
+  identity.auth = { ...identity.auth, sessionId: `media-session-${signIns}` };
   identity.sdk.session = {
     id: identity.auth.sessionId,
     user: { id: identity.auth.userId },
@@ -116,7 +119,7 @@ describe('media session retirement with the actual store', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it('prunes on rendered same-ID session replacement before deferred token settlement', async () => {
+  it('prunes on a rendered new session before deferred token settlement', async () => {
     const token = deferred<string | null>();
     const entered = deferred<void>();
     identity.sdk.session.getToken.mockImplementationOnce(() => {

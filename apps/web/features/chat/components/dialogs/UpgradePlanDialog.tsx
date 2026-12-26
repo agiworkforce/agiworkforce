@@ -27,7 +27,11 @@ import {
 import { cn } from '@shared/lib/utils';
 import { ServiceNotices } from '@shared/components/ServiceNotices';
 import { useUpgradeWaitlistStatus } from '@features/billing/hooks/use-upgrade-waitlist';
-import { upgradeNeedsWaitlist } from '@features/billing/services/upgrade-waitlist';
+import { useAuthStore } from '@shared/stores/authentication-store';
+import {
+  resolveUpgradeAccess,
+  type UpgradeAccess,
+} from '@features/billing/services/upgrade-waitlist';
 import type { SelectablePaidPlan } from '@features/billing/lib/plan-display';
 import { useLocalizedPricing } from '@features/billing/hooks/use-localized-pricing';
 import {
@@ -65,7 +69,7 @@ export type UpgradeAction = 'checkout' | 'join-waitlist' | 'open-waitlist';
 export interface UpgradeContext {
   reason?: string;
 }
-type UpgradeAccess = 'checking' | 'checkout' | 'waitlist';
+type DialogUpgradeAccess = 'checking' | UpgradeAccess;
 
 interface UpgradePlanDialogProps {
   open: boolean;
@@ -193,7 +197,7 @@ interface PlanCardViewProps {
   relationship: Relationship;
   recommended: boolean;
   checkoutBlocked: boolean;
-  upgradeAccess: UpgradeAccess;
+  upgradeAccess: DialogUpgradeAccess;
   waitlisted: boolean;
   t: PricingT;
   onUpgrade: (plan: UpgradeTarget, action: UpgradeAction) => void;
@@ -384,13 +388,12 @@ export function UpgradePlanDialog({
   const { status: waitlistStatus, checking: checkingAccess } = useUpgradeWaitlistStatus({
     enabled: open && waitlistApplies,
   });
-  const upgradeAccess: UpgradeAccess = !waitlistApplies
+  const resolvingAccount = useAuthStore((state) => state.isLoading && state.user === null);
+  const upgradeAccess: DialogUpgradeAccess = !waitlistApplies
     ? 'checkout'
-    : !waitlistStatus && checkingAccess
+    : !waitlistStatus && (checkingAccess || resolvingAccount)
       ? 'checking'
-      : upgradeNeedsWaitlist(waitlistStatus)
-        ? 'waitlist'
-        : 'checkout';
+      : resolveUpgradeAccess(waitlistStatus);
   const waitlistedPlans = waitlistStatus?.joinedPlans ?? [];
 
   const handleOpenChange = useCallback(
@@ -429,13 +432,18 @@ export function UpgradePlanDialog({
 
   const checkoutBlocked = (plan: PlanCard) =>
     !CHECKOUT_ENABLED ||
+    upgradeAccess === 'unknown' ||
     (!hasPaidPlan &&
       (pricingStatus !== 'ready' ||
         !PAID_INDIVIDUAL_PLANS.some(
           (paidPlan) => paidPlan === plan && planCheckoutReady(plans, paidPlan, 'monthly'),
         )));
   const notices =
-    upgradeAccess === 'checkout' ? checkoutNotices(hasPaidPlan, pricingStatus, plans) : [];
+    upgradeAccess === 'unknown'
+      ? checkoutNotices(false, 'error', plans)
+      : upgradeAccess === 'checkout'
+        ? checkoutNotices(hasPaidPlan, pricingStatus, plans)
+        : [];
   const focusedPlanLabel = targetTier ? BILLING_PLAN_PRICING[targetTier].label : null;
   const title = focusedPlanLabel ? `Upgrade to ${focusedPlanLabel}` : 'Upgrade your plan';
 

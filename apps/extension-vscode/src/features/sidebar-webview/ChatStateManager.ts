@@ -11,6 +11,7 @@ import { codeBlockTargetRefusal } from '../../platform/codeBlockTarget';
 import { placeCodeBlock } from '../../platform/codeBlockPlacement';
 import { getModelMetrics } from '../model-picker/modelMetrics';
 import * as path from 'node:path';
+import { realpathSync } from 'node:fs';
 import { realpath } from 'node:fs/promises';
 import { resolveContained } from '@agiworkforce/utils/path-containment';
 import {
@@ -24,6 +25,14 @@ import * as vscode from 'vscode';
 import { type ConversationTreeProvider } from '../trees/conversationTreeProvider';
 import { formatSessionAge } from '../surfaces/sessionRows';
 import { type DiffDecorationProvider } from '../../providers/diffDecorationProvider';
+import {
+  changePreviews,
+  toolChangePreviews,
+  type ChangePreview,
+  type FileTextChange,
+} from '../../core/changePreview';
+import { openChangeComparison } from '../permissions/changeComparison';
+import { announceTurnWritten, turnFileList, type TurnFile } from './turnFiles';
 import {
   normalizeConfiguredModelId,
   normalizeSelectableConfiguredModelId,
@@ -94,7 +103,11 @@ import {
   developerEffortLadder,
   developerEffortLevels,
 } from '@agiworkforce/local-runtime-contract';
-import type { DeveloperChildTask } from '@agiworkforce/types/protocol';
+import type {
+  ApprovalAskReason,
+  CheckpointSectionsResponse,
+  DeveloperChildTask,
+} from '@agiworkforce/types/protocol';
 import {
   presentChatError,
   presentTurnFailure,
@@ -272,6 +285,7 @@ import {
 import {
   discardProposedChange,
   finishProposedChange,
+  onProposedChangeAnswer,
   openProposedChange,
 } from '../permissions/proposedChangeReview';
 import {
@@ -334,6 +348,19 @@ const RUNTIME_SETUP_ERROR_MAX_LENGTH = 320;
 const RECENT_CONVERSATION_LIMIT = 5;
 const TEXT_ATTACHMENT_CHAR_LIMIT = 40_000;
 const MAX_QUEUED_SENDS = 20;
+const MAX_MARKED_TURN_FILES = 40;
+const MAX_REMEMBERED_SAVES = 500;
+const MAX_REMEMBERED_TURN_SAVES = 200;
+const MAX_NAMED_UNDO_FILES = 30;
+
+/** One name for a file, also when the folder was opened through a link. */
+function realFile(file: string): string {
+  try {
+    return realpathSync(file);
+  } catch {
+    return file;
+  }
+}
 const EDITOR_CONTEXT_DEBOUNCE_MS = 150;
 const MAX_PRE_START_TURN_EVENTS = 1_024;
 const WEB_SEARCH_LOGIN_LABELS: Readonly<Record<string, string>> = {
@@ -451,7 +478,8 @@ export type WebviewToExtMessage =
   | { type: 'dismissEditorContext'; payload: { id: string } }
   | { type: 'openToolDiff'; payload: { path: string } }
   | { type: 'resolveAccountNotice'; payload: { kind: 'primary' | 'dismiss' } }
-  | { type: 'reviewTurnChanges'; payload: { turnId: string } }
+  | { type: 'reviewTurnChanges'; payload: { turnId: string; path?: string } }
+  | { type: 'undoTurnChanges'; payload: { turnId: string } }
   | {
       type: 'resolveTurnFailure';
       payload: {
@@ -529,7 +557,7 @@ export type WebviewToExtMessage =
   | { type: 'openSuggestedProject'; payload: { projectId: string } }
   | { type: 'runSlashCommand'; payload: { name: string } }
   | { type: 'rateAnswer'; payload: { key: string; text: string; rating: AnswerRating | null } }
-  | { type: 'reviewApprovalChange'; payload: { requestId: string } };
+  | { type: 'reviewApprovalChange'; payload: { requestId: string; index?: number } };
 
 export type ExtToWebviewMessage =
   | { type: 'nextEffort'; payload: { label?: string } }
@@ -638,6 +666,8 @@ export type ExtToWebviewMessage =
   | { type: 'subagents'; payload: { tasks: SubagentViewTask[] } }
   | { type: 'reviewableTurns'; payload: { turns: Array<{ turnId: string; changedFiles: number }> } }
   | { type: 'turnChangeCount'; payload: { turnId: string; changedFiles: number } }
+  | { type: 'turnFiles'; payload: { turnId: string; files: TurnFile[]; more: number } }
+  | { type: 'turnFilesUndone'; payload: { turnId: string; partly: boolean } }
   | {
       type: 'transcriptRefreshed';
       payload: {
@@ -758,8 +788,10 @@ export type ExtToWebviewMessage =
         category: AgentEventToolCategory;
         summary: string;
         input: unknown;
+        changes?: ChangePreview[];
       };
     }
+  | { type: 'toolCallChanges'; payload: { toolUseId: string; changes: ChangePreview[] } }
   | {
       type: 'toolCallEnd';
       payload: {
@@ -799,6 +831,9 @@ export type ExtToWebviewMessage =
         summary: string;
         detail: string;
         sessionApproved: boolean;
+        command?: string;
+        changes?: ChangePreview[];
+        askReason?: ApprovalAskReason;
         sessionScopeOffered?: false;
         riskLevel?: AgentEventApprovalRiskLevel;
         reversible?: boolean;
@@ -1190,6 +1225,10 @@ export class ChatStateManager {
     string,
     { turnId: string; filePath: string }
   >();
+  private readonly _turnsWithTools = new Set<string>();
+  private readonly _savedAt = new Map<string, number>();
+  /** Files the person saved while a reply ran: that reply's part of them cannot be told from theirs. */
+  private readonly _savedDuring = new Map<string, Set<string>>();
   private readonly _changedTurns = new Map<
     string,
     { threadId: string; files: readonly string[] }
@@ -1244,6 +1283,7 @@ export class ChatStateManager {
       settledWhileResolving?: RuntimeApprovalDecision;
       questionCard?: ApprovalRequestedMessage;
       proposed?: { filePath: string; content: string };
+      fileChanges?: readonly FileTextChange[];
       editedContent?: string;
       notebookFile?: string;
     }
@@ -1273,6 +1313,28 @@ export class ChatStateManager {
     this._editorContextListeners.push(
       onDidChangeAccountStanding(() => this._postAccountNotice()),
       onApprovalAnsweredOnPhone((answer) => this._approvalAnsweredOnPhone(answer)),
+      vscode.workspace.onDidSaveTextDocument((document) => {
+        const file = realFile(document.uri.fsPath);
+        for (const turnId of this._turnStartedAt.keys()) {
+          const saved = this._savedDuring.get(turnId) ?? new Set<string>();
+          this._savedDuring.set(turnId, saved.add(file));
+        }
+        const oldestTurn = this._savedDuring.keys().next().value;
+        if (this._savedDuring.size > MAX_REMEMBERED_TURN_SAVES && oldestTurn !== undefined) {
+          this._savedDuring.delete(oldestTurn);
+        }
+        this._savedAt.delete(file);
+        this._savedAt.set(file, Date.now());
+        const oldest = this._savedAt.keys().next().value;
+        if (this._savedAt.size > MAX_REMEMBERED_SAVES && oldest !== undefined) {
+          this._savedAt.delete(oldest);
+        }
+      }),
+      onProposedChangeAnswer(({ requestId, decision }) => {
+        const pending = this._pendingApprovals.get(requestId);
+        if (pending === undefined || pending.resolving) return;
+        void this._resolveApproval(requestId, decision, false);
+      }),
       // A device sign-in waiting for approval shows in the chat, with its code and Cancel
       // (VSCODE-SIGNIN-SIDEBAR-NO-PROGRESS-01).
       onDidChangePendingSignIn((pending) =>
@@ -1596,9 +1658,7 @@ export class ChatStateManager {
           }
           const cards = [...this._pendingApprovals.values()]
             .filter((request) => request.turnId === runningTurn.turnId && !request.resolving)
-            .flatMap((request) =>
-              request.questionCard === undefined ? [] : [request.questionCard],
-            );
+            .map((request) => request.card);
           if (cards.length > 0) {
             this._post({ type: 'turnResumed' });
             for (const card of cards) this._post(card);
@@ -2042,7 +2102,12 @@ export class ChatStateManager {
       case 'reviewApprovalChange': {
         const pending = this._pendingApprovals.get(msg.payload.requestId);
         const proposed = pending?.proposed;
-        if (pending === undefined || proposed === undefined || pending.resolving) break;
+        if (pending === undefined || pending.resolving) break;
+        if (proposed === undefined) {
+          const change = pending.fileChanges?.[msg.payload.index ?? 0];
+          if (change !== undefined) await openChangeComparison(this._context, change);
+          break;
+        }
         await openProposedChange(
           msg.payload.requestId,
           proposed.filePath,
@@ -2113,7 +2178,12 @@ export class ChatStateManager {
       }
 
       case 'reviewTurnChanges': {
-        await this._reviewTurnChanges(msg.payload.turnId);
+        await this._reviewTurnChanges(msg.payload.turnId, msg.payload.path);
+        break;
+      }
+
+      case 'undoTurnChanges': {
+        await this._undoTurnChanges(msg.payload.turnId);
         break;
       }
 
@@ -3136,12 +3206,12 @@ export class ChatStateManager {
         group.models = group.models.map((model) => ({ ...model, disabled: true }));
       }
       group.label = keyMissing
-        ? `Needs your key · ${heading}`
+        ? `Needs your key, ${heading}`
         : group.boundary === 'byok'
-          ? `Your providers · ${heading}`
+          ? `Your providers, ${heading}`
           : group.boundary === 'cloud'
-            ? `Managed Cloud · ${heading}`
-            : `Unavailable · ${heading}`;
+            ? `Managed Cloud, ${heading}`
+            : `Unavailable, ${heading}`;
       group.description = keyMissing
         ? // The sheet lists every such provider under one heading; each row names its own.
           'Sign in to AGI to use these on your plan, or add your own provider key in Settings'
@@ -3555,7 +3625,15 @@ export class ChatStateManager {
       for (const approval of active.pendingApprovals) {
         void this._handleRuntimeEvent(
           runtime,
-          { type: 'approval_requested', threadId, turnId: active.turnId, ...approval },
+          {
+            type: 'approval_requested',
+            threadId,
+            turnId: active.turnId,
+            ...approval,
+            // The snapshot of a waiting approval carries the text it may write only when that
+            // text can be edited, and has no field of its own to say so.
+            editable: approval.proposedContent !== undefined,
+          },
           complete,
         );
       }
@@ -3737,26 +3815,61 @@ export class ChatStateManager {
    * Review changes opens the turn checkpoint, which also holds files a command
    * changed. Show the checkpoint's count once it is saved.
    */
-  private async _refreshTurnChangeCount(
+  private async _refreshTurnChanges(
     threadId: string,
     turnId: string,
     shown: number,
+    startedAt: number,
   ): Promise<void> {
     const thread = this._thread;
     if (!thread || thread.id !== threadId || !vscode.workspace.isTrusted) return;
     const epoch = this._conversationEpoch;
+    const stillCurrent = () => this._thread === thread && this._conversationEpoch === epoch;
     try {
       if (!(await thread.runtime.offers('checkpoints'))) return;
       const files = (await thread.runtime.listReviewableTurnFiles(thread.id)).get(turnId);
-      if (this._thread !== thread || this._conversationEpoch !== epoch) return;
-      if (!files || files.length === shown) return;
-      this._post({ type: 'turnChangeCount', payload: { turnId, changedFiles: files.length } });
+      if (!stillCurrent() || !files || files.length === 0) return;
+      if (!this._changedTurns.has(turnId)) {
+        this._changedTurns.set(turnId, {
+          threadId,
+          files: files.map((file) => path.resolve(thread.cwd, file)),
+        });
+      }
+      if (files.length !== shown) {
+        this._post({ type: 'turnChangeCount', payload: { turnId, changedFiles: files.length } });
+      }
+      const checkpoint = await thread.runtime.readTurnCheckpointDiff(thread.id, turnId);
+      if (!stillCurrent()) return;
+      const list = turnFileList(checkpoint);
+      if (list.files.length > 0) {
+        this._post({ type: 'turnFiles', payload: { turnId, ...list } });
+      }
+      if (!Config.markAgentEdits()) return;
+      const rewritten = checkpoint.files
+        .filter((file) => file.status === 'modified' && !file.binary)
+        .slice(0, MAX_MARKED_TURN_FILES);
+      const earlierFiles = await Promise.all(
+        rewritten.map(async (file) => {
+          const earlier = await thread.runtime.readTurnCheckpointFile(thread.id, turnId, file.path);
+          return earlier.binary === true ||
+            earlier.tooLarge === true ||
+            earlier.before === undefined
+            ? undefined
+            : { uri: vscode.Uri.file(earlier.absolutePath), before: earlier.before };
+        }),
+      );
+      if (!stillCurrent()) return;
+      announceTurnWritten(
+        earlierFiles
+          .filter((file) => file !== undefined)
+          .filter((file) => !this._savedSince(file.uri.fsPath, startedAt)),
+      );
     } catch {
       // The count from the edit tools stays; Review changes still opens the checkpoint.
     }
   }
 
-  private async _reviewTurnChanges(turnId: string): Promise<void> {
+  private async _reviewTurnChanges(turnId: string, onlyPath?: string): Promise<void> {
     const changed = this._changedTurns.get(turnId);
     const thread = this._thread;
     if (!vscode.workspace.isTrusted || !thread || changed?.threadId !== thread.id) {
@@ -3794,7 +3907,11 @@ export class ChatStateManager {
         void vscode.window.showInformationMessage('This reply has no saved file changes.');
         return;
       }
-      const turnCheckpoint = checkpoint;
+      const chosen =
+        onlyPath === undefined
+          ? checkpoint.files
+          : checkpoint.files.filter((file) => file.path === onlyPath);
+      const turnCheckpoint = { ...checkpoint, files: chosen };
       try {
         // VS Code's own diff views: each file before the turn against the file now. A CLI without
         // checkpoint/file gets the patch as text, as before.
@@ -3845,6 +3962,39 @@ export class ChatStateManager {
     });
   }
 
+  private _toolChanges(toolName: string, input: unknown): { changes?: ChangePreview[] } {
+    const cwd = this._thread?.cwd;
+    const changes = cwd === undefined ? undefined : toolChangePreviews(toolName, input, cwd);
+    return changes === undefined ? {} : { changes };
+  }
+
+  /**
+   * The question carries the whole text before and after, which the call itself does not, so the
+   * row of a write that waits gets its real line numbers and counts from it.
+   */
+  private _describeWaitingWrite(
+    turnId: string,
+    fileChanges: ReadonlyArray<{ path: string }> | undefined,
+    changes: ChangePreview[],
+  ): void {
+    const target = fileChanges?.length === 1 ? fileChanges[0]?.path : undefined;
+    if (target === undefined) return;
+    const waiting = [...this._pendingWritesByToolCall].filter(
+      ([, attempt]) => attempt.turnId === turnId && attempt.filePath === path.resolve(target),
+    );
+    const [only] = waiting;
+    if (waiting.length !== 1 || only === undefined) return;
+    this._post({ type: 'toolCallChanges', payload: { toolUseId: only[0], changes } });
+  }
+
+  /**
+   * Whether the person saved this file since then. Its lines are then partly theirs, and marking them
+   * as the agent's would let Undo take them away.
+   */
+  private _savedSince(filePath: string, since: number): boolean {
+    return (this._savedAt.get(realFile(filePath)) ?? -1) >= since;
+  }
+
   private _confirmWrite(toolCallId: string, failed: boolean): void {
     const attempt = this._pendingWritesByToolCall.get(toolCallId);
     if (attempt === undefined) return;
@@ -3856,6 +4006,7 @@ export class ChatStateManager {
   }
 
   private _clearTurnWrites(turnId: string): void {
+    this._turnsWithTools.delete(turnId);
     this._writtenFilesByTurn.delete(turnId);
     for (const [toolCallId, attempt] of this._pendingWritesByToolCall) {
       if (attempt.turnId === turnId) this._pendingWritesByToolCall.delete(toolCallId);
@@ -4496,6 +4647,135 @@ export class ChatStateManager {
     return true;
   }
 
+  /**
+   * Takes back what one reply did to the files. The runtime reverses that reply alone: work of a later
+   * reply or of a person stays, and a file that has moved on from the reply is left as it is.
+   */
+  private async _undoTurnChanges(turnId: string): Promise<void> {
+    const thread = this._thread;
+    if (!vscode.workspace.isTrusted || thread === undefined) return;
+    if (this._changedTurns.get(turnId)?.threadId !== thread.id) return;
+    const epoch = this._conversationEpoch;
+    const stillCurrent = (): boolean =>
+      vscode.workspace.isTrusted &&
+      this._thread === thread &&
+      this._conversationEpoch === epoch &&
+      (!this.turnInFlight() || this._lastReplyIsShown());
+    if (!stillCurrent()) {
+      void vscode.window.showWarningMessage(t('messageActions.stopFirst'));
+      return;
+    }
+    const say = (key: Parameters<typeof t>[0], files: readonly string[] = []): void => {
+      void vscode.window.showInformationMessage(
+        t(key, { product: PRODUCT_NAMES.code, files: files.join(', ') }),
+      );
+    };
+    try {
+      if (!(await thread.runtime.offers('checkpoints'))) {
+        say('webview.turnFiles.undoUnavailable');
+        return;
+      }
+      const { files } = await thread.runtime.readTurnCheckpointDiff(thread.id, turnId);
+      const status = new Map(files.map((file) => [file.path, file.status]));
+      const revert = (paths: readonly string[], preview: boolean) =>
+        thread.runtime.revertTurnFiles(thread.id, turnId, paths, preview);
+      const first = await revert([...status.keys()], true);
+      const [anyPath] = first.applied;
+      if (anyPath === undefined) {
+        say('webview.turnFiles.undoNothing');
+        return;
+      }
+      const { absolutePath } = await thread.runtime.readTurnCheckpointFile(
+        thread.id,
+        turnId,
+        anyPath,
+      );
+      const root = absolutePath.slice(0, absolutePath.length - anyPath.length);
+      const unsaved = (): string[] => {
+        const open = new Set(
+          vscode.workspace.textDocuments
+            .filter((document) => document.isDirty)
+            .map((document) => realFile(document.uri.fsPath)),
+        );
+        return first.applied.filter((file) => open.has(realFile(root + file)));
+      };
+      if (!stillCurrent()) return;
+      if (unsaved().length > 0) {
+        say('webview.turnFiles.undoUnsaved', unsaved());
+        return;
+      }
+      const action = t('webview.turnFiles.undo');
+      const confirmed = await vscode.window.showWarningMessage(
+        t('webview.turnFiles.undoTitle'),
+        { modal: true, detail: this._undoDetail(turnId, first, status, root) },
+        action,
+      );
+      if (confirmed !== action || !stillCurrent()) return;
+      const second = await revert(first.applied, true);
+      if (unsaved().length > 0 || second.conflicted.length > 0) {
+        say('webview.turnFiles.undoMovedOn');
+        return;
+      }
+      const inTrash = new Set<string>();
+      for (const file of first.applied.filter((path) => status.get(path) === 'added')) {
+        // Where there is no Trash, such as on a remote computer, the runtime removes the file.
+        await vscode.workspace.fs.delete(vscode.Uri.file(root + file), { useTrash: true }).then(
+          () => inTrash.add(file),
+          () => undefined,
+        );
+      }
+      const rest = first.applied.filter((file) => !inTrash.has(file));
+      const outcome = rest.length === 0 ? undefined : await revert(rest, false);
+      const left = [...first.conflicted, ...(outcome?.conflicted ?? [])].map(({ path }) => path);
+      if (inTrash.size + (outcome?.applied.length ?? 0) > 0 && this._thread === thread) {
+        this._post({ type: 'turnFilesUndone', payload: { turnId, partly: left.length > 0 } });
+      }
+      if (left.length > 0) say('webview.turnFiles.undoLeft', left);
+    } catch (error) {
+      void vscode.window.showErrorMessage(
+        `${PRODUCT_NAMES.code}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
+
+  private _undoDetail(
+    turnId: string,
+    preview: CheckpointSectionsResponse,
+    status: ReadonlyMap<string, string>,
+    root: string,
+  ): string {
+    const listed = (key: Parameters<typeof t>[0], files: readonly string[]): string => {
+      if (files.length === 0) return '';
+      const more = files.length - MAX_NAMED_UNDO_FILES;
+      return [
+        t(key),
+        ...files.slice(0, MAX_NAMED_UNDO_FILES),
+        ...(more > 0 ? [t('webview.turnFiles.andMore', { count: more })] : []),
+      ].join('\n');
+    };
+    const saved = this._savedDuring.get(turnId);
+    return [
+      listed(
+        'webview.turnFiles.undoPutBack',
+        preview.applied.filter((file) => status.get(file) !== 'added'),
+      ),
+      listed(
+        'webview.turnFiles.undoRemove',
+        preview.applied.filter((file) => status.get(file) === 'added'),
+      ),
+      listed(
+        'webview.turnFiles.undoAlsoYours',
+        preview.applied.filter((file) => saved?.has(realFile(root + file)) === true),
+      ),
+      listed(
+        'webview.turnFiles.undoStays',
+        preview.conflicted.map(({ path }) => path),
+      ),
+    ]
+      .filter(Boolean)
+      .join('\n\n');
+  }
+
   sessionDisallowedTools(): readonly string[] {
     const threadId = this._thread?.id;
     return (
@@ -4867,7 +5147,7 @@ export class ChatStateManager {
         : {
             label: '$(comment-discussion) Session',
             description: this._loadedConversation?.title ?? thread.id,
-            detail: `ID ${thread.id} · select to copy`,
+            detail: `ID ${thread.id}, select to copy`,
             run: () => vscode.env.clipboard.writeText(thread.id),
           },
       {
@@ -6904,11 +7184,7 @@ export class ChatStateManager {
     navigation: ConversationNavigation,
     allowFinishedTurn = false,
   ): boolean {
-    const canInspectFinishedTurn =
-      allowFinishedTurn &&
-      this._activeTurn?.isUiSettled() === true &&
-      this._sendQueue.size() === 0 &&
-      this._steeringSends.size === 0;
+    const canInspectFinishedTurn = allowFinishedTurn && this._lastReplyIsShown();
     return (
       navigation.attempt === this._resumeAttemptSeq &&
       navigation.epoch === this._conversationEpoch &&
@@ -6927,6 +7203,15 @@ export class ChatStateManager {
       navigation.source.provider === this._thread.provider &&
       navigation.source.providerBoundary === this._thread.providerBoundary &&
       (!this.turnInFlight() || canInspectFinishedTurn)
+    );
+  }
+
+  /** The last reply is complete on screen and nothing waits behind it, though its turn is still closing. */
+  private _lastReplyIsShown(): boolean {
+    return (
+      this._activeTurn?.isUiSettled() === true &&
+      this._sendQueue.size() === 0 &&
+      this._steeringSends.size === 0
     );
   }
 
@@ -7543,6 +7828,7 @@ export class ChatStateManager {
     }
     if (event.type === 'tool_execution_start') {
       this._textJoinerFor(event.turnId).noteActivity();
+      this._turnsWithTools.add(event.turnId);
       this._noteWriteAttempt(event.turnId, event.toolCallId, event.name, event.input);
       const plan = event.name === 'update_plan' ? parsePlanVisualization(event.input) : undefined;
       if (plan !== undefined) {
@@ -7559,6 +7845,7 @@ export class ChatStateManager {
           category: entry?.category ?? event.category,
           summary: entry?.summary ?? event.summary,
           input: entry?.input ?? event.input,
+          ...this._toolChanges(event.name, event.input),
         },
       });
       return;
@@ -7597,7 +7884,10 @@ export class ChatStateManager {
       const identity = approvalToolIdentity(event.kind);
       const label = approvalToolLabel(event.kind);
       const sessionScope =
-        !event.requiresExplicitDecision && approvalAllowsSessionScope(event.kind);
+        !event.requiresExplicitDecision &&
+        event.riskLevel !== 'high' &&
+        event.askReason !== 'protected_path' &&
+        approvalAllowsSessionScope(event.kind);
       const filePath = approvalFilePath(event.kind);
       const notebookFile =
         filePath !== undefined && path.extname(filePath).toLowerCase() === '.ipynb'
@@ -7634,6 +7924,12 @@ export class ChatStateManager {
       ) {
         return;
       }
+      const changes =
+        event.fileChanges === undefined
+          ? undefined
+          : changePreviews(event.fileChanges, approvalThread.cwd);
+      if (changes !== undefined)
+        this._describeWaitingWrite(event.turnId, event.fileChanges, changes);
       const card: ApprovalRequestedMessage = {
         type: 'approvalRequested',
         payload: {
@@ -7642,6 +7938,9 @@ export class ChatStateManager {
           summary: event.summary,
           detail: event.detail,
           sessionApproved: false,
+          ...(event.command === undefined ? {} : { command: event.command }),
+          ...(changes === undefined ? {} : { changes }),
+          ...(event.askReason === undefined ? {} : { askReason: event.askReason }),
           ...(sessionScope ? {} : { sessionScopeOffered: false as const }),
           ...(event.riskLevel === undefined ? {} : { riskLevel: event.riskLevel }),
           ...(event.reversible === undefined ? {} : { reversible: event.reversible }),
@@ -7660,6 +7959,7 @@ export class ChatStateManager {
         card,
         ...(question === undefined ? {} : { questionCard: card }),
         ...(proposed === undefined ? {} : { proposed }),
+        ...(changes === undefined ? {} : { fileChanges: event.fileChanges ?? [] }),
         ...(notebookFile === undefined ? {} : { notebookFile }),
       });
       const sessionApproval = sessionScope ? this._sessionApprovals.get(identity) : undefined;
@@ -7680,6 +7980,9 @@ export class ChatStateManager {
       const servedModel = this._servedModelByTurn.get(event.turnId);
       this._servedModelByTurn.delete(event.turnId);
       const writtenFiles = [...(this._writtenFilesByTurn.get(event.turnId) ?? [])];
+      const usedTools = this._turnsWithTools.has(event.turnId);
+      this._turnsWithTools.delete(event.turnId);
+      const startedAt = this._turnStartedAt.get(event.turnId) ?? 0;
       this._clearTurnWrites(event.turnId);
       if (writtenFiles.length > 0) {
         this._changedTurns.set(event.turnId, {
@@ -7716,13 +8019,13 @@ export class ChatStateManager {
             : { cacheWriteTokens: event.cacheWriteTokens }),
           providerLabel,
           brandColor,
-          ...(writtenFiles.length > 0
-            ? { turnId: event.turnId, changedFiles: writtenFiles.length }
-            : {}),
+          ...(usedTools ? { turnId: event.turnId } : {}),
+          ...(writtenFiles.length > 0 ? { changedFiles: writtenFiles.length } : {}),
         },
       });
-      if (writtenFiles.length > 0)
-        void this._refreshTurnChangeCount(event.threadId, event.turnId, writtenFiles.length);
+      if (usedTools) {
+        void this._refreshTurnChanges(event.threadId, event.turnId, writtenFiles.length, startedAt);
+      }
       if (event.contextTokens === undefined) {
         this._forgetContextUsage(event.threadId);
       } else {

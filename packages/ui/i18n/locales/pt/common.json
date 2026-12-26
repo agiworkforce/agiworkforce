@@ -97,6 +97,7 @@
   "logOutLosesWorkTitle": "Sair e perder as alterações não salvas?",
   "logOutLosesArtifactChanges": "Ainda não salvo na sua conta: {{titles}}. Ao sair, essas alterações são apagadas deste navegador e não podem ser recuperadas.",
   "logOutAnyway": "Sair mesmo assim",
+  "logOutFailed": "Não foi possível sair da sua conta. Verifique sua conexão e tente novamente.",
   "untitledArtifact": "Sem título",
   "navProjects": "Projetos",
   "navLibrary": "Biblioteca",
@@ -242,8 +243,8 @@
     "notifications": "Notificações",
     "helpAndAbout": "Ajuda e sobre",
     "usageRemaining": "Uso restante",
-    "usageRemainingValue": "Uso restante · {{value}}",
-    "usageRemainingChecking": "Uso restante · Verificando…",
-    "usageRemainingUnavailable": "Uso restante · Indisponível"
+    "usageRemainingValue": "Uso restante, {{value}}",
+    "usageRemainingChecking": "Uso restante, Verificando…",
+    "usageRemainingUnavailable": "Uso restante, Indisponível"
   }
 }

@@ -1,3 +1,4 @@
+import { isIncompleteTurn } from '@/features/chat/lib/turn-error-notice';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { resolveModelFamilySlot } from '@agiworkforce/types';
 import {
@@ -73,6 +74,101 @@ describe('web chat store, message thread', () => {
     expect(
       selectConversationAllRows(CONVERSATION_ID)(useChatStore.getState()).map((m) => m.id),
     ).toEqual(['u1', 'a1', 'a1b']);
+  });
+
+  it('continues a branched chat from where the reader is when a new row names no parent', () => {
+    const store = useChatStore.getState();
+    store.setActiveConversationWithMessages(
+      CONVERSATION_ID,
+      [
+        message('u1', { parentId: null, minute: 0 }),
+        message('a1', { parentId: 'u1', minute: 1, role: 'assistant' }),
+        message('a1b', { parentId: 'u1', minute: 2, role: 'assistant' }),
+      ],
+      'a1',
+    );
+    store.addMessage(message('picture request', { minute: 3 }));
+    store.addMessage(message('working card', { minute: 4, role: 'assistant' }));
+
+    expect(useChatStore.getState().messages.map((m) => m.id)).toEqual([
+      'u1',
+      'a1',
+      'picture request',
+      'working card',
+    ]);
+    expect(selectActiveLeafId(CONVERSATION_ID)(useChatStore.getState())).toBe('working card');
+  });
+
+  it('continues a chat that has parents and no recorded end from its last row', () => {
+    const store = useChatStore.getState();
+    store.setActiveConversationWithMessages(
+      CONVERSATION_ID,
+      [
+        message('u1', { parentId: null, minute: 0 }),
+        message('a1', { parentId: 'u1', minute: 1, role: 'assistant' }),
+      ],
+      null,
+    );
+    store.addMessage(message('u2', { minute: 2 }));
+
+    expect(useChatStore.getState().messages.map((m) => [m.id, m.parentId])).toEqual([
+      ['u1', null],
+      ['a1', 'u1'],
+      ['u2', 'a1'],
+    ]);
+  });
+
+  it('gives a row no parent while the chat has never branched', () => {
+    const store = useChatStore.getState();
+    store.setActiveConversationWithMessages(CONVERSATION_ID, linearRows());
+    store.addMessage(message('u3', { minute: 4 }));
+
+    expect(useChatStore.getState().messages.at(-1)).not.toHaveProperty('parentId');
+    expect(selectActiveLeafId(CONVERSATION_ID)(useChatStore.getState())).toBeNull();
+  });
+
+  it('says on a question that its last answer was deleted, and forgets how that answer failed', () => {
+    const store = useChatStore.getState();
+    store.setActiveConversationWithMessages(CONVERSATION_ID, [
+      ...linearRows().slice(0, 3),
+      { ...message('a2', { minute: 3, role: 'assistant' }), error: true },
+    ]);
+    store.setError('The model failed.', CONVERSATION_ID);
+    store.deleteMessage('a2', CONVERSATION_ID, { askedFor: true });
+
+    const [question, , last] = useChatStore.getState().messages;
+    expect(last).toMatchObject({ id: 'u2', metadata: { answerDeleted: true } });
+    expect(question?.metadata).toBeUndefined();
+    expect(useChatStore.getState().error).toBeNull();
+  });
+
+  it('does not call an answer deleted when its turn never started', () => {
+    const store = useChatStore.getState();
+    store.setActiveConversationWithMessages(CONVERSATION_ID, linearRows().slice(0, 3));
+    store.addMessage(message('a2', { minute: 3, role: 'assistant' }));
+    store.deleteMessage('a2', CONVERSATION_ID);
+
+    const last = useChatStore.getState().messages.at(-1);
+    expect(last?.id).toBe('u2');
+    expect(isIncompleteTurn(last)).toBe(true);
+  });
+
+  it('says nothing on a question that still has another answer', () => {
+    const store = useChatStore.getState();
+    store.setActiveConversationWithMessages(
+      CONVERSATION_ID,
+      [
+        message('u1', { parentId: null, minute: 0 }),
+        message('a1', { parentId: 'u1', minute: 1, role: 'assistant' }),
+        message('a1b', { parentId: 'u1', minute: 2, role: 'assistant' }),
+      ],
+      'a1b',
+    );
+    store.deleteMessageSubtree('a1b', 'a1', CONVERSATION_ID);
+    expect(useChatStore.getState().messages[0]?.metadata).toBeUndefined();
+
+    store.deleteMessage('a1', CONVERSATION_ID, { askedFor: true, serverLeafId: 'u1' });
+    expect(useChatStore.getState().messages[0]?.metadata).toEqual({ answerDeleted: true });
   });
 
   it('swaps the visible path when the leaf moves to the other variant', () => {
@@ -157,6 +253,25 @@ describe('web chat store, message thread', () => {
     useChatStore.getState().ensureLocalThreadParents(CONVERSATION_ID);
 
     expect(selectConversationAllRows(CONVERSATION_ID)(useChatStore.getState())).toBe(before);
+  });
+
+  it('leaves both versions of an edited opening message where they are', () => {
+    useChatStore
+      .getState()
+      .setActiveConversationWithMessages(
+        CONVERSATION_ID,
+        [
+          message('u1', { parentId: null, minute: 0 }),
+          message('a1', { parentId: 'u1', minute: 1, role: 'assistant' }),
+          message('u1b', { parentId: null, minute: 2 }),
+          message('a1b', { parentId: 'u1b', minute: 3, role: 'assistant' }),
+        ],
+        'a1b',
+      );
+
+    useChatStore.getState().ensureLocalThreadParents(CONVERSATION_ID);
+
+    expect(useChatStore.getState().messages.map((m) => m.id)).toEqual(['u1b', 'a1b']);
   });
 
   it('stamping does not make a linear conversation render differently', () => {
@@ -347,6 +462,34 @@ describe('web chat store, deleting a message from the tree', () => {
       expect(useChatStore.getState().messages.map((m) => m.id)).toEqual(['u1', 'a1b', 'u2']);
     });
 
+    it('moves a reader off a deleted opening version onto the one that is left', () => {
+      useChatStore
+        .getState()
+        .setActiveConversationWithMessages(
+          CONVERSATION_ID,
+          [
+            message('u1', { parentId: null, minute: 0 }),
+            message('a1', { parentId: 'u1', minute: 1, role: 'assistant' }),
+            message('a1b', { parentId: 'u1', minute: 2, role: 'assistant' }),
+            message('u1b', { parentId: null, minute: 3 }),
+          ],
+          'u1b',
+        );
+
+      useChatStore.getState().deleteMessage('u1b', CONVERSATION_ID);
+
+      expect(selectActiveLeafId(CONVERSATION_ID)(useChatStore.getState())).toBe('a1b');
+      expect(useChatStore.getState().messages.map((m) => m.id)).toEqual(['u1', 'a1b']);
+    });
+
+    it('takes the leaf the route settled on over its own', () => {
+      useChatStore.getState().setActiveConversationWithMessages(CONVERSATION_ID, branched(), 'a2');
+
+      useChatStore.getState().deleteMessage('a2', CONVERSATION_ID, { serverLeafId: 'a1' });
+
+      expect(selectActiveLeafId(CONVERSATION_ID)(useChatStore.getState())).toBe('a1');
+    });
+
     it('leaves a reader standing anywhere else where they are', () => {
       useChatStore.getState().setActiveConversationWithMessages(CONVERSATION_ID, branched(), 'a2');
 
@@ -354,6 +497,25 @@ describe('web chat store, deleting a message from the tree', () => {
 
       expect(selectActiveLeafId(CONVERSATION_ID)(useChatStore.getState())).toBe('a2');
       expect(useChatStore.getState().messages.map((m) => m.id)).toEqual(['u1', 'a1b', 'u2', 'a2']);
+    });
+
+    it('keeps every earlier turn of a chat that lost its end when its last answer goes', () => {
+      const store = useChatStore.getState();
+      const rows = [
+        message('u1', { parentId: null, minute: 0 }),
+        message('a1', { parentId: 'u1', minute: 1, role: 'assistant' }),
+        message('u2', { parentId: null, minute: 2 }),
+        message('a2', { parentId: null, minute: 3, role: 'assistant' }),
+      ];
+      for (const remove of [
+        () => store.deleteMessage('a2', CONVERSATION_ID, { askedFor: true }),
+        () => store.deleteMessageSubtree('a2', null, CONVERSATION_ID),
+      ]) {
+        store.setActiveConversationWithMessages(CONVERSATION_ID, rows, null);
+        remove();
+        store.addMessage(message('u3', { minute: 4 }));
+        expect(useChatStore.getState().messages.map((m) => m.id)).toEqual(['u1', 'a1', 'u2', 'u3']);
+      }
     });
 
     it('costs a linear conversation nothing but the row', () => {
@@ -413,6 +575,20 @@ describe('web chat store, deleting a message from the tree', () => {
 
       expect(selectActiveLeafId(CONVERSATION_ID)(useChatStore.getState())).toBe('a1');
       expect(useChatStore.getState().messages.map((m) => m.id)).toEqual(['u1', 'a1']);
+    });
+
+    it('leaves a reader who moved to another version during the delete where they are', () => {
+      const rows = [
+        message('u1', { parentId: null, minute: 0 }),
+        message('a1', { parentId: 'u1', minute: 1, role: 'assistant' }),
+        message('a1b', { parentId: 'u1', minute: 2, role: 'assistant' }),
+        message('a1c', { parentId: 'u1', minute: 3, role: 'assistant' }),
+      ];
+      useChatStore.getState().setActiveConversationWithMessages(CONVERSATION_ID, rows, 'a1');
+
+      useChatStore.getState().deleteMessageSubtree('a1c', 'a1b', CONVERSATION_ID);
+
+      expect(selectActiveLeafId(CONVERSATION_ID)(useChatStore.getState())).toBe('a1');
     });
 
     it('returns the conversation to its linear reading when the route answers null', () => {

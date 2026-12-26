@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F098-03 Use a connected service in chat
 
@@ -64,7 +65,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Connector tool permissions (deny / ask / allow per tool) are read by loadConnectorToolPermissions (app/api/llm/v1/chat/completions/lib/connector-tool-permissions.ts); the settings control for them is not read.
 - Mobile: ConnectorConnectCard in chat (apps/mobile/src/features/chat/components/ConnectorConnectCard.tsx) and permissions calls in apps/mobile/services/connectors.ts:164-182.
 - CLI: reconnect notices from tool results (apps/cli/src/cloud/connectors.rs:16-85).
-- VS Code: 'Code: Show Connectors' view and 'Manage connectors on web' (package.json:723-734; surfaces/index.ts:245-249).
+- VS Code: 'AGI Code: Show Connectors' view and 'Manage connectors on web' (package.json:723-734; surfaces/index.ts:245-249).
 
 **Before you start**
 

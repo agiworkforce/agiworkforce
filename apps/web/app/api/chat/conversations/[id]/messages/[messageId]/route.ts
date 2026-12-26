@@ -3,6 +3,7 @@ import { z } from 'zod';
 import {
   MANAGED_CLOUD_CHAT_MAX_MESSAGE_LENGTH,
   MANAGED_CLOUD_CHAT_MAX_STORED_MESSAGE_LENGTH,
+  ManagedCloudMessageMarkSchema,
 } from '@agiworkforce/cloud-contracts';
 import { TERMINAL_AGENT_TASK_STATES } from '@agiworkforce/types';
 import { applyAssistantFenceEdit } from '@agiworkforce/unified-chat/assistant-fence-edits';
@@ -23,12 +24,16 @@ import {
   UPDATE_WORK_PLAN_REVIEW_SQL,
 } from '../lib/work-plan-review';
 import {
+  closeGapsLeftByDeletes,
   collectSubtree,
   deleteMessages,
+  detachMessage,
+  lineNeedsRecording,
   lockConversationThread,
+  markAnswerDeleted,
+  recordLine,
   resolveSurvivingLeaf,
   setActiveLeaf,
-  spliceMessageChildren,
   wantsSubtreeDelete,
 } from '../lib/message-thread';
 import { mergeJsonbObjectSql } from '@/lib/server/jsonb-object-merge';
@@ -53,7 +58,7 @@ const PatchMessageSchema = z.union([
         .strict(),
     })
     .strict(),
-  z.object({ reaction: z.enum(['thumbsUp', 'thumbsDown']).nullable() }).strict(),
+  ManagedCloudMessageMarkSchema,
   z
     .object({
       videoStartFailure: z.object({ publicError: z.string().trim().min(1).max(500) }).strict(),
@@ -261,12 +266,13 @@ async function handleDeleteMessage(request: NextRequest, context: RouteContext) 
   // step would fail on the foreign key rather than orphan a turn quietly.
   const threadScope = { conversationId, userId, organizationId };
 
-  // The leaf this transaction settled on is returned rather than left for the
-  // caller to re-derive: a client holding one page of a long conversation cannot
-  // see the sibling the walk below lands on, so a locally computed answer would
-  // disagree with the durable one until the next full load.
+  // The leaf this transaction moved the reader to is returned rather than left
+  // for the caller to re-derive: a client holding one page of a long conversation
+  // cannot see the sibling the walk below lands on. A leaf left alone is not
+  // returned, because it can be the version another tab or device is reading.
   const activeLeafMessageId = await db.transaction(async (tx) => {
     const readerLeafId = await lockConversationThread(tx, threadScope);
+    await closeGapsLeftByDeletes(tx, conversationId);
 
     const [target] = await tx.query<{ id: string; parent_id: string | null }>(
       'select id, parent_id from web_messages where id = $1 and conversation_id = $2 and deleted_at is null limit 1',
@@ -277,25 +283,22 @@ async function handleDeleteMessage(request: NextRequest, context: RouteContext) 
       throw createError.notFound('Message not found');
     }
 
+    const wasInLine = await lineNeedsRecording(tx, conversationId, readerLeafId);
+    let movedLeafId: string | null | undefined;
     if (removeSubtree) {
       const doomed = await collectSubtree(tx, conversationId, messageId);
-      let leafId = readerLeafId;
       if (readerLeafId !== null && doomed.includes(readerLeafId)) {
-        leafId = await resolveSurvivingLeaf(tx, conversationId, messageId, target.parent_id);
-        await setActiveLeaf(tx, threadScope, leafId);
+        movedLeafId = await resolveSurvivingLeaf(tx, conversationId, messageId, target.parent_id);
+        await setActiveLeaf(tx, threadScope, movedLeafId);
       }
+      await markAnswerDeleted(tx, conversationId, messageId);
       await deleteMessages(tx, conversationId, doomed, threadScope);
-      return leafId;
+    } else {
+      movedLeafId = await detachMessage(tx, threadScope, target, readerLeafId);
+      await deleteMessages(tx, conversationId, [messageId], threadScope);
     }
-
-    await spliceMessageChildren(tx, conversationId, messageId, target.parent_id);
-    let leafId = readerLeafId;
-    if (readerLeafId === messageId) {
-      leafId = target.parent_id;
-      await setActiveLeaf(tx, threadScope, leafId);
-    }
-    await deleteMessages(tx, conversationId, [messageId], threadScope);
-    return leafId;
+    if (wasInLine) await recordLine(tx, threadScope);
+    return movedLeafId;
   });
 
   return NextResponse.json({ success: true, activeLeafMessageId });

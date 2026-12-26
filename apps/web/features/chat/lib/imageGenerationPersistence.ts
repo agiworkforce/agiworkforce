@@ -2,7 +2,9 @@ import type { RequestAuthority } from '@/lib/identity/request-authority';
 import { saveMessageToDb, notifyPersistenceFailure } from '@/lib/hooks/useChatStream';
 import { EMPTY_KEPT_ASSISTANT_CONTENT } from '@/lib/chat-kept-messages';
 import { CHAT_MESSAGE_PERSISTENCE_TIMEOUT_MS } from '@shared/config/network';
-import type { Message, MessageMetadata } from '@shared/stores/web-chat-store';
+import { ManagedCloudChatHttpError } from '@agiworkforce/cloud-contracts';
+import type { Attachment, Message, MessageMetadata } from '@shared/stores/web-chat-store';
+import { durableAttachmentDescriptors } from './persisted-attachments';
 
 type AuthTokenProvider = (() => Promise<string>) & { authority?: RequestAuthority };
 
@@ -68,19 +70,51 @@ export function isTemporaryConversationById(
   return Boolean(conversations.find((c) => c.id === conversationId)?.isTemporary);
 }
 
+/**
+ * A request can follow a message that was never saved, which the server cannot
+ * hang it from. The server then places it after the last one it has.
+ */
+async function saveUnderParent(
+  parentId: string | undefined,
+  save: (parent: { parentId?: string }) => Promise<{ id: string }>,
+): Promise<{ id: string }> {
+  if (parentId === undefined) return save({});
+  try {
+    return await save({ parentId });
+  } catch (error) {
+    const cause = error instanceof Error ? error.cause : undefined;
+    if (cause instanceof ManagedCloudChatHttpError && cause.status === 404) return save({});
+    throw error;
+  }
+}
+
 export async function persistImageGenerationUserMessage(params: {
   conversationId: string;
   messageId: string;
+  parentId?: string;
   content: string;
+  attachments?: Attachment[];
   getAuthToken: AuthTokenProvider;
   updateMessage: UpdateMessageFn;
 }): Promise<ImageMessagePersistenceResult> {
   const { conversationId, messageId, content, getAuthToken, updateMessage } = params;
+  const attachments = durableAttachmentDescriptors(params.attachments);
   try {
     const saved = await withImageMessagePersistenceDeadline((signal) =>
-      saveMessageToDb(conversationId, { id: messageId, role: 'user', content }, getAuthToken, {
-        signal,
-      }),
+      saveUnderParent(params.parentId, (parent) =>
+        saveMessageToDb(
+          conversationId,
+          {
+            id: messageId,
+            role: 'user',
+            content,
+            ...(attachments ? { metadata: { attachments } } : {}),
+            ...parent,
+          },
+          getAuthToken,
+          { signal },
+        ),
+      ),
     );
     getAuthToken.authority?.assertCurrent();
     if (saved?.id && saved.id !== messageId) {
@@ -96,6 +130,7 @@ export async function persistImageGenerationUserMessage(params: {
 export async function persistImageGenerationAssistantMessage(params: {
   conversationId: string;
   messageId: string;
+  parentId?: string;
   model: string | undefined;
   metadata: MessageMetadata;
   content?: string;
@@ -106,17 +141,20 @@ export async function persistImageGenerationAssistantMessage(params: {
     params;
   try {
     const saved = await withImageMessagePersistenceDeadline((signal) =>
-      saveMessageToDb(
-        conversationId,
-        {
-          id: messageId,
-          role: 'assistant',
-          content: content || EMPTY_KEPT_ASSISTANT_CONTENT,
-          model,
-          metadata,
-        },
-        getAuthToken,
-        { signal },
+      saveUnderParent(params.parentId, (parent) =>
+        saveMessageToDb(
+          conversationId,
+          {
+            id: messageId,
+            role: 'assistant',
+            content: content || EMPTY_KEPT_ASSISTANT_CONTENT,
+            model,
+            metadata,
+            ...parent,
+          },
+          getAuthToken,
+          { signal },
+        ),
       ),
     );
     getAuthToken.authority?.assertCurrent();

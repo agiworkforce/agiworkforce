@@ -5,10 +5,9 @@ import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { LOCAL_MODEL_ID_PREFIX } from '@agiworkforce/local-runtime-contract';
 import { createPublicTextDeltaProjector } from '@/app/api/llm/v1/chat/completions/lib/agent-event-stream';
 import {
-  conversationIsUnbranched,
-  resolveLinearTail,
+  RECORDED_LEAF_SQL,
+  resolveThreadEnd,
   setActiveLeaf,
-  stampLinearParents,
   type ThreadScope,
 } from '@/app/api/chat/conversations/[id]/messages/lib/message-thread';
 import { logger } from '@/lib/logger';
@@ -56,7 +55,7 @@ async function reusableConversation(
   conversationId: string,
 ): Promise<{ id: string; activeLeafMessageId: string | null } | null> {
   const [row] = await tx.query<{ id: string; active_leaf_message_id: string | null }>(
-    `select conversation.id, conversation.active_leaf_message_id
+    `select conversation.id, ${RECORDED_LEAF_SQL}
        from web_conversations conversation
       where conversation.id = $1
         and conversation.user_id = $2
@@ -98,17 +97,6 @@ async function startTaskConversation(
     [row.id, target.taskId, target.userId, target.organizationId],
   );
   return row.id;
-}
-
-async function continuationParent(
-  tx: DatabaseAdapter,
-  conversationId: string,
-  activeLeafMessageId: string | null,
-): Promise<string | null> {
-  if (activeLeafMessageId !== null) return activeLeafMessageId;
-  if (!(await conversationIsUnbranched(tx, conversationId))) return null;
-  await stampLinearParents(tx, conversationId);
-  return resolveLinearTail(tx, conversationId);
 }
 
 async function appendRunTurn(
@@ -189,7 +177,7 @@ export async function writeScheduleRunIntoChat(
       if (!existing && task.paused_reason === CHAT_REMOVED) return null;
       const conversationId = existing?.id ?? (await startTaskConversation(tx, target, task));
       const parentId = existing
-        ? await continuationParent(tx, existing.id, existing.activeLeafMessageId)
+        ? await resolveThreadEnd(tx, existing.id, existing.activeLeafMessageId)
         : null;
       const model = typeof run.result?.['model'] === 'string' ? run.result['model'] : null;
 

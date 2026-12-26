@@ -7,7 +7,7 @@ import {
   useLibraryPickerScope,
   type LibraryPickerScope,
 } from '@/src/features/library/useLibraryPickerScope';
-import { fetchLibraryPage } from '@/src/features/library/libraryClient';
+import { fetchLibraryPage, holdLibraryFileForChat } from '@/src/features/library/libraryClient';
 import type { Attachment } from './AttachmentPreview';
 
 const SEARCH_DELAY_MS = 250;
@@ -99,7 +99,9 @@ export function FileMentionPalette({
           <Pressable
             key={file.id}
             onPress={() => {
-              if (scope.isCurrent()) onSelect(file.attachment);
+              if (!scope.isCurrent()) return;
+              holdLibraryFileForChat(file.id);
+              onSelect(file.attachment);
             }}
             accessibilityRole="button"
             accessibilityLabel={`Mention ${file.fileName}`}

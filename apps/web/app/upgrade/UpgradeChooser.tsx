@@ -8,9 +8,13 @@ import {
   managedUsageBucketLabel,
   upgradeOfferTier,
 } from '@agiworkforce/types';
-import { Badge, Progress, Spinner } from '@agiworkforce/ui';
+import { Badge, Button, Progress, Spinner } from '@agiworkforce/ui';
 import { useBillingData } from '@features/billing/hooks/use-billing-queries';
+import { useRecheckWhile } from '@features/billing/hooks/use-recheck-while';
+import { heldPlanOf } from '@features/billing/lib/held-plan';
+import { useAuthStore } from '@shared/stores/authentication-store';
 import { isBillingPolicyReady } from '@shared/stores/billing-policy';
+import { sessionStanding } from '@shared/stores/session-standing';
 import { useBillingStore } from '@shared/stores/web-auth-store';
 import {
   WEB_PAID_PLAN_ORDER,
@@ -48,21 +52,37 @@ const panelActionClassName =
   'mt-4 inline-flex h-10 items-center justify-center rounded-lg border border-border px-4 text-sm font-medium transition-colors hover:bg-muted';
 
 export function UpgradeChooser() {
-  const { data: billing, isLoading } = useBillingData();
+  const { data: billing, isLoading, refetch: refetchBilling } = useBillingData();
   const subscription = useBillingStore((s) => s.subscription);
   const billingPolicyReady = useBillingStore(isBillingPolicyReady);
 
-  const ready = !isLoading && billingPolicyReady;
-  const currentPlan = billing?.plan;
+  const accountError = useBillingStore((s) => s.error);
+  const accountReading = useBillingStore((s) => s.isLoading);
+  const refreshBillingAccount = useBillingStore((s) => s.refreshUser);
+  const session = useAuthStore(sessionStanding);
+  const retrySession = useAuthStore((s) => s.retrySession);
+
+  const held = heldPlanOf(billing, subscription);
+  const ready = !isLoading && billingPolicyReady && held !== null;
+  const failed =
+    !ready && !isLoading && session !== 'checking' && (session !== 'signed-in' || !!accountError);
+  const checkAgain = () => {
+    if (session !== 'signed-in') void retrySession();
+    void refreshBillingAccount();
+    void refetchBilling();
+  };
+  useRecheckWhile(failed && session === 'signed-in', checkAgain);
+
+  const currentPlan = held?.plan;
   const hasActivePaidPlan =
-    billing != null &&
-    !isFreeBillingPlanTier(billing.plan) &&
-    ['active', 'trialing'].includes(billing.status ?? '');
+    held !== null &&
+    !isFreeBillingPlanTier(held.plan) &&
+    ['active', 'trialing'].includes(held.status);
   const ownerBlocked = hasActivePaidPlan && subscription?.subscription_source !== 'stripe';
   const paymentOverdue =
-    billing != null &&
-    !isFreeBillingPlanTier(billing.plan) &&
-    ['past_due', 'unpaid'].includes(billing.status ?? '');
+    held !== null &&
+    !isFreeBillingPlanTier(held.plan) &&
+    ['past_due', 'unpaid'].includes(held.status);
 
   const currentDisplay = getBillingPlanDisplay(currentPlan ?? 'free');
   const nextTier = ready ? upgradeOfferTier(currentPlan) : null;
@@ -120,7 +140,25 @@ export function UpgradeChooser() {
         </p>
       ) : null}
 
-      {!ready ? (
+      {failed ? (
+        <div role="alert" className="mt-12 flex flex-col items-start gap-3 text-sm">
+          <p className="text-danger-text">
+            We couldn’t load your billing account. Nothing has been charged.
+          </p>
+          <Button
+            variant="outline"
+            size="sm"
+            aria-busy={accountReading || undefined}
+            aria-disabled={accountReading || undefined}
+            onClick={() => {
+              if (!accountReading) checkAgain();
+            }}
+          >
+            {accountReading && <Spinner size="sm" aria-hidden="true" />}
+            Try again
+          </Button>
+        </div>
+      ) : !ready ? (
         <div
           className="mt-12 flex items-center gap-3 text-sm text-muted-foreground"
           role="status"

@@ -20,15 +20,20 @@ import {
 } from '@/app/api/llm/v1/chat/completions/lib/stopped-run-turn';
 import {
   assertParentInConversation,
-  conversationIsUnbranched,
+  conversationReadsInLine,
   deleteMessages,
+  endAfterSave,
+  HAS_THREAD_PARENTS_SQL,
   INSERT_MESSAGE_SQL,
+  INSERT_UNBRANCHED_MESSAGE_SQL,
   isHttpError,
   lockConversationThread,
   resolveParentId,
+  resolveThreadEnd,
   setActiveLeaf,
   spliceMessageChildren,
   stampLinearParents,
+  storedMessage,
   type ThreadScope,
 } from './message-thread';
 
@@ -92,8 +97,9 @@ export async function persistConversationMessage(input: {
     model: string | null;
     active_leaf_message_id: string | null;
     is_temporary: boolean;
+    has_thread_parents: boolean;
   }>(
-    `select id, model, active_leaf_message_id, is_temporary
+    `select id, model, active_leaf_message_id, is_temporary, ${HAS_THREAD_PARENTS_SQL}
        from web_conversations
       where id = $1
         and user_id = $2
@@ -134,31 +140,39 @@ export async function persistConversationMessage(input: {
     if (
       replacedIds.length === 0 &&
       requestedMessage.parentId === undefined &&
-      conversation.active_leaf_message_id === null
+      conversation.active_leaf_message_id === null &&
+      !conversation.has_thread_parents
     ) {
-      [persisted] = await db.query<ChatMessageRow>(INSERT_MESSAGE_SQL, insertParams(null));
-    } else {
+      [persisted] = await db.query<ChatMessageRow>(INSERT_UNBRANCHED_MESSAGE_SQL, [
+        ...insertParams(null),
+        scope.userId,
+        scope.organizationId,
+      ]);
+    }
+    // No row also when the chat was given versions since it was read above.
+    if (!persisted) {
       persisted = await db.transaction(async (tx) => {
         const lockedLeafMessageId = await lockConversationThread(tx, scope);
         if (requestedMessage.parentId !== undefined && requestedMessage.parentId !== null) {
           await assertParentInConversation(tx, scope.conversationId, requestedMessage.parentId);
         }
-        if (
-          lockedLeafMessageId === null &&
-          (await conversationIsUnbranched(tx, scope.conversationId))
-        ) {
-          await stampLinearParents(tx, scope.conversationId);
-        }
-        const leafMessageId = await removeReplacedMessages(
-          tx,
-          scope,
-          replacedIds,
-          lockedLeafMessageId,
-        );
+        const lineEndId =
+          lockedLeafMessageId === null && (await conversationReadsInLine(tx, scope.conversationId))
+            ? await stampLinearParents(tx, scope.conversationId)
+            : lockedLeafMessageId;
+        const leafMessageId = await removeReplacedMessages(tx, scope, replacedIds, lineEndId);
 
+        const continuesFromId =
+          requestedMessage.parentId === undefined
+            ? await resolveThreadEnd(tx, scope.conversationId, leafMessageId)
+            : leafMessageId;
+
+        // A question is saved again to be answered again, and its answer hangs from the
+        // end of the path, so only another role leaves the end alone.
+        const stored = await storedMessage(tx, scope.conversationId, requestedMessage.id);
         const [inserted] = await tx.query<ChatMessageRow>(
           INSERT_MESSAGE_SQL,
-          insertParams(resolveParentId(requestedMessage.parentId, leafMessageId)),
+          insertParams(resolveParentId(requestedMessage.parentId, continuesFromId)),
         );
         if (!inserted) {
           await refuseEditedAssistantOverwrite({
@@ -169,18 +183,20 @@ export async function persistConversationMessage(input: {
           throw createError.validation('Message id belongs to another conversation');
         }
 
-        await setActiveLeaf(tx, scope, inserted.id);
+        const endId = await endAfterSave(
+          tx,
+          scope.conversationId,
+          continuesFromId,
+          inserted.id,
+          stored === 'live' && requestedMessage.role === 'user' ? 'none' : stored,
+        );
+        if (endId !== lockedLeafMessageId) await setActiveLeaf(tx, scope, endId);
         return inserted;
       });
     }
   } catch (error) {
     if (isHttpError(error)) throw error;
     logger.error({ error }, 'Failed to save message');
-    throw createError.internal('Failed to save message');
-  }
-
-  if (!persisted) {
-    await refuseEditedAssistantOverwrite({ db, ...scope, messageId: requestedMessage.id });
     throw createError.internal('Failed to save message');
   }
 

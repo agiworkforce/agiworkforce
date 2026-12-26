@@ -26,7 +26,10 @@ describe('finishing sign-in', () => {
     mocks.signOut.mockReturnValue(new Promise(() => {}));
     render(<StaleSessionRecovery loginUrl={loginUrl} alreadyRetried={false} />);
 
-    expect(mocks.signOut).toHaveBeenCalledWith({ redirectUrl: loginUrl });
+    expect(mocks.signOut).toHaveBeenCalledWith({
+      redirectUrl: loginUrl,
+      redirectWithoutSession: true,
+    });
     expect(screen.getByRole('heading', { name: 'Finishing signing in' })).toBeInTheDocument();
 
     await act(async () => {

@@ -4,6 +4,7 @@ import { mmkvStorage, rehydrateWhenMmkvReady } from '@/lib/mmkv';
 import { providerForExecutionMode } from '@/src/features/chat/utils/conversationMode';
 import { useCloudSyncStateStore } from '@/stores/chat/cloudSyncStateStore';
 import {
+  lineAfterRemoval,
   resolveSurvivingLeaf,
   type ManagedCloudConversationHistoryStats,
 } from '@agiworkforce/cloud-contracts';
@@ -206,20 +207,24 @@ export const useChatCloudMessageStore = create<CloudMessageState>()(
         const handedDown = rows.map((m) =>
           m.parentId === messageId ? { ...m, parentId: heir } : m,
         );
-        const leafWasRemoved = conversations.some(
-          (c) => c.id === conversationId && c.activeLeafMessageId === messageId,
-        );
-        const survivingLeaf = leafWasRemoved ? resolveSurvivingLeaf(handedDown, messageId) : null;
-        if (leafWasRemoved) recordCloudHistoryLeafWrite(conversationId);
+        const leaf =
+          conversations.find((c) => c.id === conversationId)?.activeLeafMessageId ?? null;
+        const kept = handedDown.filter((m) => m.id !== messageId);
+        const left = lineAfterRemoval(rows, leaf, kept) ?? {
+          rows: kept,
+          activeLeafId: leaf === messageId ? resolveSurvivingLeaf(handedDown, messageId) : leaf,
+        };
+        const leafMoved = left.activeLeafId !== leaf;
+        if (leafMoved) recordCloudHistoryLeafWrite(conversationId);
         set((state) => ({
           messages: {
             ...state.messages,
-            [conversationId]: handedDown.filter((m) => m.id !== messageId),
+            [conversationId]: left.rows,
           },
-          ...(leafWasRemoved
+          ...(leafMoved
             ? {
                 conversations: state.conversations.map((c) =>
-                  c.id === conversationId ? { ...c, activeLeafMessageId: survivingLeaf } : c,
+                  c.id === conversationId ? { ...c, activeLeafMessageId: left.activeLeafId } : c,
                 ),
               }
             : {}),

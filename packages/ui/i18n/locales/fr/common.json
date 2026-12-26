@@ -97,6 +97,7 @@
   "logOutLosesWorkTitle": "Se déconnecter et perdre les modifications non enregistrées ?",
   "logOutLosesArtifactChanges": "Pas encore enregistré dans votre compte : {{titles}}. La déconnexion efface ces modifications de ce navigateur, et elles ne peuvent pas être récupérées.",
   "logOutAnyway": "Se déconnecter quand même",
+  "logOutFailed": "Nous n'avons pas pu vous déconnecter. Vérifiez votre connexion et réessayez.",
   "untitledArtifact": "Sans titre",
   "navProjects": "Projets",
   "navLibrary": "Bibliothèque",
@@ -242,8 +243,8 @@
     "notifications": "Notifications",
     "helpAndAbout": "Aide et à propos",
     "usageRemaining": "Utilisation restante",
-    "usageRemainingValue": "Utilisation restante · {{value}}",
-    "usageRemainingChecking": "Utilisation restante · Vérification…",
-    "usageRemainingUnavailable": "Utilisation restante · Indisponible"
+    "usageRemainingValue": "Utilisation restante, {{value}}",
+    "usageRemainingChecking": "Utilisation restante, Vérification…",
+    "usageRemainingUnavailable": "Utilisation restante, Indisponible"
   }
 }

@@ -1,4 +1,4 @@
-import React, { useId, useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   Badge,
   Button,
@@ -28,6 +28,7 @@ import {
 import { useSettingsStore } from '@shared/stores/web-settings-store';
 import { memoWhenClosed } from '@shared/lib/memo-when-closed';
 import { useHostShortcuts } from '@/features/desktop-host';
+import { PreferenceSyncNotice } from '@/features/settings/components/SettingsPreferenceRow';
 import {
   COMMAND_PALETTE_SHORTCUT,
   COMMAND_PALETTE_SHORTCUT_DESCRIPTION,
@@ -105,16 +106,49 @@ function ShortcutRow({ shortcut, effective, isMac, enabled, onEnabledChange }: S
   const errorId = useId();
   const keys = formatShortcutKeys(shortcut, isMac);
 
+  const cancelRecording = () => {
+    setRecording(false);
+    setError(null);
+  };
+
+  const pressing = useRef(false);
+  useEffect(() => {
+    if (!recording) return;
+    const notePress = (event: MouseEvent) => {
+      pressing.current = event.type === 'mousedown' && event.button === 0;
+    };
+    window.addEventListener('mousedown', notePress, true);
+    window.addEventListener('mouseup', notePress, true);
+    return () => {
+      window.removeEventListener('mousedown', notePress, true);
+      window.removeEventListener('mouseup', notePress, true);
+      pressing.current = false;
+    };
+  }, [recording]);
+
+  // The press that takes the focus away becomes a click only if what is under the pointer has not
+  // moved by its release, so the row keeps its height until that click has been sent.
+  const handleBlur = () => {
+    if (!pressing.current) {
+      cancelRecording();
+      return;
+    }
+    window.addEventListener('mouseup', () => setTimeout(cancelRecording), {
+      once: true,
+      capture: true,
+    });
+  };
+
   const handleKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
     if (!recording) return;
     if (event.key === 'Tab') {
-      setRecording(false);
+      cancelRecording();
       return;
     }
     event.preventDefault();
     event.stopPropagation();
     if (event.key === 'Escape' && !event.metaKey && !event.ctrlKey) {
-      setRecording(false);
+      cancelRecording();
       return;
     }
     const chord = chordFromKeyboardEvent(event.nativeEvent, isMac);
@@ -152,7 +186,7 @@ function ShortcutRow({ shortcut, effective, isMac, enabled, onEnabledChange }: S
               setRecording((value) => !value);
             }}
             onKeyDown={handleKeyDown}
-            onBlur={() => setRecording(false)}
+            onBlur={handleBlur}
             className={`${KEY_GROUP_CLASS} min-h-8 rounded-md px-1 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:ring-2 aria-pressed:ring-ring pointer-coarse:min-h-11`}
           >
             {recording ? (
@@ -269,6 +303,9 @@ export function KeyboardShortcutsPane({
     <div className="flex flex-col">
       {showHeading ? <h1 className="text-2xl font-medium text-foreground">Keyboard</h1> : null}
       <p className={`text-sm text-muted-foreground ${showHeading ? 'mt-2' : ''}`}>{INSTRUCTION}</p>
+      <div className="mt-2 empty:hidden">
+        <PreferenceSyncNotice />
+      </div>
 
       <div className={SEARCH_BAR_CLASS}>
         <SearchInput

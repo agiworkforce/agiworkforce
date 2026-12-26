@@ -222,6 +222,53 @@ describe('owned workspace selection', () => {
     expect(finalizeWorkspaceSwitch).not.toHaveBeenCalled();
     client.clear();
   });
+
+  it('reads the workspaces again when the connection comes back', async () => {
+    let offline = true;
+    const fetcher = vi.fn(async () => {
+      if (offline) throw new TypeError('Failed to fetch');
+      return json(personal);
+    });
+    vi.stubGlobal('fetch', fetcher);
+    const { result, client } = setup();
+    await waitFor(() => expect(result.current.read.readFailed).toBe(true));
+    expect(result.current.read.data).toBeUndefined();
+
+    offline = false;
+    act(() => {
+      window.dispatchEvent(new Event('online'));
+    });
+    await waitFor(() => expect(result.current.read.data?.scope).toBe('personal'));
+    expect(fetcher).toHaveBeenCalledTimes(2);
+
+    act(() => {
+      window.dispatchEvent(new Event('online'));
+    });
+    expect(result.current.read.readFailed).toBe(false);
+    expect(result.current.read.data?.scope).toBe('personal');
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    client.clear();
+  });
+
+  it('never lets a returning connection lift a switch that nobody confirmed', async () => {
+    const fetcher = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === 'PUT') throw new TypeError('network unavailable');
+      return json(personal);
+    });
+    vi.stubGlobal('fetch', fetcher);
+    const { result, client } = setup();
+    await waitFor(() => expect(result.current.read.data?.scope).toBe('personal'));
+    await act(async () => {
+      await expect(result.current.select.mutateAsync(ORG)).rejects.toThrow();
+    });
+    act(() => {
+      window.dispatchEvent(new Event('online'));
+    });
+    expect(result.current.read.requiresReload).toBe(true);
+    expect(result.current.read.readFailed).toBe(false);
+    expect(result.current.read.data).toBeUndefined();
+    client.clear();
+  });
 });
 
 type ImportedModule0 = typeof import('@/features/workspaces/lib/workspace-cache-scope');

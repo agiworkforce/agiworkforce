@@ -2145,7 +2145,7 @@
                 "Chrome: options page consent for browser control per site, and side panel microphone notice (apps/extension/src/features/computer-use/browserControlConsent.ts:6, apps/extension/src/features/side-panel/voice.ts:76)",
                 "CLI: approval overlay with keys (apps/cli/src/tui/widgets/approval_overlay.rs:60)",
                 "VS Code: approval prompts keyed by tool (apps/extension-vscode/src/features/permissions/approvalScope.ts:18)",
-                "Pairing: Remote Control section 'Pair a phone' on desktop (apps/web/features/desktop-host/components/RemoteControlSection.tsx:291); VS Code panel with QR (apps/extension-vscode/src/features/remote-control/index.ts:140)"
+                "Pairing: Remote Control section 'Pair a phone' on desktop (apps/web/features/desktop-host/components/RemoteControlSection.tsx:291); VS Code has a panel with a QR in the code, which does not open today: the command only says 'Remote Control is coming soon.' (apps/extension-vscode/src/features/remote-control/index.ts:182-186)"
               ],
               "prerequisites": [
                 "Desktop pairing needs a signed-in account on a paid plan, a workspace policy that allows Remote Control, and the server-side screen-share switch open; Free is refused with 403 plan_upgrade_required (apps/web/app/api/pair/initiate/route.ts:55-67, apps/web/lib/feature-flags/remote-control-gate.ts:95-125; the desktop UI says 'Remote Control comes with paid plans.' at apps/web/features/desktop-host/components/RemoteControlSection.tsx:48)",
@@ -2201,7 +2201,8 @@
                 "Mobile pairing copy says 'accounts are not compared' while the claim route does bind the account (apps/mobile/src/features/companion/components/ConnectionStateViews.tsx:122, apps/web/app/api/pair/claim/route.ts:40)"
               ],
               "disconnected_or_disabled": [
-                "Mobile Remote Control and companion screens render 'FeatureUnavailable' because FEATURES.companion and FEATURES.dispatch are false (apps/mobile/lib/v1FeatureFlags.ts:12, :16, apps/mobile/app/(app)/settings/remote-control.tsx:131)"
+                "Mobile Remote Control and companion screens render 'FeatureUnavailable' because FEATURES.companion and FEATURES.dispatch are false (apps/mobile/lib/v1FeatureFlags.ts:12, :16, apps/mobile/app/(app)/settings/remote-control.tsx:131)",
+                "VS Code: no phone can be paired today. The command AGI Code: Remote Control only shows 'Remote Control is coming soon.' while REMOTE_CONTROL_RELEASE_STATE is 'coming_soon' (apps/extension-vscode/src/features/remote-control/index.ts:182-186; packages/contracts/types/src/remote-control-release.ts:16)."
               ],
               "not_available": [
                 "Web microphone explanation: not found",
@@ -2707,7 +2708,8 @@
               "Web voice button explanation: not read",
               "CLI folder-access dialog (apps/cli/src/tui/tui_app.rs:4865 in the brief) was not verified",
               "Whether Tauri desktop code ships"
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F012-10",
@@ -2743,7 +2745,7 @@
                 "Web: /welcome page showing the wizard (apps/web/app/welcome/page.tsx:12).",
                 "Mobile: first screen after the age gate when no 'onboarding-done' value exists (apps/mobile/app/index.tsx:16).",
                 "CLI: first interactive launch with no .setup_complete file, or 'agi onboarding' (apps/cli/src/lib.rs:6119) (apps/cli/src/lib.rs:7803).",
-                "VS Code: Getting Started walkthrough 'Get started with AGI Code' and the command 'Code: Show Getting Started' (apps/extension-vscode/package.json:818) and a first-run panel in the sidebar (apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:1392).",
+                "VS Code: Getting Started walkthrough 'Get started with AGI Code' and the command 'AGI Code: Show Getting Started' (apps/extension-vscode/package.json:818) and a first-run panel in the sidebar (apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:1392).",
                 "Chrome: Welcome page opened on install, title 'Welcome to AGI' (apps/extension/src/background.ts:7697) (apps/extension/src/welcome.html:6).",
                 "Desktop: the hosted web wizard (doc: AGENTS.md section 5)."
               ],
@@ -2778,7 +2780,7 @@
                 "Web: name and work description are stored as general preferences and editable later in Settings (apps/web/features/onboarding/lib/onboarding-preferences.ts:58).",
                 "Mobile: personalization nickname and occupation (apps/mobile/app/(public)/onboarding.tsx:310).",
                 "CLI: 'agi onboarding' re-runs; /login configures later.",
-                "VS Code: 'Code: Show Getting Started' resets the seen flag (apps/extension-vscode/src/core/commandSetup.ts:2543)."
+                "VS Code: 'AGI Code: Show Getting Started' resets the seen flag (apps/extension-vscode/src/core/commandSetup.ts:2543)."
               ]
             },
             "current_implementation": {
@@ -3297,7 +3299,7 @@
               "Whether the VS Code first-run panel appears automatically on first launch or only through the command (hide message seen at ChatStateManager.ts:1392).",
               "Chrome side-panel tour behaviour."
             ],
-            "corrected_on": "2026-12-25"
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F014-09",
@@ -4928,7 +4930,7 @@
             "purpose": {
               "what_it_does": "Approval cards stop a tool call until the person allows or denies it (once, for this chat, or always where the scope is offered). Question cards (clarify.v1) show up to four questions with up to four options each and an optional 'something else' box; the answers go back to the assistant as the next turn input. (apps/web/features/chat/components/approvals/ToolApprovalCard.tsx:57-140; apps/web/lib/services/clarify-tool-service.ts:12-16; apps/web/features/chat/components/messages/cards/ClarifyCard.tsx:86-229)",
               "why_it_exists": "Consent must be explicit before an action that changes things, and a vague request is better answered with a few structured questions than with a guess. (doc: AGENTS.md section 9; area brief S22.28, S22.29)",
-              "who_uses_it": "Anyone using an agent that calls tools (all six apps) and anyone whose request is vague (the model-driven clarify tool is offered on web, desktop via hosted web, mobile and Chrome; VS Code has its own separate 'AGI asks' question card that does not come from clarify.v1; CLI shows tool-server questions). [apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1278-1291; apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:7262-7300]",
+              "who_uses_it": "Anyone using an agent that calls tools (all six apps) and anyone whose request is vague (the model-driven clarify tool is offered on web, desktop via hosted web, mobile and Chrome; VS Code has its own separate question above the message box that does not come from clarify.v1; CLI shows tool-server questions). [apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1278-1291; apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:8982-9038]",
               "problems_solved": [
                 "The person sees the tool name, risk tier, destructive notice and parameters before saying yes.",
                 "The assistant does not guess missing details; it asks.",
@@ -4946,7 +4948,7 @@
                 "Web and Desktop (hosted web app): approval card is a section labelled 'Approve <tool>' with buttons from the scope labels (Allow once, Allow for this chat, Always allow) and 'Deny' (apps/web/features/chat/components/approvals/ToolApprovalCard.tsx:79-140; packages/contracts/types/src/tool-approval-policy.ts:23-36). Question card is a card in the reply with buttons 'Send answers' and 'I'll just type it' (ClarifyCard.tsx:195-216).",
                 "Mobile: approval controls with 'Raw JSON' toggle, guidance field and decision buttons (apps/mobile/src/features/chat/components/CloudToolApprovalControls.tsx:260-410). Question card with 'Send answers' and 'I'll just type it' (apps/mobile/src/features/chat/components/ClarifyCard.tsx).",
                 "CLI: full-screen approval overlay titled 'Tool Approval' with keys y, n, s, a, d, t and Tab to add a note; MCP request overlay with Accept, Decline, Cancel (apps/cli/src/tui/widgets/approval_overlay.rs:1-30; elicitation_overlay.rs:1-25,375).",
-                "VS Code: approval card with approve/deny style buttons and a guidance field; question card titled 'AGI asks' with option buttons, 'Skip' and a typed-answer box; this card is a separate request/response path (respondToApproval), not clarify.v1 (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:7262-7360).",
+                "VS Code: above the message box, a permission question with 'Allow' and 'Deny', or a question from AGI with its choices and 'Skip'; other words are typed in the message box itself; this card is a separate request/response path (respondToApproval), not clarify.v1 (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:8895-9038).",
                 "Chrome side panel: approval with 'Approve', 'Decline', 'Allow for this chat' and a guidance field (apps/extension/_locales/en/messages.json:1154-1170,1942; apps/extension/src/features/side-panel/bubbles.ts:946-1042); question card built by buildClarifyCard (apps/extension/src/features/side-panel/interactiveCards.ts; bubbles.ts:245)."
               ],
               "prerequisites": [
@@ -4985,11 +4987,11 @@
                 "Mobile ClarifyCard registered in InteractiveCardBlock (apps/mobile/src/features/chat/components/InteractiveCardBlock.tsx:1077-1088). The brief marks S22.29 mobile as missing; code contradicts it.",
                 "Mobile cloud approval controls (CloudToolApprovalControls.tsx).",
                 "CLI approval overlay and MCP elicitation overlay with unit tests inside the Rust files.",
-                "VS Code approval card and 'AGI asks' question card (webviewContent.ts:7262-7360). The brief marks vscode questionnaires missing; code contradicts it.",
+                "VS Code permission question and question from AGI, both above the message box (webviewContent.ts, renderApprovalCard and renderQuestionCard). The brief marks vscode questionnaires missing; code contradicts it.",
                 "Chrome approval buttons and clarify card (bubbles.ts:946-1042; interactiveCards.ts:245)."
               ],
               "incomplete": [
-                "VS Code asks one question at a time with options and a typed answer, not a multi-question form; it is a separate respondToApproval path, not clarify.v1 (webviewContent.ts:7262-7360).",
+                "VS Code asks one question at a time with options and a typed answer, not a multi-question form; it is a separate respondToApproval path, not clarify.v1 (webviewContent.ts:8982-9038).",
                 "CLI elicitation overlay answers MCP server requests, not the model's clarify tool; the brief maps S22.29 to it (elicitation_overlay.rs:1-25). Whether the CLI has a model-driven question card is unknown. The server never offers the clarify tool to the CLI surface (request-processor.ts:1278-1291).",
                 "The surface feature matrix lists CLI approvals as 'unverified' for reachability (doc: docs/product/surface-feature-matrix.md:397), though tui_app.rs maps overlay choices to decisions (apps/cli/src/tui/tui_app.rs:1595-1625)."
               ],
@@ -5164,7 +5166,7 @@
                 "kind": "component",
                 "name": "VS Code webview approval and question cards",
                 "path": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-                "role": "renderQuestionCard (line 7262) and approval cards; the question card uses a separate respondToApproval path, not clarify.v1."
+                "role": "renderQuestionCard and renderApprovalCard; the question card uses a separate respondToApproval path, not clarify.v1."
               },
               {
                 "kind": "component",
@@ -5338,7 +5340,7 @@
                 },
                 {
                   "path": "apps/extension-vscode/src/__tests__/approvalCard.webview.test.ts",
-                  "covers": "VS Code approval card"
+                  "covers": "VS Code permission question"
                 },
                 {
                   "path": "apps/cli/src/tui/widgets/approval_overlay.rs",
@@ -5406,7 +5408,7 @@
               {
                 "gap": "VS Code question card handles one question at a time, not the multi-question form; it is a separate respondToApproval path and does not come from clarify.v1, which the server never offers to VS Code.",
                 "affects": "VS Code",
-                "evidence": "webviewContent.ts:7262-7360; request-processor.ts:1278-1291",
+                "evidence": "webviewContent.ts:8982-9038; request-processor.ts:1278-1291",
                 "work_needed": "Decide whether VS Code should get the clarify.v1 tool and form, or keep its own question path."
               },
               {
@@ -5418,7 +5420,7 @@
               {
                 "gap": "Brief is out of date on mobile, VS Code and Chrome questionnaires.",
                 "affects": "Brief accuracy",
-                "evidence": "mobile InteractiveCardBlock.tsx:1077; webviewContent.ts:7262; bubbles.ts:245",
+                "evidence": "mobile InteractiveCardBlock.tsx:1077; webviewContent.ts:8982; bubbles.ts:245",
                 "work_needed": "Update brief; live-check each app."
               },
               {
@@ -5484,7 +5486,7 @@
               {
                 "rel": "available_on",
                 "to": "surface:vscode",
-                "evidence": "webviewContent.ts:7262"
+                "evidence": "webviewContent.ts:8982"
               },
               {
                 "rel": "available_on",
@@ -5518,7 +5520,8 @@
               "Which providers' models reliably call the clarify tool.",
               "Live behaviour on Chrome and VS Code (only unit tests exist).",
               "Whether the Tauri desktop code has its own approval UI that is still used (public desktop shows the hosted web app, doc: AGENTS.md section 5)."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F024-12",
@@ -16604,8 +16607,8 @@
             "aliases": [
               "AGI Code sidebar chat",
               "AGI Code view (agi-workforce.sidebar)",
-              "Code: Open Chat",
-              "Code: Open Chat in Editor",
+              "AGI Code: Open Chat",
+              "AGI Code: Open Chat in Editor",
               "AGI Chat editor tab (ChatEditorPanel)",
               "S73.01",
               "S73.02",
@@ -16631,7 +16634,7 @@
             "user_experience": {
               "where_to_find_it": [
                 "VS Code: activity-bar container titled 'AGI Code' with one webview view named 'AGI Code' (apps/extension-vscode/package.json:953-970).",
-                "VS Code: command palette titles 'Code: Open Chat' (agi-workforce.chat) and 'Code: Open Chat in Editor' (agi-workforce.openChatInEditor) (apps/extension-vscode/package.json:88-96).",
+                "VS Code: command palette titles 'AGI Code: Open Chat' (agi-workforce.chat) and 'AGI Code: Open Chat in Editor' (agi-workforce.openChatInEditor) (apps/extension-vscode/package.json:88-96).",
                 "VS Code: keyboard shortcut Cmd+Shift+A (Ctrl+Shift+A on Windows/Linux) runs agi-workforce.chat when no AGI diff is under the cursor (apps/extension-vscode/package.json:1487-1491).",
                 "VS Code: the editor-tab chat is titled 'AGI Chat', then 'AGI Chat 2' and so on (apps/extension-vscode/src/providers/chatEditorPanel.ts:63).",
                 "VS Code native Chat: participant named 'agi' (full name 'AGI Code') (apps/extension-vscode/package.json:891-896).",
@@ -16653,7 +16656,7 @@
                 "Model picker grouped 'On this device', 'Your providers', 'Managed Cloud', 'Unavailable' (ChatStateManager.ts:2034-2121)."
               ],
               "journey": [
-                "Click the 'AGI Code' icon in the activity bar, or run 'Code: Open Chat'. With setting chatLocation 'editor' the command opens the tab instead (apps/extension-vscode/src/core/commandSetup.ts:1111-1125; package.json:1456-1465).",
+                "Click the 'AGI Code' icon in the activity bar, or run 'AGI Code: Open Chat'. With setting chatLocation 'editor' the command opens the tab instead (apps/extension-vscode/src/core/commandSetup.ts:1111-1125; package.json:1456-1465).",
                 "Wait while the panel shows 'Checking the developer runtime…' (webviewContent.ts:4303-4307).",
                 "If a status block shows, use its button (open folder, manage trust, install CLI, setup).",
                 "When ready, type a message and send with Enter (or the key chosen in settings).",
@@ -16687,7 +16690,7 @@
                 "The exact screen text for every error category and its translation was not read in full; only the mapping code was opened (errorPresentation.ts:110-150)."
               ],
               "disconnected_or_disabled": [
-                "agiWorkforce.useTerminal (default false, package.json:1472-1476) routes 'Code: Open Chat' to a terminal session instead of the webview when turned on (commandSetup.ts:1111-1115)."
+                "agiWorkforce.useTerminal (default false, package.json:1472-1476) routes 'AGI Code: Open Chat' to a terminal session instead of the webview when turned on (commandSetup.ts:1111-1115)."
               ],
               "not_available": [
                 "Web, Desktop, Mobile, CLI and Chrome do not have this feature; the brief marks only vscode (area brief S73.01, S73.02, S73.28).",
@@ -16717,7 +16720,7 @@
               "acceptance_criteria": [
                 "With a trusted folder open and the CLI installed, clicking the AGI Code icon shows the chat and the status block disappears.",
                 "Sending a message streams a reply; pressing stop ends it and the composer is usable again.",
-                "Opening 'Code: Open Chat in Editor' twice gives tabs 'AGI Chat' and 'AGI Chat 2'.",
+                "Opening 'AGI Code: Open Chat in Editor' twice gives tabs 'AGI Chat' and 'AGI Chat 2'.",
                 "Opening a window with no folder shows 'Open a workspace' style text and an Open folder button.",
                 "Opening an untrusted folder shows a Manage Trust button and sends nothing.",
                 "A simulated 429 shows a rate-limit error with a retry control; a 402 shows a subscription error without a plain retry."
@@ -17000,7 +17003,7 @@
                 {
                   "name": "Editor tab",
                   "steps": [
-                    "Run 'Code: Open Chat in Editor' twice."
+                    "Run 'AGI Code: Open Chat in Editor' twice."
                   ],
                   "expected": "Two tabs, AGI Chat and AGI Chat 2."
                 },
@@ -17022,7 +17025,7 @@
               ],
               "diagnostics": [
                 "Developer output channel registered by registerDeveloperOutput (chatSetup.ts:45).",
-                "Command 'Code: Export Diagnostics' (agi-workforce.exportDiagnostics) requires sign-in and sends diagnostics to the cloud web origin, so it is a server call (commandSetup.ts:1504-1530).",
+                "Command 'AGI Code: Export Diagnostics' (agi-workforce.exportDiagnostics) requires sign-in and sends diagnostics to the cloud web origin, so it is a server call (commandSetup.ts:1504-1530).",
                 "Runtime spawn failures logged from localRuntimeClient.ts around line 2573."
               ]
             },
@@ -17115,7 +17118,8 @@
               "Where the local runtime stores thread data on disk.",
               "Whether Local chat works fully signed out; no code was found requiring sign-in but this was not exercised.",
               "Which exact cloud route the runtime uses for Managed Cloud models."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F076-02",
@@ -24496,7 +24500,7 @@
               "Repository to review deck (S110.13)",
               "/continue-with-cloud"
             ],
-            "summary": "A coding session can run in a managed cloud sandbox on a GitHub repository. A local session can be handed to it from the CLI (agi code handoff) or from VS Code (Code: Continue in the Cloud), and a cloud branch can be brought back with agi resume --teleport or VS Code's Bring the branch in. It works only when managed Code is switched on. Design-to-code and review decks are not built.",
+            "summary": "A coding session can run in a managed cloud sandbox on a GitHub repository. A local session can be handed to it from the CLI (agi code handoff) or from VS Code (AGI Code: Continue in the Cloud), and a cloud branch can be brought back with agi resume --teleport or VS Code's Bring the branch in. It works only when managed Code is switched on. Design-to-code and review decks are not built.",
             "purpose": {
               "what_it_does": "Runs a coding agent in a cloud sandbox on a repository branch, lets the person follow it on web, mobile, CLI or VS Code, approve its steps, open a pull request, and move work between the local checkout and the cloud.",
               "why_it_exists": "The brief wants an explicit local-to-cloud hand-off, a cloud result brought into the local checkout with review, a design implemented in the user's repo and a repository turned into a review deck (doc: knowledge-base/data/area-briefs/110-cross-product-experiences-to-include-in-the-product-map.md, S110.12, S110.13, S110.22, S110.23). The cloud parity spec says cloud sessions must match Claude's (doc: docs/specs/agi-code-cloud-parity/spec.md).",
@@ -24508,7 +24512,7 @@
               ],
               "use_cases": [
                 "From the CLI: push the branch, run agi code handoff, review what moves, confirm.",
-                "In VS Code run 'Code: Continue in the Cloud', type a task, confirm the review.",
+                "In VS Code run 'AGI Code: Continue in the Cloud', type a task, confirm the review.",
                 "On web open /code, pick a repository and start a task.",
                 "In VS Code pick a cloud session and choose 'Bring the branch in'."
               ]
@@ -24518,7 +24522,7 @@
                 "Web (and desktop's hosted web app): /code page, button 'Start the task' (apps/web/app/code/page.tsx; apps/web/features/code/code-surface.ts:131).",
                 "CLI: `agi code start|handoff|list|show|open|approvals|approve|reject` (apps/cli/src/lib.rs:3033-3190) and `agi resume --teleport` (lib.rs:917-926).",
                 "CLI chat: /continue-with-cloud, /fork-cloud, /managed-cloud (claude_parity.rs:247-249). This is a different thing: it moves a chat transcript from Local or BYOK to Managed mode, not a code session.",
-                "VS Code: command 'Code: Continue in the Cloud' (apps/extension-vscode/package.json:592-594); the session picker has 'Continue here', 'Bring the branch in' and 'Open on web' (cloudCodeSessions.ts:81, 215-232).",
+                "VS Code: command 'AGI Code: Continue in the Cloud' (apps/extension-vscode/package.json:592-594); the session picker has 'Continue here', 'Bring the branch in' and 'Open on web' (cloudCodeSessions.ts:81, 215-232).",
                 "Mobile: Cloud Code sessions list, new session sheet and changes sheet (apps/mobile/src/features/cloud-code/*).",
                 "Chrome: not found."
               ],
@@ -24967,7 +24971,7 @@
                   "name": "VS Code continue signed out",
                   "steps": [
                     "Sign out.",
-                    "Run Code: Continue in the Cloud."
+                    "Run AGI Code: Continue in the Cloud."
                   ],
                   "expected": "Warning to sign in; no session."
                 }
@@ -25104,7 +25108,7 @@
               "How the web 'review changes' panel presents the diff before the pull request.",
               "Exact migration files for the cloud session tables."
             ],
-            "corrected_on": "2026-12-25"
+            "corrected_on": "2026-12-26"
           }
         ]
       }
@@ -25684,7 +25688,7 @@
           "sections": [
             {
               "heading": "What it is and who uses it",
-              "markdown": "**What it is.** AGI Code is the VS Code surface (surface:vscode) of AGI Workforce. It gives developers a sidebar chat, an editor-tab chat, and an `@agi` participant in VS Code's own Chat view. It also adds editor helpers: explain, fix, refactor, tests, docs, code review, terminal help, hover, CodeLens and inline completions. [code] (apps/extension-vscode/package.json:2-4, 62-70; apps/extension-vscode/README.md)\n\n**Who uses it.** Developers who want an agent scoped to the repository they have open. Chat, agent runs and history are scoped to the workspace folder and run through the AGI CLI on the user's machine. [code] (apps/extension-vscode/README.md:19-24; apps/extension-vscode/docs/CONTRIBUTING-NOTES.md Purpose)\n\n**Where it sits in the product.** The suite doc calls it the IDE-native developer assistant, workspace scoped. It belongs to the \"Host Developer\" domain with Desktop Code and the CLI. It is not part of the consumer \"Account Cloud\" domain. [requirement] (docs/product/suite.md:35; docs/product/surface-feature-matrix.md:19)\n\n**Platforms.** The web status helper lists macOS, Windows and Linux. The manifest needs VS Code `^1.100.0`, runs in the workspace extension host (`extensionKind: workspace`), and does not support virtual workspaces. [code] (apps/web/lib/surface-status.ts:45; apps/extension-vscode/package.json:34-39, 107-111)\n\n**Names.** Display name is \"AGI Code\", marketplace id `agiworkforce.agi-workforce`, publisher `agiworkforce`, pricing field \"Free\", flagged `preview: true`. Command titles start with \"Code:\". [code] (apps/extension-vscode/package.json:3,6,31-33; .github/workflows/release-vscode-extension.yml publish job url)"
+              "markdown": "**What it is.** AGI Code is the VS Code surface (surface:vscode) of AGI Workforce. It gives developers a sidebar chat, an editor-tab chat, and an `@agi` participant in VS Code's own Chat view. It also adds editor helpers: explain, fix, refactor, tests, docs, code review, terminal help, hover, CodeLens and inline completions. [code] (apps/extension-vscode/package.json:2-4, 62-70; apps/extension-vscode/README.md)\n\n**Who uses it.** Developers who want an agent scoped to the repository they have open. Chat, agent runs and history are scoped to the workspace folder and run through the AGI CLI on the user's machine. [code] (apps/extension-vscode/README.md:19-24; apps/extension-vscode/docs/CONTRIBUTING-NOTES.md Purpose)\n\n**Where it sits in the product.** The suite doc calls it the IDE-native developer assistant, workspace scoped. It belongs to the \"Host Developer\" domain with Desktop Code and the CLI. It is not part of the consumer \"Account Cloud\" domain. [requirement] (docs/product/suite.md:35; docs/product/surface-feature-matrix.md:19)\n\n**Platforms.** The web status helper lists macOS, Windows and Linux. The manifest needs VS Code `^1.100.0`, runs in the workspace extension host (`extensionKind: workspace`), and does not support virtual workspaces. [code] (apps/web/lib/surface-status.ts:45; apps/extension-vscode/package.json:34-39, 107-111)\n\n**Names.** Display name is \"AGI Code\", marketplace id `agiworkforce.agi-workforce`, publisher `agiworkforce`, pricing field \"Free\", flagged `preview: true`. Command titles start with \"AGI Code:\". [code] (apps/extension-vscode/package.json:3,6,31-33; .github/workflows/release-vscode-extension.yml publish job url)"
             },
             {
               "heading": "How it is built",
@@ -25712,7 +25716,7 @@
             },
             {
               "heading": "Release state",
-              "markdown": "**Implementation status.** Code is present and wired: the manifest, activation, sign-in, runtime pool, model picker, tree views and a release workflow all exist. [code] (package.json; src/extension.ts; .github/workflows/release-vscode-extension.yml)\n\n**Version.** `package.json` is `0.0.2`, flagged preview. A git tag `v-vscode-0.0.1` exists. Tag format for releases is `v-vscode-X.Y.Z` (stable) or `v-vscode-X.Y.Z-<beta|rc|nightly|alpha|canary>.N` (pre-release channel), and the tag version must equal the manifest version. [code] (package.json:5; git tag list; release-vscode-extension.yml tag check)\n\n**Release pipeline.** On a tag push or manual dispatch: typecheck, lint, tests, webview tests, release-guard self test, production package, `verify:package`, SHA-256, secret and dev-endpoint scan of the unpacked VSIX, install of the exact VSIX in a clean VS Code profile under xvfb, upload. Publish job (protected environment `vscode-marketplace`) logs in to Microsoft Entra by GitHub OIDC and runs `vsce publish`. An optional Open VSX job (for VS Code forks) stays off until the variable `OPEN_VSX_PUBLISH` is `true`. [code] (release-vscode-extension.yml)\n\n**Is it published? [unknown].** The surface matrix says the workflow had no GitHub runs or matching release and that Marketplace publication was not independently proven. The web status map marks `vscode` as \"Coming soon\", and the web page `/vscode-extension` shows that label. [requirement] (docs/product/suite.md; docs/product/surface-feature-matrix.md:27, 74; apps/web/lib/surface-status.ts:11; apps/web/app/vscode-extension/page.tsx:34)\n\n**Blocked by the CLI.** The extension chat needs the AGI CLI, which has no signed release yet. Until then VS Code chat works only from a source build. [requirement] (audit/blockers/14-desktop-and-vscode-need-unpublished-cli.md; docs/product/suite.md:72) The installer command `Code: Install AGI CLI` reads `/api/releases/cli/latest`. [code] (src/integrations/cliInstaller.ts:6)\n\n**Verification status.** The 2026-09 audit judged VS Code \"solid\" for editor integration but \"needs the local CLI\". No live run is recorded in the files read. [requirement] (audit/overview.md:229, 398)"
+              "markdown": "**Implementation status.** Code is present and wired: the manifest, activation, sign-in, runtime pool, model picker, tree views and a release workflow all exist. [code] (package.json; src/extension.ts; .github/workflows/release-vscode-extension.yml)\n\n**Version.** `package.json` is `0.0.2`, flagged preview. A git tag `v-vscode-0.0.1` exists. Tag format for releases is `v-vscode-X.Y.Z` (stable) or `v-vscode-X.Y.Z-<beta|rc|nightly|alpha|canary>.N` (pre-release channel), and the tag version must equal the manifest version. [code] (package.json:5; git tag list; release-vscode-extension.yml tag check)\n\n**Release pipeline.** On a tag push or manual dispatch: typecheck, lint, tests, webview tests, release-guard self test, production package, `verify:package`, SHA-256, secret and dev-endpoint scan of the unpacked VSIX, install of the exact VSIX in a clean VS Code profile under xvfb, upload. Publish job (protected environment `vscode-marketplace`) logs in to Microsoft Entra by GitHub OIDC and runs `vsce publish`. An optional Open VSX job (for VS Code forks) stays off until the variable `OPEN_VSX_PUBLISH` is `true`. [code] (release-vscode-extension.yml)\n\n**Is it published? [unknown].** The surface matrix says the workflow had no GitHub runs or matching release and that Marketplace publication was not independently proven. The web status map marks `vscode` as \"Coming soon\", and the web page `/vscode-extension` shows that label. [requirement] (docs/product/suite.md; docs/product/surface-feature-matrix.md:27, 74; apps/web/lib/surface-status.ts:11; apps/web/app/vscode-extension/page.tsx:34)\n\n**Blocked by the CLI.** The extension chat needs the AGI CLI, which has no signed release yet. Until then VS Code chat works only from a source build. [requirement] (audit/blockers/14-desktop-and-vscode-need-unpublished-cli.md; docs/product/suite.md:72) The installer command `AGI Code: Install AGI CLI` reads `/api/releases/cli/latest`. [code] (src/integrations/cliInstaller.ts:6)\n\n**Verification status.** The 2026-09 audit judged VS Code \"solid\" for editor integration but \"needs the local CLI\". No live run is recorded in the files read. [requirement] (audit/overview.md:229, 398)"
             },
             {
               "heading": "Differences from the unified experience",

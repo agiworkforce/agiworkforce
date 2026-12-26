@@ -5,6 +5,7 @@ import { isModelLive, listCanonicalModels, type ModelMetadata } from '@agiworkfo
 import { useChatStore } from '@shared/stores/web-chat-store';
 import { useThinkingStore } from '@shared/stores/thinking-store';
 import { chatCompletionEndpoint } from '@/features/chat/lib/free-quota-selection';
+import { runLocalTurn } from '@/features/chat/lib/local-turn';
 import { useChatStream } from './useChatStream';
 
 const authMocks = vi.hoisted(() => ({ getToken: vi.fn() }));
@@ -524,6 +525,27 @@ describe('useChatStream reasoning stamp on the waiting assistant turn', () => {
 
     expect(turns).toHaveLength(0);
     expect(localTurns.stamps).toEqual([false]);
+  });
+
+  it('answers a question about a report with a local model, which reads the report as text', async () => {
+    const { result, unmount } = renderHook(() => useChatStream());
+    let answered = false;
+    await act(async () => {
+      answered = await result.current.sendMessage('Which line is current?', {
+        conversationId: CHAT_A,
+        model: localModelId('ollama', 'fixture-local-model'),
+        localReference: 'Node 24 is LTS.',
+      });
+    });
+    unmount();
+
+    expect(answered).toBe(true);
+    const asked = useChatStore.getState().messages.find((message) => message.role === 'user');
+    expect(asked?.content).toBe('Which line is current?');
+    expect(vi.mocked(runLocalTurn).mock.lastCall?.[0].messages.at(-1)).toEqual({
+      role: 'user',
+      content: 'Node 24 is LTS.\n\nWhich line is current?',
+    });
   });
 
   it('restamps from the model the server resolved for an Auto pick', async () => {

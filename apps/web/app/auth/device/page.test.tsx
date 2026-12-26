@@ -196,10 +196,20 @@ describe('/auth/device page', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Use a different account' }));
 
     await waitFor(() => {
-      expect(authState.signOut).toHaveBeenCalledWith({
+      expect(authState.signOut).toHaveBeenCalledWith(expect.any(Function), {
         redirectUrl: '/login?redirectTo=%2Fauth%2Fdevice%3Fuser_code%3DABCD-1234',
       });
     });
+  });
+
+  it('says so when switching accounts could not end the session', async () => {
+    authState.signOut.mockRejectedValueOnce(new Error('still active'));
+    render(<AuthDevicePage />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Use a different account' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('could not log you out');
+    expect(screen.getByRole('button', { name: 'Use a different account' })).toBeEnabled();
   });
 
   it('renders a dedicated in-app Desktop surface and preserves it through sign-in', () => {
@@ -267,7 +277,7 @@ describe('/auth/device page', () => {
     expect(screen.getByRole('status')).toHaveTextContent('You can close this tab.');
     expect(screen.queryByRole('button', { name: 'Approve device' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /Manage linked devices/ }));
-    expect(routerPush).toHaveBeenCalledWith('/settings#account');
+    expect(routerPush).toHaveBeenCalledWith('/chat?settings=account');
   });
 
   it('declines the request with the same CSRF token and shows the declined state', async () => {

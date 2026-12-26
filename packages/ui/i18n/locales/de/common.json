@@ -97,6 +97,7 @@
   "logOutLosesWorkTitle": "Abmelden und nicht gespeicherte Änderungen verlieren?",
   "logOutLosesArtifactChanges": "Noch nicht in Ihrem Konto gespeichert: {{titles}}. Beim Abmelden werden diese Änderungen aus diesem Browser gelöscht und können nicht wiederhergestellt werden.",
   "logOutAnyway": "Trotzdem abmelden",
+  "logOutFailed": "Wir konnten Sie nicht abmelden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
   "untitledArtifact": "Ohne Titel",
   "navProjects": "Projekte",
   "navLibrary": "Bibliothek",
@@ -242,8 +243,8 @@
     "notifications": "Benachrichtigungen",
     "helpAndAbout": "Hilfe & Info",
     "usageRemaining": "Verbleibende Nutzung",
-    "usageRemainingValue": "Verbleibende Nutzung · {{value}}",
-    "usageRemainingChecking": "Verbleibende Nutzung · Wird geprüft…",
-    "usageRemainingUnavailable": "Verbleibende Nutzung · Nicht verfügbar"
+    "usageRemainingValue": "Verbleibende Nutzung, {{value}}",
+    "usageRemainingChecking": "Verbleibende Nutzung, Wird geprüft…",
+    "usageRemainingUnavailable": "Verbleibende Nutzung, Nicht verfügbar"
   }
 }

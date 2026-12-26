@@ -190,7 +190,7 @@
     "noProjectsYet": "Noch keine Projekte",
     "project": "Projekt",
     "projectOrFolder": "Projekt oder Ordner",
-    "queueHint": "Nachricht in Warteschlange · wird nach Abschluss der aktuellen Antwort gesendet",
+    "queueHint": "Nachricht in Warteschlange, wird nach Abschluss der aktuellen Antwort gesendet",
     "queueMessage": "Nachricht zur Warteschlange hinzufügen",
     "searchProjects": "Projekte durchsuchen",
     "selectModelToStart": "Wähle ein Modell, um zu starten",
@@ -661,7 +661,7 @@
     "public": "Alle mit dem Link",
     "workspace": "Alle in diesem Workspace ({{count}})",
     "workspaceNotice": "Nur Mitglieder deines Workspace können den Link öffnen, und nur, wenn sie angemeldet sind. Niemand sonst kann es, ob mit Link oder ohne.",
-    "createWorkspace": "Mit dem Workspace teilen · {{expiry}}",
+    "createWorkspace": "Mit dem Workspace teilen, {{expiry}}",
     "publicLinksOff": "Dein Workspace hat öffentliche Links deaktiviert. Du kannst diesen Chat trotzdem mit deinem Workspace teilen.",
     "createWorkspaceFailed": "Dieser Chat konnte nicht mit deinem Workspace geteilt werden."
   },
@@ -701,6 +701,13 @@
   "answerShare": {
     "shareText": "Antworttext teilen",
     "failed": "Diese Antwort konnte nicht geteilt werden"
+  },
+  "messageActions": {
+    "notDeleted": "Die Nachricht wurde nicht gelöscht",
+    "notRated": "Ihre Bewertung wurde nicht gespeichert",
+    "notPinned": "Die Nachricht wurde nicht angeheftet",
+    "notUnpinned": "Die Nachricht wurde nicht gelöst",
+    "tryAgain": "Versuchen Sie es erneut."
   },
   "composerPaste": {
     "tooLong": "Dieser eingefügte Text hat {{count}} Zeichen, mehr als die {{limit}}, die eine Nachricht fassen kann. Er wurde daher nicht in die Nachricht übernommen.",

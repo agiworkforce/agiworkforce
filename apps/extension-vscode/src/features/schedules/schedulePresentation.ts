@@ -94,13 +94,13 @@ export function scheduleDescription(task: ManagedCloudScheduleTask, now = Date.n
     scheduleCadence(task),
     scheduleNextRunLabel(task, now),
     scheduleLastRunLabel(task),
-  ].join(' · ');
+  ].join(', ');
 }
 
 export function scheduleTooltipLines(task: ManagedCloudScheduleTask, now = Date.now()): string[] {
   const lines = [
     scheduleTitle(task),
-    `${scheduleStatusLabel(task.status)} · ${scheduleCadence(task)} · ${task.timezone}`,
+    `${scheduleStatusLabel(task.status)}, ${scheduleCadence(task)}, ${task.timezone}`,
     scheduleNextRunLabel(task, now),
     scheduleLastRunLabel(task),
     tPlural('schedule.runsSoFar', task.executionCount),
@@ -130,7 +130,7 @@ export function scheduleRunLabel(run: ManagedCloudScheduleRun): string {
   const status = describeScheduleRunTiming(run, formatTimestamp)?.skipped
     ? 'Skipped'
     : scheduleRunStatusLabel(run.status);
-  return `${status} · ${formatPast(run.startedAt)}`;
+  return `${status}, ${formatPast(run.startedAt)}`;
 }
 
 const RUN_OUTPUT_PREVIEW_LENGTH = 120;
@@ -167,7 +167,7 @@ export function scheduleRunDetail(run: ManagedCloudScheduleRun): string {
   if (!timing?.skipped && run.error !== null && run.error.trim() !== '') {
     parts.push(run.error.trim());
   }
-  return parts.join(' · ');
+  return parts.join(', ');
 }
 
 export function scheduleApprovalDetail(pending: ManagedCloudScheduleRunPendingApproval): string {

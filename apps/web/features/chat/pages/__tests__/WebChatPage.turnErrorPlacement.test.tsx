@@ -12,7 +12,7 @@ type ScanModule5 = typeof import('../../components/ConversationTitleMenu');
 const CONVERSATION_ID = '00000000-0000-4000-8000-000000000931';
 const USER_MESSAGE_ID = '00000000-0000-4000-8000-0000000009c1';
 const SEND_FAILURE = 'Could not start the conversation.';
-const EMPTY_RESPONSE = /returned no response for this turn/i;
+const UNANSWERED = /this message was not answered/i;
 const COMPOSER_COLUMN_CLASSES = ['mx-auto', 'w-full', 'max-w-3xl', 'px-gutter-compact'];
 
 vi.mock('next/navigation', () => ({
@@ -324,7 +324,7 @@ describe('WebChatPage turn error notice placement', () => {
 
     render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
 
-    const notice = noticeFor(EMPTY_RESPONSE);
+    const notice = noticeFor(UNANSWERED);
     const composer = screen.getByTestId('chat-composer');
 
     expect(notice.parentElement).toBe(composer.parentElement);
@@ -338,7 +338,7 @@ describe('WebChatPage turn error notice placement', () => {
 
     render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
 
-    const column = noticeFor(EMPTY_RESPONSE).parentElement;
+    const column = noticeFor(UNANSWERED).parentElement;
     expect(column).not.toBeNull();
     for (const className of COMPOSER_COLUMN_CLASSES) {
       expect(column!.classList.contains(className)).toBe(true);
@@ -350,7 +350,7 @@ describe('WebChatPage turn error notice placement', () => {
 
     render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
 
-    expect(screen.getByTestId('message-list').contains(noticeFor(EMPTY_RESPONSE))).toBe(false);
+    expect(screen.getByTestId('message-list').contains(noticeFor(UNANSWERED))).toBe(false);
   });
 
   it('carries the retry control the founder used', () => {
@@ -358,7 +358,7 @@ describe('WebChatPage turn error notice placement', () => {
 
     render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
 
-    const notice = noticeFor(EMPTY_RESPONSE);
+    const notice = noticeFor(UNANSWERED);
     expect(notice.querySelector('button[aria-label="Retry this turn"]')).not.toBeNull();
   });
 
@@ -370,7 +370,7 @@ describe('WebChatPage turn error notice placement', () => {
 
     const notice = noticeFor(SEND_FAILURE);
     expect(notice.parentElement).toBe(screen.getByTestId('chat-composer').parentElement);
-    expect(screen.queryByText(EMPTY_RESPONSE)).toBeNull();
+    expect(screen.queryByText(UNANSWERED)).toBeNull();
   });
 
   it('stays quiet while a fresh turn is still running', () => {
@@ -378,7 +378,7 @@ describe('WebChatPage turn error notice placement', () => {
 
     render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
 
-    expect(screen.queryByText(EMPTY_RESPONSE)).toBeNull();
+    expect(screen.queryByText(UNANSWERED)).toBeNull();
   });
 
   it('names an image generation failure and links to the status page beside retry', () => {

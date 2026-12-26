@@ -262,13 +262,13 @@ describe('owned bulk chat settings', () => {
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
   });
 
-  it('refuses a same-account SDK session replacement during CSRF acquisition', async () => {
+  it('refuses a new sign-in of the same account during CSRF acquisition', async () => {
     const csrf = deferred<HeadersInit>();
     vi.mocked(addCsrfHeaders).mockReturnValueOnce(csrf.promise);
     render(<BulkConversationControls />, { wrapper });
     const old = await open();
     act(() => old.onConfirm());
-    fixture.sdk.session = { ...fixture.sdk.session };
+    fixture.sdk.session = { ...fixture.sdk.session, id: 'session-new' };
     await act(async () => csrf.resolve({}));
     expect(posts()).toHaveLength(0);
   });

@@ -15,6 +15,7 @@ import {
   readVendorAuthError,
   type AuthErrorKind,
 } from '@/lib/auth/error-taxonomy';
+import { endSession } from '@/lib/identity/end-session';
 import { useAuthCopy } from './authCopy';
 import type {
   AuthClient,
@@ -421,9 +422,9 @@ export function useIdentityAuthClient(
       // leaving it would sign in an address nobody has proven.
       try {
         if (unproven) await unproven.remove();
-        else if (unprovenSessionId !== null) await clerk.signOut(STAY_ON_PAGE);
+        else if (unprovenSessionId !== null) await endSession(clerk, { onEnded: STAY_ON_PAGE });
       } catch (error) {
-        if (unproven) await clerk.signOut(STAY_ON_PAGE);
+        if (unproven) await endSession(clerk, { onEnded: STAY_ON_PAGE });
         return unconfirmedAddress(error, email);
       }
       const { error } = await signInRef.current.create({ identifier: email });
@@ -571,7 +572,11 @@ export function useIdentityAuthClient(
               ? mfa.verifyEmailCode({ code })
               : mfa.verifyBackupCode({ code });
       const { error } = await attempt;
-      if (error) return fail(error);
+      if (error) {
+        return classifyAuthError(error).kind === 'code_incorrect'
+          ? fail(error, { message: copyRef.current.secondFactorRefused(factor.kind) })
+          : fail(error);
+      }
       return resolveSignInState(signInRef.current.identifier ?? '');
     },
     [fail, resolveSignInState],

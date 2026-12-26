@@ -17,20 +17,20 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A document shows its title in its card and viewer, falling back to a default when it has none.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/artifacts/artifactsTree.ts:37; apps/extension-vscode/src/features/artifacts/artifactPresentation.ts:78
-- **Where to find it:** Command Palette > Code: Show Artifacts > pick a row in the "Code, Artifacts" list (placeholder "Open an artifact…") (labels found in the code)
+- **Where to find it:** Command Palette > AGI Code: Show Artifacts > pick a row in the "AGI Code, Artifacts" list (placeholder "Open an artifact…") (labels found in the code)
 - **Needs:** a signed-in AGI Cloud account with artifacts, including one with no title
 
 ## S27.15 Selection toolbar.
 
 - **Expected:** Selecting text in a document shows a toolbar of actions for that selection.
 - **Code:** done. Evidence present: apps/extension-vscode/src/providers/codeActionProvider.ts:42
-- **Where to find it:** Select some text in an editor > right-click > Code: Explain Selection or Code: Refactor Code; or click the lightbulb (or press Cmd+.) and look for Refactor with Code (labels found in the code)
+- **Where to find it:** Select some text in an editor > right-click > AGI Code > Explain Selection or Refactor Code; or click the lightbulb (or press Cmd+.) and look for Refactor with AGI Code (labels found in the code)
 
 ## S27.37 Export to Markdown.
 
 - **Expected:** A document can be exported as a Markdown file.
 - **Code:** done. Evidence present: apps/extension-vscode/package.json:713; apps/extension-vscode/src/features/artifacts/artifactActions.ts:199
-- **Where to find it:** Command Palette > Code: Show Artifacts > hover a row > click the save icon "Save into the workspace" (command "Code: Save Artifact into Workspace") (labels found in the code)
+- **Where to find it:** Command Palette > AGI Code: Show Artifacts > hover a row > click the save icon "Save into the workspace" (command "AGI Code: Save Artifact into Workspace") (labels found in the code)
 - **Needs:** a signed-in AGI Cloud account with a Markdown artifact
 
 ## S27.41 Send-email review step.

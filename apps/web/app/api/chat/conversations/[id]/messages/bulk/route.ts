@@ -19,14 +19,16 @@ import { scheduleArtifactIndexing } from '../lib/index-artifacts';
 import { EXPLICIT_ARTIFACT_DERIVATION_POLICY } from '@agiworkforce/artifacts';
 import {
   assertParentInConversation,
-  conversationIsUnbranched,
+  endAfterSave,
+  HAS_THREAD_PARENTS_SQL,
   INSERT_MESSAGE_SQL,
+  INSERT_UNBRANCHED_MESSAGE_SQL,
   isHttpError,
   lockConversationThread,
-  resolveLinearTail,
   resolveParentId,
+  resolveThreadEnd,
   setActiveLeaf,
-  stampLinearParents,
+  storedMessage,
 } from '../lib/message-thread';
 import { requireConversationRouteId } from '@/lib/server/conversation-route-id';
 
@@ -72,8 +74,9 @@ async function handleBulkSave(request: NextRequest, context: RouteContext) {
     id: string;
     active_leaf_message_id: string | null;
     is_temporary: boolean;
+    has_thread_parents: boolean;
   }>(
-    `select id, active_leaf_message_id, is_temporary
+    `select id, active_leaf_message_id, is_temporary, ${HAS_THREAD_PARENTS_SQL}
        from web_conversations
       where id = $1
         and user_id = $2
@@ -107,36 +110,37 @@ async function handleBulkSave(request: NextRequest, context: RouteContext) {
   const activeLeafMessageId = conv.active_leaf_message_id ?? null;
   const threadScope = { conversationId, userId, organizationId };
   const carriesThread =
-    activeLeafMessageId !== null || messages.some((msg) => msg.parentId !== undefined);
+    activeLeafMessageId !== null ||
+    conv.has_thread_parents ||
+    messages.some((msg) => msg.parentId !== undefined);
 
   try {
     if (!carriesThread) {
       for (const msg of messages) {
-        const [row] = await db.query<ChatMessageRow>(INSERT_MESSAGE_SQL, insertParams(msg, null));
-        if (!row) {
-          await refuseEditedAssistantOverwrite({ db, ...threadScope, messageId: msg.id });
-          throw createError.validation('Message id belongs to another conversation');
-        }
+        const [row] = await db.query<ChatMessageRow>(INSERT_UNBRANCHED_MESSAGE_SQL, [
+          ...insertParams(msg, null),
+          userId,
+          organizationId,
+        ]);
+        if (!row) break;
         saved.push(row);
       }
-    } else {
+    }
+    // Also what is left of a batch when the chat was given versions part way through it.
+    const threaded = messages.slice(saved.length);
+    if (threaded.length > 0) {
       await db.transaction(async (tx) => {
-        // Gated on the tree rather than the leaf: deleting a root the reader was
-        // sitting on puts the leaf back to null without undoing a single branch,
-        // and neither the conversion nor the tail it reads means anything on a
-        // conversation that has already branched.
-        let leafMessageId = await lockConversationThread(tx, threadScope);
-        if (leafMessageId === null && (await conversationIsUnbranched(tx, conversationId))) {
-          await stampLinearParents(tx, conversationId);
-          leafMessageId = await resolveLinearTail(tx, conversationId);
-        }
+        const lockedLeafMessageId = await lockConversationThread(tx, threadScope);
+        let leafMessageId = await resolveThreadEnd(tx, conversationId, lockedLeafMessageId);
+        let endId = leafMessageId;
 
         // The batch chains through itself, so a caller that stamps only the
         // message it is branching from still gets a connected tail.
-        for (const msg of messages) {
+        for (const msg of threaded) {
           if (msg.parentId !== undefined && msg.parentId !== null) {
             await assertParentInConversation(tx, conversationId, msg.parentId);
           }
+          const stored = await storedMessage(tx, conversationId, msg.id);
           const [row] = await tx.query<ChatMessageRow>(
             INSERT_MESSAGE_SQL,
             insertParams(msg, resolveParentId(msg.parentId, leafMessageId)),
@@ -147,11 +151,10 @@ async function handleBulkSave(request: NextRequest, context: RouteContext) {
           }
           saved.push(row);
           leafMessageId = row.id;
+          endId = await endAfterSave(tx, conversationId, endId, row.id, stored);
         }
 
-        if (leafMessageId !== null) {
-          await setActiveLeaf(tx, threadScope, leafMessageId);
-        }
+        if (endId !== lockedLeafMessageId) await setActiveLeaf(tx, threadScope, endId);
       });
     }
 

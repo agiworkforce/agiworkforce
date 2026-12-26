@@ -11,7 +11,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { flushSync } from 'react-dom';
-import dynamic from 'next/dynamic';
+import { onDemand } from '@shared/components/OnDemand';
 import { useHealthSpaceAvailable } from '@/features/health/hooks/use-health-space-available';
 import { StudyModeIndicator } from '@/features/study/components/StudyModeIndicator';
 import { isStudySessionActive } from '@/features/study/lib/study-session';
@@ -72,7 +72,7 @@ import { regenerateModelOptions as selectableRegenerateModelOptions } from '../l
 import { pickFreePoolModel } from '../lib/eligible-model';
 import { useModelCatalogue } from '../lib/use-model-catalogue';
 import { useTranslation } from 'react-i18next';
-import { useCurrentUser, useSession, useSignOut } from '@/lib/identity/client';
+import { useCurrentUser, useSession } from '@/lib/identity/client';
 import { createRequestAuthority, type RequestAuthority } from '@/lib/identity/request-authority';
 import {
   useSessionSnapshot,
@@ -87,7 +87,10 @@ import {
 } from '@/lib/hooks/useChatStream';
 import { interactiveCardNeedsResume } from '@agiworkforce/cloud-contracts';
 import { useChatStreamRuntime } from '../components/ChatStreamRuntimeProvider';
-import { conversationUnavailableToastOptions } from '@/lib/conversation-load-error';
+import {
+  CONVERSATION_NOT_FOUND_MESSAGE,
+  conversationUnavailableToastOptions,
+} from '@/lib/conversation-load-error';
 import { useConversations } from '@/lib/hooks/useConversations';
 import {
   MAX_CHAT_ATTACHMENT_BYTES,
@@ -96,6 +99,7 @@ import {
   managedCloudConversationPath,
   managedCloudMessagePath,
   type ManagedCloudChatAttachmentUploadStatus,
+  type ManagedCloudMessageMark,
 } from '@agiworkforce/cloud-contracts';
 import { takeConversationSend } from '@agiworkforce/client-runtime';
 import {
@@ -137,6 +141,8 @@ import {
   imageRegenerationPendingMetadata,
   mergeImageGenerationMetadata,
 } from '../lib/imageGenerationPersistence';
+import { addMediaAnswer, mediaRowParent } from '../lib/media-request-rows';
+import { CHAT_MESSAGE_PERSISTENCE_TIMEOUT_MS } from '@shared/config/network';
 import { runDurableImageGenerationTurn } from '../lib/durableImageGenerationTurn';
 import { startVideoAfterTranscriptCommit } from '../lib/durableVideoGenerationTurn';
 import { resolveVideoRetryInputs, videoInputKindOf } from '../lib/videoRetryInputs';
@@ -177,9 +183,11 @@ import { mailScopeConversationId } from '@features/chat/lib/mail-scope-conversat
 import { CHATS_AND_TASKS_ROUTE } from '@features/chat/components/ChatsAndTasksList';
 import {
   EMPTY_VARIANT_INFO,
+  isUnbranchedThread,
   resolveLeafForSibling,
   resolveSurvivingLeaf,
   sameVariantInfoMap,
+  stampLinearParents,
   subtreeIds,
   variantInfoByMessage,
   type VariantInfoByMessageId,
@@ -293,6 +301,7 @@ import {
   type SidebarProject,
 } from '@agiworkforce/ui';
 import { useAuthStore } from '@shared/stores/authentication-store';
+import { useLogOut } from '@shared/hooks/useLogOut';
 import { useToolPermissionsStore } from '@/features/connectors/stores/tool-permissions-store';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@agiworkforce/ui';
 import { useSettingsModal } from '@features/settings/components/SettingsModalProvider';
@@ -406,6 +415,7 @@ import { ContextWindowFullNotice } from '../components/ContextWindowFullNotice';
 import { ApprovalInbox } from '../components/approvals/ApprovalInbox';
 import { hasPendingApproval } from '../lib/pending-approval';
 import { savedMessageId } from '../lib/pending-message-saves';
+import { toastCopied } from '../lib/copied-toast';
 import {
   WorkSessionPanel,
   WorkSessionToggleButton,
@@ -415,6 +425,7 @@ import { hasWorkSession, taskDockRunKey } from '../components/work-session/taskD
 import { ArtifactsPanel, ArtifactsToggleButton } from '../components/artifacts/ArtifactsPanel';
 import { ArtifactPanelMemory } from '../components/artifacts/ArtifactPanelMemory';
 import { ResearchPanel, ResearchToggleButton } from '../components/research/ResearchPanel';
+import type { ResearchFollowUpHandler } from '../components/research/ResearchReportView';
 import { useResearchPanelStore } from '../stores/research-panel-store';
 import {
   CLOSED_SECONDARY_PANELS,
@@ -427,6 +438,7 @@ import {
 } from './web-chat-layout';
 import { useSidePanelWidth } from '../components/SidePanelResizeHandle';
 import { ChatConversationBoundary } from '../components/ChatConversationBoundary';
+import { ChatFailureNotice } from '../components/ChatFailureNotice';
 import type {
   ResearchPlanDecision,
   ResearchPlanOptions,
@@ -465,6 +477,7 @@ import {
   researchReplayConfirmation,
   researchResumeSources,
 } from '../utils/research-plan';
+import { researchFollowUp } from '../utils/research-follow-up';
 import {
   notifyJobComplete,
   PanelWindowPortal,
@@ -485,7 +498,12 @@ import {
   isConversationRoutePending,
   isStaleActiveConversation,
 } from '../lib/staleActiveConversation';
-import type { Conversation, Message, MessageMetadata } from '@shared/stores/web-chat-store';
+import type {
+  Attachment,
+  Conversation,
+  Message,
+  MessageMetadata,
+} from '@shared/stores/web-chat-store';
 import type { ChatSession } from '@shared/types';
 import { describeModelSubstitution, type ModelSubstitution } from '@shared/stores/model-store';
 import { useFreeModelPromotion } from '../hooks/use-free-model-promotion';
@@ -583,6 +601,8 @@ type SendMeta = {
   artifactInstruction?: string;
   /** Model-only note naming files the draft refused; never part of the message text. */
   attachmentRefusalNote?: string;
+  /** The report a question to a model on this device is about, as text it reads. */
+  localReference?: string;
   /** Exact server-catalog skill name. */
   skillName?: string;
   mcpContext?: McpContextSelection;
@@ -600,6 +620,7 @@ type SendMeta = {
 type ReplacingTurn = {
   onTurnCommitted: (replacedOnServer: boolean) => void;
   replacesMessageIds: string[];
+  userMessageParentId?: string | null;
 };
 
 type AttachmentUploadAttempt = ComposerAttachmentUploadAttempt & {
@@ -687,6 +708,8 @@ function clientFallbackTitle(firstUserContent: string): string {
 
 const BLOCKED_SEND_TOAST =
   'Your last message is still starting. This one was saved here, send it again in a moment.';
+const REQUEST_PICTURES_NOT_SHOWN_TOAST =
+  'Your picture could not be saved with your message. Your request is not affected.';
 const PROJECT_TURN_NOT_STARTED_TOAST =
   'The project turn did not start. Your draft is ready to send again.';
 const RESEARCH_RESUME_WHILE_STREAMING_MESSAGE =
@@ -987,10 +1010,12 @@ export function toChatSession(conversation: Conversation, messageCount: number):
 }
 
 /**
- * Answers with the leaf the route settled on, which is the one thing this client
+ * Answers with the leaf the route moved the reader to, which is the one thing this client
  * cannot work out for itself: it may hold a single page of a long conversation,
  * so the surviving sibling the server descends into can be a row it has never
- * seen. Null means the conversation has gone back to its linear reading.
+ * seen. Null means the conversation has gone back to its linear reading, and
+ * undefined that the route left the recorded leaf alone, which is no answer for a
+ * reader here: another tab or device can have put it on a different version.
  */
 async function deleteConversationMessage(params: {
   conversationId: string;
@@ -998,7 +1023,7 @@ async function deleteConversationMessage(params: {
   authToken: string;
   subtree?: boolean;
   missingIsDeleted?: boolean;
-}): Promise<string | null> {
+}): Promise<string | null | undefined> {
   const headers = await addCsrfHeaders({
     'Content-Type': 'application/json',
     Authorization: `Bearer ${params.authToken}`,
@@ -1013,13 +1038,13 @@ async function deleteConversationMessage(params: {
     },
   );
 
-  if (params.missingIsDeleted && response.status === 404) return null;
+  if (params.missingIsDeleted && response.status === 404) return undefined;
   if (!response.ok) {
     throw new Error(await readChatMutationError(response, 'Failed to delete message'));
   }
 
   const body = (await response.json().catch(() => ({}))) as { activeLeafMessageId?: string | null };
-  return body.activeLeafMessageId ?? null;
+  return body.activeLeafMessageId;
 }
 
 const MESSAGE_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -1071,7 +1096,7 @@ function useMessageVariantsEnabled(): boolean {
 async function patchConversationMessageMetadata(params: {
   conversationId: string;
   messageId: string;
-  patch: Record<string, unknown>;
+  patch: ManagedCloudMessageMark;
   authToken: string;
 }): Promise<void> {
   const headers = await addCsrfHeaders({
@@ -1214,9 +1239,8 @@ function findHighlightableMessageElement(messageId: string): HTMLElement | null 
   );
 }
 
-const AgentThreadPanel = dynamic(
-  () => import('@/features/agents/components/AgentThreadPanel').then((m) => m.AgentThreadPanel),
-  { ssr: false },
+const AgentThreadPanel = onDemand(() =>
+  import('@/features/agents/components/AgentThreadPanel').then((m) => m.AgentThreadPanel),
 );
 
 interface WebChatPageProps {
@@ -1763,7 +1787,6 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
   const [projectSettingsId, setProjectSettingsId] = useState<string | null>(null);
 
   // Web-specific hooks for the sidebar footer slot.
-  const identitySignOut = useSignOut();
   const { user: identityUser } = useCurrentUser();
   const isWorkspaceAdmin = useIsWorkspaceAdmin();
   const disabledFeatures = useDisabledWorkspaceFeatures();
@@ -2661,10 +2684,19 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
   // the empty new-chat surface and create persistence only when the user sends.
   const routeInitializedRef = useRef(false);
   const openedConversationRefreshRef = useRef<string | null>(null);
+  // Clearing the active chat renders before the failure below reaches state; without this the
+  // effect would read that render as a chat still to be loaded and ask again.
+  const failedConversationLoadRef = useRef<string | null>(null);
+  const retryConversationLoad = useCallback(() => {
+    failedConversationLoadRef.current = null;
+    setConversationLoadFailure(null);
+  }, []);
+  useEffect(() => retryConversationLoad, [retryConversationLoad, urlConversationId]);
   useEffect(() => {
     if (!authLoaded) return;
     if (routeInitializedRef.current && !urlConversationId) return;
     routeInitializedRef.current = true;
+    if (urlConversationId && failedConversationLoadRef.current === urlConversationId) return;
 
     if (urlConversationId) {
       if (urlConversationId !== activeConversationId) {
@@ -2678,20 +2710,20 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
           void refreshOpenConversation(urlConversationId);
         } else {
           void loadConversation(urlConversationId).then((ok) => {
-            if (!ok) {
+            // A failure can arrive after the person has gone on to another chat.
+            if (!ok && openedConversationRefreshRef.current === urlConversationId) {
               const message =
                 getConversationLoadError() ||
                 "Couldn't load this conversation. Check your connection and try again.";
-              setConversationLoadFailure({ conversationId: urlConversationId, message });
+              if (message !== CONVERSATION_NOT_FOUND_MESSAGE) {
+                failedConversationLoadRef.current = urlConversationId;
+                setConversationLoadFailure({ conversationId: urlConversationId, message });
+              }
               setBareChatSessionId(null);
               setActiveConversation(null);
+              if (message !== CONVERSATION_NOT_FOUND_MESSAGE) return;
               router.replace(surfaceRootHref);
-              toast.error(
-                message,
-                conversationUnavailableToastOptions(message, urlConversationId, () =>
-                  router.push(surfaceConversationHref(urlConversationId)),
-                ),
-              );
+              toast.error(message, conversationUnavailableToastOptions(urlConversationId));
             }
           });
         }
@@ -2703,12 +2735,12 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
   }, [
     activeConversationId,
     authLoaded,
+    conversationLoadFailure,
     getConversationLoadError,
     loadConversation,
     refreshOpenConversation,
     router,
     setActiveConversation,
-    surfaceConversationHref,
     surfaceRootHref,
     urlConversationId,
   ]);
@@ -3079,6 +3111,9 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
             conversationId: convId,
             ensureConversationId,
             ...(replacing ? { replacesMessageIds: replacing.replacesMessageIds } : {}),
+            ...(replacing?.userMessageParentId === undefined
+              ? {}
+              : { userMessageParentId: replacing.userMessageParentId }),
             onTurnCommitted: (replacedOnServer) => {
               if (authority && !authority.isCurrent()) return;
               replacing?.onTurnCommitted(replacedOnServer);
@@ -3101,6 +3136,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
             styleInstruction: options.meta?.styleInstruction,
             artifactInstruction: options.meta?.artifactInstruction,
             attachmentRefusalNote: options.meta?.attachmentRefusalNote,
+            localReference: options.meta?.localReference,
             skillName: options.meta?.skillName,
             mcpContext: options.meta?.mcpContext,
             disabledConnectorIds: options.meta?.disabledConnectorIds,
@@ -3504,6 +3540,68 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     ],
   );
 
+  // The request's own message shows the pictures it was made with, stored as a chat message's files
+  // are. The message is saved first and again with them, so a slow upload holds nothing up. In a
+  // branched chat a second save moves the reader back to that message, so there the answer is saved
+  // after it: what this returns waits for the pictures, and gives up on a stalled upload.
+  const storeRequestPictures = useCallback(
+    (
+      files: File[] | undefined,
+      message: { id: string; conversationId: string; temporary: boolean },
+      authority: RequestAuthority,
+    ): (() => Promise<void>) => {
+      if (!files?.length) return async () => undefined;
+      const { id, conversationId, temporary } = message;
+      const upload = new AbortController();
+      const givenUp = new Promise<never>((_resolve, reject) => {
+        upload.signal.addEventListener('abort', () => reject(upload.signal.reason), { once: true });
+      });
+      const requestMessage = () =>
+        selectConversationAllRows(conversationId)(useChatStore.getState()).find(
+          (row) => row.id === id,
+        );
+      const stored = (async () => {
+        try {
+          const attachments = await Promise.race([
+            uploadChatAttachments(
+              files,
+              { conversationId, temporary, signal: upload.signal },
+              authority,
+            ),
+            givenUp,
+          ]);
+          authority.assertCurrent();
+          const request = requestMessage();
+          if (!request) return;
+          updateMessage(id, { attachments }, conversationId);
+          if (temporary) return;
+          requireImageMessagePersistence(
+            await persistImageGenerationUserMessage({
+              conversationId,
+              messageId: id,
+              content: request.content,
+              attachments,
+              getAuthToken: mediaPersistenceToken(authority),
+              updateMessage: (rowId, updates) => updateMessage(rowId, updates, conversationId),
+            }),
+          );
+        } catch (error) {
+          if (!authority.isCurrent() || !requestMessage()) return;
+          toast.error(REQUEST_PICTURES_NOT_SHOWN_TOAST, {
+            description: upload.signal.aborted ? undefined : toUserMessage(error, ''),
+          });
+        }
+      })();
+      return async () => {
+        if (temporary || !selectActiveLeafId(conversationId)(useChatStore.getState())) return;
+        const limit = setTimeout(() => upload.abort(), CHAT_MESSAGE_PERSISTENCE_TIMEOUT_MS);
+        await stored;
+        clearTimeout(limit);
+      };
+    },
+    [updateMessage],
+  );
+
   /**
    * One new-image transaction for both the initial composer submit and a
    * prompt-save retry. The coordinator owns the durability order; this page
@@ -3515,6 +3613,8 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       const authority = turn.authority;
       authority.assertCurrent();
       let generatedImage: GeneratedImageResult | null = null;
+      let savedUserMessageId = turn.userMessageId;
+      let requestPicturesStored = async () => undefined as void;
       const updateOwnMessage = (id: string, updates: Partial<Message>) => {
         authority.assertCurrent();
         updateMessage(id, updates, turn.conversationId);
@@ -3534,15 +3634,17 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         mode: 'new',
         temporary: turn.temporary,
         persistPrompt: async () => {
-          requireImageMessagePersistence(
+          const saved = requireImageMessagePersistence(
             await persistImageGenerationUserMessage({
               conversationId: turn.conversationId,
               messageId: turn.userMessageId,
+              ...mediaRowParent(turn.conversationId, turn.userMessageId),
               content: turn.prompt,
               getAuthToken,
               updateMessage: updateOwnMessage,
             }),
           );
+          savedUserMessageId = saved.messageId;
         },
         beforeGenerate: () => {
           authority.assertCurrent();
@@ -3550,7 +3652,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
           // before the paid request starts; any later transcript failure gets
           // its own result-phase recovery using this same assistant UUID.
           removeImageTranscriptRecovery(turn.assistantMessageId);
-          addMessage(
+          addMediaAnswer(
             {
               id: turn.assistantMessageId,
               role: 'assistant',
@@ -3565,7 +3667,17 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                 imageStage: 'sending',
               },
             },
+            savedUserMessageId,
             turn.conversationId,
+          );
+          requestPicturesStored = storeRequestPictures(
+            turn.files,
+            {
+              id: savedUserMessageId,
+              conversationId: turn.conversationId,
+              temporary: turn.temporary,
+            },
+            authority,
           );
         },
         generate: async () => {
@@ -3597,10 +3709,12 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
           void refreshManagedUsageSummary();
         },
         persistResult: async (imageUrl) => {
+          await requestPicturesStored();
           requireImageMessagePersistence(
             await persistImageGenerationAssistantMessage({
               conversationId: turn.conversationId,
               messageId: turn.assistantMessageId,
+              ...mediaRowParent(turn.conversationId, turn.assistantMessageId),
               model: generatedImage?.model ?? turn.requestedModel,
               metadata: resultMetadata(imageUrl),
               getAuthToken,
@@ -3620,6 +3734,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
           userMessageId: turn.userMessageId,
           assistantMessageId: turn.assistantMessageId,
           prompt: turn.prompt,
+          ...(turn.files ? { files: turn.files } : {}),
           requestedAspect: turn.requestedAspect,
           imageRequest: turn.imageRequest,
           ...(turn.requestedModel ? { requestedModel: turn.requestedModel } : {}),
@@ -3634,9 +3749,11 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
           turn.conversationId,
         );
         if (!turn.temporary) {
+          await requestPicturesStored();
           const persistence = await persistImageGenerationAssistantMessage({
             conversationId: turn.conversationId,
             messageId: turn.assistantMessageId,
+            ...mediaRowParent(turn.conversationId, turn.assistantMessageId),
             model: turn.requestedModel,
             metadata: failure.metadata,
             content: failure.content,
@@ -3680,15 +3797,24 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       removeImageTranscriptRecovery(turn.assistantMessageId);
     },
     [
-      addMessage,
       applyImageError,
       generateImage,
       refreshManagedUsageSummary,
       removeImageTranscriptRecovery,
       setAccountUsageBlock,
       setImageTranscriptRecovery,
+      storeRequestPictures,
       updateMessage,
     ],
+  );
+
+  // The chat for a picture or video request could not be made, so its words and files go back.
+  const returnMediaRequest = useCallback(
+    (prompt: string, files: File[] | undefined) => {
+      parkUnsentDraft(displayedConversationId, prompt);
+      if (files?.length) setRestoredAttachments(files);
+    },
+    [displayedConversationId],
   );
 
   // ---------------------------------------------------------------------------
@@ -3702,8 +3828,9 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         modelId: string;
         edit?: ImageEditRequest;
         transparentBackground?: boolean;
+        files?: File[];
       },
-    ) => {
+    ): false | void => {
       // Same first-message send guard as sendContent: a lazy-created image
       // conversation has the identical createConversation → bareChatSessionId
       // gap that the stale-active reconciler would otherwise misread and clear.
@@ -3712,10 +3839,13 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       // reentrancy key for this conversation only, so an image generation in
       // one chat does not block sends in every other chat.
       const session = captureSessionSnapshot();
-      if (!session) return;
+      if (!session) return false;
       const authority = createRequestAuthority(session);
       const imageGuardKey = displayedConversationId || NEW_CHAT_SEND_GUARD_KEY;
-      if (sendingConversationsRef.current.has(imageGuardKey)) return;
+      if (sendingConversationsRef.current.has(imageGuardKey)) {
+        toast.error(BLOCKED_SEND_TOAST);
+        return false;
+      }
       sendingConversationsRef.current.add(imageGuardKey);
       const releaseSendWindow = claimSendWindow();
       void (async () => {
@@ -3746,7 +3876,11 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
               router.replace(surfaceConversationHref(fresh.id));
             }
           }
-          if (!convId || !authority.isCurrent()) return;
+          if (!authority.isCurrent()) return;
+          if (!convId) {
+            returnMediaRequest(prompt, options.files);
+            return;
+          }
 
           const temporary = isTemporaryConversationById(
             useChatStore.getState().conversations,
@@ -3773,12 +3907,15 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
               },
               convId,
             );
+            const files =
+              options.edit?.operation === 'inpaint' ? options.files?.slice(0, 1) : options.files;
             await executeNewImageGenerationTurn({
               authority,
               conversationId: convId,
               userMessageId,
               assistantMessageId,
               prompt,
+              ...(files ? { files } : {}),
               requestedAspect,
               imageRequest,
               temporary,
@@ -3808,6 +3945,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       addMessage,
       executeNewImageGenerationTurn,
       releaseImageTranscriptMutation,
+      returnMediaRequest,
       router,
       claimSendWindow,
       savedConversationIdOf,
@@ -4048,7 +4186,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       recovery = { ...recovery, authority };
       setImageTranscriptRecovery(recovery);
       const mutationKeys = imageTranscriptMutationKeys(recovery);
-      const ownerMessages = selectConversationMessages(recovery.conversationId)(
+      const ownerMessages = selectConversationAllRows(recovery.conversationId)(
         useChatStore.getState(),
       );
       if (recovery.phase === 'prompt') {
@@ -4109,6 +4247,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
             userMessageId: recovery.userMessageId,
             assistantMessageId: recovery.assistantMessageId,
             prompt: recovery.prompt,
+            ...(recovery.files ? { files: recovery.files } : {}),
             requestedAspect: recovery.requestedAspect,
             imageRequest: recovery.imageRequest,
             temporary: false,
@@ -4122,6 +4261,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
           await persistImageGenerationAssistantMessage({
             conversationId: recovery.conversationId,
             messageId: recovery.assistantMessageId,
+            ...mediaRowParent(recovery.conversationId, recovery.assistantMessageId),
             model: recovery.model,
             metadata: recovery.metadata,
             ...(recovery.content ? { content: recovery.content } : {}),
@@ -4160,6 +4300,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
   const watchedVideoTasksRef = useRef<Set<string>>(new Set());
   const autoResumedVideoTasksRef = useRef<Set<string>>(new Set());
   const videoInputImagesRef = useRef<Map<string, VideoInputImages>>(new Map());
+  const videoRequestFilesRef = useRef<Map<string, File[]>>(new Map());
 
   /** Watch one durable task without ever repeating its provider-start POST. */
   const watchVideoMessage = useCallback(
@@ -4231,6 +4372,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         const current = readMessageMetadata(input.conversationId, input.messageId);
         if (result.status === 'completed') {
           videoInputImagesRef.current.delete(input.messageId);
+          videoRequestFilesRef.current.delete(input.messageId);
           updateMessage(
             input.messageId,
             {
@@ -4338,14 +4480,19 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         resolution?: string;
         durationSecs?: number;
         inputImages?: VideoInputImages;
+        files?: File[];
+        attachments?: Attachment[];
       },
-    ) => {
+    ): false | void => {
       const session = videoOptions?.authority ? null : captureSessionSnapshot();
       const authority =
         videoOptions?.authority ?? (session ? createRequestAuthority(session) : null);
-      if (!authority?.isCurrent()) return;
+      if (!authority?.isCurrent()) return false;
       const videoGuardKey = displayedConversationId || NEW_CHAT_SEND_GUARD_KEY;
-      if (sendingConversationsRef.current.has(videoGuardKey)) return;
+      if (sendingConversationsRef.current.has(videoGuardKey)) {
+        toast.error(BLOCKED_SEND_TOAST);
+        return false;
+      }
       sendingConversationsRef.current.add(videoGuardKey);
       const releaseSendWindow = claimSendWindow();
       void (async () => {
@@ -4366,7 +4513,11 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
               router.replace(surfaceConversationHref(fresh.id));
             }
           }
-          if (!convId || !authority.isCurrent()) return;
+          if (!authority.isCurrent()) return;
+          if (!convId) {
+            returnMediaRequest(prompt, videoOptions?.files);
+            return;
+          }
 
           const isTemporaryConversation = isTemporaryConversationById(
             useChatStore.getState().conversations,
@@ -4385,6 +4536,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
               role: 'user',
               content: prompt,
               createdAt: new Date().toISOString(),
+              ...(videoOptions?.attachments ? { attachments: videoOptions.attachments } : {}),
             },
             convId,
           );
@@ -4401,7 +4553,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
             ...(videoOptions?.durationSecs ? { videoDurationSecs: videoOptions.durationSecs } : {}),
             ...(videoInputKind ? { videoInputKind } : {}),
           };
-          addMessage(
+          addMediaAnswer(
             {
               id: assistantMessageId,
               role: 'assistant',
@@ -4411,28 +4563,40 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
               // No videoUrl: the shimmer branch is keyed off its absence.
               metadata: placeholderMetadata,
             },
+            userMessageId,
             convId,
           );
 
           try {
+            const storePictures = (id: string) =>
+              storeRequestPictures(
+                videoOptions?.files,
+                { id, conversationId: convId, temporary: isTemporaryConversation },
+                authority,
+              );
+            if (isTemporaryConversation) storePictures(userMessageId);
             const startResult = await startVideoAfterTranscriptCommit({
               temporary: isTemporaryConversation,
               persistPrompt: async () => {
-                requireImageMessagePersistence(
+                const saved = requireImageMessagePersistence(
                   await persistImageGenerationUserMessage({
                     conversationId: convId,
                     messageId: userMessageId,
+                    ...mediaRowParent(convId, userMessageId),
                     content: prompt,
+                    ...(videoOptions?.attachments ? { attachments: videoOptions.attachments } : {}),
                     getAuthToken,
                     updateMessage: updateOwnMessage,
                   }),
                 );
+                await storePictures(saved.messageId)();
               },
               persistPlaceholder: async () => {
                 const persisted = requireImageMessagePersistence(
                   await persistImageGenerationAssistantMessage({
                     conversationId: convId,
                     messageId: assistantMessageId,
+                    ...mediaRowParent(convId, assistantMessageId),
                     model: undefined,
                     metadata: placeholderMetadata,
                     getAuthToken,
@@ -4447,6 +4611,9 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                 authority.assertCurrent();
                 if (videoOptions?.inputImages) {
                   videoInputImagesRef.current.set(assistantMessageId, videoOptions.inputImages);
+                }
+                if (videoOptions?.files) {
+                  videoRequestFilesRef.current.set(assistantMessageId, videoOptions.files);
                 }
                 return startVideoGeneration(prompt, {
                   authority,
@@ -4644,6 +4811,8 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       router,
       captureSessionSnapshot,
       claimSendWindow,
+      returnMediaRequest,
+      storeRequestPictures,
       savedConversationIdOf,
       subscriptionTier,
       managedUsageSummary,
@@ -4726,10 +4895,17 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         return;
       }
       const { inputImages } = inputs;
+      const files = videoRequestFilesRef.current.get(messageId);
       videoInputImagesRef.current.delete(messageId);
+      videoRequestFilesRef.current.delete(messageId);
       handleGenerateVideo(userMessage.content, {
         authority,
         ...(inputImages ? { inputImages } : {}),
+        ...(userMessage.attachments?.length
+          ? { attachments: userMessage.attachments }
+          : files
+            ? { files }
+            : {}),
         ...(typeof failed.videoModel === 'string' ? { modelId: failed.videoModel } : {}),
         ...(typeof failed.videoAspect === 'string' ? { aspectRatio: failed.videoAspect } : {}),
         ...(typeof failed.videoResolution === 'string'
@@ -4884,8 +5060,10 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
           // otherwise Automatic. An edit of a picture already in this chat is
           // not intercepted: the chat turn's edit tool sends that picture as
           // the source, where this text-to-image path would redraw it.
-          handleGenerateImage(content, { aspectRatio: 'auto', modelId: IMAGE_MODEL_AUTOMATIC });
-          return;
+          return handleGenerateImage(content, {
+            aspectRatio: 'auto',
+            modelId: IMAGE_MODEL_AUTOMATIC,
+          });
         }
       }
 
@@ -5618,6 +5796,19 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     router,
   ]);
 
+  const notDeletedLabel = t('chat:messageActions.notDeleted', 'The message was not deleted');
+  // The red line above the composer belongs to a failed answer, and its Retry
+  // sends the turn again. An action on a message that did not happen says so here.
+  const reportMessageActionFailure = useCallback(
+    (title: string, messageId: string, error: unknown) => {
+      toast.error(title, {
+        id: `message-action:${messageId}`,
+        description: toUserMessage(error, t('chat:messageActions.tryAgain', 'Try again.')),
+      });
+    },
+    [t],
+  );
+
   const deletePersistedMessages = useCallback(
     async (ids: string[], options: { missingIsDeleted?: boolean } = {}): Promise<boolean> => {
       if (!displayedConversationId || ids.length === 0) return false;
@@ -5637,19 +5828,25 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
           // Temporary turns deliberately have no web_messages rows. Calling
           // the durable DELETE route would return "Message not found" and
           // leave an undismissable local card, so remove them locally only.
-          mutationIds.forEach((messageId) => deleteMessage(messageId, conversationId));
+          mutationIds.forEach((messageId) =>
+            deleteMessage(messageId, conversationId, { askedFor: true }),
+          );
           removeImageTranscriptRecoveriesForMessages(mutationIds);
           return true;
         }
 
         const authToken = await getToken();
         if (!authToken) {
-          setChatError('Not authenticated', conversationId);
+          reportMessageActionFailure(
+            notDeletedLabel,
+            mutationIds[0] ?? conversationId,
+            new Error('Not authenticated'),
+          );
           return false;
         }
 
         for (const messageId of mutationIds) {
-          await deleteConversationMessage({
+          const leafId = await deleteConversationMessage({
             conversationId,
             messageId,
             authToken,
@@ -5658,12 +5855,12 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
           // Delete from the conversation the row belongs
           // to; the loop awaits a network call per message and the user can
           // switch chats in between.
-          deleteMessage(messageId, conversationId);
+          deleteMessage(messageId, conversationId, { askedFor: true, serverLeafId: leafId });
         }
         removeImageTranscriptRecoveriesForMessages(mutationIds);
         return true;
       } catch (error) {
-        setChatError(toUserMessage(error, 'Failed to delete message'), conversationId);
+        reportMessageActionFailure(notDeletedLabel, mutationIds[0] ?? conversationId, error);
         return false;
       } finally {
         releaseImageTranscriptMutation(mutationIds);
@@ -5673,9 +5870,10 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       deleteMessage,
       displayedConversationId,
       getToken,
+      notDeletedLabel,
       releaseImageTranscriptMutation,
       removeImageTranscriptRecoveriesForMessages,
-      setChatError,
+      reportMessageActionFailure,
       tryAcquireImageTranscriptMutation,
     ],
   );
@@ -5717,6 +5915,18 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         toast.error('Wait for this image turn to finish saving before replacing it.');
         return false;
       }
+      const rowsBefore = selectConversationAllRows(conversationId)(useChatStore.getState());
+      const leafBefore = selectActiveLeafId(conversationId)(useChatStore.getState());
+      // The new question takes the place of the one it replaces. Read before the
+      // rows go: afterwards the reader stands on another version, and a question
+      // hung off that would send the version it belongs to along with it.
+      const place = isUnbranchedThread(rowsBefore, leafBefore)
+        ? {}
+        : {
+            userMessageParentId:
+              stampLinearParents(rowsBefore, leafBefore).find((row) => row.id === mutationIds[0])
+                ?.parentId ?? null,
+          };
       // Fire the durable delete at commit, not at stream end, so a reload
       // mid-regeneration never shows the old rows next to the new user row.
       // Idempotent, because runReplacingSend also calls deleteServer on commit.
@@ -5732,9 +5942,12 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
           {
             // Snapshot and restore this conversation's transcript only, so a
             // restore-on-failure cannot write over another conversation.
-            snapshot: () => selectConversationMessages(conversationId)(useChatStore.getState()),
+            snapshot: () => rowsBefore,
             removeLocal: (id) => deleteMessage(id, conversationId),
-            restore: (messages) => useChatStore.getState().setMessages(messages, conversationId),
+            restore: (messages) => {
+              useChatStore.getState().setMessages(messages, conversationId);
+              useChatStore.getState().setActiveLeaf(conversationId, leafBefore);
+            },
             deleteServer: () => deleteReplacedServerRows(),
           },
           mutationIds,
@@ -5745,6 +5958,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                 deleteReplacedServerRows();
               },
               replacesMessageIds: mutationIds,
+              ...place,
             }),
         );
         await serverDeletePromise;
@@ -5802,7 +6016,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
           }
           const authToken = await getToken();
           if (!authToken) {
-            setChatError('Not authenticated', conversationId);
+            reportMessageActionFailure(notDeletedLabel, messageId, new Error('Not authenticated'));
             return;
           }
           const activeLeafMessageId = await deleteConversationMessage({
@@ -5811,10 +6025,16 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
             authToken,
             subtree: true,
           });
-          deleteMessageSubtree(messageId, activeLeafMessageId, conversationId);
+          deleteMessageSubtree(
+            messageId,
+            activeLeafMessageId === undefined
+              ? resolveSurvivingLeaf(rows, messageId)
+              : activeLeafMessageId,
+            conversationId,
+          );
           removeImageTranscriptRecoveriesForMessages(doomedIds);
         } catch (error) {
-          setChatError(toUserMessage(error, 'Failed to delete this response'), conversationId);
+          reportMessageActionFailure(notDeletedLabel, messageId, error);
         } finally {
           releaseImageTranscriptMutation(doomedIds);
         }
@@ -5824,9 +6044,10 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       deleteMessageSubtree,
       displayedConversationId,
       getToken,
+      notDeletedLabel,
       releaseImageTranscriptMutation,
       removeImageTranscriptRecoveriesForMessages,
-      setChatError,
+      reportMessageActionFailure,
       tryAcquireImageTranscriptMutation,
     ],
   );
@@ -6084,6 +6305,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         ...replayToSendOptions(replayDecision.replay),
         workMode: replayDecision.replay?.workMode ?? CLOUD_WORK_MODE_AUTO,
         ...freeModelHandoffReplay(planned.message.metadata),
+        localReference: planned.message.metadata?.localReference,
         ...(mcpReplay.mcpContext ? { mcpContext: mcpReplay.mcpContext } : {}),
       };
 
@@ -6287,6 +6509,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         ...replayToSendOptions(replayDecision.replay),
         workMode: replayDecision.replay?.workMode ?? CLOUD_WORK_MODE_AUTO,
         ...freeModelHandoffReplay(userMsg.metadata),
+        localReference: userMsg.metadata?.localReference,
         ...(mcpReplay.mcpContext ? { mcpContext: mcpReplay.mcpContext } : {}),
       };
 
@@ -6411,7 +6634,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     const content = lastAssistantMessage?.content?.trim();
     if (!content) return;
     const copied = await safeClipboard.writeText(content);
-    if (copied) toast.success('Copied to clipboard');
+    if (copied) toastCopied();
     else toast.error('Could not copy to clipboard');
   }, [lastAssistantMessage]);
 
@@ -6461,7 +6684,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       const block = extractCodeBlocks(message.content ?? '').at(-1);
       if (!block) continue;
       const copied = await safeClipboard.writeText(block.content);
-      if (copied) toast.success('Copied to clipboard');
+      if (copied) toastCopied();
       else toast.error('Could not copy to clipboard');
       return;
     }
@@ -6791,14 +7014,24 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
 
   /**
    * Send a follow-up question about a saved research report as an ordinary
-   * turn: same send path, same metering, with the report carried in the
-   * question so the answer is grounded in the run the user is reading.
+   * turn: same send path, same metering. The question alone is the person's
+   * message; a report from another chat travels with it, as a file or, for a
+   * model on this device, as text it reads.
    */
-  const handleResearchFollowUp = useCallback(
-    (prompt: string) => {
-      handleSend(prompt);
+  const handleResearchFollowUp = useCallback<ResearchFollowUpHandler>(
+    (question, report) => {
+      const { attachments, localReference } = researchFollowUp(report, displayedMessages, {
+        localModel: localModelSelection !== null,
+      });
+      const outcome = handleSend(
+        question,
+        attachments,
+        undefined,
+        localReference ? { localReference } : undefined,
+      );
+      if (outcome === false || outcome === SEND_GUARD_BLOCKED) setComposerPrefill(question);
     },
-    [handleSend],
+    [displayedMessages, handleSend, localModelSelection],
   );
 
   const handleResearchRunAgain = useCallback(
@@ -7157,9 +7390,10 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     async (id: string, reactionType: 'up' | 'down' | null) => {
       if (!displayedConversationId) return;
       const conversationId = displayedConversationId;
+      const notSaved = t('chat:messageActions.notRated', 'Your rating was not saved');
       const authToken = await getToken();
       if (!authToken) {
-        setChatError('Not authenticated', conversationId);
+        reportMessageActionFailure(notSaved, id, new Error('Not authenticated'));
         return;
       }
 
@@ -7189,10 +7423,10 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
           conversationId,
         );
       } catch (error) {
-        setChatError(toUserMessage(error, 'Failed to update reaction'), conversationId);
+        reportMessageActionFailure(notSaved, id, error);
       }
     },
-    [displayedConversationId, getToken, setChatError, updateMessage],
+    [displayedConversationId, getToken, reportMessageActionFailure, t, updateMessage],
   );
 
   // Pin/unpin a message (persists messages.metadata.isPinned; renders as the
@@ -7201,16 +7435,20 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     async (id: string) => {
       if (!displayedConversationId) return;
       const conversationId = displayedConversationId;
+      // Scoped to the owning conversation (see handleReactMessage).
+      const readMetadata = () =>
+        selectConversationMessages(conversationId)(useChatStore.getState()).find(
+          (message) => message.id === id,
+        )?.metadata as (MessageMetadata & { isPinned?: boolean }) | undefined;
+      const nextPinned = !readMetadata()?.isPinned;
+      const notSaved = nextPinned
+        ? t('chat:messageActions.notPinned', 'The message was not pinned')
+        : t('chat:messageActions.notUnpinned', 'The message was not unpinned');
       const authToken = await getToken();
       if (!authToken) {
-        setChatError('Not authenticated', conversationId);
+        reportMessageActionFailure(notSaved, id, new Error('Not authenticated'));
         return;
       }
-      // Scoped to the owning conversation (see handleReactMessage).
-      const current = selectConversationMessages(conversationId)(useChatStore.getState()).find(
-        (message) => message.id === id,
-      );
-      const nextPinned = !(current?.metadata as { isPinned?: boolean } | undefined)?.isPinned;
       try {
         await patchConversationMessageMetadata({
           conversationId,
@@ -7222,17 +7460,17 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
           id,
           {
             metadata: {
-              ...current?.metadata,
+              ...readMetadata(),
               isPinned: nextPinned,
             },
           },
           conversationId,
         );
       } catch (error) {
-        setChatError(toUserMessage(error, 'Failed to pin message'), conversationId);
+        reportMessageActionFailure(notSaved, id, error);
       }
     },
-    [displayedConversationId, getToken, setChatError, updateMessage],
+    [displayedConversationId, getToken, reportMessageActionFailure, t, updateMessage],
   );
 
   const chatMessageProjection = useMemo(
@@ -7288,6 +7526,11 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     authLoaded,
     isConversationLoading,
   });
+  const failedConversationLoad =
+    isConversationTranscriptPending &&
+    conversationLoadFailure?.conversationId === displayedConversationId
+      ? conversationLoadFailure
+      : null;
   const isConversationSidebarPending = isConversationListPending({
     authLoaded,
     isConversationLoading,
@@ -7765,10 +8008,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     ],
   );
 
-  const handleLogout = useCallback(async () => {
-    await logout();
-    await identitySignOut({ redirectUrl: '/login' });
-  }, [identitySignOut, logout]);
+  const handleLogout = useLogOut(logout);
 
   const currentTier = subscription?.tier;
   const {
@@ -8154,7 +8394,8 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                   !threadAgent &&
                   !temporaryChatActive &&
                   !hasMessages &&
-                  isConversationTranscriptPending && <ConversationTitlePlaceholder />}
+                  isConversationTranscriptPending &&
+                  !failedConversationLoad && <ConversationTitlePlaceholder />}
                 {!voiceModeActive &&
                   !threadAgent &&
                   hasMessages &&
@@ -8209,7 +8450,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                                     typeof message.content === 'string' ? message.content : '',
                                 })),
                               ).then(
-                                () => toast.success('Copied to clipboard'),
+                                () => toastCopied(),
                                 () => toast.error('Could not copy to clipboard'),
                               );
                             }
@@ -8358,7 +8599,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
               conversation column, and the same two recovery actions stay in
               reach. A throw from this page's own hooks still reaches
               app/chat/error.tsx, which renders the identical notice. */}
-          <ChatConversationBoundary>
+          <ChatConversationBoundary homeHref={surfaceRootHref}>
             {turnFailureNotice.placement === 'banner' && (
               <div
                 role="alert"
@@ -8449,7 +8690,13 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                   'max-md:pb-[env(safe-area-inset-bottom,0px)] max-md:[&>*]:mt-auto',
               )}
             >
-              {isConversationTranscriptPending ? (
+              {failedConversationLoad ? (
+                <ChatFailureNotice
+                  error={new Error(failedConversationLoad.message)}
+                  onRetry={retryConversationLoad}
+                  homeHref={surfaceRootHref}
+                />
+              ) : isConversationTranscriptPending ? (
                 <div className="min-h-0 flex-1 overflow-hidden">
                   <ChatLoadingState className="w-full" />
                 </div>
@@ -8712,11 +8959,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         onOpenChange={setShareDialogOpen}
         conversationTitle={activeConversationTitle}
         conversationId={displayedConversationId}
-        conversationLoadError={
-          conversationLoadFailure?.conversationId === displayedConversationId
-            ? conversationLoadFailure.message
-            : null
-        }
+        conversationLoadError={failedConversationLoad?.message ?? null}
       />
       <ConversationInstructionsDialog
         open={instructionsDialogOpen}

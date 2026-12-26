@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { Check, CheckCheck, Undo2, X } from 'lucide-react';
+import { Check, Undo2, X } from 'lucide-react';
+import { proposedTab } from '@/features/marketing/components/app-preview/EditorPanel';
 import { CodeLine } from '../CodeTokens';
 import styles from './diff-review.module.css';
 
@@ -31,7 +32,7 @@ const HUNKS = PARTS.filter((part): part is Hunk => 'before' in part);
 function Lines({ lines, kind }: { lines: readonly string[]; kind?: 'add' | 'remove' }) {
   return lines.map((line, index) => (
     <span key={`${index}-${line}`} className={styles['line']} data-change={kind}>
-      <b aria-hidden="true">{kind === 'add' ? '+' : kind === 'remove' ? '-' : ''}</b>
+      <b aria-hidden="true">{kind === 'add' ? '+' : kind === 'remove' ? '\u2212' : ''}</b>
       <code>
         <CodeLine line={line} language="typescript" />
       </code>
@@ -39,11 +40,19 @@ function Lines({ lines, kind }: { lines: readonly string[]; kind?: 'add' | 'remo
   ));
 }
 
-/** Two proposed changes in one file. Each can be accepted or rejected, and a rejected one restored. */
+/**
+ * Two proposed changes in one file, and the comparison that holds the new code of one of them. Each can
+ * be accepted or rejected, and a rejected one restored.
+ */
 export function DiffReview() {
   const [verdicts, setVerdicts] = useState<readonly Verdict[]>(() => HUNKS.map(() => 'open'));
+  const [picked, setPicked] = useState(0);
   const open = verdicts.filter((verdict) => verdict === 'open').length;
   const rejected = verdicts.includes('rejected');
+
+  const first = verdicts.indexOf('open');
+  const shown = verdicts[picked] === 'open' ? picked : first;
+  const compared = HUNKS[shown];
 
   const judge = (index: number, verdict: Verdict) =>
     setVerdicts((now) => now.map((entry, position) => (position === index ? verdict : entry)));
@@ -71,29 +80,56 @@ export function DiffReview() {
             <div key={position} className={styles['hunk']}>
               <div className={styles['lens']}>
                 <button type="button" onClick={() => judge(index, 'accepted')}>
-                  <Check aria-hidden="true" />
                   Accept
                 </button>
                 <button type="button" onClick={() => judge(index, 'rejected')}>
-                  <X aria-hidden="true" />
                   Reject
                 </button>
+                <button type="button" onClick={() => setPicked(index)}>
+                  {`+${part.after.length} \u2212${part.before.length}, show change`}
+                </button>
+                {index === first && open > 1 ? (
+                  <>
+                    <button type="button" onClick={() => judgeAll('accepted')}>
+                      Accept all {open}
+                    </button>
+                    <button type="button" onClick={() => judgeAll('rejected')}>
+                      Reject all {open}
+                    </button>
+                  </>
+                ) : null}
               </div>
               <Lines lines={part.before} kind="remove" />
-              <Lines lines={part.after} kind="add" />
             </div>
           );
         })}
       </div>
+      {compared ? (
+        <div className={styles['compare']} role="group" aria-label={proposedTab(FILE)}>
+          <div className={styles['bar']}>
+            <span>{proposedTab(FILE)}</span>
+            <span className={styles['tools']}>
+              <button
+                type="button"
+                aria-label="Accept Diff"
+                onClick={() => judge(shown, 'accepted')}
+              >
+                <Check aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                aria-label="Reject Diff"
+                onClick={() => judge(shown, 'rejected')}
+              >
+                <X aria-hidden="true" />
+              </button>
+            </span>
+          </div>
+          <Lines lines={compared.before} kind="remove" />
+          <Lines lines={compared.after} kind="add" />
+        </div>
+      ) : null}
       <div className={styles['foot']}>
-        <button type="button" disabled={open === 0} onClick={() => judgeAll('accepted')}>
-          <CheckCheck aria-hidden="true" />
-          Accept All in File
-        </button>
-        <button type="button" disabled={open === 0} onClick={() => judgeAll('rejected')}>
-          <X aria-hidden="true" />
-          Reject All in File
-        </button>
         <button type="button" disabled={!rejected} onClick={restore}>
           <Undo2 aria-hidden="true" />
           Restore Discarded Changes
