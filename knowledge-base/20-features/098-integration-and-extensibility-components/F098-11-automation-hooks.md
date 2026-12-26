@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F098-11 Automation hooks
 
@@ -112,7 +113,8 @@ From reading the code. Not a test result.
 - Sandbox rule: plugin hooks always sandboxed; user hooks sandboxed unless 'sandbox': false or the environment variable; managed hooks never (hooks.rs:1431-1454).
 - Project-local plugin hooks are blocked; only plugins in ~/.agiworkforce/plugins contribute hooks (hooks.rs:1034-1059).
 - Aggregate: Blocked beats Stop beats Continue (hooks.rs:823-870).
-- Stop runs when the agent has answered and its turn is about to end, in the terminal, one-shot runs, VS Code and the desktop app; not after a stop by the user, at a budget cap or in a subagent. A block, exit code 2 or added context sends the agent back to work with that text, `continue: false` ends the turn, and 8 blocks in a row without a tool being used end it too. The hook also reads `stop_hook_active` and `last_assistant_message` (`run_stop_hooks` in hooks.rs, `finish_turn` in agent/chat.rs).
+- Stop runs when the main agent has answered and its turn is about to end, in the terminal, one-shot runs, VS Code and the desktop app; not after a stop by the user or at a budget cap. A block, exit code 2 or added context sends the agent back to work with that text (4 KB for all hooks together), `continue: false` ends the turn, and 8 blocks in a row without a tool being used end it too. The hook also reads `stop_hook_active` and `last_assistant_message` (`run_stop_hooks` in hooks.rs, `finish_turn` in agent/chat.rs).
+- SubagentStop does the same for a subagent or teammate once it has answered, and also reads `agent_id` and `agent_type`; `session_id` is the chat that started a subagent. One that failed, was cut off or could not start is told to the hook once, with the reason in `message`, and cannot be sent back; one the user stopped is not told (`run_stop_hooks` in hooks.rs, `tell_stop_hooks_it_ended` in agent/mod.rs).
 - Workspace admin switch: hooks do not run when policy disallows them (hooks.rs:1410; workspace_policy.rs:752-780).
 - Add, remove and list from CLI and TUI with one implementation (hooks.rs:1832).
 

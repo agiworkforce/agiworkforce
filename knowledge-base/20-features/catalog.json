@@ -1,6 +1,6 @@
 {
- "built_on": "2026-12-25",
- "built_at_commit": "dfa86138e0",
+ "built_on": "2026-12-26",
+ "built_at_commit": "a02776dcf4",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "features": [
@@ -49941,7 +49941,7 @@
     "Cloud turn budget",
     "max budget"
    ],
-   "description": "The brief wants a goal plus a turn or time bound, with the agent looping until done or the bound hits. No goal command was found. What exists is a per-turn cap on tool steps (CLI default 25, settable), an optional dollar cap on the CLI, a step and 13 minute cap on Cloud turns, and a maxTurns option the Desktop and local panel pass to the CLI.",
+   "description": "The brief wants a goal plus a turn or time bound, with the agent looping until done or the bound hits. No goal command was found. What exists is a per-turn cap on tool steps (CLI default 200, settable), an optional dollar cap on the CLI, a step and 13 minute cap on Cloud turns, and a maxTurns option the Desktop and local panel pass to the CLI.",
    "area": "67",
    "area_title": "Coding capabilities and developer workflows",
    "implementation": {

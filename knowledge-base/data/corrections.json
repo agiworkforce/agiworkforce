@@ -1361,6 +1361,14 @@
       "- How do the env price names (basic, pro, max, max_20x, team, enterprise) map to customer-facing plan names, given the product direction to rename plans?"
      ],
      "to": []
+    },
+    {
+     "from": [
+      "| MINIMAX_API_KEY, QWEN_API_KEY, ZHIPU_API_KEY, DASHSCOPE_API_KEY | Direct routes; MiniMax, Qwen, Zhipu default through OpenRouter while a key is set [code] (apps/web/.env.example:325-329, 374-376) |"
+     ],
+     "to": [
+      "| MINIMAX_API_KEY, ZHIPU_API_KEY, QWEN_US_API_KEY, QWEN_API_KEY | Direct routes. Open-weight models of these developers go through OpenRouter; a closed one goes to its creator while the key is set. QWEN_US_API_KEY is managed Qwen chat, from a US (Virginia) workspace with the US deployment scope; QWEN_API_KEY is the free quota lane only [code] (apps/web/.env.example) |"
+     ]
     }
    ]
   },
@@ -1495,6 +1503,35 @@
      ],
      "to": [
       "| service | upload scan | `apps/web/lib/security/upload-scan-whole.ts` | refuseUnsafeWholeUpload on the result of `scanUploadBytes` before parsing (`apps/web/app/api/skills/route.ts:106`). |"
+     ]
+    }
+   ]
+  },
+  "40-systems/voice-and-media.md": {
+   "why": "No model serves cloud read-aloud since 2026-12-22; the page said it always does",
+   "hunks": [
+    {
+     "from": [
+      "Provider choice is not hard-coded in the routes. Voice and media models are resolved from routing slots (`voice_live`, `voice_transcription`, `voice_speech`, `image_generation`, `video_generation`) and the model catalog. Model identifiers live in `packages/ai/model-registry/catalog/models.curation.json` and `packages/ai/model-registry/catalog/model-families.json`, not in this page. [code] (packages/contracts/types/src/model-catalog.ts:1252-1392 lists the slots each plan may use)"
+     ],
+     "to": [
+      "Provider choice is not hard-coded in the routes. Voice and media models are resolved from routing slots (`voice_live`, `voice_transcription`, `voice_speech`, `image_generation`, `video_generation`) and the model catalog. Since 2026-12-22 no model serves `voice_speech` or `video_generation`: read-aloud uses the device's own voice and video is off. Model identifiers live in `packages/ai/model-registry/catalog/models.curation.json` and `packages/ai/model-registry/catalog/model-families.json`, not in this page. [code] (packages/contracts/types/src/model-catalog.ts:1252-1392 lists the slots each plan may use)"
+     ]
+    },
+    {
+     "from": [
+      "Execution boundary in one sentence: live voice, read-aloud, image and video generation always need AGI servers and an outside provider (mode:cloud). The one fully on-device voice path is mobile dictation. [code] (apps/mobile/src/features/voice/services/voiceInput.ts:438, :493 set `requiresOnDeviceRecognition: true`; apps/mobile/src/features/voice/services/liveVoiceAvailability.ts, LIVE_VOICE_LOCAL_MODE_REASON)"
+     ],
+     "to": [
+      "Execution boundary in one sentence: live voice, image and video generation always need AGI servers and an outside provider (mode:cloud); read-aloud does only while a cloud voice is served. The one fully on-device voice path is mobile dictation. [code] (apps/mobile/src/features/voice/services/voiceInput.ts:438, :493 set `requiresOnDeviceRecognition: true`; apps/mobile/src/features/voice/services/liveVoiceAvailability.ts, LIVE_VOICE_LOCAL_MODE_REASON)"
+     ]
+    },
+    {
+     "from": [
+      "- mode:cloud: live voice, read-aloud (server voice), dictation through the server, all image and video generation."
+     ],
+     "to": [
+      "- mode:cloud: live voice, read-aloud (server voice, when one is served), dictation through the server, all image and video generation."
      ]
     }
    ]

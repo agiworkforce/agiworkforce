@@ -75969,6 +75969,8 @@
                 "Sandbox rule: plugin hooks always sandboxed; user hooks sandboxed unless 'sandbox': false or the environment variable; managed hooks never (hooks.rs:1431-1454).",
                 "Project-local plugin hooks are blocked; only plugins in ~/.agiworkforce/plugins contribute hooks (hooks.rs:1034-1059).",
                 "Aggregate: Blocked beats Stop beats Continue (hooks.rs:823-870).",
+                "Stop runs when the main agent has answered and its turn is about to end, in the terminal, one-shot runs, VS Code and the desktop app; not after a stop by the user or at a budget cap. A block, exit code 2 or added context sends the agent back to work with that text (4 KB for all hooks together), `continue: false` ends the turn, and 8 blocks in a row without a tool being used end it too. The hook also reads `stop_hook_active` and `last_assistant_message` (`run_stop_hooks` in hooks.rs, `finish_turn` in agent/chat.rs).",
+                "SubagentStop does the same for a subagent or teammate once it has answered, and also reads `agent_id` and `agent_type`; `session_id` is the chat that started a subagent. One that failed, was cut off or could not start is told to the hook once, with the reason in `message`, and cannot be sent back; one the user stopped is not told (`run_stop_hooks` in hooks.rs, `tell_stop_hooks_it_ended` in agent/mod.rs).",
                 "Workspace admin switch: hooks do not run when policy disallows them (hooks.rs:1410; workspace_policy.rs:752-780).",
                 "Add, remove and list from CLI and TUI with one implementation (hooks.rs:1832)."
               ],
@@ -76054,13 +76056,13 @@
                 "kind": "service",
                 "name": "REPL dispatch",
                 "path": "apps/cli/src/repl/mod.rs",
-                "role": "SessionStart (214), Stop (658), SessionEnd (696)."
+                "role": "SessionStart, SessionEnd."
               },
               {
                 "kind": "screen",
                 "name": "TUI dispatch and /hooks",
                 "path": "apps/cli/src/tui/tui_app.rs",
-                "role": "SessionStart (7073), SessionEnd (7159), PlanModeChanged, Stop (7912); /hooks handler (6279)."
+                "role": "SessionStart (7073), SessionEnd (7159), PlanModeChanged; /hooks handler (6279)."
               },
               {
                 "kind": "service",
@@ -76431,7 +76433,8 @@
               "Which client calls the app-server hook edit methods.",
               "Contents of coverage_wave2_plugins.rs.",
               "Policy cache freshness window."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           }
         ]
       },
@@ -93849,7 +93852,7 @@
               "account": "Not required for a local-server route [inferred: ensure_plan_models_cached returns early without a signed-in JWT, tier_cache.rs:509-525]. Cloud route needs sign-in; the exact check was not read (unknown).",
               "permissions": "Tool use goes through permission modes (--mode, --yes, --dangerously-skip-permissions, --permission-mode); one-shot mode cannot ask questions at the terminal, so permissions come from flags or policy (lib.rs:8166, 8100-8125). A managed policy can hold a launch to stricter settings (held_to_managed_policy, lib.rs:8115).",
               "subscription": "The JSON result carries via_subscription and cost, so the CLI knows whether a turn was covered by the subscription (lib.rs:601-625, 9433-9448). Per-plan rules for the CLI: unknown.",
-              "limits_and_metering": "--max-turns, --max-tokens, --effort presets (low: 3 turns and 2048 tokens; high: 50 turns and 16384; max: 100 and 32768) and --max-budget-usd (lib.rs:~304-310, 8143-8146, 9244).",
+              "limits_and_metering": "--max-turns, --max-tokens, --effort presets (low: 3 turns and 2048 tokens; high: 16384 tokens; max: 32768 tokens; a turn nobody limited stops after 200 tool rounds and says so) and --max-budget-usd (lib.rs:~304-310, 8143-8146, 9244).",
               "flags": "--no-tui, --plain, --screen-reader, --team (or AGI_TEAM=1), --no-sandbox, --json-events. Feature flags from the server: none found in the code read.",
               "model_compatibility": "--model must match the shared model catalog (lib.rs:196-198). Tool use on a local model that cannot call tools should be hidden (doc: docs/product/requirements.md:299).",
               "provider_restrictions": "Privacy mode Byok sends context directly to the user's own key; Managed sends through AGI cloud; Local keeps everything on the device (session.rs:272-290). Some commands (advisor) refuse in Local mode (apps/cli/src/platform/runtime/advisor.rs:115-122).",
@@ -94099,7 +94102,8 @@
               "Full offline behaviour of the full-screen screen.",
               "Contents of the tests broken_pipe.rs, terminal_escape_diagnostics.rs and normal_child_stdio.rs (only names seen).",
               "Exact visible labels in the full-screen screen (not enumerated)."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F102-08",

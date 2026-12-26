@@ -13,10 +13,11 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F067-09 Bounded goal loops
 
-The brief wants a goal plus a turn or time bound, with the agent looping until done or the bound hits. No goal command was found. What exists is a per-turn cap on tool steps (CLI default 25, settable), an optional dollar cap on the CLI, a step and 13 minute cap on Cloud turns, and a maxTurns option the Desktop and local panel pass to the CLI.
+The brief wants a goal plus a turn or time bound, with the agent looping until done or the bound hits. No goal command was found. What exists is a per-turn cap on tool steps (CLI default 200, settable), an optional dollar cap on the CLI, a step and 13 minute cap on Cloud turns, and a maxTurns option the Desktop and local panel pass to the CLI.
 
 Area: [67. Coding capabilities and developer workflows](README.md). Requirement items: [S67.36](../../10-requirements/capabilities/067-coding-capabilities-and-developer-workflows.md#s6736).
 
@@ -81,14 +82,14 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 1. Start a CLI session with --max-turns N.
 2. The agent runs tool batches, each counted as an iteration.
-3. At N iterations the loop ends and the turn returns what it has.
+3. At N iterations the loop ends: the turn returns what it has and says that it reached its step limit; in VS Code a Continue button goes on from there.
 4. In Cloud the loop returns stopReason 'max_steps' or 'timeout' and the session can be continued with a new message.
 
 **What the person sees and gets**
 
 - CLI emits an IterationStarted event with iteration and max (engine.rs:118-122).
 - Cloud returns stop reasons: done, max_steps, timeout, cancelled, error, denied, awaiting_approval (cloud-code-agent-loop.ts:71-72).
-- A message that tells the person the bound was hit: not found for the CLI (unknown).
+- The CLI says that the turn reached its step limit and how to go on; a one-shot run then exits with status 1 (IncompleteTurnCause::StepLimitReached in apps/cli/src/errors.rs).
 
 **Settings**
 
@@ -101,7 +102,7 @@ From reading the code. Not a test result.
 
 **Working in the code**
 
-- CLI turn loop bound by effective_max = max_turns or 25 (apps/cli/src/agent/chat.rs:1447; crates/agiworkforce-agent-core/src/runaway.rs:11).
+- CLI turn loop bound by effective_max = max_turns or 200 (apps/cli/src/agent/chat.rs; crates/agiworkforce-agent-core/src/runaway.rs:13).
 - Dollar budget guard stops before and after tool batches (engine.rs:76-90, 281-290).
 - App-server turn start validates maxTurns (at least 1) and passes it on (apps/cli/src/app_server/developer_host.rs:6710-6718).
 - Desktop forwards maxTurns to the CLI (apps/desktop/electron/runtime/developerSessionService.ts:3294).
@@ -153,7 +154,7 @@ From reading the code. Not a test result.
 | Kind | Name | Path | Role |
 |---|---|---|---|
 | service | run_turn loop | `crates/agiworkforce-agent-core/src/engine.rs` | Iteration loop, cancel, runaway and budget guards. |
-| config | MAX_AGENTIC_ITERATIONS (25) | `crates/agiworkforce-agent-core/src/runaway.rs` | Default cap. |
+| config | MAX_AGENTIC_ITERATIONS (200) | `crates/agiworkforce-agent-core/src/runaway.rs` | Default cap. |
 | service | TurnParams effective_max | `apps/cli/src/agent/chat.rs` | Passes max_turns or the default (line 1447). |
 | command | --max-turns, --max-budget-usd | `apps/cli/src/lib.rs` | CLI flags. |
 | service | validated_max_turns | `apps/cli/src/app_server/developer_host.rs` | Validates the app-server maxTurns. |
@@ -190,7 +191,7 @@ From reading the code. Not a test result.
 | Account | CLI: not required for the loop itself. Cloud: signed-in account. |
 | Permissions | Tool approvals still apply per step. |
 | Subscription | Cloud needs managed Code (cloud-code-session-open.ts:44-52 and entitlement at line 148). CLI local use: none found in the code. |
-| Limits and metering | 25 steps default; Cloud step cap CLOUD_CODE_DEFAULT_TURN_STEPS (value not read); 13 minutes (deadline-policy.ts:42). |
+| Limits and metering | 200 steps default, 15 for a subagent; Cloud step cap CLOUD_CODE_DEFAULT_TURN_STEPS (value not read); 13 minutes (deadline-policy.ts:42). |
 | Feature flags | Managed Code switches for Cloud. |
 | Model compatibility | none found in the code. |
 | Provider restrictions | none found in the code. |
@@ -204,7 +205,7 @@ From reading the code. Not a test result.
 | No tool calls | Loop ends; turn is done. | engine.rs:98-100 |
 | Repeated identical tool calls | Asks to continue; two strikes auto-stop across turns. | engine.rs:104-115; chat.rs:1437-1444 |
 | Budget reached | BudgetExceeded event and stop. | engine.rs:79-86, 281-290 |
-| Step cap reached (CLI) | Loop ends; what the person is told: unknown. | engine.rs:90 (no message found) |
+| Step cap reached (CLI) | The loop ends, the calls left over are answered as not run, and the person is told that the turn reached its step limit and can say continue. | IterationLimitReached in crates/agiworkforce-agent-core/src/engine.rs and apps/cli/src/agent/chat.rs |
 | Cloud step cap or timeout | Stop reason max_steps or timeout returned. | cloud-code-agent-loop.ts:71-72, 645 |
 | Awaiting approval (Cloud) | Turn pauses. | cloud-code-agent-loop.ts:71-72 |
 | Offline | not handled in the code at the loop level. | searched crates/agiworkforce-agent-core/src/engine.rs and cloud-code-agent-loop.ts for offline handling; none |

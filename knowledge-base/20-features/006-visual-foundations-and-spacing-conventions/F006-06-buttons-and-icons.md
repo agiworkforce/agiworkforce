@@ -152,7 +152,7 @@ From reading the code. Not a test result.
 | config | icon glyph modules | `packages/ui/icons/src/glyphs` | Navigation, Actions, RowActions, Indicators, Composer, Media, Files, Account, Knowledge |
 | config | icon index | `packages/ui/icons/src/index.ts` | Public exports |
 | component | message action row sizes | `apps/web/features/chat/components/messages/messageActionRow.ts` | Icon 4.5 units and button sizes |
-| component | mobile Button | apps/mobile/components/ui/button.tsx (not found) (not found) | sm, md, lg sizes and touch slop |
+| component | mobile Button | apps/mobile/components/ui/button.tsx (not found) | sm, md, lg sizes and touch slop |
 | component | mobile PressableBox | `apps/mobile/components/ui/PressableBox.tsx` | Pressable base used by settings rows |
 | component | VS Code icon buttons | `apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts` | .icon-btn and control sizes (:369-376) |
 | component | Chrome icons | `apps/extension/src/assets/icons.ts` | Inline SVG icons with stroke 1.75 |

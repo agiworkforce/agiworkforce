@@ -145,7 +145,7 @@ From reading the code. Not a test result.
 | screen | Developer diagnostics card | `apps/extension-vscode/src/features/settings/settingsWebviewContent.ts` | Adjacent: resolved tier, developer-only. |
 | command | model list with locked and unavailable groups | `apps/cli/src/provider.rs` | Adjacent: CLI list of models by availability. |
 | service | capability_refusal | `apps/cli/src/tier_cache.rs` | Per-feature reason text from the denying layer. |
-| service | useCapabilityDenialReason | apps/mobile/src/lib/capabilities.tsx (not found) (not found) | Per-capability reason on mobile. |
+| service | useCapabilityDenialReason | apps/mobile/src/lib/capabilities.tsx (not found) | Per-capability reason on mobile. |
 | test | SettingsCapabilityBoundaries test | `apps/web/features/settings/sections/SettingsCapabilityBoundaries.test.tsx` | Web settings capability boundaries (file exists; cases not read). |
 | test | GAP-012 settings webview test | `apps/extension-vscode/src/__tests__/GAP-012-settings-webview.webview.test.ts` | Checks the Developer diagnostics card shows 'Resolved entitlement' (line 178). |
 
