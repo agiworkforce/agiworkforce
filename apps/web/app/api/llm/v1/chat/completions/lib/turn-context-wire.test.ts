@@ -132,6 +132,15 @@ const CLIENT_STEPS: ReadonlyArray<readonly [string, Message[]]> = [
   ],
 ];
 
+const OTHER_ROUTES = [
+  ['a host that speaks the Messages dialect', 'zhipu_anthropic', 'anthropic', modelOf('zhipu')],
+  ['Gemini', 'google', 'google', modelOf('google')],
+  ['Claude through OpenRouter', 'openrouter', 'open_router', CLAUDE],
+  ['Claude through the Vercel gateway', 'vercel_gateway', 'vercel_gateway', CLAUDE],
+  ['Grok', 'xai', 'xai', modelOf('xai')],
+  ['DeepSeek', 'deepseek', 'deepseek', modelOf('deepseek')],
+] as const;
+
 describe('turn context after the results of tools a client ran', () => {
   it.each(CLIENT_STEPS)('%s: Claude gets it as a system message', async (_client, history) => {
     const { items, beta } = await claude(history);
@@ -155,14 +164,7 @@ describe('turn context after the results of tools a client ran', () => {
     expect(items[items.indexOf(context!) - 1]?.type).toBe('function_call_output');
   });
 
-  it.each([
-    ['a host that speaks the Messages dialect', 'zhipu_anthropic', 'anthropic', modelOf('zhipu')],
-    ['Gemini', 'google', 'google', modelOf('google')],
-    ['Claude through OpenRouter', 'openrouter', 'open_router', CLAUDE],
-    ['Claude through the Vercel gateway', 'vercel_gateway', 'vercel_gateway', CLAUDE],
-    ['Grok', 'xai', 'xai', modelOf('xai')],
-    ['DeepSeek', 'deepseek', 'deepseek', modelOf('deepseek')],
-  ] as const)(
+  it.each(OTHER_ROUTES)(
     '%s is told to carry on from the results',
     async (_name, provider, adapter, model) => {
       const { items } = await sent(provider, adapter, model, ONE_EDIT);
@@ -171,7 +173,6 @@ describe('turn context after the results of tools a client ran', () => {
       expect(items.at(-1)?.role).toBe('user');
       expect(last).toContain('Their last request still stands: continue it from the tool results');
       expect(last).toContain('2026-12-26T09:00');
-      expect(JSON.stringify(items)).not.toContain('"turnContext"');
     },
   );
 
@@ -270,6 +271,21 @@ describe('turn context beside the words of the person', () => {
       expect(items.map((item) => item.role)).not.toContain('system');
       expect(contextItems(items)).toEqual([items[0]]);
       expect(JSON.stringify(items[0])).toContain(ASKED);
+    }
+  });
+});
+
+describe('the mark of the server on its own block', () => {
+  it.each([
+    ['Claude', 'anthropic', 'anthropic', CLAUDE],
+    ['GPT', 'openai', 'openai', GPT],
+    ...OTHER_ROUTES,
+  ] as const)('never reaches %s', async (_name, provider, adapter, model) => {
+    for (const history of [[say('user', ASKED)], ONE_EDIT]) {
+      const { items, body } = await sent(provider, adapter, model, history);
+
+      expect(contextItems(items)).toHaveLength(1);
+      expect(JSON.stringify(body)).not.toMatch(/turnContext/u);
     }
   });
 });

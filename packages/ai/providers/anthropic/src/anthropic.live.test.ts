@@ -63,13 +63,13 @@ describe.skipIf(skip)('Anthropic adapter live', () => {
         `The current UTC date and time is ${new Date().toISOString()}.`,
       );
       const requests: Array<{ messages: unknown[]; thinking?: unknown }> = [];
-      const statuses: number[] = [];
+      const refusals: string[] = [];
       const adapter = createAnthropicAdapter({
         apiKey,
         fetch: async (input, init) => {
           requests.push(JSON.parse(String(init?.body)) as (typeof requests)[number]);
           const response = await fetch(input, init);
-          statuses.push(response.status);
+          if (!response.ok) refusals.push(`${response.status} ${await response.clone().text()}`);
           return response;
         },
       });
@@ -121,10 +121,10 @@ describe.skipIf(skip)('Anthropic adapter live', () => {
         chunks.push(chunk);
       }
 
-      expect(chunks.filter((chunk) => chunk.type === 'error')).toEqual([]);
       // The adapter drops what a 400 refuses and asks again, so an answer alone proves nothing.
-      expect(statuses.at(-1)).toBe(200);
-      expect(statuses).not.toContain(400);
+      expect(refusals).toEqual([]);
+      expect(chunks.filter((chunk) => chunk.type === 'error')).toEqual([]);
+      expect(chunks.some((chunk) => chunk.type === 'stop')).toBe(true);
       expect(requests[0]?.thinking).toMatchObject({ type: 'adaptive' });
       expect(requests[0]?.messages[1]).toEqual({
         role: 'system',
