@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+import { STAGED_COMMIT_BASELINE } from './lib/neon-migrations.mjs';
 import { missingRouteTableMigrations } from './lib/route-table-contract.mjs';
 import { DOLLAR_TAG, skipDelimited, topLevelStatements } from './lib/sql-statements.mjs';
 
@@ -515,25 +516,6 @@ export function quotingErrors(displayPath, sql) {
 const TRANSACTION_OPEN = /^(?:begin|start transaction)(?: (?:work|transaction|isolation .*))?$/;
 const TRANSACTION_CLOSE = /^(?:commit|end)(?: (?:work|transaction))?$/;
 
-/**
- * Migrations that commit in stages. Each is checksummed in every ledger that
- * applied it, so its body cannot change; the set may shrink, never grow.
- */
-export const STAGED_COMMIT_BASELINE = new Map([
-  [
-    '0182_managed_usage_microusd_ledger.sql',
-    'moves the credit ledger to microUSD in six blocks, each committed before the next begins',
-  ],
-  [
-    '0243_billing_contract_term_ordering.sql',
-    'adds the term ordering constraint NOT VALID and validates it in a second commit',
-  ],
-  [
-    '0281_managed_usage_overage_classification.sql',
-    'classifies overage requests, then backfills requests and ledger rows, in three commits',
-  ],
-]);
-
 export function transactionControlErrors(filename, sql) {
   const statements = topLevelStatements(sql);
   const opens = statements.flatMap((statement, at) =>
@@ -566,9 +548,9 @@ export function transactionControlErrors(filename, sql) {
       : 'a statement outside its BEGIN ... COMMIT';
   return [
     `${MIGRATIONS_DIR}/${filename} has ${shape}. The runner applies a migration inside one ` +
-      `transaction and writes its ledger row after the last statement; a COMMIT part way through ` +
-      `ends that transaction early, so a later failure leaves the earlier part applied and no ` +
-      `ledger row saying so. Keep every statement inside one BEGIN ... COMMIT, leave transaction ` +
+      `transaction and writes its ledger row before the first statement; a COMMIT part way through ` +
+      `ends that transaction early, so a later failure leaves the file recorded as applied with ` +
+      `its last part missing. Keep every statement inside one BEGIN ... COMMIT, leave transaction ` +
       `control to the runner, or split the stages into consecutive migrations.`,
   ];
 }

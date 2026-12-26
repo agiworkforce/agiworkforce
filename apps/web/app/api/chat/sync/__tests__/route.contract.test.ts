@@ -142,8 +142,9 @@ const artifactRow = {
   server_version: '44',
 };
 
-function makeGet(since = '0') {
-  return new Request(`http://localhost:3000/api/chat/sync?since=${since}`, {
+function makeGet(since = '0', scope?: string) {
+  const suffix = scope ? `&scope=${scope}` : '';
+  return new Request(`http://localhost:3000/api/chat/sync?since=${since}${suffix}`, {
     method: 'GET',
   }) as never;
 }
@@ -215,6 +216,25 @@ describe('GET /api/chat/sync, shared cloud contract', () => {
     expect(body.conversations[0]).not.toHaveProperty('continued_from');
   });
 
+  it('answers the artifacts scope from the artifact table alone', async () => {
+    mockContinuationReady.mockResolvedValue(true);
+    mockQuery.mockImplementation(async (sql: string) =>
+      sql.includes('from web_artifacts') ? [artifactRow] : [conversationRow],
+    );
+
+    const res = await GET(makeGet('0', 'artifacts'));
+    const body = ChatSyncPullResponseSchema.parse(await res.json());
+
+    expect(mockQuery).toHaveBeenCalledTimes(1);
+    expect(mockContinuationReady).not.toHaveBeenCalled();
+    expect(body.conversations).toEqual([]);
+    expect(body.messages).toEqual([]);
+    expect(body.artifacts.map((row) => row.id)).toEqual([ART_ID]);
+    expect(body.cursor).toBe('44');
+    expect(body.hasMore).toBe(false);
+    mockQuery.mockReset();
+  });
+
   it('pull page with rows parses against ChatSyncPullResponseSchema', async () => {
     mockQuery
       .mockResolvedValueOnce([conversationRow])
@@ -232,6 +252,7 @@ describe('GET /api/chat/sync, shared cloud contract', () => {
     if (parsed.success) {
       expect(parsed.data.cursor).toBe('44');
       expect(parsed.data.hasMore).toBe(false);
+      expect(parsed.data.workspaceScope).toBe(ORGANIZATION_ID);
     }
   });
 

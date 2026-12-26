@@ -30,21 +30,28 @@ const harness = vi.hoisted(() => {
   const localStore: Record<string, unknown> = {};
   const area = () => ({
     QUOTA_BYTES: 10 * 1024 * 1024,
-    get: vi.fn((keys?: string | string[] | Record<string, unknown> | null) => {
-      const names =
-        typeof keys === 'string'
-          ? [keys]
-          : Array.isArray(keys)
-            ? keys
-            : Object.keys(keys ?? localStore);
-      const defaults = keys && typeof keys === 'object' && !Array.isArray(keys) ? keys : {};
-      return Promise.resolve({
-        ...defaults,
-        ...Object.fromEntries(
-          names.filter((key) => key in localStore).map((key) => [key, localStore[key]]),
-        ),
-      });
-    }),
+    get: vi.fn(
+      (
+        keys?: string | string[] | Record<string, unknown> | null,
+        callback?: (items: Record<string, unknown>) => void,
+      ) => {
+        const names =
+          typeof keys === 'string'
+            ? [keys]
+            : Array.isArray(keys)
+              ? keys
+              : Object.keys(keys ?? localStore);
+        const defaults = keys && typeof keys === 'object' && !Array.isArray(keys) ? keys : {};
+        const items = Promise.resolve({
+          ...defaults,
+          ...Object.fromEntries(
+            names.filter((key) => key in localStore).map((key) => [key, localStore[key]]),
+          ),
+        });
+        if (callback) void items.then(callback);
+        return items;
+      },
+    ),
     set: vi.fn((items: Record<string, unknown>) => {
       Object.assign(localStore, items);
       return Promise.resolve();

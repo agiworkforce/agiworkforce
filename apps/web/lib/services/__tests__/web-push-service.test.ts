@@ -7,6 +7,12 @@ const mocks = vi.hoisted(() => ({
   fetch: vi.fn(),
   warn: vi.fn(),
   privateHosts: new Set<string>(),
+  lookup: vi.fn(),
+}));
+
+vi.mock('node:dns/promises', () => ({
+  default: { lookup: mocks.lookup },
+  lookup: mocks.lookup,
 }));
 
 vi.mock('server-only', () => ({}));
@@ -17,8 +23,8 @@ vi.mock('@/lib/server/neon-db', () => ({
   getNeonDb: () => ({ query: mocks.query, execute: mocks.execute }),
 }));
 
-// The real resolver would ask DNS about a test hostname. The hosts named here
-// stand for the ones whose addresses come back inside the deployment network.
+// The hosts named here stand for the ones whose addresses come back inside the
+// deployment network; every other host goes through the real policy.
 vi.mock('@/lib/egress-policy', async () => {
   const actual = await vi.importActual<ImportedModule0>('@/lib/egress-policy');
   return {
@@ -26,6 +32,7 @@ vi.mock('@/lib/egress-policy', async () => {
     pinnedPublicFetch: (...args: unknown[]) => mocks.fetch(...args),
     assertResolvedPublicHostname: async (url: string) => {
       if (mocks.privateHosts.has(new URL(url).host)) throw new actual.EgressPolicyError(url);
+      await actual.assertResolvedPublicHostname(url);
     },
   };
 });
@@ -134,6 +141,7 @@ beforeEach(() => {
   vi.stubEnv(VAPID_PRIVATE_KEY_ENV, VAPID.privateKey);
   vi.stubEnv(VAPID_SUBJECT_ENV, SUBJECT);
   mocks.privateHosts.clear();
+  mocks.lookup.mockResolvedValue([{ address: '93.184.216.34', family: 4 }]);
   mocks.query.mockResolvedValue([subscriptionRow('push.example.test')]);
   mocks.execute.mockResolvedValue(undefined);
   mocks.fetch.mockResolvedValue({ ok: true, status: 201 });
@@ -345,6 +353,31 @@ describe('dead subscriptions', () => {
     const [sql, params] = mocks.execute.mock.calls[0]!;
     expect(String(sql)).toContain('delete from public.web_push_subscriptions');
     expect(params).toEqual([[rows[1]!.endpoint]]);
+  });
+
+  it('keeps every subscription while the push host cannot be looked up', async () => {
+    mocks.query.mockResolvedValue([subscriptionRow('push.example')]);
+    mocks.lookup.mockRejectedValue(
+      Object.assign(new Error('getaddrinfo EAI_AGAIN push.example'), { code: 'EAI_AGAIN' }),
+    );
+
+    const result = await sendWebPushToUser('user-1', MESSAGE);
+
+    expect(result).toEqual({ sent: 0, invalidated: 0 });
+    expect(mocks.execute).not.toHaveBeenCalled();
+    expect(mocks.fetch).not.toHaveBeenCalled();
+  });
+
+  it('prunes an endpoint whose host resolves inside the network', async () => {
+    const row = subscriptionRow('push.example');
+    mocks.query.mockResolvedValue([row]);
+    mocks.lookup.mockResolvedValue([{ address: '10.0.0.8', family: 4 }]);
+
+    const result = await sendWebPushToUser('user-1', MESSAGE);
+
+    expect(result).toEqual({ sent: 0, invalidated: 1 });
+    expect(mocks.execute.mock.calls[0]![1]).toEqual([[row.endpoint]]);
+    expect(mocks.fetch).not.toHaveBeenCalled();
   });
 
   it('keeps a subscription that failed for any other reason', async () => {

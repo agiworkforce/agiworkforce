@@ -14,7 +14,7 @@ none runs on a merge. Every other workflow named in this file is active. The lis
 `docs/architecture/release-architecture.md`, "Current state"; read it again with `gh workflow list --all`. Production web is
 deployed manually with the pinned Vercel CLI from a clean worktree: `vercel pull`,
 `vercel build --prod`, `vercel deploy --prebuilt --prod --skip-domain`, the production
-migrations, then `vercel promote` and verification. The ordered recipe is
+migrations, then `vercel promote`, verification and the deployment record. The ordered recipe is
 `docs/architecture/release-architecture.md`, section 12; the migration steps are
 `docs/runbooks/release-rollback.md`. `/api/version` on the production origin reports the
 commit it serves, and the migration high-water mark, which is null while the database does not answer.
@@ -81,7 +81,7 @@ the production high-water mark or waives this deployment gate.
 
 Read `scripts/config/production-migrations-applied.json` before promoting code that reads a migration newer
 than its `appliedThrough`; compare it with the newest file in `apps/web/db/neon`; on
-2026-12-26, 0487 to 0490 were waiting. A migration that code reads is applied
+2026-12-26, 0487 to 0506 were waiting. A migration that code reads is applied
 before that code is promoted, never after.
 
 The recovery-batch store requires migration 0394, which is below the `appliedThrough` record and so

@@ -47,6 +47,7 @@ const VERIFIED = {
   verifiedRepositories: ['acme/app', 'acme/docs'],
   writableRepositories: ['acme/app'],
   installationAuthority: 'none' as const,
+  linkedUser: { id: 9007, login: 'octo-member' },
 };
 
 const SNAPSHOT_ROW = {
@@ -56,6 +57,8 @@ const SNAPSHOT_ROW = {
   verified_repositories: ['acme/app', 'acme/docs'],
   verified_writable_repositories: ['acme/app'],
   verified_installation_authority: null,
+  verified_github_user_id: '9007',
+  verified_github_login: 'octo-member',
   verified_at: '2026-12-05T00:00:00.000Z',
 };
 
@@ -87,7 +90,11 @@ describe('GitHub app install state', () => {
 
     expect(linked).toBe(true);
     const [sql, params] = mocks.query.mock.calls[0] as [string, unknown[]];
-    expect(sql).toMatch(/installation_authority,\s+ownership_verified_at/);
+    expect(sql).toMatch(
+      /installation_authority,\s+linked_github_user_id,\s+linked_github_login,\s+ownership_verified_at/,
+    );
+    expect(sql).toMatch(/linked_github_user_id = excluded\.linked_github_user_id/);
+    expect(sql).toMatch(/linked_github_login = excluded\.linked_github_login/);
     expect(sql).toMatch(/writable_repositories = excluded\.writable_repositories/);
     expect(sql).toMatch(/installation_authority = excluded\.installation_authority/);
     expect(params).toEqual([
@@ -98,6 +105,8 @@ describe('GitHub app install state', () => {
       ['acme/app', 'acme/docs'],
       ['acme/app'],
       'none',
+      9007,
+      'octo-member',
     ]);
   });
 
@@ -190,6 +199,8 @@ describe('GitHub app install state', () => {
       ['acme/app'],
       'org_admin',
       42,
+      9007,
+      'octo-member',
     ]);
   });
 

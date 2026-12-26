@@ -98,8 +98,8 @@ export const PLATFORM_LEVERS: readonly PlatformLever[] = [
     envVar: 'STRIPE_CHECKOUT_ENABLED',
     envValue: () => process.env['STRIPE_CHECKOUT_ENABLED'],
     readEnv: readBooleanish,
-    unsetDefault: 'on',
-    storeUnavailable: 'bootstrap',
+    unsetDefault: 'off',
+    storeUnavailable: 'off',
     onEffect: 'Accounts can start a paid checkout, buy a top-up and be auto-reloaded.',
     offEffect:
       'Every new checkout, top-up and auto-reload is refused for every account. Existing subscriptions keep renewing.',
@@ -234,14 +234,21 @@ export async function readStoredLever(
   }
 }
 
-/** Reads the store on every call: a lever change applies to the next request on every instance. */
+/**
+ * Reads the store on every call, so a lever change applies to the next request on every instance.
+ * A lever the deployment holds off is answered without it: public pages ask, and every read wakes a
+ * database that suspends.
+ */
 export async function readPlatformLever(
   key: PlatformLeverKey,
   db: DatabaseAdapter = getNeonDb(),
 ): Promise<LeverResolution> {
   const lever = LEVERS_BY_KEY.get(key);
   if (!lever) throw new Error(`Unknown platform lever ${key}`);
-  return resolveLever(lever, lever.envValue(), await readStoredLever(key, db));
+  const envRaw = lever.envValue();
+  const pinned = resolveLever(lever, envRaw, 'absent');
+  if (pinned.pinnedByEnv) return pinned;
+  return resolveLever(lever, envRaw, await readStoredLever(key, db));
 }
 
 export async function platformLeverOn(key: PlatformLeverKey): Promise<boolean> {

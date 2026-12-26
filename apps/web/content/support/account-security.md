@@ -81,7 +81,8 @@ provider's session cleanup is incomplete, AGI reports that the password changed
 and asks you to end the remaining sessions in Settings. A new password the identity provider refuses, such as one
 found in a data breach, is refused with the reason it gives, and the current
 password keeps working. A forgotten password is reset from the sign-in screen
-with **Forgot password?**.
+with **Forgot password?**. Once you finish signing in there, your other devices
+are signed out too, the command line and code editors included.
 
 ## Email address
 
@@ -90,7 +91,9 @@ a code to prove you own it, then you confirm it is you and it becomes the
 address on the account. The previous address is removed from the account; if
 the sign-in service keeps it, Settings says so and asks you to check your
 sign-in methods before removing it yourself. Password resets and security
-notices go to the new address.
+notices go to the new address. If we signed out your sessions after a possible
+takeover of the account, the address cannot be changed for the next 24 hours,
+so the person who took it cannot lock you out.
 
 ## Confirming it is you
 

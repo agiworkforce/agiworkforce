@@ -14,7 +14,8 @@ import {
 } from '../../signup/complete/RecordTermsAcceptance';
 import { getRequestIdentity } from '@/lib/server/identity';
 import { accountAccessForSignIn } from '@/lib/auth/account-lifecycle';
-import { readPrimaryEmailState } from '@/lib/auth/email-confirmation';
+import { primaryEmailStateOf, readAccountForEmailCheck } from '@/lib/auth/email-confirmation';
+import { endDeviceSignInsOlderThanPassword } from '@/lib/server/device-password-change';
 import { IDENTITY_SIGN_IN_LOOKUP_TIMEOUT_MS } from '@/lib/server/identity-timeouts';
 import { AccountAccessNotice } from '@/features/auth/AccountAccessNotice';
 import { AgeConfirmationStep } from '@/features/auth/AgeConfirmationStep';
@@ -78,7 +79,12 @@ export default async function LoginCompletePage({
     );
   }
 
-  if (!(await readPrimaryEmailState(userId, IDENTITY_SIGN_IN_LOOKUP_TIMEOUT_MS)).confirmed) {
+  const account = await readAccountForEmailCheck(userId, IDENTITY_SIGN_IN_LOOKUP_TIMEOUT_MS);
+  // Every way of signing in ends here, so this covers a password that was reset on a page
+  // the person then left.
+  await endDeviceSignInsOlderThanPassword(userId, account);
+
+  if (!primaryEmailStateOf(account).confirmed) {
     return (
       <AuthLayout embedded={isDesktopSurface}>
         <ConfirmEmailStep footer={<TermsReviewSignOut />} />

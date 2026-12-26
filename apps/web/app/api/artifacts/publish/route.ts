@@ -23,6 +23,7 @@ import {
   PublishedArtifactQuotaError,
   PublishedArtifactValidationError,
   buildPublishedArtifactUrl,
+  libraryAssetConversationId,
   listPublishedArtifactsPage,
   publishArtifactRecord,
   requiresSandboxedRender,
@@ -60,12 +61,19 @@ async function handlePublish(request: NextRequest): Promise<Response> {
     throw createError.validation('Invalid publish request', parsed.error.flatten());
   }
 
+  const conversationId =
+    parsed.data.conversationId ??
+    (await libraryAssetConversationId(db, {
+      userId,
+      organizationId,
+      artifactId: parsed.data.artifactId,
+    }));
   const preparation = await preparePublishedArtifactPublication(db, {
     request,
     userId,
     organizationId,
     artifactId: parsed.data.artifactId,
-    conversationId: parsed.data.conversationId ?? null,
+    conversationId,
     title: parsed.data.title,
     content: parsed.data.content,
   });
@@ -80,7 +88,7 @@ async function handlePublish(request: NextRequest): Promise<Response> {
       artifactId: parsed.data.artifactId,
       title: parsed.data.title,
       kind: parsed.data.kind,
-      conversationId: parsed.data.conversationId ?? null,
+      conversationId,
       ...(parsed.data.language ? { language: parsed.data.language } : {}),
       content: publishContent,
     });

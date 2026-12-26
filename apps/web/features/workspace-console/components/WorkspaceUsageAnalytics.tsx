@@ -240,10 +240,10 @@ export function WorkspaceUsageAnalytics() {
     return (
       <div style={{ ...cardStyle, padding: 'var(--space-5)' }}>
         <p className="text-sm font-medium" style={{ color: 'var(--text-1)' }}>
-          You do not administer this workspace
+          Your role does not include workspace usage
         </p>
         <p className="mt-1.5 text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
-          Per-member usage is limited to owners and admins.
+          Ask an owner or admin if you need it.
         </p>
       </div>
     );

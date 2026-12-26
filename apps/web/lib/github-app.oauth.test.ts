@@ -23,6 +23,15 @@ const { privateKey: TEST_PRIVATE_KEY } = generateKeyPairSync('rsa', {
   publicKeyEncoding: { type: 'spki', format: 'pem' },
 });
 
+const MEMBER = { id: 11, login: 'member' };
+
+function json(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'content-type': 'application/json' },
+  });
+}
+
 async function loadConfiguredGitHubApp(privateKeyBase64 = 'cHJpdmF0ZS1rZXk=') {
   vi.stubEnv('GITHUB_APP_ID', '12345');
   vi.stubEnv('GITHUB_APP_PRIVATE_KEY_BASE64', privateKeyBase64);
@@ -152,7 +161,8 @@ describe('GitHub App user authorization ownership proof', () => {
           }),
           { status: 200, headers: { 'content-type': 'application/json' } },
         ),
-      );
+      )
+      .mockResolvedValueOnce(json(MEMBER));
     const github = await loadConfiguredGitHubApp();
 
     const installation = await github.findGitHubInstallationForUser('ghu_ephemeral', 987654);
@@ -164,8 +174,9 @@ describe('GitHub App user authorization ownership proof', () => {
       verifiedRepositories: ['verified-org/app'],
       writableRepositories: [],
       installationAuthority: 'none',
+      linkedUser: MEMBER,
     });
-    expect(mockFetch).toHaveBeenCalledTimes(4);
+    expect(mockFetch).toHaveBeenCalledTimes(5);
     expect(mockFetch.mock.calls[0]?.[0]).toBe(
       'https://api.github.com/user/installations?per_page=100&page=1',
     );
@@ -188,12 +199,17 @@ describe('GitHub App user authorization ownership proof', () => {
     );
   }
 
-  function json(body: unknown, status = 200): Response {
-    return new Response(JSON.stringify(body), {
-      status,
-      headers: { 'content-type': 'application/json' },
-    });
-  }
+  it('refuses the link when GitHub will not say which account authorized it', async () => {
+    mockFetch
+      .mockResolvedValueOnce(installationsPage({ id: 9, login: 'acme', type: 'Organization' }))
+      .mockResolvedValueOnce(repositoriesPage())
+      .mockResolvedValueOnce(json({ message: 'Server Error' }, 500));
+    const github = await loadConfiguredGitHubApp();
+
+    await expect(github.findGitHubInstallationForUser('ghu_ephemeral', 42)).rejects.toThrow(
+      /account that authorized the link/,
+    );
+  });
 
   it('gives installation authority to the owner of a user-account installation', async () => {
     mockFetch
@@ -224,16 +240,19 @@ describe('GitHub App user authorization ownership proof', () => {
     mockFetch
       .mockResolvedValueOnce(installationsPage({ id: 9, login: 'acme', type: 'Organization' }))
       .mockResolvedValueOnce(repositoriesPage())
+      .mockResolvedValueOnce(json(MEMBER))
       .mockResolvedValueOnce(json({ state: 'active', role: 'admin' }));
     const github = await loadConfiguredGitHubApp();
 
     const admin = await github.findGitHubInstallationForUser('ghu_ephemeral', 42);
     expect(admin?.installationAuthority).toBe('org_admin');
-    expect(mockFetch.mock.calls[2]?.[0]).toBe('https://api.github.com/user/memberships/orgs/acme');
+    expect(admin?.linkedUser).toEqual(MEMBER);
+    expect(mockFetch.mock.calls[3]?.[0]).toBe('https://api.github.com/user/memberships/orgs/acme');
 
     mockFetch
       .mockResolvedValueOnce(installationsPage({ id: 9, login: 'acme', type: 'Organization' }))
       .mockResolvedValueOnce(repositoriesPage())
+      .mockResolvedValueOnce(json(MEMBER))
       .mockResolvedValueOnce(json({ state: 'active', role: 'member' }));
     const member = await github.findGitHubInstallationForUser('ghu_ephemeral', 42);
     expect(member?.installationAuthority).toBe('none');
@@ -241,6 +260,7 @@ describe('GitHub App user authorization ownership proof', () => {
     mockFetch
       .mockResolvedValueOnce(installationsPage({ id: 9, login: 'acme', type: 'Organization' }))
       .mockResolvedValueOnce(repositoriesPage())
+      .mockResolvedValueOnce(json(MEMBER))
       .mockResolvedValueOnce(json({ state: 'pending', role: 'admin' }));
     const invited = await github.findGitHubInstallationForUser('ghu_ephemeral', 42);
     expect(invited?.installationAuthority).toBe('none');
@@ -250,6 +270,7 @@ describe('GitHub App user authorization ownership proof', () => {
     mockFetch
       .mockResolvedValueOnce(installationsPage({ id: 9, login: 'acme', type: 'Organization' }))
       .mockResolvedValueOnce(repositoriesPage())
+      .mockResolvedValueOnce(json(MEMBER))
       .mockResolvedValueOnce(json({ message: 'Resource not accessible by integration' }, 403));
     const github = await loadConfiguredGitHubApp();
 
@@ -306,7 +327,8 @@ describe('GitHub App user authorization ownership proof', () => {
           JSON.stringify({ total_count: 1, repositories: [{ full_name: 'big-org/public-docs' }] }),
           { status: 200, headers: { 'content-type': 'application/json' } },
         ),
-      );
+      )
+      .mockResolvedValueOnce(json(MEMBER));
     const github = await loadConfiguredGitHubApp();
 
     const installation = await github.findGitHubInstallationForUser('ghu_ephemeral', 42);
@@ -350,7 +372,8 @@ describe('GitHub App user authorization ownership proof', () => {
           }),
           { status: 200, headers: { 'content-type': 'application/json' } },
         ),
-      );
+      )
+      .mockResolvedValueOnce(json(MEMBER));
     const github = await loadConfiguredGitHubApp();
 
     const installation = await github.findGitHubInstallationForUser('ghu_ephemeral', 42);
@@ -466,6 +489,7 @@ describe('GitHub App user authorization ownership proof', () => {
         access_token_enc: 'sealed',
         access_token_expires_at: new Date(Date.now() + 3_600_000).toISOString(),
         ownership_verified_at: '2026-09-01T00:00:00.000Z',
+        installation_authority: 'account_owner',
       },
     ]);
     mockFetch.mockResolvedValue(

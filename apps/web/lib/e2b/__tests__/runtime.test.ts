@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { getPlanMaxSandboxes, getPlanSandboxTtlMs } from '@agiworkforce/types';
+import { parseGitLsFilesStage } from '@/features/security-scan/server/selection';
 
 type LoggerModule = typeof import('@/lib/logger');
 type GateModule = typeof import('../gate');
@@ -958,6 +959,32 @@ describe('getE2BExecutor, harness credentials', () => {
     );
   });
 
+  it('hands a caller the NUL separators a command prints, and keeps them out of the text people read', async () => {
+    const { getE2BExecutor } = await import('../runtime');
+    const executor = await getE2BExecutor(codeScope('code-nul', 'trusted'));
+    const instance = await create.mock.results[0]!.value;
+    const object = 'a'.repeat(40);
+    instance.commands.run.mockResolvedValueOnce({
+      stdout: `100644 ${object} 0\tsrc/api/users.ts\u0000100644 ${object} 0\tsrc/format.ts\u0000`,
+      stderr: 'warn\u0000ing',
+      exitCode: 0,
+    });
+    const listing = await executor!.runCommand!({ command: 'git ls-files -s -z' });
+    expect(parseGitLsFilesStage(listing.stdout).map((file) => file.path)).toEqual([
+      'src/api/users.ts',
+      'src/format.ts',
+    ]);
+    expect(listing.stderr).toBe('warn\u0000ing');
+    expect(listing.output).not.toContain('\u0000');
+
+    instance.runCode.mockResolvedValueOnce({
+      logs: { stdout: ['x\u0000y'], stderr: [] },
+      results: [],
+    });
+    const ran = await executor!.runCode({ language: 'bash', code: 'printf "x\\0y"' });
+    expect(ran).toMatchObject({ ok: true, output: 'xy' });
+  });
+
   it('forwards the caller signal to the sandbox command so an abort can kill it', async () => {
     const { getE2BExecutor } = await import('../runtime');
     const executor = await getE2BExecutor(codeScope('code-signal', 'trusted'));
@@ -1493,6 +1520,41 @@ describe('getE2BExecutor, per-user sandbox quota', () => {
     expect(executor).not.toBeNull();
   });
 
+  it('never frees a slot by killing a paused Code session, whose clone exists nowhere else', async () => {
+    const pausedCode = {
+      metadata: { userId: 'user-code', codeSessionId: 'code-1' },
+      sandboxId: 'sbx-code',
+      startedAt: new Date(1),
+      state: 'paused' as const,
+    };
+    listedSandboxes = [
+      ...liveSandboxesFor('user-code', getPlanMaxSandboxes('premium') - 2, 'running'),
+      pausedCode,
+      {
+        metadata: { userId: 'user-code', conversationId: 'conv-warm' },
+        sandboxId: 'sbx-warm',
+        startedAt: new Date(90_000),
+        state: 'paused',
+      },
+    ];
+
+    const { getE2BExecutor } = await import('../runtime');
+    expect(await getE2BExecutor(scope('conv-new', 'user-code'))).not.toBeNull();
+    expect(staticKill.mock.calls).toEqual([['sbx-warm']]);
+
+    staticKill.mockClear();
+    listedSandboxes = [
+      ...liveSandboxesFor('user-code', getPlanMaxSandboxes('premium') - 1, 'running'),
+      pausedCode,
+    ];
+    const causes: string[] = [];
+    expect(
+      await getE2BExecutor(scope('conv-newer', 'user-code'), (cause) => causes.push(cause)),
+    ).toBeNull();
+    expect(causes).toEqual(['no-capacity']);
+    expect(staticKill).not.toHaveBeenCalled();
+  });
+
   it('still refuses when every slot is held by a running sandbox', async () => {
     listedSandboxes = liveSandboxesFor('user-busy', getPlanMaxSandboxes('premium'), 'running');
 
@@ -1994,6 +2056,29 @@ describe('pauseE2BSession / killE2BSession', () => {
       expect.objectContaining({ sandboxId: 'sbx-release', reason: 'kill' }),
     );
     expect(sessions.has(scopeKey(scope('conv-release')))).toBe(false);
+  });
+
+  it('keeps a Code session sandbox after repeated pause failure and bills only what it ran', async () => {
+    const sessionScope = attachedCodeScope('code-pause');
+    sessions.set(scopeKey(sessionScope), {
+      sandboxId: 'sbx-code-pause',
+      contexts: {},
+      activeSinceMs: Date.now() - 120_000,
+    });
+    staticPause.mockRejectedValueOnce(new Error('pause failed'));
+    staticPause.mockRejectedValueOnce(new Error('pause retry failed'));
+
+    const { pauseE2BSession } = await import('../runtime');
+    await pauseE2BSession(sessionScope);
+
+    expect(staticKill).not.toHaveBeenCalled();
+    expect(meterSandboxComputeInterval).toHaveBeenCalledWith(
+      expect.objectContaining({ sandboxId: 'sbx-code-pause', reason: 'pause' }),
+    );
+    expect(sessions.get(scopeKey(sessionScope))).toEqual({
+      sandboxId: 'sbx-code-pause',
+      contexts: {},
+    });
   });
 
   it('keeps the interval and mapping when neither pause nor kill can be confirmed', async () => {

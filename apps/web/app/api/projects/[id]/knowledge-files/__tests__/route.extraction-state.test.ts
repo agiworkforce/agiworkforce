@@ -116,6 +116,7 @@ function wireInsertPath(summaryOnRow: string | null): void {
       storage_uri: 'knowledge-files/projects/proj-1/scan.png',
     },
   ]);
+  mockNeonQuery.mockResolvedValueOnce([]);
 }
 
 function post(fileName: string, mimeType: string): Promise<Response> {

@@ -22,6 +22,8 @@ export interface ConfirmDialogProps {
   variant?: 'default' | 'destructive';
   onConfirm: () => void;
   onCancel?: () => void;
+  lang?: string;
+  dir?: string;
 }
 
 function ConfirmDialogImpl({
@@ -34,10 +36,12 @@ function ConfirmDialogImpl({
   variant = 'default',
   onConfirm,
   onCancel,
+  lang,
+  dir,
 }: ConfirmDialogProps) {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
+      <AlertDialogContent lang={lang} dir={dir}>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
@@ -81,7 +85,9 @@ export const ConfirmDialog = React.memo(ConfirmDialogImpl, (prev, next) => {
     prev.cancelText === next.cancelText &&
     prev.variant === next.variant &&
     prev.onConfirm === next.onConfirm &&
-    prev.onCancel === next.onCancel
+    prev.onCancel === next.onCancel &&
+    prev.lang === next.lang &&
+    prev.dir === next.dir
   );
 });
 

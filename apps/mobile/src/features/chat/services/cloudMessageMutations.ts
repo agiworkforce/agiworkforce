@@ -6,6 +6,7 @@ import {
   RESPONSE_RATING_COMMENT_MAX_CHARS,
   responseRatingFeedbackBody,
   responseRatingRemovePath,
+  type ManagedCloudMessageMark,
   type ResponseRating,
   type ResponseRatingReason,
 } from '@agiworkforce/cloud-contracts';
@@ -42,7 +43,8 @@ export async function setCloudMessageReactionRemote(
   accountEpoch?: CloudAccountEpoch | null,
 ): Promise<void> {
   if (accountEpoch !== undefined) assertCloudAccountEpochCurrent(accountEpoch);
-  await api.patch(managedCloudMessagePath(conversationId, messageId), { reaction });
+  const mark: ManagedCloudMessageMark = { reaction };
+  await api.patch(managedCloudMessagePath(conversationId, messageId), mark);
 }
 
 export interface ResponseRatingDetailsInput {

@@ -16,6 +16,9 @@ interface StoredArtifactDraft extends KeptArtifactDraft {
   provenance: MobileArtifactProvenance;
 }
 
+/** Drafts of artifacts from a temporary chat, which the phone may not keep. */
+const sessionDrafts = new Map<string, KeptArtifactDraft>();
+
 function storageKey(artifactId: string, provenance: MobileArtifactProvenance): string {
   const scope =
     provenance.scope === 'local' ? 'local' : `cloud:${encodeURIComponent(provenance.ownerId)}`;
@@ -50,13 +53,19 @@ export function keepArtifactDraft(
   artifactId: string,
   provenance: MobileArtifactProvenance | undefined,
   draft: KeptArtifactDraft,
+  options: { sessionOnly?: boolean } = {},
 ): void {
   const safe = normalizedArtifactProvenance(provenance);
   if (!safe || !readable(safe)) return;
   try {
     const key = storageKey(artifactId, safe);
     if (draft.content === draft.base) {
+      sessionDrafts.delete(key);
       mmkvStorage.removeItem(key);
+      return;
+    }
+    if (options.sessionOnly) {
+      sessionDrafts.set(key, draft);
       return;
     }
     const record: StoredArtifactDraft = {
@@ -78,6 +87,8 @@ export function readArtifactDraft(
   if (!safe || !readable(safe)) return null;
   try {
     const key = storageKey(artifactId, safe);
+    const inSession = sessionDrafts.get(key);
+    if (inSession) return inSession;
     const raw = mmkvStorage.getItem(key) as string | null;
     if (!raw) return null;
     const record = parse(raw);
@@ -98,6 +109,7 @@ export function discardArtifactDraft(
   const safe = normalizedArtifactProvenance(provenance);
   if (!safe) return;
   try {
+    sessionDrafts.delete(storageKey(artifactId, safe));
     mmkvStorage.removeItem(storageKey(artifactId, safe));
   } catch {
     return;
@@ -109,6 +121,10 @@ export function discardArtifactDraft(
  * With an owner, the drafts of every other account stay too.
  */
 export function clearAccountScopedArtifactDrafts(ownerId?: string): void {
+  const cleared = ownerId
+    ? storageKey('', { scope: 'cloud', ownerId })
+    : `${PREFIX}v${DRAFT_RECORD_VERSION}:cloud:`;
+  for (const key of sessionDrafts.keys()) if (key.startsWith(cleared)) sessionDrafts.delete(key);
   try {
     const keys = storage.getAllKeys?.() ?? [];
     for (const key of keys) {

@@ -183,7 +183,7 @@ export const MARKETING_FEATURE_MATRIX: Record<PricingTabId, PlanFeatureRow[]> = 
       price: 'Custom',
       billingInterval: 'Annual contract',
       usageCapacity: 'Cloud usage set by your contract',
-      bestFor: 'Organizations needing SSO, audit, and data retention',
+      bestFor: 'Organizations needing directory sync, audit, and data retention',
       ctaLabel: 'Contact sales',
       ctaHref: '/contact-sales',
       contactSales: true,

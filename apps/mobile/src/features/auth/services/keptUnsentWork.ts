@@ -4,6 +4,7 @@ import { recordedCloudAccountOwnerId } from '@/src/features/auth/services/cloudA
 import { clearUnsentCloudWork } from '@/src/features/auth/services/cloudAccountTeardown';
 import type { CloudMemoryEntry } from '@/stores/memory/cloudMemoryStore';
 import type { CloudProject } from '@/stores/projects/cloudProjectStore';
+import { holdRow } from '@/stores/workspaceRows';
 
 const KEPT_UNSENT_WORK_KEY = 'unsent-work-kept:v1';
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -14,6 +15,8 @@ export interface UnsyncedAccountEdits {
   projects: CloudProject[];
   projectOnlyMemoryIds: string[];
   memories: CloudMemoryEntry[];
+  /** The workspace each project and memory belongs to, by id. An id left out has none recorded. */
+  workspaceScopes: Record<string, string>;
 }
 
 interface KeptUnsentWork extends UnsyncedAccountEdits {
@@ -22,6 +25,9 @@ interface KeptUnsentWork extends UnsyncedAccountEdits {
 }
 
 const list = <T>(value: unknown): T[] => (Array.isArray(value) ? (value as T[]) : []);
+
+const scopeRecord = (value: unknown): Record<string, string> =>
+  typeof value === 'object' && value !== null ? (value as Record<string, string>) : {};
 
 /** Null when nothing is kept; `ownerId` is empty when the record cannot be read. */
 function readKept(): KeptUnsentWork | null {
@@ -39,6 +45,7 @@ function readKept(): KeptUnsentWork | null {
     projects: list(record?.projects),
     projectOnlyMemoryIds: list(record?.projectOnlyMemoryIds),
     memories: list(record?.memories),
+    workspaceScopes: scopeRecord(record?.workspaceScopes),
   };
 }
 
@@ -89,6 +96,7 @@ export function startKeepingUnsentWork(
       ...new Set([...(same?.projectOnlyMemoryIds ?? []), ...edits.projectOnlyMemoryIds]),
     ],
     memories: withEarlier(same?.memories ?? [], edits.memories),
+    workspaceScopes: { ...same?.workspaceScopes, ...edits.workspaceScopes },
   } satisfies KeptUnsentWork);
   try {
     storage.set(KEPT_UNSENT_WORK_KEY, record);
@@ -138,15 +146,29 @@ export function restoreKeptUnsentWork(ownerId: string): void {
   const { useMemorySyncStateStore } =
     require('@/stores/memory/memorySyncStateStore') as typeof import('@/stores/memory/memorySyncStateStore');
   /* eslint-enable @typescript-eslint/no-require-imports */
+  // An edit with a known workspace waits as a held row, so the workspace selected at the return
+  // cannot take it for its own.
   for (const project of kept.projects) {
-    useCloudProjectStore.getState().upsertCloudProject(project);
+    const scope = kept.workspaceScopes[project.id];
+    if (scope === undefined) useCloudProjectStore.getState().upsertCloudProject(project);
+    else {
+      useCloudProjectStore.setState((state) => ({
+        heldProjects: holdRow(state.heldProjects, scope, project),
+      }));
+    }
     useProjectSyncStateStore.getState().markProjectDirty(project.id);
   }
   for (const id of kept.projectOnlyMemoryIds) {
     useProjectSyncStateStore.getState().markProjectOnlyMemoryPending(id);
   }
   for (const memory of kept.memories) {
-    useCloudMemoryStore.getState().upsertCloudMemory(memory);
+    const scope = kept.workspaceScopes[memory.id];
+    if (scope === undefined) useCloudMemoryStore.getState().upsertCloudMemory(memory);
+    else {
+      useCloudMemoryStore.setState((state) => ({
+        heldEntries: holdRow(state.heldEntries, scope, memory),
+      }));
+    }
     useMemorySyncStateStore.getState().markMemoryDirty(memory.id);
   }
   storage.delete(KEPT_UNSENT_WORK_KEY);

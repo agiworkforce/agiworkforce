@@ -49,6 +49,13 @@ vi.mock('@/lib/security-audit', () => ({
 }));
 vi.mock('@/lib/server/neon-db', () => ({ getNeonDb: mockGetNeonDb }));
 
+const startNotice = vi.hoisted(() => vi.fn(async (..._args: unknown[]) => undefined));
+type DeletionNoticeModule = typeof import('@/lib/services/workspace-deletion-notice-service');
+vi.mock('@/lib/services/workspace-deletion-notice-service', async (importOriginal) => ({
+  ...(await importOriginal<DeletionNoticeModule>()),
+  startWorkspaceDeletionNotice: startNotice,
+}));
+
 import { POST } from '../route';
 
 const ORG = '11111111-1111-4111-8111-111111111111';
@@ -126,6 +133,10 @@ describe('POST /api/settings/organization/deletion/cancel', () => {
         eventType: 'organization_deletion_cancelled',
         organizationId: ORG,
       }),
+    );
+    expect(startNotice).toHaveBeenCalledExactlyOnceWith(
+      undefined,
+      expect.objectContaining({ organizationId: ORG, phase: 'cancelled', actorId: 'user-1' }),
     );
   });
 

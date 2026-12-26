@@ -2,8 +2,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import { chargeMicrousdForProviderCost, getRoutingSlotModel } from '@agiworkforce/types';
-type VoiceSessionScheduleModule =
-  typeof import('@/app/api/voice/live/sessions/lib/voice-session-schedule');
+type NextServerModule = typeof import('next/server');
+type NeonDbModule = typeof import('@/lib/server/neon-db');
+type ClaimedScopeModule = typeof import('@/lib/server/claimed-user-scope-db');
+type JobServiceModule = typeof import('@/lib/jobs/job-service');
+type ProviderSessionModule = typeof import('@/lib/voice/live-voice-provider-session');
 type CsrfModule = typeof import('@/lib/csrf');
 type RateLimitModule = typeof import('@/lib/rate-limit');
 type CorsModule = typeof import('@/lib/cors');
@@ -15,10 +18,14 @@ const mocks = vi.hoisted(() => ({
   finalize: vi.fn(),
   backendCost: vi.fn(),
   userScopedDb: vi.fn(),
+  neonDb: vi.fn(),
   plan: vi.fn(async () => 'premium'),
   settleFree: vi.fn(),
   providerCost: vi.fn(),
-  finish: vi.fn(async (..._args: unknown[]) => undefined),
+  enqueue: vi.fn(async (..._args: unknown[]) => undefined),
+  endAtProvider: vi.fn(),
+  /** What the route leaves running after it has answered. */
+  afterTasks: [] as Array<() => unknown>,
 }));
 
 vi.mock('server-only', () => ({}));
@@ -73,9 +80,28 @@ vi.mock('@/lib/services/cogs-ledger-service', async (importOriginal) => ({
   recordSettledProviderCost: (...args: unknown[]) => mocks.providerCost(...args),
 }));
 
-vi.mock('@/app/api/voice/live/sessions/lib/voice-session-schedule', async (importOriginal) => ({
-  ...(await importOriginal<VoiceSessionScheduleModule>()),
-  scheduleVoiceSessionFinish: (...args: unknown[]) => mocks.finish(...args),
+vi.mock('next/server', async (importOriginal) => ({
+  ...(await importOriginal<NextServerModule>()),
+  after: (task: () => unknown) => {
+    mocks.afterTasks.push(task);
+  },
+}));
+vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
+  ...(await importOriginal<NeonDbModule>()),
+  getNeonDb: () => mocks.neonDb(),
+}));
+vi.mock('@/lib/server/claimed-user-scope-db', async (importOriginal) => ({
+  ...(await importOriginal<ClaimedScopeModule>()),
+  createClaimedUserScopedDb: (db: unknown) => db,
+}));
+vi.mock('@/lib/jobs/job-service', async (importOriginal) => ({
+  ...(await importOriginal<JobServiceModule>()),
+  enqueueJob: (...args: unknown[]) => mocks.enqueue(...args),
+}));
+vi.mock('@/lib/voice/live-voice-provider-session', async (importOriginal) => ({
+  ...(await importOriginal<ProviderSessionModule>()),
+  liveVoiceProviderApiKey: () => 'sk-test',
+  endProviderLiveSession: (...args: unknown[]) => mocks.endAtProvider(...args),
 }));
 
 const { POST } = await import('./route');
@@ -123,6 +149,7 @@ function sessionRow(session: StoredSession): Record<string, unknown> {
     closed_at: session.closed_at,
     backend_model_id: session.backend_price_model_id ?? null,
     backend_price_model_id: session.backend_price_model_id ?? null,
+    provider_ended_at: null,
     billed_seconds: session.billed_seconds ?? null,
     settled_at: session.billed_seconds === undefined ? null : session.closed_at,
   };
@@ -137,12 +164,16 @@ function scopeWith(session: StoredSession | null, reservedMicrousd = 5 * BLOCK) 
           { reserved_microusd: reservedMicrousd, extension_status: null, extension_microusd: null },
         ];
       }
-      if (!session) return [];
+      if (!session || sql.includes("close_reason = 'funded_time_ended'")) return [];
       if (sql.trimStart().startsWith('select')) return [sessionRow(session)];
+      if (sql.includes('provider_ended_at = now()')) return [sessionRow(session)];
       if (session.status === 'closed') return [];
-      return [sessionRow({ ...session, status: 'closed', closed_at: new Date().toISOString() })];
+      session.status = 'closed';
+      session.closed_at = new Date().toISOString();
+      return [sessionRow(session)];
     },
   };
+  mocks.neonDb.mockReturnValue(db);
   mocks.userScopedDb.mockResolvedValue({ db, userId: 'user-1', organizationId: null });
 }
 
@@ -155,12 +186,19 @@ function close(body: Record<string, unknown>): Promise<Response> {
   return POST(request, { params: Promise.resolve({ sessionId: SESSION_ID }) });
 }
 
+/** Runs what the route left running after its answer. */
+async function finish(): Promise<void> {
+  await Promise.all(mocks.afterTasks.splice(0).map((task) => task()));
+}
+
 function finalized(): Record<string, unknown> {
   return mocks.finalize.mock.calls.at(-1)![0] as Record<string, unknown>;
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.afterTasks.length = 0;
+  mocks.endAtProvider.mockResolvedValue({ result: 'not_found' });
   mocks.finalize.mockResolvedValue({});
   mocks.backendCost.mockResolvedValue(undefined);
   mocks.settleFree.mockResolvedValue(null);
@@ -168,6 +206,23 @@ beforeEach(() => {
 });
 
 describe('POST /api/voice/live/sessions/[sessionId]/close', () => {
+  it('settles nothing before the provider has ended the call and said what its last reply used', async () => {
+    scopeWith({ started_at: new Date().toISOString(), closed_at: null, status: 'active' });
+    let providerEnds: (end: { result: 'closed'; usageSeconds: number }) => void = () => {};
+    mocks.endAtProvider.mockReturnValue(new Promise((resolve) => (providerEnds = resolve)));
+
+    const response = await close({ seconds: 5 });
+
+    expect(await response.json()).toEqual({ billedSeconds: null });
+    const finishing = finish();
+    await vi.waitFor(() => expect(mocks.endAtProvider).toHaveBeenCalled());
+    expect(mocks.finalize).not.toHaveBeenCalled();
+
+    providerEnds({ result: 'closed', usageSeconds: 5 });
+    await finishing;
+    expect(mocks.finalize).toHaveBeenCalledTimes(1);
+  });
+
   it('settles the record span and the backend tokens at the plan backend, from the shared budget', async () => {
     scopeWith({
       started_at: new Date(Date.now() - 130_000).toISOString(),
@@ -184,7 +239,8 @@ describe('POST /api/voice/live/sessions/[sessionId]/close', () => {
     const response = await close({ seconds: 0, backend: { ...report, model: 'a-cheaper-model' } });
 
     expect(response.status).toBe(200);
-    const { billedSeconds } = (await response.json()) as { billedSeconds: number };
+    await finish();
+    const { billedSeconds } = finalized()['usage'] as { billedSeconds: number };
     expect(billedSeconds).toBeGreaterThanOrEqual(130);
     const backend = priceLiveVoiceBackend({
       provider: 'openai',
@@ -203,18 +259,12 @@ describe('POST /api/voice/live/sessions/[sessionId]/close', () => {
       usage: expect.objectContaining({ operation: 'voice_live_session', billedSeconds }),
     });
     expect(mocks.backendCost).toHaveBeenCalledWith(
-      expect.objectContaining({ backendModel: PAID_BACKEND, reported: report }),
+      expect.objectContaining({ backendModel: PAID_BACKEND, reported: [report] }),
     );
     // The tab saying it hung up is not trusted: the server ends the provider
-    // session itself, queued before the settlement so a failed settle is retried.
-    expect(mocks.finish).toHaveBeenCalledWith(
-      expect.objectContaining({
-        record: expect.objectContaining({ id: 'vs_1', status: 'closed' }),
-      }),
-    );
-    expect(mocks.finish.mock.invocationCallOrder[0]!).toBeLessThan(
-      mocks.finalize.mock.invocationCallOrder[0]!,
-    );
+    // session itself, with a queued job behind it.
+    expect(mocks.enqueue).toHaveBeenCalledTimes(1);
+    expect(mocks.endAtProvider).toHaveBeenCalledTimes(1);
   });
 
   it('settles the backend tokens at the backend the session recorded, not the plan default', async () => {
@@ -229,9 +279,10 @@ describe('POST /api/voice/live/sessions/[sessionId]/close', () => {
     const report = { inputTokens: 1_300, outputTokens: 250, cachedTokens: 0, webSearchCalls: 0 };
 
     await close({ seconds: 0, backend: report });
+    await finish();
 
     expect(mocks.backendCost).toHaveBeenCalledWith(
-      expect.objectContaining({ backendModel: recorded, reported: report }),
+      expect.objectContaining({ backendModel: recorded, reported: [report] }),
     );
   });
 
@@ -240,6 +291,7 @@ describe('POST /api/voice/live/sessions/[sessionId]/close', () => {
     mocks.plan.mockResolvedValueOnce('free');
 
     await close({ seconds: 5, backend: { inputTokens: 1_000, outputTokens: 200 } });
+    await finish();
 
     expect(mocks.backendCost).toHaveBeenCalledWith(
       expect.objectContaining({ backendModel: getRoutingSlotModel('voice_live_backend_free') }),
@@ -262,7 +314,7 @@ describe('POST /api/voice/live/sessions/[sessionId]/close', () => {
     });
 
     expect(response.status).toBe(200);
-    expect(((await response.json()) as { billedSeconds: number }).billedSeconds).toBe(45);
+    await finish();
     expect(mocks.settleFree).toHaveBeenCalledWith(
       expect.objectContaining({ userId: 'user-1', sessionId: 'vs_1' }),
     );

@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 type MockSubscription = {
@@ -19,7 +19,7 @@ vi.mock('@shared/stores/web-auth-store', () => ({
   useBillingStore: (selector: (state: typeof billingState) => unknown) => selector(billingState),
 }));
 
-const planChange = vi.hoisted(() => ({ fetchPlanChangeState: vi.fn() }));
+const planChange = vi.hoisted(() => ({ fetchPlanChangeState: vi.fn(), resyncPaidPlan: vi.fn() }));
 vi.mock('@features/billing/services/billing-account', () => planChange);
 
 const payments = vi.hoisted(() => ({ fetchSavedPaymentMethods: vi.fn() }));
@@ -66,6 +66,7 @@ describe('UpgradeWelcome', () => {
     billingState.refreshUser.mockClear();
     planChange.fetchPlanChangeState.mockReset();
     planChange.fetchPlanChangeState.mockRejectedValue(new Error('unavailable'));
+    planChange.resyncPaidPlan.mockReset();
     payments.fetchSavedPaymentMethods.mockReset();
     payments.fetchSavedPaymentMethods.mockRejectedValue(new Error('unavailable'));
     motion.reduced = true;
@@ -145,6 +146,90 @@ describe('UpgradeWelcome', () => {
     expect(screen.queryByRole('link', { name: 'Start chatting' })).toBeNull();
     expect(billingState.refreshUser).toHaveBeenCalled();
     unmount();
+  });
+
+  describe('once activation takes longer than it should', () => {
+    function renderTimedOut() {
+      vi.useFakeTimers();
+      billingState.subscription = { tier: 'free', status: 'active' };
+      const page = (
+        <UpgradeWelcome checkoutState="paid" expectedPlan="premium" sessionId={SESSION} />
+      );
+      const view = render(page);
+      act(() => {
+        vi.advanceTimersByTime(32_000);
+      });
+      vi.useRealTimers();
+      billingState.refreshUser.mockClear();
+      return { ...view, update: () => view.rerender(page) };
+    }
+
+    it('offers to check again and a way to a person, beside the billing link', () => {
+      const { unmount } = renderTimedOut();
+      expect(screen.getByRole('button', { name: 'Check again' })).toBeEnabled();
+      expect(screen.getByRole('link', { name: 'Message support' })).toHaveAttribute(
+        'href',
+        '/support',
+      );
+      unmount();
+    });
+
+    it('moves to the welcome when the check finds the payment', async () => {
+      const { unmount, update } = renderTimedOut();
+      planChange.resyncPaidPlan.mockResolvedValue({
+        kind: 'applied',
+        code: null,
+        message: 'Your plan is active.',
+      });
+      billingState.refreshUser.mockImplementationOnce(async () => {
+        billingState.subscription = { tier: 'premium', status: 'active' };
+      });
+
+      fireEvent.click(screen.getByRole('button', { name: 'Check again' }));
+      await waitFor(() => expect(billingState.refreshUser).toHaveBeenCalledOnce());
+      update();
+      expect(
+        screen.getByRole('heading', { level: 1, name: `Welcome to ${PLAN_LABEL.premium}` }),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Check again' })).toBeNull();
+      unmount();
+    });
+
+    it('checks once at a time and shows why the plan is not on yet', async () => {
+      const { unmount } = renderTimedOut();
+      let answer: (value: unknown) => void = () => undefined;
+      planChange.resyncPaidPlan.mockReturnValue(
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Check again' }));
+      const busy = screen.getByRole('button', { name: 'Checking…' });
+      expect(busy).toBeDisabled();
+      fireEvent.click(busy);
+      expect(planChange.resyncPaidPlan).toHaveBeenCalledOnce();
+
+      await act(async () => {
+        answer({
+          kind: 'refused',
+          code: 'payment_processing',
+          message: 'Your bank is still processing the payment.',
+        });
+      });
+      expect(screen.getByText('Your bank is still processing the payment.')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Check again' })).toBeEnabled();
+      unmount();
+    });
+
+    it('says so when the check itself fails, and can be tried again', async () => {
+      const { unmount } = renderTimedOut();
+      planChange.resyncPaidPlan.mockRejectedValue(new Error('fetch failed: ECONNREFUSED'));
+      fireEvent.click(screen.getByRole('button', { name: 'Check again' }));
+      await screen.findByText(/could not be checked just now/);
+      expect(screen.queryByText(/ECONNREFUSED/)).toBeNull();
+      expect(screen.getByRole('button', { name: 'Check again' })).toBeEnabled();
+      unmount();
+    });
   });
 
   it('hides everything until the account has been read, so a reload never flashes "activating"', () => {

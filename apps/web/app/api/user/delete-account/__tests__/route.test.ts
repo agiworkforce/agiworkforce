@@ -17,12 +17,13 @@ const {
   mockEraseUserAccountData: vi.fn(),
   mockDeleteUser: vi.fn(),
   mockGetSubscription: vi.fn(),
-  stripeMocks: { retrieve: vi.fn(), update: vi.fn() },
+  stripeMocks: { retrieve: vi.fn(), update: vi.fn(), schedule: vi.fn(), release: vi.fn() },
 }));
 
 vi.mock('@/lib/server/stripe-client', () => {
   const client = {
     subscriptions: { retrieve: stripeMocks.retrieve, update: stripeMocks.update },
+    subscriptionSchedules: { retrieve: stripeMocks.schedule, release: stripeMocks.release },
   };
   return { getStripeClient: () => client, getStripeClientOrNull: () => client };
 });
@@ -170,6 +171,8 @@ describe('DELETE /api/user/delete-account', () => {
     mockQuery.mockReset().mockResolvedValue([]);
     stripeMocks.retrieve.mockReset();
     stripeMocks.update.mockReset();
+    stripeMocks.schedule.mockReset();
+    stripeMocks.release.mockReset();
   });
 
   function ownsAlone(...workspaces: Array<{ id: string; name: string | null }>) {
@@ -742,6 +745,54 @@ describe('DELETE /api/user/delete-account', () => {
       expect(stripeMocks.update).not.toHaveBeenCalled();
     });
 
+    function paysForWorkspaceOfSomeoneElse(name: string | null) {
+      mockQuery.mockImplementation(async (sql: unknown) =>
+        String(sql).includes('o.owner_user_id is distinct from $1') ? [{ id: 'org-1', name }] : [],
+      );
+    }
+
+    it('refuses while the plan pays for a workspace someone else owns, and changes nothing in Stripe', async () => {
+      paysForWorkspaceOfSomeoneElse('Acme');
+
+      const response = await DELETE(deleteRequest());
+      const body = await response.json();
+
+      expect(response.status).toBe(409);
+      expect(body.reason).toBe('active_subscription');
+      expect(body.error).toContain('Acme');
+      expect(body.error).toContain('Nothing was deleted');
+      expect(body.error).toContain('delete your account after the plan has ended');
+      expect(profileUpdates()).toHaveLength(0);
+      expect(stripeMocks.update).not.toHaveBeenCalled();
+    });
+
+    it('tells a person who has cancelled the plan that the workspace loses it at erasure too', async () => {
+      paysForWorkspaceOfSomeoneElse('Acme');
+      mockGetSubscription.mockResolvedValue(
+        subscription({ stripe_subscription_id: 'sub_live1', cancel_at_period_end: true }),
+      );
+
+      const response = await DELETE(deleteRequest());
+      const body = await response.json();
+
+      expect(response.status).toBe(200);
+      expect(body.message).toContain(
+        'It also pays for the workspace Acme, so everyone there loses the plan at the same moment.',
+      );
+      expect(profileUpdates()).toHaveLength(1);
+    });
+
+    it('says nothing about a workspace when the cancelled plan pays for nobody else', async () => {
+      mockGetSubscription.mockResolvedValue(
+        subscription({ stripe_subscription_id: 'sub_live1', cancel_at_period_end: true }),
+      );
+
+      const response = await DELETE(deleteRequest());
+
+      expect(response.status).toBe(200);
+      expect((await response.json()).message).not.toContain('everyone there');
+    });
+
     it('deletes nothing when Stripe cannot stop the renewal', async () => {
       stripeMocks.update.mockRejectedValue(new Error('stripe unavailable'));
 
@@ -753,15 +804,55 @@ describe('DELETE /api/user/delete-account', () => {
       expect(profileUpdates()).toHaveLength(0);
     });
 
+    function downgradeSchedule(current: { start: number; end: number }) {
+      return {
+        id: 'sub_sched_1',
+        status: 'active',
+        end_behavior: 'release',
+        current_phase: { start_date: current.start, end_date: current.end },
+        phases: [
+          { start_date: 100, end_date: 200, items: [] },
+          { start_date: 200, end_date: 300, items: [] },
+        ],
+      };
+    }
+
+    it('deletes once a scheduled downgrade has taken effect, freeing the plan to stop renewing', async () => {
+      stripeMocks.retrieve.mockResolvedValue(
+        renewingStripeSubscription({ schedule: 'sub_sched_1' }),
+      );
+      stripeMocks.schedule.mockResolvedValue(downgradeSchedule({ start: 200, end: 300 }));
+
+      const response = await DELETE(deleteRequest());
+
+      expect(response.status).toBe(200);
+      expect(stripeMocks.release).toHaveBeenCalledExactlyOnceWith(
+        'sub_sched_1',
+        {},
+        { idempotencyKey: expect.stringContaining('sub_live1') },
+      );
+      expect(stripeMocks.release.mock.invocationCallOrder[0]!).toBeLessThan(
+        stripeMocks.update.mock.invocationCallOrder[0]!,
+      );
+      expect(stripeMocks.update).toHaveBeenCalledExactlyOnceWith(
+        'sub_live1',
+        expect.objectContaining({ cancel_at_period_end: true }),
+        expect.anything(),
+      );
+      expect(profileUpdates()).toHaveLength(1);
+    });
+
     it('refuses without scheduling while a plan change is scheduled', async () => {
       stripeMocks.retrieve.mockResolvedValue(
         renewingStripeSubscription({ schedule: 'sub_sched_1' }),
       );
+      stripeMocks.schedule.mockResolvedValue(downgradeSchedule({ start: 100, end: 200 }));
 
       const response = await DELETE(deleteRequest());
       const body = await response.json();
 
       expect(response.status).toBe(409);
+      expect(stripeMocks.release).not.toHaveBeenCalled();
       expect(body.reason).toBe('active_subscription');
       expect(body.error).toContain('scheduled change');
       expect(stripeMocks.update).not.toHaveBeenCalled();

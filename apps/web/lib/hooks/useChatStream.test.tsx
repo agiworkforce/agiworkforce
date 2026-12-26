@@ -3389,6 +3389,75 @@ describe('useChatStream', () => {
       ).toHaveLength(0);
     });
 
+    it('ends the stopping line of a stopped answer when a waiting message starts the next turn first', async () => {
+      const cancellation = deferredResponse();
+      const stoppedMessageId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+      const nextMessageId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+      const encoder = new TextEncoder();
+      let turns = 0;
+      vi.mocked(fetch).mockImplementation(async (input, init) => {
+        const url = String(input);
+        if (url === RECOVERY_PATH) return new Response(JSON.stringify({ runs: [] }));
+        if (url === MANAGED_RUN_PATH && init?.method === 'POST') return cancellation.promise;
+        if (url === '/api/llm/v1/chat/completions') {
+          const runId = turns++ === 0 ? MANAGED_RUN_ID : NEXT_RUN_ID;
+          return new Response(
+            new ReadableStream<Uint8Array>({
+              start(controller) {
+                controller.enqueue(
+                  encoder.encode(
+                    `data: ${JSON.stringify({ choices: [{ delta: { content: 'Line 1' } }] })}\n\n`,
+                  ),
+                );
+                init?.signal?.addEventListener(
+                  'abort',
+                  () => controller.error(new DOMException('Stopped', 'AbortError')),
+                  { once: true },
+                );
+              },
+            }),
+            {
+              headers: {
+                'X-AGI-Agent-Run-Id': runId,
+                'X-AGI-Agent-Run-URL': managedCloudAgentRunPath(runId),
+              },
+            },
+          );
+        }
+        if (url.endsWith('/messages') && init?.method === 'POST') return new Response('{}');
+        throw new Error(`Unexpected request: ${url}`);
+      });
+      const { result } = renderHook(() => useChatStream());
+      const runOf = (messageId: string) =>
+        useChatStore.getState().messages.find((message) => message.id === messageId)?.metadata
+          ?.cloudAgentRun?.runId;
+      const send = (content: string, assistantMessageId: string) => {
+        act(() => {
+          void result.current.sendMessage(content, {
+            conversationId: RECOVERED_CONVERSATION_ID,
+            assistantMessageId,
+            workMode: 'agiwork',
+          });
+        });
+      };
+      send('QA long', stoppedMessageId);
+      await vi.waitFor(() => expect(runOf(stoppedMessageId)).toBe(MANAGED_RUN_ID));
+      act(() => result.current.stopGeneration());
+      expect(useStreamPhaseStore.getState().phases[stoppedMessageId]).toBe('stopping');
+      send('QA short', nextMessageId);
+      await vi.waitFor(() => expect(runOf(nextMessageId)).toBe(NEXT_RUN_ID));
+
+      await act(async () =>
+        cancellation.resolve(
+          new Response(JSON.stringify({ run: recoveredRunSnapshot('cancelled').run })),
+        ),
+      );
+
+      await vi.waitFor(() =>
+        expect(useStreamPhaseStore.getState().phases[stoppedMessageId]).toBeUndefined(),
+      );
+    });
+
     it('does not let a retired cancellation clear a new browser run', async () => {
       const oldCancellation = deferredResponse();
       const newCancellation = deferredResponse();

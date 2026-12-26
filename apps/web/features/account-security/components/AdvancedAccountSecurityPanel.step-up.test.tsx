@@ -29,6 +29,7 @@ vi.mock('@clerk/nextjs', () => ({
 vi.mock('@features/settings/hooks/useStepUp', () => ({
   useStepUp: () => ({ withStepUp: proof.withStepUp, dialog: null }),
 }));
+const confirmAction = vi.hoisted(() => vi.fn(() => ({ confirm: vi.fn(), dialog: null })));
 vi.mock('@agiworkforce/ui', async () => {
   const Box = ({ children }: { children?: React.ReactNode }) => <div>{children}</div>;
   return {
@@ -48,7 +49,7 @@ vi.mock('@agiworkforce/ui', async () => {
     ),
     Input: (props: React.InputHTMLAttributes<HTMLInputElement>) => <input {...props} />,
     Spinner: () => <span role="status">Working</span>,
-    useConfirmAction: () => ({ confirm: vi.fn(), dialog: null }),
+    useConfirmAction: confirmAction,
   };
 });
 vi.mock('../lib/account-security-client', async (importOriginal) => {
@@ -125,6 +126,7 @@ describe('Advanced Account Security step-up ownership', () => {
     await addPasskey();
 
     await waitFor(() => expect(run.owned()).toBeDefined());
+    expect(confirmAction).toHaveBeenCalledWith({ lang: 'en', dir: 'ltr' });
     const authority = run.owned()!.authority;
     expect(authority.session.sessionId).toBe('session-a');
     expect(authority.session.userId).toBe('owner-a');

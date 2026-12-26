@@ -5,6 +5,7 @@ import {
   createS3Client,
   ObjectStorageEnvironmentMismatchError,
   createS3ObjectStore,
+  deleteObjectsUnderPrefix,
   hasObjectStorageCredentials,
   isRetryableObjectStorageError,
   ObjectStorageConfigError,
@@ -17,6 +18,7 @@ import {
   type CopyObjectIfMatchInput,
   type ObjectStorageConfig,
   type ObjectStore,
+  type PrefixObjectSweep,
   type StoredObjectStream,
 } from '@agiworkforce/object-storage';
 import type { Readable } from 'node:stream';
@@ -414,6 +416,10 @@ export function getPrivateObjectStream(key: string, range?: string) {
 
 export function deleteObject(key: string): Promise<void> {
   return getObjectStore().delete(publicBucketName(), key);
+}
+
+export function deletePublicObjectsUnderPrefix(prefix: string): Promise<PrefixObjectSweep> {
+  return deleteObjectsUnderPrefix(getObjectStore(), { bucket: publicBucketName(), prefix });
 }
 
 export function deletePrivateObject(key: string): Promise<void> {

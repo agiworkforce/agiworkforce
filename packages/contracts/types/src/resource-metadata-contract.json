@@ -430,6 +430,13 @@
       "standIn": "day",
       "why": "one row per running managed request, deleted when the request finishes; day is the UTC day it began.",
       "fix": "add created_at if a hold must say the instant it began."
+    },
+    {
+      "table": "user_agent_files",
+      "role": "updatedAt",
+      "standIn": "created_at",
+      "why": "a reference file is added or removed, never edited; the one rewrite moves its owner when the agent is handed to another member, and the agent's own updated_at records that.",
+      "fix": "add updated_at if a file ever becomes editable in place."
     }
   ],
   "shareTokenColumn": "token",

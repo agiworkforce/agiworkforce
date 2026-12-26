@@ -1,6 +1,8 @@
 'use client';
 
 import { ManagedCloudCreateConversationResponseSchema } from '@agiworkforce/cloud-contracts';
+import { shownWorkspace } from '@/features/workspaces/lib/workspace-admission';
+import { apiErrorMessage } from '@/lib/client/api-error-message';
 import { addCsrfHeaders } from '@/lib/client/csrf';
 import { toWebConversation } from '@/lib/hooks/useConversations';
 import {
@@ -23,7 +25,10 @@ export interface NewDesktopConversation {
   title?: string;
 }
 
-/** Rejects when the conversation was not made; the caller says what that stopped. */
+/**
+ * Rejects when the conversation was not made, with the server's reason when it
+ * refused; the caller says what that stopped.
+ */
 export async function createDesktopConversation({
   model,
   temporary,
@@ -38,9 +43,13 @@ export async function createDesktopConversation({
       ...(named ? { title: named } : {}),
       model,
       ...(temporary ? { isTemporary: true } : {}),
+      shownWorkspace: shownWorkspace(),
     }),
   });
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  if (!response.ok) {
+    const body: unknown = response.status < 500 ? await response.json().catch(() => null) : null;
+    throw new Error(apiErrorMessage(body, `HTTP ${response.status}`));
+  }
   const created = ManagedCloudCreateConversationResponseSchema.parse(await response.json());
   const conversation = toWebConversation(created.conversation);
   useChatStore.getState().addConversation(conversation);

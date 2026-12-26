@@ -106,6 +106,8 @@ import {
   type CloudCodeStepCheckpoint,
 } from './cloud-code-step-checkpoint';
 import type { E2BExecutor } from '@/lib/e2b/types';
+import { splitIntoSegments } from '@/lib/server/chat-file-preparation/text-stream';
+import { storableJson, storableText } from '@/lib/storable-text';
 import { loadToolApprovalPolicy } from '@/app/api/llm/v1/chat/completions/lib/tool-approval-policy';
 
 const ESTIMATED_TURN_COST_CENTS = 25;
@@ -126,7 +128,12 @@ const READER_FACING_FAILURES = [
   ManagedUsageRequestError,
 ] as const;
 
-const MAX_STEP_OUTPUT_LENGTH = 100_000;
+/** The byte limit on `cloud_code_agent_steps.output` and `cloud_code_agent_turns.final_message`. */
+const MAX_STORED_TEXT_BYTES = 100_000;
+
+function storedText(text: string): string {
+  return splitIntoSegments(storableText(text), MAX_STORED_TEXT_BYTES)[0] ?? '';
+}
 
 /**
  * How often a running turn asks whether it has been stopped.
@@ -376,6 +383,7 @@ async function settleReservationQuietly(
   settlement: {
     outcome: 'completed' | 'failed';
     actualCostCents: number;
+    absorbedProviderCostMicrousd?: number;
     usage?: Record<string, unknown>;
   },
 ): Promise<void> {
@@ -389,11 +397,40 @@ async function settleReservationQuietly(
   }
 }
 
-function settledTurnCostCents(provider: string, model: string, usage: CloudCodeTurnUsage): number {
+function reportsSpend(usage: CloudCodeTurnUsage): boolean {
   const reportedTokens =
     usage.inputTokens + usage.outputTokens + usage.cacheReadTokens + usage.cacheWriteTokens;
-  const reportedCostDollars = usage.providerCostDollars ?? 0;
-  if (reportedTokens <= 0 && reportedCostDollars <= 0) return ESTIMATED_TURN_COST_CENTS;
+  return reportedTokens > 0 || (usage.providerCostDollars ?? 0) > 0;
+}
+
+/** The plan or the credits do not cover another step; the steps before it were delivered. */
+function isUsageLimitRefusal(error: unknown): boolean {
+  return (
+    error instanceof ManagedUsageRequestError && (error.status === 402 || error.status === 429)
+  );
+}
+
+/**
+ * How a turn that failed settles: nothing for the customer, and what the
+ * provider billed for it booked as the company's own cost.
+ */
+function failedTurnSettlement(provider: string, model: string, usage: CloudCodeTurnUsage) {
+  return {
+    outcome: 'failed' as const,
+    actualCostCents: 0,
+    ...(reportsSpend(usage)
+      ? {
+          absorbedProviderCostMicrousd: observedProviderUsageLedgerMicrousd(usage, {
+            provider,
+            model,
+          }),
+        }
+      : {}),
+  };
+}
+
+function settledTurnCostCents(provider: string, model: string, usage: CloudCodeTurnUsage): number {
+  if (!reportsSpend(usage)) return ESTIMATED_TURN_COST_CENTS;
 
   const costCents = observedProviderUsageLedgerCents(usage, { provider, model });
   return costCents > 0 ? Math.max(MINIMUM_BILLED_TURN_CENTS, costCents) : ESTIMATED_TURN_COST_CENTS;
@@ -923,6 +960,10 @@ async function runClaimedAgentTurn(
 
   const steps: CloudCodeAgentStep[] = [];
 
+  // The loop adds each provider call to this one object, so a throw that loses
+  // the loop's result does not lose what the turn had spent.
+  let observedUsage: CloudCodeTurnUsage = createObservedProviderUsage();
+
   // How each file stood before this turn first wrote it, so the turn can be undone. Only the
   // first write to a path is kept: a later one would store the turn's own earlier output.
   const firstTouch = new Map<string, CloudCodeStepCheckpoint>();
@@ -948,7 +989,7 @@ async function runClaimedAgentTurn(
     if (event.type !== 'tool-end') return;
     stepIndex += 1;
     const toolName = event.toolName ?? UNKNOWN_TOOL_NAME;
-    const output = (event.output ?? '').slice(0, MAX_STEP_OUTPUT_LENGTH);
+    const output = storedText(event.output ?? '');
     const isError = event.isError ?? false;
     const found = agentStepChange(toolName, event.toolArgs, { output, isError });
     const kept = firstTouch.get(checkpointPathFor(toolName, event.toolArgs) ?? '');
@@ -964,21 +1005,27 @@ async function runClaimedAgentTurn(
     });
     const checkpoint = checkpointsByStep.get(event.stepIndex);
     checkpointsByStep.delete(event.stepIndex);
-    await db.query(
-      `insert into cloud_code_agent_steps
+    // Later views, undo and a resumed turn read this row, but the workspace
+    // holds the work itself, so a row that cannot be written must not end it.
+    await db
+      .query(
+        `insert into cloud_code_agent_steps
          (turn_id, step_index, tool_name, tool_args, output, is_error, checkpoint, completed_at)
        values ($1, $2, $3, $4::jsonb, $5, $6, $7::jsonb, now())
        on conflict (turn_id, step_index) do nothing`,
-      [
-        turnId,
-        stepIndex,
-        toolName,
-        JSON.stringify(event.toolArgs ?? {}),
-        (event.output ?? '').slice(0, MAX_STEP_OUTPUT_LENGTH),
-        event.isError ?? false,
-        checkpoint ? JSON.stringify(checkpoint) : null,
-      ],
-    );
+        [
+          turnId,
+          stepIndex,
+          toolName,
+          storableJson(event.toolArgs ?? {}),
+          output,
+          isError,
+          checkpoint ? storableJson(checkpoint) : null,
+        ],
+      )
+      .catch((error: unknown) => {
+        logger.error({ error, turnId, stepIndex, toolName }, 'Could not record a Code turn step');
+      });
   };
 
   try {
@@ -1042,6 +1089,7 @@ async function runClaimedAgentTurn(
           (stepBound ?? CLOUD_CODE_AGENT_MAX_STEPS) - initialStepIndex,
         ),
         onStepCommitted: async (step: number, usage: CloudCodeTurnUsage) => {
+          observedUsage = usage;
           await reserveManagedUsageProviderStep({
             reservation,
             operationKey: `provider:${step + 1}`,
@@ -1071,7 +1119,7 @@ async function runClaimedAgentTurn(
   } catch (error) {
     const abandoned = {
       stepsUsed: Math.max(0, stepIndex - initialStepIndex),
-      usage: createObservedProviderUsage(),
+      usage: observedUsage,
       finalMessage: '',
       messages: [],
     };
@@ -1085,8 +1133,8 @@ async function runClaimedAgentTurn(
       // A provider stream or sandbox command that hung past the budget: our own
       // abort surfaced as a throw. That is a timeout, not a 500, and it falls
       // through to the same terminal write and settlement as any other stop
-      // reason. Usage is empty because nothing measurable came back, which
-      // settles at the reservation estimate rather than forfeiting the spend.
+      // reason. A turn whose provider reported no usage settles at the
+      // reservation estimate rather than forfeiting the spend.
       logger.warn(
         { turnId, sessionId, budgetMs: CLOUD_CODE_AGENT_TURN_BUDGET_MS },
         'Managed Code agent turn aborted on its own time budget',
@@ -1098,7 +1146,19 @@ async function runClaimedAgentTurn(
         turnId,
         sessionId,
       });
-      await settleReservationQuietly(reservation, { outcome: 'failed', actualCostCents: 0 });
+      // A limit reached between two steps leaves the finished ones in the
+      // workspace, so they are paid. Refunding them would put the limit back
+      // where it was and let the same turn run again for nothing.
+      await settleReservationQuietly(
+        reservation,
+        isUsageLimitRefusal(error) && reportsSpend(observedUsage)
+          ? {
+              outcome: 'completed',
+              actualCostCents: settledTurnCostCents(provider, model, observedUsage),
+              usage: { steps: stepIndex, stopReason: 'error' },
+            }
+          : failedTurnSettlement(provider, model, observedUsage),
+      );
       await markTurnFailed(
         db,
         owner,
@@ -1147,7 +1207,7 @@ async function runClaimedAgentTurn(
         state,
         cumulativeSteps,
         result.stopReason === 'awaiting_approval' ? null : result.stopReason,
-        result.finalMessage.slice(0, 100_000) || null,
+        storedText(result.finalMessage) || null,
         terminalErrorMessage(
           result,
           stoppedByUser,
@@ -1182,10 +1242,10 @@ async function runClaimedAgentTurn(
        returning step_index`,
         [
           turnId,
-          pendingApproval.command,
-          pendingApproval.reason,
+          storableText(pendingApproval.command),
+          storableText(pendingApproval.reason),
           pendingApproval.toolName,
-          JSON.stringify(pendingApproval.args),
+          storableJson(pendingApproval.args),
         ],
       )
       .catch((error) => {
@@ -1204,9 +1264,13 @@ async function runClaimedAgentTurn(
   const settledAsFailure =
     result.stopReason === 'error' || approvalRecordingFailed || !terminalRowWritten;
   await settleReservationQuietly(reservation, {
-    outcome: settledAsFailure ? 'failed' : 'completed',
-    actualCostCents:
-      settledAsFailure || harness ? 0 : settledTurnCostCents(provider, model, result.usage),
+    // The provider proxy settles every model call of a harness turn itself.
+    ...(settledAsFailure
+      ? failedTurnSettlement(provider, model, harness ? observedUsage : result.usage)
+      : {
+          outcome: 'completed' as const,
+          actualCostCents: harness ? 0 : settledTurnCostCents(provider, model, result.usage),
+        }),
     usage: { steps: cumulativeSteps, stopReason: result.stopReason },
   });
 

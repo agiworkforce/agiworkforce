@@ -223,6 +223,11 @@ export interface ManagedImageGenerationInput {
    * classifier reads them with the prompt so a rephrasing cannot launder it.
    */
   moderationContext?: readonly string[];
+  /**
+   * How often this request may be attempted. A caller that cannot offer "Try
+   * again" on the job passes 1, so its failure is final and holds no credits.
+   */
+  maxAttempts?: number;
 }
 
 export async function generateManagedImage(
@@ -1002,6 +1007,7 @@ export async function generateManagedImage(
       imageCount: n,
       sourceSurface,
       estimatedCostMicrousd,
+      ...(input.maxAttempts === undefined ? {} : { maxAttempts: input.maxAttempts }),
     });
   } catch (error) {
     const existing = await getImageGenerationJobByIdempotencyKey(

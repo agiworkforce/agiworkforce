@@ -4,6 +4,7 @@ import { NextRequest } from 'next/server';
 import { MICROUSD_PER_CREDIT } from '@agiworkforce/types';
 type ScanModule0 = typeof import('@/lib/logger');
 type ScanModule1 = typeof import('@/lib/server/rls-db');
+type NeonDbModule = typeof import('@/lib/server/neon-db');
 type ScanModule2 = typeof import('@/lib/rate-limit');
 type ScanModule3 = typeof import('@/lib/cors');
 type UsageFundingModule = typeof import('@/lib/services/usage-funding');
@@ -23,6 +24,10 @@ vi.mock('@/lib/logger', async (importOriginal) => ({
 vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
   ...(await importOriginal<ScanModule1>()),
   getUserScopedDb: (...args: unknown[]) => mocks.userScopedDb(...args),
+}));
+vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
+  ...(await importOriginal<NeonDbModule>()),
+  getNeonDb: () => ({ query: mocks.query }),
 }));
 vi.mock('@/lib/rate-limit', async (importOriginal) => ({
   ...(await importOriginal<ScanModule2>()),
@@ -50,7 +55,7 @@ function read(requestId: string) {
 
 beforeEach(() => {
   mocks.userScopedDb.mockResolvedValue({
-    db: { query: mocks.query },
+    db: { query: vi.fn() },
     userId: USER,
     organizationId: null,
   });
@@ -76,7 +81,8 @@ describe('GET /api/usage/turns/[requestId]', () => {
     const [sql, params] = mocks.query.mock.calls[0] as [string, unknown[]];
     expect(sql).toContain('from public.managed_usage_requests');
     expect(sql).toContain('user_id = $1');
-    expect(params).toEqual([USER, KEY]);
+    expect(params[0]).toBe(USER);
+    expect((params[1] as string[])[0]).toBe(KEY);
     expect(mocks.userScopedDb).toHaveBeenCalledWith(expect.anything(), {
       apiKeyScope: 'usage:read',
     });

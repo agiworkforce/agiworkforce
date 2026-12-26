@@ -264,6 +264,7 @@ const BINDINGS: Record<string, ProbeBinding> = {
   email: {
     copy: [
       'A sender for account email is configured',
+      'The sender and the mailbox for support email are configured too',
       'It sends no message and does not check that one reaches an inbox',
     ],
     probe: [
@@ -271,6 +272,7 @@ const BINDINGS: Record<string, ProbeBinding> = {
         in: ACCOUNT_EMAIL,
         contains: [
           'isNotificationEmailConfigured()',
+          'supportMailboxConfigured()',
           "{ status: 'healthy', message: NOT_CONFIGURED }",
         ],
       },

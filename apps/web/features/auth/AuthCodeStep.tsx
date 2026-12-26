@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 
+import { toAsciiDigits } from '@agiworkforce/types';
 import { useAuthCopy } from './authCopy';
 import { AuthField } from './AuthField';
 import { AuthLegalFooter } from './AuthLegalFooter';
@@ -153,7 +154,9 @@ export function AuthCodeStep({
           error={fieldError}
           disabled={busy}
           onChange={(event) => {
-            const next = event.target.value.replace(DIGITS_ONLY, '').slice(0, AUTH_CODE_LENGTH);
+            const next = toAsciiDigits(event.target.value)
+              .replace(DIGITS_ONLY, '')
+              .slice(0, AUTH_CODE_LENGTH);
             if (next !== code) submitted.current = '';
             setCode(next);
           }}

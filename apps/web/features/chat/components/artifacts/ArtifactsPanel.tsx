@@ -396,7 +396,13 @@ export function ArtifactsPanel({
   const projectSave = useMemo<ArtifactProjectSave>(
     () => ({
       projects: projects.map((project) => ({ id: project.id, name: project.name })),
-      onSave: (projectId, file) => uploadProjectKnowledgeFile({ projectId, file }).then(() => {}),
+      onSave: async (projectId, file) => {
+        await uploadProjectKnowledgeFile({
+          projectId,
+          file,
+          onNotice: (notice) => toast.info(notice),
+        });
+      },
     }),
     [projects],
   );

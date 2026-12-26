@@ -36,6 +36,8 @@ export interface BonusCreditLot extends PrepaidCreditLot {
 }
 
 export interface PrepaidCreditBalances {
+  /** False between a period's end and the opening of the next: the balances are what the last one left. */
+  periodOpen: boolean;
   bonusCredits: number;
   purchasedCredits: number;
   expiringPurchasedCredits: number;
@@ -161,6 +163,69 @@ function isBonusCreditSource(value: string): value is BonusCreditSource {
   return value === 'referral_referrer' || value === 'referral_friend' || value === 'promo';
 }
 
+// The arithmetic `carry_prepaid_credits_into_new_account` applies when the next period opens.
+const LAST_PERIOD_BALANCES_SQL = `
+  with account as (
+    select id,
+           greatest(credits_allocated_microusd - credits_used_microusd, 0) as remaining,
+           top_up_allocated_microusd as purchased
+      from public.token_credits
+     where user_id = $1
+     order by period_end desc
+     limit 1
+  ),
+  bonus as (
+    select coalesce(sum(remaining_microusd), 0) as pooled, min(expires_at) as next_expiry
+      from public.bonus_credit_grants
+     where user_id = $1 and credit_account_id = (select id from account)
+       and revoked_at is null and remaining_microusd > 0 and expires_at > now()
+  ),
+  expiring as (
+    select coalesce(sum(remaining_microusd), 0) as pooled, min(expires_at) as next_expiry
+      from public.expiring_credit_purchases
+     where user_id = $1 and credit_account_id = (select id from account)
+       and expired_at is null and remaining_microusd > 0 and expires_at > now()
+  )
+  select least(account.purchased, account.remaining) as purchased_microusd,
+         least(bonus.pooled, greatest(account.remaining - account.purchased, 0)) as bonus_microusd,
+         least(
+           expiring.pooled,
+           greatest(
+             least(account.purchased, account.remaining)
+               - greatest(account.purchased - expiring.pooled, 0),
+             0
+           )
+         ) as expiring_purchased_microusd,
+         bonus.next_expiry as next_bonus_expiry,
+         expiring.next_expiry as next_purchase_expiry
+    from account, bonus, expiring`;
+
+async function lastPeriodBalances(
+  db: DatabaseAdapter,
+  userId: string,
+): Promise<PrepaidCreditBalances> {
+  const [last] = await db.query<{
+    purchased_microusd: number | string;
+    bonus_microusd: number | string;
+    expiring_purchased_microusd: number | string;
+    next_bonus_expiry: string | Date | null;
+    next_purchase_expiry: string | Date | null;
+  }>(LAST_PERIOD_BALANCES_SQL, [userId]);
+  const bonusMicrousd = toNumber(last?.bonus_microusd);
+  const expiringMicrousd = toNumber(last?.expiring_purchased_microusd);
+  return {
+    periodOpen: false,
+    bonusCredits: creditsFromMicrousd(bonusMicrousd),
+    purchasedCredits: creditsFromMicrousd(toNumber(last?.purchased_microusd)),
+    expiringPurchasedCredits: creditsFromMicrousd(expiringMicrousd),
+    overageHeadroomMicrousd: 0,
+    nextBonusExpiry: bonusMicrousd > 0 ? toIso(last?.next_bonus_expiry) : null,
+    nextPurchaseExpiry: expiringMicrousd > 0 ? toIso(last?.next_purchase_expiry) : null,
+    bonusGrants: [],
+    expiringPurchases: [],
+  };
+}
+
 export async function getPrepaidCreditBalances(
   db: DatabaseAdapter,
   userId: string,
@@ -172,6 +237,7 @@ export async function getPrepaidCreditBalances(
     next_bonus_expiry: string | Date | null;
     next_purchase_expiry: string | Date | null;
   }>('select * from public.prepaid_credit_balances_microusd($1::text)', [userId]);
+  if (!account) return lastPeriodBalances(db, userId);
   const lots = await db.query<{
     lot_kind: string;
     source: string;
@@ -201,10 +267,11 @@ export async function getPrepaidCreditBalances(
   }
 
   return {
+    periodOpen: true,
     bonusCredits: creditsFromMicrousd(bonusMicrousd),
-    purchasedCredits: creditsFromMicrousd(toNumber(account?.purchased_microusd)),
-    expiringPurchasedCredits: creditsFromMicrousd(toNumber(account?.expiring_purchased_microusd)),
-    overageHeadroomMicrousd: toNumber(account?.overage_headroom_microusd),
+    purchasedCredits: creditsFromMicrousd(toNumber(account.purchased_microusd)),
+    expiringPurchasedCredits: creditsFromMicrousd(toNumber(account.expiring_purchased_microusd)),
+    overageHeadroomMicrousd: toNumber(account.overage_headroom_microusd),
     nextBonusExpiry: bonusGrants[0]?.expiresAt ?? null,
     nextPurchaseExpiry: expiringPurchases[0]?.expiresAt ?? null,
     bonusGrants,

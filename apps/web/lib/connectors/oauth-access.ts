@@ -16,6 +16,7 @@ import {
   cancelPendingConnectorAuthorizations,
   captureAndRevokeConnectorOAuthGrants,
   withLockedConnectorOAuthGrant,
+  type CapturedConnectorCredentials,
   type ConnectorOAuthGrant,
   type LockedConnectorOAuthGrant,
   type RevocableConnectorToken,
@@ -503,19 +504,26 @@ export async function disconnectConnectorOAuthGrant(
   await cancelMcpBackgroundTasksForConnector(userId, connectorId);
   await cancelPendingConnectorAuthorizations(userId, connectorId, accountKey);
   const captured = await captureAndRevokeConnectorOAuthGrants(userId, connectorId, accountKey);
+  return {
+    disconnected: captured.disconnected,
+    vendorRevocation: await releaseCapturedConnectorCredentials(userId, connectorId, captured),
+  };
+}
+
+/** Hands credentials whose local copy is already gone back to the provider that issued them. */
+export async function releaseCapturedConnectorCredentials(
+  userId: string,
+  connectorId: string,
+  captured: CapturedConnectorCredentials,
+): Promise<ConnectorVendorRevocation> {
   const sharing = await connectedConnectorsSharingClient(userId, connectorId, captured.tokens);
-  if (sharing.status === 'unknown') {
-    return { disconnected: captured.disconnected, vendorRevocation: REVOCATION_FAILED };
-  }
+  if (sharing.status === 'unknown') return REVOCATION_FAILED;
   if (sharing.connectorIds.length > 0) {
     return {
-      disconnected: captured.disconnected,
-      vendorRevocation: {
-        status: 'kept-for-shared-client',
-        sharedWith: sharing.connectorIds.map(
-          (id) => getConnectorOAuthProvider(id)?.displayName ?? id,
-        ),
-      },
+      status: 'kept-for-shared-client',
+      sharedWith: sharing.connectorIds.map(
+        (id) => getConnectorOAuthProvider(id)?.displayName ?? id,
+      ),
     };
   }
   const { revocation } = await revokeCapturedCredentialsAtVendor(
@@ -524,10 +532,7 @@ export async function disconnectConnectorOAuthGrant(
     captured.tokens,
     captured.incomplete,
   );
-  return {
-    disconnected: captured.disconnected,
-    vendorRevocation: revocation,
-  };
+  return revocation;
 }
 
 export function connectorUnreachableMessage(label: string): string {

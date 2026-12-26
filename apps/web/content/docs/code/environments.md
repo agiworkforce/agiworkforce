@@ -1,7 +1,7 @@
 ---
 title: Environments
 description: What a cloud Code environment contains, the three levels of network access, and how to use your own key for a coding agent.
-updated: 2026-12-01
+updated: 2026-12-26
 ---
 
 Every [cloud session](/docs/code/cloud-sessions) runs in its own isolated environment. You choose two things when you start one: what is installed in it, and how much of the internet it can reach.
@@ -21,19 +21,19 @@ Each choice shows its processors and memory. A coding agent whose provider has n
 
 | Level         | What commands can reach                                                                             |
 | ------------- | --------------------------------------------------------------------------------------------------- |
-| Isolated      | Nothing on the internet.                                                                            |
+| Isolated      | Nothing on the internet except {{NAME.company}}, which the environment may call.                    |
 | Trusted hosts | Code hosts and package registries only, such as GitHub, npm and PyPI. Needed to clone a repository. |
 | Full internet | Any host. You must confirm that you understand this before the session starts.                      |
 
 Choosing a repository raises the level to at least Trusted hosts, because cloning needs it.
 
-**Extra allowed hosts** adds up to 10 more hosts on top of the level you chose, such as `api.example.com` or `*.internal.example.com`, with one leading wildcard each.
+**Extra allowed hosts** adds up to 10 more hosts on top of the level you chose, such as `api.example.com`. Name each host in full: a wildcard is refused.
 
-With Full internet, the environment is still isolated from {{NAME.company}} and receives no {{NAME.company}} credentials.
+With Full internet, commands can also reach {{NAME.company}}'s public website, and the environment receives no {{NAME.company}} credentials.
 
 ## What the agent may not do
 
-Whatever the network level, some commands are refused inside an agent turn and cannot be approved: raising privileges, ad-hoc downloads with tools such as `curl` and `wget`, `git push`, destructive resets, and reading credential files. [Approvals](/docs/code/approvals) lists the rules.
+Whatever the network level, some actions are refused inside an agent turn and cannot be approved: raising privileges, ad-hoc downloads with tools such as `curl` and `wget`, `git push`, destructive resets, and opening a credential file by name. [Approvals](/docs/code/approvals) lists the rules.
 
 ## Lifetime
 

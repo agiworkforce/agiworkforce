@@ -1,10 +1,14 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
+import { listRetiredModels } from '@agiworkforce/model-registry';
 import {
   CHAT_MODEL_TYPES,
+  canAccessModelForSubscriptionTier,
   getDefaultModelFor,
   getMinimumRequiredTier,
+  getModelMetadataById,
   listCanonicalModels,
+  resolveRetiredModelSuccessor,
 } from '@agiworkforce/types';
 type ScanModule0 = typeof import('@/lib/services/managed-content-safety-service');
 type ScanModule1 = typeof import('./chat-attachment-hydration');
@@ -155,4 +159,47 @@ describe('a model AGI Cloud cannot serve is not called a higher plan', () => {
       expect(body.error.message).not.toContain('plan, not yours');
     },
   );
+});
+
+describe('a model that was retired since the client was built', () => {
+  const retired = listRetiredModels().find((record) => {
+    const successor = resolveRetiredModelSuccessor(record.id);
+    return (
+      record.displayName !== undefined &&
+      successor !== null &&
+      chatTypes.has(getModelMetadataById(successor)!.modelType) &&
+      canAccessModelForSubscriptionTier(successor, 'max') &&
+      !canAccessModelForSubscriptionTier(successor, 'free')
+    );
+  })!;
+  const successorName = getModelMetadataById(resolveRetiredModelSuccessor(retired.id)!)!.name;
+
+  async function refusalFor(planTier: string) {
+    const result = await processRequest(chatRequest(`retired-${planTier}-1`, retired.id), {
+      ok: true,
+      userId: 'user-pro',
+      token: 'session-token',
+      subscription: { ...proSubscription, plan_tier: planTier },
+    });
+    if (result.ok) throw new Error('a retired model was served');
+    expect(result.response.status).toBe(422);
+    return ((await result.response.json()) as { error: { code: string; message: string } }).error;
+  }
+
+  it('says so and names the model that took its place', async () => {
+    const error = await refusalFor('max');
+
+    expect(error.code).toBe('model_route_unavailable');
+    expect(error.message).toContain(
+      `${retired.displayName}, which this chat used, has been retired`,
+    );
+    expect(error.message).toContain(`Its successor is ${successorName}`);
+  });
+
+  it('does not offer a successor the plan leaves out', async () => {
+    const error = await refusalFor('free');
+
+    expect(error.message).toContain('has been retired');
+    expect(error.message).not.toContain(successorName);
+  });
 });

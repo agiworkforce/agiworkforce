@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
-use agiworkforce_protocol::developer_session::DeveloperChildTask;
+use agiworkforce_protocol::developer_session::{DeveloperChildTask, ThreadAccountStanding};
 use anyhow::{Context as _, Result};
 
 use crate::compaction;
@@ -457,6 +457,7 @@ pub struct AgentSession {
     pub(crate) managed_session: Option<ManagedSession>,
     pub(crate) managed_session_path: Option<PathBuf>,
     pub(crate) loaded_fingerprint: Option<crate::runtime::session::SessionFingerprint>,
+    told_account_standing: Option<ThreadAccountStanding>,
     pub(crate) session_activity: crate::runtime::session_activity::SharedSessionActivity,
     /// When false this session must never write managed-session state, not the
     /// session file under `~/.agiworkforce/managed_sessions/`, and not the
@@ -472,6 +473,8 @@ pub struct AgentSession {
     /// "free"), matching the app-server host's semantics.
     pub(crate) auto_routing_tier: Option<String>,
     pub(crate) cloud_project: Option<String>,
+    /// That project's instructions, for a turn the server does not add them to.
+    pub(crate) cloud_project_instructions: Option<String>,
     /// Image blocks queued for the next `send()` call.  They are prepended to
     /// the user message as `ContentBlock::Image` parts so the model receives
     /// both the images and the text prompt in a single multipart user turn.
@@ -1045,11 +1048,13 @@ impl AgentSession {
             managed_session: None,
             managed_session_path: None,
             loaded_fingerprint: None,
+            told_account_standing: None,
             session_activity: Default::default(),
             session_persistence: crate::cli_options::session_persistence_enabled(),
             auto_routing_tier: None,
             allowed_mcp_servers: None,
             cloud_project: None,
+            cloud_project_instructions: None,
             pending_image_blocks: Vec::new(),
             search_next_turn: false,
             json_events: false,
@@ -2353,7 +2358,7 @@ impl AgentSession {
     /// silently rebind a resumed session.
     pub fn adopt_managed_session(
         &mut self,
-        managed_session: ManagedSession,
+        mut managed_session: ManagedSession,
         path: PathBuf,
     ) -> Result<()> {
         let model = managed_session.require_model()?.to_string();
@@ -2393,6 +2398,9 @@ impl AgentSession {
             let built = std::mem::replace(&mut self.memory_nonce, stored.clone());
             self.retired_memory_nonces.push(built);
         }
+        if self.managed_session_id() != Some(managed_session.session_id.as_str()) {
+            self.told_account_standing = None;
+        }
         self.runtime_session_id = managed_session.session_id.clone();
         self.json_session_id = managed_session.session_id.clone();
         self.pending_privacy_handoff = None;
@@ -2406,6 +2414,7 @@ impl AgentSession {
         };
         self.checkpoint_captures.clear();
         self.loaded_fingerprint = crate::runtime::session::session_fingerprint(&path);
+        managed_session.account_copy.was_opened_again();
         self.managed_session = Some(managed_session);
         self.managed_session_path = Some(path);
         self.interrupt_child_tasks(false);
@@ -3128,7 +3137,99 @@ impl AgentSession {
             crate::output::print_warn(&notice);
         }
         self.record_sync(synced.copy);
+        self.tell_account_standing();
         outcome
+    }
+
+    pub(crate) fn account_standing(&self) -> Option<ThreadAccountStanding> {
+        if self.privacy_mode != PrivacyMode::Managed {
+            return None;
+        }
+        let answer = self.managed_session.as_ref()?.account_copy.answer()?;
+        answer.standing(&crate::cloud::signed_in_owner()?)
+    }
+
+    pub(crate) fn is_kept_under(&self, project: &str) -> bool {
+        let Some(session) = self.managed_session.as_ref() else {
+            return false;
+        };
+        crate::cloud::signed_in_owner()
+            .is_some_and(|owner| session.account_copy.project_kept_by(&owner) == Some(project))
+    }
+
+    /// The server did not take this conversation in a turn that named it.
+    pub(crate) fn conversation_was_refused(&mut self, refusal: crate::cloud::ConversationRefusal) {
+        let project = self.cloud_project_id();
+        let Some(session) = self.managed_session.as_mut() else {
+            return;
+        };
+        match refusal {
+            crate::cloud::ConversationRefusal::NotShown => session.account_copy.was_refused(),
+            crate::cloud::ConversationRefusal::ProjectUnavailable => {
+                if let Some((owner, project)) = crate::cloud::signed_in_owner().zip(project) {
+                    session.account_copy.has_no_project(&owner, &project);
+                }
+            }
+        }
+    }
+
+    /// Write down which account the chat goes on in before anything is said, so
+    /// one that never got there is not given to the next account signed in to.
+    pub(crate) fn claim_for_account(&mut self) {
+        // A test runs with the sign-in of whoever runs it.
+        #[cfg(test)]
+        if !crate::tier_cache::test_fixture::is_isolated() {
+            return;
+        }
+        let Some(owner) = crate::cloud::signed_in_owner() else {
+            return;
+        };
+        if let Some(session) = self.managed_session.as_mut() {
+            session.account_copy.goes_on_in(&owner);
+        }
+    }
+
+    /// Say what does not reach the account, or the model, of this chat, once
+    /// and again when it changes.
+    fn tell_account_standing(&mut self) {
+        let project = self.cloud_project_id();
+        let standing = self.account_standing().filter(|standing| {
+            let about = standing.project_id();
+            about.is_none() || about == project.as_deref()
+        });
+        if standing == self.told_account_standing {
+            return;
+        }
+        self.told_account_standing.clone_from(&standing);
+        let Some(standing) = standing else {
+            return;
+        };
+        crate::output::print_warn(match standing {
+            // The push that failed says so itself.
+            ThreadAccountStanding::NotSaved { .. } => return,
+            ThreadAccountStanding::NotShown if project.is_some() => {
+                "your account does not show this chat: it was deleted there, or belongs to another \
+                 account or workspace. New messages here are still answered, without the project's \
+                 files, but may be missing from your chats on the website and your other devices. \
+                 To save it to this account, go on in a copy with /fork."
+            }
+            ThreadAccountStanding::NotShown => {
+                "your account does not show this chat: it was deleted there, or belongs to another \
+                 account or workspace. New messages here are still answered, but may be missing \
+                 from your chats on the website and your other devices. To save it to this \
+                 account, go on in a copy with /fork."
+            }
+            ThreadAccountStanding::NotInProject { .. } => {
+                "your account does not keep this chat in this directory's project, so the \
+                 project's files are not used. Move the chat to the project on the website, or go \
+                 on in a copy with /fork."
+            }
+            ThreadAccountStanding::ProjectUnavailable { .. } => {
+                "this directory's project is archived, deleted or not in this account, so its \
+                 files are not used. Restore it on the website, or link another one with \
+                 `agi projects link`."
+            }
+        });
     }
 
     /// Whether the saved chat is no longer the one this session read or wrote.

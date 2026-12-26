@@ -191,6 +191,7 @@ export async function recordManagedAutoMemoryTurn(
           userId: params.userId,
           organizationId: params.processed.organizationId ?? null,
           planTier: params.processed.subscriptionTier ?? 'free',
+          turnModel: params.processed.chatRequest.model,
           forceNoTraining:
             Boolean(params.processed.healthSpaceProjectId) ||
             params.processed.googleUserData === true,

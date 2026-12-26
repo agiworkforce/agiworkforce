@@ -42,9 +42,14 @@ vi.mock('@/lib/security-audit', async (importOriginal) => ({
 }));
 
 import { persistPurchasedSeatsOnOrganization } from '@/app/api/stripe-webhook/lib/seats';
-import { resolveEntitlementBundle } from '@/lib/services/entitlement-resolution';
+import {
+  listSeatedMembersFundedBy,
+  resolveEntitlementBundle,
+} from '@/lib/services/entitlement-resolution';
 import { provisionSeatMemberCreditAccounts } from '@/lib/services/effective-subscription-service';
 import { resolveOrganizationEntitlementPlan } from '@/lib/services/org-entitlements';
+import { getPlanUsageBudgetMicrousd } from '@/lib/server/managed-usage-policy';
+import { SubscriptionService } from '@/lib/services/subscription-service';
 
 class RolledBack extends Error {}
 
@@ -544,4 +549,126 @@ describe.skipIf(!connectionString)('seat funding follows the subscription that p
       }
     });
   });
+
+  it('keeps a new owner with no plan of their own on the Team seat, ledger included, when they joined last', async () => {
+    await inFixture(db, async ({ tx, suffix }) => {
+      const payer = `payer-${suffix}`;
+      const successor = `successor-${suffix}`;
+      const sub = `sub_team_${suffix}`;
+      const subscriptionId = await subscription(tx, payer, {
+        planTier: 'team',
+        stripeSubscriptionId: sub,
+      });
+      const org = await organization(tx, {
+        ownerUserId: payer,
+        slug: `team-${suffix}`,
+        licensedSeats: 5,
+        planTier: 'team',
+        stripeSubscriptionId: sub,
+      });
+      await join(tx, org, `member-a-${suffix}`, 'member');
+      await join(tx, org, `member-b-${suffix}`, 'member');
+      await join(tx, org, successor, 'admin');
+      await expect(memberPlan(tx, successor)).resolves.toEqual({ plan: 'team', source: 'seat' });
+
+      await transferOwnership(tx, org, payer, successor);
+      await persistPurchasedSeatsOnOrganization(tx, {
+        ownerUserId: payer,
+        seats: 2,
+        premiumSeats: 0,
+        planTier: 'team',
+        stripeSubscriptionId: sub,
+        stripeCustomerId: null,
+      });
+
+      await expect(memberPlan(tx, successor)).resolves.toEqual({ plan: 'team', source: 'seat' });
+      const seated = await listSeatedMembersFundedBy(tx, subscriptionId);
+      expect(seated.map((row) => row.user_id)).toEqual([successor]);
+    });
+  });
+
+  it('keeps the Premium seat of the person who still pays after they hand the workspace over', async () => {
+    await inFixture(db, async ({ tx, suffix }) => {
+      const payer = `payer-${suffix}`;
+      const successor = `successor-${suffix}`;
+      const sub = `sub_team_${suffix}`;
+      await subscription(tx, payer, { planTier: 'team', stripeSubscriptionId: sub });
+      const org = await organization(tx, {
+        ownerUserId: payer,
+        slug: `team-${suffix}`,
+        licensedSeats: 5,
+        planTier: 'team',
+        stripeSubscriptionId: sub,
+      });
+      await join(tx, org, successor, 'admin');
+      await tx.execute('update public.organizations set licensed_premium_seats = 1 where id = $1', [
+        org,
+      ]);
+      await tx.execute(
+        `update public.organization_members set seat_type = 'premium'
+          where organization_id = $1 and user_id = $2`,
+        [org, payer],
+      );
+      const before = await memberPlan(tx, payer);
+      expect(before.plan).not.toBe('team');
+
+      await transferOwnership(tx, org, payer, successor);
+
+      await expect(memberPlan(tx, payer)).resolves.toEqual(before);
+    });
+  });
+
+  it.each(['allocateCreditsForPeriod', 'resetCreditsForNewPeriod'] as const)(
+    'opens the month of a paying previous owner at their Premium seat: %s',
+    async (open) => {
+      await inFixture(db, async ({ tx, suffix }) => {
+        const payer = `payer-${suffix}`;
+        const successor = `successor-${suffix}`;
+        const sub = `sub_team_${suffix}`;
+        const subscriptionId = await subscription(tx, payer, {
+          planTier: 'team',
+          stripeSubscriptionId: sub,
+        });
+        const org = await organization(tx, {
+          ownerUserId: payer,
+          slug: `team-${suffix}`,
+          licensedSeats: 5,
+          planTier: 'team',
+          stripeSubscriptionId: sub,
+        });
+        await join(tx, org, successor, 'admin');
+        await tx.execute(
+          'update public.organizations set licensed_premium_seats = 1 where id = $1',
+          [org],
+        );
+        await tx.execute(
+          `update public.organization_members set seat_type = 'premium'
+            where organization_id = $1 and user_id = $2`,
+          [org, payer],
+        );
+        await transferOwnership(tx, org, payer, successor);
+        const [period] = await tx.query<{ start: Date; end: Date }>(
+          'select current_period_start as start, current_period_end as "end" from public.subscriptions where id = $1',
+          [subscriptionId],
+        );
+
+        const accountId = await SubscriptionService[open](
+          payer,
+          subscriptionId,
+          'team',
+          new Date(period!.start),
+          new Date(period!.end),
+          { db: tx, catalogVersion: null },
+        );
+
+        const [ledger] = await tx.query<{ allocated: string }>(
+          'select credits_allocated_microusd::text as allocated from public.token_credits where id = $1',
+          [accountId],
+        );
+        expect(Number(ledger?.allocated)).toBe(
+          getPlanUsageBudgetMicrousd({ tier: 'team_premium', catalogVersion: null }),
+        );
+      });
+    },
+  );
 });

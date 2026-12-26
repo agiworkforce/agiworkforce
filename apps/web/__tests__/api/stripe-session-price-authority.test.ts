@@ -72,6 +72,7 @@ describe('checkout subscription Price authority', () => {
     const stripe = {
       checkout: { sessions: { retrieve: mocks.retrieveSession } },
       customers: { retrieve: vi.fn() },
+      invoices: { list: async () => ({ has_more: false, data: [] }) },
       subscriptions: {
         retrieve: vi.fn().mockResolvedValue({
           id: 'sub_live_1',
@@ -152,6 +153,7 @@ describe('checkout subscription Price authority', () => {
           deleted: false,
         }),
       },
+      invoices: { list: async () => ({ has_more: false, data: [] }) },
       subscriptions: {
         retrieve: vi.fn().mockResolvedValue({
           id: 'sub_live_1',

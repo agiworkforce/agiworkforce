@@ -146,6 +146,8 @@ export interface E2BExecutor {
 }
 
 export const MAX_EXECUTION_OUTPUT_BYTES = 100_000;
+/** How many files made in the sandbox one reply carries; the rest are named, not attached. */
+export const MAX_ATTACHED_SANDBOX_FILES = 8;
 export const CODE_RUN_STOPPED_MESSAGE =
   'The run was stopped. Stopping restarts the code session, so values that earlier code in this chat defined are gone.';
 export const MAX_KEPT_TOOL_OUTPUT_CHARS = 900_000;

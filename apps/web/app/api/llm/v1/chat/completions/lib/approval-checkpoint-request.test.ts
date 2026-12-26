@@ -801,3 +801,56 @@ describe('the turn context a checkpoint keeps', () => {
     },
   );
 });
+
+describe('a Continue that parks before it ends', () => {
+  const turn = {
+    messages: [],
+    model: 'fixture-model',
+    stream: true,
+  } as unknown as ChatCompletionRequest;
+  const build = (seed?: string) =>
+    buildApprovalCheckpointRequest(
+      turn,
+      {},
+      [],
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      seed,
+    );
+  const resumed = (request: Record<string, unknown>) => {
+    const processed = {
+      chatRequest: { ...turn },
+      llmRequest: { messages: [] },
+    } as unknown as ProcessedRequest;
+    restoreCheckpointedTurn(processed, JSON.parse(JSON.stringify({ request, messages: [] })));
+    return processed;
+  };
+
+  it('resumes with the earlier answer it continues', () => {
+    expect(resumed(build('The first half')).assistantContinuationSeed).toBe('The first half');
+    expect(resumed(build()).assistantContinuationSeed).toBeUndefined();
+  });
+
+  it('stays out of the request a resume replays', () => {
+    expect(checkpointRequestForResume(build('The first half'), false)).not.toHaveProperty(
+      'x_assistant_continuation_seed',
+    );
+  });
+
+  it.each([
+    'app/api/llm/v1/chat/completions/route.ts',
+    'lib/workflows/start-cloud-agent-workflow.ts',
+    'lib/workflows/steps/execute-cloud-agent-invocation.ts',
+  ])('every checkpoint %s saves carries it', (file) => {
+    const webRoot = path.resolve(import.meta.dirname, '../../../../../../..');
+    const source = readFileSync(path.join(webRoot, file), 'utf8');
+    const built = source.split('buildApprovalCheckpointRequest(').length - 1;
+    expect(built).toBeGreaterThan(0);
+    expect(source.split('processed.assistantContinuationSeed,\n').length - 1).toBe(built);
+  });
+});

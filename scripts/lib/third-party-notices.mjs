@@ -2,7 +2,11 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
+export const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+export const DERIVED_SOURCES_FILE = 'scripts/config/derived-sources.json';
+const DERIVED_SOURCES_DOCUMENT = 'THIRD_PARTY_LICENSES.md';
 export const FIRST_PARTY_SCOPE = '@agiworkforce/';
 const NOTICE_FILE = /^(?:licen[cs]e|copying|notice|unlicense)(?:[-._][\w.-]*)?$/i;
 
@@ -123,6 +127,77 @@ export function addPackage(records, entry, source) {
   records.set(key, { ...entry, sources: new Set([source]) });
 }
 
+export function loadDerivedSources(root = REPO_ROOT) {
+  return readJson(path.join(root, DERIVED_SOURCES_FILE));
+}
+
+function noticeBlock(document, name) {
+  const block = `\n${document}`.split(/\n## /).find((part) => part.split('\n')[0].trim() === name);
+  return block ?? null;
+}
+
+function fencedText(block, heading) {
+  const section = (block ?? '').split(/\n### /).find((part) => heading.test(part.split('\n')[0]));
+  return section?.match(/\n```[^\n]*\n([\s\S]*?)\n```/)?.[1] ?? null;
+}
+
+/** The upstream license and NOTICE texts of a source declared in DERIVED_SOURCES_FILE. */
+export function derivedSourceTexts(source, { root = REPO_ROOT, document }) {
+  const block = noticeBlock(document, source.name);
+  const licenseFile = source.licenseFile ? path.join(root, source.licenseFile) : null;
+  const license = licenseFile
+    ? fs.existsSync(licenseFile)
+      ? fs.readFileSync(licenseFile, 'utf8')
+      : null
+    : fencedText(block, /License/);
+  return { block, license, notice: fencedText(block, /^NOTICE\b/) };
+}
+
+export function derivedSourceVersion(source) {
+  return source.commit.slice(0, 12);
+}
+
+function addDerivedSource(records, source, paths, surface) {
+  const document = fs.readFileSync(path.join(REPO_ROOT, DERIVED_SOURCES_DOCUMENT), 'utf8');
+  const { license, notice } = derivedSourceTexts(source, { document });
+  if (!license) throw new Error(`${source.name} has no license text to ship`);
+  const changed = (source.changed ?? []).filter((file) => paths.includes(file));
+  const verbatim = notice ? [notice.trim()] : [];
+  if (changed.length > 0) {
+    verbatim.push(
+      [
+        `Files changed from ${source.name}`,
+        '',
+        `These files come from ${source.upstream} at commit ${source.commit} and differ from the original:`,
+        '',
+        ...changed.map((file) => `- ${file}`),
+      ].join('\n'),
+    );
+  }
+  addPackage(
+    records,
+    {
+      ecosystem: 'derived',
+      name: source.name,
+      version: derivedSourceVersion(source),
+      license: source.license,
+      url: source.upstream,
+      files: [license.replace(/\r\n?/g, '\n').trim()],
+      verbatim,
+    },
+    surface,
+  );
+}
+
+/** Adds every declared derived source that a surface without a cargo graph ships. */
+export function addDerivedSources(records, surface) {
+  for (const source of loadDerivedSources().sources) {
+    if (source.shippedIn.includes(surface)) {
+      addDerivedSource(records, source, source.paths, surface);
+    }
+  }
+}
+
 export function addNpmPackage(records, packageJsonPath, source) {
   const meta = readJson(packageJsonPath);
   if (isFirstParty(packageJsonPath, meta)) return;
@@ -179,6 +254,12 @@ export function buildNotices(records) {
       if (known === undefined || split.body < known) texts.set(id, split.body);
       if (!textIds.includes(id)) textIds.push(id);
     }
+    // A NOTICE is passed on word for word, so its copyright lines stay in place.
+    for (const body of record.verbatim ?? []) {
+      const id = textId(body);
+      texts.set(id, body);
+      textIds.push(id);
+    }
     return {
       ecosystem: record.ecosystem,
       name: record.name,
@@ -231,10 +312,26 @@ export function cargoRuntimeClosure(metadata, rootName) {
       queue.push(dep.pkg);
     }
   }
-  return [...reached].map((id) => packages.get(id)).filter((pkg) => pkg && !workspace.has(pkg.id));
+  const linked = [...reached].map((id) => packages.get(id)).filter(Boolean);
+  const own = linked
+    .filter((pkg) => workspace.has(pkg.id) && pkg.manifest_path)
+    .map((pkg) => `${path.relative(REPO_ROOT, path.dirname(pkg.manifest_path))}/`);
+  return [...linked.filter((pkg) => !workspace.has(pkg.id)), ...derivedSourcesUnder(own)];
+}
+
+// A workspace crate is ours to publish but may hold upstream source, which keeps its notice.
+function derivedSourcesUnder(dirs) {
+  return loadDerivedSources().sources.flatMap((source) => {
+    const paths = source.paths.filter((file) => dirs.some((dir) => file.startsWith(dir)));
+    return paths.length > 0 ? [{ derivedSource: source, paths }] : [];
+  });
 }
 
 export function addCargoPackage(records, pkg, source) {
+  if (pkg.derivedSource) {
+    addDerivedSource(records, pkg.derivedSource, pkg.paths, source);
+    return;
+  }
   addPackage(
     records,
     {

@@ -106,5 +106,7 @@ export interface AdminAccountActionResult {
   complete: boolean;
   provider_status: 'completed' | 'failed' | 'not_required';
   retry_queued: boolean;
+  plan_status: 'none' | 'stopped' | 'already_ending' | 'store_billed' | 'restored' | 'failed';
+  plan_message: string | null;
   action_id: string | null;
 }

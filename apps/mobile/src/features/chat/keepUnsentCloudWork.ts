@@ -10,6 +10,7 @@ import { useCloudMemoryStore } from '@/stores/memory/cloudMemoryStore';
 import { useMemorySyncStateStore } from '@/stores/memory/memorySyncStateStore';
 import { useCloudProjectStore } from '@/stores/projects/cloudProjectStore';
 import { useProjectSyncStateStore } from '@/stores/projects/projectSyncStateStore';
+import type { HeldWorkspaceRow } from '@/stores/workspaceRows';
 import {
   addToDraft,
   keepDraftsForReturningOwner,
@@ -34,14 +35,29 @@ function chatsOnlyOnThisPhone(): ReadonlySet<string> {
 function unsyncedAccountEdits(): UnsyncedAccountEdits {
   const { dirtyProjectIds, projectOnlyMemoryPendingIds } = useProjectSyncStateStore.getState();
   const { dirtyMemoryIds } = useMemorySyncStateStore.getState();
+  const projectStore = useCloudProjectStore.getState();
+  const memoryStore = useCloudMemoryStore.getState();
+  const listed = <T>(rows: readonly T[], workspaceScope: string | null): HeldWorkspaceRow<T>[] =>
+    rows.map((row) => ({ workspaceScope, row }));
+  const projects = [
+    ...listed(projectStore.projects, projectStore.workspaceScope),
+    ...projectStore.heldProjects,
+  ].filter(
+    ({ row }) => dirtyProjectIds.includes(row.id) || projectOnlyMemoryPendingIds.includes(row.id),
+  );
+  const memories = [
+    ...listed(memoryStore.entries, memoryStore.workspaceScope),
+    ...memoryStore.heldEntries,
+  ].filter(({ row }) => dirtyMemoryIds.includes(row.id));
   return {
-    projects: useCloudProjectStore
-      .getState()
-      .projects.filter((project) => dirtyProjectIds.includes(project.id)),
+    projects: projects.map(({ row }) => row),
     projectOnlyMemoryIds: projectOnlyMemoryPendingIds,
-    memories: useCloudMemoryStore
-      .getState()
-      .entries.filter((entry) => dirtyMemoryIds.includes(entry.id)),
+    memories: memories.map(({ row }) => row),
+    workspaceScopes: Object.fromEntries(
+      [...projects, ...memories].flatMap(({ workspaceScope, row }) =>
+        workspaceScope === null ? [] : [[row.id, workspaceScope]],
+      ),
+    ),
   };
 }
 

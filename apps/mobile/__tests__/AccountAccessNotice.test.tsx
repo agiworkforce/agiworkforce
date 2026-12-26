@@ -4,8 +4,7 @@ import type { AccountUnavailableRefusal } from '@agiworkforce/cloud-contracts';
 
 const mockSignOut = jest.fn();
 jest.mock('../src/features/auth/store', () => ({
-  useAuthStore: (select: (state: { signOut: () => Promise<void> }) => unknown) =>
-    select({ signOut: () => mockSignOut() }),
+  useAuthStore: { getState: () => ({ signOut: () => mockSignOut() }) },
 }));
 
 jest.mock('../src/features/accounts/deviceAccounts', () => ({
@@ -60,7 +59,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   clearAccountAccessNotice();
   __resetCloudAccountSessionForTests();
-  mockSignOut.mockResolvedValue(undefined);
+  mockSignOut.mockResolvedValue({ serverConfirmed: true });
 });
 
 describe('accountNoticeAction', () => {

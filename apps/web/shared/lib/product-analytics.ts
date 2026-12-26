@@ -9,7 +9,11 @@ import {
 } from '@agiworkforce/types';
 
 import { addCsrfHeaders } from '@/lib/client/csrf';
-import { isAnalyticsAllowed, readCookiePreferences } from '@shared/lib/cookie-consent';
+import {
+  isAnalyticsAllowed,
+  readCookiePreferences,
+  reconcileCookieConsentWithAccount,
+} from '@shared/lib/cookie-consent';
 import {
   forwardProductEventsToPostHog,
   watchPostHogConsent,
@@ -55,7 +59,11 @@ function createEmitter(): ProductAnalyticsEmitter {
       // events it carried are not worth retrying into a second one.
       const outcome = await postEvents(events).catch((): IngestOutcome => 'unknown');
       if (outcome === 'recorded') await forwardProductEventsToPostHog(events);
-      if (outcome === 'withheld') withdrawPostHog();
+      if (outcome === 'withheld') {
+        withdrawPostHog();
+        // Google Analytics follows this browser's own record, so that has to learn of it too.
+        await reconcileCookieConsentWithAccount();
+      }
     },
   });
 }

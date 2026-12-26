@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 
+import { readFileSync } from 'node:fs';
 import process from 'node:process';
 import { resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Client } from 'pg';
 import {
   DEPLOYMENT_SURFACES,
@@ -27,6 +28,11 @@ const COMMANDS = new Set([
   'deployments',
 ]);
 const TARGETS = new Set(MIGRATION_TARGETS);
+const TARGET_LIST = MIGRATION_TARGETS.join('|');
+const HOSTED_TARGETS = new Set(['staging', 'production']);
+const PRODUCTION_RECORD_PATH = fileURLToPath(
+  new URL('./config/production-migrations-applied.json', import.meta.url),
+);
 const LOCKING_COMMANDS = new Set(['apply', 'baseline']);
 const POOLED_ENDPOINT = /^([^.]+)-pooler\./iu;
 
@@ -43,6 +49,8 @@ export function parseCliArgs(argv) {
     limit: undefined,
     confirmBaseline: false,
     confirmProduction: false,
+    tunnel: false,
+    recordDiffers: false,
     json: false,
   };
 
@@ -71,6 +79,10 @@ export function parseCliArgs(argv) {
       options.confirmBaseline = true;
     } else if (argument === '--confirm-production') {
       options.confirmProduction = true;
+    } else if (argument === '--tunnel') {
+      options.tunnel = true;
+    } else if (argument === '--record-differs') {
+      options.recordDiffers = true;
     } else if (argument === '--json') {
       options.json = true;
     } else if (argument === '--help' || argument === '-h') {
@@ -101,18 +113,47 @@ export function migrationConnectionString(env, command) {
 
 function inferLocalTarget(connectionString) {
   const hostname = new URL(connectionString).hostname;
-  return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1';
+  return ['localhost', '127.0.0.1', '[::1]'].includes(hostname);
+}
+
+export function databaseLabel(connectionString) {
+  const { host, pathname } = new URL(connectionString);
+  return `${host}${pathname}`;
+}
+
+/**
+ * A database that is not where production's record says is another one, was restored to an earlier
+ * moment, or took an apply that nobody wrote down. The ledger cannot tell which, so a person says.
+ */
+export function assertAtRecordedProduction(ledgerRows, recordedThrough, recordDiffers) {
+  const applied = Math.max(0, ...ledgerRows.map((row) => Number(row.sequence)));
+  if (applied === recordedThrough) return null;
+  const [has, recorded] = [applied, recordedThrough].map((value) => String(value).padStart(4, '0'));
+  const difference = `This database is at migration ${has} and scripts/config/production-migrations-applied.json says that production is at ${recorded}. Either this is another database, such as staging, or ${
+    applied < recordedThrough
+      ? 'production was restored to an earlier moment'
+      : 'the last apply was not written down'
+  }.`;
+  if (recordDiffers) return `${difference} Write the number it ends at into that file`;
+  throw new MigrationContractError(
+    `${difference} Nothing was changed. Check the host: if it is production's, run this again with --record-differs`,
+  );
 }
 
 export function assertMutationTarget(options, connectionString) {
   options.target ??= inferLocalTarget(connectionString) ? 'local' : undefined;
   if (!options.target || !TARGETS.has(options.target)) {
     throw new MigrationContractError(
-      'Mutating commands require --target local|ci|branch|production (or AGI_MIGRATION_TARGET)',
+      `Mutating commands require --target ${TARGET_LIST} (or AGI_MIGRATION_TARGET)`,
     );
   }
   if (options.target === 'local' && !inferLocalTarget(connectionString)) {
     throw new MigrationContractError('--target local refuses a non-local database host');
+  }
+  if (HOSTED_TARGETS.has(options.target) && inferLocalTarget(connectionString) && !options.tunnel) {
+    throw new MigrationContractError(
+      `--target ${options.target} refuses ${databaseLabel(connectionString)}, a database on this computer. Export the ${options.target} address as AGI_DATABASE_URL, which wins over DATABASE_URL, or add --tunnel when this address is forwarded to the ${options.target} host`,
+    );
   }
   if (options.target === 'production' && !options.confirmProduction) {
     throw new MigrationContractError('Production mutation requires --confirm-production');
@@ -123,18 +164,23 @@ function printHelp() {
   console.log(`Usage:
   pnpm db:migrate -- inventory
   pnpm db:migrate -- status
-  pnpm db:migrate -- apply --target local|ci|branch|production
+  pnpm db:migrate -- apply --target ${TARGET_LIST}
   pnpm db:migrate -- verify
   pnpm db:migrate -- record --surface web|gateway --commit SHA \\
-    --target local|ci|branch|production [--confirm-production] [--deployment-ref URL]
+    --target ${TARGET_LIST} [--confirm-production] [--deployment-ref URL]
   pnpm db:migrate -- deployments [--surface web|gateway] [--limit N]
   pnpm db:migrate -- baseline --through N --reason TEXT --evidence TEXT \\
     --target branch|production --confirm-baseline [--confirm-production]
 
 Connection precedence: AGI_DATABASE_URL, DATABASE_URL, NEON_DATABASE_URL.
+staging and production refuse a database on this computer; --tunnel says the address is
+forwarded to the real host. apply --target production also refuses a database that is not where
+scripts/config/production-migrations-applied.json says; --record-differs says it is production all
+the same, restored to an earlier moment or migrated without writing it down.
 apply and baseline hold a session advisory lock, which a Neon -pooler endpoint
 cannot keep, so they connect to the matching direct endpoint instead.
-The runner reads process.env only and never prints the connection string.`);
+The runner reads process.env only. It names the host and the database, never the login, and
+nothing in CI, whose logs anyone can read.`);
 }
 
 function reportState(state, options) {
@@ -232,6 +278,7 @@ async function execute(argv = process.argv.slice(2), env = process.env) {
     }
   }
 
+  if (!env.CI) console.error(`database: ${databaseLabel(connectionString)}`);
   const client = new Client({
     connectionString,
     application_name: 'agiworkforce-migration-runner',
@@ -271,6 +318,16 @@ async function execute(argv = process.argv.slice(2), env = process.env) {
       return;
     }
     if (options.command === 'apply') {
+      if (options.target === 'production') {
+        const { appliedThrough } = JSON.parse(readFileSync(PRODUCTION_RECORD_PATH, 'utf8'));
+        const { ledgerRows } = await inspectMigrationState(client, migrations);
+        const warning = assertAtRecordedProduction(
+          ledgerRows,
+          appliedThrough,
+          options.recordDiffers,
+        );
+        if (warning) console.error(`warning: ${warning}`);
+      }
       const result = await applyMigrations(client, migrations, { target: options.target });
       for (const migration of result.appliedNow) {
         console.log(`applied ${migration.filename} (${migration.durationMs}ms)`);

@@ -33,8 +33,8 @@ Four things name 2027-01-01, and no document says which comes first.
 
 They depend on each other in four ways:
 
-- The database has to answer before migrations 0487 to 0490 can run, and 0488, 0489 and 0490 must run
-  before the code on `main` serves (`docs/runbooks/release-rollback.md`).
+- The database has to answer before migrations 0487 to 0506 can run, and they must run before the code on
+  `main` serves (`docs/runbooks/release-rollback.md`).
 - The policy pages on `main` that say where data lives (such as `/subprocessors`, `/dpa`, `/security`,
   `/sla`, `/data-use` and the help article `apps/web/content/support/enterprise-security.md`, "Data residency"; most dated 2026-12-25 in `POLICY_LAST_UPDATED`, `apps/web/lib/legal-constants.ts`) describe the
   service on our own server. On the current hosting they would be untrue. So the code on `main` and the
@@ -103,11 +103,11 @@ of the release (D-2026-12-01-11 against blocker 14); see "Open decisions".
 | Exposed credentials rotated              | Open, blocks the public launch (`SEC-W2-EXPOSED-CREDENTIALS-UNROTATED-01`)                                                                     | founder-actions, "[Security] Rotate the credentials"                                          |
 | Deleted items are really purged          | Off unless switched on (`WEB-RECENTLY-DELETED-PURGE-DISABLED-01`); it is a published promise                                                   | founder-actions, "[Privacy]"                                                                  |
 | Public and legal text reviewed           | Open. Policies must describe the home that serves them                                                                                         | founder-actions, "[Legal] Review the public and legal text"; `docs/compliance/README.md`      |
-| Migrations before code                   | 0486 applied; 0487 to 0490 waiting                                                                                                             | `docs/runbooks/release-rollback.md`                                                           |
+| Migrations before code                   | 0486 applied; 0487 to 0506 waiting                                                                                                             | `docs/runbooks/release-rollback.md`                                                           |
 | Release environments and signing         | Partly done                                                                                                                                    | founder-actions, "[Release] GitHub environments and variables"                                |
 | Model providers answer and are funded    | The production key of one provider was rejected on 2026-12-04 and one gateway needs credit; not read again                                     | founder-actions, "[Models]" and "[Providers]"                                                 |
 | Free model pools stay on                 | Their terms review ends on 2026-12-31. Without a renewal they switch off                                                                       | founder-actions, "[Free quota]"; `docs/runbooks/free-quota-models.md`                         |
-| Rollback practised                       | The drill cannot run yet (`CI-ROLLBACK-DRILL-CONFIG-MISSING-01`); blocker 33 lists the other gaps                                              | `docs/runbooks/release-rollback.md`                                                           |
+| Rollback practised                       | The drill cannot run yet (`CI-ROLLBACK-DRILL-CONFIG-MISSING-01`), and the rollback floor is not set; blocker 33 lists the other gaps           | `docs/runbooks/release-rollback.md`                                                           |
 | Free cannot be stopped by a few accounts | Open (`BILLING-FREE-SHARED-STOP-MULTI-ACCOUNT-01`)                                                                                             | `audit/registers/launch-risks.md`, LR-01                                                      |
 | Mail reaches a reader                    | `contact@agiworkforce.com` has no confirmed reader                                                                                             | F12 in founder-actions                                                                        |
 | Help covers what Free includes           | Done in text: `apps/web/content/support/billing-and-plans.md`, "What Free includes"; `check:help-feature-map` guards it                        | `docs/runbooks/support-operations.md`                                                         |
@@ -137,7 +137,7 @@ read 2026-12-26).
 1. Take the decision above. Rotate the credentials, set up the outside monitor and run its drill, confirm
    the purge, finish the legal text.
 2. Start the mobile store steps. The app needs the web deployment its runbook names.
-3. Bring the database back, apply 0487 to 0490, then put `main` in service at the chosen home.
+3. Bring the database back, apply 0487 to 0506, then put `main` in service at the chosen home.
 4. Release the CLI. VS Code and Desktop follow it, because both use it.
 5. Release Chrome. It does not wait for the CLI.
 6. Restore the launch-day schedules (`docs/runbooks/pre-launch-cost-posture.md`) and wipe the test billing
@@ -149,8 +149,10 @@ read 2026-12-26).
 - `/api/version` names the intended commit, and no migration is pending.
 - A test alert reached the founder from outside our machines.
 - A Free account sees the waitlist and no payment form.
-- `node scripts/release/rollback.mjs --dry-run --reason "launch-day check"` names a target, if the product
-  still runs on Vercel. On the Mac, `docs/runbooks/self-host.md` holds the way back.
+- If the product still runs on Vercel, `node scripts/release/rollback.mjs --dry-run --reason "launch-day check"`
+  names a target and a rollback floor (`docs/runbooks/release-rollback.md`, "The rollback floor"). On the Mac,
+  `docs/runbooks/self-host.md` holds the way back.
+- The person on duty knows the kill switches in `apps/web/lib/feature-flags/kill-switches.ts`.
 - Each label matches what a person can install in that minute.
 - The support inbox and the desk have a named reader for the day.
 

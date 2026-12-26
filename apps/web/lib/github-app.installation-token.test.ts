@@ -89,6 +89,7 @@ beforeEach(() => {
       access_token_enc: null,
       access_token_expires_at: null,
       ownership_verified_at: '2026-12-01T00:00:00Z',
+      installation_authority: 'account_owner',
     },
   ]);
 });

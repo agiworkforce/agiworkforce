@@ -89,10 +89,15 @@ vi.mock('@/lib/voice/live-voice-provider-session', async (importOriginal) => ({
   ...(await importOriginal<ProviderSessionModule>()),
   liveVoiceProviderApiKey: () => 'sk-test-voice-clock',
   endProviderLiveSession: async () => ({ result: 'closed' as const, usageSeconds: 1 }),
+  watchProviderLiveSession: () => ({ stop: () => {} }),
 }));
 
-const { scheduleVoiceFundingCheck, runVoiceFundingCheckJob, VOICE_FUNDING_CHECK_JOB } =
-  await import('../voice-session-schedule');
+const {
+  scheduleVoiceFundingCheck,
+  runVoiceFundingCheckJob,
+  VOICE_FUNDING_CHECK_JOB,
+  voiceExtensionIsEarly,
+} = await import('../voice-session-schedule');
 const { LIVE_VOICE_CUTOFF_GRACE_SECONDS } = await import('../voice-session-reconcile');
 const { fundVoiceSessionThrough, getVoiceSessionByProviderId } =
   await import('../voice-session-store');
@@ -512,6 +517,17 @@ describe.skipIf(!voiceLiveDatabaseEnabled)('live voice funded-time cut-off clock
     expect((await sessionRow(session)).status).toBe('active');
     expect(state.fundingChecks).toBe(1);
     expect(state.wakeActions).toHaveLength(0);
+  });
+
+  it('takes the next minute only once an invocation could listen until it ends', async () => {
+    const nextMinute = LIVE_VOICE_BLOCK_SECONDS * 2;
+    const early = await openSession({ ageSeconds: 5, fundedSeconds: LIVE_VOICE_BLOCK_SECONDS });
+    const onTime = await openSession({ ageSeconds: 45, fundedSeconds: LIVE_VOICE_BLOCK_SECONDS });
+
+    expect(await voiceExtensionIsEarly(control, await storedRecord(early), nextMinute)).toBe(true);
+    expect(await voiceExtensionIsEarly(control, await storedRecord(onTime), nextMinute)).toBe(
+      false,
+    );
   });
 
   it('leaves a deadline past the invocation lifetime to the queued check alone', async () => {

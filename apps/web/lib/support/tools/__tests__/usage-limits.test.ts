@@ -65,7 +65,9 @@ describe('usage.limits', () => {
   it('says usage remains, with the meters, and names no stop', async () => {
     usage.summary = summaryOf({});
     const outcome = await run();
-    expect(outcome.summary).toBe('Read the usage meters: usage remains on the plan.');
+    expect(outcome.summary).toBe(
+      'Read the usage meters: usage remains, on the plan or in credits.',
+    );
     expect(outcome.findings).toMatchObject({ has_usage_remaining: true });
     expect(outcome.findings).not.toHaveProperty('stop_reason');
     expect(outcome.findings['meters']).toContainEqual({

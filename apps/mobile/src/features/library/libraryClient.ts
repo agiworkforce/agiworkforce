@@ -4,6 +4,7 @@ import {
   LIBRARY_DEFAULT_SORT,
   LibraryListResponseSchema,
   LibraryMediaDeleteResponseSchema,
+  MANAGED_CLOUD_CHAT_ATTACHMENT_FROM_LIBRARY_PATH,
   MediaJobListResponseSchema,
   type LibraryItem,
   type LibraryItemProject,
@@ -126,6 +127,17 @@ export function libraryListPath(
   params.set('offset', String(input.offset ?? 0));
   params.set('sort', input.sort ?? LIBRARY_DEFAULT_SORT);
   return `/api/library?${params.toString()}`;
+}
+
+/**
+ * Tells the server a draft here uses this file, so a draft on another device that stored it can no
+ * longer discard it. The file is attached whatever the answer: one the server does not take this
+ * way, such as a generated file, is never a draft's copy, and sending the file holds it again.
+ */
+export function holdLibraryFileForChat(assetId: string): void {
+  void api
+    .post<unknown>(MANAGED_CLOUD_CHAT_ATTACHMENT_FROM_LIBRARY_PATH, { assetId })
+    .catch(() => undefined);
 }
 
 export async function fetchLibraryPage(

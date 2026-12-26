@@ -315,6 +315,14 @@ describe('workspace inspection and editing', () => {
     expect(res).toMatchObject({ ok: true, output: 'export default function App() {}' });
   });
 
+  it('read_file returns text a stored record can hold, whatever encoding the file is in', async () => {
+    const executor = mockExecutor({
+      readFileBytes: vi.fn(async () => Buffer.from('a\u0000b\u0000', 'utf8')),
+    });
+    const res = await routeExecutionTool(executor, READ_FILE_TOOL, { path: 'notes.txt' });
+    expect(res).toMatchObject({ ok: true, output: 'ab' });
+  });
+
   it('reports a missing file instead of returning empty content', async () => {
     const { executor } = fsExecutor({});
     const res = await routeExecutionTool(executor, READ_FILE_TOOL, { path: 'nope.txt' });

@@ -16,6 +16,7 @@ import {
   type TopUpQuote,
 } from '@agiworkforce/types';
 import { toUserMessage } from '@/lib/user-error-message';
+import { ENGLISH_ONLY } from '@shared/lib/english-only';
 import type { AutoReloadSettings, AutoReloadUpdate } from '../lib/billing-account-types';
 import { formatBillingDate, formatBillingMoney } from '../lib/billing-format';
 import {
@@ -70,7 +71,7 @@ export function AutoReloadPanel({
   const [error, setError] = useState<string | null>(null);
   const [needsCard, setNeedsCard] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
-  const { confirm, dialog } = useConfirmAction();
+  const { confirm, dialog } = useConfirmAction(ENGLISH_ONLY);
   const titleId = useId();
   const thresholdId = useId();
   const thresholdHintId = useId();

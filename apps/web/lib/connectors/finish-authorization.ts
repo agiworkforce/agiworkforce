@@ -1,7 +1,11 @@
 import 'server-only';
 
 import type { NextRequest } from 'next/server';
-import type { ConnectorOAuthCallbackStatus } from '@agiworkforce/cloud-contracts';
+import type {
+  ConnectorOAuthCallbackStatus,
+  ConnectorPreviousAccountState,
+} from '@agiworkforce/cloud-contracts';
+import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { connectorReleased } from '@agiworkforce/types';
 
 import { logger } from '@/lib/logger';
@@ -16,7 +20,20 @@ import {
 import {
   consumePendingAuthorization,
   upsertConnectorOAuthGrant,
+  type ReplacedConnectorAccount,
 } from '@/lib/connectors/oauth-store';
+import {
+  releaseCapturedConnectorCredentials,
+  vendorRevocationAuditStatus,
+  type ConnectorVendorRevocation,
+} from '@/lib/connectors/oauth-access';
+import { clearReplacedAccountApprovals } from '@/lib/connectors/mcp-custom-connections';
+import { CUSTOM_SERVER_PREFIX } from '@/lib/connectors/custom-server-ids';
+import { directoryServerId, isCuratedConnectorId } from '@/lib/connectors/mcp-directory-targets';
+import {
+  mcpAuthorizationContext,
+  purgeMcpResponseCachePartitions,
+} from '@/lib/connectors/mcp-runtime-cache';
 import { ConnectorOAuthTokenError, exchangeAuthorizationCode } from '@/lib/connectors/oauth-client';
 import {
   completeMcpAuthorization,
@@ -38,6 +55,65 @@ export interface ConnectorAuthorizationOutcome {
   returnPath: string;
   connectorId: string;
   status: ConnectorOAuthCallbackStatus;
+  previousAccount?: ConnectorPreviousAccountState;
+}
+
+const PREVIOUS_ACCOUNT_STATES: Record<
+  ConnectorVendorRevocation['status'],
+  ConnectorPreviousAccountState
+> = {
+  revoked: 'removed',
+  'nothing-to-revoke': 'removed',
+  'not-revoked': 'remains',
+  'kept-for-shared-client': 'in_use',
+};
+
+/** Saved tool approvals are keyed by the server id, which a directory connector derives. */
+function permissionConnectorId(connectorId: string, discovered: boolean): string {
+  return !discovered ||
+    isCuratedConnectorId(connectorId) ||
+    connectorId.startsWith(CUSTOM_SERVER_PREFIX)
+    ? connectorId
+    : directoryServerId(connectorId);
+}
+
+/**
+ * A sign-in overwrote the credential of another account, so the first account is treated as
+ * disconnected: its cached answers go and its access is handed back. Its approvals went in the
+ * write that replaced it. When the account cannot be told, its access is not handed back.
+ */
+async function releaseReplacedAccount(input: {
+  request: NextRequest;
+  userId: string;
+  connectorId: string;
+  source: string;
+  replaced: NonNullable<ReplacedConnectorAccount>;
+}): Promise<ConnectorPreviousAccountState> {
+  const { request, userId, connectorId, replaced } = input;
+  const tokens = replaced === 'unknown' ? [] : replaced.tokens;
+  await purgeMcpResponseCachePartitions([
+    mcpAuthorizationContext.userOauthConnector(userId, connectorId),
+    ...tokens.map((token) =>
+      mcpAuthorizationContext.userOauthConnector(userId, connectorId, token.accountKey),
+    ),
+  ]).catch((error: unknown) => {
+    logger.warn({ error, connectorId }, '[connector-oauth] replaced account cache not cleared');
+  });
+  if (replaced === 'unknown') return replaced;
+  const revocation = await releaseCapturedConnectorCredentials(userId, connectorId, replaced);
+  await recordAuditEvent({
+    userId,
+    eventType: 'connector_removed',
+    request,
+    detail: {
+      resourceType: 'connector',
+      connectorId,
+      source: input.source,
+      reason: 'account_replaced',
+      status: vendorRevocationAuditStatus(revocation),
+    },
+  });
+  return PREVIOUS_ACCOUNT_STATES[revocation.status];
 }
 
 export async function finishConnectorAuthorization(input: {
@@ -109,8 +185,18 @@ export async function finishConnectorAuthorization(input: {
     return unavailable;
   }
 
+  const permissionId = permissionConnectorId(pending.connectorId, Boolean(pending.mcpUrl));
+  const onAccountReplaced = (tx: DatabaseAdapter) =>
+    clearReplacedAccountApprovals(tx, userId, permissionId);
+
   if (pending.mcpUrl) {
-    const completion = await completeMcpAuthorization({ pending, state, code, iss });
+    const completion = await completeMcpAuthorization({
+      pending,
+      state,
+      code,
+      iss,
+      onAccountReplaced,
+    });
 
     if (completion.status === 'superseded') {
       return {
@@ -149,6 +235,17 @@ export async function finishConnectorAuthorization(input: {
       returnPath: pending.returnPath,
       connectorId: pending.connectorId,
       status: 'connected',
+      ...(completion.replaced
+        ? {
+            previousAccount: await releaseReplacedAccount({
+              request,
+              userId,
+              connectorId: pending.connectorId,
+              source: 'mcp-discovery',
+              replaced: completion.replaced,
+            }),
+          }
+        : {}),
     };
   }
 
@@ -166,6 +263,7 @@ export async function finishConnectorAuthorization(input: {
 
   const resource = pending.resourceUrl ?? canonicalResourceUri(provider.mcpUrl);
   let grantedScopes: string[];
+  let replaced: ReplacedConnectorAccount;
   try {
     const tokens = await exchangeAuthorizationCode({
       provider,
@@ -175,7 +273,7 @@ export async function finishConnectorAuthorization(input: {
       requestedScopes: pending.requestedScopes,
       resource,
     });
-    const stored = await upsertConnectorOAuthGrant(
+    const write = await upsertConnectorOAuthGrant(
       userId,
       pending.connectorId,
       {
@@ -190,8 +288,9 @@ export async function finishConnectorAuthorization(input: {
       },
       { accountLabel: tokens.accountLabel },
       pending.authorizationId,
+      onAccountReplaced,
     );
-    if (!stored) {
+    if (!write.stored) {
       logger.warn(
         { connectorId: pending.connectorId },
         '[connector-oauth] authorization was replaced or cancelled before it was saved; nothing was stored',
@@ -203,6 +302,7 @@ export async function finishConnectorAuthorization(input: {
       };
     }
     grantedScopes = tokens.grantedScopes;
+    replaced = write.replaced;
   } catch (error) {
     logger.warn(
       {
@@ -228,5 +328,20 @@ export async function finishConnectorAuthorization(input: {
     },
   });
 
-  return { returnPath: pending.returnPath, connectorId: pending.connectorId, status: 'connected' };
+  return {
+    returnPath: pending.returnPath,
+    connectorId: pending.connectorId,
+    status: 'connected',
+    ...(replaced
+      ? {
+          previousAccount: await releaseReplacedAccount({
+            request,
+            userId,
+            connectorId: pending.connectorId,
+            source: 'oauth',
+            replaced,
+          }),
+        }
+      : {}),
+  };
 }

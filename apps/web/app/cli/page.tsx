@@ -135,7 +135,8 @@ export default function CliPage() {
                 On Linux the sandbox is bubblewrap. On macOS it is Seatbelt. Tool execution runs
                 inside it by default, riskier actions ask for explicit approval, and turning it off
                 is loud: the interface shows a red &ldquo;no sandbox&rdquo; indicator for as long as
-                it is off.
+                it is off. Windows has no sandbox, so commands do not run there by default; use agi
+                inside WSL.
               </p>
               <More href="/agi-code">Explore Code</More>
             </div>

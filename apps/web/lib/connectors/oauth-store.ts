@@ -304,16 +304,40 @@ export interface ConnectorAccountIdentity {
   accountScope?: ConnectorAccountScope | null;
 }
 
+/** The credentials taken out of live rows, with whether any of them could not be read. */
+export interface CapturedConnectorCredentials {
+  tokens: RevocableConnectorToken[];
+  incomplete: boolean;
+}
+
+/**
+ * What a sign-in overwrote: the credential of another account of the provider, `unknown` when the
+ * provider left either account unnamed, or null for a first sign-in or the same account again.
+ */
+export type ReplacedConnectorAccount = CapturedConnectorCredentials | 'unknown' | null;
+
+export type ConnectorGrantWrite =
+  { stored: false } | { stored: true; replaced: ReplacedConnectorAccount };
+
+/**
+ * An `unknown` account gives no credential back to revoke: if it is the same account, revoking its
+ * old token can end the grant that was just written.
+ *
+ * `onAccountReplaced` runs unless the account is shown to be the same, last in the transaction
+ * that writes the new grant, so what belonged to the first account goes with it or nothing is
+ * stored.
+ */
 export async function upsertConnectorOAuthGrant(
   userId: string,
   connectorId: string,
   tokens: StoredGrantTokens,
   account: ConnectorAccountIdentity = {},
   authorizationId?: string,
-): Promise<boolean> {
+  onAccountReplaced?: (tx: DatabaseAdapter) => Promise<void>,
+): Promise<ConnectorGrantWrite> {
   if (authorizationId === undefined) {
     await writeConnectorOAuthGrant(getNeonDb(), userId, connectorId, tokens, account);
-    return true;
+    return { stored: true, replaced: null };
   }
   return getNeonDb().transaction(async (tx) => {
     const live = await tx.query<{ id: string }>(
@@ -323,10 +347,26 @@ export async function upsertConnectorOAuthGrant(
         for update`,
       [authorizationId, userId, connectorId],
     );
-    if (live.length === 0) return false;
+    if (live.length === 0) return { stored: false };
+    const held = await tx.query<RevocableGrantRow>(
+      `select access_token_enc, refresh_token_enc, issuer, mcp_url, account_key, account_label
+         from public.connector_oauth_grants
+        where user_id = $1 and connector_id = $2 and account_key = $3 and revoked_at is null
+        for update`,
+      [userId, connectorId, normalizeConnectorAccountKey(account.accountKey)],
+    );
     await writeConnectorOAuthGrant(tx, userId, connectorId, tokens, account);
-    return true;
+    const before = normalizedAccountLabel(held[0]?.account_label);
+    const after = normalizedAccountLabel(account.accountLabel);
+    const named = before !== null && after !== null;
+    if (held.length === 0 || (named && before === after)) return { stored: true, replaced: null };
+    await onAccountReplaced?.(tx);
+    return { stored: true, replaced: named ? decodeRevocableRows(held, connectorId) : 'unknown' };
   });
+}
+
+function normalizedAccountLabel(label: string | null | undefined): string | null {
+  return label?.trim().toLowerCase() || null;
 }
 
 export async function cancelPendingConnectorAuthorizations(
@@ -378,7 +418,7 @@ async function writeConnectorOAuthGrant(
        issuer = excluded.issuer,
        resource_url = excluded.resource_url,
        mcp_url = excluded.mcp_url,
-       account_label = coalesce(excluded.account_label, public.connector_oauth_grants.account_label),
+       account_label = excluded.account_label,
        account_scope = excluded.account_scope,
        is_default = excluded.is_default or public.connector_oauth_grants.is_default,
        connected_at = now(),
@@ -741,7 +781,10 @@ export async function listRevocableConnectorTokens(
   return decodeRevocableRows(rows, connectorId).tokens;
 }
 
-function decodeRevocableRows(rows: RevocableGrantRow[], connectorId: string) {
+function decodeRevocableRows(
+  rows: RevocableGrantRow[],
+  connectorId: string,
+): CapturedConnectorCredentials {
   const tokens: RevocableConnectorToken[] = [];
   let incomplete = false;
   for (const row of rows) {

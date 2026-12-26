@@ -315,6 +315,40 @@ beforeEach(() => {
 // server's saved system messages out of platform moderation (approve/route.ts).
 const RESUMED_CHECKPOINT = { resumedCheckpoint: {} };
 
+describe('processRequest with a file attached before its chat existed', () => {
+  const CONVERSATION_ID = '77777777-7777-4777-8777-777777777777';
+
+  it.each([
+    { isTemporary: true, tied: [[CONVERSATION_ID, USER, null, [SMALL_ID]]] },
+    { isTemporary: false, tied: [] },
+  ])('ties it to its chat only when temporary is $isTemporary', async ({ isTemporary, tied }) => {
+    assets.set(SMALL_ID, {
+      byteSize: 5,
+      mimeType: 'text/plain',
+      filename: 'notes.txt',
+      stored: Buffer.from('hello'),
+    });
+    mocks.scopedQuery.mockImplementation(async (sql: string) =>
+      sql.includes('from web_conversations c')
+        ? [{ id: CONVERSATION_ID, is_temporary: isTemporary, project_id: null, agent_id: null }]
+        : [],
+    );
+
+    const result = await processRequest(
+      requestWith(`first-message-${isTemporary}`, [SMALL_ID], {
+        body: { conversation_id: CONVERSATION_ID },
+      }),
+      auth(),
+    );
+
+    expect(result.ok).toBe(true);
+    const updates = mocks.scopedQuery.mock.calls.filter(([sql]) =>
+      String(sql).includes('update public.media_assets'),
+    );
+    expect(updates.map(([, params]) => params)).toEqual(tied);
+  });
+});
+
 describe('processRequest with a large attached file', () => {
   it('gives the turn a ledger, the large-file card and text, and the file tools', async () => {
     assets.set(LARGE_ID, {

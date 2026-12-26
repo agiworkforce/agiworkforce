@@ -1,8 +1,17 @@
 #!/usr/bin/env node
 
 import { readFileSync, existsSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
+
+import {
+  DERIVED_SOURCES_FILE,
+  derivedSourceTexts,
+  derivedSourceVersion,
+  loadDerivedSources,
+  renderNoticesText,
+  splitCopyright,
+} from './lib/third-party-notices.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const NOTICES = join(ROOT, 'THIRD_PARTY_LICENSES.md');
@@ -189,6 +198,128 @@ export function scanNotices(text) {
   return { violations, warnings };
 }
 
+const COMMIT = /^[0-9a-f]{7,40}$/;
+const squash = (text) => text.replace(/\s+/g, ' ').trim();
+
+function approvedDonors(document) {
+  const table =
+    document.split(/\n### Approved donor repositories[^\n]*\n/)[1]?.split(/\n#/)[0] ?? '';
+  return table
+    .split('\n')
+    .filter((line) => line.startsWith('|'))
+    .slice(2)
+    .map((line) => line.split('|')[1].trim());
+}
+
+async function readShipped(root, { file, generator }) {
+  if (generator) {
+    const { generate } = await import(pathToFileURL(join(root, generator)).href);
+    return renderNoticesText(generate().notices, { title: '', intro: '' });
+  }
+  const path = join(root, file);
+  return existsSync(path) ? readFileSync(path, 'utf8') : '';
+}
+
+function checkDeclaration(source, root, block) {
+  const problems = [];
+  if (!COMMIT.test(source.commit ?? '')) problems.push('names no upstream commit');
+  if (!source.commitBasis) problems.push('does not say where its commit comes from');
+  const { spdx, verdict } = classify(source.license ?? '');
+  if (verdict !== 'allowed') problems.push(`license ${spdx} is not allowed`);
+  for (const file of [...source.paths, ...(source.changed ?? [])]) {
+    if (!existsSync(join(root, file))) problems.push(`path ${file} does not exist`);
+  }
+  if (!block) return [...problems, `THIRD_PARTY_LICENSES.md has no "## ${source.name}" block`];
+  const upstream = source.upstream?.replace(/^https?:\/\//, '');
+  for (const [what, value] of [
+    ['upstream', upstream],
+    ['commit', source.commit],
+    ['license', source.license],
+  ]) {
+    if (!value || !block.includes(value)) problems.push(`its block does not name the ${what}`);
+  }
+  return problems;
+}
+
+function checkOwnFiles(source, root, texts) {
+  const problems = [];
+  for (const dir of source.packages ?? []) {
+    for (const [name, expected] of [
+      ['LICENSE', texts.license],
+      ['NOTICE', texts.notice],
+    ]) {
+      if (name === 'NOTICE' && !expected) continue;
+      const path = join(root, dir, name);
+      if (!existsSync(path)) problems.push(`${dir}/${name} is missing`);
+      else if (expected && !squash(readFileSync(path, 'utf8')).includes(squash(expected)))
+        problems.push(`${dir}/${name} does not carry the upstream text`);
+    }
+  }
+  return problems;
+}
+
+/**
+ * Holds every source declared in DERIVED_SOURCES_FILE to its notices: the block in
+ * THIRD_PARTY_LICENSES.md, the license and NOTICE inside its own packages, and an entry with the
+ * same texts in each notices file that ships it. An approved donor must be declared as a source or
+ * as one nothing was copied from, so a port cannot be approved and then go unattributed.
+ */
+export async function checkDerivedSources({ root, document, manifest }) {
+  const violations = [];
+  const shipped = {};
+  for (const [surface, target] of Object.entries(manifest.shippedNotices)) {
+    shipped[surface] = squash(await readShipped(root, target));
+  }
+  for (const source of manifest.sources) {
+    const texts = derivedSourceTexts(source, { root, document });
+    const problems = [
+      ...checkDeclaration(source, root, texts.block),
+      ...checkOwnFiles(source, root, texts),
+    ];
+    if (!texts.license) problems.push('has no license text');
+    for (const surface of source.shippedIn) {
+      if (!(surface in shipped)) {
+        problems.push(`ships in "${surface}", which declares no notices file`);
+        continue;
+      }
+      const target = manifest.shippedNotices[surface];
+      const where = target.file ?? target.generator;
+      const expected = [
+        ['its name and commit', `${source.name} ${derivedSourceVersion(source)}`],
+        ['the upstream NOTICE', texts.notice],
+      ];
+      if (texts.license) {
+        const { body, copyright } = splitCopyright(texts.license);
+        expected.push(['the license text', body]);
+        for (const line of copyright) expected.push([`the line "${line}"`, line]);
+      }
+      for (const [what, text] of expected) {
+        if (text && !shipped[surface].includes(squash(text))) {
+          problems.push(`${where} does not carry ${what}`);
+        }
+      }
+    }
+    // One surface may ship only part of a source, so a changed file must be named in at least one.
+    const surfaces = source.shippedIn.filter((surface) => surface in shipped);
+    for (const file of surfaces.length > 0 ? (source.changed ?? []) : []) {
+      if (!surfaces.some((surface) => shipped[surface].includes(file))) {
+        problems.push(`no shipped notices file says that ${file} was changed`);
+      }
+    }
+    violations.push(...problems.map((problem) => `"${source.name}": ${problem}`));
+  }
+  const declared = new Set([
+    ...manifest.sources.map((source) => source.donor),
+    ...Object.keys(manifest.donorsWithNothingPorted),
+  ]);
+  for (const donor of approvedDonors(document)) {
+    if (!declared.has(donor)) {
+      violations.push(`approved donor "${donor}" is not declared in ${DERIVED_SOURCES_FILE}`);
+    }
+  }
+  return violations;
+}
+
 function selftest() {
   const fixture = [
     '# fixture',
@@ -222,13 +353,17 @@ function selftest() {
   process.exit(1);
 }
 
-function main() {
+async function main() {
   if (process.argv.slice(2).includes('--selftest')) selftest();
   if (!existsSync(NOTICES)) {
     console.error('✗ license-gate: THIRD_PARTY_LICENSES.md not found');
     process.exit(1);
   }
-  const { violations, warnings } = scanNotices(readFileSync(NOTICES, 'utf8'));
+  const document = readFileSync(NOTICES, 'utf8');
+  const { violations, warnings } = scanNotices(document);
+  violations.push(
+    ...(await checkDerivedSources({ root: ROOT, document, manifest: loadDerivedSources() })),
+  );
   for (const w of warnings) console.warn(`⚠ ${w}`);
   if (violations.length) {
     console.error(`\n✗ license-gate: ${violations.length} violation(s)\n`);
@@ -236,7 +371,9 @@ function main() {
     console.error('\nPolicy: the ALLOWED and DENIED lists in scripts/check-licenses.mjs\n');
     process.exit(1);
   }
-  console.log('✓ license-gate: all attributed ports carry an allowed license');
+  console.log(
+    '✓ license-gate: every attributed port carries an allowed license and every derived source its notices',
+  );
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();

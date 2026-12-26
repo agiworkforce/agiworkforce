@@ -19,6 +19,7 @@ import {
   type UpgradeWaitlistRequest,
 } from '@features/billing/services/upgrade-waitlist';
 import { toUserMessage } from '@/lib/user-error-message';
+import { ENGLISH_ONLY } from '@shared/lib/english-only';
 
 type WaitlistStep = 'idle' | 'joining' | 'redeeming' | 'opening';
 
@@ -225,7 +226,10 @@ function UpgradeWaitlistDialogContent({
 
   return (
     <Dialog open onOpenChange={(open) => !open && !waitlist.holdsDialog && onClose()}>
-      <DialogContent className="w-[min(94vw,30rem)] border-border/70 bg-background sm:rounded-2xl">
+      <DialogContent
+        {...ENGLISH_ONLY}
+        className="w-[min(94vw,30rem)] border-border/70 bg-background sm:rounded-2xl"
+      >
         <DialogHeader>
           <DialogTitle>{waitlistTitle(waitlist.planLabel, waitlist.joined)}</DialogTitle>
           <DialogDescription>{waitlistDescription(waitlist.joined)}</DialogDescription>

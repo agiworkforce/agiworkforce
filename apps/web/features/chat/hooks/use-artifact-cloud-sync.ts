@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { isBrowserUserActive, subscribeBrowserActivity } from '@agiworkforce/client-runtime';
 import { useSession } from '@/lib/identity/client';
 import { logger } from '@shared/lib/logger';
 
@@ -22,6 +23,8 @@ const SYNC_INTERVAL_MS = 30_000;
 const RESUME_SYNC_MIN_GAP_MS = 30_000;
 const LOCAL_EDIT_PUSH_DELAY_MS = 2_000;
 const MAX_RETRY_DELAY_MS = 5 * 60_000;
+/** An edit the server keeps refusing waits for the person rather than being retried all night. */
+const UNATTENDED_PUSH_RETRIES = 3;
 
 export function useArtifactCloudSync(): void {
   const { getToken, isLoaded, userId } = useSession();
@@ -47,10 +50,13 @@ export function useArtifactCloudSync(): void {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const abortController = new AbortController();
 
-    // A hidden tab does not poll: one forgotten background tab would otherwise
+    // A hidden or untouched tab does not poll: one forgotten tab would otherwise
     // keep a 30s request going indefinitely and hold the database out of its
-    // idle-suspend window. Returning to the tab syncs at once via
-    // handleVisibilityChange, so nothing is stale on screen.
+    // idle-suspend window. The next touch, or returning to the tab, syncs at
+    // once, so nothing stays stale in front of someone.
+    const worthSyncing = () =>
+      isBrowserUserActive() ||
+      (failureCount <= UNATTENDED_PUSH_RETRIES && collectArtifactPushBatch().length > 0);
     const schedule = (delayMs: number) => {
       if (stopped) return;
       if (timer) clearTimeout(timer);
@@ -58,7 +64,10 @@ export function useArtifactCloudSync(): void {
         timer = undefined;
         return;
       }
-      timer = setTimeout(() => void syncNow(), delayMs);
+      timer = setTimeout(() => {
+        timer = undefined;
+        if (!stopped && !inFlight && worthSyncing()) void syncNow();
+      }, delayMs);
     };
 
     const syncNow = async () => {
@@ -142,6 +151,9 @@ export function useArtifactCloudSync(): void {
       schedule(LOCAL_EDIT_PUSH_DELAY_MS);
     });
 
+    const stopActivity = subscribeBrowserActivity(() => {
+      if (isBrowserUserActive()) requestImmediateSync();
+    });
     window.addEventListener('online', requestImmediateSync);
     document.addEventListener('visibilitychange', handleVisibilityChange);
     void syncNow();
@@ -151,6 +163,7 @@ export function useArtifactCloudSync(): void {
       abortController.abort();
       if (timer) clearTimeout(timer);
       unsubscribeFromLocalArtifacts();
+      stopActivity();
       window.removeEventListener('online', requestImmediateSync);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       setCloudSyncStatus('idle');

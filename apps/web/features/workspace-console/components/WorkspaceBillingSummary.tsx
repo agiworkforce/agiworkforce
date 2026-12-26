@@ -6,7 +6,6 @@ import {
   getBillingPlanPricing,
   isBillingPlanTier,
   isContractPricedPlan,
-  isOrganizationAdminRole,
 } from '@agiworkforce/types';
 
 import { useOrganizationOverview } from '@/features/settings/hooks/use-settings-queries';
@@ -137,9 +136,7 @@ export function WorkspaceBillingSummary() {
         </div>
       </section>
 
-      {isOrganizationAdminRole(organization.currentUserRole) ? (
-        <WorkspaceEnterpriseContract showMissingContract={isContractPricedPlan(access.plan)} />
-      ) : null}
+      <WorkspaceEnterpriseContract showMissingContract={isContractPricedPlan(access.plan)} />
 
       <section style={cardStyle} aria-labelledby="manage-heading">
         <div className="border-b px-5 py-3.5" style={{ borderColor: 'var(--settings-border)' }}>

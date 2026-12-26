@@ -52,10 +52,15 @@ export function carriesPictureMetadata(file: File): boolean {
   return isChatImageMimeType(resolveChatAttachmentMimeType(file.name, file.type) ?? '');
 }
 
+function sameBytes(left: Uint8Array, right: Uint8Array): boolean {
+  return left.byteLength === right.byteLength && left.every((byte, index) => byte === right[index]);
+}
+
 /**
  * Every picture the web sends passes here first. Documents are handed back
- * untouched; a picture whose structure will not parse is refused rather than
- * sent carrying whatever was in it.
+ * untouched, as is a picture with nothing to remove, so a Library picture stays
+ * the File its asset is known by. A picture whose structure will not parse is
+ * refused rather than sent carrying whatever was in it.
  */
 export async function prepareChatAttachment(file: File): Promise<PreparedChatAttachment> {
   const mimeType = resolveChatAttachmentMimeType(file.name, file.type);
@@ -70,6 +75,8 @@ export async function prepareChatAttachment(file: File): Promise<PreparedChatAtt
 
   const result = stripImageMetadata(bytes);
   if (result.status !== 'stripped') return { status: 'refused', reason: PICTURE_METADATA_REFUSAL };
+
+  if (file.type === mimeType && sameBytes(bytes, result.bytes)) return { status: 'ready', file };
 
   return {
     status: 'ready',

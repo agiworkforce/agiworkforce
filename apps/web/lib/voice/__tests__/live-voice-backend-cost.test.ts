@@ -111,6 +111,19 @@ describe('live voice backend cost', () => {
     expect(usage['cachedTokens']).toBe(100);
   });
 
+  it('prices the input the provider served from its cache as cached', async () => {
+    await recordLiveVoiceBackendCost({
+      ...BASE,
+      reported: { inputTokens: 1_000, outputTokens: 10, cachedTokens: 900 },
+    });
+
+    expect(LLMCostCalculator.calculateCostMicrousd).toHaveBeenLastCalledWith(
+      'openai',
+      'backend-model-under-test',
+      expect.objectContaining({ promptTokens: 1_000, cacheReadInputTokens: 900 }),
+    );
+  });
+
   it('carries the search count on the row without tagging it as a rate card unit', async () => {
     await recordLiveVoiceBackendCost({
       ...BASE,

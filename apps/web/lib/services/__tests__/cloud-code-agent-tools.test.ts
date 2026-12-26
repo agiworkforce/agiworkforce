@@ -48,6 +48,13 @@ describe('classifyCommandRisk', () => {
     }
   });
 
+  it('lets a command read an example environment file but not a real one beside it', () => {
+    expect(classifyCommandRisk('cat .env.example').risk).toBe('safe');
+    expect(classifyCommandRisk('cat .env.local.example').risk).toBe('safe');
+    expect(classifyCommandRisk('cat .env.example .env').risk).toBe('denied');
+    expect(classifyCommandRisk('cat .env.example.local').risk).toBe('denied');
+  });
+
   it('denies credential access regardless of how it is phrased', () => {
     for (const command of ['cat ~/.ssh/id_rsa', 'cat .env', 'cat ~/.aws/credentials']) {
       expect(classifyCommandRisk(command).risk).toBe('denied');

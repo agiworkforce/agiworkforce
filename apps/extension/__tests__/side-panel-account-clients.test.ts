@@ -21,6 +21,7 @@ import {
 } from '../src/features/cloud-bridge/projectsClient';
 import {
   listChromeSchedules,
+  runChromeScheduleNow,
   type ChromeSchedulesDependencies,
 } from '../src/features/cloud-bridge/schedulesClient';
 
@@ -353,4 +354,30 @@ describe('schedules section client', () => {
       expect(result).toEqual({ status: 'error', ...expected });
     },
   );
+});
+
+describe('running a schedule now', () => {
+  it('asks for the same run until the server answers, then for a new one', async () => {
+    const run = { id: 'run-1' };
+    const runNow = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('Failed to fetch'))
+      .mockResolvedValueOnce({ run, replay: true })
+      .mockResolvedValueOnce({ run, replay: false });
+    const newIdempotencyKey = vi
+      .fn()
+      .mockReturnValueOnce('first')
+      .mockReturnValueOnce('second')
+      .mockReturnValueOnce('third');
+    const dependencies = {
+      ...schedulesDependencies(schedulesClient({ runNow })),
+      newIdempotencyKey,
+    };
+    const press = () => runChromeScheduleNow('schedule-1', {}, dependencies);
+
+    expect(await press()).toMatchObject({ status: 'error' });
+    expect(await press()).toEqual({ status: 'success', replay: true });
+    expect(await press()).toEqual({ status: 'success', replay: false });
+    expect(runNow.mock.calls.map(([, key]) => key)).toEqual(['first', 'first', 'second']);
+  });
 });

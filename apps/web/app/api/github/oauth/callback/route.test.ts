@@ -103,6 +103,7 @@ describe('GitHub OAuth callback ownership proof', () => {
       verifiedRepositories: ['verified-org/app'],
       writableRepositories: ['verified-org/app'],
       installationAuthority: 'none',
+      linkedUser: { id: 9007, login: 'octo-member' },
     });
     mocks.query.mockResolvedValue([{ id: 'row-1' }]);
     mocks.appInstallOwner.mockResolvedValue(null);
@@ -210,6 +211,8 @@ describe('GitHub OAuth callback ownership proof', () => {
       ['verified-org/app'],
       ['verified-org/app'],
       'none',
+      9007,
+      'octo-member',
     ]);
   });
 

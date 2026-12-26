@@ -12,6 +12,7 @@ import { PRODUCT_NAMES, remoteControlReleased } from '@agiworkforce/types';
 import { useConfirmAction } from '@agiworkforce/ui';
 import { addCsrfHeaders } from '@/lib/client/csrf';
 import { toUserMessage } from '@/lib/user-error-message';
+import { ENGLISH_ONLY } from '@shared/lib/english-only';
 import { formatDaysAgo, formatRelativeTime } from '@agiworkforce/utils/format';
 
 export interface LinkedDevice {
@@ -162,7 +163,7 @@ function readApiError(data: unknown, fallback: string): string {
 }
 
 export function LinkedDevicesPanel() {
-  const { confirm, dialog: confirmDialog } = useConfirmAction();
+  const { confirm, dialog: confirmDialog } = useConfirmAction(ENGLISH_ONLY);
   const [devices, setDevices] = useState<LinkedDevice[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);

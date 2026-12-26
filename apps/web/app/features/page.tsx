@@ -2,6 +2,7 @@ import {
   billingPlanCapabilityPlanLabels,
   connectorsAvailabilityNote,
   connectorsReleased,
+  enterpriseSsoAvailabilityNote,
 } from '@agiworkforce/types';
 import { WEB_ENTRY_HREF } from '@/features/marketing/components/system/nav';
 import { SitePage } from '@/features/site/components/SitePage';
@@ -106,7 +107,7 @@ const EXTEND: readonly HubEntry[] = [
   {
     id: 'tools',
     name: CONNECTORS_RELEASED ? 'Tools and connectors' : 'Tools',
-    body: `MCP servers and OAuth apps, added one explicit permission at a time, with a default of asking first.${CONNECTORS_NOTE}`,
+    body: `MCP servers and OAuth apps, added one at a time. By default reads run on their own; sends, changes in connected apps, payments and unknown tools ask first.${CONNECTORS_NOTE}`,
     href: '/features/tools',
   },
   {
@@ -190,11 +191,11 @@ export default function FeaturesPage() {
           ways: [
             {
               title: 'Start on your own',
-              body: 'Chat is free to try in the browser. Local models and your own key need no account at all.',
+              body: 'Chat is free to try in the browser, within the Free plan’s usage limits. Local models and your own key need no account at all.',
               points: [
                 'Every admitted model behind one selector',
                 'Projects, memory, artifacts and web search from the first day',
-                'Every reply names the model that answered it',
+                'In the web app, each reply names the model that answered it, except in Research',
               ],
               action: { href: WEB_ENTRY_HREF, label: 'Try chat' },
             },
@@ -202,7 +203,7 @@ export default function FeaturesPage() {
               title: 'Bring your team',
               body: 'Seats, roles and a console that decides where work is allowed to run.',
               points: [
-                'SSO and directory provisioning on the enterprise contract',
+                `Directory provisioning on the enterprise contract. ${enterpriseSsoAvailabilityNote()}`,
                 'Audit export you can read line by line',
                 'Local models and your own keys keep data on your hardware or your contract',
               ],

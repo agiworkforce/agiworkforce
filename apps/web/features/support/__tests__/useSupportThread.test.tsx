@@ -284,6 +284,38 @@ describe('useSupportThread', () => {
     });
   });
 
+  it('stops reading a quiet thread on a page nobody touches, and reads it on the next touch', async () => {
+    const calls = installFetch(() =>
+      json({
+        conversation: conversation({ lastSeq: 1 }),
+        messages: [],
+        nextAfter: 1,
+        hasMore: false,
+        pollIntervalMs: 2_000,
+      }),
+    );
+    const { unmount } = renderHook(() =>
+      useSupportThread({
+        conversationId: 'conv-1',
+        active: true,
+        surface: 'app',
+        onConversationCreated: vi.fn(),
+      }),
+    );
+    await act(async () => void (await vi.advanceTimersByTimeAsync(12 * 60_000)));
+    const untouched = calls.length;
+    expect(untouched).toBeGreaterThan(5);
+    await act(async () => void (await vi.advanceTimersByTimeAsync(12 * 60 * 60_000)));
+    expect(calls).toHaveLength(untouched);
+
+    await act(async () => {
+      document.dispatchEvent(new Event('keydown'));
+      await vi.advanceTimersByTimeAsync(10);
+    });
+    expect(calls).toHaveLength(untouched + 1);
+    unmount();
+  });
+
   it('stops the typing state when the server says the assistant is no longer answering', async () => {
     let pending = true;
     installFetch(() =>

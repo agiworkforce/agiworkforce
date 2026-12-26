@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createDatabaseClient, type DatabaseAdapter } from '@agiworkforce/data-layer';
 import {
+  MICROUSD_PER_CREDIT,
   TOP_UP_CONVERSION,
   getDefaultModelFor,
   getModelMetadataById,
@@ -69,6 +70,7 @@ let disputes: typeof import('@/app/api/stripe-webhook/lib/dispute-events');
 let operator: typeof import('@/features/admin/services/operator-metrics');
 let scope: typeof import('@/lib/server/claimed-user-scope-db');
 let subscriptions: typeof import('@/lib/services/subscription-service');
+let prepaid: typeof import('@/lib/services/bonus-credit-service');
 
 function checkout(id: string, userId = USER): Stripe.Checkout.Session {
   return {
@@ -168,6 +170,7 @@ describe.skipIf(!connectionString)('credits bought with no plan', () => {
     operator = await import('@/features/admin/services/operator-metrics');
     scope = await import('@/lib/server/claimed-user-scope-db');
     subscriptions = await import('@/lib/services/subscription-service');
+    prepaid = await import('@/lib/services/bonus-credit-service');
   }, 120_000);
 
   afterAll(async () => {
@@ -424,6 +427,33 @@ describe.skipIf(!connectionString)('credits bought with no plan', () => {
     });
   });
 
+  it('leaves the switch as the person set it for a build that reads it on the subscription', async () => {
+    await rolledBack(async (db) => {
+      const subscriptionId = await planRow(db, USER);
+      await db.execute('set local role app_rls');
+      const switches = async () =>
+        (
+          await db.query<{ account: boolean; subscription: boolean }>(
+            `select profile_row.usage_credits_enabled as account,
+                    subscription_row.overage_enabled as subscription
+               from public.subscriptions subscription_row
+               join public.profiles profile_row on profile_row.id = subscription_row.user_id
+              where subscription_row.id = $1`,
+            [subscriptionId],
+          )
+        )[0];
+
+      expect(await credits.setUsageCreditsEnabled(db, USER, true)).toBe(true);
+      expect(await switches()).toEqual({ account: true, subscription: true });
+
+      await db.execute(
+        'update public.subscriptions set overage_enabled = false where user_id = $1',
+        [USER],
+      );
+      expect(await switches()).toEqual({ account: false, subscription: false });
+    });
+  });
+
   it('gives a plan bought after the migration is taken back its whole allowance', async () => {
     await rolledBack(async (db) => {
       await webhook.handleCreditTopUp(db, stripe, checkout('cs_before_down'));
@@ -471,6 +501,64 @@ describe.skipIf(!connectionString)('credits bought with no plan', () => {
       expect((await balance(db)).accounts).toBe(2);
       await credits.reopenEndedCreditPeriods(db, 100);
       expect((await balance(db)).accounts).toBe(2);
+    });
+  });
+
+  describe('the balance a person is shown and auto-reload acts on', () => {
+    /** A month of 1,000 plan credits that also holds 4,000 bought and 300 bonus credits. */
+    async function insertPeriod(db: DatabaseAdapter, endsIn: string, usedCredits: number) {
+      const micro = (count: number) => count * MICROUSD_PER_CREDIT;
+      const [account] = await db.query<{ id: string }>(
+        `insert into public.token_credits
+           (user_id, period_start, period_end, credits_allocated_cents, credits_used_cents,
+            credits_allocated_microusd, credits_used_microusd, top_up_allocated_microusd)
+         values ($1, now() + $2::interval - interval '1 month', now() + $2::interval,
+                 $3::bigint / 10000, $4::bigint / 10000, $3, $4, $5)
+         returning id`,
+        [USER, endsIn, micro(5_300), micro(usedCredits), micro(4_000)],
+      );
+      await db.execute(
+        `insert into public.bonus_credit_grants
+           (user_id, credit_account_id, source, microusd_per_credit, granted_microusd,
+            remaining_microusd, reference_id, expires_at)
+         values ($1, $2, 'promo', $3, $4, $4, 'balance-shown', now() + interval '30 days')`,
+        [USER, account!.id, MICROUSD_PER_CREDIT, micro(300)],
+      );
+    }
+
+    it('reads an open period as open, with what it holds', async () => {
+      await rolledBack(async (db) => {
+        await insertPeriod(db, '10 days', 0);
+        expect(await prepaid.getPrepaidCreditBalances(db, USER)).toMatchObject({
+          periodOpen: true,
+          purchasedCredits: 4_000,
+          bonusCredits: 300,
+        });
+      });
+    });
+
+    it('still holds what the last period left while no period is open', async () => {
+      await rolledBack(async (db) => {
+        await insertPeriod(db, '-2 hours', 1_100);
+        const balances = await prepaid.getPrepaidCreditBalances(db, USER);
+        expect(balances).toMatchObject({
+          periodOpen: false,
+          purchasedCredits: 4_000,
+          bonusCredits: 200,
+        });
+        expect(balances.nextBonusExpiry).not.toBeNull();
+      });
+    });
+
+    it('holds nothing for an account that never had a period', async () => {
+      await rolledBack(async (db) => {
+        expect(await prepaid.getPrepaidCreditBalances(db, USER)).toMatchObject({
+          periodOpen: false,
+          purchasedCredits: 0,
+          bonusCredits: 0,
+          nextBonusExpiry: null,
+        });
+      });
     });
   });
 
@@ -786,6 +874,69 @@ describe.skipIf(!connectionString)('credits bought with no plan', () => {
         remaining: PREMIUM_MICROUSD + 2 * PACK_MICROUSD,
         purchased: 2 * PACK_MICROUSD,
       });
+    });
+
+    it('credits a pack that turns credits on while Stripe reports the plan as paid', async () => {
+      await service.execute(
+        `insert into public.subscriptions
+           (user_id, plan_tier, status, stripe_subscription_id, stripe_price_id,
+            current_period_start, current_period_end)
+         values ($1, 'premium', 'past_due', 'sub_parallel', 'price_parallel',
+                 now() - interval '31 days', now() - interval '1 day')`,
+        [PARALLEL],
+      );
+      const start = Math.floor(Date.now() / 1000);
+      const paid = {
+        id: 'sub_parallel',
+        status: 'active',
+        customer: 'cus_parallel',
+        metadata: {},
+        items: {
+          data: [
+            {
+              price: { id: 'price_parallel', product: 'prod_parallel' },
+              current_period_start: start,
+              current_period_end: start + 30 * 24 * 60 * 60,
+            },
+          ],
+        },
+      } as unknown as Stripe.Subscription;
+
+      let topUp: Promise<void> | undefined;
+      const outcomes = await Promise.allSettled([
+        service.transaction((db) => {
+          const execute = db.query.bind(db);
+          db.query = (async (sql: string, params?: unknown[]) => {
+            const rows = await execute(sql, params);
+            if (sql.startsWith('update subscriptions set')) {
+              topUp = service.transaction((other) =>
+                webhook.handleCreditTopUp(other, stripe, checkout('cs_with_renewal', PARALLEL)),
+              );
+              await Promise.race([
+                topUp.catch(() => undefined),
+                vi.waitUntil(async () => {
+                  const [waiting] = await service.query<{ n: string }>(
+                    `select count(*) as n from pg_stat_activity
+                      where datname = current_database() and wait_event_type = 'Lock'`,
+                  );
+                  return Number(waiting?.n) > 0;
+                }),
+              ]);
+            }
+            return rows;
+          }) as typeof db.query;
+          return webhook.updateSubscriptionFromStripeSubscription(db, stripe, paid);
+        }),
+      ]);
+      outcomes.push(...(await Promise.allSettled([topUp])));
+
+      expect(topUp).toBeDefined();
+      expect(outcomes.map((outcome) => outcome.status)).toEqual(['fulfilled', 'fulfilled']);
+      expect(await planBalance(service, PARALLEL)).toEqual({
+        remaining: PREMIUM_MICROUSD + PACK_MICROUSD,
+        purchased: PACK_MICROUSD,
+      });
+      expect((await credits.readCreditAccess(service, PARALLEL, 'free')).open).toBe(true);
     });
 
     it('recovers a pack that an earlier release left in the ended period, once', async () => {

@@ -72,6 +72,38 @@ describe('message operations require an active-workspace parent', () => {
     },
   );
 
+  function markRequest(body: unknown) {
+    return new NextRequest(
+      `https://agiworkforce.com/api/chat/conversations/${CONVERSATION_ID}/messages/${MESSAGE_ID}`,
+      { method: 'PATCH', body: JSON.stringify(body) },
+    );
+  }
+
+  it.each([{ isPinned: true }, { isPinned: false }, { reaction: 'thumbsUp' }, { reaction: null }])(
+    'merges the mark %o into the stored metadata',
+    async (mark) => {
+      mocks.query
+        .mockResolvedValueOnce([{ id: CONVERSATION_ID }])
+        .mockResolvedValueOnce([{ metadata: { citations: [] } }]);
+      mocks.execute.mockResolvedValueOnce(1);
+
+      const response = await PATCH(markRequest(mark), context);
+
+      expect(response.status).toBe(200);
+      const [sql, params] = mocks.execute.mock.calls.at(-1)!;
+      expect(sql).toContain(mergeJsonbObjectSql('metadata', '$1::jsonb'));
+      expect(JSON.parse(params[0])).toEqual(mark);
+    },
+  );
+
+  it.each([{ isPinned: 'yes' }, { isPinned: true, content: 'x' }, { pinned: true }])(
+    'refuses %o',
+    async (body) => {
+      expect((await PATCH(markRequest(body), context)).status).toBe(400);
+      expect(mocks.execute).not.toHaveBeenCalled();
+    },
+  );
+
   const plan = {
     reviewId: '33333333-3333-5333-8333-333333333333',
     planningMessageId: MESSAGE_ID,

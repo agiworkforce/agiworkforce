@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { appPageMetadata } from '@/features/chat/lib/conversation-document-title';
-import { requireCurrentTermsAcceptance } from '@/lib/server/require-current-terms';
+import { openAccountPages } from '@/lib/server/require-adult-eligibility';
 import { getRequestIdentity } from '@/lib/server/identity';
 import { sessionExpiredRedirect } from '@/lib/server/session-expired';
 import ProductRuntimeProviders from '../ProductRuntimeProviders';
@@ -18,7 +18,7 @@ export default async function BillingLayout({ children }: { children: ReactNode 
     return redirect(sessionExpiredRedirect('/billing'));
   }
 
-  await requireCurrentTermsAcceptance(userId, '/billing');
+  await openAccountPages(userId, '/billing');
 
   return <ProductRuntimeProviders>{children}</ProductRuntimeProviders>;
 }

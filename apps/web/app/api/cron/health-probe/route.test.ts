@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type * as HandoffConfigModule from '@/lib/support/handoff/config';
 
 const mocks = vi.hoisted(() => ({
   verifyCronRequest: vi.fn(),
@@ -9,8 +10,12 @@ const mocks = vi.hoisted(() => ({
   sendSupportEmail: vi.fn(),
   getHandoffConfig: vi.fn(),
   getKeyValueStore: vi.fn(),
+  reportMissingMigrations: vi.fn(),
 }));
 
+vi.mock('@/lib/server/schema-version', () => ({
+  reportMissingMigrations: mocks.reportMissingMigrations,
+}));
 vi.mock('@/lib/server/cron-auth', () => ({ verifyCronRequest: mocks.verifyCronRequest }));
 vi.mock('@/lib/server/health-check', async (importOriginal) => ({
   ...(await importOriginal<ImportedModule0>()),
@@ -19,9 +24,11 @@ vi.mock('@/lib/server/health-check', async (importOriginal) => ({
 vi.mock('@/lib/support/handoff/resend-client', () => ({
   sendSupportEmail: mocks.sendSupportEmail,
 }));
-vi.mock('@/lib/support/handoff/config', () => ({
+vi.mock('@/lib/support/handoff/config', async (importOriginal) => ({
+  ...(await importOriginal<typeof HandoffConfigModule>()),
   getHandoffConfig: mocks.getHandoffConfig,
   isValidEmail: vi.fn(() => true),
+  supportMailboxConfigured: vi.fn(() => true),
 }));
 vi.mock('@/lib/server/key-value', () => ({ getKeyValueStore: mocks.getKeyValueStore }));
 vi.mock('@/lib/logger', () => ({
@@ -122,6 +129,30 @@ describe('GET /api/cron/health-probe', () => {
     );
   });
 
+  it('puts an outage nobody could be told about on the public mirror, without its details', async () => {
+    vi.stubEnv('AGI_STATUS_MIRROR_WRITE_URL', 'https://mirror.example.test/status.json');
+    const fetchMock = vi.fn(
+      async (_url: string, _init?: RequestInit) => new Response('', { status: 200 }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    mocks.runHealthChecks.mockResolvedValue(health('unhealthy'));
+    mocks.sendSupportEmail.mockResolvedValue({ delivered: false, reason: 'not_configured' });
+
+    try {
+      await GET(req());
+    } finally {
+      vi.unstubAllEnvs();
+      vi.unstubAllGlobals();
+    }
+
+    const published = fetchMock.mock.calls.find(
+      ([url]) => url === 'https://mirror.example.test/status.json',
+    );
+    const body = String(published?.[1]?.body);
+    expect(JSON.parse(body)).toMatchObject({ status: 'disrupted' });
+    expect(body).not.toContain('database');
+  });
+
   it('notifies at WARNING for a Stripe-only degradation, not as an outage', async () => {
     mocks.runHealthChecks.mockResolvedValue(health('degraded'));
 
@@ -132,6 +163,40 @@ describe('GET /api/cron/health-probe', () => {
     expect(mocks.sendSupportEmail).toHaveBeenCalledWith(
       expect.objectContaining({ subject: expect.stringContaining('WARNING') }),
     );
+  });
+
+  it('mails once while payments stay down, and again when another check that recovered fails again', async () => {
+    const values = new Map<string, unknown>();
+    mocks.getKeyValueStore.mockReturnValue({
+      get: async (key: string) => values.get(key) ?? null,
+      set: async (key: string, value: unknown) => Boolean(values.set(key, value)),
+      delete: async (key: string) => (values.delete(key) ? 1 : 0),
+      increment: async () => 2,
+      expire: async () => true,
+    });
+    const search = (status: string) => {
+      const result = health('degraded');
+      return {
+        ...result,
+        checks: { ...result.checks, search: { status, message: 'unavailable' } },
+      };
+    };
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const mailed: number[] = [];
+    try {
+      for (let run = 0; run < 24; run += 1) {
+        vi.setSystemTime(Date.parse('2027-01-02T00:00:00.000Z') + run * 10 * 60_000);
+        const failing = run < 2 || run >= 14;
+        mocks.runHealthChecks.mockResolvedValue(search(failing ? 'unhealthy' : 'healthy'));
+        mocks.sendSupportEmail.mockClear();
+        await GET(req());
+        if (mocks.sendSupportEmail.mock.calls.length > 0) mailed.push(run);
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+
+    expect(mailed).toEqual([0, 14]);
   });
 
   it('describes a WARNING by the checks that failed, not as a billing-only outage', async () => {
@@ -414,6 +479,21 @@ describe('health probe external heartbeat', () => {
 
     await GET(req());
     expect(pinged()).toEqual([`${HEARTBEAT}/fail`]);
+  });
+
+  it('makes the migration check a server start leaves out in low power', async () => {
+    await GET(req());
+    expect(mocks.reportMissingMigrations).not.toHaveBeenCalled();
+
+    vi.stubEnv('AGI_DB_LOW_POWER', '1');
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date('2026-12-04T10:00:00.000Z'));
+      expect((await GET(req())).status).toBe(200);
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(mocks.reportMissingMigrations).toHaveBeenCalledTimes(1);
   });
 
   it('sends nothing for a run that measured nothing', async () => {

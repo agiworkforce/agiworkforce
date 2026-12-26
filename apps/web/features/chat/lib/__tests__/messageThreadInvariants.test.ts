@@ -187,7 +187,7 @@ describe('the message tree holds its shape however it was grown', () => {
     for (const seed of SEEDS) {
       const { rows } = generateConversation(seed, 20);
       const flat = rows.map((row) => ({ ...row, parentId: null }));
-      const stamped = stampLinearParents(flat);
+      const stamped = stampLinearParents(flat, null);
       expect(stamped.map((row) => row.id).sort()).toEqual(flat.map((row) => row.id).sort());
       expect(stamped.filter((row) => (row.parentId ?? null) === null)).toHaveLength(1);
       assertPathIsARootedChain(stamped as Row[], linearTail(stamped));

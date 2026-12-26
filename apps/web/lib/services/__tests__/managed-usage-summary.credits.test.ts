@@ -77,6 +77,7 @@ vi.mock('@/lib/services/bonus-credit-service', async (importOriginal) => ({
   getPrepaidCreditBalances: mockGetPrepaidCreditBalances,
 }));
 
+import { getPlanUsageBudgetMicrousd } from '@/lib/server/managed-usage-policy';
 import { getManagedUsageSummary } from '../managed-usage-summary-service';
 
 const db = { query: vi.fn() } as never;
@@ -102,9 +103,10 @@ describe('managed usage summary: plan as a share, credits only for packs (owner 
       overageEnabled: true,
       selfServe: true,
     });
-    mockGetRollingUsage.mockResolvedValue({ usedMicrousd: 0, usedCents: 0, oldestAt: null });
+    mockGetRollingUsage.mockResolvedValue({ usedMicrousd: 0, usedCents: 0, halfUsedAt: null });
     mockGetAccountOverage.mockResolvedValue(0);
     mockGetPrepaidCreditBalances.mockResolvedValue({
+      periodOpen: true,
       bonusCredits: 500,
       purchasedCredits: 1_000,
       expiringPurchasedCredits: 0,
@@ -126,9 +128,9 @@ describe('managed usage summary: plan as a share, credits only for packs (owner 
       period_end: null,
     });
     mockGetRollingUsage
-      .mockResolvedValueOnce({ usedMicrousd: credits(15), usedCents: 0, oldestAt: null })
-      .mockResolvedValueOnce({ usedMicrousd: credits(60), usedCents: 0, oldestAt: null })
-      .mockResolvedValueOnce({ usedMicrousd: credits(20), usedCents: 0, oldestAt: null });
+      .mockResolvedValueOnce({ usedMicrousd: credits(15), usedCents: 0, halfUsedAt: null })
+      .mockResolvedValueOnce({ usedMicrousd: credits(60), usedCents: 0, halfUsedAt: null })
+      .mockResolvedValueOnce({ usedMicrousd: credits(20), usedCents: 0, halfUsedAt: null });
 
     const summary = await getManagedUsageSummary(db, 'user-1');
 
@@ -163,7 +165,7 @@ describe('managed usage summary: plan as a share, credits only for packs (owner 
     mockGetRollingUsage.mockResolvedValue({
       usedMicrousd: credits(1_500),
       usedCents: 0,
-      oldestAt: '2026-11-07T00:00:00.000Z',
+      halfUsedAt: '2026-11-07T00:00:00.000Z',
     });
     const summary = await getManagedUsageSummary(db, 'user-1');
     const parsed = parseManagedUsageSummaryResponse(JSON.parse(JSON.stringify(summary)));
@@ -173,6 +175,57 @@ describe('managed usage summary: plan as a share, credits only for packs (owner 
     expect(parsed.has_usage_remaining).toBe(true);
     expect(parsed.weekly_usage_percentage).toBe(30);
     expect(parsed.prepaid_credits?.purchased.remaining).toBe(1_000);
+  });
+
+  it.each([
+    [
+      'given credits, which pay without the switch',
+      { bonus: 500, bought: 0, on: false, pays: 500 },
+      true,
+    ],
+    [
+      'bought credits that are switched on',
+      { bonus: 0, bought: 1_000, on: true, pays: 1_000 },
+      true,
+    ],
+    [
+      'bought credits that are switched off',
+      { bonus: 0, bought: 1_000, on: false, pays: 0 },
+      false,
+    ],
+    ['no credits', { bonus: 0, bought: 0, on: true, pays: 0 }, false],
+  ])('answers for the next request once the plan is spent, with %s', async (_label, held, left) => {
+    mockResolveEffectiveSubscription.mockResolvedValue(subscription('premium'));
+    mockGetSpendableCredits.mockResolvedValue({
+      availableCents: held.bought,
+      overageEnabled: held.on,
+      selfServe: true,
+    });
+    mockGetPrepaidCreditBalances.mockResolvedValue({
+      periodOpen: true,
+      bonusCredits: held.bonus,
+      purchasedCredits: held.bought,
+      expiringPurchasedCredits: 0,
+      overageHeadroomMicrousd: credits(held.pays),
+      nextBonusExpiry: null,
+      nextPurchaseExpiry: null,
+      bonusGrants: [],
+      expiringPurchases: [],
+    });
+    const allowance = getPlanUsageBudgetMicrousd('premium');
+    mockGetBalance.mockResolvedValue({
+      account_id: 'account-1',
+      credits_allocated_microusd: allowance + credits(held.bonus + held.bought),
+      credits_used_microusd: allowance,
+      credits_remaining_microusd: credits(held.bonus + held.bought),
+      period_start: null,
+      period_end: null,
+    });
+
+    const summary = await getManagedUsageSummary(db, 'user-1');
+
+    expect(summary.usage_percentage).toBe(100);
+    expect(summary.has_usage_remaining).toBe(left);
   });
 
   it('leaves nothing to spend in a month whose credit period never opened, as the gate does', async () => {

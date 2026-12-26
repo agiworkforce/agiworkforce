@@ -69,6 +69,7 @@ vi.mock('@/lib/security-audit', () => ({
   logRateLimitExceeded: vi.fn(),
 }));
 
+import { IdentityRequestRejectedError } from '@agiworkforce/identity';
 import { remoteControlReleased } from '@agiworkforce/types';
 import { GET } from '../route';
 import { DELETE, PATCH } from '../[deviceId]/route';
@@ -549,8 +550,9 @@ describe('the device registry', () => {
       params(REGISTERED_ID),
     );
 
-    expect(response.status).toBe(200);
+    expect(response.status).toBe(503);
     expect(mockRevokeSession).not.toHaveBeenCalled();
+    expect(mockNotifyDisconnected).not.toHaveBeenCalled();
   });
 });
 
@@ -615,6 +617,30 @@ describe('device unlink identity session target binding', () => {
     );
   }
 
+  async function expectStillLinked() {
+    const response = await DELETE(
+      new Request('http://localhost:3000/api/settings/devices/x', { method: 'DELETE' }) as never,
+      params(REGISTERED_ID),
+    );
+
+    expect(response.status).toBe(503);
+    expect(JSON.stringify(await response.json())).toContain('still linked');
+    expect(txQuery).toHaveBeenCalledWith(expect.stringContaining('update device_refresh_tokens'), [
+      REGISTERED_ID,
+      'user-1',
+      'family-9',
+    ]);
+    expect(
+      mockExecute.mock.calls.some(([sql]: unknown[]) =>
+        String(sql).includes('delete from device_registrations'),
+      ),
+    ).toBe(false);
+    expect(mockNotifyDisconnected).not.toHaveBeenCalled();
+    expect(mockAudit).toHaveBeenCalledWith(
+      expect.objectContaining({ eventType: 'session_revoked', outcome: 'failure' }),
+    );
+  }
+
   describe.each(['active', 'revoked'])('returned %s session', (status) => {
     it('preserves revocation of the exact owned session regardless of status', async () => {
       mockGetSession.mockResolvedValue({ id: 'sess_linked', userId: 'user-1', status });
@@ -633,39 +659,63 @@ describe('device unlink identity session target binding', () => {
       { label: 'a numeric ID', id: 123 },
       { label: 'an array ID', id: ['sess_linked'] },
       { label: 'an object ID', id: { toString: () => 'sess_linked' } },
-    ])('skips identity revocation for $label after device unlink', async ({ id }) => {
-      mockGetSession.mockResolvedValue({ id, userId: 'user-1', status });
+    ])(
+      'ends no session and keeps the device linked when the provider answers with $label',
+      async ({ id }) => {
+        mockGetSession.mockResolvedValue({ id, userId: 'user-1', status });
 
-      await expectUnlinked(false);
+        await expectStillLinked();
 
-      expect(mockRevokeSession).not.toHaveBeenCalled();
-    });
+        expect(mockRevokeSession).not.toHaveBeenCalled();
+      },
+    );
   });
 
-  it.each([null, { id: 'sess_linked', userId: 'user-2', status: 'active' }])(
-    'preserves rejection of an absent or foreign session: %j',
-    async (session) => {
-      mockGetSession.mockResolvedValue(session);
+  it('keeps the device linked when its session belongs to someone else', async () => {
+    mockGetSession.mockResolvedValue({ id: 'sess_linked', userId: 'user-2', status: 'active' });
 
-      await expectUnlinked(false);
+    await expectStillLinked();
 
-      expect(mockRevokeSession).not.toHaveBeenCalled();
-    },
-  );
+    expect(mockRevokeSession).not.toHaveBeenCalled();
+  });
 
-  it('preserves best-effort behavior when the provider read fails', async () => {
-    mockGetSession.mockRejectedValue(new Error('provider unavailable'));
+  it('unlinks a device whose session the provider no longer holds', async () => {
+    mockGetSession.mockResolvedValue(null);
+    await expectUnlinked(false);
 
+    vi.clearAllMocks();
+    mockGetSession.mockRejectedValue(
+      new IdentityRequestRejectedError('Session not found', 'resource_not_found', true),
+    );
     await expectUnlinked(false);
 
     expect(mockRevokeSession).not.toHaveBeenCalled();
   });
 
-  it('preserves best-effort behavior when revocation fails', async () => {
+  it('unlinks a device whose session ended earlier even if the provider refuses to end it again', async () => {
+    mockGetSession.mockResolvedValue({ id: 'sess_linked', userId: 'user-1', status: 'ended' });
+    mockRevokeSession.mockRejectedValue(new Error('session is not active'));
+
+    await expectUnlinked(false);
+  });
+
+  it('keeps the device linked when the provider read fails, and a retry finishes', async () => {
+    mockGetSession.mockRejectedValue(new Error('provider unavailable'));
+
+    await expectStillLinked();
+    expect(mockRevokeSession).not.toHaveBeenCalled();
+
+    vi.clearAllMocks();
+    mockGetSession.mockReset();
+    mockGetSession.mockResolvedValue({ id: 'sess_linked', userId: 'user-1', status: 'active' });
+    await expectUnlinked(true);
+  });
+
+  it('keeps the device linked when its session could not be ended', async () => {
     mockGetSession.mockResolvedValue({ id: 'sess_linked', userId: 'user-1', status: 'active' });
     mockRevokeSession.mockRejectedValue(new Error('revocation unavailable'));
 
-    await expectUnlinked(false);
+    await expectStillLinked();
 
     expect(mockRevokeSession).toHaveBeenCalledExactlyOnceWith('sess_linked');
   });
@@ -858,6 +908,23 @@ describe('reporting a device lost', () => {
         ['user-1', ['sess_elsewhere']],
       ],
     ]);
+  });
+
+  it('ends approved codes and desktop grants too, and answers, when the sessions cannot be read', async () => {
+    bindRegisteredDevice();
+    mockListUserSessions.mockRejectedValue(new Error('provider unavailable'));
+
+    const response = await DELETE(
+      unlinkRequest({ lost: true, logoutAll: true }),
+      params(REGISTERED_ID),
+    );
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      loggedOutEverywhere: { ended: 0, failed: 0, incomplete: true },
+    });
+    expect(executedSql('update public.device_authorization_codes')).toBe(true);
+    expect(executedSql('delete from public.desktop_sign_in_grants')).toBe(true);
   });
 
   it('leaves an ordinary unlink exactly as it was: revoked, not compromised', async () => {

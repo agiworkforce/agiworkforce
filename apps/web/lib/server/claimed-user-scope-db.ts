@@ -28,7 +28,7 @@ async function bindClaimedScope(db: DatabaseAdapter, scope: ClaimedUserScope): P
 }
 
 export function createClaimedUserScopedDb(
-  serviceDb: DatabaseAdapter,
+  serviceDb: Pick<DatabaseAdapter, 'transaction'>,
   scope: ClaimedUserScope,
   options: { signal?: AbortSignal } = {},
 ): DatabaseAdapter {

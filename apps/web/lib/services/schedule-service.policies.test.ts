@@ -238,7 +238,9 @@ describe('claiming a retry', () => {
     await claimDueScheduleRuns(database(query), { limit: 5 });
 
     const [sql] = query.mock.calls[0] as unknown as [string];
-    expect(sql).toContain('coalesce(retry_scheduled_for, next_execution_at) as scheduled_for');
+    expect(sql).toContain(
+      'coalesce(schedule.retry_scheduled_for, schedule.next_execution_at) as scheduled_for',
+    );
     expect(sql).toContain("':retry:' || due_retry_attempt::text");
     expect(sql).toContain('due_retry_attempt + 1');
     expect(sql).toContain('case when due.due_retry_attempt = 0 then 1 else 0 end');
@@ -361,6 +363,163 @@ describe('missed occurrences', () => {
     expect(mocks.recordAuditEvent).toHaveBeenCalledWith(
       expect.objectContaining({ eventType: 'schedule_missed_execution', outcome: 'success' }),
     );
+  });
+
+  const oneTime = {
+    task: {
+      ...claim().task,
+      scheduleType: 'once' as const,
+      cronExpression: null,
+      executeAt: '2026-09-17T12:00:00.000Z',
+    },
+  };
+  const oneTimeRow = { ...taskRow, schedule_type: 'once' };
+
+  it('does not run a one-time task more than a day late, pauses it and says so', async () => {
+    const execute = vi.fn(async () => 1);
+    const query = vi.fn(async (sql: string, params: unknown[] = []) => {
+      if (sql.includes('for update')) return [oneTimeRow];
+      if (sql.includes('update scheduled_task_runs')) {
+        return [{ ...runRow, status: params[0], result: JSON.parse(String(params[3])) }];
+      }
+      return [];
+    });
+    const executor = vi.fn();
+
+    const run = await processClaimedScheduleRun(
+      database(query, execute),
+      claim(oneTime),
+      executor,
+      {
+        timeoutMs: 1_000,
+        now: () => new Date('2026-10-05T12:00:00.000Z'),
+      },
+    );
+
+    expect(executor).not.toHaveBeenCalled();
+    expect(run).toMatchObject({ status: 'cancelled', result: { skipped: true } });
+    const statements = execute.mock.calls as unknown as [string][];
+    expect(statements.map(([sql]) => sql)).toEqual(
+      expect.arrayContaining([expect.stringContaining("set status = 'paused'")]),
+    );
+    expect(mocks.enqueueJob).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        kind: 'notifications.schedule-completed',
+        payload: expect.objectContaining({ status: 'skipped', reason: 'missed_by_over_a_day' }),
+      }),
+    );
+  });
+
+  it('still runs a one-time task that is hours late, and tells the run when it was due', async () => {
+    const { db } = finalizeDatabase(oneTimeRow, { ...runRow, status: 'success' });
+    const executor = vi.fn(async () => ({ text: 'done', model: 'auto-balanced' }));
+
+    await processClaimedScheduleRun(db, claim(oneTime), executor, {
+      timeoutMs: 1_000,
+      now: () => new Date('2026-09-18T11:00:00.000Z'),
+    });
+
+    const [, , , scope] = executor.mock.calls[0] as unknown as [
+      unknown,
+      unknown,
+      unknown,
+      { lateFor?: string },
+    ];
+    expect(scope.lateFor).toBe('2026-09-17T12:00:00.000Z');
+  });
+
+  it('runs a repeating task once however late it is', async () => {
+    const { db } = finalizeDatabase(taskRow, { ...runRow, status: 'success' });
+    const executor = vi.fn(async () => ({ text: 'done', model: 'auto-balanced' }));
+
+    await processClaimedScheduleRun(db, claim(), executor, {
+      timeoutMs: 1_000,
+      now: () => new Date('2026-10-05T12:00:00.000Z'),
+    });
+
+    expect(executor).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['run_once', 'skip'] as const)(
+    'does not run the retry of a one-time task over a day late, and says so when missed runs are set to %s',
+    async (missedExecutionPolicy) => {
+      const execute = vi.fn(async () => 1);
+      const query = vi.fn(async (sql: string, params: unknown[] = []) => {
+        if (sql.includes('for update')) return [oneTimeRow];
+        if (sql.includes('update scheduled_task_runs')) return [{ ...runRow, status: params[0] }];
+        return [];
+      });
+      const executor = vi.fn();
+
+      const run = await processClaimedScheduleRun(
+        database(query, execute),
+        claim({
+          task: { ...oneTime.task, missedExecutionPolicy },
+          attemptCount: 2,
+          dueAt: '2026-09-17T12:05:00.000Z',
+        }),
+        executor,
+        { timeoutMs: 1_000, now: () => new Date('2026-10-05T12:00:00.000Z') },
+      );
+
+      expect(executor).not.toHaveBeenCalled();
+      expect(run.status).toBe('cancelled');
+      const statements = execute.mock.calls as unknown as [string][];
+      expect(statements.some(([sql]) => sql.includes("set status = 'paused'"))).toBe(true);
+      expect(mocks.enqueueJob).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({
+          payload: expect.objectContaining({ status: 'skipped', reason: 'missed_by_over_a_day' }),
+        }),
+      );
+    },
+  );
+
+  it.each([
+    ['a one-time task hours late', oneTime.task, oneTimeRow, '2026-09-18T11:00:00.000Z'],
+    [
+      'a repeating task that skips missed runs, weeks late',
+      { ...claim().task, missedExecutionPolicy: 'skip' as const },
+      taskRow,
+      '2026-10-05T12:00:00.000Z',
+    ],
+  ])(
+    'runs the retry of %s, and tells the run when it was planned',
+    async (_name, task, row, at) => {
+      const { db } = finalizeDatabase(row, { ...runRow, status: 'success' });
+      const executor = vi.fn(async () => ({ text: 'done', model: 'auto-balanced' }));
+
+      await processClaimedScheduleRun(
+        db,
+        claim({ task, attemptCount: 2, dueAt: '2026-09-17T12:05:00.000Z' }),
+        executor,
+        { timeoutMs: 1_000, now: () => new Date(at) },
+      );
+
+      const [, , , scope] = executor.mock.calls[0] as unknown as [
+        unknown,
+        unknown,
+        unknown,
+        { lateFor?: string },
+      ];
+      expect(scope.lateFor).toBe('2026-09-17T12:00:00.000Z');
+    },
+  );
+
+  it('does not call a retry late when it is claimed at the sweep after its wait', async () => {
+    const { db } = finalizeDatabase(oneTimeRow, { ...runRow, status: 'success' });
+    const executor = vi.fn(async () => ({ text: 'done', model: 'auto-balanced' }));
+
+    await processClaimedScheduleRun(
+      db,
+      claim({ ...oneTime, attemptCount: 2, dueAt: '2026-09-18T12:05:00.000Z' }),
+      executor,
+      { timeoutMs: 1_000, now: () => new Date('2026-09-18T12:10:00.000Z') },
+    );
+
+    expect(executor).toHaveBeenCalledTimes(1);
+    expect(mocks.recordAuditEvent).not.toHaveBeenCalled();
   });
 
   it('treats an on-time occurrence as nothing to report', async () => {
@@ -563,13 +722,43 @@ describe('announcing a finished run', () => {
       expect.anything(),
       expect.objectContaining({
         kind: 'notifications.schedule-completed',
-        idempotencyKey: 'schedule-run:run-1',
+        idempotencyKey: 'schedule-skip:task-1:managed_compute_access_denied:2026-09-17',
         payload: expect.objectContaining({
           status: 'skipped',
           reason: 'managed_compute_access_denied',
         }),
       }),
     );
+  });
+
+  it('queues one notice a day for a schedule refused again and again for the same reason', async () => {
+    const cancellation = {
+      reason: 'secret_handling_blocked' as const,
+      code: 'secret_blocked',
+      message: 'Secret blocked',
+    };
+    const { db } = finalizeDatabase(taskRow, {
+      ...runRow,
+      status: 'cancelled',
+      result: { text: 'Skipped', model: 'auto-balanced', cancellation },
+    });
+    const refuse = async (runId: string, scheduledFor: string) =>
+      processClaimedScheduleRun(
+        db,
+        claim({ runId, scheduledFor, dueAt: scheduledFor }),
+        vi.fn(async () => ({ text: 'Skipped', model: 'auto-balanced', cancellation })),
+        { timeoutMs: 1_000, now: () => new Date(Date.parse(scheduledFor) + 5_000) },
+      );
+
+    await refuse('run-1', '2026-09-17T12:00:00.000Z');
+    await refuse('run-2', '2026-09-17T12:15:00.000Z');
+    await refuse('run-3', '2026-09-18T12:00:00.000Z');
+
+    const keys = mocks.enqueueJob.mock.calls.map(
+      ([, job]) => (job as { idempotencyKey: string }).idempotencyKey,
+    );
+    expect(keys[1]).toBe(keys[0]);
+    expect(keys[2]).not.toBe(keys[0]);
   });
 
   it('tells the person when the credit cap paused the schedule before a run', async () => {

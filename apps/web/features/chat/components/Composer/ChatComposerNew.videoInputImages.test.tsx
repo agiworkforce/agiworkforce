@@ -199,6 +199,28 @@ describe('video input images in the composer', () => {
     expect(screen.getAllByLabelText(/remove still-/i)).toHaveLength(capableLimit);
   });
 
+  it('gives back every picture of a request the page did not take', async () => {
+    enterVideoMode();
+    const onGenerateVideo = renderComposer(vi.fn<OnGenerateVideo>(() => false));
+    attach(
+      ...Array.from({ length: capableLimit }, (_, index) => onePixelPng(`still-${index}.png`)),
+    );
+    await waitFor(() =>
+      expect(screen.getAllByLabelText(/remove still-/i)).toHaveLength(capableLimit),
+    );
+    await submit('blend them');
+    expect(screen.queryAllByLabelText(/remove still-/i)).toHaveLength(0);
+
+    await waitFor(() =>
+      expect(screen.getByRole('textbox', { name: /message input/i })).toHaveValue('blend them'),
+    );
+    expect(onGenerateVideo).toHaveBeenCalledTimes(1);
+    await waitFor(() =>
+      expect(screen.getAllByLabelText(/remove still-/i)).toHaveLength(capableLimit),
+    );
+    expect(screen.queryByText(/Video takes up to/)).toBeNull();
+  });
+
   it('refuses a file that is not a PNG, JPEG or WebP image', async () => {
     enterVideoMode();
     renderComposer();

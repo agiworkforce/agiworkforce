@@ -123,6 +123,7 @@ export * from './mobile-intent';
 export * from './bank-accounts';
 export * from './billing-dispute';
 export * from './billing-refunds';
+export * from './billing-resync';
 export * from './waitlist';
 export * from './operator-console';
 export * from './localized-pricing';

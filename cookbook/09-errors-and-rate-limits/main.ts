@@ -97,7 +97,7 @@ console.log('429 Retry-After (seconds):', headers.get('retry-after'));
 console.log('429 X-RateLimit-Remaining:', headers.get('x-ratelimit-remaining'));
 console.log('429 body code:', limited[0].code);
 
-// The right reaction to a 429: wait for Retry-After, then try again with the same Idempotency-Key.
+// The right reaction to a 429 or a 5xx: wait for Retry-After, then try again with the same Idempotency-Key.
 async function withRetry<T>(run: () => Promise<T>, attempts = 4): Promise<T> {
   for (let attempt = 1; ; attempt += 1) {
     try {
