@@ -368,7 +368,7 @@ describe('GET /api/chat/sync, shared cloud contract', () => {
     mockQuery
       .mockResolvedValueOnce([{ ...conversationRow, active_leaf_message_id: null }])
       .mockResolvedValueOnce([{ ...messageRow, parent_id: null }])
-      .mockResolvedValueOnce([]);
+      .mockResolvedValue([]);
 
     const body = await (await GET(makeGet())).json();
 

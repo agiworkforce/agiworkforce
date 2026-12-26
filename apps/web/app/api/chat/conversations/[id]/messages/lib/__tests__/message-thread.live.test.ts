@@ -2,7 +2,11 @@
 import { randomUUID } from 'node:crypto';
 import { NextRequest } from 'next/server';
 import { PostgresDatabaseAdapter, type DatabaseAdapter } from '@agiworkforce/data-layer';
-import { ChatSyncPushResponseSchema, SYNC_PROTOCOL_VERSION } from '@agiworkforce/cloud-contracts';
+import {
+  ChatSyncPullResponseSchema,
+  ChatSyncPushResponseSchema,
+  SYNC_PROTOCOL_VERSION,
+} from '@agiworkforce/cloud-contracts';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 
 type RlsDbModule = typeof import('@/lib/server/rls-db');
@@ -81,7 +85,8 @@ vi.mock('../resolve-source-urls', () => ({
 const { persistConversationMessage } = await import('../persist-message');
 const { DELETE } = await import('../../[messageId]/route');
 const { POST: POST_BULK } = await import('../../bulk/route');
-const { POST: PUSH } = await import('@/app/api/chat/sync/route');
+const { GET } = await import('../../../route');
+const { GET: PULL, POST: PUSH } = await import('@/app/api/chat/sync/route');
 
 const liveDatabaseUrl = process.env['AGI_LIVE_DATABASE_URL'] ?? '';
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
@@ -273,6 +278,8 @@ const SIRI: SeedRow[] = [
   ['a1', 'assistant', 'q1'],
 ];
 const TWO_ANSWERS: SeedRow[] = [...SIRI, ['a1b', 'assistant', 'q1'], ['q2', 'user', 'a1b']];
+/** The opening message edited twice, and the last edit deleted by a build that lost the leaf. */
+const LEAFLESS_VERSIONS: SeedRow[] = [...SIRI, ['q1b', 'user', null], ['a1b', 'assistant', 'q1b']];
 
 // llm-guardrail-allow: needs a loopback AGI_LIVE_DATABASE_URL at a migrated Postgres, which ci.yml js-verify sets for its test step; every case rolls its transaction back.
 describe.skipIf(!live)('a question whose answer was deleted', () => {
@@ -417,6 +424,49 @@ describe.skipIf(!live)('a message another device deleted through the sync push',
       expect(await chat.tree()).toEqual(['q1<-null', 'a1<-q1', 'q2<-q1']);
       expect(await chat.leaf()).toBe('q2');
       expect(applied.get('q2')).toBe(await chat.version('q2'));
+    });
+  });
+});
+
+// llm-guardrail-allow: needs a loopback AGI_LIVE_DATABASE_URL at a migrated Postgres, which ci.yml js-verify sets for its test step; every case rolls its transaction back.
+describe.skipIf(!live)('a chat with versions that lost its recorded end', () => {
+  const readLeaf = async (chat: Chat): Promise<string | null> => {
+    const response = await GET(new NextRequest('https://agiworkforce.com/chat'), {
+      params: Promise.resolve({ id: chat.conversationId }),
+    });
+    const body = (await response.json()) as {
+      conversation: { active_leaf_message_id: string | null };
+    };
+    return body.conversation.active_leaf_message_id;
+  };
+  const pulledLeaf = async (chat: Chat): Promise<string | null | undefined> => {
+    const pull = await PULL(new NextRequest('https://agiworkforce.com/api/chat/sync?since=0'));
+    return ChatSyncPullResponseSchema.parse(await pull.json()).conversations.find(
+      (conversation) => conversation.id === chat.conversationId,
+    )?.active_leaf_message_id;
+  };
+
+  it('is read at the newest version, on the page and through sync, and continues there', async () => {
+    await withChat(LEAFLESS_VERSIONS, null, async (chat) => {
+      expect(await readLeaf(chat)).toBe(chat.id('a1b'));
+      expect(await pulledLeaf(chat)).toBe(chat.id('a1b'));
+      expect(await chat.leaf()).toBeNull();
+      await chat.send('q2', 'user');
+      expect(await chat.tree()).toContain('q2<-a1b');
+    });
+  });
+
+  it('is left alone when no message names a parent', async () => {
+    await withChat(LINEAR, null, async (chat) => {
+      expect(await readLeaf(chat)).toBeNull();
+      expect(await pulledLeaf(chat)).toBeNull();
+    });
+  });
+
+  it('gives what the same delete records today', async () => {
+    const edited: SeedRow[] = [...LEAFLESS_VERSIONS, ['q1c', 'user', null]];
+    await withChat(edited, 'q1c', async (chat) => {
+      expect(await chat.remove('q1c')).toBe('a1b');
     });
   });
 });

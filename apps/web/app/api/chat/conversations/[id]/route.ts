@@ -25,6 +25,7 @@ import {
   conversationContinuationSchemaReady,
   readConversationContinuation,
 } from '@/app/api/llm/v1/chat/completions/lib/conversation-continuation';
+import { resolveUnrecordedLeaves } from './messages/lib/message-thread';
 import { isConfiguredManagedModelRoute } from '@/lib/server/model-catalogue';
 import { handleCorsPreflightRequest, withCorsRoute } from '@/lib/cors';
 import { endMcpBackgroundTasksForConversation } from '@/lib/connectors/mcp-background-task-jobs';
@@ -132,7 +133,7 @@ async function handleGetConversation(request: NextRequest, context: RouteContext
   const { conversation, version } = withoutVersion(versionedConversation);
 
   try {
-    const [messages, countRows, continuation] = await Promise.all([
+    const [messages, countRows, continuation, unrecordedLeaves] = await Promise.all([
       db.query<ChatMessageRow>(
         `
           select id, parent_id, role, content, model, provider, input_tokens, output_tokens, created_at, metadata
@@ -160,13 +161,21 @@ async function handleGetConversation(request: NextRequest, context: RouteContext
           logger.warn({ error, conversationId: id }, 'Conversation continuation read failed');
           return null;
         }),
+      conversation.active_leaf_message_id === null
+        ? resolveUnrecordedLeaves(db, [id])
+        : new Map<string, string>(),
     ]);
 
+    const unrecordedLeafId = unrecordedLeaves.get(id);
     const total = parseInt(countRows[0]?.total ?? '0', 10);
     const hasMore = offset + messages.length < total;
 
     const response = NextResponse.json({
-      conversation: continuation ? { ...conversation, ...continuation } : conversation,
+      conversation: {
+        ...conversation,
+        ...(continuation ?? {}),
+        ...(unrecordedLeafId ? { active_leaf_message_id: unrecordedLeafId } : {}),
+      },
       messages: withIsoTimestamps(
         withoutStoredCitationMarkup(
           messages.map((message) =>

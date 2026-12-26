@@ -58,6 +58,7 @@ import {
   HAS_THREAD_PARENTS_SQL,
   lockConversationThread,
   resolveThreadEnd,
+  resolveUnrecordedLeaves,
   setActiveLeaf,
   type ThreadScope,
 } from '@/app/api/chat/conversations/[id]/messages/lib/message-thread';
@@ -217,16 +218,27 @@ async function handlePull(request: NextRequest) {
             conversationIds: conversations.map((conversation) => conversation.id),
           })
         : null;
+    const unrecordedLeaves = await resolveUnrecordedLeaves(
+      db,
+      conversations
+        .filter(
+          (conversation) =>
+            conversation.active_leaf_message_id === null && conversation.deleted_at === null,
+        )
+        .map((conversation) => conversation.id),
+    );
 
     return NextResponse.json(
       ChatSyncPullResponseSchema.parse({
         conversations: withIsoTimestamps(
-          continuedFrom
-            ? conversations.map((conversation) => ({
-                ...conversation,
-                continued_from: continuedFrom.get(conversation.id) ?? null,
-              }))
-            : conversations,
+          conversations.map((conversation) => ({
+            ...conversation,
+            active_leaf_message_id:
+              conversation.active_leaf_message_id ?? unrecordedLeaves.get(conversation.id) ?? null,
+            ...(continuedFrom
+              ? { continued_from: continuedFrom.get(conversation.id) ?? null }
+              : {}),
+          })),
         ),
         messages: withIsoTimestamps(
           withoutStoredCitationMarkup(
