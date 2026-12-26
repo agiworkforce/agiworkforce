@@ -14,6 +14,7 @@ import { ELECTRON_IPC_CHANNELS } from '../../src/lib/tauri-electron/bridgeContra
 import type { AgiCodeConfiguration } from '../agiCode';
 import { defineShellInkGlobals } from './shellTokenGlobals';
 
+type ComputerUseSessionModule = typeof import('../runtime/computerUseSession');
 type Listener = (...args: unknown[]) => void;
 
 const userData = mkdtempSync(path.join(os.tmpdir(), 'agi-lifecycle-'));
@@ -128,6 +129,8 @@ vi.mock('electron', () => {
       getAppPath: () => '/app',
       getPath: () => userData,
       quit: vi.fn(),
+      focus: vi.fn(),
+      hide: vi.fn(),
       exit: vi.fn(),
       setAboutPanelOptions: vi.fn(),
       isInApplicationsFolder: vi.fn(() => true),
@@ -270,14 +273,25 @@ vi.mock('../remote/remoteControlService', async (importOriginal) => ({
 
 let takenOver = false;
 let screenRunning = false;
-const holdScreenWhileAsking = vi.fn((ask: () => Promise<unknown>) => ask());
+type Ask = () => Promise<boolean>;
+const holdScreenWhileAsking = vi.fn((_window: BrowserWindow | null, ask: Ask) => ask());
+let screenClosed = false;
+const lendScreen = vi.fn(async (use: () => Promise<unknown>) => use());
 const takeOverComputerUse = vi.fn(() => {
   takenOver = true;
 });
 vi.mock('../runtime/computerUseSession', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   computerUsePhase: () => (takenOver ? 'paused' : screenRunning ? 'active' : 'idle'),
-  holdScreenWhileAsking: (ask: () => Promise<unknown>) => holdScreenWhileAsking(ask),
+  holdScreenWhileAsking: (window: BrowserWindow | null, ask: Ask) =>
+    holdScreenWhileAsking(window, ask),
+  lendScreen: (use: () => Promise<unknown>) => lendScreen(use),
+  closeScreenToAgents: () => {
+    screenClosed = true;
+    return () => {
+      screenClosed = false;
+    };
+  },
   configureComputerUse: vi.fn(),
   handBackComputerUse: vi.fn(() => {
     takenOver = false;
@@ -930,13 +944,13 @@ describe('a question about the run while computer use works', () => {
     emit({ type: 'runtime-stopped', message: 'reset' });
   });
   afterEach(() => {
-    holdScreenWhileAsking.mockImplementation((ask) => ask());
+    holdScreenWhileAsking.mockImplementation((_window, ask) => ask());
     screenRunning = false;
   });
 
   it('takes the screen on a yes before a waiting step is let go', async () => {
     const takenWhenAnswered: boolean[] = [];
-    holdScreenWhileAsking.mockImplementation(async (ask) => {
+    holdScreenWhileAsking.mockImplementation(async (_window, ask) => {
       const answer = await ask();
       takenWhenAnswered.push(takenOver);
       return answer;
@@ -952,8 +966,28 @@ describe('a question about the run while computer use works', () => {
     expect(takenWhenAnswered).toEqual([false, true]);
   });
 
+  it('asks from the menu bar in a window that is brought to the front first', async () => {
+    const session = await vi.importActual<ComputerUseSessionModule>(
+      '../runtime/computerUseSession',
+    );
+    holdScreenWhileAsking.mockImplementation(session.holdScreenWhileAsking);
+    const main = createdWindows[0]!;
+    main.show.mockClear();
+    const forward = vi.mocked(electron.app.focus);
+    forward.mockClear();
+    showMessageBox.mockResolvedValueOnce({ response: 0, checkboxChecked: false });
+    (trayHandlers?.['onStopAll'] as () => void)();
+    await vi.waitFor(() => expect(showMessageBox).toHaveBeenCalledTimes(1));
+    expect(showMessageBox.mock.calls[0]?.[0]).toBe(main);
+    const [shown] = main.show.mock.invocationCallOrder;
+    const [raised] = forward.mock.invocationCallOrder;
+    const [asked] = showMessageBox.mock.invocationCallOrder;
+    expect(shown).toBeLessThan(asked!);
+    expect(raised).toBeLessThan(asked!);
+  });
+
   it('holds the screen over both questions of Clear Cache and Restart', async () => {
-    holdScreenWhileAsking.mockImplementation((ask) => ask());
+    holdScreenWhileAsking.mockImplementation((_window, ask) => ask());
     appHandlers.get('browser-window-focus')?.();
     const cleared = vi.mocked(electron.session.fromPartition('').clearCache);
     showMessageBox
@@ -967,6 +1001,58 @@ describe('a question about the run while computer use works', () => {
     expect(showMessageBox).toHaveBeenCalledTimes(2);
     expect(takeOverComputerUse).not.toHaveBeenCalled();
     expect(cleared).not.toHaveBeenCalled();
+  });
+});
+
+describe('the screen after a yes that closes the app', () => {
+  const clearCache = vi.mocked(electron.session.fromPartition('').clearCache);
+  const restart = async (): Promise<void> => {
+    appHandlers.get('browser-window-focus')?.();
+    vi.mocked(installAppMenu).mock.calls.at(-1)?.[0].clearCacheAndRestart();
+    await vi.waitFor(() => expect(clearCache).toHaveBeenCalled());
+    await vi.advanceTimersByTimeAsync(0);
+  };
+  beforeEach(() => {
+    vi.useFakeTimers();
+    showMessageBox.mockReset();
+    showMessageBox.mockResolvedValue({ response: 1, checkboxChecked: false });
+    clearCache.mockClear();
+    quit.mockClear();
+    screenClosed = false;
+    emit({ type: 'runtime-stopped', message: 'reset' });
+  });
+  afterEach(() => {
+    vi.advanceTimersByTime(61_000);
+    vi.useRealTimers();
+    showMessageBox.mockReset();
+  });
+
+  it('is closed to agents until the app is gone, or for a minute when it stays', async () => {
+    clearCache.mockImplementationOnce(async () => expect(screenClosed).toBe(true));
+    await restart();
+    expect(quit).toHaveBeenCalled();
+    expect(screenClosed).toBe(true);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(screenClosed).toBe(false);
+  });
+
+  it('is open again when the restart is given up', async () => {
+    vi.spyOn(console, 'warn').mockImplementationOnce(() => undefined);
+    clearCache.mockRejectedValueOnce(new Error('the cache is busy'));
+    await restart();
+    expect(quit).not.toHaveBeenCalled();
+    expect(screenClosed).toBe(false);
+  });
+
+  it('is closed by the yes of a quit too', async () => {
+    shellRuns = 1;
+    try {
+      beforeQuit();
+      await vi.waitFor(() => expect(quit).toHaveBeenCalled());
+      expect(screenClosed).toBe(true);
+    } finally {
+      shellRuns = 0;
+    }
   });
 });
 
@@ -1639,6 +1725,7 @@ describe('the window a capture goes to', () => {
       focusOf(-1);
       capture();
       captureWindow();
+      expect(lendScreen).toHaveBeenCalledTimes(1);
       expect(vi.mocked(captureToChat).mock.calls.at(-1)?.[0]).toBe(second);
       expect(vi.mocked(captureWindowToChat).mock.calls.at(-1)?.[0]).toBe(second);
 

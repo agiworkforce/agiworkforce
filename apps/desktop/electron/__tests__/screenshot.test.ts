@@ -246,12 +246,17 @@ describe('what the person had copied', () => {
     expect(notifications.at(-1)?.title).toMatch(/copied to clipboard/i);
   });
 
-  it('is not lost without a word', async () => {
+  it('is said to be replaced when a picture arrived there instead of here', async () => {
     const { win, pictures } = chatWindow();
-    await captureToChat(win, pick({ kind: 'picture', png: AREA, replacedCopy: true }));
-    expect(pictures).toEqual([AREA.toString()]);
+    await captureToChat(win, pick({ kind: 'clipboard-changed' }));
+    expect(pictures).toEqual([]);
+    expect(clipboardWrites).toEqual([]);
+    expect(win.isVisible()).toBe(true);
     expect(notifications).toEqual([
-      expect.objectContaining({ title: 'What you had copied was replaced' }),
+      {
+        title: 'Nothing was attached',
+        body: expect.stringMatching(/new picture on your clipboard.*Control.*paste/),
+      },
     ]);
   });
 

@@ -103,7 +103,7 @@ From reading the code. Not a test result.
 - Desktop screen capture: hides Quick Ask or the window used last, waits 300 ms, and attaches only into the same trusted page and conversation. On macOS the system's own picker opens: drag an area, press Space and click a window, press Return for the whole display, or Escape to cancel (areaPicker.ts). Windows and Linux take the display under the cursor.
 - Desktop window capture: front window of another app via desktopCapturer type window (screenshot.ts:142-188; main.ts:1938).
 - One capture at a time (screenshot.ts:146).
-- The clipboard is written only when the picture could not be attached, and a notification says so (screenshot.ts). With Control held, macOS writes the picture there itself; it is attached and the earlier copy is put back, or a notification says that it could not be (areaPicker.ts).
+- The clipboard is written only when the picture could not be attached, and a notification says so (screenshot.ts). With Control held, macOS writes the picture there itself; nothing is attached, and a notification says that a new picture is on the clipboard (areaPicker.ts).
 - Chrome: CAPTURE_SCREENSHOT message to the background, captureVisibleTab, tab-change checks, then admitted as 'Screenshot' (background.ts:5610-5670; side_panel.ts:14640-14660).
 
 **Incomplete**

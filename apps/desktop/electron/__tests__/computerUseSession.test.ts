@@ -1,3 +1,4 @@
+import type { BrowserWindow } from 'electron';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const withdrawGrant = vi.fn();
@@ -48,6 +49,7 @@ vi.mock('../runtime/systemPermissions', async (importOriginal) => ({
 
 const electron = await import('electron');
 const {
+  closeScreenToAgents,
   computerUsePhase,
   configureComputerUse,
   confirmScreenStepStillWanted,
@@ -147,16 +149,21 @@ describe('a question about the run while it works', () => {
     );
     return seen;
   };
-  const openQuestion = (onConfirm: () => void = () => undefined) => {
+  const openQuestion = (
+    onConfirm: () => void = () => undefined,
+    window: BrowserWindow | null = null,
+  ) => {
     let answer = (_confirmed: boolean): void => undefined;
-    const closed = holdScreenWhileAsking(async () => {
+    const closed = holdScreenWhileAsking(window, async () => {
       const confirmed = await new Promise<boolean>((resolve) => (answer = resolve));
       if (confirmed) onConfirm();
       return confirmed;
     });
     return {
       answer: async (confirmed: boolean) => {
+        await vi.advanceTimersByTimeAsync(0);
         answer(confirmed);
+        await vi.advanceTimersByTimeAsync(300);
         await closed;
         await vi.advanceTimersByTimeAsync(0);
       },
@@ -231,5 +238,72 @@ describe('a question about the run while it works', () => {
     await question.answer(false);
     expect(look.state).toBe('admitted');
     expect(computerUsePhase()).toBe('active');
+  });
+
+  it('gives a step that waited to start a run the same yes, whatever a second question gets', async () => {
+    finishComputerUse(null);
+    const quit = openQuestion();
+    const other = openQuestion();
+    const look = watch(enterScreenStep(null, 'computer_screenshot'));
+    await quit.answer(true);
+    expect(look.state).toContain('stopped computer use');
+    await other.answer(false);
+    expect(computerUsePhase()).toBe('idle');
+  });
+
+  it('lets no step start while the app closes, and lets them again when it does not', async () => {
+    finishComputerUse(null);
+    const giveUp = closeScreenToAgents();
+    await expect(enterScreenStep(null, 'computer_screenshot')).rejects.toThrow(/chose to close/);
+    expect(computerUsePhase()).toBe('idle');
+    giveUp();
+    await expect(enterScreenStep(null, 'computer_screenshot')).resolves.toBeUndefined();
+  });
+
+  it('tells a step that waited too long about the question, not to ask for the screen back', async () => {
+    const question = openQuestion();
+    const look = watch(enterScreenStep(null, 'computer_screenshot'));
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    expect(look.state).toContain('answer a question');
+    expect(look.state).not.toContain('hand control back');
+    await question.answer(false);
+  });
+
+  describe('asked in a window nobody can see', () => {
+    const calls: string[] = [];
+    const window = {
+      isDestroyed: () => false,
+      isFocused: () => calls.includes('show'),
+      isMinimized: () => true,
+      restore: () => calls.push('restore'),
+      show: () => calls.push('show'),
+    } as unknown as BrowserWindow;
+    beforeEach(() => {
+      calls.length = 0;
+      vi.mocked(electron.app.focus).mockImplementation(() => void calls.push('focus'));
+      vi.mocked(electron.app.hide).mockImplementation(() => void calls.push('hide'));
+    });
+
+    it('brings it to the front first, and Cancel gives the agent its app back before a step', async () => {
+      const question = holdScreenWhileAsking(window, async () => {
+        calls.push('ask');
+        return false;
+      });
+      const look = enterScreenStep(null, 'computer_screenshot').then(() => calls.push('step'));
+      await vi.advanceTimersByTimeAsync(300);
+      await Promise.all([question, look]);
+      const giveBack = process.platform === 'darwin' ? ['hide'] : [];
+      expect(calls).toEqual(['restore', 'show', 'focus', 'ask', ...giveBack, 'step']);
+    });
+
+    it.each([
+      ['after a yes', true, true],
+      ['when no run goes on behind it', false, false],
+    ])('leaves it there %s', async (_name, confirmed, active) => {
+      if (!active) finishComputerUse(null);
+      const question = openQuestion(takeOverComputerUse, window);
+      await question.answer(confirmed);
+      expect(calls).toEqual(['restore', 'show', 'focus']);
+    });
   });
 });

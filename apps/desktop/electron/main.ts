@@ -143,7 +143,9 @@ import {
   computerUseStatus,
   configureComputerUse,
   handBackComputerUse,
+  closeScreenToAgents,
   holdScreenWhileAsking,
+  lendScreen,
   shutDownComputerUse,
   stopComputerUse,
   takeOverComputerUse,
@@ -432,7 +434,7 @@ function installedMacArchitecture(): DesktopCloudMacArchitecture {
 }
 
 const QUICK_ASK_WARMUP_MS = 5000;
-const UPDATE_RESTART_TIMEOUT_MS = 60_000;
+const QUIT_TIMEOUT_MS = 60_000;
 
 const HELP_PATH = '/help';
 const WHATS_NEW_PATH = '/changelog';
@@ -1910,12 +1912,34 @@ async function liveWork(): Promise<LiveWork> {
 /** Computer use takes no step while the question is open, and none after a yes. */
 async function askGuardPrompt(prompt: GuardPrompt): Promise<boolean> {
   const parent = frontWindow();
-  return holdScreenWhileAsking(async () => {
+  return holdScreenWhileAsking(parent, async () => {
     const { response } = await showNativeMessage(parent, prompt);
     if (response !== GUARD_CONFIRM_INDEX) return false;
     takeOverComputerUse();
     return true;
   });
+}
+
+interface Closing {
+  /** The app quits next, so its windows may close. Still here after a minute, it did not. */
+  quit: () => void;
+  giveUp: () => void;
+}
+
+/** Starts the way from a yes to the end of the app, on which no agent takes the screen again. */
+function beginClosing(): Closing {
+  const openScreen = closeScreenToAgents();
+  const giveUp = (): void => {
+    quitConfirmed = false;
+    openScreen();
+  };
+  return {
+    quit: () => {
+      quitConfirmed = true;
+      setTimeout(giveUp, QUIT_TIMEOUT_MS).unref?.();
+    },
+    giveUp,
+  };
 }
 
 /**
@@ -2107,7 +2131,10 @@ const garnishHandlers = {
   onNewChat: openNewChat,
   onNewChatWindow: () => void newChatFromShortcut(),
   onQuickAsk: () => toggleQuickAsk(),
-  onScreenshot: () => void captureToChat(windowInUse()),
+  onScreenshot: () => {
+    const chat = windowInUse();
+    void lendScreen(() => captureToChat(chat));
+  },
   onWindowShot: () =>
     void captureWindowToChat(windowInUse(), () => frontWindowIdOutside(process.pid)),
   onVoice: () => void dictateFromShortcut(),
@@ -2502,8 +2529,9 @@ function openSupport(): void {
  * the session.
  */
 async function clearCacheAndRestart(): Promise<void> {
-  const confirmed = await holdScreenWhileAsking(async () => {
-    const choice = await showNativeMessage(frontShellWindow() ?? mainWindow, {
+  const parent = frontWindow();
+  const confirmed = await holdScreenWhileAsking(parent, async () => {
+    const choice = await showNativeMessage(parent, {
       type: 'question',
       buttons: ['Cancel', 'Clear and Restart'],
       defaultId: 0,
@@ -2519,6 +2547,7 @@ async function clearCacheAndRestart(): Promise<void> {
     return prompt === null || (await askGuardPrompt(prompt));
   });
   if (!confirmed) return;
+  const closing = beginClosing();
 
   const cloudSession = session.fromPartition(REMOTE_SESSION_PARTITION);
   try {
@@ -2528,6 +2557,7 @@ async function clearCacheAndRestart(): Promise<void> {
       cloudSession.clearStorageData({ storages: ['shadercache', 'cachestorage'] }),
     ]);
   } catch (error) {
+    closing.giveUp();
     console.warn('[troubleshooting] clearing the cache failed:', error);
     await showNativeMessage(frontShellWindow() ?? mainWindow, {
       type: 'warning',
@@ -2538,10 +2568,7 @@ async function clearCacheAndRestart(): Promise<void> {
     }).catch(() => undefined);
     return;
   }
-  quitConfirmed = true;
-  setTimeout(() => {
-    quitConfirmed = false;
-  }, UPDATE_RESTART_TIMEOUT_MS).unref?.();
+  closing.quit();
   app.relaunch();
   app.quit();
 }
@@ -2663,15 +2690,13 @@ async function restartToUpdate(): Promise<HostRestartOutcome> {
   if (downloadedUpdate() === null) return 'not-ready';
   const prompt = quitPrompt(await liveWork());
   if (prompt && !(await askGuardPrompt(prompt))) return 'deferred';
-  await stopAgiCode();
-  quitConfirmed = true;
-  setTimeout(() => {
-    quitConfirmed = false;
-  }, UPDATE_RESTART_TIMEOUT_MS).unref?.();
+  const closing = beginClosing();
   try {
+    await stopAgiCode();
+    closing.quit();
     installDownloadedUpdate();
   } catch (error) {
-    quitConfirmed = false;
+    closing.giveUp();
     throw error;
   }
   return 'restarting';
@@ -2976,7 +3001,14 @@ if (!hasSingleInstanceLock) {
   const settleQuit = async (): Promise<boolean> => {
     const prompt = quitPrompt(await liveWork());
     if (prompt && !(await askGuardPrompt(prompt))) return false;
-    await stopAgiCode();
+    const closing = beginClosing();
+    try {
+      await stopAgiCode();
+    } catch (error) {
+      closing.giveUp();
+      throw error;
+    }
+    closing.quit();
     return true;
   };
 
@@ -2991,7 +3023,6 @@ if (!hasSingleInstanceLock) {
     void settleQuit()
       .then((quits) => {
         if (quits) {
-          quitConfirmed = true;
           app.quit();
           return;
         }

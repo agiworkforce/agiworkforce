@@ -106,7 +106,7 @@ From reading the code. Not a test result.
 - Whole-display capture picks the display under the cursor and its matching source (apps/desktop/electron/screenshot.ts:209-215; garnishCore.ts:226-236).
 - A second press during a capture is ignored by a shared 'capturing' flag (screenshot.ts:25,146,191).
 - The paste target is the chat page that was open at press time; if the page changed or is not the trusted product page nothing is pasted (screenshot.ts:59-72,126-134).
-- The clipboard is not used unless the picture could not be attached (screenshot.ts). With Control held, macOS puts the picture there itself; it is attached and what was copied before is put back, or a notification says that it could not be (areaPicker.ts).
+- The clipboard is not used unless the picture could not be attached (screenshot.ts). With Control held, macOS puts the picture there itself; nothing is attached, and a notification says that a new picture is on the clipboard (areaPicker.ts).
 - Chrome path validates a PNG signature on Desktop and hands it to the composer the same way (apps/desktop/electron/browser/bridgeServer.ts; browserHandoff.ts).
 
 **Incomplete**

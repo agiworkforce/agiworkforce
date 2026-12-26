@@ -227,10 +227,10 @@ export async function captureToChat(
     if (png !== null) {
       await attachToChat(backTo(), destination, png);
     }
-    if (picked.kind === 'picture' && picked.replacedCopy) {
+    if (picked.kind === 'clipboard-changed') {
       notify(
-        'What you had copied was replaced',
-        'With Control held, macOS puts the picture on the clipboard, and what was there could not be put back.',
+        'Nothing was attached',
+        'There is a new picture on your clipboard. With Control held, macOS puts a capture there and gives it to no app. To add it to the chat, paste it in the composer.',
       );
     }
   } catch (error) {

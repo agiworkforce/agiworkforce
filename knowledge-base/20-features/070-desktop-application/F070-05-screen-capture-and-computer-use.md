@@ -81,7 +81,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Journey**
 
 1. Screenshot: press the key. Quick Ask hides when it is open, otherwise the window used last does. On macOS the system's own picker opens: drag an area, press Space and click a window, press Return for the whole display, or Escape to cancel (areaPicker.ts). Windows and Linux take the display under the cursor.
-2. Quick Ask, or the window used last, is shown with its composer focused, and the picture is handed to the composer as a paste. The clipboard is not used, and a picture macOS puts there because Control was held is attached and taken off again (attachToChat in screenshot.ts; areaPicker.ts; composerPicture.ts).
+2. Quick Ask, or the window used last, is shown with its composer focused, and the picture is handed to the composer as a paste. The clipboard is not used. A picture macOS puts there because Control was held stays there, and a notification says that nothing was attached (attachToChat in screenshot.ts; areaPicker.ts; composerPicture.ts). A computer use run pauses for the capture until the person hands the screen back (lendScreen in computerUseSession.ts).
 3. Computer use: enable it in Settings; ask a task; the agent's screen step raises a native 'Allow for this task' prompt; a notification 'AGI is using your computer' says how to stop (computerUseSession.ts:213-218).
 4. While running, press Escape or the Stop button to stop; Take over pauses so the user can act; Hand back resumes (computerUseSession.ts:313-340).
 5. Moving the mouse or typing during a run pauses it automatically with a notice 'AGI paused' (computerUseSession.ts:231-238, :146-168).

@@ -131,7 +131,7 @@ export async function runScreenAction(
   try {
     await withoutInputWatch(action, { releaseStopShortcut: pressesStopKey(command, args) });
   } catch (error) {
-    await confirmScreenStepStillWanted(command);
+    await confirmScreenStepStillWanted(command, { begun: true });
     throw error;
   }
   return { front: await frontAfterStep() };

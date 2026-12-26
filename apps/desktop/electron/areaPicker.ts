@@ -4,17 +4,14 @@ import { mkdtemp, readFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { app, globalShortcut } from 'electron';
-import { keepClipboard, readImagePng } from './runtime/clipboardService';
+import { readImagePng } from './runtime/clipboardService';
 
 export type PickedArea =
-  | {
-      kind: 'picture';
-      png: Buffer;
-      /** The system put the picture where the person's copy was, and that copy is gone. */
-      replacedCopy?: true;
-    }
+  | { kind: 'picture'; png: Buffer }
   | { kind: 'whole-display' }
-  | { kind: 'cancelled' };
+  | { kind: 'cancelled' }
+  /** The picker saved nothing, and a picture that was not there before is on the clipboard. */
+  | { kind: 'clipboard-changed' };
 
 const SCREENCAPTURE = '/usr/sbin/screencapture';
 const WHOLE_DISPLAY_KEY = 'Return';
@@ -28,32 +25,26 @@ async function pictureIn(file: string): Promise<Buffer | null> {
   }
 }
 
-interface Copied {
-  png: Buffer | null;
-  putBack: (() => Promise<void>) | null;
-}
-
-async function copiedBefore(): Promise<Copied> {
+/** The copied picture, null for none, or undefined when the clipboard could not be read. */
+async function copiedPicture(): Promise<Buffer | null | undefined> {
   try {
-    return { png: await readImagePng(), putBack: await keepClipboard() };
+    return await readImagePng();
   } catch (error) {
-    console.warn('[screenshot] the clipboard could not be kept:', error);
-    return { png: null, putBack: null };
+    console.warn('[screenshot] the clipboard could not be read:', error);
+    return undefined;
   }
 }
 
-/** With Control held, macOS sends the picture to the clipboard and writes no file. */
-async function pictureOnClipboard(before: Copied): Promise<PickedArea> {
-  const png = await readImagePng().catch(() => null);
-  if (png === null || before.png?.equals(png)) return { kind: 'cancelled' };
-  try {
-    if (before.putBack === null) return { kind: 'picture', png, replacedCopy: true };
-    await before.putBack();
-    return { kind: 'picture', png };
-  } catch (error) {
-    console.warn('[screenshot] the clipboard could not be put back:', error);
-    return { kind: 'picture', png, replacedCopy: true };
-  }
+/**
+ * With Control held, the picker sends the picture to the clipboard and writes no
+ * file. Nothing it leaves behind tells that from Escape and a copy another program
+ * made meanwhile, so the picture is never taken from there, and the clipboard is
+ * left as it is.
+ */
+async function withoutFile(before: Buffer | null | undefined): Promise<PickedArea> {
+  const now = await copiedPicture();
+  if (before === undefined || !now || before?.equals(now)) return { kind: 'cancelled' };
+  return { kind: 'clipboard-changed' };
 }
 
 /**
@@ -65,7 +56,7 @@ async function pictureOnClipboard(before: Copied): Promise<PickedArea> {
 export async function pickScreenArea(): Promise<PickedArea> {
   if (process.platform !== 'darwin') return { kind: 'whole-display' };
 
-  const before = await copiedBefore();
+  const before = await copiedPicture();
   const folder = await mkdtemp(path.join(os.tmpdir(), 'agi-capture-'));
   const file = path.join(folder, 'capture.png');
   const picker = spawn(SCREENCAPTURE, ['-i', '-x', file], { stdio: 'ignore' });
@@ -93,7 +84,7 @@ export async function pickScreenArea(): Promise<PickedArea> {
     if (held) globalShortcut.unregister(WHOLE_DISPLAY_KEY);
     if (wholeDisplay || !started) return { kind: 'whole-display' };
     const png = await pictureIn(file);
-    return png === null ? await pictureOnClipboard(before) : { kind: 'picture', png };
+    return png === null ? await withoutFile(before) : { kind: 'picture', png };
   } finally {
     app.off('will-quit', leaveNothing);
     rmSync(folder, { recursive: true, force: true });

@@ -20,6 +20,7 @@ import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { getPreferences, saveSettings } from '../settingsStore';
 import {
   ComputerUseRefused,
+  computerUseHelperGone,
   computerUseSupport,
   forgetLastFrame,
   restoreClipboard,
@@ -49,10 +50,18 @@ const STOPPED_MESSAGE =
   'The user stopped computer use. Do not try another screen step in this reply; tell them where you got to and what is left.';
 const RESUMED_MESSAGE =
   'The user handed control back after using the computer themselves, so the screen may have changed and this step did not run. Take a fresh screenshot and carry on from what it shows.';
-const EXPIRED_MESSAGE =
-  'The user has taken over the screen and has not handed it back, so this step did not run. Tell them what you were about to do and ask them to hand control back.';
+const CUT_OFF_MESSAGE =
+  'The user took the screen while this step was running, so it was cut off and may be partly done. Take a fresh screenshot and carry on from what it shows.';
+const CLOSING_MESSAGE = `The user chose to close or restart ${PRODUCT_NAMES.desktop}, so this step did not run. Do not try another screen step in this reply; tell them where you got to and what is left.`;
 const FINISHED_MESSAGE = 'This reply ended while the user had the screen, so the step did not run.';
 const DISABLED_MESSAGE = `Computer use is turned off in ${PRODUCT_NAMES.desktop} settings, so this step did not run. Tell the user they can turn it on under Settings, Desktop app.`;
+
+function expiredMessage(begun: boolean): string {
+  const step = begun ? 'this step was cut off and may be partly done' : 'this step did not run';
+  return phase === 'paused'
+    ? `The user has taken over the screen and has not handed it back, so ${step}. Tell them what you were about to do and ask them to hand control back.`
+    : `${PRODUCT_NAMES.desktop} is waiting for the user to answer a question it asked them, or to finish a screenshot, so ${step}. Tell them what you were about to do and ask them to answer it.`;
+}
 
 type HeldOutcome = 'resume' | 'stopped' | 'finished' | 'expired';
 
@@ -75,7 +84,10 @@ let stopShortcutHeld = false;
 let quietTimer: ReturnType<typeof setTimeout> | null = null;
 let inputWatch: ReturnType<typeof setInterval> | null = null;
 let busy = 0;
-let openQuestions = 0;
+/** Questions about the run that are open, and screenshots the person is taking. */
+let openHolds = 0;
+/** The person chose to close the app, which goes on until it is gone or that is given up. */
+let closing = false;
 let lastSyntheticInputAt = 0;
 let inputWatchResumesAt = 0;
 let cursorBaseline: Electron.Point | null = null;
@@ -124,7 +136,7 @@ function announce(title: string, body: string): void {
 }
 
 function claimStopShortcut(): void {
-  if (stopShortcutHeld || openQuestions > 0) return;
+  if (stopShortcutHeld || openHolds > 0) return;
   try {
     stopShortcutHeld = globalShortcut.register(COMPUTER_USE_STOP_SHORTCUT, () => {
       stopComputerUse();
@@ -174,7 +186,7 @@ function touchQuietTimer(): void {
   if (quietTimer) clearTimeout(quietTimer);
   quietTimer = setTimeout(() => {
     quietTimer = null;
-    if (held.size > 0 || phase === 'paused' || openQuestions > 0) touchQuietTimer();
+    if (held.size > 0 || phase === 'paused' || openHolds > 0) touchQuietTimer();
     else endRun('finished');
   }, QUIET_RUN_LIMIT_MS);
   quietTimer.unref?.();
@@ -288,13 +300,14 @@ export function refuseScreenStepEarly(): void {
     touchQuietTimer();
     throw new ComputerUseRefused('paused', STOPPED_MESSAGE);
   }
+  if (closing) throw new ComputerUseRefused('paused', CLOSING_MESSAGE);
 }
 
 function screenIsWithUser(): boolean {
-  return phase === 'paused' || openQuestions > 0;
+  return phase === 'paused' || openHolds > 0;
 }
 
-async function awaitHandBack(command: string): Promise<void> {
+async function awaitHandBack(command: string, begun = false): Promise<void> {
   let outcome: HeldOutcome;
   do outcome = await holdUntilHandedBack();
   while (outcome === 'resume' && screenIsWithUser());
@@ -302,9 +315,10 @@ async function awaitHandBack(command: string): Promise<void> {
   if (outcome === 'stopped') throw new ComputerUseRefused('paused', STOPPED_MESSAGE);
   if (outcome === 'finished') throw new ComputerUseRefused('paused', FINISHED_MESSAGE);
   if (outcome === 'expired') {
-    resumeOwed = true;
-    throw new ComputerUseRefused('paused', EXPIRED_MESSAGE);
+    resumeOwed = phase !== 'idle';
+    throw new ComputerUseRefused('paused', expiredMessage(begun));
   }
+  if (begun) throw new ComputerUseRefused('paused', CUT_OFF_MESSAGE);
   if (!OBSERVING_COMMANDS.has(command)) throw new ComputerUseRefused('paused', RESUMED_MESSAGE);
 }
 
@@ -319,10 +333,13 @@ export async function enterScreenStep(
   await matchClipboardToGrant();
 }
 
-export async function confirmScreenStepStillWanted(command: string): Promise<void> {
+export async function confirmScreenStepStillWanted(
+  command: string,
+  { begun = false }: { begun?: boolean } = {},
+): Promise<void> {
   if (stopped) throw new ComputerUseRefused('paused', STOPPED_MESSAGE);
   if (phase === 'idle') throw new ComputerUseRefused('paused', FINISHED_MESSAGE);
-  if (screenIsWithUser()) await awaitHandBack(command);
+  if (screenIsWithUser()) await awaitHandBack(command, begun);
 }
 
 export async function withoutInputWatch<T>(
@@ -343,42 +360,96 @@ export async function withoutInputWatch<T>(
 }
 
 /**
- * Asks the person something about the run itself, such as whether to stop it.
- * Escape and the mouse belong to the question, so they cannot stop or pause the
- * run; the run therefore takes no step until every such question is answered.
- * An answer that ends the run does so inside `ask`, before a step is let go.
+ * Keeps computer use off the screen while the person is in `activity`: a step under way
+ * is cut off, the clipboard is theirs again before it begins, and no step runs
+ * or starts a run until every hold is over. Escape and the mouse belong to it,
+ * so they cannot stop or pause the run.
  */
-export async function holdScreenWhileAsking<T>(ask: () => Promise<T>): Promise<T> {
-  openQuestions += 1;
+async function holdScreen<T>(activity: () => Promise<T>): Promise<T> {
+  openHolds += 1;
   try {
-    return await withoutInputWatch(ask, { releaseStopShortcut: true });
+    return await withoutInputWatch(
+      async () => {
+        if (phase === 'active') stopComputerUseHelper();
+        await computerUseHelperGone();
+        return activity();
+      },
+      { releaseStopShortcut: true },
+    );
   } finally {
-    openQuestions -= 1;
-    if (openQuestions === 0) {
+    openHolds -= 1;
+    if (openHolds === 0) {
       if (phase === 'active') resumeRun();
       else if (phase === 'idle') settleHeld('resume');
     }
   }
 }
 
+/** Brings a window to the front, and gives the way back to the app the person was in. */
+function bringForward(window: BrowserWindow | null): () => Promise<void> {
+  if (!window || window.isDestroyed() || window.isFocused()) return async () => undefined;
+  if (window.isMinimized()) window.restore();
+  window.show();
+  app.focus({ steal: true });
+  return async () => {
+    if (process.platform !== 'darwin') return;
+    app.hide();
+    await new Promise((resolve) => setTimeout(resolve, APP_SWITCH_SETTLE_MS));
+  };
+}
+
+/**
+ * Asks the person whether to go on with something that ends the run, in a window
+ * they can see. A yes that has to end the run does so inside `ask`, before a step
+ * is let go. A step that waited to start a run gets the same answer.
+ */
+export async function holdScreenWhileAsking(
+  window: BrowserWindow | null,
+  ask: () => Promise<boolean>,
+): Promise<boolean> {
+  return holdScreen(async () => {
+    if (!window) app.focus({ steal: true });
+    const giveBack = bringForward(window);
+    const confirmed = await ask();
+    if (confirmed && phase === 'idle') settleHeld('stopped');
+    if (!confirmed && phase === 'active') await giveBack();
+    return confirmed;
+  });
+}
+
+/** Gives the person the screen while they take a screenshot. A run that was going on stays paused. */
+export async function lendScreen<T>(takeShot: () => Promise<T>): Promise<T> {
+  const pausesRun = phase === 'active';
+  if (pausesRun) takeOverComputerUse();
+  try {
+    return await holdScreen(takeShot);
+  } finally {
+    if (pausesRun && phase === 'paused') {
+      announce(
+        'AGI paused',
+        `You took a screenshot, so it stopped where it was. Hand back control in ${PRODUCT_NAMES.desktop} when you want it to carry on.`,
+      );
+    }
+  }
+}
+
+/** Refuses screen steps while the app closes. The result lets them run again when it does not. */
+export function closeScreenToAgents(): () => void {
+  closing = true;
+  return () => {
+    closing = false;
+  };
+}
+
 export async function askUserDuringRun<T>(
   window: BrowserWindow | null,
   ask: () => Promise<T>,
 ): Promise<T> {
-  const target = window && !window.isDestroyed() ? window : null;
-  const broughtForward = target !== null && !target.isFocused();
-  if (target && broughtForward) {
-    if (target.isMinimized()) target.restore();
-    target.show();
-    app.focus({ steal: true });
-  }
+  const giveBack = bringForward(window);
   try {
     return await withoutInputWatch(ask, { releaseStopShortcut: true });
   } finally {
-    if (broughtForward && process.platform === 'darwin') {
-      app.hide();
-      await new Promise((resolve) => setTimeout(resolve, APP_SWITCH_SETTLE_MS));
-    }
+    await giveBack();
   }
 }
 

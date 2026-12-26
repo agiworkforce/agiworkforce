@@ -2768,7 +2768,7 @@
    "type": "feature",
    "title": "Screenshot and window capture",
    "path": "20-features/014-attachment-intake-components/F014-05-screenshot-and-window-capture.md",
-   "words": 2580,
+   "words": 2576,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9338,7 +9338,7 @@
    "type": "feature",
    "title": "Screen capture and computer use",
    "path": "20-features/070-desktop-application/F070-05-screen-capture-and-computer-use.md",
-   "words": 3416,
+   "words": 3437,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13538,7 +13538,7 @@
    "type": "feature",
    "title": "Screen and window capture to chat (desktop shortcuts)",
    "path": "20-features/109-optional-native-and-ambient-extensions/F109-02-screen-and-window-capture-to-chat-desktop-shortcut.md",
-   "words": 2706,
+   "words": 2701,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"

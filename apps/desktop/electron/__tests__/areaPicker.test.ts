@@ -28,6 +28,7 @@ const app = new EventEmitter();
 /** What the clipboard holds, by type; the system's picker writes here when Control is held. */
 let copied: Record<string, string> = {};
 let copiedCanBeRead = true;
+let unreadableType: string | null = null;
 const written = vi.fn();
 vi.mock('electron', () => ({
   app,
@@ -40,19 +41,20 @@ vi.mock('electron', () => ({
         : [
             {
               types: Object.keys(held),
-              getType: async (type: string) => new Blob([copied[type] ?? 'gone'], { type }),
+              getType: async (type: string) => {
+                if (type === unreadableType) throw new Error(`${type} cannot be read`);
+                return new Blob([held[type] ?? 'gone'], { type });
+              },
             },
           ];
     },
     clear: () => {
-      copied = {};
-    },
-    write: async (items: { parts: Record<string, Blob> }[]) => {
       written();
       copied = {};
-      for (const [type, blob] of Object.entries(items[0]?.parts ?? {})) {
-        copied[type] = await blob.text();
-      }
+    },
+    write: async () => {
+      written();
+      copied = {};
     },
   },
   ClipboardItem: class {
@@ -86,6 +88,7 @@ beforeEach(() => {
   file = '';
   copied = {};
   copiedCanBeRead = true;
+  unreadableType = null;
   written.mockClear();
   runOn('darwin');
 });
@@ -114,42 +117,52 @@ describe('picking what to capture', () => {
     await expect(picked).resolves.toEqual({ kind: 'cancelled' });
   });
 
+  // The picker of macOS 27 leaves with the same status for Escape and for a
+  // capture that Control sent to the clipboard, so neither test can lean on it.
   it.each([
     ['text and a picture', { 'text/plain': 'my words', 'image/png': 'my picture' }],
     ['files', { 'text/uri-list': 'file:///tmp/report.pdf' }],
     ['nothing', {}],
   ])(
-    'attaches what Control sent to the clipboard, and puts back a copy of %s',
+    'takes no picture from the clipboard, only says that one arrived over %s',
     async (_name, before) => {
       copied = { ...before };
       const picked = pickScreenArea();
       await opened();
-      copied = { 'image/png': 'area' };
+      copied = { 'image/png': 'area, or a copy from my phone' };
       picker.emit('close', 0);
-      await expect(picked).resolves.toEqual({ kind: 'picture', png: Buffer.from('area') });
-      expect(copied).toEqual(before);
+      await expect(picked).resolves.toEqual({ kind: 'clipboard-changed' });
+      expect(copied).toEqual({ 'image/png': 'area, or a copy from my phone' });
+      expect(written).not.toHaveBeenCalled();
     },
   );
 
-  it('says when what the person had copied could not be put back', async () => {
+  it.each([
+    ['a copied picture', { 'image/png': 'my picture' }, null],
+    [
+      'a copied picture beside a type that cannot be read',
+      { 'image/png': 'p', other: 'x' },
+      'other',
+    ],
+  ])('leaves %s alone after Escape', async (_name, before, unreadable) => {
+    copied = { ...before };
+    unreadableType = unreadable;
+    const picked = pickScreenArea();
+    await opened();
+    picker.emit('close', 0);
+    await expect(picked).resolves.toEqual({ kind: 'cancelled' });
+    expect(copied).toEqual(before);
+    expect(written).not.toHaveBeenCalled();
+  });
+
+  it('calls no picture new when it could not read what was there before', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     copiedCanBeRead = false;
     const picked = pickScreenArea();
     await opened();
     copiedCanBeRead = true;
-    copied = { 'image/png': 'area' };
-    picker.emit('close', 0);
-    await expect(picked).resolves.toEqual({
-      kind: 'picture',
-      png: Buffer.from('area'),
-      replacedCopy: true,
-    });
-  });
-
-  it('leaves a copied picture alone after Escape', async () => {
     copied = { 'image/png': 'my picture' };
-    const picked = pickScreenArea();
-    await opened();
-    picker.emit('close', 1);
+    picker.emit('close', 0);
     await expect(picked).resolves.toEqual({ kind: 'cancelled' });
     expect(written).not.toHaveBeenCalled();
   });
