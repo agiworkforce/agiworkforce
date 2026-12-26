@@ -1984,26 +1984,39 @@ impl TurnHostAdapter<'_> {
         }
     }
 
-    /// Whether a local model stopped because its loaded context was full: it
-    /// was cut for length before it wrote as much as it was asked for.
-    fn window_was_full(&self, outcome: &agiworkforce_llm::ChatOutcome) -> bool {
-        outcome
+    /// Whether a local model stopped because its loaded context was full. One
+    /// that was cut for length with room to spare met another limit, such as
+    /// one set on the server.
+    async fn window_was_full(&mut self, outcome: &agiworkforce_llm::ChatOutcome) -> bool {
+        let cut = outcome
             .stop
             .as_ref()
             .is_some_and(agiworkforce_llm::GenerationStop::is_output_limit)
-            && outcome.usage.output_tokens < self.max_tokens
-            && self.session.local_overflow(0, false).is_some()
+            && outcome.usage.output_tokens < self.max_tokens;
+        if !cut || self.session.local_overflow(0, false).is_none() {
+            return false;
+        }
+        if self.session.known_context_window().is_none() {
+            self.session.refresh_local_window(self.config).await;
+        }
+        let used = outcome.usage.input_tokens as usize + outcome.usage.output_tokens as usize;
+        self.session
+            .known_context_window()
+            .is_some_and(|window| used + window / 16 >= window)
     }
 
     /// A local server takes a request that leaves no room for the answer and
     /// then cuts the answer off. One that came to nothing was too long.
-    fn refused_if_window_was_full(&mut self, answered: Result<Completion>) -> Result<Completion> {
+    async fn refused_if_window_was_full(
+        &mut self,
+        answered: Result<Completion>,
+    ) -> Result<Completion> {
         let completion = answered?;
         let came_to_nothing = matches!(
             judge_generation(&completion.outcome),
             GenerationVerdict::Failed(IncompleteTurnCause::OutputLimitReached)
         );
-        if !came_to_nothing || !self.window_was_full(&completion.outcome) {
+        if !came_to_nothing || !self.window_was_full(&completion.outcome).await {
             return Ok(completion);
         }
         self.record_completion_usage(&completion);
@@ -2026,7 +2039,7 @@ impl TurnHostAdapter<'_> {
             .shown
             .store(false, std::sync::atomic::Ordering::Relaxed);
         let mut answered = self.request(phase).await;
-        answered = self.refused_if_window_was_full(answered);
+        answered = self.refused_if_window_was_full(answered).await;
         if answered
             .as_ref()
             .is_err_and(|error| self.can_send_less(error))
@@ -2039,7 +2052,7 @@ impl TurnHostAdapter<'_> {
             if smaller || self.session.fallback_chain.is_some() {
                 self.room.sent_again = true;
                 answered = self.request(phase).await;
-                answered = self.refused_if_window_was_full(answered);
+                answered = self.refused_if_window_was_full(answered).await;
             }
         }
         answered.map_err(|error| {
@@ -2525,7 +2538,7 @@ impl TurnHostAdapter<'_> {
         match judge_generation(&completion.outcome) {
             GenerationVerdict::Continues | GenerationVerdict::Delivered => Ok(completion),
             GenerationVerdict::DeliveredIncomplete(cause) => {
-                if self.window_was_full(&completion.outcome) {
+                if self.window_was_full(&completion.outcome).await {
                     self.session.warn_of_a_full_window();
                 }
                 self.deliver_incomplete(completion, cause)

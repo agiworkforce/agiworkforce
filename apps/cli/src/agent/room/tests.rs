@@ -449,6 +449,11 @@ async fn a_local_turn_stays_inside_what_the_server_loaded() {
         session.total_input_tokens as usize, all,
         "a summary went unbilled"
     );
+    assert_eq!(
+        session.cost_ledger.turns as usize,
+        server.summaries() + 1,
+        "one entry for each summary and one for the turn"
+    );
 
     let told = events.lock().expect("events").clone();
     let compacted: Vec<(usize, usize)> = told
@@ -577,11 +582,11 @@ async fn a_first_answer_sent_again_with_less_still_streams() {
     assert!(prompt_tokens(&sent[1]) < prompt_tokens(&sent[0]));
 }
 
-fn cut_off(text: &str, request: &serde_json::Value) -> String {
+fn cut_off(text: &str, input_tokens: usize) -> String {
     stream(
         serde_json::json!({ "content": text }),
         "length",
-        prompt_tokens(request),
+        input_tokens,
     )
 }
 
@@ -592,7 +597,7 @@ async fn an_answer_a_full_window_left_no_room_for_is_asked_for_again_with_less()
         if is_summary(request) {
             says("The parser keeps a cursor.", request)
         } else if earlier == 0 {
-            cut_off("", request)
+            cut_off("", 32_700)
         } else {
             says("Here is the answer.", request)
         }
@@ -606,14 +611,18 @@ async fn an_answer_a_full_window_left_no_room_for_is_asked_for_again_with_less()
         .expect("answered");
     assert_eq!(turn.response, "Here is the answer.");
     assert_eq!(server.turn_requests().len(), 2);
-    let read: usize = server.requests().iter().map(prompt_tokens).sum();
-    assert_eq!(session.total_input_tokens as usize, read, "unbilled");
+    let read: usize = server.requests()[1..].iter().map(prompt_tokens).sum();
+    assert_eq!(
+        session.total_input_tokens as usize,
+        read + 32_700,
+        "unbilled"
+    );
 }
 
 #[tokio::test]
 async fn a_window_that_stays_full_is_named_instead_of_the_models_longest_answer() {
     let folder = Folder::with_parts(0, 0);
-    let server = FixtureServer::start(Some(32_768), |request, _| cut_off("", request)).await;
+    let server = FixtureServer::start(Some(32_768), |_, _| cut_off("", 32_700)).await;
     let mut session = session_in(&folder);
     earlier_turns(&mut session);
     let error = session
@@ -627,7 +636,7 @@ async fn a_window_that_stays_full_is_named_instead_of_the_models_longest_answer(
         "{error:#}"
     );
 
-    let partial = FixtureServer::start(Some(32_768), |request, _| cut_off("Half", request)).await;
+    let partial = FixtureServer::start(Some(32_768), |_, _| cut_off("Half", 32_700)).await;
     let mut session = session_in(&folder);
     let events = heard(&mut session);
     let turn = session
@@ -644,12 +653,31 @@ async fn a_window_that_stays_full_is_named_instead_of_the_models_longest_answer(
 }
 
 #[tokio::test]
+async fn an_answer_cut_with_room_to_spare_is_not_called_a_full_window() {
+    let folder = Folder::with_parts(0, 0);
+    let server = FixtureServer::start(Some(32_768), |_, _| cut_off("", 1_000)).await;
+    let mut session = session_in(&folder);
+    earlier_turns(&mut session);
+    let error = session
+        .send(&server.config(), "Go on", Box::new(|_| {}))
+        .await
+        .map(|turn| turn.response)
+        .expect_err("cut off");
+    assert_eq!(server.requests().len(), 1);
+    assert!(
+        !format!("{error:#}").contains("tokens of context"),
+        "{error:#}"
+    );
+}
+
+#[tokio::test]
 async fn a_summary_cut_off_while_the_model_was_still_reasoning_is_not_used() {
     let folder = Folder::with_parts(0, 0);
     let server = FixtureServer::start(None, |request, earlier| {
         if is_summary(request) {
             let text = "Progress: part 1 has been read (via read";
-            cut_off(text, request).replace("\"completion_tokens\":20", "\"completion_tokens\":2048")
+            cut_off(text, prompt_tokens(request))
+                .replace("\"completion_tokens\":20", "\"completion_tokens\":2048")
         } else if earlier == 0 {
             too_long(request, 8_192)
         } else {
