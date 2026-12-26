@@ -142,6 +142,39 @@ function settledByRow(row: CredentialEvidence): boolean | null {
   return null;
 }
 
+const RECORDED_SIGN_IN = `
+  select r.credential_family_id, r.identity_session_id,${LIVE_CREDENTIAL}
+    from device_registrations r
+   where r.user_id = $1
+     and r.surface = $2
+     and r.install_id = $3
+   limit 1`;
+
+export interface RecordedSignIn {
+  credentialFamilyId: string | null;
+  identitySessionId: string | null;
+  live: boolean;
+}
+
+/** The sign-in an install is registered with, and whether it is still live. */
+export async function readRecordedSignIn(
+  db: DatabaseAdapter,
+  install: { userId: string; surface: DeviceSurface; installId: string },
+  sessions: IdentitySessionCheck = identitySessionCheck(),
+): Promise<RecordedSignIn | null> {
+  const [row] = await db.query<CredentialEvidence>(RECORDED_SIGN_IN, [
+    install.userId,
+    install.surface,
+    install.installId,
+  ]);
+  if (!row) return null;
+  return {
+    credentialFamilyId: row.credential_family_id,
+    identitySessionId: row.identity_session_id,
+    live: await isAuthenticated(row, install.userId, sessions),
+  };
+}
+
 async function isAuthenticated(
   row: CredentialEvidence,
   userId: string,
