@@ -301,6 +301,7 @@ import {
   readUserSiteAllowlist,
 } from './features/site-policy/store';
 import { isUserBlockedSite, readUserSiteBlocklist } from './features/site-policy/userBlocklist';
+import { createPressBurst, type ComposerPress } from './features/side-panel/pressBurst';
 import { requestReadGrant, type ReadGrant } from './features/side-panel/readGrant';
 import { readChromeLinkedPage } from './features/cloud-bridge/pageContextClient';
 import {
@@ -18967,11 +18968,14 @@ function buildUI(): void {
     'data-mode': 'send',
   });
   sendBtn.appendChild(renderIcon(ArrowUp, 16));
+  const pressBurst = createPressBurst();
   sendBtn.addEventListener('click', () => {
     if (sendBtn.getAttribute('data-mode') === 'stop') {
+      pressBurst.acts('stop');
       cancelCurrentManagedStream(true);
       return;
     }
+    pressBurst.acts('send');
     const text = inputEl.value;
     if (handleUnattendedCommand(text)) return;
     if (offerOtherTabs(text, true)) return;
@@ -20069,6 +20073,34 @@ function buildUI(): void {
 
   composerBarEnd.appendChild(micBtn);
   composerBarEnd.appendChild(sendBtn);
+  const pressOn = (target: EventTarget | null): ComposerPress | null => {
+    if (!(target instanceof Node)) return null;
+    if (micBtn.contains(target)) return 'voice';
+    if (!sendBtn.contains(target)) return null;
+    const mode = sendBtn.getAttribute('data-mode');
+    return mode === 'stop' || mode === 'stopping' ? mode : 'send';
+  };
+  // A button that is switched off reports no click, only the pointer going down on it.
+  composerBarEnd.addEventListener(
+    'pointerdown',
+    (event) => {
+      const press = pressOn(event.target);
+      if (press) pressBurst.ignores(press);
+    },
+    true,
+  );
+  composerBarEnd.addEventListener(
+    'click',
+    (event) => {
+      const press = pressOn(event.target);
+      if (!press) return;
+      if (pressBurst.ignores(press)) {
+        event.stopImmediatePropagation();
+        event.preventDefault();
+      } else if (press === 'voice') pressBurst.acts(press);
+    },
+    true,
+  );
   composerShell.appendChild(composerBar);
 
   const bridgeNotice = el('div', { id: 'sp-bridge-notice' });

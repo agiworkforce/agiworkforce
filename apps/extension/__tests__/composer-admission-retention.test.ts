@@ -1,3 +1,4 @@
+import { createPressBurst } from '../src/features/side-panel/pressBurst';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -274,6 +275,7 @@ describe('composer input clearing', () => {
       'composerDocumentsSettled',
       't',
       'updateAttachmentPreview',
+      'pressBurst',
       compiled,
     )(
       inputEl,
@@ -290,6 +292,7 @@ describe('composer input clearing', () => {
       () => true,
       (key: string) => key,
       vi.fn(),
+      createPressBurst(),
     );
     const event = { key: 'Enter', preventDefault: vi.fn() };
     listener(event);

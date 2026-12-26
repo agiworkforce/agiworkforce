@@ -359,6 +359,77 @@ describe('side panel Stop confirmation', () => {
     expect(chats()).toHaveLength(1);
   }
 
+  describe('quick presses on Stop', () => {
+    const button = (id: string): HTMLButtonElement =>
+      document.getElementById(id) as HTMLButtonElement;
+    let clock = 0;
+
+    beforeEach(() => {
+      // Long before the real clock, so no burst made here reaches the tests after it.
+      clock = -1_000_000;
+      vi.spyOn(performance, 'now').mockImplementation(() => clock);
+      chromeMock.cancellationReply = async () => ({
+        success: true,
+        cancellationConfirmed: true,
+      });
+    });
+    afterEach(() => vi.mocked(performance.now).mockRestore());
+
+    const later = (milliseconds: number): void => void (clock += milliseconds);
+    const draft = (): void => {
+      input().value = 'Unfinished draft';
+      input().dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    async function stopWithDraft(): Promise<void> {
+      later(10_000);
+      const message = await startRun();
+      draft();
+      later(10_000);
+      sendButton().click();
+      chunk(message, { done: true, text: '' });
+      await vi.waitFor(() => expect(sendButton().getAttribute('data-mode')).toBe('send'));
+      expect(input().value).toBe('Unfinished draft');
+    }
+
+    it('never send the draft, however many follow each other', async () => {
+      await stopWithDraft();
+      for (let press = 0; press < 4; press += 1) {
+        later(400);
+        sendButton().click();
+      }
+      expect(input().value).toBe('Unfinished draft');
+      expect(chats()).toHaveLength(1);
+      // Half a second of rest ends the burst, and Send works again.
+      later(500);
+      sendButton().click();
+      expect(input().value).toBe('');
+      await vi.waitFor(() => expect(chats()).toHaveLength(2));
+    });
+
+    it('do not start dictation when the microphone moves into the place of Stop', async () => {
+      await stopWithDraft();
+      later(200);
+      button('sp-mic-btn').click();
+      expect(button('sp-mic-notice').classList.contains('visible')).toBe(false);
+      expect(input().value).toBe('Unfinished draft');
+    });
+
+    it('do not stop a reply that a double press on Send has just started', async () => {
+      later(10_000);
+      draft();
+      await vi.waitFor(() => expect(sendButton().disabled).toBe(false));
+      sendButton().click();
+      expect(sendButton().getAttribute('data-mode')).toBe('stop');
+      later(150);
+      sendButton().click();
+      expect(sendButton().getAttribute('data-mode')).toBe('stop');
+      await vi.waitFor(() => expect(chats()).toHaveLength(1));
+      later(600);
+      sendButton().click();
+      expect(sendButton().getAttribute('data-mode')).not.toBe('stop');
+    });
+  });
+
   it('clears an open Memory view before a replacement session receives a delayed response', async () => {
     let reply!: (response: unknown) => void;
     chromeMock.memoryReply = () => new Promise((resolve) => (reply = resolve));
