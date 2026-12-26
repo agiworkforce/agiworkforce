@@ -302,6 +302,9 @@ export const SUPPORT_DOC_METADATA: Readonly<Record<string, DocMetadata>> = Objec
   'keyboard-shortcuts': metadata('ga', 'user', ['web', 'desktop'], ALL_DOC_PLANS, {
     featureIds: ['F005-08', 'F084-07'],
   }),
+  'known-limitations': metadata('ga', 'user', ALL_DOC_PLATFORMS, ALL_DOC_PLANS, {
+    featureIds: ['F002-03', 'F004-08', 'F035-01', 'F044-01', 'F046-01', 'F087-04'],
+  }),
   library: metadata('ga', 'user', ['web'], CLOUD_DOC_PLANS, {
     featureIds: ['F004-09', 'F009-07', 'F024-01', 'F024-09'],
   }),
@@ -315,6 +318,9 @@ export const SUPPORT_DOC_METADATA: Readonly<Record<string, DocMetadata>> = Objec
     CLOUD_DOC_PLANS,
     { apiVersions: ['v1'], featureIds: ['F076-13'] },
   ),
+  'managed-settings': metadata('beta', 'admin', ['cli', 'vscode'], ALL_DOC_PLANS, {
+    featureIds: ['F072-10', 'F087-09', 'F098-11'],
+  }),
   'mcp-connections': metadata(
     CONNECTOR_DOC_MATURITY,
     'developer',

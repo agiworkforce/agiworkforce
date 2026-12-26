@@ -4,7 +4,7 @@ title: Connect a custom MCP server
 path: /connectors/mcp-directory
 category: connectors
 tags: mcp, model context protocol, custom mcp, mcp server, remote mcp, mcp url, auth token, tool discovery, mcp directory, mcp-server, scopes
-updated: 2026-12-13
+updated: 2026-12-26
 description: How to connect a custom MCP server, what discovery results mean and which permissions and limits apply.
 scope: public
 ---
@@ -71,6 +71,8 @@ MCP client, so the protocol works in both directions. The CLI is {{STATUS.cli}}.
 
 ## Where MCP servers run
 
-The desktop app uses the hosted connector service and does not run local MCP
-servers. The mobile app does not connect to local MCP servers either. To run a
-local MCP server, use the CLI.
+Chat in the desktop app uses the hosted connector service and does not start MCP
+servers on your computer. Only its coding sessions in a local folder do: they
+run the CLI, which starts the servers you set up. Manage those servers in the
+desktop app's settings, under **Developer**, or with `agi mcp` in the CLI. The
+mobile app does not connect to local MCP servers.

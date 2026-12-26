@@ -1,7 +1,7 @@
 ---
 title: API reference
 description: Every endpoint in the published OpenAPI bundle, grouped by area, with the credential each one accepts.
-updated: 2026-12-05
+updated: 2026-12-26
 ---
 
 This reference is generated from the published [OpenAPI bundle](/openapi.json), so it always matches what the API declares. Each group below has its own page with parameters, request bodies and responses.
@@ -26,4 +26,4 @@ Three kinds of credential exist, and they are not interchangeable. Every operati
 | Workspace API key | `agiadm_…`     | The workspace console, under Audit   | Workspace administration on Team and Enterprise plans.     |
 | Session token     | A bearer token | Signing in to an app                 | The apps themselves. Accepted where an operation lists it. |
 
-Send any of them as `Authorization: Bearer <credential>`. A call without the scope an operation needs answers 403.
+Send any of them as `Authorization: Bearer <credential>`. A call without the scope an operation needs answers 403. [Errors and limits](/docs/api/errors-and-limits) explains the statuses, which requests to send again and the rate-limit headers.

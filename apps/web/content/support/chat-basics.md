@@ -4,7 +4,7 @@ title: Start, steer and manage a chat
 path: /chat
 category: chat
 tags: theme, dark theme, dark mode, light mode, appearance, accent colour, high contrast, motion, chat font, text size, display language, chat, new chat, conversation, compose, send message, edit message, regenerate, retry, branch, variant, rename, archive, delete chat, thinking, response style
-updated: 2026-12-13
+updated: 2026-12-26
 description: How to start a chat, choose how answers are written, attach files, edit or branch a conversation and organize chats.
 scope: public
 ---
@@ -86,5 +86,9 @@ loses nothing.
 
 ## Deep Research and images on other surfaces
 
-The CLI, the VS Code extension and the Chrome extension do not run Deep
-Research reports. The VS Code and Chrome extensions do not generate images.
+The **+** menu of the Chrome side panel shows a **Deep Research** switch only
+when your plan includes it. The report arrives as a reply in the chat, and the
+side panel does not keep a list of past reports.
+
+The CLI and the VS Code extension do not run Deep Research reports. The VS Code
+extension does not generate images.

@@ -1,7 +1,7 @@
 ---
 title: Get started with the CLI
 description: Install the agi command, sign in or bring a key or a local model, and run your first task in a repository.
-updated: 2026-12-05
+updated: 2026-12-26
 ---
 
 The CLI is {{STATUS.cli}}. The [CLI page](/cli) shows the install command and the signed release it installs. When no signed release is published, the page and the installer say so, and nothing is installed.
@@ -10,7 +10,7 @@ The CLI is {{STATUS.cli}}. The [CLI page](/cli) shows the install command and th
 
 `agi` is a coding agent for the terminal. It reads and changes the repository you run it in, runs commands, reviews diffs, and keeps sessions you can resume. It also runs the local agent that Desktop and the VS Code extension use. `agiworkforce` is a second name for the same command.
 
-It is the one app that supports all three routes for a model:
+It supports all three routes for a model, and so does the VS Code extension, which runs the CLI:
 
 | Route        | How you set it up                                        | Plan needed                  |
 | ------------ | -------------------------------------------------------- | ---------------------------- |
@@ -54,3 +54,7 @@ A session stays on the route it started on. The CLI refuses a request when the s
 ## Sandboxing
 
 On macOS, `agi sandbox` uses Seatbelt. On Linux it uses bubblewrap, which you install yourself; without it the command refuses to run. Windows has no sandbox, so commands the agent runs there have your full user rights: approve each one, or use the CLI inside WSL.
+
+## If your organization manages the CLI
+
+An administrator can install a managed settings file on your computer. It can fix the permission mode and the privacy mode, block commands and keep the sandbox on, and it wins over your own settings. [Managed settings for the CLI](/help/managed-settings) lists what it can set.
