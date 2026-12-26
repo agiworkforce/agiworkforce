@@ -21,6 +21,8 @@ import { pgConnectionParams } from '../../scripts/lib/pg-dump-restore.mjs';
 const LEFT_BEHIND =
   /^(VERCEL($|_(?!(AI_)?GATEWAY_))|TURBO_|NX_|KV_|UPSTASH_|REDIS_|POSTGRES_|PG[A-Z]+$|NEON_|(AGI_)?DATABASE_|AGI_KV_|AGI_DEPLOY|AGI_RELEASE_SHA$|AGI_BOT_|AGI_DB_LOW_POWER$|NEXT_PUBLIC_VERCEL_|NEXT_PUBLIC_AGI_BOT_|WORKFLOW_|NODE_|PORT$|HOSTNAME$)/;
 const PUBLIC = /^NEXT_PUBLIC_/;
+/** Whether the product may take money: carried over in words, never left to a default. */
+const CHECKOUT = 'STRIPE_CHECKOUT_ENABLED';
 
 export function readSettings(source) {
   const values = {};
@@ -76,6 +78,10 @@ function main() {
     );
     return;
   }
+  if (!values[CHECKOUT]?.trim())
+    throw new Error(
+      `${CHECKOUT} is missing or empty. Write ${CHECKOUT}=false in that file, or true if people may already pay, and run this again`,
+    );
   process.stdout.write(renderSettings(values));
   console.error(`${Object.keys(values).length} settings taken over.`);
   if (report.leftBehind.length) console.error(`Left behind: ${report.leftBehind.join(', ')}`);

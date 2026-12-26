@@ -102,7 +102,7 @@ import {
   CHECKOUT_AVAILABILITY_ERROR_NOTICE,
   CHECKOUT_AVAILABILITY_LOADING_NOTICE,
   CHECKOUT_DISABLED_NOTICE,
-  CHECKOUT_ENABLED,
+  checkoutState,
   checkoutUnavailableNotice,
   formatLocalizedAmount,
   formatPlanAmount,
@@ -316,6 +316,7 @@ export default function PricingPage() {
   }, [billing?.plan, refetchBilling]);
 
   const { localizedPricing, pricingStatus } = useLocalizedPricing();
+  const checkout = checkoutState(localizedPricing);
   const priceLocale = useMounted() ? undefined : SERVER_RENDER_PRICE_LOCALE;
   const [pendingPlan, setPendingPlan] = useState<CheckoutPlan | null>(null);
   const [portalPending, setPortalPending] = useState(false);
@@ -470,7 +471,7 @@ export default function PricingPage() {
     !authInitialized ||
     (Boolean(user) && billingLoading) ||
     (Boolean(user) && hasActivePaidPlan && !billingPolicyReady) ||
-    !CHECKOUT_ENABLED ||
+    (Boolean(user) && checkout === 'closed') ||
     (Boolean(user) && !hasActivePaidPlan && pricingStatus !== 'ready');
   const showsCheckoutAvailability =
     Boolean(user) && !hasActivePaidPlan && !paymentOverdue && !upgradesWaitlisted;
@@ -669,7 +670,7 @@ export default function PricingPage() {
       }
     }
 
-    if (!CHECKOUT_ENABLED) {
+    if (checkout === 'closed') {
       toast.error('Checkout is temporarily unavailable. Please try again later.');
       return;
     }
@@ -808,7 +809,7 @@ export default function PricingPage() {
   function comparisonAction(plan: ComparedPlan): PlanComparisonPlan['action'] {
     if (isEnterprisePlanTier(plan)) return { href: '/contact-sales', label: t('contactSalesCta') };
     if (isFreeBillingPlanTier(plan)) return freePlanLink() ?? undefined;
-    if (!authInitialized || paymentOverdue || !CHECKOUT_ENABLED) return undefined;
+    if (!authInitialized || paymentOverdue || (user && checkout === 'closed')) return undefined;
     if (planRelationship(plan) !== 'upgrade' || upgradesWaitlisted) return undefined;
     if (hasActivePaidPlan && accountSubscription?.subscription_source !== 'stripe')
       return undefined;
@@ -1154,7 +1155,7 @@ export default function PricingPage() {
                   ]}
                 />
               </div>
-              {!CHECKOUT_ENABLED ? (
+              {checkout === 'closed' ? (
                 <p role="status" className={styles['notice']}>
                   {CHECKOUT_DISABLED_NOTICE}
                 </p>

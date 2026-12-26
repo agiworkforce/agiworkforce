@@ -88,6 +88,9 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     severity,
     subject,
     text,
+    conditions: Object.fromEntries(
+      triggered.map((alert) => [alert.alert_name, alert.current_count / alert.threshold]),
+    ),
     publishStatus: false,
   });
 

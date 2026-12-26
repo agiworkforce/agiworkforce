@@ -122,6 +122,30 @@ describe('GET /api/cron/health-probe', () => {
     );
   });
 
+  it('puts an outage nobody could be told about on the public mirror, without its details', async () => {
+    vi.stubEnv('AGI_STATUS_MIRROR_WRITE_URL', 'https://mirror.example.test/status.json');
+    const fetchMock = vi.fn(
+      async (_url: string, _init?: RequestInit) => new Response('', { status: 200 }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    mocks.runHealthChecks.mockResolvedValue(health('unhealthy'));
+    mocks.sendSupportEmail.mockResolvedValue({ delivered: false, reason: 'not_configured' });
+
+    try {
+      await GET(req());
+    } finally {
+      vi.unstubAllEnvs();
+      vi.unstubAllGlobals();
+    }
+
+    const published = fetchMock.mock.calls.find(
+      ([url]) => url === 'https://mirror.example.test/status.json',
+    );
+    const body = String(published?.[1]?.body);
+    expect(JSON.parse(body)).toMatchObject({ status: 'disrupted' });
+    expect(body).not.toContain('database');
+  });
+
   it('notifies at WARNING for a Stripe-only degradation, not as an outage', async () => {
     mocks.runHealthChecks.mockResolvedValue(health('degraded'));
 
@@ -132,6 +156,40 @@ describe('GET /api/cron/health-probe', () => {
     expect(mocks.sendSupportEmail).toHaveBeenCalledWith(
       expect.objectContaining({ subject: expect.stringContaining('WARNING') }),
     );
+  });
+
+  it('mails once while payments stay down, and again when another check that recovered fails again', async () => {
+    const values = new Map<string, unknown>();
+    mocks.getKeyValueStore.mockReturnValue({
+      get: async (key: string) => values.get(key) ?? null,
+      set: async (key: string, value: unknown) => Boolean(values.set(key, value)),
+      delete: async (key: string) => (values.delete(key) ? 1 : 0),
+      increment: async () => 2,
+      expire: async () => true,
+    });
+    const search = (status: string) => {
+      const result = health('degraded');
+      return {
+        ...result,
+        checks: { ...result.checks, search: { status, message: 'unavailable' } },
+      };
+    };
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const mailed: number[] = [];
+    try {
+      for (let run = 0; run < 24; run += 1) {
+        vi.setSystemTime(Date.parse('2027-01-02T00:00:00.000Z') + run * 10 * 60_000);
+        const failing = run < 2 || run >= 14;
+        mocks.runHealthChecks.mockResolvedValue(search(failing ? 'unhealthy' : 'healthy'));
+        mocks.sendSupportEmail.mockClear();
+        await GET(req());
+        if (mocks.sendSupportEmail.mock.calls.length > 0) mailed.push(run);
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+
+    expect(mailed).toEqual([0, 14]);
   });
 
   it('describes a WARNING by the checks that failed, not as a billing-only outage', async () => {

@@ -46,6 +46,7 @@ const FAST_BURN = {
   samples: 400,
   attainment: 0.775,
   severity: 'critical' as const,
+  conditions: { chat: 0.9 },
 };
 
 const COST_ANOMALY = {
@@ -71,7 +72,7 @@ function clean(alerts: unknown[] = [], failed: unknown[] = []) {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.verifyCronRequest.mockReturnValue(true);
-  mocks.evaluateBurnRates.mockResolvedValue([]);
+  mocks.evaluateBurnRates.mockResolvedValue(clean());
   mocks.evaluateAnomalies.mockResolvedValue(clean());
   mocks.clearIncident.mockResolvedValue(undefined);
   mocks.notifyIncident.mockResolvedValue({
@@ -157,7 +158,10 @@ describe(`GET ${ROUTE}`, () => {
     const response = await GET(request());
 
     expect(response.status).toBe(500);
-    expect(mocks.notifyIncident).toHaveBeenCalledTimes(1);
+    expect(mocks.notifyIncident.mock.calls.map(([notice]) => notice.key)).toEqual([
+      'slo-anomaly:critical',
+      'slo-unread',
+    ]);
     await expect(response.json()).resolves.toMatchObject({
       anomalies: {
         evaluation: 'incomplete',
@@ -190,7 +194,7 @@ describe(`GET ${ROUTE}`, () => {
   });
 
   it('keeps the burn receipt separate from a failed anomaly delivery', async () => {
-    mocks.evaluateBurnRates.mockResolvedValue([FAST_BURN]);
+    mocks.evaluateBurnRates.mockResolvedValue(clean([FAST_BURN]));
     mocks.evaluateAnomalies.mockResolvedValue(clean([COST_ANOMALY]));
     mocks.notifyIncident
       .mockResolvedValueOnce({
@@ -229,7 +233,7 @@ describe(`GET ${ROUTE}`, () => {
   });
 
   it('keeps the severity that is still firing and retires the other', async () => {
-    mocks.evaluateBurnRates.mockResolvedValue([FAST_BURN]);
+    mocks.evaluateBurnRates.mockResolvedValue(clean([FAST_BURN]));
 
     await GET(request());
 
@@ -257,7 +261,7 @@ describe(`GET ${ROUTE}`, () => {
   });
 
   it('raises an incident naming the burning domain when a fast burn fires', async () => {
-    mocks.evaluateBurnRates.mockResolvedValue([FAST_BURN]);
+    mocks.evaluateBurnRates.mockResolvedValue(clean([FAST_BURN]));
 
     const response = await GET(request());
 
@@ -278,9 +282,18 @@ describe(`GET ${ROUTE}`, () => {
   });
 
   it('warns rather than pages critical when only the slow window is burning', async () => {
-    mocks.evaluateBurnRates.mockResolvedValue([
-      { ...FAST_BURN, window: 'slow', hours: 6, burnRate: 7.2, threshold: 6, severity: 'warning' },
-    ]);
+    mocks.evaluateBurnRates.mockResolvedValue(
+      clean([
+        {
+          ...FAST_BURN,
+          window: 'slow',
+          hours: 6,
+          burnRate: 7.2,
+          threshold: 6,
+          severity: 'warning',
+        },
+      ]),
+    );
 
     await GET(request());
 
@@ -289,8 +302,66 @@ describe(`GET ${ROUTE}`, () => {
     );
   });
 
+  it('sends the alerts it has and still fails the run when an objective is unread', async () => {
+    mocks.evaluateBurnRates.mockResolvedValue(
+      clean([FAST_BURN], [{ id: 'work', error: 'permission denied' }]),
+    );
+
+    const response = await GET(request());
+
+    expect(response.status).toBe(500);
+    await expect(response.json()).resolves.toMatchObject({
+      burning: 1,
+      delivery: 'delivered',
+      failedObjectives: ['work'],
+      unreadDelivery: 'delivered',
+    });
+    expect(mocks.notifyIncident.mock.calls.map(([notice]) => notice.key)).toEqual([
+      'slo-unread',
+      'slo-burn:critical',
+    ]);
+    expect(mocks.clearIncident).not.toHaveBeenCalledWith(expect.stringContaining('slo-burn'));
+  });
+
+  it('tells a person, fails the run and retires nothing when only an objective is unread', async () => {
+    mocks.evaluateBurnRates.mockResolvedValue(
+      clean([], [{ id: 'work', error: 'permission denied' }]),
+    );
+
+    const response = await GET(request());
+
+    expect(response.status).toBe(500);
+    expect(mocks.notifyIncident).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ key: 'slo-unread', text: expect.stringContaining('- work') }),
+    );
+    expect(mocks.clearIncident).not.toHaveBeenCalledWith(expect.stringContaining('slo-burn'));
+    expect(mocks.clearIncident).not.toHaveBeenCalledWith('slo-unread');
+  });
+
+  it('describes a few failures as a count, not as a burn rate', async () => {
+    mocks.evaluateBurnRates.mockResolvedValue(
+      clean([
+        {
+          ...FAST_BURN,
+          window: 'slow',
+          hours: 6,
+          samples: 5,
+          attainment: 0,
+          severity: 'warning',
+          fewSamples: true,
+        },
+      ]),
+    );
+
+    await GET(request());
+
+    const { text } = mocks.notifyIncident.mock.calls[0]?.[0] as { text: string };
+    expect(text).toContain('- Chat (chat): 5 of 5 failed in the last 6h');
+    expect(text).not.toContain('monthly budget');
+  });
+
   it('answers 200 when only the pager or channel accepted the alert', async () => {
-    mocks.evaluateBurnRates.mockResolvedValue([FAST_BURN]);
+    mocks.evaluateBurnRates.mockResolvedValue(clean([FAST_BURN]));
     mocks.notifyIncident.mockResolvedValue({
       level: 1,
       notified: ['primary'],
@@ -306,7 +377,7 @@ describe(`GET ${ROUTE}`, () => {
   });
 
   it('answers 500 when neither the email nor the pager reached a human', async () => {
-    mocks.evaluateBurnRates.mockResolvedValue([FAST_BURN]);
+    mocks.evaluateBurnRates.mockResolvedValue(clean([FAST_BURN]));
     mocks.notifyIncident.mockResolvedValue({
       level: 3,
       notified: ['primary'],

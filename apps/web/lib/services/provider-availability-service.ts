@@ -3,6 +3,7 @@ import 'server-only';
 import type { ErrorCategory } from '@agiworkforce/provider-runtime';
 import { isCredentialUnfunded, resolveCredentialCooldownConfig } from '@agiworkforce/routing';
 import { logger } from '@/lib/logger';
+import { reportProviderAccountFault } from '@/lib/server/incident/provider-account';
 import { getKeyValueStore } from '@/lib/server/key-value';
 import { getCredentialCooldownSnapshot } from '@/lib/services/free-lane/runtime-state-service';
 
@@ -60,6 +61,7 @@ export function markProviderDegraded(
   category: ProviderDegradedCategory,
   nowMs: number = Date.now(),
 ): void {
+  if (category === 'billing_exhausted') reportProviderAccountFault(providerKey, 'unfunded');
   const reason = DEGRADED_REASON_TEXT[category];
   const untilMs = nowMs + DEGRADED_TTL_SECONDS * 1000;
   memoryMarks.set(providerKey, { reason, untilMs });

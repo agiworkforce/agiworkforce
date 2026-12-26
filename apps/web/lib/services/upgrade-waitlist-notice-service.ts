@@ -10,6 +10,7 @@ import {
   UNATTENDED_RUN_DENIED_STATUSES,
   ownerMayRunUnattendedSql,
 } from '@/lib/auth/account-lifecycle';
+import { checkoutChargesEnabled } from '@/lib/billing/checkout-switch';
 import { logger } from '@/lib/logger';
 import { absoluteUrl } from '@/lib/seo/site';
 import { billingUpgradesOpenFor } from '@/lib/server/billing-waitlist-access';
@@ -42,7 +43,7 @@ export interface UpgradeWaitlistNoticeSummary {
   deferred: number;
   remaining: boolean;
   emailChannel: UpgradeWaitlistEmailChannel;
-  skipped?: 'waitlist_closed';
+  skipped?: 'waitlist_closed' | 'checkout_closed';
 }
 
 interface WaitlistedAccount {
@@ -253,6 +254,8 @@ export async function notifyUpgradeWaitlist(
     remaining: false,
     emailChannel: emailConfigured ? 'available' : 'not_configured',
   };
+  // Each account is told once, so it is told when it can really pay.
+  if (!(await checkoutChargesEnabled())) return { ...summary, skipped: 'checkout_closed' };
 
   const pageSize = Math.max(1, maxNotices);
   const open: WaitlistedAccount[] = [];

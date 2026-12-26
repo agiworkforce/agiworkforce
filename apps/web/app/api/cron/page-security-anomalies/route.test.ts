@@ -118,6 +118,7 @@ describe('GET /api/cron/page-security-anomalies', () => {
       severity: 'warning',
       subject: expect.stringContaining('High Auth Failures'),
       text: expect.stringContaining('80/50'),
+      conditions: { 'High Auth Failures': 1.6 },
       publishStatus: false,
     });
   });

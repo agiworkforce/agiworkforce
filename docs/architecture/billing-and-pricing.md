@@ -242,7 +242,7 @@ purchased, promotional and early-access usage stay separate ledger kinds.
 | Variable                                                                           | State                                          |
 | ---------------------------------------------------------------------------------- | ---------------------------------------------- |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | required; one account, one mode                |
-| `STRIPE_CHECKOUT_ENABLED`, `NEXT_PUBLIC_CHECKOUT_ENABLED`                          | kept equal; false until launch                 |
+| `STRIPE_CHECKOUT_ENABLED`, `NEXT_PUBLIC_CHECKOUT_ENABLED`                          | kept equal; `false` wins over the console      |
 | `STRIPE_PRODUCT_ENTERPRISE`                                                        | enterprise contracts only                      |
 | every `STRIPE_PRICE_*`, `PRICE_ID_OVERRIDES`                                       | retired, not read (`RETIRED_BILLING_ENV_VARS`) |
 

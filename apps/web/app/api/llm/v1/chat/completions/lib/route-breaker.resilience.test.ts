@@ -21,6 +21,12 @@ vi.mock('@/lib/server/key-value', async (importOriginal) => ({
   getKeyValueStore: () => store,
 }));
 
+const reportProviderAccountFault = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/server/incident/provider-account', () => ({
+  reportProviderAccountFault,
+  reportProviderAccountWorks: vi.fn(),
+}));
+
 import type { ProcessedRequest } from './request-processor';
 
 type RouteBreakerModule = typeof import('./route-breaker');
@@ -56,6 +62,7 @@ function observe(scope: 'provider' | 'credential', category: string, times: numb
 // sees, so each case loads a fresh module graph over a fresh store.
 beforeEach(async () => {
   store = createMemoryKeyValueStore();
+  reportProviderAccountFault.mockReset();
   vi.resetModules();
   breaker = await import('./route-breaker');
 });
@@ -100,4 +107,25 @@ describe('recordResilienceObservation · OpenRouter credential spelling', () => 
     expect(view.isCredentialCooling({ modelKey: MODEL, provider: CREDENTIAL_ID })).toBe(false);
     expect(view.openCredentialProviders).not.toContain(CREDENTIAL_ID);
   });
+});
+
+describe('our own account with a provider', () => {
+  it('reports an account without credit and a rejected key', () => {
+    observe('credential', 'billing_exhausted', 1);
+    breaker.recordCredentialRejection('anthropic');
+
+    expect(reportProviderAccountFault.mock.calls).toEqual([
+      [DISPATCH_PROVIDER, 'unfunded'],
+      ['anthropic', 'rejected'],
+    ]);
+  });
+
+  it.each(['rate_limit', 'quota_exhausted', 'server_overload'])(
+    'reports nothing for %s, which passes without anyone paying or changing a key',
+    (category) => {
+      observe('credential', category, 1);
+
+      expect(reportProviderAccountFault).not.toHaveBeenCalled();
+    },
+  );
 });

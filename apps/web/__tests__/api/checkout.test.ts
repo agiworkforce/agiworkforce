@@ -67,6 +67,11 @@ vi.mock('@/lib/server/rls-db', () => ({
   }),
 }));
 
+vi.mock('@/lib/feature-flags/flag-store', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/feature-flags/flag-store')>()),
+  getFlagDefinition: vi.fn(async () => null),
+}));
+
 vi.mock('@/lib/server/billing-waitlist-access', async (importOriginal) => ({
   ...(await importOriginal<ScanModule0>()),
   hasBillingWaitlistAccess: waitlistAccessMocks.hasAccess,
