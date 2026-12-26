@@ -2,9 +2,20 @@
 
 Status: Current
 Owner: Founder + platform lead
-Last updated: 2026-11-17
+Last updated: 2026-12-26
 
 The authoritative per-surface definition of which **trust modes** (Local / BYOK / Managed Cloud) and **model sources** each surface exposes, and which surfaces **share cloud chats**. Founder-stated 2026-06-20. This refines the Local / BYOK / Managed Cloud boundaries in `AGENTS.md` section 6 into exact per-surface rules. When a surface's code disagrees with this table, the code is the bug.
+
+It does not own what an agent may do inside a boundary ([`docs/security/security.md`](../security/security.md)), what can go wrong at each one ([`docs/security/threat-model.md`](../security/threat-model.md)), how a managed route is chosen ([`provider-routing.md`](provider-routing.md)) or the rules for a person's own key ([`byok-provider-strategy.md`](byok-provider-strategy.md)).
+
+The label a person reads comes from `PRIVACY_MODE_DISPLAY` in `packages/contracts/types/src/suite-contracts.ts`. Code, routes and stored values keep the older names (D-2026-12-24-09).
+
+| Where the model runs                                            | Name in code | Label in the apps                                           | State                     |
+| --------------------------------------------------------------- | ------------ | ----------------------------------------------------------- | ------------------------- |
+| On the person's device                                          | `local`      | Local                                                       | Implemented on main       |
+| At a provider, on the person's key                              | `byok`       | Your key (BYOK stays on the `/byok` page and in legal text) | Implemented on main       |
+| At a provider, on AGI's account                                 | `managed`    | Cloud                                                       | Implemented on main       |
+| In the maker's own agent, on a plan the person already pays for | none yet     | Your plan                                                   | Planned (D-2026-12-24-03) |
 
 Vocabulary:
 
@@ -18,6 +29,13 @@ Vocabulary:
   (2026-09-21), while Mobile store in-app purchase has neither (2026-10-19) once it is enabled; the current Mobile build sells nothing (`nativePurchases: false` in `apps/mobile/src/features/billing/storePurchases.json`). Metering and abuse controls keep pace with Free usage, and
   commercial controls gate paid launch. `AGI_MANAGED_COMPUTE_PRIVATE_BETA` is an
   incident-response kill-switch only.
+- **Your plan** (Planned, D-2026-12-24-03) = a subscription the person already
+  has with another company, used in AGI Code on Desktop only. AGI starts that
+  company's own unmodified agent on the person's computer and the person signs in
+  on that company's page. AGI never asks for, reads, stores or forwards that
+  company's password or token, and no such request passes through AGI's servers.
+  It is not a mode in this repository's code today; see
+  [the rules below](#your-plan-planned).
 
 ## The matrix
 
@@ -28,8 +46,12 @@ Implementation status is generated from the harness catalog into
 [`docs/generated/trust-mode-surface-matrix.md`](../generated/trust-mode-surface-matrix.md)
 and will disagree with this table wherever a permitted mode is not finished yet.
 The generated matrix still inventories retained and forthcoming implementations.
-It does not make a retained Tauri profile a public Desktop capability or an
-unpublished extension available to users.
+It does not make a retained Tauri profile a public Desktop capability.
+
+The site offers the VS Code extension as available (`SURFACE_STATUS` in
+`apps/web/lib/surface-status.ts`). The live Marketplace listing was not read for this
+page; what was last recorded about it is in
+[`public-launch.md`](../runbooks/public-launch.md#go-or-no-go-every-surface).
 
 | Surface     | Local LLMs |      BYOK      | Managed Cloud (subscription) | Cloud chat sync                                    |
 | ----------- | :--------: | :------------: | :--------------------------: | -------------------------------------------------- |
@@ -57,12 +79,42 @@ unpublished extension available to users.
 - **VS Code**: **same as CLI** (subscription + BYOK + local; coding sessions separate).
 - **Chrome**: **Cloud only.** `chrome.storage.local` remains authoritative, but a signed-in conversation automatically mirrors into the shared account store when every turn was inferred in Managed Cloud. It then appears in Web, Mobile Cloud, and Desktop. Unknown-provenance or any Local/BYOK turn permanently disqualifies that conversation.
 
+## Coding sessions in the chat store: an open difference
+
+The matrix and invariant 4 keep coding sessions out of the shared chat store. The code copies one kind into it:
+after every turn of a saved session that runs on Managed Cloud, the CLI pushes the messages to the account
+(`sync_to_account` in `apps/cli/src/agent/mod.rs`). VS Code and local Desktop coding sessions run the same path.
+Local and BYOK sessions are refused by that client and never leave the device this way. Whether the rule or the
+code changes is a founder question, recorded in section 25 of
+[`requirements.md`](../product/requirements.md) with CLI-SYNC-001, VS-SYNC-001 and DT-CODE-003. Do not change
+either side before it is answered.
+
+## Your plan (planned)
+
+Nothing in this section is built in this repository. It is the rule the work must meet, from [the decision record](../decisions/2026-12-24-agi-code-redesign-and-own-plans.md):
+
+- **Desktop, AGI Code only.** Web, Mobile, Chrome, CLI and VS Code do not offer it. The AGI account stays the person's identity.
+- **The content goes to that company, under the person's own agreement with it.** AGI is not in the path, so AGI's promises about Cloud do not cover it, and the screen must say so in words.
+- **No silent move.** A session goes to or from "Your plan" only when the person chooses it, as for the other three.
+- **Off until permitted.** Another company's agent stays off until its terms are read for a commercial product; the record names what each company still has to confirm.
+
+The local parts it will use, and the boundary of the AGI Code window (its own server, port, session and folder rules), are in [`desktop.md`](desktop.md#agi-code-view). Which program is meant by "AGI Code" is in [`agi-code.md`](agi-code.md).
+
+## What a model provider may keep or train on
+
+Crossing into BYOK or Managed Cloud means a third company receives the content. What it may do with it is not decided here:
+
+- **Per provider:** `governance` in `packages/ai/model-registry/catalog/provider-governance.json` holds each provider's retention class, zero-retention availability, training position, region and the official page it was read from, with the date. A value that could not be confirmed is recorded as unknown and is not treated as a promise.
+- **Managed Cloud, enforced:** a person or workspace that opted out of training is only routed to providers whose recorded position keeps input out of training (`noTrainingOnly` in `packages/ai/routing/src/auto.ts` and `apps/web/lib/server/managed-cloud-routing/admission.ts`). A zero-retention workspace is refused a route that does not qualify. The rules and their order are in [`provider-routing.md`](provider-routing.md).
+- **BYOK and Your plan:** the person's own account and agreement with that company decide. AGI does not see the traffic.
+- **What we tell people:** `/privacy` and `/subprocessors`. AGI's statement that it does not train its own models on customer content is not a promise on a provider's behalf.
+
 ## Invariants to enforce (the "clean separation")
 
 1. **Local never crosses to AGI cloud.** A Local-mode chat/file/tool result must never be routed to managed cloud or have its content/telemetry leave the device.
-2. **BYOK is private and surface-scoped.** BYOK requests go direct to the user's provider with a visible provider label; BYOK is available in the released **CLI**, is permitted for the unpublished **VS Code** extension, and must be absent on Mobile, Web, Desktop, and Chrome.
+2. **BYOK is private and surface-scoped.** BYOK requests go direct to the user's provider with a visible provider label; BYOK is available in the released **CLI**, is permitted in the **VS Code** extension, and is reachable on **Desktop** only in a local coding session, which runs the CLI with the keys saved there. It must be absent on Mobile, Web and Chrome, and in Desktop chat.
 3. **Managed Cloud is the only metered egress** and is gated by subscription/entitlement; it is the only path that writes to the shared cloud chat store.
-4. **Cloud chat store is shared by Web + Desktop + Mobile**, and provenance-eligible Chrome Managed Cloud chats automatically mirror into it. Chrome's local store remains authoritative; CLI/VS Code coding sessions are separate from the chat store.
+4. **Cloud chat store is shared by Web + Desktop + Mobile**, and provenance-eligible Chrome Managed Cloud chats automatically mirror into it. Chrome's local store remains authoritative; CLI/VS Code coding sessions are separate from the chat store. The code does not follow the last part for a coding session that runs on Managed Cloud: see [the open difference](#coding-sessions-in-the-chat-store-an-open-difference).
 5. **Local→BYOK / Local→Cloud transitions are explicit** (fork/continuation with context selection, secret scan, payload preview, consent, provider label), never silent.
 
 ## Model env-gating

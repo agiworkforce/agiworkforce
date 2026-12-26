@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Repository maintainers
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 ## Why this exists
 
@@ -18,6 +18,20 @@ that is a process rather than code, plus the two things a reviewer always asks:
 how an operator's access ends when they leave, and what stops a production
 tenant being assembled by hand in the database.
 
+## Which path applies today
+
+| Date                                                            | Where the product runs                      | Use                                                              |
+| --------------------------------------------------------------- | ------------------------------------------- | ---------------------------------------------------------------- |
+| 2026-12-26, until step 11 of `docs/MAC_STUDIO_SETUP.md` is done | the web app on Vercel, the database on Neon | [Today: Vercel and Neon](#today-vercel-and-neon)                 |
+| After that step (planned by 2027-01-01, D-2026-12-25-02)        | our own Mac Studio                          | [After the move: the Mac Studio](#after-the-move-the-mac-studio) |
+
+The Mac Studio is prepared and nothing of ours runs on it yet. Going back to Vercel after
+the move makes the first row true again. The person who makes the switch updates this table
+in the same change.
+
+Requests, approvals, the record and the keys (the sections after these) are the same on both,
+because they are part of the application.
+
 ## The rule
 
 **Holding credentials is not access.** Reading one workspace's data as an
@@ -27,19 +41,41 @@ case the eight-hour ceiling and the one-hour default were sized for.
 
 ## Opening the database by hand
 
-Since the product runs on our own Mac Studio, one person can reach everything on it: whoever has the
-Mac's password. No code can stop that person, so three things make it visible instead:
+Two rules hold on every host:
+
+- Allowed reasons: repairing the product, a legal duty, or a person's own request about their own data. A
+  customer's workspace is never one of them without the grant below.
+- With one operator nobody can approve a grant, because a second person must. Until there is one, a
+  workspace's content is not read at all; ask its owner to send what is needed.
+
+### Today: Vercel and Neon
+
+Whoever is signed in to our Neon project, or holds a production connection string, can reach the
+database. The connection strings are settings of the Vercel project and secrets of the
+`production-web` environment on GitHub. This repository has no command that opens production by hand
+and no code that records such a connection, so the person who does it makes the record:
+
+1. Write the date, the reason and the statements you plan to run in the ticket or incident record
+   first, without anybody's name.
+2. Read before you write. Rehearse any change on a branch or a restored copy, see
+   `docs/runbooks/database-backup-restore.md`, "Today, on Neon". Schema changes go through the migration
+   runner only (`docs/architecture/database.md`).
+3. Afterwards add what ran, how many rows it touched and who ran it. If personal data was read without
+   an allowed reason, follow `docs/runbooks/personal-data-breach.md`.
+
+On 2026-12-26 the production database is paused until about 2027-01-01
+(`docs/work/mac-studio-first-run.md`), so it may not answer at all.
+
+### After the move: the Mac Studio
+
+This part is prepared and not in use. One person will reach everything on the machine: whoever has the
+Mac's password. No code can stop that person, so these make it visible instead:
 
 - `bash infrastructure/self-host/live.sh open-database` is the only way that is allowed. It asks for a
   reason, writes it down with the time, and opens the database read-only. The word `write` behind it
   allows changes and asks again. Every statement typed there is in the database's log.
 - `live.sh access-log` shows every command given to the machine. A copy goes into each night's encrypted
   backup, where the store's lock keeps it for seven days, so a line removed on the Mac is still in the copy.
-- Allowed reasons: repairing the product, a legal duty, or a person's own request about their own data. A
-  customer's workspace is never one of them without the grant below.
-
-With one operator nobody can approve a grant, because a second person must. Until there is one, a
-workspace's content is not read at all; ask its owner to send what is needed.
 
 ## Requesting and approving
 
@@ -48,7 +84,8 @@ workspace's content is not read at all; ask its owner to send what is needed.
    the scopes (`conversations`, `files`, `projects`, `connectors`, `billing`,
    `audit_logs`, `workspace_settings`, `background_jobs`), the ticket, and a reason of at least 20
    characters. The workspace's owners and admins can read that reason, so write
-   it for them.
+   it for them. Requesting and approving each ask for a fresh confirmation of the
+   operator's identity (`requireStepUp` in the same route).
 2. A **different** platform operator calls the same route with
    `action: "approve"` and the grant id. The requester approving their own
    request is refused twice over: in `approveSupportAccess`, and by the
@@ -103,27 +140,43 @@ Do not claim the second on a public page while the first is configured.
 
 ## Employee offboarding from production
 
-Run all of these on the last working day, in this order. Each is a step whose
+Run all of these on the last working day, in this order. An employee who only
+changes job runs the steps for the access they no longer need. Each is a step whose
 result is visible to somebody other than the person doing it.
 
 1. **Revoke live grants.** `GET /api/admin/support-access?status=approved`,
    then `action: "revoke"` on anything the departing operator requested.
-2. **Remove them from the operator allowlist.** `AGI_PLATFORM_ADMIN_USER_IDS`
-   in the app's settings, then `live.sh update` with the running commit. Until this is done they can still request a
-   grant, and a second approver might approve it out of habit.
-3. **Remove their access to the Mac.** Change its password and the FileVault
-   recovery key, remove their SSH key from `~/.ssh/authorized_keys` and their
-   address from the Cloudflare Access login. Then remove any Neon role and any
-   connection string they still have. A grant is the authorisation; the credential is the
-   capability, and offboarding has to take both.
-4. **Remove their KMS access.** The IAM principal that can call
+2. **Revoke their staff role.** In the staff console, or
+   `DELETE /api/admin/staff-roles`, which asks for a fresh confirmation. Only the platform admin
+   can do it (`revokeStaffRole` in `apps/web/lib/server/staff-roles-admin.ts`). The
+   role is read on every request, so it ends at once, and the audit log keeps who
+   revoked it. Skip this step only for somebody who never held a role.
+3. **Remove them from the operator allowlist.** `AGI_PLATFORM_ADMIN_USER_IDS`
+   in the production settings. It takes effect with the next deployment: on Vercel
+   change the variable and redeploy; on the Mac Studio change the app's settings,
+   run `live.sh prepare`, then `live.sh update` with the running commit. Until this
+   is done they can still request a grant, and a second approver might approve it
+   out of habit. If their account used a company address, also end its sessions
+   and disable it at the identity provider.
+4. **Remove their access to the hosts and vendors.** A grant is the authorisation;
+   the credential is the capability, and offboarding has to take both.
+   - Today: their membership of the Vercel team, the Neon project and the GitHub
+     organization, any database role made for them, and any connection string or
+     token they hold. The list of vendors that hold production access is the table
+     "Every company the product calls" in `docs/MAC_STUDIO_SETUP.md`.
+   - After the move: change the Mac's password and the FileVault recovery key,
+     remove their SSH key from the machine's `authorized_keys` and their address
+     from the Cloudflare Access login. Do the "today" list as well for every vendor
+     that is still in use.
+5. **Remove their KMS access.** The IAM principal that can call
    `Decrypt`/`GenerateDataKey` on the platform key, and any grant on a
    customer's key.
-5. **Rotate what they could read.** Anything in step 3 or 4 they held long
-   enough to copy: the platform data key (`AGI_PLATFORM_DATA_KEY`) through a
-   rotation window, and the deployment secrets they could read from the
-   environment.
-6. **Record it.** File the offboarding under the same ticket the access was
+6. **Rotate what they could read.** Anything in step 4 or 5 they held long
+   enough to copy: the encryption keys through a rotation window, the platform data
+   key (`AGI_PLATFORM_DATA_KEY`) where one is in use, and the deployment secrets
+   they could read from the environment. The classes and where each is changed are
+   in `docs/security/secrets-and-encryption.md`.
+7. **Record it.** File the offboarding under the same ticket the access was
    granted against, and note the date each step completed. A reviewer asks for
    this list with dates, not for an assurance that it happened.
 

@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Repository maintainers
-Last updated: 2026-12-19
+Last updated: 2026-12-26
 
 Every store that holds user or workspace data, what class of data it holds, what
 erases it, and how long it may live. The table is rendered from
@@ -17,6 +17,35 @@ Data classes: `customer_content` is what the subject wrote, `derived_content` is
 computed from it, `operational_record` is what the product needs to run the
 account, `audit_trail` is evidence that must outlive the account, `telemetry` is
 measurement.
+
+## How to read "maximum age"
+
+"No maximum" means that the manifest holds no age rule for the store. It does not
+always mean that rows stay for ever:
+
+- **`routing_decision_traces` is deleted after a window the table does not show.**
+  The hourly job `/api/cron/evaluate-model-rollout` calls
+  `purgeExpiredRoutingTraces` in
+  `apps/web/lib/services/model-rollout/rollout-evaluation-service.ts`. The window is
+  `AGI_ROUTING_TRACE_RETENTION_DAYS`, with its default in
+  `DEFAULT_ROLLOUT_EVALUATION_CONFIG` in the same file. The manifest has no rule for
+  it, so the row below reads "no maximum" until `maximumAgeDays` in
+  `deletion-manifest.ts` learns it. Correct the manifest, not the row.
+- **Some rows are deleted by a condition instead of an age.** Temporary chats, chats
+  and files in Recently deleted, and expired share links have their own jobs
+  (`apps/web/app/api/cron/purge-temporary-chats`,
+  `purge-soft-deleted-resources`, `purge-deleted-media`). The purge of Recently
+  deleted chats is switched off until an operator turns it on in the staff console
+  or the deployment sets `SOFT_DELETED_RESOURCE_PURGE_ENABLED`, see
+  `docs/security/security.md` section 5.4.
+- **Backups are outside the table.** What an erasure does not reach there, and how a
+  restore is kept from bringing a person back, is in the same section and in
+  `docs/runbooks/database-backup-restore.md`.
+
+This section was read against the code on 2026-12-26. The table itself was rendered
+on 2026-12-19, and the test named above keeps its list of stores equal to the code.
+
+## The table
 
 | store                                         | kind         | data class         | erased with                                  | maximum age | deletion path or reason                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | --------------------------------------------- | ------------ | ------------------ | -------------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
