@@ -168,7 +168,7 @@ const STORAGE: StorageRow[] = [
     key: 'agi.unsent-work-kept:v1',
     store: 'Local storage',
     holds:
-      'Only when your session came to its own end, by your inactivity limit or because its time was up: the messages, drafts and artifact changes you had not sent, the id of your account, when the session ended and the latest time seen since. It is not shown to anyone else who uses this browser, and comes back when you sign in again.',
+      'Only when your session came to its own end, by your inactivity limit or because its time was up: the messages, drafts, artifact changes and feedback you had not sent, with any screenshot and diagnostics of that feedback, the id of your account, when the session ended and the latest time seen since. It is not shown to anyone else who uses this browser, and comes back when you sign in again.',
     clearedBy:
       'Signing in again, another account signing in, logging out, or clearing site data. After seven days it is removed the next time the app is opened here.',
     source: 'shared/stores/kept-unsent-work.ts',

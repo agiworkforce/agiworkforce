@@ -662,8 +662,8 @@
         },
         {
           "date": "2026-12-25",
-          "digest": "7d7f7f7c277a30dd",
-          "note": "Substantive, Device storage table, recorded 2026-12-26. New row agi.feedback-report (apps/web/lib/feedback/unsent-reports.ts): feedback that has not reached us waits in local storage for up to 14 days, for its author only. The 2026-12-25 version has not been published yet (publications), so this change belongs to it and the date moves to the day it ships. Not legal advice; no counsel is retained (D-2026-12-02-24)."
+          "digest": "6b8f25a3edbb9fe9",
+          "note": "Substantive, Device storage table, recorded 2026-12-26. New row agi.feedback-report (apps/web/lib/feedback/unsent-reports.ts): feedback that has not reached us waits in local storage for up to 14 days, for its author only. Changed row agi.unsent-work-kept:v1: unsent feedback moves there too when a session ends by itself (shared/stores/kept-unsent-work.ts). The 2026-12-25 version has not been published yet (publications), so this change belongs to it and the date moves to the day it ships. Not legal advice; no counsel is retained (D-2026-12-02-24)."
         }
       ]
     },
