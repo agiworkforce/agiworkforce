@@ -416,6 +416,44 @@ describe.skipIf(!connectionString)(
       ).toBe(true);
     });
 
+    it('keeps the deadline when a case changes status with nobody replying', async () => {
+      const { cases } = await modules();
+      const { ticketId } = await openCase(await newConversation());
+      await db.query(
+        `update public.support_tickets set response_due_at = now() - interval '2 hours' where id = $1`,
+        [ticketId],
+      );
+      const due = async () =>
+        (
+          await db.query<{ due: string | null; waiting_on: string }>(
+            'select response_due_at::text as due, waiting_on from public.support_tickets where id = $1',
+            [ticketId],
+          )
+        )[0];
+      const overdue = await due();
+      const change = async (patch: Record<string, unknown>) =>
+        db.transaction(async (tx) =>
+          cases.updateCase(tx, {
+            ticketId,
+            staffUserId: STAFF,
+            patch: { expectedVersion: await version(ticketId), ...patch },
+          }),
+        );
+      await change({ status: 'in_progress' });
+      expect(await due()).toEqual(overdue);
+
+      // Handed back to the assistant it owes nothing, and a tag does not change that.
+      await db.transaction(async (tx) =>
+        cases.returnCaseToAssistant(tx, {
+          ticketId,
+          staffUserId: STAFF,
+          expectedVersion: await version(ticketId),
+        }),
+      );
+      await change({ tags: ['export'] });
+      expect(await due()).toEqual({ due: null, waiting_on: 'none' });
+    });
+
     it('owes the customer a reply again when a specialist takes back a case given to the assistant', async () => {
       const { cases } = await modules();
       const conversationId = await newConversation();

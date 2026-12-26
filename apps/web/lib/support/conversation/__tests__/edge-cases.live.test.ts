@@ -317,7 +317,7 @@ describe.skipIf(!connectionString)(
         conversation: sent.conversation,
         ownerSessionKey: owner,
         userId: owner,
-        viewer: { isSignedIn: true, userId: owner, organizationId: null, planTier: null },
+        viewer: { isSignedIn: true, userId: owner, organizationId: null },
         lease: sent.lease!,
       });
       expect(turnThreads.lengths).toHaveLength(1);
@@ -353,7 +353,7 @@ describe.skipIf(!connectionString)(
           conversation: sent.conversation,
           ownerSessionKey: owner,
           userId: owner,
-          viewer: { isSignedIn: true, userId: owner, organizationId: null, planTier: null },
+          viewer: { isSignedIn: true, userId: owner, organizationId: null },
           lease: sent.lease!,
         });
         const rows = await store.listMessageRows(db, id, { after: 0, limit: 10 });

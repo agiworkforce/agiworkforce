@@ -123,6 +123,19 @@ describe.skipIf(!connectionString)('support conversation store (live PostgreSQL)
     expect(await listMessageRows(db, id, { after: 0, limit: 10 })).toHaveLength(1);
   });
 
+  it.each([
+    'AKIAABCDEFGHIJ123456',
+    `ghp_${'a1B2'.repeat(9)}`,
+    'postgres://user:password@db.example.com:5432',
+  ])('keeps no secret a customer pastes: %s', async (secret) => {
+    const key = owner();
+    const id = await start(key);
+    await send(id, key, 'secret-0001', `my key ${secret} fails`);
+    const [row] = await listMessageRows(db, id, { after: 0, limit: 10 });
+    expect(row?.body).toMatch(/^my key .+ fails$/);
+    expect(row?.body).not.toContain(secret);
+  });
+
   it('never shows or writes a conversation for another owner', async () => {
     const key = owner();
     const stranger = owner();

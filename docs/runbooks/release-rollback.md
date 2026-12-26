@@ -74,6 +74,15 @@ fraud warnings on purchases fail and are retried, a plan upgraded in the middle 
 credited, the refund console cannot look an account up, credit balances read as unknown and the
 usage-credits switch does not save. Free's own chat is not affected. Apply it with 0487 in step 1.
 
+Migration 0489 (`feedback_report_identity`) comes before its code too. Every report, bug report and
+answer rating names two new columns of `feedback`, so without it none of them is stored; the apps keep
+an unsent report and try again, a rating is lost. Migration 0490 (`product_improvement_engine`) adds
+tables and one index on `provider_cost_events`. Model calls cannot write their cost while that index
+is built, so look at the size of the table first and apply it at a quiet time. It comes before its code
+as well: deleting an account takes its owner's name off the problems
+they had in charge, so without the table every account deletion fails. The engine itself is off until
+the founder switches it on; until then its console pages fail and each job drain logs three errors.
+
 Nothing refuses a deploy made in the wrong order. `pnpm check:migration-dependencies` fails in the
 repository, but an entry in its allowlist passes it, and a deploy by hand with the Vercel CLI runs
 no check at all. The deploy workflow does stop on a pending migration, but it is disabled. Compare `appliedThrough` in the

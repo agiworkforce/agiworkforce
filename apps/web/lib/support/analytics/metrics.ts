@@ -76,8 +76,10 @@ export async function readSupportMetrics(
              select 1 from public.support_tickets t where t.handoff_session_id = s.id)) as ai_resolved,
        (select count(*) from public.support_tickets
          where ${OPEN_CASE} and assigned_to_user_id is null) as unassigned,
-       (select count(*) from public.support_handoff_sessions
-         where handler = 'human' and status = 'active') as active_human,
+       (select count(*) from public.support_handoff_sessions s
+         where s.handler = 'human' and s.status = 'active'
+           and exists (select 1 from public.support_tickets
+                        where handoff_session_id = s.id and ${OPEN_CASE})) as active_human,
        (select count(*) from public.support_tickets
          where ${OPEN_CASE} and waiting_on = 'support' and response_due_at < $3) as overdue,
        (select count(*) from public.billing_refund_requests where status = 'pending') as pending_refunds`,
@@ -108,17 +110,34 @@ export async function readSupportMetrics(
     range,
   );
 
-  // A first-response deadline that fell in the window was met when the first
-  // reply came by it, and breached when it came later or has not come by now.
+  // Every deadline that fell in the window: the first reply, and each later one the customer
+  // waited for (its event names it). Met when a specialist replied by it; breached when it
+  // passed with the customer still waiting. A case finished before its deadline with no
+  // reply needed was neither.
   const [sla] = await db.query<{ met: unknown; breached: unknown }>(
-    `select
-       count(*) filter (where first_response_at is not null
-                          and first_response_at <= first_response_due_at) as met,
-       count(*) filter (where (first_response_at is not null
-                               and first_response_at > first_response_due_at)
-                          or (first_response_at is null and first_response_due_at < $3)) as breached
-       from public.support_tickets
-      where first_response_due_at >= $1 and first_response_due_at < $2`,
+    `with due as (
+       select t.id, t.first_response_due_at as due_at, t.created_at as asked_at,
+              t.first_response_at as replied_at,
+              least(t.resolved_at, t.closed_at) as finished_at
+         from public.support_tickets t
+        where t.first_response_due_at >= $1 and t.first_response_due_at < $2
+       union all
+       select e.ticket_id, (e.detail ->> 'dueAt')::timestamptz, e.created_at,
+              (select min(r.created_at) from public.support_ticket_events r
+                where r.ticket_id = e.ticket_id and r.event_type = 'staff_replied'
+                  and r.created_at > e.created_at),
+              least(t.resolved_at, t.closed_at)
+         from public.support_ticket_events e
+         join public.support_tickets t on t.id = e.ticket_id
+        where e.event_type in ('customer_replied', 'case_reopened', 'case_escalated_again')
+          and (e.detail ->> 'dueAt')::timestamptz >= $1
+          and (e.detail ->> 'dueAt')::timestamptz < $2)
+     select count(*) filter (where replied_at <= due_at) as met,
+            count(*) filter (where (replied_at is null or replied_at > due_at)
+                               and due_at < $3
+                               and not (coalesce(finished_at between asked_at and due_at, false)
+                                        and replied_at is null)) as breached
+       from due`,
     [...range, now.toISOString()],
   );
 

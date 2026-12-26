@@ -1,3 +1,4 @@
+import { redactAuditedSecrets } from '@/lib/security/secrets-audit';
 import { redactWithPolicy } from '@agiworkforce/utils/secret-redaction';
 import type {
   HandoffAttemptedAction,
@@ -16,6 +17,15 @@ const REDACTION_SCAN_MARGIN_CHARS = 4_096;
 
 export function redactTranscriptText(value: string): string {
   return redactWithPolicy(value, 'content');
+}
+
+/**
+ * What a customer typed into a report or a form, as staff lists and case titles keep it.
+ * The transcript policy names only some providers' keys; the audited patterns add cloud
+ * keys, source-host tokens and database addresses with a password.
+ */
+export function redactReportText(value: string): string {
+  return redactAuditedSecrets(redactTranscriptText(value));
 }
 
 function clampTurnText(value: string): string {

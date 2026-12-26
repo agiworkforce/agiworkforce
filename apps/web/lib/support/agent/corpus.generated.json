@@ -2,7 +2,7 @@
   "version": 1,
   "generatedBy": "scripts/build-support-corpus.mjs",
   "documentCount": 54,
-  "chunkCount": 344,
+  "chunkCount": 346,
   "documents": [
     {
       "id": "account-security",
@@ -2621,25 +2621,39 @@
           "ordinal": 0,
           "heading": "Send a report from the web app or AGI Desktop",
           "headingPath": "Report a problem or send feedback › Send a report from the web app or AGI Desktop",
-          "text": "Open your account menu, choose **Get help**, then **Send feedback**. In AGI\nDesktop you can also choose **Send Feedback** from the Help menu.\n\nPick **Something is broken**, **Feature request** or **General feedback**, then\ndescribe what happened and what you expected. A good report names what you\nclicked, what you saw, and whether it happens again.\n\nYou can add a screenshot with **Capture screen** or **Upload image**. A\nscreenshot can be PNG, JPEG or WebP and must be under 4 MiB. Blur anything\nprivate first."
+          "text": "Open your account menu, choose **Get help**, then **Send feedback**. In AGI\nDesktop you can also choose **Send Feedback** from the Help menu.\n\nPick **Something is broken**, **Feature request** or **General feedback**, then\ndescribe what happened and what you expected. A good report names what you\nclicked, what you saw, and whether it happens again.\n\nYou can also open the same form from **Settings**, **Help**, **Report a bug**.\n\nYou can add a screenshot with **Capture screen** or **Upload image**. A\nscreenshot can be PNG, JPEG or WebP and must be under 4 MiB. A capture that is\nlarger is made smaller before it is sent. Blur anything private first."
         },
         {
           "id": "report-a-problem#1",
           "ordinal": 1,
-          "heading": "What a bug report includes",
-          "headingPath": "Report a problem or send feedback › What a bug report includes",
-          "text": "Every report includes the AGI release that served it, your browser type, the\nAGI page you were on and, when a conversation is open, that conversation's ID.\nYour prompt and conversation content are not attached.\n\nWhen you choose **Something is broken**, the **Attach diagnostics** switch is on\nby default. Diagnostics add your build, platform, language, time zone, window\nsize, whether you were online and the last few errors this browser recorded.\nTurn the switch off before you send to leave them out. Secrets in recorded\nerrors are redacted before the report is stored.\n\nWhen you are signed in, a bug report is also emailed to the AGI support inbox\nwith your message and any diagnostics you attached; sent while signed out, it\nis only stored."
+          "heading": "When you are offline",
+          "headingPath": "Report a problem or send feedback › When you are offline",
+          "text": "A report you send without a connection is saved in this browser and goes out\nwhen you are back online. The same happens when AGI cannot take it for a moment.\nReports that wait are listed at the top of the form, where you can read them,\nsend them now or delete them.\n\nUp to 20 reports wait for up to 14 days, only under the account that wrote them.\nLogging out removes them. When your session ends by itself they are kept for 7\ndays, and come back when you sign in again. A large screenshot may be left out of\na saved report, and the form says so.\n\nA report AGI does not accept stays in the list, marked, for 14 days after that, so\nyou can copy your words, send it again or delete it. When the time of a report is\nup it is removed, and the form says so once."
         },
         {
           "id": "report-a-problem#2",
           "ordinal": 2,
-          "heading": "Report from other apps",
-          "headingPath": "Report a problem or send feedback › Report from other apps",
-          "text": "- **AGI Mobile:** open Settings, tap the info button at the top, then\n  **Report App Issue**. In an older app version it is a row of Settings. In\n  Local mode it opens your email app instead.\n- **AGI CLI:** type `/bug` followed by a description, or `/feedback` for\n  anything else.\n- **VS Code extension:** run **AGI Code: Help** from the Command Palette and choose\n  **Send feedback**. Use **Export diagnostics** in the same menu to save a\n  redacted report you can attach to an email.\n- **Chrome extension:** open the extension options and choose **Contact\n  support**. **Export diagnostics** in the options saves a redacted report."
+          "heading": "What a bug report includes",
+          "headingPath": "Report a problem or send feedback › What a bug report includes",
+          "text": "Every report includes the AGI release that served it, your browser type, the\nAGI page you were on and, when a conversation is open, that conversation's ID.\nYour prompt and conversation content are not attached. A report from AGI Desktop\nalso includes the app's version, your operating system and its version, and your\nprocessor type.\n\nWhen you choose **Something is broken**, the **Attach diagnostics** switch is on\nby default. Diagnostics add your build, platform, language, time zone, window\nsize, whether you were online and the last few errors this browser recorded.\nTurn the switch off before you send to leave them out. Secrets in recorded\nerrors are redacted before the report is stored.\n\nWhen you are signed in, a bug report is also emailed to the AGI support inbox\nwith your message and any diagnostics you attached; sent while signed out, it\nis only stored.\n\nIf your account is suspended or needs a second sign-in step, you can still send a\nreport. It is stored without your account."
         },
         {
           "id": "report-a-problem#3",
           "ordinal": 3,
+          "heading": "Report from other apps",
+          "headingPath": "Report a problem or send feedback › Report from other apps",
+          "text": "- **AGI Mobile:** open Settings, tap the info button at the top, then\n  **Report App Issue**. In an older app version it is a row of Settings. In\n  Local mode it opens your email app instead.\n- **AGI CLI:** type `/bug` followed by a description, or `/feedback` for\n  anything else. Start with `/feedback feature` for a feature request. `/bug`\n  attaches a short diagnostics report; start with `/bug --no-diagnostics` to\n  leave it out.\n- **VS Code extension:** run **AGI Code: Help** from the Command Palette and choose\n  **Send feedback**. Use **Export diagnostics** in the same menu to save a\n  redacted report you can attach to an email.\n- **Chrome extension:** open the extension options and choose **Write a\n  report** under **Report a problem**. **Export diagnostics** in the options\n  saves a redacted report.\n\nThese apps also keep a report they cannot send and send it later. Logging out of\nthe mobile app, the Chrome extension or the VS Code extension deletes what you\nwrote there and had not sent."
+        },
+        {
+          "id": "report-a-problem#4",
+          "ordinal": 4,
+          "heading": "See where your report stands",
+          "headingPath": "Report a problem or send feedback › See where your report stands",
+          "text": "When you are signed in, **Settings**, **Help** lists the problems you reported,\neach with its status, from received to fixed. When a fix is released for the app\nyou reported from and you still have the problem, choose **It still happens**\nand the team looks at it again."
+        },
+        {
+          "id": "report-a-problem#5",
+          "ordinal": 5,
           "heading": "When you need an answer",
           "headingPath": "Report a problem or send feedback › When you need an answer",
           "text": "The team reads feedback in its inbox and may answer with a ticket you can read\nin Settings, Help. To ask for a reply yourself, raise a ticket there or email\n{{CONTACT.email}}. Include\nyour **User ID** from Settings, Account. The support page lists the response\ncommitment for each plan."

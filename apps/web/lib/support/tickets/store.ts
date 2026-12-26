@@ -16,8 +16,7 @@ import { type CreateEscalationInput } from './types';
 
 /**
  * Service-context reads over the ticket table for the customer's own tickets, each
- * with an explicit `user_id = $n` predicate (the primary and sufficient gate, as 0089
- * states for the sibling tables), and the engineering escalation record, whose callers
+ * behind `ownedBy`, and the engineering escalation record, whose callers
  * are CEO-only routes. The desk's staff reads are in `desk-store.ts`; messages are the
  * conversation's.
  */
@@ -34,6 +33,17 @@ interface TicketRow {
   created_at: string;
   updated_at: string;
   resolved_at: string | null;
+}
+
+/**
+ * A customer's case is one in a conversation their account owns. `user_id` alone only says
+ * which account a case is about: a recovery request names the account, and whoever is signed
+ * in to it may be the one who took it over.
+ */
+function ownedBy(userParam: string): string {
+  return `user_id = ${userParam} and exists (
+          select 1 from public.support_handoff_sessions s
+           where s.id = support_tickets.handoff_session_id and s.owner_user_id = ${userParam})`;
 }
 
 const TICKET_COLUMNS = `id, subject, message, status, priority, support_tier,
@@ -64,7 +74,7 @@ export async function listTicketsForUser(
   const rows = await db.query<TicketRow>(
     `select ${TICKET_COLUMNS}
        from public.support_tickets
-      where user_id = $1
+      where ${ownedBy('$1')}
       order by case status when 'open' then 0 when 'in_progress' then 1 else 2 end asc,
                created_at desc, id desc
       limit $2 offset $3`,
@@ -81,7 +91,7 @@ export async function findLatestTicketBySubject(
   const rows = await db.query<TicketRow>(
     `select ${TICKET_COLUMNS}
        from public.support_tickets
-      where user_id = $1 and subject = $2
+      where subject = $2 and ${ownedBy('$1')}
       order by case status when 'open' then 0 when 'in_progress' then 1 else 2 end asc,
                created_at desc, id desc
       limit 1`,
@@ -97,7 +107,7 @@ export async function getTicketForUser(
 ): Promise<SupportTicket | null> {
   const db = getNeonDb();
   const rows = await db.query<TicketRow>(
-    `select ${TICKET_COLUMNS} from public.support_tickets where id = $1 and user_id = $2`,
+    `select ${TICKET_COLUMNS} from public.support_tickets where id = $1 and ${ownedBy('$2')}`,
     [ticketId, userId],
   );
   const row = rows[0];

@@ -47,6 +47,7 @@ vi.mock('@/lib/identity/client', async (importOriginal) => {
 vi.mock('@/lib/client/csrf', () => ({
   getCsrfToken: async () => 'csrf-token',
   addCsrfHeaders: async (headers: HeadersInit = {}) => ({ ...headers, 'x-csrf-token': 'token' }),
+  clearCsrfToken: () => undefined,
 }));
 
 vi.mock('@agiworkforce/unified-chat', async (importOriginal) => {

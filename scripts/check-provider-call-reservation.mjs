@@ -33,6 +33,8 @@ export const RESERVATION_ENTRY_POINTS = Object.freeze([
  * only shrink.
  */
 export const KNOWN_UNRESERVED = Object.freeze({
+  'apps/web/lib/improvement/platform-model-call.ts':
+    'The product improvement analyst is platform-borne and never billed; its only callers reserve the call against the analyst’s own daily budget first (lib/improvement/intake/budget.ts).',
   'apps/web/lib/services/provider-adapter-service.ts':
     'Defines the adapter factory; it dispatches nothing itself.',
   'apps/web/app/api/llm/v1/chat/completions/lib/adapter-factory.ts':

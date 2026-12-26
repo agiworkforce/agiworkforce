@@ -141,6 +141,7 @@ const cloudModules = [
   'work-mode-headers',
   'staff-console',
   'ads',
+  'feedback-report',
 ];
 
 const cloudMovedFiles = [

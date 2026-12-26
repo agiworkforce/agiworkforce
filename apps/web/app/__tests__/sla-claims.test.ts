@@ -52,7 +52,9 @@ describe('/sla claims', () => {
     expect(sla).toContain('First response is measured internally, not published');
     expect(sla).toContain('Each case records when its first reply was due and when it was sent');
     expect(sla).toContain('Nothing on /status reports it yet');
-    expect(supportMetrics).toContain('first_response_at <= first_response_due_at');
+    expect(supportMetrics).toContain('t.first_response_due_at as due_at');
+    expect(supportMetrics).toContain('t.first_response_at as replied_at');
+    expect(supportMetrics).toContain('where replied_at <= due_at) as met');
     expect(statusPage).not.toContain('first_response');
   });
 
