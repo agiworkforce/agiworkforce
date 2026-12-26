@@ -289,6 +289,8 @@ export function sharedAdoptionFailedOnServiceFault(): boolean {
 
 interface SharedAccountSession {
   ownerId: string;
+  /** Whose session it is; absent from one stored before this was kept. */
+  email?: string;
   token: string;
   expiresAtMs?: number;
 }
@@ -300,6 +302,7 @@ function parseSharedAccountSession(raw: string | undefined): SharedAccountSessio
       typeof value.ownerId === 'string' &&
       value.ownerId !== '' &&
       typeof value.token === 'string' &&
+      (value.email === undefined || typeof value.email === 'string') &&
       (value.expiresAtMs === undefined ||
         (typeof value.expiresAtMs === 'number' && Number.isFinite(value.expiresAtMs)))
       ? (value as SharedAccountSession)
@@ -350,10 +353,11 @@ async function adoptSharedAccountCredential(
     response.kind === 'unreachable' ||
     response.kind === 'unreadable' ||
     (response.kind === 'http-error' && response.status >= 500);
-  const identity = MeResponseSchema.pick({ id: true }).safeParse(
-    response.kind === 'ok' ? response.body : undefined,
-  );
+  const identity = MeResponseSchema.pick({ id: true, email: true })
+    .partial({ email: true })
+    .safeParse(response.kind === 'ok' ? response.body : undefined);
   const ownerId = identity.success ? identity.data.id.trim() : '';
+  const email = identity.success ? identity.data.email?.trim() : undefined;
   if (!ownerId || (pinned && pinned.ownerId !== ownerId)) {
     sharedCredentialRefusedAt = Date.now();
     return undefined;
@@ -368,7 +372,7 @@ async function adoptSharedAccountCredential(
       generation !== custodyOf(secrets).generation
     )
       return undefined;
-    const session = { ...credential, ownerId };
+    const session = { ...credential, ownerId, ...(email ? { email } : {}) };
     if (!sharedTokenIsCurrent(session)) return undefined;
     await secrets.store(SHARED_ACCOUNT_SESSION_KEY, JSON.stringify(session));
     sharedCredentialRefusedAt = undefined;
@@ -471,13 +475,22 @@ export async function canBeginExplicitCliSignIn(secrets: vscode.SecretStorage): 
 }
 
 /**
- * True when the only account session the editor holds is one it borrowed from
- * the CLI (no editor-issued token or renewal grant of its own).
+ * The session the editor borrowed from the CLI, when it is the only one it
+ * holds (no editor-issued token or renewal grant of its own).
  */
+export async function borrowedSession(
+  secrets: vscode.SecretStorage,
+): Promise<Pick<SharedAccountSession, 'ownerId' | 'email'> | undefined> {
+  if (await secrets.get(ACCOUNT_TOKEN_KEY)) return undefined;
+  if (await getAccountRefreshToken(secrets)) return undefined;
+  const shared = parseSharedAccountSession(await secrets.get(SHARED_ACCOUNT_SESSION_KEY));
+  return shared === null
+    ? undefined
+    : { ownerId: shared.ownerId, ...(shared.email === undefined ? {} : { email: shared.email }) };
+}
+
 export async function holdsBorrowedSessionOnly(secrets: vscode.SecretStorage): Promise<boolean> {
-  if (await secrets.get(ACCOUNT_TOKEN_KEY)) return false;
-  if (await getAccountRefreshToken(secrets)) return false;
-  return parseSharedAccountSession(await secrets.get(SHARED_ACCOUNT_SESSION_KEY)) !== null;
+  return (await borrowedSession(secrets)) !== undefined;
 }
 
 /**
@@ -497,6 +510,28 @@ export async function releaseBorrowedSession(secrets: vscode.SecretStorage): Pro
   });
   if (released) notifyAccountTierMayHaveChanged();
   return released;
+}
+
+/**
+ * Exchanges a session borrowed as `ownerId` for the CLI's present one, once the
+ * CLI is known to have signed in as someone else. The borrowed token stays good
+ * for its account until it runs out, so nothing else would end it. A session
+ * another window already exchanged is left alone.
+ */
+export async function replaceBorrowedSession(
+  secrets: vscode.SecretStorage,
+  ownerId: string,
+): Promise<void> {
+  const dropped = await runExclusive(secrets, async () => {
+    if ((await borrowedSession(secrets))?.ownerId !== ownerId) return false;
+    await secrets.delete(SHARED_ACCOUNT_SESSION_KEY);
+    custodyOf(secrets).generation += 1;
+    sharedCredentialRefusedAt = undefined;
+    return true;
+  });
+  if (!dropped) return;
+  notifyAccountTierMayHaveChanged();
+  await getAccountToken(secrets);
 }
 
 /**

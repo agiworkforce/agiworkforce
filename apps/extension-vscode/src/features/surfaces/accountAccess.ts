@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import {
+  borrowedSession,
   canBeginExplicitCliSignIn,
   canBeginSharedAccountSignIn,
   clearAccountToken,
@@ -11,6 +12,7 @@ import {
   holdsBorrowedSessionOnly,
   liftSharedAccountDisable,
   releaseBorrowedSession,
+  replaceBorrowedSession,
   resolveAccountSessionOwner,
   sharedAdoptionFailedOnServiceFault,
 } from '../../utils/api';
@@ -66,18 +68,27 @@ export async function resolveAccountPresence(
   adapter: CliCapabilityAdapter,
 ): Promise<AccountPresence> {
   const stored = await getAccountToken(secrets);
-  if (stored) {
-    // A session borrowed from the CLI is only as good as the CLI's own: once the
-    // agent is signed out (or its grant is refused for this server), the editor
-    // stops showing an account no chat can run on, and says why.
-    if (await holdsBorrowedSessionOnly(secrets)) {
-      const status = await adapter.accountStatus();
-      if (status.status === 'ok' && !status.value.signedIn) {
-        if (await releaseBorrowedSession(secrets)) offerAgentSignIn();
-        return { signedIn: false, source: 'none', cli: status.value };
-      }
-      return { signedIn: true, source: 'extension' };
+  // A session borrowed from the CLI is only as good as the CLI's own: once the
+  // agent is signed out (or its grant is refused for this server), the editor
+  // stops showing an account no chat can run on, and says why. Once the agent
+  // is signed in as someone else, the editor borrows that session instead.
+  const borrowed = await borrowedSession(secrets);
+  if (borrowed !== undefined) {
+    const status = await adapter.accountStatus();
+    if (stored && status.status === 'ok' && !status.value.signedIn) {
+      if (await releaseBorrowedSession(secrets)) offerAgentSignIn();
+      return { signedIn: false, source: 'none', cli: status.value };
     }
+    const compared = await compareWithAgent(secrets, status, borrowed.email);
+    if (compared.kind === 'mismatch') {
+      await replaceBorrowedSession(secrets, borrowed.ownerId);
+      return (await borrowedSession(secrets)) === undefined
+        ? { signedIn: true, source: 'cli', cli: compared.cli }
+        : { signedIn: true, source: 'extension' };
+    }
+    if (stored) return { signedIn: true, source: 'extension' };
+  }
+  if (stored) {
     // The editor's own session. Chats run, and bill, on the agent's (CLI)
     // account, so when that is a different account the panel shows the CLI's
     // and says so once: it never shows an account other than the one that runs.
@@ -117,7 +128,14 @@ async function compareAccounts(
   adapter: CliCapabilityAdapter,
   knownEditor?: string,
 ): Promise<AccountComparison> {
-  const status = await adapter.accountStatus();
+  return compareWithAgent(secrets, await adapter.accountStatus(), knownEditor);
+}
+
+async function compareWithAgent(
+  secrets: vscode.SecretStorage,
+  status: Awaited<ReturnType<CliCapabilityAdapter['accountStatus']>>,
+  knownEditor?: string,
+): Promise<AccountComparison> {
   if (status.status === 'unavailable' && status.reason !== CLI_WORKSPACE_REQUIREMENT) {
     return { kind: 'incomparable' };
   }
@@ -247,7 +265,8 @@ export const TURN_COMPARISON_BUDGET_MS = 3_000;
 let comparing: { owner: string; done: Promise<void> } | undefined;
 
 /**
- * Asked before every turn. A turn runs as the agent's account, so while the
+ * Asked before every turn. A session borrowed from the agent follows it to
+ * another account. A turn runs as the agent's account, so while the
  * editor's own session is another account, what belongs to the editor's
  * account (the project applied here, its instructions, that account's memory)
  * stays out of the turn. It also stays out until the first comparison for a
@@ -261,10 +280,10 @@ export async function accountStandingForTurns(
   adapter: CliCapabilityAdapter,
 ): Promise<AccountStanding> {
   let owner: string | undefined;
+  let borrowed: Awaited<ReturnType<typeof borrowedSession>>;
   try {
-    owner = (await holdsBorrowedSessionOnly(secrets))
-      ? undefined
-      : await resolveAccountSessionOwner(secrets);
+    owner = await resolveAccountSessionOwner(secrets);
+    borrowed = await borrowedSession(secrets);
   } catch {
     // The session could not be read (a locked keychain). Nothing is known to have changed, and a
     // turn must not fail on it.
@@ -276,17 +295,25 @@ export async function accountStandingForTurns(
   }
   if (comparing?.owner !== owner) {
     const session = owner;
-    const done = compareAccounts(secrets, adapter, standingFor(session)?.editor)
-      .then(
-        (compared) => recordComparison(session, compared),
-        () => undefined,
+    const lent = borrowed;
+    const done = compareAccounts(secrets, adapter, standingFor(session)?.editor ?? lent?.email)
+      .then((compared) =>
+        lent !== undefined && compared.kind === 'mismatch'
+          ? replaceBorrowedSession(secrets, lent.ownerId)
+          : recordComparison(session, compared),
       )
+      .catch(() => undefined)
       .finally(() => {
         if (comparing?.done === done) comparing = undefined;
       });
     comparing = { owner: session, done };
   }
   await settledWithin(comparing.done, TURN_COMPARISON_BUDGET_MS);
+  // A borrowed session that was just exchanged: what is applied here was applied by the account
+  // before it, so this turn takes none of it.
+  if (borrowed !== undefined && (await resolveAccountSessionOwner(secrets)) !== owner) {
+    return { kind: 'unconfirmed' };
+  }
   return standingOf(standingFor(owner));
 }
 
