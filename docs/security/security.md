@@ -1249,7 +1249,7 @@ Next review: with the 2027-08-17 rotation
 
 All three keys live only as deployment environment variables. One of them,
 `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY`, is recorded as absent from production so far
-(`audit/decisions/founder-actions.md`, "[Connectors] Set the token key"). There is no KMS,
+(`docs/runbooks/connector-oauth-apps.md`). There is no KMS,
 no hardware-backed custody, and no escrow copy outside the deployment provider.
 This describes production today, on Vercel. The planned move to our own machine
 puts the same variables in `/etc/agi-host` inside that machine

@@ -311,7 +311,7 @@ What to write, when, and who approves it: `docs/runbooks/incident-communication.
 Publish nothing until the impact can be described accurately, then:
 
 1. Check that `/status` shows the failure. It shows live checks only and cannot be edited. It is
-   readable without signing in, and states the severity ladder and the notification commitment.
+   readable without signing in, and it already states the severity ladder and the notification commitment.
    Signed-in people also get an automatic banner while a check that blocks chat fails
    (`apps/web/lib/server/service-notices.ts`).
 2. For a confirmed security incident involving personal data, follow

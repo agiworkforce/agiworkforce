@@ -19,7 +19,7 @@ temporary: delete it when every row of "Open again after a merge" is done.
   production settings were not read.
 - The baseline moved during the work: pull requests 742, 741, 745 and 743 merged on 2026-12-26, and
   746 to 751 were opened the same day. Everything below was read against `main` after the merge of 743,
-  and the list of branches was read again at 15:50 UTC. For the pull requests opened that day the
+  and the list of branches was read again at 15:30 UTC. For the pull requests opened that day the
   description and the list of files were read, not every line.
 
 Commit ids are not used here. History was rewritten on 2026-12-22 and ids written before that day do

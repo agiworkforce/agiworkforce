@@ -40,6 +40,10 @@ function write(root, relativePath, contents) {
   writeFileSync(absolute, contents);
 }
 
+function writePage(root, relativePath, script) {
+  write(root, relativePath, `<script type="module" src="${script}"></script>\n`);
+}
+
 const SURFACES = ['web', 'cli'];
 const ENTRY = 'apps/web/features/chat/ChatPage.tsx';
 const MOUNT = 'apps/web/features/chat/index.ts';
@@ -579,7 +583,7 @@ test('a row the ledger does not describe says so instead of borrowing criteria',
 test('a crate-private module and an extension page script are mounts', () => {
   const root = scaffold(baseMap());
   write(root, 'cli/src/lib.rs', 'pub(crate) mod approval;\n// mod other;\n');
-  write(root, 'ext/src/options.html', '<script type="module" src="./options.js"></script>\n');
+  writePage(root, 'ext/src/options.html', './options.js');
   const reaches = (entry, mount, via) => mountReachesEntry({ repoRoot: root, entry, mount, via });
   assert.equal(reaches('cli/src/approval.rs', 'cli/src/lib.rs', 'module'), true);
   assert.equal(reaches('cli/src/other.rs', 'cli/src/lib.rs', 'module'), false);
