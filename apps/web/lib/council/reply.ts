@@ -10,16 +10,19 @@ import {
   storable,
   type WorkReport,
 } from './parse';
-import type { CouncilTaskState } from './state';
+import type { CouncilTaskState, CouncilWithheldTool } from './state';
 
 /**
  * What is kept of a model's reply: the text others read, and the facts the
  * council acts on. The block of facts never stays in the text, so nothing in it
- * can reach a reader it was not meant for.
+ * can reach a reader it was not meant for. An agent with tools also writes before
+ * it uses them, such as "Let me look that up": only what it wrote after the last
+ * one shows whether it delivered anything.
  */
 export function readReply(
   task: Pick<CouncilTaskState, 'kind' | 'structured'>,
   written: string,
+  afterTools: string = written,
 ): { output: string; structured: unknown } {
   const text = storable(written);
   switch (task.kind) {
@@ -42,9 +45,10 @@ export function readReply(
     case 'work':
     case 'lead': {
       const { body, report } = splitReport(text);
+      const delivered = splitReport(storable(afterTools)).body !== '';
       const asked = task.structured as { web?: boolean; code?: boolean } | null;
       return {
-        output: body,
+        output: delivered ? body : '',
         structured: {
           web: asked?.web === true,
           code: asked?.code === true,
@@ -68,10 +72,30 @@ export function replanScope(task: Pick<CouncilTaskState, 'structured'>): ReplanS
   return { messages: stored?.messages ?? [], tasks: stored?.tasks ?? [] };
 }
 
+/** Why a specialist delivered nothing, or null when it did. */
+export function whatStopped(output: string, report: WorkReport): string | null {
+  return report.blocked ?? (output === '' ? report.missing : null) ?? null;
+}
+
 /** What a specialist says is missing from a result it did deliver. */
-export function missingPart(task: Pick<CouncilTaskState, 'output' | 'structured'>): string | null {
-  const report = (task.structured as { report?: WorkReport } | null)?.report;
-  return task.output === '' ? null : (report?.blocked ?? null);
+export function missingPart(task: Pick<CouncilTaskState, 'structured'>): string | null {
+  return (task.structured as { report?: WorkReport } | null)?.report?.missing ?? null;
+}
+
+const WITHHELD: Readonly<Record<CouncilWithheldTool, string>> = {
+  search: 'search the web',
+  pages: 'open pages',
+  code: 'run code',
+};
+
+export function namesOfWithheld(tools: readonly CouncilWithheldTool[]): string {
+  return tools.map((tool) => WITHHELD[tool]).join(' or ');
+}
+
+/** The tools a call was meant to have and did not get, in words, or null. */
+export function withheldFrom(task: Pick<CouncilTaskState, 'structured'>): string | null {
+  const tools = (task.structured as { withheld?: CouncilWithheldTool[] } | null)?.withheld ?? [];
+  return tools.length > 0 ? namesOfWithheld(tools) : null;
 }
 
 /**
@@ -81,8 +105,12 @@ export function missingPart(task: Pick<CouncilTaskState, 'output' | 'structured'
  * only its block of facts gives the person nothing to read. Work without a result
  * has to say what stopped it, or what its lead wants done first.
  */
-export function isUsable(task: Pick<CouncilTaskState, 'kind' | 'structured'>, text: string) {
-  const { output, structured } = readReply(task, text);
+export function isUsable(
+  task: Pick<CouncilTaskState, 'kind' | 'structured'>,
+  text: string,
+  afterTools: string = text,
+): boolean {
+  const { output, structured } = readReply(task, text, afterTools);
   switch (task.kind) {
     case 'plan':
     case 'finalize_plan':
@@ -99,7 +127,11 @@ export function isUsable(task: Pick<CouncilTaskState, 'kind' | 'structured'>, te
     case 'lead': {
       const { report } = structured as { report: WorkReport };
       const asksForWork = report.send_back.length > 0 || report.delegate.length > 0;
-      return output !== '' || Boolean(report.blocked) || (task.kind === 'lead' && asksForWork);
+      return (
+        output !== '' ||
+        whatStopped(output, report) !== null ||
+        (task.kind === 'lead' && asksForWork)
+      );
     }
     default:
       return true;

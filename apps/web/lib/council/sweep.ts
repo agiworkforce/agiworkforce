@@ -13,7 +13,8 @@ const MOST_AT_ONCE = 200;
 /**
  * Closes the councils whose run is over and that nobody told: their worker went
  * away, and no app has read them since. Done within the hour a hold on usage
- * lasts, so a call that gave nothing is released and not charged when it lapses.
+ * lasts, so a call that gave nothing is released and not charged when it lapses. The newest
+ * come first: one that cannot be closed never stands in the way of the others.
  */
 export async function closeEndedCouncils(service: DatabaseAdapter): Promise<number> {
   if (!(await councilTablesReady())) return 0;
@@ -27,7 +28,7 @@ export async function closeEndedCouncils(service: DatabaseAdapter): Promise<numb
        join public.cloud_agent_runs run
          on run.id = council.run_id and run.user_id = council.user_id
       where council.closed_at is null and run.completed_at is not null
-      order by run.completed_at
+      order by run.completed_at desc
       limit $1`,
     [MOST_AT_ONCE],
   );

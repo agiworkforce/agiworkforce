@@ -100,6 +100,8 @@ export type Reply =
   | string
   | {
       text: string;
+      /** What of the text came after the last tool. All of it, when nothing is said. */
+      afterTools?: string;
       toolsUsed?: string[];
       sources?: Array<{ url: string; title: string; opened?: boolean }>;
       cut?: boolean;
@@ -232,13 +234,14 @@ export function play(
       env.now += 1;
       const value = typeof reply === 'string' ? { text: reply } : reply;
       // A reply that cannot be read is asked for again and then counts as one that failed.
-      if ('fail' in value || !isUsable(task, value.text)) {
+      const afterTools = 'afterTools' in value ? value.afterTools : undefined;
+      if ('fail' in value || !isUsable(task, value.text, afterTools)) {
         task.status = 'failed';
         task.note = 'fail' in value ? value.fail : 'It gave a reply that could not be read.';
         continue;
       }
       task.status = 'completed';
-      Object.assign(task, readReply(task, value.text));
+      Object.assign(task, readReply(task, value.text, afterTools));
       task.toolsUsed = ('toolsUsed' in value ? value.toolsUsed : undefined) ?? [];
       task.sources = ('sources' in value ? value.sources : undefined) ?? [];
       task.cut = ('cut' in value ? value.cut : undefined) ?? false;

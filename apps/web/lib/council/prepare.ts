@@ -95,7 +95,12 @@ export async function readCouncilFunds(db: DatabaseAdapter, userId: string): Pro
     summary?.overage_enabled === true && summary.prepaid_credits?.purchased.on_hold !== true
       ? (summary.credit_balance_cents ?? 0) * MICROUSD_PER_LEDGER_CENT
       : 0;
-  const inCredits = summary !== null && creditsMicrousd > 0 && nextRequestPaidInCredits(summary);
+  // The share for proprietary models alone does not move a council to credits: once it is spent,
+  // the council chooses open ones, which the plan pays for.
+  const inCredits =
+    summary !== null &&
+    creditsMicrousd > 0 &&
+    nextRequestPaidInCredits({ ...summary, flagship_weekly_usage_percentage: 0 });
   const left = (capMicrousd: number | null, usedPercent: number) =>
     capMicrousd === null || capMicrousd <= 0
       ? null

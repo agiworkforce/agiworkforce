@@ -398,16 +398,21 @@ const DelegationSchema = z.object({
 });
 export type Delegation = z.output<typeof DelegationSchema>;
 
-/** What agents write into a field that asks what stops them when nothing does. */
+/** What agents write into a field that asks what went wrong when nothing did. */
 const NOTHING_STOPS =
   /^[^\p{L}\p{N}]*(?:(?:none|no|nil|null|false|n[/.]?\s?a|nothing|not applicable|not blocked|unblocked|no (?:blocks?|blockers?|blocking issues?|issues?|problems?|obstacles?)|nothing (?:blocks?|stops?|is blocking|is stopping|is missing|missing)(?: me| us)?|(?:all )?(?:done|complete|completed|finished)|nein|keine?|nichts|non|aucune?|rien|ningun[oa]|nada|não|nenhuma?|nessun[oa]|niente|нет|ничего|なし|無し|ありません|없음|없습니다|无|無|没有|沒有|नहीं|कोई नहीं|لا|لا شيء|لا يوجد)(?: (?:at this time|at the moment|at present|so far|for now|currently))?)?[^\p{L}\p{N}]*$/iu;
 
+const NoteSchema = line(600)
+  .transform((note) => (NOTHING_STOPS.test(note) ? null : note))
+  .nullish()
+  .catch(null);
+
 const WorkReportSchema = z.object({
   messages: listOf(OutgoingMessageSchema, 4),
-  blocked: line(600)
-    .transform((note) => (NOTHING_STOPS.test(note) ? null : note))
-    .nullish()
-    .catch(null),
+  /** Why nothing could be delivered. */
+  blocked: NoteSchema,
+  /** What a result that was delivered leaves out. */
+  missing: NoteSchema,
   send_back: listOf(z.object({ task: line(200), instructions: text(3_000) }), 6),
   delegate: listOf(DelegationSchema, 4),
 });
@@ -416,6 +421,7 @@ export type WorkReport = z.output<typeof WorkReportSchema>;
 export const EMPTY_WORK_REPORT: WorkReport = {
   messages: [],
   blocked: null,
+  missing: null,
   send_back: [],
   delegate: [],
 };

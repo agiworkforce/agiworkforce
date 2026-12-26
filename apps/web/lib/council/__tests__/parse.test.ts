@@ -317,6 +317,7 @@ describe('reading what an agent wrote', () => {
       false,
     ]) {
       expect([blocked, readWorkReport({ blocked }).blocked]).toEqual([blocked, null]);
+      expect(readWorkReport({ missing: blocked }).missing).toBeNull();
     }
     for (const blocked of [
       'No access to the schema',
@@ -491,7 +492,9 @@ describe('the reply of a specialist', () => {
   it('has to hold a result, or say why there is none', () => {
     expect(isUsable(work, `Found it.\n${block({})}`)).toBe(true);
     expect(isUsable(work, block({ blocked: 'No access.' }))).toBe(true);
+    expect(isUsable(work, block({ missing: 'The price of Z.' }))).toBe(true);
     expect(isUsable(work, block({ blocked: 'none' }))).toBe(false);
+    expect(isUsable(work, `Let me look.${block({})}`, block({}))).toBe(false);
     expect(isUsable(work, block({}))).toBe(false);
     const back = block({ send_back: [{ task: 'Prices', instructions: 'Again.' }] });
     expect(isUsable(lead, back)).toBe(true);

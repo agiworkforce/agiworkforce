@@ -28,7 +28,7 @@ import {
   labelsShownTo,
   type CouncilPrompt,
 } from './prompts';
-import { isUsable, readReply } from './reply';
+import { isUsable, namesOfWithheld, readReply } from './reply';
 import { readWorkspaceMaxEffort } from './resources';
 import { readCouncilSettings } from './settings';
 import {
@@ -264,27 +264,37 @@ export async function runCouncilTask(input: {
         allowanceMicrousd: allowance,
         timeoutMs: settings.callTimeoutMs,
         signal,
-        privateContext:
-          state.contextText !== '' || state.instructionsText !== '' || said.length > 0,
+        // As in a chat, how the person wants replies written is not something they keep private.
+        privateContext: state.contextText !== '' || said.length > 0,
         shownUrls: addressesIn(
           [state.objective, state.instructionsText, ...said.map(({ body }) => body)].join('\n'),
         ).slice(0, MOST_ADDRESSES),
         foundUrls: found.slice(0, MOST_ADDRESSES),
-        accepts: (text) => isUsable(task, text) && knowsItsAnswers(state, agent, task, text),
+        accepts: (text, afterTools) =>
+          isUsable(task, text, afterTools) && knowsItsAnswers(state, agent, task, text),
         finishing: FINISHING_KINDS.has(task.kind) && state.funding === 'plan',
         onText,
         onHeld: (hold) => recordHold(db, key, owned, hold),
         onStarted: () => recordStarted(db, key, owned),
         onAnswered: (receipt) => {
-          const reply = readReply(task, receipt.text);
+          const reply = readReply(task, receipt.text, receipt.afterTools);
+          const { withheld } = receipt;
+          const notes = [
+            receipt.cut ? CUT_NOTE : '',
+            withheld.length > 0 ? `This could not ${namesOfWithheld(withheld)}.` : '',
+          ];
           const shares = task.kind === 'work' || task.kind === 'lead';
           return recordAnswer(
             db,
             key,
             owned,
             {
-              ...reply,
-              note: receipt.cut ? CUT_NOTE : null,
+              output: reply.output,
+              structured:
+                withheld.length > 0
+                  ? { ...(reply.structured as object | null), withheld }
+                  : reply.structured,
+              note: notes.filter(Boolean).join(' ') || null,
               inputHash: receipt.cut ? null : hash,
               artifact: shares ? { agentId: agent.id, name: task.title } : null,
             },

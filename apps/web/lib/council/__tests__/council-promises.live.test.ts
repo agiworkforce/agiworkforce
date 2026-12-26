@@ -312,6 +312,22 @@ describe.skipIf(!connectionString)('what a council promised', () => {
     expect(runs).toHaveLength(1);
   }, 60_000);
 
+  it('that a start which was stopped begins nothing holds when it is asked for again', async () => {
+    const who = await person();
+    const conversationId = randomUUID();
+    await who.db.execute(
+      `insert into public.web_conversations (id, user_id, title) values ($1, $2, 'Test')`,
+      [conversationId, who.userId],
+    );
+    const over = { requestId: randomUUID(), conversationId, onlyIfStarted: true };
+    await expect(begin(who, undefined, over)).rejects.toMatchObject({ statusCode: 404 });
+    expect(world.started).toHaveLength(0);
+    // One that did begin is found, so that it can be stopped.
+    const { state } = await begin(who, undefined, { ...over, onlyIfStarted: false });
+    expect((await begin(who, undefined, over)).state.runId).toBe(state.runId);
+    expect(world.started).toHaveLength(1);
+  }, 60_000);
+
   it('to go on with words that were refused keeps none of them', async () => {
     const who = await person();
     const { key, conversationId } = await holdAtPlan(who);

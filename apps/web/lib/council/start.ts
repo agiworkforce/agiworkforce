@@ -38,7 +38,10 @@ type StartInput = Required<
     'requestId' | 'conversationId' | 'userMessageId' | 'assistantMessageId' | 'objective'
   >
 > &
-  Pick<CouncilStartRequest, 'parentMessageId' | 'config' | 'attached' | 'limit'> & {
+  Pick<
+    CouncilStartRequest,
+    'parentMessageId' | 'config' | 'attached' | 'limit' | 'onlyIfStarted'
+  > & {
     surface: NonNullable<CouncilStartRequest['surface']>;
   };
 
@@ -122,11 +125,15 @@ export async function startCouncil(input: {
     }
     const over = known.outcome !== null || TERMINAL_AGENT_TASK_STATES.has(known.runState);
     if (over && known.tasks.length === 0) throw createError.conflict(DID_NOT_START).asUserSafe();
-    if (over || known.runState === 'paused' || (await wasLaunched(db, key))) return known;
+    if (over || known.runState === 'paused' || request.onlyIfStarted) return known;
+    if (await wasLaunched(db, key)) return known;
     // Its first start was lost between the council and the workflow. It is made good here.
     return begin(db, key, known, request);
   }
 
+  if (request.onlyIfStarted) {
+    throw createError.notFound('This council did not start.').asUserSafe();
+  }
   if (await anotherCouncilWorks(db, { ...scope, requestId })) {
     throw createError.conflict(COUNCIL_ALREADY_WORKS).asUserSafe();
   }

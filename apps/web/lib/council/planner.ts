@@ -29,7 +29,7 @@ import {
   type VerificationReply,
   type WorkReport,
 } from './parse';
-import { missingPart, replanScope } from './reply';
+import { missingPart, replanScope, whatStopped, withheldFrom } from './reply';
 import { councilRole, isCouncilRole } from './roles';
 import {
   agentById,
@@ -647,14 +647,36 @@ export function toolFlags(task: CouncilTaskState): { web: boolean; code: boolean
   return { web: asked?.web === true, code: asked?.code === true };
 }
 
+/**
+ * The member whose task a lead means. It was shown "## Title (name)" and may copy
+ * all of that, or give the name alone.
+ */
+function memberMeant(
+  board: Board,
+  tasks: readonly CouncilTaskState[],
+  written: string,
+): CouncilTaskState | undefined {
+  const bare = (text: string) => text.replace(/^[\s#*_"'“”`]+|[\s*_"'“”`:.]+$/gu, '');
+  const wanted = bare(written);
+  const [, title = wanted, name = ''] = /^(.*\S)\s*\(([^()]+)\)$/u.exec(wanted) ?? [];
+  const work = tasks.filter((task) => task.kind === 'work');
+  const nameOf = (task: CouncilTaskState) => board.agent(task.agentId).name;
+  const titled = (text: string) => work.filter((task) => sameName(bare(task.title), bare(text)));
+  return (
+    titled(wanted)[0] ??
+    titled(title).find((task) => sameName(nameOf(task), name)) ??
+    titled(title)[0] ??
+    work.find((task) => sameName(nameOf(task), wanted))
+  );
+}
+
 /** Acts once on what a finished work task asked for: messages, a block, work sent back or added. */
 function takeWorkReport(board: Board, task: CouncilTaskState): void {
   if (task.status !== 'completed') return;
   const stored = task.structured as { report?: WorkReport; taken?: boolean } | null;
   if (!stored?.report || stored.taken) return;
   const report = stored.report;
-  // What was delivered counts, whatever is missing from it.
-  const blocked = task.output === '' ? report.blocked : null;
+  const blocked = whatStopped(task.output, report);
   const agent = board.agent(task.agentId);
   task.structured = { ...stored, taken: true };
   deliver(board, agent, task, report.messages);
@@ -686,10 +708,23 @@ function takeWorkReport(board: Board, task: CouncilTaskState): void {
   const members = board.state.tasks.filter((entry) => task.dependsOn.includes(entry.id));
   const again: CouncilTaskState[] = [];
   const replaced = new Set<string>();
-  if (task.round < MAX_LEAD_ROUNDS && !board.state.wrapUp) {
+  const mayAsk = task.round < MAX_LEAD_ROUNDS && !board.state.wrapUp;
+  let unheard = false;
+  if (mayAsk) {
     for (const entry of report.send_back) {
-      const member = members.find((candidate) => sameName(candidate.title, entry.task));
-      if (!member || member.kind !== 'work') continue;
+      const member = memberMeant(board, members, entry.task);
+      if (!member) {
+        unheard = true;
+        board.message({
+          kind: 'direct',
+          author: 'council',
+          to: agent.id,
+          taskId: task.id,
+          body: `Nothing was sent back for "${entry.task}", because no member has a task with this title.`,
+        });
+        continue;
+      }
+      if (replaced.has(member.id)) continue;
       replaced.add(member.id);
       board.message({
         kind: 'review_request',
@@ -718,7 +753,8 @@ function takeWorkReport(board: Board, task: CouncilTaskState): void {
     again.push(...delegate(board, agent, task.team, report.delegate, `${task.key}:added`, task.id));
   }
   for (const member of members) if (member.status === 'under_review') member.status = 'completed';
-  if (again.length === 0) {
+  // What it asked for in vain it is told, and then says for itself what its result is.
+  if (again.length === 0 && !unheard && (task.output !== '' || !mayAsk)) {
     if (task.output === '') {
       task.status = 'blocked';
       task.note = 'It delivered no result.';
@@ -1281,6 +1317,16 @@ function lossOf(state: CouncilState, task: CouncilTaskState): string | null {
 /** Says what the council set out to do and did not get, so a gap is never taken for a finish. */
 function nameLosses(board: Board): void {
   const { state } = board;
+  const without = state.tasks.flatMap((task) => {
+    const withheld = hasResult(task) && !wasMadeUpFor(state, task) ? withheldFrom(task) : null;
+    return withheld ? [`"${task.title}" could not ${withheld}`] : [];
+  });
+  if (without.length > 0) {
+    board.limitation(
+      `${[...new Set(without)].join('; ')}. Nobody is asked for permission while a council works, so a tool can be left out because of your settings, private material in the chat or Lockdown mode.`,
+      false,
+    );
+  }
   for (const task of state.tasks) {
     const lost =
       task.status === 'failed' ||

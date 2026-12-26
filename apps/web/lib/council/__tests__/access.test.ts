@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   released: vi.fn(),
   planOpen: vi.fn(),
   capability: vi.fn(),
+  gate: vi.fn(),
   compute: vi.fn(),
 }));
 vi.mock('server-only', () => ({}));
@@ -18,6 +19,7 @@ vi.mock('@/lib/feature-flags/council-gate', () => ({
 vi.mock('@/lib/feature-flags/capability-gate', async (actual) => ({
   ...(await actual<CapabilityGateModule>()),
   assertCapabilityAvailable: mocks.capability,
+  readKillSwitchGate: mocks.gate,
 }));
 vi.mock('@/lib/services/entitlement-resolution', () => ({
   resolveEntitlementBundle: vi.fn(async () => ({ plan: 'max', subscription: null })),
@@ -41,6 +43,7 @@ beforeEach(() => {
   mocks.released.mockResolvedValue(true);
   mocks.planOpen.mockResolvedValue(true);
   mocks.capability.mockResolvedValue(undefined);
+  mocks.gate.mockResolvedValue({});
   mocks.compute.mockResolvedValue({ allowed: true });
 });
 
@@ -81,8 +84,15 @@ describe('whether a person may have a council now', () => {
   });
 
   it('is closed by the switch for incidents, and passes on what is not an answer of it', async () => {
-    mocks.capability.mockRejectedValueOnce(createError.serviceUnavailable('Turned off'));
-    expect(await readCouncilAccess(caller)).toMatchObject({ code: 'council_turned_off' });
+    mocks.capability.mockRejectedValue(createError.serviceUnavailable('Turned off'));
+    // An answer, so no app takes it for a start that was lost and asks again.
+    expect(await readCouncilAccess(caller)).toMatchObject({
+      code: 'council_turned_off',
+      message: 'Turned off',
+      status: 403,
+    });
+    mocks.gate.mockRejectedValueOnce(new Error('The flag store is away'));
+    expect(await readCouncilAccess(caller)).toMatchObject({ status: 503 });
     mocks.capability.mockRejectedValueOnce(new Error('The database is away'));
     await expect(readCouncilAccess(caller)).rejects.toThrow('The database is away');
   });

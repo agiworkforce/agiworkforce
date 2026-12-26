@@ -60,8 +60,9 @@ Rules the engine keeps:
 - **A model agreeing is not proof.** A check says how it was made: recalculated, compared with a source,
   run with a tool, or read by another model. A page a search only listed is not a page that was read, and a
   figure whose sign or scale cannot be told, or that cannot be compared, is `not_checked`, never `failed`.
-- **A result with a note is kept.** Only work that delivered nothing is blocked. What a member says is still
-  missing goes with its result to everybody who reads it, and into the report.
+- **A result with a note is kept.** Only work that delivered nothing is blocked. What an agent wrote after
+  its last tool shows whether it did. What a member says is still missing goes with its result to everybody
+  who reads it, and into the report.
 - **What is cut or missing is said.** An answer that stopped at its length is marked for those who judge it
   and in the report. A final answer without its list of figures says that they were not checked.
 - **Failure is said.** A council that lost an agent, a review or a check ends `partial` with the reason.
@@ -82,7 +83,10 @@ Rules the engine keeps:
   run together, then `closed_at`. A council with an outcome and no `closed_at` is told again when it is
   next read.
 - **What a page says cannot reach out.** An agent that has the chat, a file or an attached page in its
-  context opens only addresses it found by searching or was given, by the same rule as a chat turn.
+  context opens only addresses it found by searching or was given, by the same rule as a chat turn. The
+  account's custom instructions do not count as such, as in a chat.
+- **A tool that was left out is named.** A call that was meant to search, open pages or run code and could
+  not is told so, and the report says which work it was.
 - **The person's words are screened once.** The question, seat names and instructions, later messages and
   attached text pass the same policy and secret handling as a chat message before they are stored.
 - **The same gates as a chat.** Age, terms, the workspace's countries, apps and highest reasoning, and the
@@ -134,7 +138,8 @@ A branch of the chat does not take an open council along. It goes on where it wa
   while they are on, not on hold, and enough. The plan's month is looked at as well. Once the share is
   spent, the council chooses open models for the seats nobody chose a model for, and for members it adds.
 - When what is sent needs more than the limit the app showed, the start is refused with
-  `council_limit_outdated`, and the app shows the new estimate.
+  `council_limit_outdated`. The phone, Chrome and VS Code then ask with the new estimate. The web and the CLI
+  give the reason, and the web shows the new figures above the message box.
 - A share per agent that is too small for what a seat has to do is refused before the start.
 - Searches and sandbox time count towards the council and its limit, also when their call failed.
 - A call that gave nothing usable is not charged. It is tried again within its tries; waiting for usage
@@ -142,7 +147,7 @@ A branch of the chat does not take an open council along. It goes on where it wa
 - An agent that verifies an answer already paid for may finish in a full week, as the later steps of a
   chat turn may.
 - Plan-funded amounts are a share of the plan's week, never credits (D-2026-12-01-09). Credits are shown
-  only where bought credits pay. Each agent and model is shown as its share of the council.
+  only where bought credits pay, which the spent share for proprietary models alone does not cause. Each agent and model is shown as its share of the council.
 - Savings that are built: one shared context for everyone with the stable part first, provider prompt
   caching where the same prompt is sent again, objections instead of whole answers in a revision, reviews of
   changed answers only, an exact match on earlier planning by the same person, no revision without a
@@ -159,8 +164,11 @@ What a person pastes into their message stays in it.
 
 ## A start that got no answer
 
-No reply, or a server error, does not say that nothing started. An app keeps the chat and asks again under
-the same request id, which returns the council that may have begun. Only a refusal gives the words back.
+No reply, or a server error, does not say that nothing started. An app asks once more under the same request
+id, which returns the council that may have begun, and keeps the chat. The web then goes on asking for a few
+tries. The phone and Chrome keep the id for the next press, and VS Code and the CLI name the chat to look in.
+Only a refusal gives the words back at once, and a closed Council is one. After a Stop the web asks with
+`onlyIfStarted`, which finds a council that began and never begins one.
 
 ## On the phone
 

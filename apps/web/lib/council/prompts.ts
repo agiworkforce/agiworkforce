@@ -11,7 +11,7 @@ import {
 
 import { addableCouncilRoles, councilRole, informingCouncilRoles } from './roles';
 import { MOST_CLAIMS, type Objection, type PlanReply, type ReviewReply } from './parse';
-import { missingPart, replanScope } from './reply';
+import { missingPart, namesOfWithheld, replanScope, withheldFrom } from './reply';
 import {
   agentById,
   agentsWith,
@@ -22,10 +22,11 @@ import {
   type CouncilMessageState,
   type CouncilState,
   type CouncilTaskState,
+  type CouncilWithheldTool,
 } from './state';
 
 /** Rises when a prompt changes what it asks for, so an earlier result is not taken for a new one. */
-export const COUNCIL_PROMPT_VERSION = 'council@4';
+export const COUNCIL_PROMPT_VERSION = 'council@5';
 
 export interface CouncilPrompt {
   system: string;
@@ -40,6 +41,7 @@ export interface CouncilPrompt {
 
 const MAX_ANSWER_CHARS = 32_000;
 const MAX_FINDINGS_CHARS = 60_000;
+const MAX_BLOCKED_CHARS = 2_000;
 const MAX_MESSAGES = 12;
 const MAX_LISTED_SOURCES = 60;
 const WORDS_PER_TOKEN = 0.6;
@@ -108,12 +110,23 @@ function clip(text: string, max: number): string {
   return text.length <= max ? text : `${text.slice(0, max)}\n[Cut here for length.]`;
 }
 
-/** A result with what is missing from it: an end its model had no room for, or a part it could not do. */
-function whole(task: Pick<CouncilTaskState, 'output' | 'cut' | 'structured'>, max: number): string {
+/** Whether a task wrote something, also one that says it could not be done. */
+function hasWords(task: Pick<CouncilTaskState, 'status' | 'output'>): boolean {
+  return hasResult(task) || (task.status === 'failed' && task.output !== '');
+}
+
+/** What a task wrote, with what is missing from it: its end, a part, or all that was asked. */
+function whole(
+  task: Pick<CouncilTaskState, 'status' | 'note' | 'output' | 'cut' | 'structured'>,
+  max: number,
+): string {
   const missing = missingPart(task);
+  const withheld = withheldFrom(task);
   return [
     clip(task.output, max),
     task.cut ? '[This stopped at its length limit, so its end is missing.]' : '',
+    withheld ? `[Its author was meant to ${withheld} for this and could not.]` : '',
+    task.status === 'failed' ? `[Its author could not do this: ${task.note}]` : '',
     missing ? `[Its author could not do all of it: ${missing}]` : '',
   ]
     .filter((part) => part !== '')
@@ -200,7 +213,7 @@ function contributions(
   const latest = new Map<string, Contribution>();
   // Only what the lead had read: work done again after its report speaks for itself.
   const readBy = (lead: CouncilTaskState) =>
-    state.tasks.filter((task) => lead.dependsOn.includes(task.id) && hasResult(task));
+    state.tasks.filter((task) => lead.dependsOn.includes(task.id) && hasWords(task));
   const reports = state.tasks.filter(
     (task) =>
       task.kind === 'lead' &&
@@ -218,7 +231,7 @@ function contributions(
   );
   for (const task of state.tasks) {
     const works = task.kind === 'work' || task.kind === 'lead' || task.kind === 'follow_up';
-    if (!works || !hasResult(task)) continue;
+    if (!works || !hasWords(task)) continue;
     const agent = agentById(state, task.agentId);
     if (!agent || agent.function !== 'specialist' || !include(agent)) continue;
     if (task.kind === 'work' && spokenFor.has(task.id)) continue;
@@ -371,32 +384,38 @@ function criteria(state: CouncilState): string {
 
 const WORK_REPORT = `Write your result first, complete and ready to use. Then, only if you need it, add this block at the very end:
 \`\`\`council
-{"messages": [{"to": "a member's name, a team name, architect, or everyone", "kind": "finding | question | escalation", "body": ""}], "blocked": "what you could not do and why, or null"}
+{"messages": [{"to": "a member's name, a team name, architect, or everyone", "kind": "finding | question | escalation", "body": ""}], "missing": "what your result leaves out and why, or null", "blocked": "why you could deliver nothing, or null"}
 \`\`\`
-When you cannot do the task at all, write no result and only this block.`;
+When you can deliver nothing, write no result, only this block with the reason in "blocked".`;
 
 /** How often a lead may send work back or add to it before its report stands. */
 export const MAX_LEAD_ROUNDS = 1;
 
 const LEAD_REPORT = `Write the team's combined result first, complete and ready to use. Then, only if you need it, add this block at the very end:
 \`\`\`council
-{"send_back": [{"task": "the exact title of a member's task", "instructions": "what is wrong and what to do"}], "delegate": [{"role": "a role id", "title": "", "instructions": "", "web": false, "code": false}], "messages": [{"to": "", "kind": "finding", "body": ""}]}
+{"send_back": [{"task": "the title of a member's task", "instructions": "what is wrong and what to do"}], "delegate": [{"role": "a role id", "title": "", "instructions": "", "web": false, "code": false}], "messages": [{"to": "", "kind": "finding", "body": ""}], "missing": "what your result leaves out and why, or null"}
 \`\`\``;
 
 function inbox(state: CouncilState, agent: CouncilAgentState): string {
   const received = state.messages.filter(
     (message: CouncilMessageState) =>
-      message.author === 'agent' &&
-      message.fromAgentId !== agent.id &&
-      message.kind !== 'completion' &&
-      message.kind !== 'assignment' &&
-      (message.toAgentId === agent.id ||
-        message.kind === 'announcement' ||
-        (message.team !== null && message.team === agent.team)),
+      (message.author === 'council' &&
+        message.kind === 'direct' &&
+        message.toAgentId === agent.id) ||
+      (message.author === 'agent' &&
+        message.fromAgentId !== agent.id &&
+        message.kind !== 'completion' &&
+        message.kind !== 'assignment' &&
+        (message.toAgentId === agent.id ||
+          message.kind === 'announcement' ||
+          (message.team !== null && message.team === agent.team))),
   );
   if (received.length === 0) return '';
   const lines = received.slice(-MAX_MESSAGES).map((message) => {
-    const sender = agentById(state, message.fromAgentId)?.name ?? 'A member';
+    const sender =
+      message.author === 'council'
+        ? 'The council'
+        : (agentById(state, message.fromAgentId)?.name ?? 'A member');
     return `${sender}: ${message.body}`;
   });
   return fence(bullets(lines), 'messages');
@@ -413,7 +432,7 @@ function dependencyResults(state: CouncilState, task: CouncilTaskState): string 
     inputs
       .map((input) => {
         const author = agentById(state, input.agentId)?.name ?? 'A member';
-        const body = hasResult(input)
+        const body = hasWords(input)
           ? whole(input, each)
           : `This was not delivered. ${input.note ?? ''}`;
         return `## ${input.title} (${author})\n${body}`;
@@ -466,7 +485,16 @@ function replanTask(state: CouncilState, task: CouncilTaskState): string {
     planText(state),
     blocked.length > 0
       ? fence(
-          blocked.map((task) => `${task.title}: ${task.note ?? 'No reason was given.'}`).join('\n'),
+          blocked
+            .map((task) =>
+              [
+                `${task.title}: ${task.note ?? 'No reason was given.'}`,
+                task.output ? `It wrote: ${clip(task.output, MAX_BLOCKED_CHARS)}` : '',
+              ]
+                .filter(Boolean)
+                .join('\n'),
+            )
+            .join('\n'),
           'blocked_tasks',
         )
       : '',
@@ -923,6 +951,11 @@ function challengeText(state: CouncilState): string {
       .join('\n\n'),
     'objections',
   );
+}
+
+/** Told to an agent whose task counts on tools that this call does not have. */
+export function withoutTools(withheld: readonly CouncilWithheldTool[]): string {
+  return `You cannot ${namesOfWithheld(withheld)} here, whatever your task says. Do not write as if you had. Say what stays unconfirmed because of it.`;
 }
 
 /** The words of one call, built only from what is stored, so a repeated step builds the same ones. */

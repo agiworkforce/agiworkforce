@@ -826,13 +826,13 @@ describe('a team that builds on work from outside it', () => {
 });
 
 describe('a result with a note about what stopped its author', () => {
-  const noted = (blocked: string) =>
+  const noted = (missing: string) =>
     play(newCouncil(testConfig(openCouncil)), (call, state) => {
       if (call.task.kind === 'plan') {
         return planOf([{ id: 'w1', title: 'Prices', instructions: 'Find.', role: 'researcher' }]);
       }
       return call.task.kind === 'work'
-        ? report('X costs 12, Y costs 9.', { blocked })
+        ? report('X costs 12, Y costs 9.', { missing })
         : quietScript(call, state);
     });
 
@@ -869,6 +869,145 @@ describe('a result with a note about what stopped its author', () => {
     expect(next.state.limitations.map((entry) => entry.text)).toContain(
       '"Prices" is not complete: The page for Z needs a login.',
     );
+  });
+});
+
+describe('work that delivered nothing', () => {
+  const why = 'Both price pages answer 403, so no price was found.';
+  const blocked = (text: string, afterTools?: string) =>
+    play(newCouncil(testConfig(openCouncil)), (call, state) => {
+      if (call.task.kind === 'plan') {
+        return planOf([{ id: 'w1', title: 'Prices', instructions: 'Find.', role: 'researcher' }]);
+      }
+      return call.task.kind === 'work'
+        ? { text, ...(afterTools === undefined ? {} : { afterTools }) }
+        : quietScript(call, state);
+    });
+
+  it('is blocked, whatever was said before a tool was used', () => {
+    const only = report('', { blocked: why }).trim();
+    const { state, step, waves, calls } = blocked(`Let me look that up.${only}`, only);
+    expect(waves.flat()).toContain('replan');
+    expect(textOf(calls, 'replan')[0]).toContain(why);
+    expect(calls.map((call) => call.text).join()).not.toContain('Let me look that up.');
+    expect(materialOf(state)).toEqual([`"Prices" could not be finished: ${why}`]);
+    expect(step).toEqual({ kind: 'end', outcome: 'partial' });
+    expect(firstGap(state)).not.toBeNull();
+  });
+
+  it('is blocked when a sentence says so, and nobody takes that sentence for a finding', () => {
+    const { state, step, waves, calls } = blocked(
+      report('I could not open either page.', { blocked: why }),
+    );
+    expect(waves.flat()).toContain('replan');
+    expect(textOf(calls, 'respond')[0]).toContain(
+      `I could not open either page.\n[Its author could not do this: ${why}]`,
+    );
+    expect(state.tasks.find((task) => task.kind === 'work')?.status).toBe('failed');
+    expect(step).toEqual({ kind: 'end', outcome: 'partial' });
+  });
+
+  it('keeps a result that was written before the last tool was used', () => {
+    const { step, calls } = blocked(
+      'X costs 12. That is still so today.',
+      'That is still so today.',
+    );
+    expect(textOf(calls, 'respond')[0]).toContain('X costs 12. That is still so today.');
+    expect(step).toEqual({ kind: 'end', outcome: 'completed' });
+  });
+});
+
+it('says once which tools the work was meant to have and did not get', () => {
+  const start = newCouncil(testConfig(openCouncil));
+  let told = false;
+  const { state, step, calls } = play(
+    start,
+    (call, now) =>
+      call.task.kind === 'plan'
+        ? planOf([{ id: 'w1', title: 'Prices', instructions: 'Find.', role: 'researcher' }])
+        : quietScript(call, now),
+    {
+      before: (now) => {
+        const work = now.tasks.find((task) => task.kind === 'work' && task.output);
+        if (!work || told) return;
+        told = true;
+        work.structured = { ...(work.structured as object), withheld: ['search', 'code'] };
+      },
+    },
+  );
+  expect(textOf(calls, 'respond')[0]).toContain('was meant to search the web or run code');
+  expect(state.limitations).toEqual([
+    {
+      text: expect.stringMatching(/^"Prices" could not search the web or run code\. Nobody/u),
+      material: false,
+    },
+  ]);
+  expect(step).toEqual({ kind: 'end', outcome: 'completed' });
+});
+
+describe('work a lead sends back', () => {
+  const plan = planOf([
+    {
+      id: 'w1',
+      title: 'Check the security',
+      instructions: 'Look at auth.',
+      role: 'security-reviewer',
+      team: 'design',
+    },
+    {
+      id: 'w2',
+      title: 'Work out the costs',
+      instructions: 'Per month.',
+      role: 'financial-analyst',
+      team: 'design',
+    },
+    {
+      id: 'w3',
+      title: 'Design the system',
+      instructions: 'Combine.',
+      role: 'software-architect',
+      team: 'design',
+      lead: true,
+    },
+  ]);
+  const sending = (sent: string) =>
+    play(newCouncil(testConfig(openCouncil)), (call, state) => {
+      if (call.task.kind === 'plan') return plan;
+      if (call.task.title === 'Work out the costs') return 'COSTS ARE 40';
+      if (call.task.kind === 'work') return call.task.round ? 'WITH TOKENS' : 'WITHOUT TOKENS';
+      if (call.task.kind === 'lead') {
+        return call.task.round
+          ? 'COMBINED'
+          : report('The security part goes back before I combine anything.', {
+              send_back: [{ task: sent, instructions: 'Tokens are missing.' }],
+            });
+      }
+      return quietScript(call, state);
+    });
+
+  it.each([
+    'Check the security',
+    'Check the security (Security reviewer)',
+    '## Check the security (Security reviewer)',
+    '**check the security**',
+    '"Check the security".',
+    'Security reviewer',
+  ])('is done again when the lead calls it %s', (sent) => {
+    const { calls } = sending(sent);
+    expect(textOf(calls, 'work')).toHaveLength(3);
+    expect(textOf(calls, 'lead')[1]).toContain('WITH TOKENS');
+    expect(textOf(calls, 'decide')[0]).toContain('COMBINED');
+  });
+
+  it('is not lost without a word when it is nobody’s', () => {
+    const { calls } = sending('Check the tokens');
+    expect(textOf(calls, 'work')).toHaveLength(2);
+    const [, second] = textOf(calls, 'lead');
+    expect(second).toContain('Nothing was sent back for "Check the tokens"');
+    expect(second).toContain('COSTS ARE 40');
+    const [decided] = textOf(calls, 'decide');
+    expect(decided).toContain('COMBINED');
+    expect(decided).not.toContain('goes back before I combine');
   });
 });
 

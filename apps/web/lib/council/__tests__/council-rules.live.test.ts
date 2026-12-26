@@ -273,11 +273,14 @@ describe.skipIf(!connectionString)('a council in a chat with rules of its own', 
       'names nobody who would need it, %s',
       async (_name, credits) => {
         const who = await person('premium');
-        await spendElsewhere(who.userId, await cap('getPlanFlagshipWeeklyUsageCapMicrousd'));
+        await spendElsewhere(who.userId, await cap('getPlanFlagshipWeeklyUsageCapMicrousd'), 48);
         if (credits !== null) await giveCredits(who, credits);
-        const { seats, payer } = await prepared(who);
+        const { seats, payer, estimate } = await prepared(who);
         expect(await proprietary(seats.map((seat) => seat.model))).toEqual([]);
-        if (!credits) expect(payer.funding).toBe('plan');
+        // Open models are paid for by the plan, whatever credits there are.
+        expect(payer.funding).toBe('plan');
+        expect(estimate.typical?.credits ?? null).toBeNull();
+        expect(estimate.shortfall).toBeNull();
       },
       60_000,
     );

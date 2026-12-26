@@ -23,6 +23,9 @@ export interface CouncilLimitation {
   about?: 'plan';
 }
 
+/** What a call was meant to have and did not get: search, opening pages, or running code. */
+export type CouncilWithheldTool = 'search' | 'pages' | 'code';
+
 /** A page a call found. `opened` is false when a search listed it and nobody read it. */
 export type CouncilFoundSource = CouncilSource & { opened?: boolean };
 

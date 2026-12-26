@@ -653,6 +653,73 @@ describe.skipIf(!connectionString)('a council whose surroundings fail', () => {
       expect((await read(who, key)).outcome).toBe('completed');
     }, 60_000);
 
+    it('takes no word said before a search for what the search was to find', async () => {
+      const who = await person();
+      const config = await councilWith(who, {
+        id: 'researcher',
+        function: 'specialist',
+        role: 'researcher',
+      });
+      const { key } = await begin(who, config);
+      const why = 'Both price pages answer 403, so no price was found.';
+      let steps = 0;
+      world.answer = (call: ProviderCall) => {
+        if (call.text.includes('Decide what happens to the work')) {
+          return { text: '{"note": "Going on without it", "tasks": []}' };
+        }
+        if (roleOf(call) === 'plan') return { text: RESEARCH_PLAN };
+        if (roleOf(call) !== 'work') return quiet(call);
+        steps += 1;
+        if (steps === 1) return { tool: 'web_search', args: [{ query: 'prices' }] };
+        return { text: `\`\`\`council\n${JSON.stringify({ blocked: why })}\n\`\`\`` };
+      };
+      await work();
+      const after = await read(who, key);
+      expect(after.tasks.find((task) => task.kind === 'work')).toMatchObject({
+        status: 'failed',
+        output: '',
+        note: why,
+      });
+      expect(after.outcome).toBe('partial');
+      expect(actions.canContinue(after)).toBe(true);
+      const asked = calls().filter((call) => roleOf(call) === 'respond');
+      expect(asked.length).toBeGreaterThan(0);
+      for (const call of asked) expect(call.text).not.toContain('Let me look that up.');
+    }, 60_000);
+
+    it.each([
+      ['a name in the settings takes no tool away', { general: { preferredName: 'Ann' } }, 2],
+      ['asking for everything leaves none, and the report says so', { ask: true }, 0],
+    ])(
+      '%s',
+      async (_name, given, offered) => {
+        const who = await person();
+        const policy = 'ask' in given ? 'ask_every_time' : 'auto_approve_read_only';
+        await service.execute(
+          `insert into public.user_settings (user_id, settings) values ($1, $2::jsonb)
+           on conflict (user_id) do update set settings = excluded.settings`,
+          [who.userId, JSON.stringify({ ...given, 'tool-approvals': { defaultPolicy: policy } })],
+        );
+        const config = await councilWith(who, {
+          id: 'researcher',
+          function: 'specialist',
+          role: 'researcher',
+        });
+        const { key } = await begin(who, config);
+        world.answer = (call: ProviderCall) =>
+          roleOf(call) === 'plan' ? { text: RESEARCH_PLAN } : quiet(call);
+        await work();
+        const [worked] = calls().filter((call) => roleOf(call) === 'work');
+        expect(worked?.request.tools ?? []).toHaveLength(offered);
+        const after = await read(who, key);
+        expect(after.outcome).toBe('completed');
+        const said = after.limitations.map(({ text }) => text).join();
+        if (offered) expect(said).not.toContain('could not search the web');
+        else expect(said).toContain('could not search the web');
+      },
+      60_000,
+    );
+
     it('sends no secret from a seat’s name or instructions', async () => {
       const who = await person();
       const organizationId = randomUUID();

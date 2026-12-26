@@ -10,7 +10,7 @@ import {
 } from '@agiworkforce/types';
 
 import { isAppError } from '@/lib/errors';
-import { assertCapabilityAvailable } from '@/lib/feature-flags/capability-gate';
+import { assertCapabilityAvailable, readKillSwitchGate } from '@/lib/feature-flags/capability-gate';
 import { readCouncilPlanOpen, readCouncilReleased } from '@/lib/feature-flags/council-gate';
 import type { FlagSubject } from '@/lib/feature-flags/evaluate-flags';
 import { isManagedComputePrivateBetaEnabled } from '@/lib/managed-compute-gate';
@@ -125,7 +125,13 @@ export async function readCouncilAccess(input: {
     });
   } catch (error) {
     if (!isAppError(error)) throw error;
-    return refuse('turned_off', error.message, 'council_turned_off', error.statusCode);
+    // Closed is an answer, which asking again does not change. Only a switch that cannot be read
+    // is a fault, and an app asks again after one.
+    const gate = await readKillSwitchGate(subject, undefined, { failClosed: true }).catch(
+      () => null,
+    );
+    const status = gate ? 403 : error.statusCode;
+    return refuse('turned_off', error.message, 'council_turned_off', status);
   }
   return { allowed: true, planTier };
 }

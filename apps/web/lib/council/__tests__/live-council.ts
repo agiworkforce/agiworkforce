@@ -372,7 +372,12 @@ export async function person(plan = 'max'): Promise<{ userId: string; db: Databa
 export async function begin(
   who: { userId: string; db: DatabaseAdapter },
   config?: CouncilConfig,
-  over: { requestId?: string; conversationId?: string; planTier?: string } = {},
+  over: {
+    requestId?: string;
+    conversationId?: string;
+    planTier?: string;
+    onlyIfStarted?: boolean;
+  } = {},
 ) {
   const conversationId = over.conversationId ?? randomUUID();
   if (!over.conversationId) {
@@ -394,6 +399,7 @@ export async function begin(
       objective: 'Which of the two options should we take?',
       surface: 'cli',
       ...(config ? { config } : {}),
+      ...(over.onlyIfStarted ? { onlyIfStarted: true } : {}),
     },
   });
   const key = { runId: state.runId, userId: who.userId, organizationId: null };

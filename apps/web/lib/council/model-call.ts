@@ -66,13 +66,14 @@ import {
 import { ledgerCentsFromMicrousd } from '@/lib/services/credit-service';
 import { isCacheTokensDisjointFromInput } from '@/lib/services/llm-cost-calculator';
 import { sandboxComputeKeyPrefix } from '@/lib/e2b/compute-metering';
+import { EXECUTE_CODE_TOOL } from '@/lib/e2b/execution-tools';
 
 import { URL_FETCH_TOOL } from '@/lib/url-fetch/url-fetch-tool';
 import { WEB_SEARCH_TOOL } from '@/lib/web-search/web-search-tool';
 
 import type { CouncilCallRoom, CouncilCallShape } from './pricing';
-import type { CouncilPrompt } from './prompts';
-import type { CouncilFoundSource } from './state';
+import { withoutTools, type CouncilPrompt } from './prompts';
+import type { CouncilFoundSource, CouncilWithheldTool } from './state';
 
 /** One paid model call of a council: admitted, held, made, stored and settled. */
 
@@ -98,6 +99,10 @@ export interface CouncilHold {
 /** What came back and what it costs, stored in one statement before the ledger settles. */
 export interface CouncilReceipt {
   text: string;
+  /** The part of the text that was written after the last tool was used. */
+  afterTools: string;
+  /** Tools the prompt asked for that this call did not get. */
+  withheld: CouncilWithheldTool[];
   usage: ObservedProviderUsage;
   /** Everything the model read, cached parts included, however its provider counts them. */
   inputTokens: number;
@@ -165,7 +170,7 @@ export interface CouncilCall {
   /** Addresses an earlier search of the council gave, which a tool may open exactly as they are. */
   foundUrls: readonly string[];
   /** Whether a reply can be used, asked before the person is charged for it. */
-  accepts(text: string): boolean;
+  accepts(text: string, afterTools: string): boolean;
   /** Part of ending work that is already paid for, which a full usage window does not stop. */
   finishing: boolean;
   onText(text: string): void;
@@ -269,10 +274,16 @@ function processedRequest(
     zeroDataRetentionOnly: boolean;
     noTrainingOnly: boolean;
     tools: ScheduledToolPlan | null;
+    withheld: readonly CouncilWithheldTool[];
   },
 ): ProcessedRequest {
   const messages: ProcessedRequest['llmRequest']['messages'] = [
-    ...orderInstructionBlocks([{ layer: 'system', text: call.prompt.system }]).map(({ text }) => ({
+    ...orderInstructionBlocks([
+      { layer: 'system', text: call.prompt.system },
+      ...(input.withheld.length > 0
+        ? [{ layer: 'system' as const, text: withoutTools(input.withheld) }]
+        : []),
+    ]).map(({ text }) => ({
       role: 'system' as const,
       content: text,
     })),
@@ -355,12 +366,17 @@ function processedRequest(
   };
 }
 
-/** The tools of a call that run without asking anyone, or null when none do. */
+interface CallTools {
+  /** The tools that run without asking anyone, or null when none do. */
+  plan: ScheduledToolPlan | null;
+  withheld: CouncilWithheldTool[];
+}
+
 async function toolsFor(
   call: CouncilCall,
   route: { modelKey: string },
   dispatchProvider: string,
-): Promise<ScheduledToolPlan | null> {
+): Promise<CallTools> {
   const plan = await buildScheduledToolPlan({
     db: call.db,
     userId: call.userId,
@@ -399,11 +415,22 @@ async function toolsFor(
     const name = nameOf(tool);
     return name === null || allowed(name);
   });
-  return tools.length > 0 ? { ...plan, tools, mcpTools: [] } : null;
+  const refused = new Set(plan.tools.filter((tool) => !tools.includes(tool)).map(nameOf));
+  const { web, code } = call.prompt.tools;
+  const searches = plan.webSearch && !refused.has(WEB_SEARCH_TOOL);
+  return {
+    plan: tools.length > 0 ? { ...plan, tools, mcpTools: [] } : null,
+    withheld: [
+      ...(web && !searches ? ['search' as const] : []),
+      ...(web && searches && refused.has(URL_FETCH_TOOL) ? ['pages' as const] : []),
+      ...(code && (!plan.codeExecution || refused.has(EXECUTE_CODE_TOOL)) ? ['code' as const] : []),
+    ],
+  };
 }
 
 interface Drained {
   text: string;
+  afterTools: string;
   usage: ObservedProviderUsage;
   /** Set when the run stopped because usage ran out between two of its steps. */
   limit?: string;
@@ -457,8 +484,10 @@ async function complete(
     },
     pricing,
   );
+  const text = response.content.trim();
   return {
-    text: response.content.trim(),
+    text,
+    afterTools: text,
     usage,
     finishReason: response.finishReason ?? null,
     toolsUsed: [],
@@ -534,6 +563,7 @@ async function completeWithTools(
   const found = new AssistantTurnSourceCollector();
   const opened = new Set<string>();
   let text = '';
+  let toolsEndAt = 0;
   let reported: string | null = null;
   let limit: string | undefined;
   let finishReason: string | null = null;
@@ -564,8 +594,11 @@ async function completeWithTools(
     call.onText(text);
     found.ingestWireBytes(chunk);
     for (const envelope of extractManagedAgentEventEnvelopes(chunk)) {
-      if (envelope.event.type === 'tool-execution-start') toolsUsed.add(envelope.event.name);
-      if (envelope.event.type === 'server-tool-use') toolsUsed.add(envelope.event.name);
+      const { type } = envelope.event;
+      if (type === 'tool-execution-start' || type === 'server-tool-use') {
+        toolsUsed.add(envelope.event.name);
+        toolsEndAt = text.length;
+      }
       if (envelope.event.type === 'error') reported ??= envelope.event.message;
     }
   }
@@ -573,9 +606,11 @@ async function completeWithTools(
   signal.throwIfAborted();
   // Text written before an error is not a finished result.
   if (reported !== null) throw new Error(reported);
+  const afterTools = text.slice(toolsEndAt).trim();
   text = text.trim();
   return {
     text,
+    afterTools,
     usage,
     ...(limit === undefined ? {} : { limit }),
     finishReason,
@@ -672,7 +707,9 @@ async function makeCall(call: CouncilCall): Promise<CallEnd> {
   } catch {
     return failure(`${name} is not available right now.`, { retryable: routes.length > 1 });
   }
-  const tools = call.shape.tools ? await toolsFor(call, route, dispatchProvider) : null;
+  const { plan: tools, withheld } = call.shape.tools
+    ? await toolsFor(call, route, dispatchProvider)
+    : { plan: null, withheld: [] };
 
   const callKey = councilUsageKey(call);
   const hold: CouncilHold = {
@@ -766,6 +803,7 @@ async function makeCall(call: CouncilCall): Promise<CallEnd> {
       zeroDataRetentionOnly: policy.zeroDataRetentionOnly,
       noTrainingOnly: policy.noTrainingOnly,
       tools,
+      withheld,
     });
     drained = tools
       ? await completeWithTools(call, processed, tools, signal)
@@ -802,7 +840,7 @@ async function makeCall(call: CouncilCall): Promise<CallEnd> {
     return failure(`${name} declined to answer this.`);
   }
   const cut = isMaxOutputFinishReason(drained.finishReason);
-  if (!drained.text) {
+  if (!drained.afterTools) {
     await release('empty');
     return failure(
       cut ? `${name} ran out of room before it answered.` : `${name} returned an empty answer.`,
@@ -810,7 +848,7 @@ async function makeCall(call: CouncilCall): Promise<CallEnd> {
     );
   }
 
-  if (!call.accepts(drained.text)) {
+  if (!call.accepts(drained.text, drained.afterTools)) {
     await release('unreadable');
     return failure(`${name} gave a reply that could not be read.`, {
       retryable: true,
@@ -825,6 +863,8 @@ async function makeCall(call: CouncilCall): Promise<CallEnd> {
   const { usage } = drained;
   const receipt: CouncilReceipt = {
     text: drained.text,
+    afterTools: drained.afterTools,
+    withheld,
     usage,
     inputTokens: isCacheTokensDisjointFromInput(dispatchProvider)
       ? usage.inputTokens + usage.cacheReadTokens + usage.cacheWriteTokens

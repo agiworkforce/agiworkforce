@@ -407,6 +407,11 @@ export const CouncilStartRequestSchema = z
      * configuration sets no limit. The council never gets more than they were told.
      */
     limit: CouncilSpendLimitSchema.optional(),
+    /**
+     * Asks for the council this request id already began, and never begins one. For a
+     * start that got no answer and was stopped since.
+     */
+    onlyIfStarted: z.boolean().optional(),
     surface: z.enum(['web', 'desktop', 'mobile', 'chrome', 'vscode', 'cli']).default('web'),
   })
   .strict();
