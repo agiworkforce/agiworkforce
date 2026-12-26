@@ -163,7 +163,7 @@ jest.mock('expo-apple-authentication', () => {
   };
 });
 
-jest.mock('@clerk/expo/native', () => {
+jest.mock('@clerk/expo/native-components', () => {
   const { Text } = require('react-native');
   return {
     AuthView: (props: { mode?: string; isDismissible?: boolean; onDismiss?: () => void }) => {

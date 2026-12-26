@@ -52,26 +52,27 @@ export default function SettingsLayout() {
   // screen outside this stack and comes back. Once Settings has left the drawer
   // history it was closed, so the route gets a new key: the drawer keeps a
   // visited screen mounted, and only a new key opens a fresh page at the top.
-  useEffect(
-    () =>
-      navigation.addListener('blur', () => {
-        const drawer = navigation.getState();
-        const settings = drawer?.routes.find((route) => route.name === SETTINGS_ROUTE);
-        if (!settings) return;
-        const backReturnsHere = isInHistory(drawer, settings.key);
-        if (backReturnsHere && showsOnlySettingsRoot(settings)) return;
-        navigation.dispatch((state) =>
-          CommonActions.reset({
-            ...state,
-            routes: state.routes.map((route): Omit<DrawerRoute, 'key'> => {
-              if (route.name !== SETTINGS_ROUTE) return route;
-              return backReturnsHere ? keepSettingsRoot(route) : { name: route.name };
-            }),
+  // The blur event runs before getState() returns the state that caused it, so the
+  // state is read once the event's effects have finished.
+  useEffect(() => {
+    const resetSettings = () => {
+      const drawer = navigation.getState();
+      const settings = drawer?.routes.find((route) => route.name === SETTINGS_ROUTE);
+      if (!drawer || !settings) return;
+      const backReturnsHere = isInHistory(drawer, settings.key);
+      if (backReturnsHere && showsOnlySettingsRoot(settings)) return;
+      navigation.dispatch(
+        CommonActions.reset({
+          ...drawer,
+          routes: drawer.routes.map((route): Omit<DrawerRoute, 'key'> => {
+            if (route.name !== SETTINGS_ROUTE) return route;
+            return backReturnsHere ? keepSettingsRoot(route) : { name: route.name };
           }),
-        );
-      }),
-    [navigation],
-  );
+        }),
+      );
+    };
+    return navigation.addListener('blur', () => void Promise.resolve().then(resetSettings));
+  }, [navigation]);
 
   return (
     <Stack

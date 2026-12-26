@@ -1,6 +1,8 @@
 import React from 'react';
 import { Alert } from 'react-native';
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import Swipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 
 const mockPush = jest.fn();
 
@@ -105,7 +107,7 @@ describe('Memory screen list', () => {
   });
 
   it('scrolls the controls, search, filters and every stored memory as one list', () => {
-    render(<MemoryScreen />);
+    render(<MemoryScreen />, { wrapper: GestureHandlerRootView });
 
     const list = within(screen.getByTestId('memory-list'));
     expect(list.getByText('Reset memory')).toBeTruthy();
@@ -116,7 +118,7 @@ describe('Memory screen list', () => {
   });
 
   it('gives the small memory controls a touch area of at least 44 pt', () => {
-    render(<MemoryScreen />);
+    render(<MemoryScreen />, { wrapper: GestureHandlerRootView });
 
     const touchHeight = (label: string, drawnHeight: number) => {
       const slop = screen.getAllByLabelText(label)[0]!.props.hitSlop as
@@ -133,7 +135,7 @@ describe('Memory screen list', () => {
   });
 
   it('narrows the list by search and by the Pinned filter', () => {
-    const { rerender } = render(<MemoryScreen />);
+    const { rerender } = render(<MemoryScreen />, { wrapper: GestureHandlerRootView });
 
     fireEvent.changeText(screen.getByPlaceholderText('Search memories...'), 'lisbon');
     rerender(<MemoryScreen />);
@@ -148,7 +150,7 @@ describe('Memory screen list', () => {
   });
 
   it('opens the chat a memory was learned from', () => {
-    render(<MemoryScreen />);
+    render(<MemoryScreen />, { wrapper: GestureHandlerRootView });
 
     fireEvent.press(screen.getByLabelText('Learned from “Colours”. Open the chat'));
 
@@ -156,12 +158,15 @@ describe('Memory screen list', () => {
   });
 
   it('deletes one memory from its row only after a confirmation that names it and says it cannot be restored', () => {
-    render(<MemoryScreen />);
+    render(<MemoryScreen />, { wrapper: GestureHandlerRootView });
 
     expect(screen.getAllByLabelText(/^Memory: /)[0]!.props.accessibilityLabel).toBe(
       `Memory: ${TEAL.fact}`,
     );
-    fireEvent.press(screen.getAllByLabelText('Delete memory')[0]!);
+    // The action takes touches only while the row is swiped open, so it is pressed on its own.
+    const [firstRow] = screen.UNSAFE_getAllByType(Swipeable);
+    const action = render(firstRow!.props.renderRightActions());
+    fireEvent.press(action.getByLabelText('Delete memory'));
 
     expect(alert).toHaveBeenCalledWith(
       'Delete memory?',
@@ -175,7 +180,7 @@ describe('Memory screen list', () => {
   });
 
   it('names the memory being edited when its delete is confirmed from the editor', () => {
-    render(<MemoryScreen />);
+    render(<MemoryScreen />, { wrapper: GestureHandlerRootView });
 
     fireEvent.press(screen.getAllByLabelText('Edit memory')[0]!);
     fireEvent.press(screen.getAllByLabelText('Delete memory').at(-1)!);

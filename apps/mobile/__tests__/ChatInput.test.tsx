@@ -15,6 +15,7 @@ import {
   screen as renderedScreen,
 } from '@testing-library/react-native';
 import { NavigationContext } from 'expo-router/react-navigation';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { getModelMetadataById, getModelReasoning } from '@agiworkforce/types';
 import { requireMobileCloudModel } from '../test-utils/modelFixtures';
 import { LARGEST_IOS_TEXT_SCALE, setTextScale } from '../test-utils/textScale';
@@ -1413,7 +1414,10 @@ describe('ChatInput', () => {
     it('opens the effort slider centered over the message and closes it on Done or the backdrop', () => {
       mockSelectedModel = effortModelId;
       mockAppMode = 'cloud';
-      const { getByTestId, queryByTestId, queryByLabelText } = renderInput();
+      const { getByTestId, queryByTestId, queryByLabelText } = render(
+        <ChatInput {...defaultProps} />,
+        { wrapper: GestureHandlerRootView },
+      );
 
       fireEvent.press(getByTestId('chat.composer.effort'));
 

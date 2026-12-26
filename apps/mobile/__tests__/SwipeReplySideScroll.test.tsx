@@ -13,13 +13,17 @@ jest.mock('@/lib/mmkv', () => ({
 }));
 
 import { createRef, type ReactNode } from 'react';
-import { ScrollView as NativeScrollView, Text } from 'react-native';
-import { PanGestureHandler, Swipeable } from 'react-native-gesture-handler';
+import { ScrollView as NativeScrollView, Text, type ScrollViewInstance } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import Swipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { getColors } from '../src/ui/theme/tokens';
 import { CodeLinesScroller } from '../src/features/settings/code/CodeLinesScroller';
 import { SideScroller } from '../src/features/chat/components/SideScroller';
-import { SwipeReplyRow } from '../src/features/chat/components/SwipeReplyRow';
+import {
+  SWIPE_REPLY_LEFTWARD_OFFSET,
+  SwipeReplyRow,
+} from '../src/features/chat/components/SwipeReplyRow';
 import { ToolCodeCard } from '../src/features/chat/components/ToolCodeCard';
 import type { ChatMessage } from '../types/chat';
 
@@ -39,12 +43,13 @@ function renderRow(children: ReactNode) {
     >
       {children}
     </SwipeReplyRow>,
+    { wrapper: GestureHandlerRootView },
   );
 }
 
-function measure(testID: string, frameWidth: number, contentWidth: number) {
+async function measure(testID: string, frameWidth: number, contentWidth: number) {
   const scroller = screen.getByTestId(testID);
-  act(() => {
+  await act(async () => {
     fireEvent(scroller, 'layout', {
       nativeEvent: { layout: { x: 0, y: 0, width: frameWidth, height: 40 } },
     });
@@ -52,65 +57,65 @@ function measure(testID: string, frameWidth: number, contentWidth: number) {
   });
 }
 
-function swipeWaitsFor(): Array<{ current: { handlerTag?: unknown } | null }> {
-  return screen.UNSAFE_getByType(Swipeable).props.waitFor;
+function swipeWaitsFor(): Array<{ handlerTag?: unknown }> {
+  return screen.UNSAFE_getByType(Swipeable).props.requireToFail;
 }
 
 describe('swipe to reply and sideways scrollers in the same answer', () => {
-  it('makes the row swipe wait for a block wider than its frame, so the drag scrolls the block', () => {
+  it('makes the row swipe wait for a block wider than its frame, so the drag scrolls the block', async () => {
     renderRow(
       <SideScroller testID="wide-block">
         <Text>a line far wider than the screen</Text>
       </SideScroller>,
     );
 
-    measure('wide-block', 342, 1200);
+    await measure('wide-block', 342, 1200);
 
     const waits = swipeWaitsFor();
     expect(waits).toHaveLength(1);
-    expect(typeof waits[0]!.current?.handlerTag).toBe('number');
+    expect(typeof waits[0]!.handlerTag).toBe('number');
   });
 
-  it('keeps the swipe free over a block that fits, and over the rest of the row', () => {
+  it('keeps the swipe free over a block that fits, and over the rest of the row', async () => {
     renderRow(
       <SideScroller testID="narrow-block">
         <Text>short</Text>
       </SideScroller>,
     );
 
-    measure('narrow-block', 342, 200);
+    await measure('narrow-block', 342, 200);
 
     expect(swipeWaitsFor()).toHaveLength(0);
   });
 
-  it('never starts the reply swipe on a leftward drag, which is the drag that reveals clipped content', () => {
+  it('never starts the reply swipe on a leftward drag, which is the drag that reveals clipped content', async () => {
     renderRow(<Text>answer</Text>);
 
-    const [leftwardStart, rightwardStart] = screen.UNSAFE_getByType(PanGestureHandler).props
-      .activeOffsetX as [number, number];
-    expect(leftwardStart).toBe(-Number.MAX_SAFE_INTEGER);
-    expect(rightwardStart).toBeGreaterThan(0);
+    const row = screen.UNSAFE_getByType(Swipeable).props;
+    expect(row.dragOffsetFromRight).toBe(SWIPE_REPLY_LEFTWARD_OFFSET);
+    expect(SWIPE_REPLY_LEFTWARD_OFFSET).toBe(-Number.MAX_SAFE_INTEGER);
+    expect(row.dragOffsetFromLeft ?? 0).toBeGreaterThanOrEqual(0);
   });
 
-  it('gives a long code line in a row the same priority', () => {
+  it('gives a long code line in a row the same priority', async () => {
     renderRow(
       <CodeLinesScroller testID="code-lines">
         <Text>const marker = 'THE-END-MARKER';</Text>
       </CodeLinesScroller>,
     );
 
-    measure('code-lines', 342, 900);
+    await measure('code-lines', 342, 900);
 
     expect(swipeWaitsFor()).toHaveLength(1);
   });
 
-  it('gives a long line in a tool code card the same priority', () => {
+  it('gives a long line in a tool code card the same priority', async () => {
     renderRow(<ToolCodeCard language="ts" code={`const line = '${'x'.repeat(200)}';`} />);
 
     const sideways = screen
       .UNSAFE_getAllByType(NativeScrollView)
       .find((scroller) => scroller.props.horizontal === true)!;
-    act(() => {
+    await act(async () => {
       fireEvent(sideways, 'layout', {
         nativeEvent: { layout: { x: 0, y: 0, width: 342, height: 40 } },
       });
@@ -120,19 +125,19 @@ describe('swipe to reply and sideways scrollers in the same answer', () => {
     expect(swipeWaitsFor()).toHaveLength(1);
   });
 
-  it('hands the caller its scroll view, in a row and outside one, so a carousel can still page', () => {
-    const inRow = createRef<NativeScrollView>();
+  it('hands the caller its scroll view, in a row and outside one, so a carousel can still page', async () => {
+    const inRow = createRef<ScrollViewInstance>();
     renderRow(
       <SideScroller ref={inRow} testID="carousel">
         <Text>slide</Text>
       </SideScroller>,
     );
     expect(typeof inRow.current?.scrollTo).toBe('function');
-    measure('carousel', 342, 1200);
-    expect(typeof swipeWaitsFor()[0]?.current?.handlerTag).toBe('number');
+    await measure('carousel', 342, 1200);
+    expect(typeof swipeWaitsFor()[0]?.handlerTag).toBe('number');
     screen.unmount();
 
-    const plain = createRef<NativeScrollView>();
+    const plain = createRef<ScrollViewInstance>();
     render(
       <SideScroller ref={plain}>
         <Text>slide</Text>
@@ -141,7 +146,7 @@ describe('swipe to reply and sideways scrollers in the same answer', () => {
     expect(typeof plain.current?.scrollTo).toBe('function');
   });
 
-  it('stays a plain scroller outside a swipeable row', () => {
+  it('stays a plain scroller outside a swipeable row', async () => {
     render(
       <SideScroller testID="plain">
         <Text>cell</Text>

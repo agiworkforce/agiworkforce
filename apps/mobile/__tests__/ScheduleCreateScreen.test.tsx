@@ -26,7 +26,7 @@ jest.mock('expo-router', () => ({
 }));
 
 jest.mock('expo-router/react-navigation', () => ({
-  usePreventRemove: jest.fn(),
+  usePreventRemove: jest.fn(() => jest.fn()),
 }));
 
 jest.mock('react-native-safe-area-context', () => ({

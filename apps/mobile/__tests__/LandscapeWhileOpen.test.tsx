@@ -21,7 +21,6 @@ jest.mock('lucide-react-native', () => {
 jest.mock('react-native-webview', () => ({ WebView: () => null }));
 jest.mock('../src/features/chat/components/ReportFlagButton', () => ({ ReportSheet: () => null }));
 
-import 'react-native-gesture-handler/jestSetup';
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react-native';
 import { Dimensions, FlatList, Platform, Text } from 'react-native';
 import * as ScreenOrientation from 'expo-screen-orientation';
