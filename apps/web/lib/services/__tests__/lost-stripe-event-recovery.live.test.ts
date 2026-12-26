@@ -255,7 +255,7 @@ async function ledger(db: DatabaseAdapter) {
   );
   const entries = await db.query(
     `select transaction_type, amount_microusd from public.credit_transactions
-      where user_id = $1 order by created_at, id`,
+      where user_id = $1 order by created_at, transaction_type, id`,
     [USER],
   );
   return { plan, credits, entries };
