@@ -357,7 +357,8 @@ describe('CSRF protection on state-changing endpoints', () => {
           },
         ])
         .mockResolvedValueOnce([])
-        .mockResolvedValueOnce([{ total: '0' }]);
+        .mockResolvedValueOnce([{ total: '0' }])
+        .mockResolvedValue([]);
 
       await convGET(makeConvRequest('GET'), convRouteContext);
 
