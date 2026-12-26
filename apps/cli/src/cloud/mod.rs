@@ -17,6 +17,7 @@ pub mod connectors;
 #[cfg(test)]
 mod contract_fixtures;
 pub(crate) mod conversation_contract;
+pub mod council;
 pub mod data_export;
 pub mod devices;
 pub mod drafts;

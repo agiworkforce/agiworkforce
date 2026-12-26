@@ -1852,7 +1852,12 @@
       "risk": 2,
       "accounts": ["lane-cli"],
       "run": "mac",
-      "parts": ["command:cli/schedules*", "command:cli/marketplace*", "command:cli/code*"]
+      "parts": [
+        "command:cli/schedules*",
+        "command:cli/marketplace*",
+        "command:cli/code*",
+        "command:cli/council"
+      ]
     },
     {
       "file": "mobile/first-run-sign-in-and-age.md",

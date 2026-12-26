@@ -1104,6 +1104,8 @@ enum Command {
         #[command(subcommand)]
         action: Option<ConnectorsSubcommand>,
     },
+    /// Ask a council: several models work on one question and give one answer. Very high cost.
+    Council(cloud::council::command::CouncilArgs),
     /// Export your account data: request an export, or download the one that is ready.
     ExportData {
         /// Directory to save the export in (defaults to the current directory).
@@ -7573,6 +7575,19 @@ async fn run_cli(mut cli: Cli) -> Result<()> {
                             .map_err(|error| anyhow::anyhow!("{error}"))?;
                         println!("{}", receipt.message(connector));
                     }
+                }
+                Ok(())
+            }
+            Command::Council(args) => {
+                let code = Box::pin(cloud::council::command::run(
+                    args,
+                    account_privacy_mode(),
+                    cli.output,
+                ))
+                .await?;
+                if code != 0 {
+                    end_process_cleanly();
+                    std::process::exit(code);
                 }
                 Ok(())
             }

@@ -4,9 +4,9 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
-What the account runs or keeps in the cloud: schedules, marketplaces and Code sessions. The commands were run only signed out; what they print signed in comes from the code.
+What the account runs or keeps in the cloud: schedules, marketplaces, Code sessions and councils. The commands were run only signed out; what they print signed in comes from the code.
 
 **Set up for this file.** **CLI-CLOUD** is **CLI-HOME** from `cli/install-sign-in-and-chat.md`, then `agi init`, then MODEL-CLOUD (below), `agi models set MODEL-CLOUD --provider agiworkforce`, then `agi login` approved in the browser as `lane-cli`. Where a command says the plan does not include it, write the words and mark the rest BLOCKED. Where `ID` is written, type the id that an earlier step printed. **MODEL-CLOUD**: run `agi models list`, take the first id under Anthropic and write it down; where a step says `MODEL-CLOUD`, type that id.
 
@@ -23,7 +23,7 @@ What the account runs or keeps in the cloud: schedules, marketplaces and Code se
 - `command:cli/marketplace-get`, `command:cli/marketplace-show`, `command:cli/marketplace-recommend`
 - `command:cli/marketplace-search`, `command:cli/code`, `command:cli/code-start`, `command:cli/code-handoff`
 - `command:cli/code-list`, `command:cli/code-show`, `command:cli/code-open`, `command:cli/code-approvals`
-- `command:cli/code-approve`, `command:cli/code-reject`
+- `command:cli/code-approve`, `command:cli/code-reject`, `command:cli/council`
 
 ## Flow CLI-CMD-SCHEDULES-01: Schedules and what starts them
 
@@ -200,3 +200,62 @@ Take a screenshot of the whole window, and write the step number, the command, t
 ### Reset
 
 Close the sessions made on the web at `/code`, then `agi logout`.
+
+## Flow CLI-CMD-COUNCIL-01: A council from the terminal
+
+Covers: `command:cli/council`
+
+First run: to confirm.
+
+### Preconditions and visual anchors
+
+- Start: Terminal, set up CLI-CLOUD. The steps marked **uses usage** start a real council, which is very high cost: run them only where the run allows it, and mark them BLOCKED otherwise.
+- State: Council is released for the account. Forms: `<question>`, `<run>`. `ID` is the id printed after "Started council".
+- Anchors: the shell prompt in `proj`; the browser signed in as `lane-cli`.
+
+### Steps
+
+| Step | Do | See | Wait |
+| --- | --- | --- | --- |
+| 1 | Run `agi council "Is a week seven days?"` | "Default Council", one row for each seat with its model, "Very high cost", "Usually:" and "At most" with a share of your week or credits, never money, then "Start this council?". Where Council is not open for the account, the reason in words | 30 s |
+| 2 | Press Return | "Nothing was started.": Return alone is no | 5 s |
+| 3 | Run `agi council "Is a week seven days?" --starter low-cost --yes` | **Uses usage.** "Started council" with an id, then "Planning (step 1 of 8)" and a line for each agent that starts or ends | 60 s |
+| 4 | Press Control C | "The council keeps running in your account." with the commands that follow and stop it | 5 s |
+| 5 | Run `agi council follow ID` | The council as it is now, then its answer, "Council: Finished" or "Council: Finished with gaps", "Used:" and "Saved in your chats:" with an address | 1800 s |
+| 6 | Open the address of step 5 in the browser | The same question and answer in a chat | 30 s |
+| 7 | Run `agi council follow ID --json` | One JSON object with "ok", "url" and "run" | 30 s |
+| 8 | Run `agi council "Is a year 365 days?" --starter low-cost --yes` | **Uses usage.** "Started council" with another id | 60 s |
+| 9 | Press Control C | "The council keeps running in your account." | 5 s |
+| 10 | Run `agi council stop ID` | "Stop this council?" and what is lost. Answer `y`, see "The council is stopping." or "Stopped the council." | 30 s |
+
+### Edge cases
+
+| Step | Case | Do | See | Wait |
+| --- | --- | --- | --- | --- |
+| 11 | Loading | Run `agi council "Is a week seven days?"` | The seats and the usage within the wait, then "Start this council?" | 30 s |
+| 12 | Repeated press | Press Return | "Nothing was started." | 5 s |
+| 13 | Repeated press | Run `agi council follow ID` | The same council as before; no second one starts | 30 s |
+| 14 | Input limits | Run `echo "Is a week seven days?" \| agi council` | The seats and the usage, then "Nothing was started: this run cannot ask first. Re-run with --yes to start the council." | 30 s |
+| 15 | Empty | Run `agi council` and give no question | "A council needs a question: agi council "your question"" | 5 s |
+| 16 | Empty | Run `agi council "Is a week seven days?" --saved nope` | "You have no saved councils." or "You have no saved council with this name." with the names you have | 30 s |
+| 17 | Error | Run `agi council follow nope` | "That is not a council id." | 5 s |
+| 18 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
+| 19 | Offline | Run `agi council "Is a week seven days?"` | "could not reach your AGI account:" and the reason; nothing is started | 30 s |
+| 20 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 21 | Refresh | Run `agi council follow ID` | The same answer and report from a new run | 30 s |
+| 22 | Session ends while idle | Run `agi logout` | "Logged out from 1 provider." | 20 s |
+| 23 | Session ends while idle | Run `agi council follow ID` | "this is part of AGI Cloud, and you are not signed in." and `agi login` | 10 s |
+| 24 | Session ends mid-action | Run `agi login` | The link and code; after approval "✓ Authenticated with AGI!" | 120 s |
+| 25 | Session ends mid-action | Run `agi council follow ID` | The council of before, with its answer | 30 s |
+
+### Pass
+
+Nothing started before a yes, leaving did not stop the council, and the answer in the terminal is the one in the chat.
+
+### Fail
+
+Take a screenshot of the whole window, and write the step number, the command, the words printed and `echo $?`. Cover any key or secret before sharing the picture.
+
+### Reset
+
+Stop a council that still works with `agi council stop ID --yes`, then `agi logout`.
