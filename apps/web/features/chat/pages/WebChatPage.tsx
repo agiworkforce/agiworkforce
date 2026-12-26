@@ -3691,6 +3691,15 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     ],
   );
 
+  // The chat for a picture or video request could not be made, so its words and files go back.
+  const returnMediaRequest = useCallback(
+    (prompt: string, files: File[] | undefined) => {
+      parkUnsentDraft(displayedConversationId, prompt);
+      if (files?.length) setRestoredAttachments(files);
+    },
+    [displayedConversationId],
+  );
+
   // ---------------------------------------------------------------------------
   // handleGenerateImage – called by composer; injects user + assistant messages
   // ---------------------------------------------------------------------------
@@ -3702,8 +3711,9 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         modelId: string;
         edit?: ImageEditRequest;
         transparentBackground?: boolean;
+        files?: File[];
       },
-    ) => {
+    ): false | void => {
       // Same first-message send guard as sendContent: a lazy-created image
       // conversation has the identical createConversation → bareChatSessionId
       // gap that the stale-active reconciler would otherwise misread and clear.
@@ -3712,10 +3722,13 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       // reentrancy key for this conversation only, so an image generation in
       // one chat does not block sends in every other chat.
       const session = captureSessionSnapshot();
-      if (!session) return;
+      if (!session) return false;
       const authority = createRequestAuthority(session);
       const imageGuardKey = displayedConversationId || NEW_CHAT_SEND_GUARD_KEY;
-      if (sendingConversationsRef.current.has(imageGuardKey)) return;
+      if (sendingConversationsRef.current.has(imageGuardKey)) {
+        toast.error(BLOCKED_SEND_TOAST);
+        return false;
+      }
       sendingConversationsRef.current.add(imageGuardKey);
       const releaseSendWindow = claimSendWindow();
       void (async () => {
@@ -3746,7 +3759,11 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
               router.replace(surfaceConversationHref(fresh.id));
             }
           }
-          if (!convId || !authority.isCurrent()) return;
+          if (!authority.isCurrent()) return;
+          if (!convId) {
+            returnMediaRequest(prompt, options.files);
+            return;
+          }
 
           const temporary = isTemporaryConversationById(
             useChatStore.getState().conversations,
@@ -3808,6 +3825,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       addMessage,
       executeNewImageGenerationTurn,
       releaseImageTranscriptMutation,
+      returnMediaRequest,
       router,
       claimSendWindow,
       savedConversationIdOf,
@@ -4338,14 +4356,18 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         resolution?: string;
         durationSecs?: number;
         inputImages?: VideoInputImages;
+        files?: File[];
       },
-    ) => {
+    ): false | void => {
       const session = videoOptions?.authority ? null : captureSessionSnapshot();
       const authority =
         videoOptions?.authority ?? (session ? createRequestAuthority(session) : null);
-      if (!authority?.isCurrent()) return;
+      if (!authority?.isCurrent()) return false;
       const videoGuardKey = displayedConversationId || NEW_CHAT_SEND_GUARD_KEY;
-      if (sendingConversationsRef.current.has(videoGuardKey)) return;
+      if (sendingConversationsRef.current.has(videoGuardKey)) {
+        toast.error(BLOCKED_SEND_TOAST);
+        return false;
+      }
       sendingConversationsRef.current.add(videoGuardKey);
       const releaseSendWindow = claimSendWindow();
       void (async () => {
@@ -4366,7 +4388,11 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
               router.replace(surfaceConversationHref(fresh.id));
             }
           }
-          if (!convId || !authority.isCurrent()) return;
+          if (!authority.isCurrent()) return;
+          if (!convId) {
+            returnMediaRequest(prompt, videoOptions?.files);
+            return;
+          }
 
           const isTemporaryConversation = isTemporaryConversationById(
             useChatStore.getState().conversations,
@@ -4644,6 +4670,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       router,
       captureSessionSnapshot,
       claimSendWindow,
+      returnMediaRequest,
       savedConversationIdOf,
       subscriptionTier,
       managedUsageSummary,
@@ -4884,8 +4911,10 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
           // otherwise Automatic. An edit of a picture already in this chat is
           // not intercepted: the chat turn's edit tool sends that picture as
           // the source, where this text-to-image path would redraw it.
-          handleGenerateImage(content, { aspectRatio: 'auto', modelId: IMAGE_MODEL_AUTOMATIC });
-          return;
+          return handleGenerateImage(content, {
+            aspectRatio: 'auto',
+            modelId: IMAGE_MODEL_AUTOMATIC,
+          });
         }
       }
 

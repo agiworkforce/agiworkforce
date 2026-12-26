@@ -156,6 +156,7 @@ import {
 } from '@/features/billing/lib/plan-capability-release';
 import { useSearchAllowance } from '@features/chat/hooks/use-search-allowance';
 import {
+  parkUnsentDraft,
   useChatStore,
   DEFAULT_COMPOSER_TOGGLES,
   PENDING_CONVERSATION_KEY,
@@ -557,9 +558,10 @@ interface ChatComposerProps {
   /** Persists a model switch for the active conversation before it becomes current. */
   onModelChange?: (modelId: string) => Promise<boolean>;
   /**
-   * Called when the user submits in image-generation mode.
-   * The composer clears its state regardless; the parent owns the async flow and
-   * message injection.
+   * Called when the user submits in image-generation mode. The parent owns the
+   * async flow and message injection. `false` means it took nothing, and the
+   * draft stays; `files` are what the draft held, for a parent that has to give
+   * the request back later.
    */
   onGenerateImage?: (
     prompt: string,
@@ -568,12 +570,13 @@ interface ChatComposerProps {
       modelId: string;
       edit?: ImageEditRequest;
       transparentBackground?: boolean;
+      files?: File[];
     },
-  ) => void;
+  ) => false | void;
   /**
    * Called when the user submits in video-generation mode. Same contract as
-   * `onGenerateImage`: the composer clears its state, the parent owns the async
-   * task (POST + status polling) and the message injection.
+   * `onGenerateImage`; the parent owns the async task (POST + status polling)
+   * and the message injection.
    */
   onGenerateVideo?: (
     prompt: string,
@@ -583,8 +586,9 @@ interface ChatComposerProps {
       resolution?: string;
       durationSecs?: number;
       inputImages?: VideoInputImages;
+      files?: File[];
     },
-  ) => void;
+  ) => false | void;
   /** Website free-plan state. The server owns the unpublished usage ceiling. */
   freeTrial?: {
     enabled: boolean;
@@ -3954,6 +3958,17 @@ const ChatComposerNewComponent = ({
     [changeQueue, clearComposerState, setEditingQueuedId],
   );
 
+  // A request with pictures leaves the box before they are read, so what is refused after that
+  // comes back: into the box, or beside whatever has been typed there since.
+  const returnMediaDraft = useCallback(
+    (prompt: string, files: File[]) => {
+      if (messageRef.current.trim()) parkUnsentDraft(conversationId, prompt);
+      else writeComposerMessage(prompt);
+      if (files.length > 0) handleFileDrop(files);
+    },
+    [conversationId, handleFileDrop, writeComposerMessage],
+  );
+
   const submitMessage = useCallback(
     (invertFollowUp: boolean) => {
       if (!message.trim() && attachments.length === 0) return;
@@ -4145,14 +4160,14 @@ const ChatComposerNewComponent = ({
           return;
         }
         if (!sourceFile) {
-          onGenerateImage(prompt, {
+          const taken = onGenerateImage(prompt, {
             aspectRatio: effectiveImageAspectRatio,
             modelId: imageModelId,
             ...(imageTransparentBackground && imageModelSupportsEdit
               ? { transparentBackground: true }
               : {}),
           });
-          clearComposerState();
+          if (taken !== false) clearComposerState();
           return;
         }
         // The files are read after the composer clears: a `File` handle stays
@@ -4170,6 +4185,7 @@ const ChatComposerNewComponent = ({
         const transparentBackground = imageTransparentBackground;
         const aspectRatio = effectiveImageAspectRatio;
         const modelId = imageModelId;
+        const files = attachments;
         clearComposerState();
         void (async () => {
           try {
@@ -4177,9 +4193,10 @@ const ChatComposerNewComponent = ({
               fitEditImages(sourceFile, maskFile),
               Promise.all(referenceFiles.map(downscaleReferenceImage)),
             ]);
-            onGenerateImage(prompt, {
+            const taken = onGenerateImage(prompt, {
               aspectRatio,
               modelId,
+              files,
               edit: {
                 operation,
                 sourceImage: fitted.source,
@@ -4188,7 +4205,9 @@ const ChatComposerNewComponent = ({
                 ...(transparentBackground ? { transparentBackground: true } : {}),
               },
             });
+            if (taken === false) returnMediaDraft(prompt, files);
           } catch (error) {
+            returnMediaDraft(prompt, []);
             setLocalNotice(
               error instanceof MediaImageTooLargeError
                 ? MEDIA_IMAGE_TOO_LARGE_MESSAGE
@@ -4263,8 +4282,7 @@ const ChatComposerNewComponent = ({
             : {}),
         };
         if (attachments.length === 0) {
-          onGenerateVideo(prompt, videoOptions);
-          clearComposerState();
+          if (onGenerateVideo(prompt, videoOptions) !== false) clearComposerState();
           return;
         }
         const inputFiles = attachments;
@@ -4273,8 +4291,14 @@ const ChatComposerNewComponent = ({
         void (async () => {
           try {
             const inputImages = await readVideoInputImages(inputFiles, inputKind);
-            onGenerateVideo(prompt, { ...videoOptions, inputImages });
+            const taken = onGenerateVideo(prompt, {
+              ...videoOptions,
+              inputImages,
+              files: inputFiles,
+            });
+            if (taken === false) returnMediaDraft(prompt, inputFiles);
           } catch {
+            returnMediaDraft(prompt, []);
             setLocalNotice('That image could not be read. Attach it again and retry.');
           }
         })();
@@ -4439,6 +4463,7 @@ const ChatComposerNewComponent = ({
       officeOutputFormat,
       onSend,
       clearComposerState,
+      returnMediaDraft,
       writeComposerMessage,
       activeToolLabels,
       usageBlock,

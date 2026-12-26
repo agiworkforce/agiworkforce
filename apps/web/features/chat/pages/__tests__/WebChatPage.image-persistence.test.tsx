@@ -24,6 +24,9 @@ const mocks = vi.hoisted(() => ({
   userId: 'fixture-user',
   modelId: '',
   temporaryConversation: false,
+  newChat: false,
+  returnedFiles: undefined as undefined | File[] | null,
+  createConversation: vi.fn(),
   generateImage: vi.fn(),
   startVideoGeneration: vi.fn(),
   watchVideoGeneration: vi.fn(),
@@ -38,6 +41,7 @@ const mocks = vi.hoisted(() => ({
 
 const CONVERSATION_ID = '00000000-0000-4000-8000-000000000401';
 const GENERATED_ASSET_URL = '/api/files/00000000-0000-4000-8000-000000000402';
+const SOURCE_PICTURE = new File(['fixture'], 'picture.png', { type: 'image/png' });
 const CONVERSATION = {
   id: CONVERSATION_ID,
   title: 'Image persistence fixture',
@@ -52,9 +56,9 @@ vi.mock('next/navigation', () => ({
     push: vi.fn(),
     back: vi.fn(),
   }),
-  useParams: () => ({ sessionId: CONVERSATION_ID }),
+  useParams: () => (mocks.newChat ? {} : { sessionId: CONVERSATION_ID }),
   useSearchParams: () => new URLSearchParams(),
-  usePathname: () => `/chat/${CONVERSATION_ID}`,
+  usePathname: () => (mocks.newChat ? '/chat' : `/chat/${CONVERSATION_ID}`),
 }));
 
 vi.mock('@clerk/nextjs', async () => {
@@ -104,7 +108,7 @@ vi.mock('@/lib/hooks/useConversations', async (importOriginal) => ({
   useConversations: () => ({
     conversations: [{ ...CONVERSATION, isTemporary: mocks.temporaryConversation }],
     isLoading: false,
-    createConversation: vi.fn(),
+    createConversation: mocks.createConversation,
     loadConversation: vi.fn(),
     refreshOpenConversation: vi.fn(async () => undefined),
     deleteConversation: vi.fn(),
@@ -149,8 +153,18 @@ vi.mock('../../components/Composer/ChatComposerNew', async (importOriginal) => (
   ChatComposerNew: ({
     onGenerateImage,
     onGenerateVideo,
+    droppedFiles,
   }: {
-    onGenerateImage?: (prompt: string, options: { aspectRatio: 'auto'; modelId: string }) => void;
+    droppedFiles?: File[] | null;
+    onGenerateImage?: (
+      prompt: string,
+      options: {
+        aspectRatio: 'auto';
+        modelId: string;
+        edit?: { operation: 'edit'; sourceImage: File };
+        files?: File[];
+      },
+    ) => void;
     onGenerateVideo?: (
       prompt: string,
       options: {
@@ -159,50 +173,68 @@ vi.mock('../../components/Composer/ChatComposerNew', async (importOriginal) => (
         resolution: string;
         durationSecs: number;
         inputImages?: { kind: 'first_frame'; image: { b64_json: string } };
+        files?: File[];
       },
     ) => void;
-  }) => (
-    <>
-      <button
-        type="button"
-        onClick={() =>
-          onGenerateImage?.('synthetic page image prompt', {
-            aspectRatio: 'auto',
-            modelId: mocks.modelId,
-          })
-        }
-      >
-        Trigger image generation
-      </button>
-      <button
-        type="button"
-        onClick={() =>
-          onGenerateVideo?.('synthetic page video prompt', {
-            modelId: mocks.modelId,
-            aspectRatio: '9:16',
-            resolution: '1080p',
-            durationSecs: 8,
-          })
-        }
-      >
-        Trigger video generation
-      </button>
-      <button
-        type="button"
-        onClick={() =>
-          onGenerateVideo?.('synthetic page image video prompt', {
-            modelId: mocks.modelId,
-            aspectRatio: '9:16',
-            resolution: '1080p',
-            durationSecs: 8,
-            inputImages: { kind: 'first_frame', image: { b64_json: 'Zml4dHVyZQ==' } },
-          })
-        }
-      >
-        Trigger video generation from an image
-      </button>
-    </>
-  ),
+  }) => {
+    mocks.returnedFiles = droppedFiles ?? mocks.returnedFiles;
+    return (
+      <>
+        <button
+          type="button"
+          onClick={() =>
+            onGenerateImage?.('synthetic page picture edit', {
+              aspectRatio: 'auto',
+              modelId: mocks.modelId,
+              edit: { operation: 'edit', sourceImage: SOURCE_PICTURE },
+              files: [SOURCE_PICTURE],
+            })
+          }
+        >
+          Trigger picture edit
+        </button>
+        <button
+          type="button"
+          onClick={() =>
+            onGenerateImage?.('synthetic page image prompt', {
+              aspectRatio: 'auto',
+              modelId: mocks.modelId,
+            })
+          }
+        >
+          Trigger image generation
+        </button>
+        <button
+          type="button"
+          onClick={() =>
+            onGenerateVideo?.('synthetic page video prompt', {
+              modelId: mocks.modelId,
+              aspectRatio: '9:16',
+              resolution: '1080p',
+              durationSecs: 8,
+            })
+          }
+        >
+          Trigger video generation
+        </button>
+        <button
+          type="button"
+          onClick={() =>
+            onGenerateVideo?.('synthetic page image video prompt', {
+              modelId: mocks.modelId,
+              aspectRatio: '9:16',
+              resolution: '1080p',
+              durationSecs: 8,
+              inputImages: { kind: 'first_frame', image: { b64_json: 'Zml4dHVyZQ==' } },
+              files: [SOURCE_PICTURE],
+            })
+          }
+        >
+          Trigger video generation from an image
+        </button>
+      </>
+    );
+  },
   SEND_GUARD_BLOCKED: 'fixture-send-guard-blocked',
 }));
 
@@ -426,7 +458,7 @@ import { IMAGE_MODELS } from '../../lib/imageGenerationOptions';
 import { useImageTranscriptRecoveryStore } from '../../stores/image-transcript-recovery-store';
 import { trackMessageSave } from '../../lib/pending-message-saves';
 import { CHAT_MESSAGE_PERSISTENCE_TIMEOUT_MS } from '@shared/config/network';
-import { useChatStore } from '@shared/stores/web-chat-store';
+import { selectDraftContent, useChatStore } from '@shared/stores/web-chat-store';
 import { MediaGenerationApiError } from '@/lib/hooks/useMediaGeneration';
 
 type StudySessionHookModule =
@@ -463,6 +495,9 @@ describe('WebChatPage paid image transcript recovery', () => {
     mocks.userId = 'fixture-user';
     mocks.modelId = executableModel.id;
     mocks.temporaryConversation = false;
+    mocks.newChat = false;
+    mocks.returnedFiles = undefined;
+    mocks.createConversation.mockReset();
     mocks.generateImage.mockReset();
     mocks.startVideoGeneration.mockReset();
     mocks.watchVideoGeneration.mockReset();
@@ -729,6 +764,29 @@ describe('WebChatPage paid image transcript recovery', () => {
       }),
     );
   });
+
+  it.each([
+    ['picture', 'Trigger picture edit', 'synthetic page picture edit'],
+    ['video', 'Trigger video generation from an image', 'synthetic page image video prompt'],
+  ])(
+    'gives the words and files of a %s request back when its chat could not be made',
+    async (_kind, trigger, prompt) => {
+      mocks.newChat = true;
+      mocks.createConversation.mockResolvedValue(null);
+      useChatStore.getState().reset();
+      const fetchMock = vi.fn();
+      vi.stubGlobal('fetch', fetchMock);
+      render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+
+      fireEvent.click(screen.getByRole('button', { name: trigger }));
+
+      await waitFor(() => expect(selectDraftContent(null)(useChatStore.getState())).toBe(prompt));
+      expect(mocks.returnedFiles).toEqual([SOURCE_PICTURE]);
+      expect(mocks.createConversation).toHaveBeenCalledTimes(1);
+      expect(mocks.generateImage).not.toHaveBeenCalled();
+      expect(mocks.startVideoGeneration).not.toHaveBeenCalled();
+    },
+  );
 
   it('keeps temporary image turns local-only and lets both rows be dismissed', async () => {
     mocks.temporaryConversation = true;
