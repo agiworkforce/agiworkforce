@@ -73,6 +73,12 @@ export interface TextBlock {
   type: 'text';
   text: string;
   cacheControl?: EphemeralCacheControl;
+  /**
+   * The server wrote this block for the turn, so an adapter may give it the
+   * operator's role. Never set from anything a client sent: its text alone
+   * proves nothing, since a person can type the same words.
+   */
+  turnContext?: true;
 }
 
 export interface ImageBlock {

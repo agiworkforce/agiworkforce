@@ -66,6 +66,12 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - A file you pick from your Library on your phone stays there when you take the same file off a message you were writing on the web.
 - If an upload had to be retried and you then remove the file without sending it, it no longer stays in your Library or counts toward your storage.
 
+## [Unreleased, answers after a tool step], 2026-12-26
+
+### Changed
+
+- After a step on your computer, the app's own notes to the model no longer look like a new message from you. This is meant to stop answers such as "Your message came through empty" in the CLI, VS Code and Chrome.
+
 ## [Unreleased, new look in VS Code], 2026-12-26
 
 ### Added

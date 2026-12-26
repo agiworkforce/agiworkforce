@@ -212,7 +212,7 @@ export function createAnthropicAdapter(config: AnthropicAdapterConfig = {}): Pro
       const requestOptions = () => {
         const requestBetas = [
           ...(translated.speed === 'fast' ? [ANTHROPIC_FAST_MODE_BETA] : []),
-          ...(translated.messages.some((message) => message.role === 'system')
+          ...(translated.messages.some((message) => 'output_config' in message)
             ? [ANTHROPIC_PER_MESSAGE_EFFORT_BETA]
             : []),
           ...(sendsThinkingBinding(payload) ? [ANTHROPIC_THINKING_BINDING_BETA] : []),
