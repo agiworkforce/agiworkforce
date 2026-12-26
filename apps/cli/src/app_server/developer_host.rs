@@ -11,11 +11,11 @@ use agiworkforce_protocol::agent_events::{
 use agiworkforce_protocol::developer_session::{
     agent_event_notification, method, task_state_notification, AccountLoginOutcome,
     AccountLoginResponse, AccountLoginWaitParams, AccountLoginWaitResponse, AccountStatusParams,
-    AccountStatusResponse, AccountTokenResponse, ActiveTurnSnapshot, AppServerCapabilities,
-    AppServerClientInfo, AppServerNotification, ApprovalRequestedNotification,
-    ApprovalResponseParams, CheckpointDiffResponse, CheckpointListResponse,
-    CheckpointSectionsParams, CheckpointSectionsResponse, CheckpointTurnParams,
-    ChildTaskStopParams, ChildTaskStopResponse, ChildTaskTranscriptParams,
+    AccountStatusResponse, AccountTokenResponse, ActiveTurnSnapshot, AgentListResponse,
+    AppServerCapabilities, AppServerClientInfo, AppServerNotification,
+    ApprovalRequestedNotification, ApprovalResponseParams, CheckpointDiffResponse,
+    CheckpointListResponse, CheckpointSectionsParams, CheckpointSectionsResponse,
+    CheckpointTurnParams, ChildTaskStopParams, ChildTaskStopResponse, ChildTaskTranscriptParams,
     ChildTaskTranscriptResponse, ContextInstructionsParams, ContextInstructionsResponse,
     DeveloperAgentMode, DeveloperApprovalOutcome, DeveloperChildTaskState, DeveloperMessage,
     DeveloperReasoningEffort, DeveloperRoutingProfile, DeveloperRoutingTaskType,
@@ -1241,6 +1241,7 @@ impl CliDeveloperSessionHost {
             skills: true,
             plugins: true,
             hooks: true,
+            agents: true,
             settings: true,
             settings_instructions: cfg!(unix),
             worktree_apply_review: cfg!(unix),
@@ -6165,6 +6166,11 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
     async fn list_hooks(&self) -> Result<HookListResponse, DeveloperSessionHostError> {
         let _guard = self.admit_request().await?;
         Ok(surfaces::list_hooks(&self.workspace_root))
+    }
+
+    async fn list_agents(&self) -> Result<AgentListResponse, DeveloperSessionHostError> {
+        let _guard = self.admit_request().await?;
+        Ok(surfaces::list_agents(&self.workspace_root))
     }
 
     async fn read_settings(&self) -> Result<SettingsReadResponse, DeveloperSessionHostError> {

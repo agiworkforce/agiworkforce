@@ -145,6 +145,7 @@ import {
   CliCapabilityAdapter,
   openArtifactsSurface,
   openInstructionsSurface,
+  manageAgents,
   manageHooks,
   manageSavedApprovals,
   manageProviderKeys,
@@ -3023,6 +3024,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
     register('agi-workforce.showMcpServers', () =>
       manageMcpServers(cliCapabilities, mcpServerDetails),
     ),
+    register('agi-workforce.showAgents', () => manageAgents(cliCapabilities)),
     register('agi-workforce.showHooks', () => manageHooks(cliCapabilities)),
     register('agi-workforce.showSavedApprovals', () =>
       manageSavedApprovals(cliCapabilities, sessionPermissions),

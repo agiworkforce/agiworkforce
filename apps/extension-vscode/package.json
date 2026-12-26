@@ -795,6 +795,11 @@
         "icon": "$(symbol-event)"
       },
       {
+        "command": "agi-workforce.showAgents",
+        "title": "AGI Code: Show Agents",
+        "icon": "$(robot)"
+      },
+      {
         "command": "agi-workforce.showInstructions",
         "title": "AGI Code: Show Instructions",
         "icon": "$(law)"

@@ -8,9 +8,10 @@ use agiworkforce_protocol::agent_events::{
 use agiworkforce_protocol::developer_session::{
     method, AccountLoginOutcome, AccountLoginResponse, AccountLoginWaitParams,
     AccountLoginWaitResponse, AccountSource, AccountStatusParams, AccountStatusResponse,
-    AccountTokenResponse, AcknowledgedResponse, ActiveTurnSnapshot, AppServerCapabilities,
-    AppServerClientInfo, AppServerNotification, AppServerRequest, ApprovalResponseParams,
-    CommandSourceKind, ContextInstructionsParams, ContextInstructionsResponse, DeveloperAgentMode,
+    AccountTokenResponse, AcknowledgedResponse, ActiveTurnSnapshot, AgentCatalogScope,
+    AgentListResponse, AgentSummary, AppServerCapabilities, AppServerClientInfo,
+    AppServerNotification, AppServerRequest, ApprovalResponseParams, CommandSourceKind,
+    ContextInstructionsParams, ContextInstructionsResponse, DeveloperAgentMode,
     DeveloperReasoningEffort, DeveloperSessionHandoff, DeveloperSessionSource,
     DeveloperSessionTrustMode, DeveloperSessionWriter, HandoffAdmission, HandoffEnvironment,
     HandoffLastTurn, HandoffLocalResource, HandoffOrigin, HandoffPosture, HandoffStart,
@@ -623,6 +624,7 @@ fn capabilities() -> AppServerCapabilities {
         reasoning_effort_ladder: false,
         mcp_set_enabled: false,
         editor_context: false,
+        agents: false,
     }
 }
 
@@ -1707,6 +1709,20 @@ impl DeveloperSessionHost for SurfaceHost {
         })
     }
 
+    async fn list_agents(&self) -> Result<AgentListResponse, DeveloperSessionHostError> {
+        Ok(AgentListResponse {
+            agents: vec![AgentSummary {
+                name: "reviewer".to_string(),
+                description: "Reads a change".to_string(),
+                scope: AgentCatalogScope::Project,
+                path: "/workspace/.agiworkforce/agents/reviewer.md".to_string(),
+                tools: Some(vec!["read_file".to_string()]),
+                trusted: false,
+                overridden: false,
+            }],
+        })
+    }
+
     async fn read_settings(&self) -> Result<SettingsReadResponse, DeveloperSessionHostError> {
         Ok(SettingsReadResponse {
             default_model: Some("fixture-model".to_string()),
@@ -1965,6 +1981,14 @@ async fn every_v8_method_dispatches_and_returns_its_typed_shape() {
     );
     assert_eq!(hooks["hooks"][0]["scope"], serde_json::json!("user"));
     serde_json::from_value::<HookListResponse>(hooks).expect("typed hooks");
+
+    let agents = result_of(
+        processor
+            .process(request(40, method::AGENTS_LIST, serde_json::json!({})))
+            .await,
+    );
+    assert_eq!(agents["agents"][0]["trusted"], serde_json::json!(false));
+    serde_json::from_value::<AgentListResponse>(agents).expect("typed agents");
 
     let settings = result_of(
         processor

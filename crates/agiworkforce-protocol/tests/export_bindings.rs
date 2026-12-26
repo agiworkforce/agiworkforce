@@ -362,6 +362,8 @@ fn export_typescript_bindings() {
         .expect("export developer-session mcp approval grant params graph");
     agiworkforce_protocol::developer_session::HookListResponse::export_all_to(dir)
         .expect("export developer-session hook graph");
+    agiworkforce_protocol::developer_session::AgentListResponse::export_all_to(dir)
+        .expect("export developer-session agent graph");
     agiworkforce_protocol::developer_session::SettingsReadResponse::export_all_to(dir)
         .expect("export developer-session settings graph");
     agiworkforce_protocol::developer_session::SettingsWriteParams::export_all_to(dir)

@@ -44,6 +44,10 @@ export type AppServerCapabilities = {
   skills?: boolean;
   plugins?: boolean;
   hooks?: boolean;
+  /**
+   * `agents/list` names the custom agents this workspace can delegate to.
+   */
+  agents?: boolean;
   settings?: boolean;
   settingsInstructions?: boolean;
   worktreeApplyReview?: boolean;

@@ -48,6 +48,7 @@ export type {
 export { formatSessionAge, mergeSessionRows } from './sessionRows';
 export {
   chooseSessionTools,
+  manageAgents,
   manageHooks,
   manageMcpServers,
   managePlugins,

@@ -165,6 +165,19 @@ const V8_RESULTS = {
       },
     ],
   },
+  'agents/list': {
+    agents: [
+      {
+        name: 'reviewer',
+        description: 'Reads a change',
+        scope: 'project',
+        path: '/workspace/.agiworkforce/agents/reviewer.md',
+        tools: ['read_file'],
+        trusted: false,
+        overridden: false,
+      },
+    ],
+  },
   'settings/read': {
     defaultModel: SYNTHETIC_RUNTIME_MODEL_ID,
     defaultEffort: 'high',
@@ -2300,6 +2313,7 @@ describe('LocalRuntimeClient', () => {
       { name: 'github', enabled: false },
     );
     expect((await client.listHooks()).hooks[0]?.scope).toBe('user');
+    expect((await client.listAgents()).agents[0]?.trusted).toBe(false);
     expect((await client.readSettings()).permissionMode).toBe('ask');
     expect((await client.writeSettings({ defaultEffort: 'low' })).defaultEffort).toBe('low');
     expect((await client.listCommands()).commands[0]?.runnable).toBe(true);
@@ -2333,6 +2347,7 @@ describe('LocalRuntimeClient', () => {
     await expect(client.listPlugins()).rejects.toThrow();
     await expect(client.listMcpServers()).rejects.toThrow();
     await expect(client.listHooks()).rejects.toThrow();
+    await expect(client.listAgents()).rejects.toThrow();
     await expect(client.readSettings()).rejects.toThrow();
     await expect(client.listCommands()).rejects.toThrow();
     await expect(client.runCommand('skills')).rejects.toThrow();

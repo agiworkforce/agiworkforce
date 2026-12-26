@@ -6,6 +6,7 @@ import { parseAgentEventDelta } from '@agiworkforce/cloud-contracts';
 import { cliEnvironment } from './serviceEnvironment';
 import { DEVELOPER_SESSION_TABLE } from '@agiworkforce/types/protocol';
 import type {
+  AgentListResponse,
   EditorAnswer,
   EditorQuery,
   AgentEventApprovalRiskLevel,
@@ -227,6 +228,7 @@ const capabilitiesSchema = z.object({
   skills: z.boolean().optional(),
   plugins: z.boolean().optional(),
   hooks: z.boolean().optional(),
+  agents: z.boolean().optional(),
   settings: z.boolean().optional(),
   settingsInstructions: z.boolean().optional(),
   worktreeApplyReview: z.boolean().optional(),
@@ -963,6 +965,21 @@ const hookListResponseSchema = z.object({
         trusted: z.boolean(),
         source: z.string().max(16_384).optional(),
         position: z.number().int().positive().optional(),
+      }),
+    )
+    .max(2_000),
+});
+const agentListResponseSchema = z.object({
+  agents: z
+    .array(
+      z.object({
+        name: z.string().max(200),
+        description: z.string().max(8_192),
+        scope: z.enum(['project', 'user', 'plugin']),
+        path: z.string().min(1).max(16_384),
+        tools: z.array(z.string().max(200)).max(1_000).optional(),
+        trusted: z.boolean(),
+        overridden: z.boolean(),
       }),
     )
     .max(2_000),
@@ -2369,6 +2386,13 @@ export class LocalRuntimeClient {
     return hookListResponseSchema.parse(
       await connection.request('hooks/list', {}),
     ) as HookListResponse;
+  }
+
+  async listAgents(): Promise<AgentListResponse> {
+    const connection = await this.readyConnection();
+    return agentListResponseSchema.parse(
+      await connection.request('agents/list', {}),
+    ) as AgentListResponse;
   }
 
   async installSkill(source: string): Promise<SkillListResponse> {

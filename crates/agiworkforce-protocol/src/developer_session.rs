@@ -203,6 +203,7 @@ pub mod method {
         pub const MCP_APPROVAL_READ: &str = "mcp/approval/read";
         pub const MCP_APPROVAL_GRANT: &str = "mcp/approval/grant";
         pub const HOOKS_LIST: &str = "hooks/list";
+        pub const AGENTS_LIST: &str = "agents/list";
         pub const HOOKS_ADD: &str = "hooks/add";
         pub const HOOKS_REMOVE: &str = "hooks/remove";
         pub const SETTINGS_READ: &str = "settings/read";
@@ -750,6 +751,9 @@ pub struct AppServerCapabilities {
     pub plugins: bool,
     #[serde(default, skip_serializing_if = "is_false")]
     pub hooks: bool,
+    /// `agents/list` names the custom agents this workspace can delegate to.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub agents: bool,
     #[serde(default, skip_serializing_if = "is_false")]
     pub settings: bool,
     #[serde(default, skip_serializing_if = "is_false")]
@@ -3839,6 +3843,44 @@ pub struct McpAddParams {
 #[ts(rename_all = "camelCase")]
 pub struct HookListResponse {
     pub hooks: Vec<HookSummary>,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, JsonSchema, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(rename_all = "snake_case")]
+pub enum AgentCatalogScope {
+    Project,
+    User,
+    Plugin,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(rename_all = "camelCase")]
+pub struct AgentSummary {
+    pub name: String,
+    pub description: String,
+    pub scope: AgentCatalogScope,
+    pub path: String,
+    /// The only tools this agent may use. Absent when it has every tool of
+    /// the chat that starts it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub tools: Option<Vec<String>>,
+    /// False when the agent comes with a workspace that is not trusted yet,
+    /// so it is listed and never used.
+    pub trusted: bool,
+    /// True when an agent listed before it has the same name and is used
+    /// instead: a project never replaces the user's own agent.
+    #[serde(default)]
+    pub overridden: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(rename_all = "camelCase")]
+pub struct AgentListResponse {
+    pub agents: Vec<AgentSummary>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema, TS)]

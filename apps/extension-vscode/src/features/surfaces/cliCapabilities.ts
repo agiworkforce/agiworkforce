@@ -29,6 +29,7 @@ export const CLI_CAPABILITY_METHODS = {
   mcpTest: 'testMcpServer',
   mcpTools: 'listMcpServerTools',
   hooks: 'listHooks',
+  agents: 'listAgents',
   hooksAdd: 'addHook',
   hooksRemove: 'removeHook',
   instructions: 'contextInstructions',
@@ -70,6 +71,7 @@ export type CliFamily = keyof Pick<
   | 'plugins'
   | 'mcp'
   | 'hooks'
+  | 'agents'
   | 'instructions'
   | 'commands'
   | 'settings'
@@ -111,6 +113,7 @@ const CLI_CAPABILITY_FAMILIES: Record<CliCapability, CliFamily> = {
   mcpTest: 'mcpTools',
   mcpTools: 'mcpTools',
   hooks: 'hooks',
+  agents: 'agents',
   hooksAdd: 'installs',
   hooksRemove: 'installs',
   instructions: 'instructions',
@@ -150,6 +153,7 @@ const CLI_FAMILY_LABELS: Record<CliFamily, string> = {
   plugins: 'plugins',
   mcp: 'MCP servers',
   hooks: 'hooks',
+  agents: 'custom agents',
   instructions: 'instructions',
   commands: 'commands',
   settings: 'settings',

@@ -151,6 +151,7 @@ export const DEVELOPER_SESSION_TABLE = {
     MCP_APPROVAL_READ: 'mcp/approval/read',
     MCP_APPROVAL_GRANT: 'mcp/approval/grant',
     HOOKS_LIST: 'hooks/list',
+    AGENTS_LIST: 'agents/list',
     HOOKS_ADD: 'hooks/add',
     HOOKS_REMOVE: 'hooks/remove',
     SETTINGS_READ: 'settings/read',
@@ -261,6 +262,7 @@ export const DEVELOPER_SESSION_TABLE = {
   capabilities: [
     'account',
     'accountLoginCancel',
+    'agents',
     'approvalEdits',
     'approvalNotes',
     'approvals',

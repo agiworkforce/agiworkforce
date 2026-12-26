@@ -23,9 +23,9 @@ use agiworkforce_protocol::cloud_uploads::*;
 use agiworkforce_protocol::developer_session::{
     method, AccountLoginResponse, AccountLoginWaitParams, AccountLoginWaitResponse,
     AccountStatusParams, AccountStatusResponse, AccountTokenResponse, AcknowledgedResponse,
-    AppServerCapabilities, AppServerClientInfo, AppServerNotification, AppServerRequest,
-    AppServerResponse, ApprovalResponseParams, CheckpointDiffResponse, CheckpointFileParams,
-    CheckpointFileResponse, CheckpointListResponse, CheckpointSectionsParams,
+    AgentListResponse, AppServerCapabilities, AppServerClientInfo, AppServerNotification,
+    AppServerRequest, AppServerResponse, ApprovalResponseParams, CheckpointDiffResponse,
+    CheckpointFileParams, CheckpointFileResponse, CheckpointListResponse, CheckpointSectionsParams,
     CheckpointSectionsResponse, CheckpointTurnParams, ChildTaskStopParams, ChildTaskStopResponse,
     ChildTaskTranscriptParams, ChildTaskTranscriptResponse, ContextInstructionsParams,
     ContextInstructionsResponse, DeveloperSessionHandoff, EditorRespondParams,
@@ -891,6 +891,10 @@ pub trait DeveloperSessionHost: Send + Sync {
         Err(unsupported("hooks/list"))
     }
 
+    async fn list_agents(&self) -> Result<AgentListResponse, DeveloperSessionHostError> {
+        Err(unsupported("agents/list"))
+    }
+
     async fn install_skill(
         &self,
         _params: SkillInstallParams,
@@ -1471,6 +1475,7 @@ pub const METHOD_EFFECTS: &[(&str, MethodEffect)] = &[
     (method::MCP_APPROVAL_READ, MethodEffect::ReadsForOwner),
     (method::MCP_APPROVAL_GRANT, MethodEffect::GrantsTrust),
     (method::HOOKS_LIST, MethodEffect::ReadOnly),
+    (method::AGENTS_LIST, MethodEffect::ReadOnly),
     (method::SETTINGS_READ, MethodEffect::ReadOnly),
     (method::SETTINGS_WRITE, MethodEffect::GrantsTrust),
     (
@@ -3286,6 +3291,12 @@ impl DeveloperSessionProcessor {
                     return *response;
                 }
                 self.host.list_hooks().await.map(serde_json::to_value)
+            }
+            method::AGENTS_LIST => {
+                if let Err(response) = parse_optional_params::<NoParams>(&request) {
+                    return *response;
+                }
+                self.host.list_agents().await.map(serde_json::to_value)
             }
             method::SETTINGS_INSTRUCTIONS_READ => {
                 let params = match parse_params::<InstructionSettingsReadParams>(&request) {

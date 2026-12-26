@@ -84,6 +84,7 @@ describe('the overflow menu', () => {
       'skills',
       'plugins',
       'mcp',
+      'agents',
       'hooks',
       'instructions',
       'settings',

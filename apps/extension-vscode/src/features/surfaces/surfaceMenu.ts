@@ -44,6 +44,7 @@ export const SURFACE_MENU_ITEMS: readonly SurfaceMenuItem[] = [
   { id: 'skills', label: 'Skills', icon: 'lightbulb', command: 'agi-workforce.showSkills' },
   { id: 'plugins', label: 'Plugins', icon: 'extensions', command: 'agi-workforce.showPlugins' },
   { id: 'mcp', label: 'MCP servers', icon: 'server', command: 'agi-workforce.showMcpServers' },
+  { id: 'agents', label: 'Agents', icon: 'robot', command: 'agi-workforce.showAgents' },
   { id: 'hooks', label: 'Hooks', icon: 'symbol-event', command: 'agi-workforce.showHooks' },
   {
     id: 'instructions',
@@ -184,6 +185,11 @@ export const BUILT_IN_SLASH_COMMANDS: readonly SlashCommandItem[] = [
     aliases: ['plugin', 'marketplace', 'market'],
   },
   { name: '/mcp', description: 'MCP servers', command: 'agi-workforce.showMcpServers' },
+  {
+    name: '/agents',
+    description: 'Agents that chats can hand work to',
+    command: 'agi-workforce.showAgents',
+  },
   { name: '/hooks', description: 'Hooks the CLI runs', command: 'agi-workforce.showHooks' },
   {
     name: '/permissions',
