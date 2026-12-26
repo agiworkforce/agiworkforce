@@ -225,6 +225,12 @@ pub(crate) async fn bound_to<F: std::future::Future>(
     (output, refused.get().copied())
 }
 
+/// Run `future` with requests that are not part of the conversation. One that
+/// named it would be filed by the account as a message of the chat.
+pub(crate) async fn outside_the_project<F: std::future::Future>(future: F) -> F::Output {
+    bound_to(Some(TurnProject::default()), future).await.0
+}
+
 /// The conversation to name, unless the server already refused it in this turn.
 pub(crate) fn bound_conversation() -> Option<String> {
     BOUND_TURN
@@ -1431,5 +1437,27 @@ mod tests {
         });
         save_project_cache(dir.path(), &cache).expect("save");
         assert_eq!(load_project_cache(dir.path()), cache);
+    }
+
+    #[tokio::test]
+    async fn a_request_outside_the_project_names_no_conversation_and_carries_no_instructions() {
+        let project = TurnProject {
+            conversation_id: Some("chat".to_string()),
+            instructions: Some("Answer in French.".to_string()),
+        };
+        let messages = [Message::text("user", "hi")];
+        let ((outside, named_after), _) = bound_to(Some(project), async {
+            let outside = outside_the_project(async {
+                (
+                    bound_conversation(),
+                    with_project_instructions(&messages).len(),
+                )
+            })
+            .await;
+            (outside, bound_conversation())
+        })
+        .await;
+        assert_eq!(outside, (None, messages.len()));
+        assert_eq!(named_after.as_deref(), Some("chat"));
     }
 }

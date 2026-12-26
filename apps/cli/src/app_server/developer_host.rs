@@ -3,9 +3,10 @@ use agiworkforce_app_server::{
 };
 use agiworkforce_protocol::agent_events::{
     AgentEvent, AgentEventApprovalDecision, AgentEventApprovalResolved, AgentEventArtifactProduced,
-    AgentEventCommandStarted, AgentEventError, AgentEventFileChangeKind, AgentEventFileChanged,
-    AgentEventProgressStatus, AgentEventProgressUpdate, AgentEventReasoningDelta, AgentEventSource,
-    AgentEventSourceList, AgentEventStop, AgentEventStopReason, AgentEventToolExecutionEnd,
+    AgentEventCommandStarted, AgentEventContextCompacted, AgentEventError,
+    AgentEventFileChangeKind, AgentEventFileChanged, AgentEventProgressStatus,
+    AgentEventProgressUpdate, AgentEventReasoningDelta, AgentEventSource, AgentEventSourceList,
+    AgentEventStop, AgentEventStopReason, AgentEventToolExecutionEnd,
     AgentEventToolExecutionQueued, AgentEventToolExecutionStart, AgentEventTurnDiff,
 };
 use agiworkforce_protocol::developer_session::{
@@ -8224,6 +8225,14 @@ fn map_tool_event(event: crate::tui::app_event::TuiAppEvent) -> Option<AgentEven
             detail,
             status: AgentEventProgressStatus::Completed,
         })),
+        TuiAppEvent::ContextCompacted {
+            before_tokens,
+            after_tokens,
+        } => Some(AgentEvent::ContextCompacted(AgentEventContextCompacted {
+            before_tokens: u32::try_from(before_tokens).ok(),
+            after_tokens: u32::try_from(after_tokens).ok(),
+            summary: None,
+        })),
         _ => None,
     }
 }
@@ -11539,6 +11548,17 @@ mod tests {
         assert_eq!(completed.elapsed_ms, Some(125));
         assert_eq!(completed.output["text"], "provider timed out");
 
+        assert!(matches!(
+            map_tool_event(TuiAppEvent::ContextCompacted {
+                before_tokens: 9_016,
+                after_tokens: 4_100,
+            }),
+            Some(AgentEvent::ContextCompacted(AgentEventContextCompacted {
+                before_tokens: Some(9_016),
+                after_tokens: Some(4_100),
+                summary: None,
+            }))
+        ));
         let notice = map_tool_event(TuiAppEvent::Notification {
             level: crate::tui::app_event::NoticeLevel::Info,
             message: "A Stop hook asked for more".to_string(),

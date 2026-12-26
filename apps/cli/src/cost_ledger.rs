@@ -106,6 +106,24 @@ pub fn rates_for_input(model: &str, input_tokens: u32) -> PricingRates {
     }
 }
 
+fn cache_tokens_are_disjoint(model: &str) -> bool {
+    model_catalog::provider_for(model) == Some("anthropic")
+}
+
+/// Every token of the prompt `model` read, whether or not it came from a cache.
+pub(crate) fn prompt_tokens(
+    model: &str,
+    input_tokens: u32,
+    cache_read_tokens: u32,
+    cache_write_tokens: u32,
+) -> usize {
+    request_input_tokens(
+        input_tokens,
+        cache_read_tokens.saturating_add(cache_write_tokens),
+        cache_tokens_are_disjoint(model),
+    ) as usize
+}
+
 pub fn dollars_for(
     model: &str,
     input_tokens: u32,
@@ -116,7 +134,7 @@ pub fn dollars_for(
     // Anthropic reports cache counters disjoint from input_tokens. OpenAI and
     // other compatible providers report them as subsets of prompt/input, so
     // subtract both buckets before rebilling them at their catalog rates.
-    let cache_tokens_are_disjoint = model_catalog::provider_for(model) == Some("anthropic");
+    let cache_tokens_are_disjoint = cache_tokens_are_disjoint(model);
     dollars_for_with_rates(
         input_tokens,
         output_tokens,

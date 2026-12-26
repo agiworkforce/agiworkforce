@@ -22,6 +22,7 @@ mod checkpoints;
 mod executor;
 mod history;
 mod prompt;
+mod room;
 mod tools;
 
 pub use crate::runtime::session::PrivacyMode;
@@ -329,6 +330,8 @@ pub struct AgentSession {
     /// Provider-tokenizer calibration captured from the most recent completion.
     /// The shared context engine applies this ratio to future local estimates.
     pub(crate) context_usage_anchor: Option<agiworkforce_agent_core::context::ContextUsageAnchor>,
+    local_window: Option<room::LocalWindow>,
+    small_window_told: bool,
     pub turn_count: u32,
     pub cost_ledger: crate::cost_ledger::CostLedger,
     pub fallback_chain: Option<crate::routing::fallback::FallbackChain>,
@@ -970,6 +973,8 @@ impl AgentSession {
             total_cache_creation_tokens: 0,
             total_reasoning_tokens: 0,
             context_usage_anchor: None,
+            local_window: None,
+            small_window_told: false,
             turn_count: 0,
             cost_ledger: crate::cost_ledger::CostLedger::default(),
             fallback_chain: None,

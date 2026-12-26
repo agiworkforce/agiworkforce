@@ -90,6 +90,12 @@ pub enum TuiAppEvent {
         message: String,
         detail: Option<String>,
     },
+    /// Earlier steps of the chat were summarized to make room for the next
+    /// request.
+    ContextCompacted {
+        before_tokens: usize,
+        after_tokens: usize,
+    },
     FatalError {
         message: String,
     },

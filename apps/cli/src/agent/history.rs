@@ -8,8 +8,8 @@ impl AgentSession {
     pub fn context_usage(&self, reserved_output_tokens: usize) -> compaction::ContextUsage {
         compaction::context_usage(
             &self.messages,
-            &self.model,
-            reserved_output_tokens,
+            self.context_window(),
+            self.reserved_for_reply(reserved_output_tokens),
             self.context_usage_anchor,
         )
     }
@@ -21,6 +21,11 @@ impl AgentSession {
         if crate::models::named::facts_unknown(&self.provider, &self.model) {
             lines.push(
                 "How much this model can read is not known; the limit above is an assumption."
+                    .to_string(),
+            );
+        } else if self.awaits_local_window() {
+            lines.push(
+                "How much this model holds is known once its server has loaded it; the limit above is an assumption."
                     .to_string(),
             );
         }

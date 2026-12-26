@@ -2,9 +2,8 @@ use std::collections::HashSet;
 use std::sync::Mutex;
 
 use agiworkforce_agent_core::context::{
-    compact_context, context_budget, estimate_context_tokens, format_summary_input,
-    ContextCompactionConfig, ContextCompactionResult, ContextSummarizer, ContextUsageAnchor,
-    SummaryRequest, DEFAULT_SUMMARY_INSTRUCTION,
+    compact_context, format_summary_input, ContextCompactionConfig, ContextCompactionResult,
+    ContextSummarizer, SummaryRequest, DEFAULT_SUMMARY_INSTRUCTION,
 };
 use agiworkforce_agent_core::{
     run_turn, CancelFuture, Completion, DispatchMode, ExecFuture, ExecResult, LoopControl,
@@ -25,6 +24,7 @@ use crate::terminal_text::sanitize_terminal_text;
 
 use super::executor::value_to_legacy_args;
 use super::history::build_assistant_message;
+use super::room::{tool_definition_tokens, RoomFor, TurnRoom};
 use super::tools::{execute_mcp_tool, execute_team_tool, is_team_tool};
 use super::{AgentSession, TurnResult};
 /// What the model is told before the prompt that follows a stopped reply.
@@ -52,7 +52,7 @@ macro_rules! narrate {
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-struct CompactionUsage {
+pub(super) struct CompactionUsage {
     input_tokens: u32,
     output_tokens: u32,
     cache_read_tokens: u32,
@@ -126,7 +126,7 @@ fn all_completions_included(completions: &[crate::cost_ledger::CompletionUsage])
 /// already-selected provider and model, preserving Local/BYOK/Managed trust
 /// boundaries. Historical content stays in a user-data envelope and image
 /// bytes are replaced with typed placeholders by `format_summary_input`.
-struct CliContextSummarizer<'a> {
+pub(super) struct CliContextSummarizer<'a> {
     config: &'a CliConfig,
     provider: &'a models::Provider,
     managed_origin: models::ManagedRouteOrigin,
@@ -135,7 +135,7 @@ struct CliContextSummarizer<'a> {
 }
 
 impl<'a> CliContextSummarizer<'a> {
-    fn new(
+    pub(super) fn new(
         config: &'a CliConfig,
         provider: &'a models::Provider,
         managed_origin: models::ManagedRouteOrigin,
@@ -150,7 +150,7 @@ impl<'a> CliContextSummarizer<'a> {
         }
     }
 
-    fn take_usage(&self) -> Option<CompactionUsage> {
+    pub(super) fn take_usage(&self) -> Option<CompactionUsage> {
         self.usage.lock().ok()?.take()
     }
 }
@@ -269,7 +269,8 @@ fn tool_event_output(output: &str) -> String {
 /// catalog context window leaves once the reply is reserved. Said before the
 /// request is sent: a 100 KB prompt to a model that cannot hold it otherwise
 /// waited silently on the provider. `None` when it fits, or when the catalog
-/// does not know the model's window (a local model reports its own).
+/// does not know the model's window. A local model's is asked of its server,
+/// see [`AgentSession::prompt_refusal`].
 pub(crate) fn prompt_size_refusal(
     model: &str,
     prompt: &str,
@@ -290,6 +291,10 @@ pub(crate) fn prompt_size_refusal(
              needs, or choose a model with a larger window"
         ))
     })
+}
+
+fn is_too_long(error: &anyhow::Error) -> bool {
+    crate::errors::cli_cause(error).is_some_and(CliError::is_context_overflow)
 }
 
 fn emit_tool_event(sink: Option<&super::ToolEventSink>, ev: crate::tui::app_event::TuiAppEvent) {
@@ -574,7 +579,7 @@ impl AgentSession {
         }
     }
 
-    async fn fire_turn_hook(&self, event: hooks::HookEvent, message: Option<String>) {
+    pub(super) async fn fire_turn_hook(&self, event: hooks::HookEvent, message: Option<String>) {
         hooks::run_hooks(
             &self.hooks_config,
             event,
@@ -625,13 +630,14 @@ impl AgentSession {
     /// before a tool call is already saved with that call, so saving the buffer
     /// again would show that narration twice when the conversation reopens.
     fn uncommitted_turn_text<'a>(&self, partial: &'a str) -> &'a str {
-        let turn_start = self
-            .messages
+        // As shown, because steps of this turn may have been summarized.
+        let shown = self.shown_messages();
+        let turn_start = shown
             .iter()
             .rposition(super::is_prompt)
             .map_or(0, |index| index + 1);
         let mut rest = partial;
-        for message in &self.messages[turn_start..] {
+        for message in &shown[turn_start..] {
             if message.role != "assistant" {
                 continue;
             }
@@ -1097,7 +1103,7 @@ impl AgentSession {
 
     /// The model summarizer when this session's route is inside its trust
     /// boundary. Otherwise none, and compaction summarizes on the device.
-    fn boundary_summarizer<'s, 'c: 's>(
+    pub(super) fn boundary_summarizer<'s, 'c: 's>(
         &self,
         summarizer: &'s CliContextSummarizer<'c>,
     ) -> Option<&'s (dyn ContextSummarizer + 's)> {
@@ -1106,7 +1112,7 @@ impl AgentSession {
             .then_some(summarizer as &(dyn ContextSummarizer + 's))
     }
 
-    fn adopt_compaction(
+    pub(super) fn adopt_compaction(
         &mut self,
         summary_usage: Option<CompactionUsage>,
         result: &ContextCompactionResult,
@@ -1132,7 +1138,17 @@ impl AgentSession {
                     managed_session.record_pruning(&self.messages, &result.messages);
                 }
             }
+            let removed = self.messages.len().saturating_sub(result.messages.len());
             self.messages = result.messages.clone();
+            self.memory_extracted_through = self.memory_extracted_through.saturating_sub(removed);
+            if let Some(unsaved) = self
+                .memory_unsaved_from
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .as_mut()
+            {
+                *unsaved = unsaved.saturating_sub(removed);
+            }
             if !result.after.provider_anchored {
                 self.context_usage_anchor = None;
             }
@@ -1155,12 +1171,8 @@ impl AgentSession {
             ));
         }
         let compaction_config = ContextCompactionConfig {
-            context_window_tokens: crate::model_catalog::context_window(&self.model),
-            reserved_output_tokens: config.default.max_tokens as usize,
-            compaction_fraction: 0.0,
-            target_fraction: 0.50,
             summary_instruction,
-            ..ContextCompactionConfig::default()
+            ..self.requested_compaction(config)
         };
         self.compact_history(config, &compaction_config).await
     }
@@ -1174,12 +1186,8 @@ impl AgentSession {
         keep: usize,
     ) -> ContextCompactionResult {
         let compaction_config = ContextCompactionConfig {
-            context_window_tokens: crate::model_catalog::context_window(&self.model),
-            reserved_output_tokens: config.default.max_tokens as usize,
-            compaction_fraction: 0.0,
-            target_fraction: 0.50,
             preserve_recent_messages: 1,
-            ..ContextCompactionConfig::default()
+            ..self.requested_compaction(config)
         };
         let (result, usage) = {
             let summarizer = CliContextSummarizer::new(
@@ -1306,9 +1314,8 @@ impl AgentSession {
             self.pending_image_blocks.clear();
             anyhow::bail!(refusal);
         }
-        if let Some(refusal) =
-            prompt_size_refusal(&self.model, user_input, config.default.max_tokens as usize)
-        {
+        self.refresh_local_window(config).await;
+        if let Some(refusal) = self.prompt_refusal(config, user_input) {
             self.pending_image_blocks.clear();
             return Err(refusal);
         }
@@ -1322,87 +1329,15 @@ impl AgentSession {
         // user's turn.
         self.activate_rules_from_user_input(user_input);
 
-        // Context compaction is shared across agent hosts. Provider-reported
-        // input usage calibrates the tokenizer-independent local estimate;
-        // output capacity remains reserved before applying the thresholds.
-        let compaction_config = ContextCompactionConfig {
-            context_window_tokens: crate::model_catalog::context_window(&self.model),
-            reserved_output_tokens: config.default.max_tokens as usize,
-            ..ContextCompactionConfig::default()
-        };
-        let usage = context_budget(
-            &self.messages,
-            compaction_config.context_window_tokens,
-            compaction_config.reserved_output_tokens,
-            self.context_usage_anchor,
+        // Provider-reported input usage calibrates the local estimate, and the
+        // space for the reply and the tools comes off the window first.
+        let plan = self.request_plan(
+            config,
+            tool_definition_tokens(&self.effective_tool_definitions()),
         );
+        let usage = plan.budget(&self.messages);
         if usage.needs_compaction() {
-            let pre_hcfg = self.hooks_config.clone();
-            hooks::run_hooks(
-                &pre_hcfg,
-                hooks::HookEvent::PreCompact,
-                &hooks::HookInput {
-                    event: "PreCompact".to_string(),
-                    session_id: Some(self.runtime_session_id.clone()),
-                    model: Some(self.model.clone()),
-                    tool_name: None,
-                    tool_args: None,
-                    tool_output: None,
-                    message: Some(format!(
-                        "context_usage_before_compact: {}/{} tokens ({}%)",
-                        usage.used_tokens,
-                        usage.usable_input_tokens,
-                        (usage.used_fraction * 100.0) as u32
-                    )),
-                    tool_execution: None,
-                },
-            )
-            .await;
-
-            let compaction = self.compact_history(config, &compaction_config).await;
-
-            let new_usage = context_budget(
-                &self.messages,
-                compaction_config.context_window_tokens,
-                compaction_config.reserved_output_tokens,
-                None,
-            );
-            let outcome = if compaction.compacted {
-                "Context compacted"
-            } else {
-                "Context unchanged, nothing earlier could be summarized"
-            };
-            narrate!(
-                "  {}",
-                format!(
-                    "{outcome}: {}/{} tokens ({}%)",
-                    new_usage.used_tokens,
-                    new_usage.usable_input_tokens,
-                    (new_usage.used_fraction * 100.0) as u32
-                )
-                .dimmed()
-            );
-
-            hooks::run_hooks(
-                &pre_hcfg,
-                hooks::HookEvent::PostCompact,
-                &hooks::HookInput {
-                    event: "PostCompact".to_string(),
-                    session_id: Some(self.runtime_session_id.clone()),
-                    model: Some(self.model.clone()),
-                    tool_name: None,
-                    tool_args: None,
-                    tool_output: None,
-                    message: Some(format!(
-                        "context_usage_after_compact: {}/{} tokens ({}%)",
-                        new_usage.used_tokens,
-                        new_usage.usable_input_tokens,
-                        (new_usage.used_fraction * 100.0) as u32
-                    )),
-                    tool_execution: None,
-                },
-            )
-            .await;
+            self.make_room(config, &plan, RoomFor::NextTurn).await;
         } else if usage.near_limit() {
             narrate!(
                 "  {}",
@@ -1599,6 +1534,7 @@ message -- revise and call `update_plan` again.\n\n",
             require_confirmation: !self.skips_approval(),
         };
         let turn_project = self.turn_project().await;
+        let room = TurnRoom::of_turn_opened_by_last(&self.messages);
         let (run_result, completion_usage, managed_request_ids, superseded, incomplete, sources) = {
             let mut adapter = TurnHostAdapter {
                 session: &mut *self,
@@ -1609,7 +1545,7 @@ message -- revise and call `update_plan` again.\n\n",
                 plan_mode_mutating_names,
                 max_tokens,
                 search_turn,
-                first_on_chunk: Some(on_chunk),
+                first_on_chunk: Some(std::sync::Arc::new(Mutex::new(on_chunk))),
                 hook_additional_contexts: Vec::new(),
                 completion_usage: Vec::new(),
                 managed_request_ids: Vec::new(),
@@ -1617,6 +1553,7 @@ message -- revise and call `update_plan` again.\n\n",
                 stop_hook_active: false,
                 stop_hook_blocks: 0,
                 incomplete: None,
+                room,
             };
             let (((result, side_requests), refused), sources) =
                 crate::sources::collect(crate::cloud::bound_to(
@@ -1673,28 +1610,11 @@ message -- revise and call `update_plan` again.\n\n",
         let total_cache_creation =
             outcome.totals.cache_creation_tokens + superseded.cache_creation_tokens;
         let result_reasoning = outcome.totals.reasoning_tokens + superseded.reasoning_tokens;
-        let last_input_tokens = outcome.last_input_tokens;
         // The presentation flag means the whole logical turn was included.
         // Mixed subscription/metered tool loops must display their exact paid
         // delta instead of hiding it because only the first completion was included.
         let via_subscription = all_completions_included(&completion_usage);
         let final_response = outcome.response;
-
-        // Provider input usage describes the request immediately before the
-        // final assistant message was appended. Save that exact local-estimate
-        // denominator so the next turn can calibrate against the provider's
-        // tokenizer without hardcoding a vendor tokenizer in the shared core.
-        if last_input_tokens > 0 {
-            let observed_messages = if self.messages.last().is_some_and(|m| m.role == "assistant") {
-                &self.messages[..self.messages.len().saturating_sub(1)]
-            } else {
-                self.messages.as_slice()
-            };
-            self.context_usage_anchor = Some(ContextUsageAnchor {
-                observed_input_tokens: last_input_tokens as usize,
-                estimated_tokens_at_observation: estimate_context_tokens(observed_messages).max(1),
-            });
-        }
 
         // Update session counters
         self.total_input_tokens += total_input;
@@ -1962,7 +1882,7 @@ struct TurnHostAdapter<'a> {
     /// The caller's stream callback, used for the first completion only (the
     /// continuation turns use `continuation_sink()`), matching the historical
     /// first-vs-continuation text routing.
-    first_on_chunk: Option<StreamCallback>,
+    first_on_chunk: Option<std::sync::Arc<Mutex<StreamCallback>>>,
     /// `PostToolUse` additional-context fragments accrued during the sequential
     /// dispatch, flushed as a system message in `commit_tool_results`.
     hook_additional_contexts: Vec<String>,
@@ -1983,9 +1903,107 @@ struct TurnHostAdapter<'a> {
     /// every surface can say so beside the text instead of presenting a
     /// truncated reply as a whole one.
     incomplete: Option<IncompleteTurnCause>,
+    room: TurnRoom,
 }
 
 impl TurnHostAdapter<'_> {
+    /// `forward`, noting that words of the current answer reached the person.
+    fn noting_shown(&self, mut forward: StreamCallback) -> StreamCallback {
+        let shown = std::sync::Arc::clone(&self.room.shown);
+        Box::new(move |chunk: &str| {
+            if !chunk.is_empty() {
+                shown.store(true, std::sync::atomic::Ordering::Relaxed);
+            }
+            forward(chunk);
+        })
+    }
+
+    fn first_answer_sink(&self) -> StreamCallback {
+        match self.first_on_chunk.clone() {
+            Some(on_chunk) => self.noting_shown(Box::new(move |chunk: &str| {
+                if let Ok(mut on_chunk) = on_chunk.lock() {
+                    on_chunk(chunk);
+                }
+            })),
+            None => self.answer_sink(),
+        }
+    }
+
+    fn answer_sink(&self) -> StreamCallback {
+        self.noting_shown(self.session.continuation_sink())
+    }
+
+    /// Whether the provider refused the request for its length before any of
+    /// the answer was shown, so less can be sent in its place.
+    fn can_send_less(&self, error: &anyhow::Error) -> bool {
+        !self.room.sent_again
+            && !self.room.shown.load(std::sync::atomic::Ordering::Relaxed)
+            && is_too_long(error)
+    }
+
+    async fn request(&mut self, phase: TurnPhase) -> Result<Completion> {
+        let routing_profile = self.session.request_routing_profile();
+        let offer_search = self.session.offers_hosted_search();
+        match phase {
+            TurnPhase::First if self.search_turn => {
+                models::routed(routing_profile, models::searching(self.complete_first())).await
+            }
+            TurnPhase::First if offer_search => {
+                models::routed(
+                    routing_profile,
+                    models::offering_search(self.complete_first()),
+                )
+                .await
+            }
+            TurnPhase::First => models::routed(routing_profile, self.complete_first()).await,
+            TurnPhase::Continuation if offer_search => {
+                models::routed(
+                    routing_profile,
+                    models::offering_search(self.complete_continuation()),
+                )
+                .await
+            }
+            TurnPhase::Continuation => {
+                models::routed(routing_profile, self.complete_continuation()).await
+            }
+        }
+    }
+
+    /// One answer of the model, with room made for the request first and once
+    /// more if the provider still refuses it for its length.
+    async fn request_with_room(&mut self, phase: TurnPhase) -> Result<Completion> {
+        self.room
+            .make_if_needed(self.session, self.config, &self.tool_defs)
+            .await;
+        self.room.sent_again = false;
+        self.room
+            .shown
+            .store(false, std::sync::atomic::Ordering::Relaxed);
+        let mut answered = self.request(phase).await;
+        if answered
+            .as_ref()
+            .is_err_and(|error| self.can_send_less(error))
+        {
+            let smaller = self
+                .room
+                .make_after_refusal(self.session, self.config, &self.tool_defs)
+                .await;
+            // Without room made only another model of the chain can take it.
+            if smaller || self.session.fallback_chain.is_some() {
+                self.room.sent_again = true;
+                answered = self.request(phase).await;
+            }
+        }
+        answered.map_err(|error| {
+            if is_too_long(&error) {
+                self.room
+                    .still_too_long(self.session, self.config, &self.tool_defs, error)
+            } else {
+                error
+            }
+        })
+    }
+
     async fn persisted_tool_output(
         &mut self,
         hcfg: &hooks::HooksConfig,
@@ -2215,10 +2233,7 @@ impl TurnHostAdapter<'_> {
     /// First completion: primary stream with the retry-then-fallback recovery
     /// ladder, re-validating the privacy boundary after each provider mutation.
     async fn complete_first(&mut self) -> Result<Completion> {
-        let on_chunk = self
-            .first_on_chunk
-            .take()
-            .expect("complete_first is called exactly once per turn");
+        let on_chunk = self.first_answer_sink();
 
         let first_call_result = if let Some(demo_error) = self.take_demo_rate_limit() {
             Err(demo_error)
@@ -2240,6 +2255,7 @@ impl TurnHostAdapter<'_> {
 
         let result = match first_call_result {
             Ok(r) => r,
+            Err(e) if self.can_send_less(&e) => return Err(e),
             Err(e) => {
                 let mut last_err = e;
                 let mut recovered: Option<_> = None;
@@ -2271,7 +2287,7 @@ impl TurnHostAdapter<'_> {
                                 &self.session.messages,
                                 self.max_tokens,
                                 Some(&self.tool_defs),
-                                self.session.continuation_sink(),
+                                self.answer_sink(),
                                 self.session.thinking_budget_tokens,
                                 self.session.effort,
                             )
@@ -2341,7 +2357,7 @@ impl TurnHostAdapter<'_> {
                                         &self.session.messages,
                                         self.max_tokens,
                                         Some(&self.tool_defs),
-                                        self.session.continuation_sink(),
+                                        self.answer_sink(),
                                         self.session.thinking_budget_tokens,
                                         self.session.effort,
                                     )
@@ -2382,7 +2398,7 @@ impl TurnHostAdapter<'_> {
             &self.session.messages,
             self.max_tokens,
             Some(&self.tool_defs),
-            self.session.continuation_sink(),
+            self.answer_sink(),
             self.session.thinking_budget_tokens,
             self.session.effort,
         )
@@ -2406,7 +2422,7 @@ impl TurnHostAdapter<'_> {
                             &self.session.messages,
                             self.max_tokens,
                             Some(&self.tool_defs),
-                            self.session.continuation_sink(),
+                            self.answer_sink(),
                             self.session.thinking_budget_tokens,
                             self.session.effort,
                         )
@@ -2429,6 +2445,13 @@ impl TurnHostAdapter<'_> {
         if let Some(served) = result.resolved_model.as_deref() {
             self.session.adopt_served_model(served);
         }
+        self.session
+            .observe_request(crate::cost_ledger::prompt_tokens(
+                &self.session.model,
+                result.input_tokens,
+                result.cache_read_input_tokens,
+                result.cache_creation_input_tokens,
+            ));
         completion_from_result(result)
     }
 
@@ -2477,7 +2500,7 @@ impl TurnHostAdapter<'_> {
                     &self.session.messages,
                     self.max_tokens,
                     Some(&self.tool_defs),
-                    self.session.continuation_sink(),
+                    self.answer_sink(),
                     self.session.thinking_budget_tokens,
                     self.session.effort,
                 )
@@ -2936,35 +2959,17 @@ impl TurnHost for TurnHostAdapter<'_> {
                 crate::tui::app_event::TuiAppEvent::ModelRequested,
             );
         }
-        let routing_profile = self.session.request_routing_profile();
-        let offer_search = self.session.offers_hosted_search();
-        let completion = match phase {
-            TurnPhase::First if self.search_turn => {
-                models::routed(routing_profile, models::searching(self.complete_first())).await
-            }
-            TurnPhase::First if offer_search => {
-                models::routed(
-                    routing_profile,
-                    models::offering_search(self.complete_first()),
-                )
-                .await
-            }
-            TurnPhase::First => models::routed(routing_profile, self.complete_first()).await,
-            TurnPhase::Continuation if offer_search => {
-                models::routed(
-                    routing_profile,
-                    models::offering_search(self.complete_continuation()),
-                )
-                .await
-            }
-            TurnPhase::Continuation => {
-                models::routed(routing_profile, self.complete_continuation()).await
-            }
-        };
+        let completion = self.request_with_room(phase).await;
         self.session.drain_transcript_renderer();
         if let Ok(completion) = &completion {
             self.record_completion_usage(completion);
+            // The first request may be what loaded a local model.
+            if matches!(phase, TurnPhase::First) && self.session.awaits_local_window() {
+                self.session.refresh_local_window(self.config).await;
+            }
         }
+        self.first_on_chunk = None;
+        let routing_profile = self.session.request_routing_profile();
         models::routed(routing_profile, self.settle_generation(completion?)).await
     }
 
@@ -4691,6 +4696,7 @@ mod tests {
             stop_hook_active: false,
             stop_hook_blocks: 0,
             incomplete: None,
+            room: TurnRoom::default(),
         };
 
         assert_eq!(
@@ -4745,6 +4751,7 @@ mod tests {
                 stop_hook_active: false,
                 stop_hook_blocks: 0,
                 incomplete: None,
+                room: TurnRoom::default(),
             };
 
             let catalog = adapter
@@ -4804,6 +4811,7 @@ mod tests {
             stop_hook_active: false,
             stop_hook_blocks: 0,
             incomplete: None,
+            room: TurnRoom::default(),
         };
         let completion = |request_id: Option<&str>| models::CompletionResult {
             managed_request_id: request_id.map(str::to_string),
@@ -5025,6 +5033,7 @@ mod tests {
             stop_hook_active: false,
             stop_hook_blocks: 0,
             incomplete: None,
+            room: TurnRoom::default(),
         };
 
         let prepared = adapter
@@ -5526,6 +5535,7 @@ mod tests {
                 stop_hook_active: false,
                 stop_hook_blocks: 0,
                 incomplete: None,
+                room: TurnRoom::default(),
             },
             scripted: completions.into(),
             events: Vec::new(),
@@ -6801,6 +6811,7 @@ mod tests {
             stop_hook_active: false,
             stop_hook_blocks: 0,
             incomplete: None,
+            room: TurnRoom::default(),
         };
         let settled = adapter
             .settle_generation(completion_from_result(first))
@@ -6868,6 +6879,7 @@ mod tests {
             stop_hook_active: false,
             stop_hook_blocks: 0,
             incomplete: None,
+            room: TurnRoom::default(),
         };
         let totals = agiworkforce_agent_core::UsageTotals::default();
         assert_eq!(adapter.turn_cost_usd(&totals), 0.0);
@@ -7011,6 +7023,7 @@ mod tests {
             stop_hook_active: false,
             stop_hook_blocks: 0,
             incomplete: None,
+            room: TurnRoom::default(),
         };
         let settled = adapter
             .settle_generation(completion_from_result(truncated))
@@ -7061,6 +7074,7 @@ mod tests {
             stop_hook_active: false,
             stop_hook_blocks: 0,
             incomplete: None,
+            room: TurnRoom::default(),
         };
 
         let _ = crate::tui::drain_tui_notices();

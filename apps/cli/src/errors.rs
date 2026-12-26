@@ -185,6 +185,8 @@ pub enum CliError {
         token_count: usize,
         limit: usize,
     },
+    /// A request longer than a model on this machine was loaded for.
+    LocalContextOverflow(LocalOverflow),
     /// Rate limiting from provider.
     RateLimited {
         provider: String,
@@ -423,6 +425,7 @@ impl fmt::Display for CliError {
                     model, token_count, limit
                 ),
             },
+            CliError::LocalContextOverflow(overflow) => f.write_str(&overflow.sentence()),
             CliError::RateLimited { provider, .. } => {
                 write!(f, "[{}] {}", provider, self.detail())
             }
@@ -491,6 +494,11 @@ impl CliError {
                 Some(secs) => format!("Rate limited, retry after {secs}s"),
                 None => "Rate limited, please wait before retrying".to_string(),
             },
+            CliError::LocalContextOverflow(overflow) => format!(
+                "{} {}",
+                overflow.sentence(),
+                raise_context_remedy(&overflow.provider)
+            ),
             other => other.to_string(),
         }
     }
@@ -573,7 +581,9 @@ impl CliError {
             CliError::PlanUnreadable { .. } => "plan_unreadable",
             CliError::PlanNotRecognised { .. } => "plan_not_recognised",
             CliError::SignInUnavailable { .. } => "sign_in_unavailable",
-            CliError::ContextOverflow { .. } => "context_overflow",
+            CliError::ContextOverflow { .. } | CliError::LocalContextOverflow(_) => {
+                "context_overflow"
+            }
             CliError::RateLimited { .. } => "api_rate_limit",
             CliError::StreamError { .. } => "stream_disconnect",
             CliError::AccountSignedOut { .. } => "account_signed_out",
@@ -678,6 +688,7 @@ impl CliError {
                 "Context exceeded for `{model}`. Try `/compact` to summarize history, or switch \
                  to a model with a larger context window."
             ),
+            CliError::LocalContextOverflow(overflow) => raise_context_remedy(&overflow.provider),
             CliError::RateLimited {
                 provider,
                 retry_after,
@@ -1026,7 +1037,9 @@ impl CliError {
             CliError::Network { .. }
             | CliError::PlanUnreadable { .. }
             | CliError::SignInUnavailable { .. } => ExitClass::Unavailable,
-            CliError::ContextOverflow { .. } => ExitClass::DataError,
+            CliError::ContextOverflow { .. } | CliError::LocalContextOverflow(_) => {
+                ExitClass::DataError
+            }
             CliError::RateLimited { .. } => ExitClass::TemporaryFailure,
             CliError::StreamError { is_retryable, .. } => {
                 if *is_retryable {
@@ -1124,6 +1137,10 @@ impl CliError {
                 (TurnFailureCode::Network, None)
             }
             CliError::ContextOverflow { .. } => (TurnFailureCode::ContextWindowExceeded, None),
+            CliError::LocalContextOverflow(overflow) => (
+                TurnFailureCode::ContextWindowExceeded,
+                Some(&overflow.provider),
+            ),
             CliError::Tool { .. } => (TurnFailureCode::ToolDenied, None),
             CliError::Config { .. } => (TurnFailureCode::InvalidRequest, None),
             CliError::ClientUpdateRequired { .. } | CliError::PlanNotRecognised { .. } => {
@@ -1187,6 +1204,76 @@ impl CliError {
             (None, _) => failure,
         }
     }
+}
+
+/// What a chat needed of a model on this machine and what its server loaded
+/// it with.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LocalOverflow {
+    /// The server's id, `lmstudio` or `ollama`.
+    pub provider: String,
+    pub model: String,
+    /// Tokens the server holds for the model, when it said so.
+    pub loaded: Option<usize>,
+    /// Tokens the request came to, as far as they can be counted here.
+    pub needed: usize,
+    /// Whether earlier steps were already summarized to make room.
+    pub summarized: bool,
+}
+
+impl LocalOverflow {
+    fn sentence(&self) -> String {
+        let server = local_server_label(&self.provider);
+        let model = remote_text(&self.model);
+        let after = if self.summarized {
+            ", even with its earlier steps summarized"
+        } else {
+            ""
+        };
+        match self.loaded {
+            Some(loaded) if self.needed > loaded => format!(
+                "{server} loaded {model} with {} tokens of context, and this chat needs about {}{after}.",
+                grouped(loaded),
+                grouped(self.needed)
+            ),
+            Some(loaded) => format!(
+                "{server} loaded {model} with {} tokens of context, and this chat is longer than that{after}.",
+                grouped(loaded)
+            ),
+            None => format!(
+                "This chat is longer than what {server} loaded {model} with{after}."
+            ),
+        }
+    }
+}
+
+fn local_server_label(provider: &str) -> &str {
+    match provider {
+        "lmstudio" => "LM Studio",
+        "ollama" => "Ollama",
+        other => other,
+    }
+}
+
+/// What a person does about a local model that was loaded with too little.
+pub(crate) fn raise_context_remedy(provider: &str) -> String {
+    format!(
+        "Raise the context length in {} and load the model again; coding needs about 25,000 tokens or more.",
+        local_server_label(provider)
+    )
+}
+
+/// `8192` as `8,192`.
+pub(crate) fn grouped(count: usize) -> String {
+    let digits = count.to_string();
+    let mut grouped = String::with_capacity(digits.len() + digits.len() / 3);
+    for (index, digit) in digits.chars().enumerate() {
+        if index > 0 && (digits.len() - index).is_multiple_of(3) {
+            grouped.push(',');
+        }
+        grouped.push(digit);
+    }
+    grouped
 }
 
 /// The sentence under a refused account. It names no sign-in and no retry:
@@ -1362,7 +1449,7 @@ impl CliError {
     /// overflow messages in `Api` errors.
     pub fn is_context_overflow(&self) -> bool {
         match self {
-            CliError::ContextOverflow { .. } => true,
+            CliError::ContextOverflow { .. } | CliError::LocalContextOverflow(_) => true,
             CliError::Api { message, .. } => detect_context_overflow(message),
             CliError::StreamError { detail, .. } => {
                 detail
@@ -2402,6 +2489,36 @@ mod tests {
     fn non_api_error_not_context_overflow() {
         let err = CliError::network("https://api.example.com", "timeout");
         assert!(!err.is_context_overflow());
+    }
+
+    #[test]
+    fn a_local_overflow_states_the_figures_and_what_to_do() {
+        let overflow = LocalOverflow {
+            provider: "ollama".to_string(),
+            model: "fixture-local-model".to_string(),
+            loaded: Some(4_096),
+            needed: 1_009_016,
+            summarized: true,
+        };
+        let error = CliError::LocalContextOverflow(overflow.clone());
+        assert_eq!(
+            error.to_string(),
+            "Ollama loaded fixture-local-model with 4,096 tokens of context, and this chat needs about 1,009,016, even with its earlier steps summarized."
+        );
+        assert!(error
+            .hint()
+            .starts_with("Raise the context length in Ollama"));
+        assert!(error.is_context_overflow());
+        let failure = error.turn_failure();
+        assert_eq!(failure.code, TurnFailureCode::ContextWindowExceeded);
+        assert_eq!(failure.provider.as_deref(), Some("ollama"));
+
+        let unmeasured = CliError::LocalContextOverflow(LocalOverflow {
+            needed: 900,
+            summarized: false,
+            ..overflow
+        });
+        assert!(!unmeasured.to_string().contains("900"));
     }
 
     #[test]

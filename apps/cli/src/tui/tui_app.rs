@@ -2510,7 +2510,7 @@ impl<'a> FrameCtx<'a> {
             statusline: &app.statusline_config,
             provider_name: &app.provider_name,
             git_branch: app.git_branch.as_deref(),
-            context_window: model_context_window(&app.model_name),
+            context_window: app.session.known_context_window(),
             working_path: crate::onboarding::current_working_path(),
             total_input_tokens: app.session.total_input_tokens,
             total_output_tokens: app.session.total_output_tokens,
@@ -2623,12 +2623,6 @@ impl TuiApp {
             .map(|(text, _)| text.as_str())
             .or(self.remote_label.as_deref())
     }
-}
-
-fn model_context_window(model: &str) -> Option<usize> {
-    crate::model_catalog::find(model)
-        .map(|entry| entry.context_window)
-        .filter(|window| *window > 0)
 }
 
 fn context_window_label(tokens: usize) -> String {
@@ -8761,6 +8755,7 @@ async fn send_message_with_prompt(
     let turn_input_tokens = app.session.total_input_tokens;
     let turn_output_tokens = app.session.total_output_tokens;
     let turn_context = app.context_snapshot();
+    let turn_window = app.session.known_context_window();
     let turn_context_percent = turn_context.percent;
     let turn_started = Instant::now();
     let turn_cost_str = app.session_credits_label();
@@ -8800,7 +8795,7 @@ async fn send_message_with_prompt(
                             statusline: &app.statusline_config,
                             provider_name: &app.provider_name,
                             git_branch: app.git_branch.as_deref(),
-                            context_window: model_context_window(&app.model_name),
+                            context_window: turn_window,
                             working_path: crate::onboarding::current_working_path(),
                             total_input_tokens: turn_input_tokens,
                             total_output_tokens: turn_output_tokens,
@@ -9047,7 +9042,7 @@ async fn send_message_with_prompt(
                         statusline: &app.statusline_config,
                         provider_name: &app.provider_name,
                         git_branch: app.git_branch.as_deref(),
-                        context_window: model_context_window(&app.model_name),
+                        context_window: turn_window,
                         working_path: crate::onboarding::current_working_path(),
                         total_input_tokens: turn_input_tokens,
                         total_output_tokens: turn_output_tokens,
@@ -12870,16 +12865,6 @@ mod tests {
         assert_eq!(context_window_label(1_048_576), "1M context");
         assert_eq!(context_window_label(2_500_000), "2.5M context");
         assert_eq!(context_window_label(512), "512 context");
-    }
-
-    #[test]
-    fn header_context_label_comes_from_the_catalog_only() {
-        let model = crate::model_catalog::default_model();
-        assert_eq!(
-            model_context_window(model),
-            crate::model_catalog::find(model).map(|entry| entry.context_window)
-        );
-        assert_eq!(model_context_window("fixture-unknown-model"), None);
     }
 
     #[test]

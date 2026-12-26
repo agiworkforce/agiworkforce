@@ -187,6 +187,14 @@ fn reads_the_same(one: &Message, other: &Message) -> bool {
     )
 }
 
+/// How many messages both histories begin with.
+pub(crate) fn shared_beginning(one: &[Message], other: &[Message]) -> usize {
+    one.iter()
+        .zip(other)
+        .take_while(|(one, other)| reads_the_same(one, other))
+        .count()
+}
+
 pub(crate) type SessionFingerprint = (u64, std::time::SystemTime);
 
 fn fingerprint_of(path: &Path) -> Option<SessionFingerprint> {
@@ -1450,11 +1458,7 @@ impl ManagedSession {
     /// its next check.
     pub fn record_pruning(&mut self, context_before: &[Message], context_after: &[Message]) {
         if context_before.len() != context_after.len() {
-            let untouched = context_before
-                .iter()
-                .zip(context_after)
-                .take_while(|(before, after)| reads_the_same(before, after))
-                .count();
+            let untouched = shared_beginning(context_before, context_after);
             self.record_compaction_keeping(context_before, context_after, untouched);
             return;
         }
