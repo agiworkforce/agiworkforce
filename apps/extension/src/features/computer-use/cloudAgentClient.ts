@@ -29,6 +29,7 @@ import { ThinkingTagSplitter } from '@agiworkforce/provider-protocol/thinking-ta
 import { configuredAgiWebOrigin } from '../../lib/webOrigin';
 import {
   AgentEventSchema,
+  BROWSER_TASK_TURN_OUTPUT_TOKENS,
   parseAgentEventDelta,
   readManagedCloudAgentRunHandle,
   ToolApprovalResumeErrorResponseSchema,
@@ -185,6 +186,8 @@ export interface CloudAgentResponse {
   isDone: boolean;
   tokensUsed: number;
   continuation?: CallerToolContinuation;
+  /** The turn ended at its output limit: its text is what came so far, and none of its calls are kept. */
+  cutAtOutputLimit?: 'answer' | 'actions';
 }
 
 export class CloudAgentGatewayError extends Error {
@@ -284,6 +287,12 @@ function completeToolCalls(
   return readCompleteToolCalls(calls, ids, tools) ?? invalidBrowserAction(status);
 }
 
+/** The service says a turn ran out of room before it wrote anything, or refuses it for its length. */
+const OUTPUT_LIMIT_CODES: ReadonlySet<string> = new Set([
+  'reasoning_budget_exhausted',
+  'max_output_tokens_exceeded',
+]);
+
 export async function callCloud(
   messages: AgentMessage[],
   token: string,
@@ -291,6 +300,7 @@ export async function callCloud(
   signal?: AbortSignal,
   model: string = COMPUTER_USE_MODEL,
   tools: readonly ToolDefinition[] = getBrowserToolDefinitions(false),
+  maxOutputTokens: number = BROWSER_TASK_TURN_OUTPUT_TOKENS[0],
 ): Promise<CloudAgentResponse> {
   const controller = new AbortController();
   const cancel = (): void => controller.abort(signal?.reason);
@@ -320,10 +330,18 @@ export async function callCloud(
       model,
       tools,
       resetTimeout,
+      maxOutputTokens,
     );
   } catch (error) {
     if (controller.signal.aborted && controller.signal.reason instanceof Error)
       throw controller.signal.reason;
+    if (error instanceof CloudAgentGatewayError && OUTPUT_LIMIT_CODES.has(error.code ?? ''))
+      return {
+        message: { role: 'assistant', content: null },
+        isDone: true,
+        tokensUsed: 0,
+        cutAtOutputLimit: 'actions',
+      };
     if (error instanceof CallerToolContinuationError)
       throw new CloudAgentGatewayError(error.message, 0, 'protocol_error');
     throw error;
@@ -341,6 +359,7 @@ async function callCloudRequest(
   model: string,
   tools: readonly ToolDefinition[],
   resetTimeout: () => void,
+  maxOutputTokens: number,
 ): Promise<CloudAgentResponse> {
   const validatedBase = validateGatewayUrl(gatewayBase);
   if (!validatedBase) {
@@ -355,7 +374,7 @@ async function callCloudRequest(
     tools,
     tool_choice: 'auto',
     stream: true,
-    max_tokens: 2048,
+    max_tokens: maxOutputTokens,
   });
 
   const connectionLost = (error: unknown): never => {
@@ -447,6 +466,7 @@ async function callCloudRequest(
   const toolCallsAcc = new Map<number, ToolCall>();
   let toolHandoff: ToolCall[] | null = null;
   let isDone = false;
+  let cutAtOutputLimit = false;
   let tokensUsed = 0;
   let streamedCharacters = 0;
 
@@ -526,9 +546,11 @@ async function callCloudRequest(
     ) {
       throw streamingGatewayFailure(undefined, response.status);
     }
+    if (choice.finish_reason === 'length') cutAtOutputLimit = true;
     if (
       choice.finish_reason !== undefined &&
       choice.finish_reason !== null &&
+      choice.finish_reason !== 'length' &&
       choice.finish_reason !== 'stop' &&
       choice.finish_reason !== 'tool_calls'
     )
@@ -621,7 +643,7 @@ async function callCloudRequest(
       // An event without its terminating blank line is incomplete by SSE rules
       // and is deliberately discarded rather than interpreted as valid output.
     }
-    if (!isDone)
+    if (!isDone && !cutAtOutputLimit)
       throw new CloudAgentGatewayError(
         'AGI Cloud disconnected before completing the browser response. No partial action was executed.',
         response.status,
@@ -645,6 +667,13 @@ async function callCloudRequest(
     role: 'assistant',
     content: textContent || null,
   };
+  if (cutAtOutputLimit)
+    return {
+      message,
+      isDone: true,
+      tokensUsed,
+      cutAtOutputLimit: toolCallsAcc.size > 0 ? 'actions' : 'answer',
+    };
   if (callerReader.incomplete()) throw new CallerToolContinuationError();
   const continuation = callerReader.read(runHandle?.runId);
   if (continuation && toolHandoff) throw new CallerToolContinuationError();

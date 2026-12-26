@@ -7,7 +7,10 @@ const run = await vi.hoisted(async () =>
   (await import('./fixtures/scripted-agent-run')).createScriptedAgentRun(),
 );
 
-import { BROWSER_TASK_STEPS_BEFORE_PAUSE } from '@agiworkforce/cloud-contracts';
+import {
+  BROWSER_TASK_STEPS_BEFORE_PAUSE,
+  BROWSER_TASK_TURN_OUTPUT_TOKENS,
+} from '@agiworkforce/cloud-contracts';
 import { DEFAULT_MAX_AGENT_STEPS, runAgentLoop } from '../src/features/computer-use/agentLoop';
 
 type Scripted = ReturnType<typeof createScriptedAgentRun>;
@@ -276,5 +279,76 @@ describe('a turn of several actions in which one fails', () => {
     ]);
     await runAgentLoop('Close it and fill the note', TAB);
     expect(note.value).toBe('Blue');
+  });
+});
+
+describe('a turn cut at its output limit', () => {
+  const [FIRST_ROOM, SECOND_ROOM, LAST_ROOM] = BROWSER_TASK_TURN_OUTPUT_TOKENS;
+  const LONG = 'A long paragraph. '.repeat(40);
+  const typing = {
+    calls: [
+      ['click', { index: 1, commits: 'none' }],
+      ['type', { index: 2, text: LONG, commits: 'none' }],
+    ],
+  } as const;
+  const rooms = () => run.requests.map((request) => request.max_tokens);
+
+  function draft() {
+    const { document } = run.page(
+      '<button>Show details</button><textarea aria-label="Briefing"></textarea>',
+    );
+    let pressed = 0;
+    document.querySelector('button')!.addEventListener('click', () => (pressed += 1));
+    return { field: document.querySelector('textarea')!, pressed: () => pressed };
+  }
+
+  it('is asked for again with more room, and none of its actions run before that', async () => {
+    const { field, pressed } = draft();
+    const whenAsked: Array<[number, string]> = [];
+    run.model([{ ...typing, finish: 'length', cut: true }, typing, click, { text: 'Written.' }]);
+    const result = await runAgentLoop('Write the briefing', TAB, {
+      onUsageUpdate: () => whenAsked.push([pressed(), field.value]),
+    });
+    expect(whenAsked[0]).toEqual([0, '']);
+    expect(result).toMatchObject({ finalMessage: 'Written.', stepsUsed: 3 });
+    expect([field.value, pressed()]).toEqual([LONG, 2]);
+    // The task keeps the room it needed.
+    expect(rooms()).toEqual([FIRST_ROOM, SECOND_ROOM, SECOND_ROOM, SECOND_ROOM]);
+  }, 20_000);
+
+  it('is told to do less at once when no room is enough', async () => {
+    const { field, pressed } = draft();
+    const cut = { ...typing, finish: 'length', cut: true } as const;
+    const part = { calls: [['type', { index: 2, text: 'Part.', commits: 'none' }]] } as const;
+    run.model([cut, cut, cut, part, { text: 'Written.' }]);
+    const result = await runAgentLoop('Write the briefing', TAB);
+    expect(rooms()).toEqual([FIRST_ROOM, SECOND_ROOM, LAST_ROOM, LAST_ROOM, LAST_ROOM]);
+    expect(JSON.stringify(run.requests[3]!.messages.at(-1))).toContain('none of its actions');
+    expect([field.value, pressed()]).toEqual(['Part.', 0]);
+    expect(result.finalMessage).toBe('Written.');
+  }, 20_000);
+
+  it('gets more room when the service says it was used up by thinking', async () => {
+    const spent = {
+      status: 502,
+      error: { message: 'No room left', code: 'reasoning_budget_exhausted' },
+    } as const;
+    run.model([spent, { text: 'Read.' }]);
+    expect((await runAgentLoop('Read it', TAB)).finalMessage).toBe('Read.');
+    expect(rooms()).toEqual([FIRST_ROOM, SECOND_ROOM]);
+  });
+
+  it('gives a long answer whole', async () => {
+    const cut = { text: 'The first half, ', finish: 'length' } as const;
+    run.model([cut, cut, cut, { text: 'and the second.' }]);
+    const result = await runAgentLoop('Summarize it', TAB);
+    expect(result.finalMessage).toBe('The first half, and the second.');
+  });
+
+  it('ends a task whose every turn is cut', async () => {
+    draft();
+    run.model([{ ...typing, finish: 'length', cut: true }]);
+    await expect(runAgentLoop('Write the briefing', TAB)).rejects.toThrow('running out of room');
+    expect(run.requests.length).toBeLessThanOrEqual(7);
   });
 });

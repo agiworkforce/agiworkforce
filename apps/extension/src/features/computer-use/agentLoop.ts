@@ -3,7 +3,10 @@ import * as cdp from './cdpDriver';
 import type { FrameAdmission, FrameRef } from './frameScope';
 import { createDomElementReader } from '../content/elementReader';
 import { waitForPageDialogToClose } from './debuggerSession';
-import { BROWSER_TASK_STEPS_BEFORE_PAUSE } from '@agiworkforce/cloud-contracts';
+import {
+  BROWSER_TASK_STEPS_BEFORE_PAUSE,
+  BROWSER_TASK_TURN_OUTPUT_TOKENS,
+} from '@agiworkforce/cloud-contracts';
 import {
   assertDestinationAllowlisted,
   scanForInjection,
@@ -95,6 +98,7 @@ import {
   type AutomationOutcome,
   type AutomationSettlement,
   type AutomationVerification,
+  getModelMetadataById,
 } from '@agiworkforce/types';
 import { recordAutomationAction } from '../observability/automationAudit';
 import {
@@ -1412,6 +1416,19 @@ const LOOK_ONLY_TOOLS: ReadonlySet<string> = new Set([
   'read_console',
   'read_network',
 ]);
+const MAX_TURNS_CUT_IN_A_ROW = 3;
+
+const TURN_CUT =
+  'Your last turn was cut at its output limit, so none of its actions were run. If it was your answer, go on exactly where it stopped. If not, send fewer actions in one turn, and put a long text into its field in several type calls, one part per turn.';
+
+/** How much a turn may write: a step of the shared limits, within what the model can. */
+function turnOutputTokens(room: number, model: string | undefined): number {
+  const steps = BROWSER_TASK_TURN_OUTPUT_TOKENS;
+  const tokens = steps[Math.min(room, steps.length - 1)] ?? steps[0];
+  const modelLimit = model ? getModelMetadataById(model)?.maxOutputTokens : undefined;
+  return modelLimit ? Math.min(tokens, modelLimit) : tokens;
+}
+
 // Their effect can be real without showing in what is read back, so an unseen effect is not a failure.
 const EFFECT_MAY_NOT_SHOW: ReadonlySet<string> = new Set([
   'press_key',
@@ -1459,6 +1476,9 @@ export async function runAgentLoop(
   let lookStreak = 0;
   let previousLook: cdp.PageFingerprint | null = null;
   const partsRead = new Set<string>();
+  let outputRoom = 0;
+  let turnsCut = 0;
+  let cutAnswer = '';
   const runId = options.runId ?? crypto.randomUUID();
 
   ensureOnDetachListener();
@@ -1618,6 +1638,7 @@ export async function runAgentLoop(
             options.taskTabs !== undefined,
             options.browserSiteTools !== undefined,
           ),
+          turnOutputTokens(outputRoom, model),
         );
       let response;
       let waited = false;
@@ -1629,6 +1650,16 @@ export async function runAgentLoop(
         try {
           response = await requestModelWithRetry(requestStep, options.signal, noteWait);
           if (waited) noteWait('answered');
+          // None of a cut turn's actions run, not even the ones that came whole: it is asked for again
+          // with more room, which the task then keeps.
+          if (
+            response.cutAtOutputLimit &&
+            turnOutputTokens(outputRoom + 1, model) > turnOutputTokens(outputRoom, model)
+          ) {
+            totalTokens += response.tokensUsed;
+            outputRoom += 1;
+            continue;
+          }
           break;
         } catch (error) {
           throwIfCancelled(options.signal);
@@ -1648,15 +1679,30 @@ export async function runAgentLoop(
       const { message, tokensUsed } = response;
       await assertRunOwnership(options);
       totalTokens += tokensUsed;
-      history.push(message);
+      if (!response.cutAtOutputLimit || message.content) history.push(message);
 
       options.onUsageUpdate?.({ stepsUsed: stepNumber, maxSteps, totalTokens });
+
+      if (response.cutAtOutputLimit) {
+        turnsCut += 1;
+        if (turnsCut > MAX_TURNS_CUT_IN_A_ROW)
+          throw new Error(
+            'The model kept running out of room for its next step. Ask for a smaller part of the task.',
+          );
+        cutAnswer =
+          response.cutAtOutputLimit === 'answer' ? cutAnswer + (message.content ?? '') : '';
+        history.push({ role: 'user', content: TURN_CUT });
+        continue;
+      }
+      turnsCut = 0;
 
       if (!message.tool_calls || message.tool_calls.length === 0) {
         if (appendUserGuidance(history, options, stepNumber)) continue;
         // A list in the answer is checked against what the run read: an entry that is on no page it read, and an
         // entry of a list it read that the answer leaves out, are said, not passed on.
-        finalMessage = memory.ground(typeof message.content === 'string' ? message.content : '');
+        finalMessage = memory.ground(
+          cutAnswer + (typeof message.content === 'string' ? message.content : ''),
+        );
         throwIfCancelled(options.signal);
         options.onProgress?.({
           kind: 'final',
@@ -1666,6 +1712,7 @@ export async function runAgentLoop(
         break;
       }
 
+      cutAnswer = '';
       const toolResults: AgentMessage[] = [];
       const screenshotObservations: AgentMessage[] = [];
       let observeAfterBatch = false;
