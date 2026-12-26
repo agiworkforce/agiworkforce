@@ -59,9 +59,19 @@ Models are described in words; the catalog owns their identifiers.
   one every turn until one succeeds. A settled comparison is kept with its session across window
   reloads. An agent that cannot say who it is (too old to report its account, or signed in with its
   cloud off) is not waited for: with no mismatch seen in that session, turns carry the project.
+- **A chat apart from the account (added 2026-12-25).** A chat keeps what the account last said of it:
+  that it shows the chat, in which project, or that it does not. A turn names the conversation, which
+  is how the server adds the project's instructions and files, only when the account keeps it in the
+  project the turn asks for. Otherwise the editor sends the instructions itself, the project strip
+  says "Instructions only" with the reason, and one notice after the answer offers "Continue in a
+  copy". The copy is a new chat of the account that runs it, and in its project. A chat that belongs
+  to another account is not saved to this one without that choice; a chat deleted in the account is
+  not made again; and a chat moved to another project there, or taken out of one, is not moved
+  back. A chat the account keeps in no project is filed under the project of the folder once.
 - **Basis.** Showing one account while another is billed misleads; the agent's account is the
   source of truth for chats. A project applied under one account is not another account's choice,
   the rule sign-in and sign-out already follow, so it must not reach turns the other account runs.
+  Making a chat of one account again in another would copy its history there without being asked.
 
 ## E59 Stop holds queued follow-ups
 

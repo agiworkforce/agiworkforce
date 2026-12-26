@@ -819,6 +819,7 @@ describe('chat participant approval lifecycle', () => {
         });
         return threadSummary({ trustMode: 'managed' });
       }),
+      readThread: vi.fn(async () => ({ thread: threadSummary({ trustMode: 'managed' }) })),
       startTurn: vi.fn().mockResolvedValue({ id: 'turn-1' }),
       interruptTurn: vi.fn().mockResolvedValue(undefined),
       onEvent: vi.fn((listener: (event: LocalRuntimeEvent) => void) => {
@@ -1973,7 +1974,15 @@ describe('participant turns with the editor and the agent on different accounts'
     setAccountMemoryStore(undefined);
   });
 
-  async function participantTurn(cliEmail: string | Error, trustMode: ThreadSummary['trustMode']) {
+  async function participantTurn(
+    cliEmail: string | Error,
+    trustMode: ThreadSummary['trustMode'],
+    apart: { resumed?: true; standing?: ThreadSummary['accountStanding'] } = {},
+  ) {
+    const saved = threadSummary({
+      trustMode,
+      ...(apart.standing === undefined ? {} : { accountStanding: apart.standing }),
+    });
     const listeners = new Set<(event: LocalRuntimeEvent) => void>();
     const context = new vscode.ExtensionContext();
     await setActiveCloudProject(context.workspaceState, PROJECT);
@@ -1984,6 +1993,8 @@ describe('participant turns with the editor and the agent on different accounts'
         return { signedIn: true, email: cliEmail, tier: 'premium' };
       }),
       startThread: vi.fn(async () => threadSummary({ trustMode })),
+      resumeThread: vi.fn(async () => saved),
+      readThread: vi.fn(async () => ({ thread: saved })),
       startTurn: vi.fn().mockResolvedValue({ id: 'turn-1' }),
       interruptTurn: vi.fn().mockResolvedValue(undefined),
       onEvent: vi.fn((listener: (event: LocalRuntimeEvent) => void) => {
@@ -2003,7 +2014,12 @@ describe('participant turns with the editor and the agent on different accounts'
     );
     const response = handler(
       request(undefined, 'Implement the CLI command'),
-      { history: [] } as vscode.ChatContext,
+      {
+        history:
+          apart.resumed === undefined
+            ? []
+            : [new vscode.ChatResponseTurn([], { metadata: threadHistoryMetadata(saved) })],
+      } as unknown as vscode.ChatContext,
       {
         progress: vi.fn(),
         markdown,
@@ -2036,8 +2052,34 @@ describe('participant turns with the editor and the agent on different accounts'
       cloudProjectId: turn.cloudProjectId,
       text: turn.input.map((item) => item.text ?? '').join('\n'),
       shownBeforeTheReply,
+      shown: markdown.mock.calls.map((call) => String(call[0])).join(''),
     };
   }
+
+  it('says after the answer that the account does not show the chat', async () => {
+    const turn = await participantTurn('a@example.com', 'managed', {
+      standing: { kind: 'not_shown' },
+    });
+
+    expect(turn.shownBeforeTheReply).not.toContain('Your account');
+    expect(turn.shown).toContain('Your account does not show this chat');
+  });
+
+  it.each([
+    [undefined, false],
+    [{ kind: 'not_shown' }, true],
+    [{ kind: 'not_in_project', projectId: 'project-a' }, true],
+    [{ kind: 'not_in_project', projectId: 'another' }, false],
+  ] as const)(
+    'sends the instructions itself when the server will not add them (%o)',
+    async (standing, sent) => {
+      const turn = await participantTurn('a@example.com', 'managed', { resumed: true, standing });
+
+      expect(turn.cloudProjectId).toBe('project-a');
+      expect(turn.text.includes('Confidential roadmap.')).toBe(sent);
+      expect(turn.shown.includes('Your account does not')).toBe(sent);
+    },
+  );
 
   it('carries the project, its instructions and the account memory when both are one account', async () => {
     const turn = await participantTurn('a@example.com', 'byok');

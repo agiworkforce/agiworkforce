@@ -1109,11 +1109,8 @@ async fn run_managed_cloud(
                 .any(|(key, _)| key == "conversation_id")
                 && hosted_conversation_missing(&error) =>
         {
-            if let Some(conversation_id) = crate::cloud::bound_conversation() {
-                crate::cloud::forget_hosted_conversation(&conversation_id);
-            }
+            crate::cloud::refuse_bound_conversation();
             spec = managed_cloud_spec(jwt)?;
-            spec.extra_body.retain(|(key, _)| key != "conversation_id");
             run_spec_observing(
                 client,
                 &spec,

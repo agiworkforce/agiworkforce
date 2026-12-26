@@ -45,12 +45,14 @@ pub mod workspace_policy;
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 use std::time::Duration;
 
+use agiworkforce_protocol::developer_session::ThreadAccountStanding;
 use serde::Deserialize;
 
 use crate::config::CliConfig;
-use crate::platform::runtime::account_copy::{AccountCopy, AccountTurn, TakenBack};
+use crate::platform::runtime::account_copy::{AccountCopy, AccountTurn, TakenBack, Whereabouts};
 use crate::platform::runtime::session::PrivacyMode;
 
 pub use client::{CloudClient, CloudError, Method, Route};
@@ -172,22 +174,46 @@ impl CloudSession {
     }
 }
 
-tokio::task_local! {
-    static BOUND_CONVERSATION: String;
+/// The conversation a turn's requests name, so the server puts its project's
+/// instructions and files in front of the model.
+#[derive(Debug, Clone)]
+struct BoundConversation {
+    id: String,
+    refused: Arc<AtomicBool>,
 }
 
+tokio::task_local! {
+    static BOUND_CONVERSATION: BoundConversation;
+}
+
+/// Run `future` with its requests naming the conversation, and say whether the
+/// server refused it as one it does not know.
 pub(crate) async fn bound_to<F: std::future::Future>(
     conversation_id: Option<String>,
     future: F,
-) -> F::Output {
-    match conversation_id {
-        Some(conversation_id) => BOUND_CONVERSATION.scope(conversation_id, future).await,
-        None => future.await,
-    }
+) -> (F::Output, bool) {
+    let Some(id) = conversation_id else {
+        return (future.await, false);
+    };
+    let refused = Arc::new(AtomicBool::new(false));
+    let bound = BoundConversation {
+        id,
+        refused: Arc::clone(&refused),
+    };
+    let output = BOUND_CONVERSATION.scope(bound, future).await;
+    (output, refused.load(Ordering::SeqCst))
 }
 
+/// The conversation to name, unless the server already refused it in this turn.
 pub(crate) fn bound_conversation() -> Option<String> {
-    BOUND_CONVERSATION.try_with(Clone::clone).ok()
+    BOUND_CONVERSATION
+        .try_with(|bound| (!bound.refused.load(Ordering::SeqCst)).then(|| bound.id.clone()))
+        .ok()
+        .flatten()
+}
+
+pub(crate) fn refuse_bound_conversation() {
+    let _ = BOUND_CONVERSATION.try_with(|bound| bound.refused.store(true, Ordering::SeqCst));
 }
 
 pub fn account_holds_conversation(privacy: PrivacyMode, conversation_id: &str) -> bool {
@@ -216,6 +242,9 @@ fn account_conversation(session: &crate::agent::AgentSession) -> Result<(String,
     let cloud = CloudSession::open(session.privacy_mode)
         .map_err(|error| format!("Could not reach your account: {error}"))?;
     let conversation_id = chat::conversation_id_for(&snapshot.session_id);
+    if session.account_standing() == Some(ThreadAccountStanding::NotShown) {
+        return Err("Your account does not show this conversation, so it cannot continue on another device. It was deleted there, or belongs to another account or workspace.".to_string());
+    }
     if !cloud
         .state
         .conversations
@@ -295,20 +324,6 @@ pub fn open_in_desktop(session: &crate::agent::AgentSession) -> String {
         format!(
             "The desktop app did not open. Get it at {base}/download, or continue on the web at {base}/chat/{conversation_id}."
         )
-    }
-}
-
-pub(crate) fn forget_hosted_conversation(conversation_id: &str) {
-    if let Ok(mut session) = CloudSession::open(PrivacyMode::Managed) {
-        if session
-            .state
-            .conversations
-            .versions
-            .remove(conversation_id)
-            .is_some()
-        {
-            session.persist();
-        }
     }
 }
 
@@ -392,6 +407,16 @@ async fn sync_in(
     mut snapshot: chat::SessionSnapshot,
     removes: bool,
 ) -> (Synced, Result<(), CloudError>) {
+    if snapshot.copy.seen_from(client.owner()) == Whereabouts::Anothers {
+        let copy = snapshot.copy;
+        return (
+            Synced {
+                copy,
+                ..Synced::default()
+            },
+            Ok(()),
+        );
+    }
     let conversation_id = chat::conversation_id_for(&snapshot.session_id);
     let mut removal = chat::Removal::default();
     let read = read_first(client, &conversation_id, &mut snapshot).await;
@@ -437,15 +462,47 @@ async fn read_first(
     Ok(())
 }
 
+/// The account answered whether it shows the conversation, and where. Returns
+/// its row if it keeps the conversation under no project.
+fn learn_answer(
+    snapshot: &mut chat::SessionSnapshot,
+    owner: &str,
+    answer: Option<chat::ConversationAnswer>,
+) -> Option<chat::ConversationDelta> {
+    match answer? {
+        chat::ConversationAnswer::Shown { project } => {
+            let project = project.or_else(|| {
+                let known = snapshot.copy.project_kept_by(owner);
+                known.map(str::to_string)
+            });
+            snapshot.copy.is_shown_to(owner, project);
+        }
+        chat::ConversationAnswer::Unfiled(row) => {
+            snapshot.copy.is_shown_to(owner, None);
+            return Some(row);
+        }
+        chat::ConversationAnswer::NotShown => snapshot.copy.is_not_shown_to(owner),
+    }
+    None
+}
+
 async fn push_turns(
     client: &CloudClient,
     state: &mut state::SyncState,
     snapshot: &mut chat::SessionSnapshot,
 ) -> Result<(), CloudError> {
     let sync = chat::ChatSync::new(client);
-    let (mut differs, mut not_shown) = (false, false);
+    let owner = client.owner();
+    let wanted = snapshot.project_id.clone();
+    let taken_out = wanted
+        .as_deref()
+        .is_some_and(|project| snapshot.copy.was_in(owner, project));
+    let mut differs = false;
+    let mut unfiled = None;
     loop {
-        let mut request = chat::build_push(snapshot, state);
+        let asks = snapshot.project_id.is_some()
+            && snapshot.copy.project_kept_by(owner) != snapshot.project_id.as_deref();
+        let mut request = chat::build_push(snapshot, state, asks);
         let response = match sync.push(&request).await {
             // A project link that points at a project this account no longer has
             // makes the server refuse the whole batch. The history is what matters,
@@ -458,14 +515,19 @@ async fn push_turns(
                      conversation to your account without it"
                 ));
                 snapshot.project_id = None;
-                request = chat::build_push(snapshot, state);
+                if snapshot.copy.seen_from(owner) == Whereabouts::Shown {
+                    snapshot.copy.is_shown_to(owner, None);
+                }
+                request = chat::build_push(snapshot, state, false);
                 sync.push(&request).await?
             }
             response => response?,
         };
         let answer = chat::apply_push_response(&request, &response, state, &mut snapshot.turns);
         differs |= answer.differs;
-        not_shown |= answer.not_shown;
+        if answer.conversation.is_some() {
+            unfiled = learn_answer(snapshot, owner, answer.conversation);
+        }
         if !answer.moved || snapshot.turns.iter().all(AccountTurn::is_held) {
             break;
         }
@@ -473,12 +535,22 @@ async fn push_turns(
         // arrives, and shows them by date, so the next push waits its turn.
         tokio::time::sleep(Duration::from_millis(request.messages.len() as u64)).await;
     }
-    if not_shown {
-        crate::output::print_warn(
-            "your account no longer shows this chat, so what you say here stays on this device. \
-             It was deleted there, or belongs to another account or workspace.",
-        );
-    } else if differs {
+    // The account has the chat under another title, which stays, and under no
+    // project. Filing it undoes nothing, unless someone took it out of this one.
+    // The version is not kept: the next push would put this device's title over
+    // the account's. The first try is refused when the messages pushed with that
+    // answer moved the version on.
+    for _ in 0..if taken_out { 0 } else { 2 } {
+        let Some((row, project)) = unfiled.take().zip(snapshot.project_id.clone()) else {
+            break;
+        };
+        let request = chat::file_under(row, project);
+        let response = sync.push(&request).await?;
+        let answer = chat::apply_push_response(&request, &response, &mut state.clone(), &mut []);
+        unfiled = learn_answer(snapshot, owner, answer.conversation);
+    }
+    snapshot.copy.was_asked_for(owner, wanted.as_deref());
+    if differs {
         crate::output::print_warn(
             "Your local copy is preserved, but cloud sync has unresolved conflicts. \
              Use /export markdown <path> to save a separate copy, then compare it with \

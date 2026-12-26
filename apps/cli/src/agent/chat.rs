@@ -974,17 +974,21 @@ impl AgentSession {
                 .any(|tool| tool.name == models::WEB_SEARCH_TOOL)
     }
 
+    /// The conversation this turn's requests name, so the server puts the
+    /// project's instructions and files in front of the model. Only one the
+    /// account said it keeps under that project: the server uses the project the
+    /// conversation is in, and refuses a conversation it does not show.
     async fn project_conversation(&mut self) -> Option<String> {
         if self.privacy_mode != super::PrivacyMode::Managed {
             return None;
         }
-        self.cloud_project_id()?;
+        let project = self.cloud_project_id()?;
         let conversation_id = crate::cloud::chat::conversation_id_for(self.managed_session_id()?);
-        if crate::cloud::account_holds_conversation(self.privacy_mode, &conversation_id) {
+        if self.is_kept_under(&project) {
             return Some(conversation_id);
         }
         match self.push_to_account().await {
-            Ok(()) => Some(conversation_id),
+            Ok(()) => self.is_kept_under(&project).then_some(conversation_id),
             Err(error) if error.is_boundary() => {
                 crate::cloud::report_boundary_once(&error);
                 None
@@ -1599,7 +1603,7 @@ message -- revise and call `update_plan` again.\n\n",
                 superseded_usage: agiworkforce_agent_core::UsageTotals::default(),
                 incomplete: None,
             };
-            let ((result, side_requests), sources) =
+            let (((result, side_requests), refused), sources) =
                 crate::sources::collect(crate::cloud::bound_to(
                     project_conversation,
                     models::managed_approvals::with_managed_tool_approval(
@@ -1613,6 +1617,9 @@ message -- revise and call `update_plan` again.\n\n",
                 ))
                 .await;
             adapter.completion_usage.extend(side_requests);
+            if refused {
+                adapter.session.conversation_was_refused();
+            }
             (
                 result,
                 std::mem::take(&mut adapter.completion_usage),

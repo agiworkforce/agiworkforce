@@ -204,6 +204,7 @@ fn thread(id: &str) -> ThreadSummary {
         status: ThreadStatus::Idle,
         pinned: None,
         location: None,
+        account_standing: None,
     }
 }
 

@@ -16,7 +16,7 @@ import {
   type LocalRuntimeClient,
   type LocalRuntimeEvent,
 } from '../../integrations/localRuntimeClient';
-import type { LocalModelSummary, ThreadSummary } from '@agiworkforce/types';
+import type { LocalModelSummary, ThreadAccountStanding, ThreadSummary } from '@agiworkforce/types';
 import { type LocalRuntimePool } from '../../integrations/localRuntimePool';
 import { getActiveWorkspaceFolder } from '../../platform/workspaceFolders';
 import { contextFilesForWorkspace } from '../trees/contextPanelProvider';
@@ -24,8 +24,11 @@ import { classifyDeveloperTurn, isAutoRoutingModel } from '../../integrations/ro
 import { buildMemoryContextInput } from '../../memory/memoryStore';
 import { getAccountMemoryStore } from '../../memory/accountMemoryStore';
 import { buildCustomInstructionInput } from '../instructions';
+import { type ActiveCloudProject } from '../projects/activeProject';
 import { CliCapabilityAdapter } from '../surfaces/cliCapabilities';
 import {
+  chatApartReason,
+  chatStandingFor,
   pausedProjectReason,
   resolveTurnAccountContext,
   turnMemoryFacts,
@@ -237,6 +240,20 @@ function authorityFromThread(
   };
 }
 
+/** What of the chat does not reach the account, or of the project does not reach the chat. */
+async function chatApartNotice(
+  runtime: LocalRuntimeClient,
+  threadId: string,
+  project: ActiveCloudProject | undefined,
+): Promise<string | undefined> {
+  const read = await runtime.readThread(threadId).catch(() => undefined);
+  const standing = chatStandingFor(read?.thread, project);
+  if (standing === undefined) return undefined;
+  return standing.kind === 'not_in_project' && project !== undefined
+    ? chatApartReason(project.name, standing)
+    : t('chatNotice.notInAccount');
+}
+
 function sameThreadAuthority(
   expected: LocalThreadAuthorityMetadata,
   actual: LocalThreadAuthorityMetadata,
@@ -420,6 +437,7 @@ export function createChatHandler(
     const historicalAuthority = localThreadAuthorityFromHistory(context);
     let threadId = historicalAuthority?.id;
     let threadAuthority: LocalThreadAuthorityMetadata | undefined;
+    let standingBefore: ThreadAccountStanding | undefined;
     let boundaryChanged =
       historicalAuthority !== undefined &&
       requestedAuthorityDiffers(historicalAuthority, requestedModel);
@@ -594,6 +612,7 @@ export function createChatHandler(
             threadId = undefined;
           } else {
             threadAuthority = resumedAuthority;
+            standingBefore = chatStandingFor(resumed, activeProject);
           }
         } catch {
           threadId = undefined;
@@ -629,7 +648,9 @@ export function createChatHandler(
               {
                 project: activeProject ?? null,
                 projectAppliedByServer:
-                  activeProject !== undefined && threadAuthority?.trustMode === 'managed',
+                  activeProject !== undefined &&
+                  threadAuthority?.trustMode === 'managed' &&
+                  standingBefore === undefined,
               },
             );
       const turn = await runtime.startTurn({
@@ -675,6 +696,10 @@ export function createChatHandler(
     // collapsed steps, where nobody reads a boundary.
     if (threadAuthority !== undefined) {
       stream.markdown(`\n\n*${describeParticipantBoundary(threadAuthority)}*`);
+      if (threadAuthority.trustMode === 'managed') {
+        const apart = await chatApartNotice(runtime, threadAuthority.id, activeProject);
+        if (apart !== undefined) stream.markdown(`\n\n*${apart}*`);
+      }
     }
 
     if (request.command === 'fix' || request.command === 'refactor') {

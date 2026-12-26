@@ -958,6 +958,12 @@ pub struct ThreadSummary {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub location: Option<ThreadLocation>,
+    /// What keeps the thread, or its project, apart from the signed-in account.
+    /// Absent when nothing does, when the account was not asked yet, and in
+    /// `thread/list`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub account_standing: Option<ThreadAccountStanding>,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, JsonSchema, TS)]
@@ -966,6 +972,21 @@ pub struct ThreadSummary {
 pub enum ThreadLocation {
     Local,
     Cloud,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema, TS)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+#[ts(tag = "kind", rename_all = "snake_case")]
+pub enum ThreadAccountStanding {
+    /// The account does not show the thread: it was deleted there, or belongs
+    /// to another account or workspace. Turns stay on this device and run
+    /// without the project's instructions and files.
+    NotShown,
+    /// The account has the thread, but not in this project, so turns that ask
+    /// for the project run without its instructions and files.
+    #[serde(rename_all = "camelCase")]
+    #[ts(rename_all = "camelCase")]
+    NotInProject { project_id: String },
 }
 
 /// A time-bounded claim on the right to append turns to a thread.

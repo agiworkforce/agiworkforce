@@ -13,6 +13,7 @@ use std::borrow::Cow;
 use std::collections::HashSet;
 
 use agiworkforce_agent_core::context::UNTRUSTED_SUMMARY_MARKER;
+use agiworkforce_protocol::developer_session::ThreadAccountStanding;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use uuid::Uuid;
@@ -157,6 +158,63 @@ pub struct TakenBack {
     pub pending: bool,
 }
 
+/// Where the chat is, as seen from one account.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Whereabouts {
+    /// This account was never asked.
+    Unknown,
+    Shown,
+    /// This account does not show it: it was deleted there, or belongs to
+    /// another account or workspace.
+    NotShown,
+    /// Another account has it, so nothing of it is sent to this one.
+    Anothers,
+}
+
+/// What an account last said of the conversation itself.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AccountAnswer {
+    /// The account, by a digest of its owner's id: session files are shared.
+    account: String,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    not_shown: bool,
+    /// The project it keeps the conversation under.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    project: Option<String>,
+    /// The project it was asked to keep it under and does not.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    apart_from: Option<String>,
+    /// The model's side refused the conversation although the account's history
+    /// takes it, as for one of another workspace. True until the chat is opened
+    /// again, or the account shows it again after not showing it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    refused: bool,
+}
+
+impl AccountAnswer {
+    pub fn seen_from(&self, owner: &str) -> Whereabouts {
+        match (self.account == digest(&[owner]), self.not_shown) {
+            (true, false) if !self.refused => Whereabouts::Shown,
+            (true, _) => Whereabouts::NotShown,
+            (false, false) => Whereabouts::Anothers,
+            (false, true) => Whereabouts::Unknown,
+        }
+    }
+
+    /// What of the chat does not reach the account of `owner`, or does not come
+    /// from it, although the chat is saved there as it goes on.
+    pub fn standing(&self, owner: &str) -> Option<ThreadAccountStanding> {
+        match self.seen_from(owner) {
+            Whereabouts::Unknown => None,
+            Whereabouts::NotShown | Whereabouts::Anothers => Some(ThreadAccountStanding::NotShown),
+            Whereabouts::Shown => {
+                let project_id = self.apart_from.clone()?;
+                Some(ThreadAccountStanding::NotInProject { project_id })
+            }
+        }
+    }
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AccountCopy {
     /// In the order the chat shows them.
@@ -173,6 +231,8 @@ pub struct AccountCopy {
     /// would be given its own messages again.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     unread: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    answer: Option<AccountAnswer>,
     #[serde(skip)]
     unrecorded: bool,
 }
@@ -220,6 +280,81 @@ impl AccountCopy {
 
     pub fn is_unread(&self) -> bool {
         self.unread
+    }
+
+    pub fn answer(&self) -> Option<&AccountAnswer> {
+        self.answer.as_ref()
+    }
+
+    pub fn seen_from(&self, owner: &str) -> Whereabouts {
+        self.answer
+            .as_ref()
+            .map_or(Whereabouts::Unknown, |answer| answer.seen_from(owner))
+    }
+
+    /// The project the account of `owner` keeps the conversation under, if it is
+    /// known to keep it at all.
+    pub fn project_kept_by(&self, owner: &str) -> Option<&str> {
+        let answer = self.answer.as_ref()?;
+        (answer.seen_from(owner) == Whereabouts::Shown)
+            .then_some(answer.project.as_deref())
+            .flatten()
+    }
+
+    /// Whether the account of `owner` had the conversation under `project`, or
+    /// did not take it there when it was asked.
+    pub fn was_in(&self, owner: &str, project: &str) -> bool {
+        self.project_kept_by(owner) == Some(project)
+            || self.answer.as_ref().is_some_and(|answer| {
+                answer.seen_from(owner) == Whereabouts::Shown
+                    && answer.apart_from.as_deref() == Some(project)
+            })
+    }
+
+    /// The account of `owner` has the conversation, under `project`.
+    pub fn is_shown_to(&mut self, owner: &str, project: Option<String>) {
+        let known = self
+            .answer
+            .take()
+            .filter(|answer| answer.account == digest(&[owner]));
+        let refused = known
+            .as_ref()
+            .is_some_and(|answer| answer.refused && !answer.not_shown);
+        self.answer = Some(AccountAnswer {
+            account: digest(&[owner]),
+            not_shown: false,
+            project,
+            apart_from: known.and_then(|answer| answer.apart_from),
+            refused,
+        });
+    }
+
+    /// The account of `owner` answered a push that wanted the conversation under
+    /// `project`.
+    pub fn was_asked_for(&mut self, owner: &str, project: Option<&str>) {
+        let kept = self.project_kept_by(owner).map(str::to_string);
+        if let Some(answer) = &mut self.answer {
+            answer.apart_from = project
+                .filter(|project| kept.as_deref() != Some(project))
+                .map(str::to_string);
+        }
+    }
+
+    pub fn is_not_shown_to(&mut self, owner: &str) {
+        self.answer = Some(AccountAnswer {
+            account: digest(&[owner]),
+            not_shown: true,
+            project: None,
+            apart_from: None,
+            refused: false,
+        });
+    }
+
+    /// Whether the model's side knows the conversation as one of this account.
+    pub fn set_refused(&mut self, refused: bool) {
+        if let Some(answer) = &mut self.answer {
+            answer.refused = refused;
+        }
     }
 
     /// Whether the person took the account's row `id` back while it said this.

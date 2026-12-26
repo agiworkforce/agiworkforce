@@ -1806,11 +1806,23 @@ impl CliDeveloperSessionHost {
             repository: summary.repository.clone(),
             writer: writer.map(|lease| writer_summary(self.writer, lease)),
             location: None,
+            account_standing: None,
         }
     }
 
+    /// One thread, for a client that opens it. Only this says how the thread
+    /// stands with the account: that needs the sign-in, which a list would read
+    /// once for each row.
     async fn resolved_summary(&self, resolved: ResolvedManagedSessionReference) -> ThreadSummary {
-        self.thread_summary(resolved.summary).await
+        let answer = resolved.summary.account_answer.clone();
+        let mut thread = self.thread_summary(resolved.summary).await;
+        if thread.trust_mode == DeveloperSessionTrustMode::Managed {
+            thread.account_standing = answer.and_then(|answer| {
+                let owner = crate::cloud::signed_in_owner()?;
+                answer.standing(&owner)
+            });
+        }
+        thread
     }
 
     fn prepare_input(
@@ -9877,7 +9889,7 @@ mod tests {
             let pushed = {
                 let mut agent = session.lock().await;
                 let mut snapshot = agent.cloud_snapshot().expect("snapshot");
-                let pushed = crate::cloud::chat::build_push(&snapshot, &Default::default());
+                let pushed = crate::cloud::chat::build_push(&snapshot, &Default::default(), false);
                 for turn in &mut snapshot.turns {
                     turn.standing = crate::runtime::account_copy::Standing::Held;
                 }

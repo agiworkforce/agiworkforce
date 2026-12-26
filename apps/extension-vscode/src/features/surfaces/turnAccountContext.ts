@@ -1,4 +1,5 @@
 import type * as vscode from 'vscode';
+import type { ThreadAccountStanding, ThreadSummary } from '@agiworkforce/types';
 import { getActiveCloudProject, type ActiveCloudProject } from '../projects/activeProject';
 import type { MemoryFact } from '../../memory/memoryStore';
 import { t } from '../../l10n';
@@ -67,6 +68,29 @@ export function pausedProjectReason(
         editor: withheld.accounts.editor,
         cli: withheld.accounts.cli,
       });
+}
+
+/**
+ * What keeps a chat's turns from `project`, or the chat itself, although the account runs them.
+ * The account may keep the chat in another project than the one asked for last, which says
+ * nothing of a project picked since.
+ */
+export function chatStandingFor(
+  thread: Pick<ThreadSummary, 'trustMode' | 'accountStanding'> | undefined,
+  project: Pick<ActiveCloudProject, 'id'> | undefined,
+): ThreadAccountStanding | undefined {
+  const standing = thread?.trustMode === 'managed' ? thread.accountStanding : undefined;
+  return standing?.kind === 'not_in_project' && standing.projectId !== project?.id
+    ? undefined
+    : standing;
+}
+
+/** Why the server does not add the project to a chat's turns; the editor sends its instructions. */
+export function chatApartReason(projectName: string, standing: ThreadAccountStanding): string {
+  return t(
+    standing.kind === 'not_shown' ? 'project.chatNotInAccount' : 'project.chatNotInProject',
+    { project: projectName },
+  );
 }
 
 /** The editor account's memory for a turn: none while the turn is withheld from. */
