@@ -1,8 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import * as vscode from 'vscode';
-import { followCouncil, type CouncilApi } from '@agiworkforce/client-runtime';
+import { councilTextSize, followCouncil, type CouncilApi } from '@agiworkforce/client-runtime';
 import {
-  COUNCIL_LIMITS,
   isCouncilSettled,
   type CouncilAction,
   type CouncilAttachedText,
@@ -11,10 +10,10 @@ import {
   type CouncilRun,
   type CouncilStartRequest,
 } from '@agiworkforce/cloud-contracts';
-import { PRODUCT_NAMES, denseScriptCharacters } from '@agiworkforce/types';
+import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { describeOutboundRefusal } from '../../core/outboundContentGuard';
 import { boundedRefusalText } from '../../utils/accountRefusal';
-import { describeCouncilFailure, isRefusal } from './councilClient';
+import { CouncilRequestError, describeCouncilFailure, isRefusal } from './councilClient';
 import { councilMarkdown, planMarkdown, type CouncilDocuments } from './councilDocument';
 import {
   attachedProblem,
@@ -210,15 +209,16 @@ async function confirmStart(
 async function startCouncil(
   host: CouncilHost,
   choice: CouncilChoice,
-  { question, attached }: CouncilRequest,
+  request: CouncilRequest,
   { config, estimate }: CouncilEstimateReply,
 ): Promise<CouncilRun | undefined> {
+  const { question, attached } = request;
   const title = say('starting the council');
   const conversationId = await attempt(title, () =>
     host.createConversation(councilTitle(question)),
   );
   if (conversationId === undefined) return undefined;
-  const request: CouncilStartRequest = {
+  const start: CouncilStartRequest = {
     requestId: randomUUID(),
     conversationId,
     userMessageId: randomUUID(),
@@ -236,19 +236,24 @@ async function startCouncil(
     const reply = await vscode.window.withProgress(
       { location: vscode.ProgressLocation.Notification, title },
       () =>
-        host.api.start(request).catch((error: unknown) => {
+        host.api.start(start).catch((error: unknown) => {
           refused = isRefusal(error);
           if (refused) throw error;
-          return host.api.start(request);
+          return host.api.start(start);
         }),
     );
     return reply.run;
   } catch (error) {
     if (refused) {
-      showFailure(error);
+      const outdated = error instanceof CouncilRequestError && error.limitOutdated;
+      if (outdated) {
+        void vscode.window.showInformationMessage(
+          say('the limit you saw no longer fits this request, so here is a new estimate.'),
+        );
+      } else showFailure(error);
       // An empty chat left behind is untidy, not wrong, so failing here is not said.
       await host.discardConversation(conversationId).catch(() => undefined);
-      return undefined;
+      return outdated ? estimateAndStart(host, choice, request) : undefined;
     }
     const choiceMade = await vscode.window.showErrorMessage(
       say(
@@ -473,6 +478,33 @@ export async function followToEnd(host: CouncilHost, runId: string): Promise<voi
   }
 }
 
+/** Shows what the council would use and starts it once the person agrees. Undefined when none started. */
+async function estimateAndStart(
+  host: CouncilHost,
+  choice: CouncilChoice,
+  request: CouncilRequest,
+): Promise<CouncilRun | undefined> {
+  const read = `${request.question}${request.attached?.text ?? ''}`;
+  const reply = await attempt('estimating what the council will use', () =>
+    host.api.estimate({
+      ...councilTextSize(read),
+      ...(choice.config ? { config: choice.config } : {}),
+    }),
+  );
+  if (!reply) return undefined;
+  if (!reply.ready) {
+    void vscode.window.showWarningMessage(
+      say(
+        boundedRefusalText(reply.estimate.shortfall ?? '') ??
+          'this council cannot start right now.',
+      ),
+    );
+    return undefined;
+  }
+  if (!(await confirmStart(host, choice, request, reply))) return undefined;
+  return startCouncil(host, choice, request, reply);
+}
+
 /** Asks, shows and follows. The server plans the council, runs it and keeps its limits. */
 export async function askCouncil(host: CouncilHost): Promise<void> {
   const overview = await attempt('reading your councils', () => host.api.overview());
@@ -500,27 +532,7 @@ export async function askCouncil(host: CouncilHost): Promise<void> {
 
   const choice = await pickCouncil(overview);
   if (!choice) return;
-  const read = `${question}${attached?.text ?? ''}`;
-  const reply = await attempt('estimating what the council will use', () =>
-    host.api.estimate({
-      objectiveChars: Math.min(read.length, COUNCIL_LIMITS.maxObjectiveChars),
-      denseChars: Math.min(denseScriptCharacters(read), COUNCIL_LIMITS.maxObjectiveChars),
-      ...(choice.config ? { config: choice.config } : {}),
-    }),
-  );
-  if (!reply) return;
-  if (!reply.ready) {
-    void vscode.window.showWarningMessage(
-      say(
-        boundedRefusalText(reply.estimate.shortfall ?? '') ??
-          'this council cannot start right now.',
-      ),
-    );
-    return;
-  }
-  if (!(await confirmStart(host, choice, request, reply))) return;
-
-  const run = await startCouncil(host, choice, request, reply);
+  const run = await estimateAndStart(host, choice, request);
   if (!run) return;
   await host.lastRun.update(LAST_COUNCIL_KEY, run.id);
   await followToEnd(host, run.id);

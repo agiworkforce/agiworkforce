@@ -598,12 +598,11 @@ export default function ChatTabScreen() {
           const result = await startCouncilTurn({
             conversationId,
             objective: trimmed,
-            config: council.config,
-            limit: council.limit,
+            council,
           });
           if (!entryAccountCurrent()) return false;
           if (!result.started) {
-            if (result.unanswered) {
+            if (result.mayHaveStarted) {
               // The council may be at work in it, so the words and the choice wait there.
               useCouncilComposerStore.getState().arm(conversationId, council);
               useCouncilComposerStore.getState().disarm(NEW_CHAT_COMPOSER_KEY);

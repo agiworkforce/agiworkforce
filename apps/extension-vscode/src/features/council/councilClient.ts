@@ -1,6 +1,7 @@
 import type * as vscode from 'vscode';
 import {
   createCouncilApi,
+  isCouncilLimitOutdated,
   type CouncilApi,
   type CouncilTransport,
 } from '@agiworkforce/client-runtime';
@@ -28,6 +29,8 @@ export class CouncilRequestError extends Error {
   constructor(
     message: string,
     readonly status: number,
+    /** The start named a limit that no longer fits what it sent, so only a new estimate helps. */
+    readonly limitOutdated = false,
   ) {
     super(message);
     this.name = 'CouncilRequestError';
@@ -53,6 +56,7 @@ async function refusalOf(response: Response): Promise<CouncilRequestError> {
         ? `${UNEXPLAINED_REFUSAL_SENTENCE}.`
         : `AGI Cloud could not do this (HTTP ${response.status}).`),
     response.status,
+    isCouncilLimitOutdated(body),
   );
 }
 

@@ -26,6 +26,7 @@ import { useCouncilOffer } from '../useCouncilOffer';
 import { useCloudProjectStore } from '@/stores/projects/cloudProjectStore';
 import { useChatCloudMessageStore } from '@/stores/chat/chatCloudMessageStore';
 import {
+  armedCouncil,
   CONVERSATION_ID,
   estimateReply,
   overviewReply,
@@ -90,7 +91,7 @@ describe('Council in the plus sheet', () => {
 
 describe('Council setup', () => {
   it('shows who takes part and what the Default Council uses, then arms the next message', async () => {
-    noteCouncilDraft(KEY, '  Rewrite 解析器?  ');
+    noteCouncilDraft(KEY, 'Rewrite 解析器?');
     useChatViewStore.getState().setFeature('research', true);
     useOutputFormatStore.getState().setFormat('docx');
     await openSetup();
@@ -114,6 +115,7 @@ describe('Council setup', () => {
       name: null,
       config: null,
       limit: { unit: 'plan_percent', value: 12 },
+      counted: { objectiveChars: 12, denseChars: 3, chat: ' ' },
     });
     expect(screen.queryByTestId('council-setup')).toBeNull();
     expect(useChatViewStore.getState().features.research).toBe(false);
@@ -138,6 +140,7 @@ describe('Council setup', () => {
       name: 'Release review',
       config: preset.config,
       limit: { unit: 'plan_percent', value: 12 },
+      counted: { objectiveChars: 0, denseChars: 0, chat: ' ' },
     });
   });
 
@@ -257,7 +260,7 @@ describe('Council setup', () => {
   });
 
   it('is turned off from the chip and from the sheet', async () => {
-    const council = { choice: 'default', name: null, config: null, limit: null };
+    const council = armedCouncil();
     useCouncilComposerStore.getState().arm(KEY, council);
     render(<CouncilChip draftKey={KEY} council={council} />);
     fireEvent.press(screen.getByRole('button', { name: 'Turn off Council' }));

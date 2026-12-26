@@ -307,14 +307,18 @@ async fn going_on_from_an_ended_council_follows_the_new_one() {
 
 #[tokio::test]
 async fn an_answer_is_not_replaced_by_a_run_that_cannot_ask() {
-    let (client, asked) = account(|_, _| changed(ended_value())).await;
+    // The second one was stopped before it had an answer, so the chat still holds an earlier one.
+    let continued = json!({ "outcome": "cancelled", "answer": null, "continuedFromRunId": RUN_ID });
+    for council in [ended_value(), with(ended_value(), continued)] {
+        let (client, asked) = account(move |_, _| changed(council.clone())).await;
 
-    let error = resume(&client, RUN_ID, None, false)
-        .await
-        .expect_err("not asked");
+        let error = resume(&client, RUN_ID, None, false)
+            .await
+            .expect_err("not asked");
 
-    assert!(error.to_string().contains("--yes"), "{error}");
-    assert_eq!(asked.lock().expect("notes").len(), 1);
+        assert!(error.to_string().contains("--yes"), "{error}");
+        assert_eq!(asked.lock().expect("notes").len(), 1);
+    }
 }
 
 #[tokio::test]

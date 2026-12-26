@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  councilErrorStatus,
   councilErrorText,
   createChromeCouncilApi,
-  isCouncilRefusal,
 } from '../src/features/cloud-bridge/councilClient';
 import { buildUserContent } from '../src/features/cloud-bridge/pageContextFence';
 import {
@@ -77,11 +77,12 @@ describe('council requests from the extension', () => {
     );
 
     const refused = await api.overview().catch((error: unknown) => error);
-    expect(isCouncilRefusal(refused)).toBe(true);
+    expect(councilErrorStatus(refused)).toBe(403);
     expect(councilErrorText(refused, 'Fallback')).toBe('Council is not available yet.');
 
     const failed = await api.overview().catch((error: unknown) => error);
-    expect(isCouncilRefusal(failed)).toBe(false);
+    expect(councilErrorStatus(failed)).toBe(500);
+    expect(councilErrorStatus(new TypeError('network'))).toBeNull();
     expect(councilErrorText(failed, 'Fallback')).toBe('Fallback');
   });
 

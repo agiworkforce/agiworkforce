@@ -2,7 +2,7 @@
 
 mod support;
 
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader, Read, Seek, SeekFrom, Write};
 use std::process::{Command, Output, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -237,11 +237,76 @@ fn a_piped_question_and_a_saved_council_are_sent() {
     );
 }
 
+/// Runs `agi council` with `input` on standard input, and says what is left of it after.
+fn with_input(account: &Gateway, args: &[&str], input: &[u8]) -> (Output, usize) {
+    let person = Person::new();
+    let mut held = tempfile::tempfile().expect("a file");
+    held.write_all(input).expect("input");
+    held.seek(SeekFrom::Start(0)).expect("the start");
+    let output = person
+        .council(account, args)
+        .stdin(held.try_clone().expect("standard input"))
+        .output()
+        .expect("agi council");
+    let mut left = Vec::new();
+    held.read_to_end(&mut left).expect("the rest");
+    (output, left.len())
+}
+
 #[test]
-fn text_piped_in_beside_a_question_goes_along_with_it_and_not_in_it() {
+fn a_question_leaves_standard_input_to_the_loop_around_it() {
+    let account = account(fixture("overview"), vec![fixture("run")]);
+    let rest = b"Second question?\nThird question?\n";
+
+    let (output, left) = with_input(&account, &["First question?", "--yes"], rest);
+
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    assert_eq!(left, rest.len());
+    let requests = account.requests();
+    let started: Value =
+        serde_json::from_str(&sent(&requests, "/api/council/runs")[0].body).expect("json");
+    assert!(started.get("attached").is_none(), "{started}");
+}
+
+#[test]
+fn a_question_does_not_wait_for_a_standard_input_left_open() {
     let account = account(fixture("overview"), vec![fixture("run")]);
     let person = Person::new();
-    let mut command = person.council(&account, &["Review this", "--yes"]);
+    let mut command = person.council(&account, &["Which database?", "--yes"]);
+    let mut child = command.stdin(Stdio::piped()).spawn().expect("agi council");
+    let open = child.stdin.take().expect("stdin");
+    let started = std::time::Instant::now();
+    while child.try_wait().expect("a status").is_none() {
+        if started.elapsed() > std::time::Duration::from_secs(20) {
+            child.kill().expect("killed");
+            panic!("it waited for standard input");
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+    drop(open);
+    assert_eq!(sent(&account.requests(), "/api/council/runs").len(), 1);
+}
+
+#[test]
+fn bytes_that_are_not_text_are_refused_in_plain_words() {
+    let account = account(fixture("overview"), vec![fixture("run")]);
+
+    let (output, _) = with_input(&account, &["Review", "--stdin", "--yes"], &[0xff, 0xfe, 0]);
+
+    assert_eq!(output.status.code(), Some(1));
+    assert!(
+        stderr(&output).contains("reads UTF-8 text only"),
+        "{}",
+        stderr(&output)
+    );
+    assert!(account.requests().is_empty());
+}
+
+#[test]
+fn standard_input_goes_along_with_a_question_when_it_is_asked_for() {
+    let account = account(fixture("overview"), vec![fixture("run")]);
+    let person = Person::new();
+    let mut command = person.council(&account, &["Review this", "--stdin", "--yes"]);
     let mut child = command.stdin(Stdio::piped()).spawn().expect("agi council");
     child
         .stdin

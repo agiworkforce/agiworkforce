@@ -365,8 +365,13 @@ import { confirmCloudUpload } from '../src/features/chat/utils/cloudUploadConsen
 import type { Attachment } from '../src/features/chat/components/AttachmentPreview';
 import {
   clearCouncilComposers,
+  councilDraft,
+  rememberUnansweredStart,
   useCouncilComposerStore,
 } from '../src/features/council/composerStore';
+import { councilReferenceFrom } from '../src/features/council/presentation';
+import { useChatCloudMessageStore } from '../stores/chat/chatCloudMessageStore';
+import { armedCouncil, finishedRun, MESSAGE_ID } from '../test-utils/councilFixtures';
 import { useComposerPrefillStore } from '../src/features/chat/store/composerPrefillStore';
 import {
   applyServerMessageLimits,
@@ -4227,7 +4232,7 @@ describe('ChatInput', () => {
   });
 
   describe('an armed Council', () => {
-    const council = { choice: 'default', name: null, config: null, limit: null };
+    const council = armedCouncil();
     let alertSpy: jest.SpyInstance;
 
     beforeEach(() => {
@@ -4301,17 +4306,7 @@ describe('ChatInput', () => {
         return false;
       });
       const view = renderInput({ onSend, attachRef, draftKey: 'thread-1' });
-      act(() =>
-        attachRef.current!.addAttachments([
-          {
-            id: 'paste-1',
-            uri: 'pasted-text://1',
-            mimeType: 'text/plain',
-            fileName: pastedTextFileName(1),
-            pastedText: 'The old plan',
-          },
-        ]),
-      );
+      act(() => attachRef.current!.addAttachments([pasted]));
       await send(view, 'Rewrite it?');
 
       expect(onSend.mock.lastCall).toEqual(['The old plan\n\nRewrite it?', undefined, council]);
@@ -4320,6 +4315,57 @@ describe('ChatInput', () => {
       );
       expect(view.getByLabelText('Message input').props.value).toBe('');
       expect(capturedAttachmentPreviewProps?.attachments ?? []).toEqual([]);
+    });
+
+    const pasted = {
+      id: 'paste-1',
+      uri: 'pasted-text://1',
+      mimeType: 'text/plain',
+      fileName: pastedTextFileName(1),
+      pastedText: 'The old plan',
+    };
+
+    it('counts pasted text in what the estimate reads', () => {
+      const attachRef = React.createRef<ChatInputHandle>();
+      const view = renderInput({ attachRef, draftKey: 'thread-1' });
+      act(() => attachRef.current!.addAttachments([pasted]));
+      fireEvent.changeText(view.getByLabelText('Message input'), 'Rewrite it?');
+      expect(councilDraft('thread-1')).toBe('The old plan\n\nRewrite it?');
+    });
+
+    it.each([
+      ['takes its words away', 'Rewrite it?', ''],
+      ['leaves other words alone', 'And the tests?', 'And the tests?'],
+    ])('%s once the council they asked for reaches the chat', (_what, written, left) => {
+      const attachRef = React.createRef<ChatInputHandle>();
+      const view = renderInput({ attachRef, draftKey: 'thread-1', conversationId: 'thread-1' });
+      act(() => attachRef.current!.addAttachments([pasted]));
+      fireEvent.changeText(view.getByLabelText('Message input'), written);
+      act(() => {
+        rememberUnansweredStart('thread-1', {
+          userMessageId: MESSAGE_ID,
+          assistantMessageId: MESSAGE_ID,
+          objective: 'The old plan\n\nRewrite it?',
+          council,
+        });
+        useChatCloudMessageStore.setState({
+          messages: {
+            'thread-1': [
+              {
+                id: MESSAGE_ID,
+                conversationId: 'thread-1',
+                role: 'assistant',
+                content: 'Keep it.',
+                createdAt: '2026-12-26T10:00:00.000Z',
+                metadata: { council: councilReferenceFrom(finishedRun()) },
+              },
+            ],
+          },
+        });
+      });
+      expect(view.getByLabelText('Message input').props.value).toBe(left);
+      expect(view.queryByTestId('chat.composer.council')).toBeNull();
+      expect(councilDraft('thread-1')).toBe(left && `The old plan\n\n${left}`);
     });
 
     it('makes way for a later choice for one model and for a chat on this phone', () => {

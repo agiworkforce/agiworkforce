@@ -31,7 +31,7 @@ function setup(
   const openWeb = vi.fn();
   const sheet = buildCouncilSheet({
     api: { overview, estimate } as unknown as CouncilApi,
-    request: () => ({ text: 'Compare 这两个', ...asked }),
+    request: () => ({ text: 'Compare 这两个', chat: 'open chat', ...asked }),
     use,
     turnOff,
     openWeb,
@@ -65,6 +65,7 @@ describe('setting up a council in the panel', () => {
       name: 'Default Council',
       config: null,
       limit: null,
+      counted: { objectiveChars: 11, denseChars: 3, chat: 'open chat' },
       usually: '4% of your week',
     });
     expect(sheet.element.hidden).toBe(true);
@@ -135,6 +136,22 @@ describe('setting up a council in the panel', () => {
     );
     button('sp-council-use').click();
     expect(use).toHaveBeenCalledWith(expect.objectContaining({ limit: null }));
+  });
+
+  it('says why it opened by itself, and names the start when using the council is one', async () => {
+    const { sheet, button } = setup();
+    sheet.open(null, null, { note: 'The limit no longer fits.', startsNow: true });
+    await vi.waitFor(() => expect(button('sp-council-use').disabled).toBe(false));
+    expect(sheet.element.querySelector('.sp-memory-status')!.textContent).toBe(
+      'The limit no longer fits.',
+    );
+    expect(button('sp-council-use').textContent).toBe('Start council');
+    sheet.close();
+
+    sheet.open(null, null);
+    await vi.waitFor(() => expect(button('sp-council-use').disabled).toBe(false));
+    expect(sheet.element.querySelector('.sp-memory-status')!.textContent).toBe('');
+    expect(button('sp-council-use').textContent).toBe('Use this council');
   });
 
   it('says the estimate is unavailable instead of showing a figure', async () => {
@@ -221,7 +238,14 @@ describe('setting up a council in the panel', () => {
     expect(button('sp-council-turn-off').hidden).toBe(true);
 
     sheet.open(
-      { id: 'default', name: 'Default Council', config: null, limit: null, usually: null },
+      {
+        id: 'default',
+        name: 'Default Council',
+        config: null,
+        limit: null,
+        counted: { objectiveChars: 0, denseChars: 0, chat: '' },
+        usually: null,
+      },
       null,
     );
     expect(button('sp-council-turn-off').hidden).toBe(false);

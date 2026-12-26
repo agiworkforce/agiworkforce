@@ -49,13 +49,3 @@ export function statusOfFailure(error: unknown): number | null {
   const said = error instanceof Error ? /^HTTP (\d{3}):/.exec(error.message) : null;
   return said ? Number(said[1]) : null;
 }
-
-/** The answers given before the server looks whether this start is one it already has. */
-const BEFORE_THE_LOOKUP: ReadonlySet<number> = new Set([401, 403, 429]);
-
-/** Whether a start was turned down. No answer, or a fault of the server, may hide a council that began. */
-export function isStartRefusal(error: unknown, mayHaveStarted: boolean): boolean {
-  const status = statusOfFailure(error);
-  if (status === null || status >= 500) return false;
-  return !mayHaveStarted || !BEFORE_THE_LOOKUP.has(status);
-}

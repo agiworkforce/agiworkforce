@@ -627,7 +627,7 @@ describe('the report', () => {
       expect(screen.getByText(EARLIER)).toBeTruthy();
     });
 
-    it.each(['cancelled', 'partial'] as const)(
+    it.each(['cancelled', 'failed'] as const)(
       'keeps it when the second try ends %s without a decision',
       async (outcome) => {
         await goOn();

@@ -526,6 +526,107 @@ describe('Council in the side panel', () => {
     expect(new Set(starts().map(({ body }) => body['requestId'])).size).toBe(1);
   });
 
+  it('takes no rate limit for proof that a start nobody answered began nothing', async () => {
+    newChat();
+    await arm();
+    const answers = [502, 502, 429, 201];
+    serve((request) => {
+      if (request.path !== '/api/council/runs') return councilServer(request);
+      const status = answers.shift()!;
+      return status === 201 ? councilServer(request) : Response.json({}, { status });
+    });
+    write('One council, please');
+    byId('sp-send-btn').click();
+    const retry = () => document.querySelector<HTMLButtonElement>('.sp-msg .sp-bubble-retry-btn');
+    await vi.waitFor(() => expect(retry()).not.toBeNull());
+    // The rate limit is met, and asked about once more, before the server answers.
+    retry()!.click();
+    await vi.waitFor(() => expect(byId('sp-messages').textContent).toContain('Stage 4 of 8'));
+    expect(starts()).toHaveLength(4);
+    expect(new Set(starts().map(({ body }) => body['requestId'])).size).toBe(1);
+  });
+
+  it('asks for a new estimate when the message outgrew the one that was shown', async () => {
+    newChat();
+    await arm();
+    write('x'.repeat(40_000));
+    councilRequests = [];
+    const higher = { unit: 'plan_percent', value: 47 } as const;
+    serve((request) =>
+      request.path === '/api/council/estimate'
+        ? Response.json(estimateFixture({ suggestedLimit: higher }))
+        : councilServer(request),
+    );
+    byId('sp-send-btn').click();
+
+    const use = byId('sp-council-use') as HTMLButtonElement;
+    await vi.waitFor(() => expect(use.disabled).toBe(false));
+    expect(byId('sp-council-sheet').hidden).toBe(false);
+    expect(byId('sp-council-sheet').textContent).toContain('more than the last estimate counted');
+    expect(starts()).toEqual([]);
+    expect(councilRequests.find(({ path }) => path.endsWith('/estimate'))!.body).toMatchObject({
+      objectiveChars: 40_000,
+    });
+    use.click();
+    expect((byId('sp-input') as HTMLTextAreaElement).value).toHaveLength(40_000);
+
+    byId('sp-send-btn').click();
+    await vi.waitFor(() => expect(starts()).toHaveLength(1));
+    expect(starts()[0]!.body['limit']).toEqual(higher);
+  });
+
+  it('asks for a new estimate when another chat is open than the one it was read for', async () => {
+    await arm();
+    newChat();
+    expect(document.getElementById('sp-council-chip')).not.toBeNull();
+    write('Hello');
+    byId('sp-send-btn').click();
+    await vi.waitFor(() => expect(byId('sp-council-sheet').hidden).toBe(false));
+    expect(starts()).toEqual([]);
+    byId('sp-council-sheet').querySelector<HTMLButtonElement>('.sp-sheet-close')!.click();
+  });
+
+  it('starts a council whose limit was outdated only with the new one that was shown', async () => {
+    newChat();
+    await arm();
+    const higher = { unit: 'plan_percent', value: 47 } as const;
+    serve((request) => {
+      if (request.path === '/api/council/runs' && starts().length === 1)
+        return Response.json(
+          {
+            error: {
+              code: 'VALIDATION_ERROR',
+              message: 'The limit you saw no longer fits.',
+              details: { code: 'council_limit_outdated' },
+            },
+          },
+          { status: 400 },
+        );
+      return request.path === '/api/council/estimate'
+        ? Response.json(estimateFixture({ suggestedLimit: higher }))
+        : councilServer(request);
+    });
+    write('Fits no more');
+    byId('sp-send-btn').click();
+    await vi.waitFor(() =>
+      expect(byId('sp-messages').textContent).toContain('The limit you saw no longer fits.'),
+    );
+    const use = byId('sp-council-use') as HTMLButtonElement;
+    await vi.waitFor(() => expect(use.disabled).toBe(false));
+    byId('sp-council-sheet').querySelector<HTMLButtonElement>('.sp-sheet-close')!.click();
+    document.querySelector<HTMLButtonElement>('.sp-msg .sp-bubble-retry-btn')!.click();
+    expect(byId('sp-council-sheet').hidden).toBe(false);
+    await vi.waitFor(() => expect(use.disabled).toBe(false));
+    expect(starts()).toHaveLength(1);
+    expect(use.textContent).toBe('Start council');
+
+    use.click();
+    await vi.waitFor(() => expect(byId('sp-messages').textContent).toContain('Stage 4 of 8'));
+    expect(starts().map(({ body }) => body['limit'])).toEqual([SHOWN_LIMIT, higher]);
+    expect(starts()[1]!.body['requestId']).not.toBe(starts()[0]!.body['requestId']);
+    expect(starts()[1]!.body['objective']).toBe('Fits no more');
+  });
+
   it('leaves the message as it is when a second try ends before it decided', async () => {
     newChat();
     await arm();
@@ -534,8 +635,8 @@ describe('Council in the side panel', () => {
         ? Response.json({
             changed: true,
             run: settledFixture({
-              outcome: 'partial',
-              state: 'partial',
+              outcome: 'cancelled',
+              state: 'cancelled',
               continuedFromRunId: CLOUD_CHAT_ID,
               answer: 'Half of an answer.',
             }),

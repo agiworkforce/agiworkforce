@@ -1,13 +1,15 @@
-import type { CouncilApi } from '@agiworkforce/client-runtime';
 import {
-  COUNCIL_LIMITS,
+  councilTextSize,
+  type CouncilApi,
+  type CouncilTextSize,
+} from '@agiworkforce/client-runtime';
+import {
   type CouncilConfig,
   type CouncilEstimateReply,
   type CouncilOverviewReply,
   type CouncilResolvedSeat,
   type CouncilSpendLimit,
 } from '@agiworkforce/cloud-contracts';
-import { denseScriptCharacters } from '@agiworkforce/types';
 import { X, renderIcon } from '../../assets/icons';
 import { t } from '../../i18n';
 import { councilErrorText } from '../cloud-bridge/councilClient';
@@ -23,6 +25,8 @@ export interface CouncilChoice {
   config: CouncilConfig | null;
   /** The most the person was told it may use. Null when the configuration sets it, or none was stated. */
   limit: CouncilSpendLimit | null;
+  /** What the estimate behind that limit counted, and the chat as it was then. */
+  counted: CouncilTextSize & { chat: string };
   /** The typical usage as it was shown when the person chose it. */
   usually: string | null;
 }
@@ -37,15 +41,32 @@ interface CouncilOption {
 export interface CouncilSheetDependencies {
   api: CouncilApi;
   /** What the next message would hold now, for the estimate. */
-  request: () => { text: string; conversationId: string | null; projectId: string | null };
+  request: () => {
+    text: string;
+    /** Changes when the chat does. */
+    chat: string;
+    conversationId: string | null;
+    projectId: string | null;
+  };
   use: (choice: CouncilChoice) => void;
   turnOff: () => void;
   openWeb: (path: string) => void;
 }
 
+export interface CouncilSheetOccasion {
+  /** Why the sheet opened by itself. */
+  note: string;
+  /** Whether using the council starts it at once, for a message that is already in the chat. */
+  startsNow: boolean;
+}
+
 export interface CouncilSheet {
   element: HTMLElement;
-  open: (current: CouncilChoice | null, trigger: HTMLElement | null) => void;
+  open: (
+    current: CouncilChoice | null,
+    trigger: HTMLElement | null,
+    occasion?: CouncilSheetOccasion,
+  ) => void;
   close: () => void;
 }
 
@@ -179,6 +200,8 @@ export function buildCouncilSheet(dependencies: CouncilSheetDependencies): Counc
   let estimating = new AbortController();
   let chosen: CouncilOption | null = null;
   let reply: CouncilEstimateReply | null = null;
+  let counted: CouncilChoice['counted'] | null = null;
+  let note = '';
 
   function retryButton(run: () => void): HTMLButtonElement {
     const button = el(
@@ -198,20 +221,20 @@ export function buildCouncilSheet(dependencies: CouncilSheetDependencies): Counc
     reply = null;
     use.disabled = true;
     estimate.replaceChildren(el('p', {}, t('spCouncilLoading')));
-    const { text, conversationId, projectId } = dependencies.request();
-    const counted = text.slice(0, COUNCIL_LIMITS.maxObjectiveChars);
+    const { text, chat, conversationId, projectId } = dependencies.request();
+    const size = councilTextSize(text);
     try {
       const next = await dependencies.api.estimate(
         {
           ...(option.config ? { config: option.config } : {}),
-          objectiveChars: counted.length,
-          denseChars: denseScriptCharacters(counted),
+          ...size,
           ...(conversationId ? { conversationId } : projectId ? { projectId } : {}),
         },
         controller.signal,
       );
       if (controller.signal.aborted) return;
       reply = next;
+      counted = { ...size, chat };
       use.disabled = !next.ready;
       members.replaceChildren(...next.seats.map(memberRow));
       estimate.replaceChildren(...estimateRows(next));
@@ -276,7 +299,7 @@ export function buildCouncilSheet(dependencies: CouncilSheetDependencies): Counc
         status.textContent = overview.unavailable?.message ?? t('spCouncilUnavailable');
         return;
       }
-      status.textContent = '';
+      status.textContent = note;
       renderChoices(overview, currentId);
     } catch (error) {
       if (signal.aborted) return;
@@ -301,13 +324,14 @@ export function buildCouncilSheet(dependencies: CouncilSheetDependencies): Counc
     closeSheet();
   });
   use.addEventListener('click', () => {
-    if (!chosen || !reply?.ready) return;
+    if (!chosen || !reply?.ready || !counted) return;
     const { id, name, config } = chosen;
     dependencies.use({
       id,
       name,
       config,
       limit: reply.config.limits.spend === null ? reply.estimate.suggestedLimit : null,
+      counted,
       usually: councilEstimateText(reply)?.usually ?? null,
     });
     closeSheet();
@@ -316,11 +340,14 @@ export function buildCouncilSheet(dependencies: CouncilSheetDependencies): Counc
 
   return {
     element: sheet,
-    open(current, trigger) {
+    open(current, trigger, occasion) {
       view.abort();
       view = new AbortController();
       returnFocus = trigger;
-      turnOff.hidden = current === null;
+      note = occasion?.note ?? '';
+      const startsNow = occasion?.startsNow === true;
+      use.textContent = startsNow ? t('spCouncilStart') : t('spCouncilUse');
+      turnOff.hidden = current === null || startsNow;
       use.disabled = true;
       sheet.hidden = false;
       close.focus();

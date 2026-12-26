@@ -11,8 +11,10 @@ jest.mock('@/src/features/chat/utils/refuseFilteredSend', () => ({
 }));
 jest.mock('@/stores/chat/chatMessageStore', () => ({
   useChatMessageStore: { getState: () => ({ loadMessages: mockLoadMessages }) },
+  resolveCloudProjectId: () => undefined,
 }));
 
+import { Alert, type AlertButton } from 'react-native';
 import '@/src/i18n';
 import type { CouncilApi } from '@agiworkforce/client-runtime';
 import type { CouncilStartRequest } from '@agiworkforce/cloud-contracts';
@@ -27,7 +29,13 @@ import type { ChatMessage, ConversationSummary } from '@/types/chat';
 import { clearCouncilComposers } from '../composerStore';
 import { clearCouncilRuns, useCouncilRunStore } from '../runStore';
 import { startCouncilTurn } from '../startCouncilTurn';
-import { CONVERSATION_ID, councilRun, starterConfig } from '@/test-utils/councilFixtures';
+import {
+  armedCouncil,
+  CONVERSATION_ID,
+  councilRun,
+  estimateReply,
+  starterConfig,
+} from '@/test-utils/councilFixtures';
 
 const EARLIER: ChatMessage = {
   id: '66666666-6666-4666-8666-666666666666',
@@ -70,8 +78,7 @@ function answering() {
 const input = {
   conversationId: CONVERSATION_ID,
   objective: '  Rewrite it?  ',
-  config: null,
-  limit: null,
+  council: armedCouncil(),
 };
 
 beforeEach(() => {
@@ -116,7 +123,9 @@ describe('starting a council', () => {
     const start = answering();
     const config = starterConfig();
     const limit = { unit: 'plan_percent', value: 12 } as const;
-    await startCouncilTurn({ ...input, config, limit }, apiWith(start));
+    const counted = { objectiveChars: 0, denseChars: 0, chat: ` ${EARLIER.id}` };
+    const council = armedCouncil({ config, limit, counted });
+    await startCouncilTurn({ ...input, council }, apiWith(start));
 
     expect(start.mock.calls[0]![0]).toMatchObject({ parentMessageId: EARLIER.id, config, limit });
     const [, question, answer] = rows();
@@ -199,7 +208,7 @@ describe('starting a council', () => {
       const start = jest.fn().mockRejectedValue(error);
       await expect(startCouncilTurn(input, apiWith(start))).resolves.toEqual({
         started: false,
-        unanswered: true,
+        mayHaveStarted: true,
         message: expect.any(String),
       });
       expect(rows()).toEqual([EARLIER]);
@@ -239,16 +248,126 @@ describe('starting a council', () => {
         .mockRejectedValueOnce(lost())
         .mockRejectedValue(new ApiHttpError('Slow down.', 429, 'rate_limited'));
       await expect(startCouncilTurn(input, apiWith(start))).resolves.toMatchObject({
-        unanswered: true,
+        mayHaveStarted: true,
       });
 
       start.mockRejectedValue(new ApiHttpError('This council did not start.', 409, 'conflict'));
       await expect(startCouncilTurn(input, apiWith(start))).resolves.toEqual({
         started: false,
         message: 'This council did not start.',
+        // The first try may have begun one all the same, so the chat stays.
+        mayHaveStarted: true,
       });
       await startCouncilTurn(input, apiWith(start));
       expect(asked(start, 3).requestId).not.toBe(asked(start, 2).requestId);
+    });
+  });
+
+  describe('when what is sent is not what the estimate counted', () => {
+    const TOLD = { unit: 'plan_percent', value: 12 } as const;
+    const NOW = { unit: 'plan_percent', value: 47 } as const;
+    const LONG = 'x'.repeat(40_000);
+    const counted = { objectiveChars: 20, denseChars: 0, chat: ` ${EARLIER.id}` };
+    const council = armedCouncil({ limit: TOLD, counted });
+    const outdated = () =>
+      new ApiHttpError('The limit no longer fits.', 400, 'VALIDATION_ERROR', {
+        body: {
+          error: { code: 'VALIDATION_ERROR', details: { code: 'council_limit_outdated' } },
+        },
+      });
+    let alertSpy: jest.SpyInstance;
+
+    beforeEach(() => {
+      alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    });
+    afterEach(() => alertSpy.mockRestore());
+
+    const answerWith = (label: string) =>
+      alertSpy.mockImplementation((_title, _words, buttons: AlertButton[]) =>
+        buttons.find((button) => button.text === label)!.onPress?.(),
+      );
+
+    function server(start: jest.Mock, over: Parameters<typeof estimateReply>[0] = {}) {
+      const estimate = jest.fn().mockResolvedValue(
+        estimateReply({
+          suggestedLimit: NOW,
+          ceiling: { planPercent: 47, credits: null },
+          ...over,
+        }),
+      );
+      return { api: { start, estimate } as unknown as CouncilApi, estimate };
+    }
+
+    it('keeps the limit the person was shown while the message is about that long', async () => {
+      const start = answering();
+      const { api, estimate } = server(start);
+      await startCouncilTurn({ ...input, council }, api);
+      expect(estimate).not.toHaveBeenCalled();
+      expect(start.mock.calls[0]![0].limit).toEqual(TOLD);
+    });
+
+    it('shows a higher limit before the start, and sends the one agreed to', async () => {
+      const start = answering();
+      const { api, estimate } = server(start);
+      alertSpy.mockImplementation((_title, _words, buttons: AlertButton[]) => {
+        expect(start).not.toHaveBeenCalled();
+        buttons.find((button) => button.text === 'Start council')!.onPress?.();
+      });
+      await startCouncilTurn({ ...input, objective: LONG, council }, api);
+      expect(estimate.mock.calls[0]![0]).toEqual({
+        objectiveChars: LONG.length,
+        denseChars: 0,
+        conversationId: CONVERSATION_ID,
+      });
+      expect(alertSpy).toHaveBeenCalledWith(
+        'Start with a higher limit?',
+        expect.stringContaining('at most 47% of your week'),
+        expect.anything(),
+      );
+      expect(start.mock.calls[0]![0].limit).toEqual(NOW);
+    });
+
+    it('starts nothing when the person says no', async () => {
+      const start = answering();
+      answerWith('Cancel');
+      await expect(
+        startCouncilTurn({ ...input, objective: LONG, council }, server(start).api),
+      ).resolves.toEqual({ started: false, message: null });
+      expect(start).not.toHaveBeenCalled();
+      expect(rows()).toEqual([EARLIER]);
+    });
+
+    it('asks nothing when the chat went on and the council still fits the limit', async () => {
+      const start = answering();
+      const { api, estimate } = server(start, { suggestedLimit: TOLD });
+      const before = armedCouncil({ limit: TOLD, counted: { ...counted, chat: ' earlier' } });
+      await startCouncilTurn({ ...input, council: before }, api);
+      expect(estimate).toHaveBeenCalledTimes(1);
+      expect(alertSpy).not.toHaveBeenCalled();
+      expect(start.mock.calls[0]![0].limit).toEqual(TOLD);
+    });
+
+    it('reads the estimate again when the server says that the limit is outdated', async () => {
+      const start = answering();
+      start.mockRejectedValueOnce(outdated());
+      answerWith('Start council');
+      await expect(startCouncilTurn({ ...input, council }, server(start).api)).resolves.toEqual({
+        started: true,
+      });
+      expect(start.mock.calls.map(([request]) => request.limit)).toEqual([TOLD, NOW]);
+      expect(alertSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('says why it cannot start when the new estimate says so', async () => {
+      const start = answering();
+      const { api, estimate } = server(start);
+      const reason = 'One of the models has no price right now, so a limit cannot be kept.';
+      estimate.mockResolvedValue({ ...estimateReply({ shortfall: reason }), ready: false });
+      await expect(startCouncilTurn({ ...input, objective: LONG, council }, api)).resolves.toEqual({
+        started: false,
+        message: reason,
+      });
+      expect(start).not.toHaveBeenCalled();
     });
   });
 

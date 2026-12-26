@@ -522,6 +522,43 @@ describe('starting', () => {
     expect(state.size).toBe(0);
   });
 
+  it('shows a new estimate when the limit it stated no longer fits, and starts on a second yes', async () => {
+    const told = { unit: 'plan_percent', value: 12 } as const;
+    const now = { unit: 'plan_percent', value: 47 } as const;
+    server['POST /api/council/estimate'] = [
+      { body: estimateReply({ suggestedLimit: told }) },
+      {
+        body: estimateReply({
+          suggestedLimit: now,
+          ceiling: { planPercent: 47, credits: null },
+        }),
+      },
+    ];
+    server[`POST ${RUNS}`] = [
+      {
+        status: 400,
+        body: {
+          error: {
+            code: 'VALIDATION_ERROR',
+            message: 'The limit no longer fits.',
+            details: { code: 'council_limit_outdated' },
+          },
+        },
+      },
+      started(),
+    ];
+    warn.mockResolvedValueOnce('Start council');
+    await runCommand(ASK_COUNCIL_COMMAND);
+    expect((warn.mock.calls[1]?.[1] as { detail: string }).detail).toContain(
+      'At most 47% of your week',
+    );
+    const starts = sent.filter((request) => request.route === `POST ${RUNS}`);
+    expect(starts.map(({ body }) => body?.['limit'])).toEqual([told, now]);
+    expect(texts(info)[0]).toContain('here is a new estimate');
+    expect(fail).not.toHaveBeenCalled();
+    expect(routes()).toContain(`DELETE /api/chat/conversations/${CONVERSATION_ID}`);
+  });
+
   it('keeps the chat and points to it when it is unknown whether the council started', async () => {
     server[`POST ${RUNS}`] = [new TypeError('fetch failed')];
     fail.mockResolvedValueOnce('Open chat');

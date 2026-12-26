@@ -6056,6 +6056,18 @@
     "message": "Use this council",
     "description": "Button that makes the next message start the chosen council"
   },
+  "spCouncilStart": {
+    "message": "Start council",
+    "description": "Button that starts the council for a message that is already in the chat"
+  },
+  "spCouncilOutgrown": {
+    "message": "You are sending more than the last estimate counted, or the chat has changed. Check the new estimate, use it, then send.",
+    "description": "Notice in the composer and the council sheet when a message needs a new estimate before it is sent"
+  },
+  "spCouncilLimitOutdated": {
+    "message": "The limit no longer fits this message. This is what the council would use now.",
+    "description": "Notice in the council sheet when a refused start is asked for again with a new estimate"
+  },
   "spCouncilTurnOff": {
     "message": "Turn off Council",
     "description": "Button that makes the next message an ordinary one again"

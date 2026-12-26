@@ -1414,6 +1414,7 @@ describe('a message for a council', () => {
     name: null,
     config: null,
     limit: { unit: 'plan_percent', value: 12 },
+    counted: { objectiveChars: 0, denseChars: 0, chat: ' ' },
   };
   const REFUSAL = 'A council is already working in this chat. Wait for it, or stop it first.';
 
@@ -1440,8 +1441,7 @@ describe('a message for a council', () => {
       expect.objectContaining({
         conversationId: 'thread-1',
         objective: 'Rewrite it?',
-        config: null,
-        limit: council.limit,
+        council,
       }),
     );
     expect(sendMessage).not.toHaveBeenCalled();

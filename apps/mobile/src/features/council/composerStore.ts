@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { CouncilTextSize } from '@agiworkforce/client-runtime';
 import type { CouncilConfig, CouncilSpendLimit } from '@agiworkforce/cloud-contracts';
 
 export const DEFAULT_COUNCIL_CHOICE = 'default';
@@ -12,16 +13,33 @@ export interface CouncilChoice {
   config: CouncilConfig | null;
 }
 
+/** What an estimate counted: how much text, and the chat as it was then. */
+export interface CouncilCounted extends CouncilTextSize {
+  chat: string;
+}
+
 /** The council the next message of one composer goes to. */
 export interface ArmedCouncil extends CouncilChoice {
   /** The most the person was told it may use. Null when the configuration sets it, or none was stated. */
   limit: CouncilSpendLimit | null;
+  /** What the estimate behind that limit counted. */
+  counted: CouncilCounted;
+}
+
+/** A start that got no answer. Sent again under its ids, it returns the council it may have begun. */
+export interface UnansweredStart {
+  userMessageId: string;
+  assistantMessageId: string;
+  objective: string;
+  council: ArmedCouncil;
 }
 
 interface CouncilComposerState {
   armed: Record<string, ArmedCouncil>;
   /** The composer whose setup sheet is open. */
   settingUp: string | null;
+  /** The last unanswered start of each chat, until its council reaches the chat or it is refused. */
+  unanswered: Record<string, UnansweredStart>;
   arm: (draftKey: string, council: ArmedCouncil) => void;
   disarm: (draftKey: string) => void;
   openSetup: (draftKey: string) => void;
@@ -32,6 +50,7 @@ interface CouncilComposerState {
 export const useCouncilComposerStore = create<CouncilComposerState>((set) => ({
   armed: {},
   settingUp: null,
+  unanswered: {},
   arm: (draftKey, council) =>
     set((state) => ({ armed: { ...state.armed, [draftKey]: council }, settingUp: null })),
   disarm: (draftKey) =>
@@ -55,30 +74,21 @@ export function councilDraft(draftKey: string): string {
   return drafts.get(draftKey) ?? '';
 }
 
-export interface UnansweredStart {
-  userMessageId: string;
-  assistantMessageId: string;
-  objective: string;
-  config: CouncilConfig | null;
-}
-
-const unansweredStarts = new Map<string, UnansweredStart>();
-
-/** The last start of a chat that got no answer. Sent again under its ids, it returns the council it may have begun. */
-export function unansweredStart(conversationId: string): UnansweredStart | undefined {
-  return unansweredStarts.get(conversationId);
-}
-
 export function rememberUnansweredStart(conversationId: string, start: UnansweredStart): void {
-  unansweredStarts.set(conversationId, start);
+  useCouncilComposerStore.setState((state) => ({
+    unanswered: { ...state.unanswered, [conversationId]: start },
+  }));
 }
 
 export function forgetUnansweredStart(conversationId: string): void {
-  unansweredStarts.delete(conversationId);
+  useCouncilComposerStore.setState((state) => {
+    if (!state.unanswered[conversationId]) return state;
+    const { [conversationId]: _answered, ...unanswered } = state.unanswered;
+    return { unanswered };
+  });
 }
 
 export function clearCouncilComposers(): void {
   drafts.clear();
-  unansweredStarts.clear();
-  useCouncilComposerStore.setState({ armed: {}, settingUp: null });
+  useCouncilComposerStore.setState({ armed: {}, settingUp: null, unanswered: {} });
 }

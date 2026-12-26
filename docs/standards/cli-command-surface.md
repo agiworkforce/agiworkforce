@@ -78,7 +78,7 @@ Nested subcommand groups are owned by their modules. This artifact only tracks t
 The server plans, runs, prices and limits a council; the command asks, shows and follows
 (`apps/cli/src/cloud/council/`).
 
-- `agi council "question"` shows who takes part, the usual and the most usage in the unit the server gives, and that a council is very high cost, then asks. `--yes` answers the question; a run that cannot ask refuses to start without it. `--saved <name>` and `--starter <id>` choose another council than the default one. The question is read from standard input when it is left out or `-`.
+- `agi council "question"` shows who takes part, the usual and the most usage in the unit the server gives, and that a council is very high cost, then asks. `--yes` answers the question; a run that cannot ask refuses to start without it. `--saved <name>` and `--starter <id>` choose another council than the default one. The question is read from standard input when it is left out or `-`. With a question given, standard input is left alone; `--stdin` sends what it holds along with the question, as text to work on and never as the person's words.
 - Who takes part, the usage and the progress go to standard error. The answer and its report go to standard output, and with `--json` one object: `ok`, `url` and `run`, the council as the server sent it.
 - Ctrl-C stops the following, never the council, and prints how to follow or stop it.
 - A council that waits for the person prints what it waits for and the commands that let it go on: `approve` for a plan, `resume` after a pause or a usage window, `resume --limit <amount>` or `finish` at its own limit. `resume` also goes on from a council that ended early, as a new one.

@@ -1239,6 +1239,7 @@ describe('Chat tab new chat Cloud send', () => {
       name: null,
       config: null,
       limit: { unit: 'plan_percent', value: 12 },
+      counted: { objectiveChars: 0, denseChars: 0, chat: ' ' },
     };
 
     beforeEach(() => useCouncilComposerStore.setState({ armed: { 'new-chat': council } }));
@@ -1258,8 +1259,7 @@ describe('Chat tab new chat Cloud send', () => {
       expect(mockStartCouncilTurn).toHaveBeenCalledWith({
         conversationId: 'conv-1',
         objective: 'Rewrite it?',
-        config: null,
-        limit: council.limit,
+        council,
       });
       expect(mockSendMessage).not.toHaveBeenCalled();
       expect(mockPush).toHaveBeenCalledTimes(1);
@@ -1281,7 +1281,7 @@ describe('Chat tab new chat Cloud send', () => {
     it('keeps and opens the chat when it may have started, with the council ready to ask for again', async () => {
       mockStartCouncilTurn.mockResolvedValue({
         started: false,
-        unanswered: true,
+        mayHaveStarted: true,
         message: 'Could not reach the server.',
       });
       render(<ChatTabScreen />);

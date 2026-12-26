@@ -710,8 +710,7 @@ export default function ChatScreen() {
         return startCouncilTurn({
           conversationId: id,
           objective: finalText,
-          config: dispatchOptions.council.config,
-          limit: dispatchOptions.council.limit,
+          council: dispatchOptions.council,
           onConsentDeclined: dispatchOptions.onConsentDeclined,
         }).then((result) => {
           if (result.started) {

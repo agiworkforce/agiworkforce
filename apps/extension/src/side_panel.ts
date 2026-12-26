@@ -237,6 +237,7 @@ import {
   type CouncilChoice,
   type CouncilSheet,
   type CouncilSheetDependencies,
+  type CouncilSheetOccasion,
 } from './features/side-panel/councilSheet';
 import { CouncilFollower } from './features/side-panel/councilFollower';
 import {
@@ -247,11 +248,17 @@ import {
   resetCouncilBlocks,
 } from './features/side-panel/councilBlock';
 import {
+  ChromeCouncilError,
+  councilErrorStatus,
   councilErrorText,
   createChromeCouncilApi,
-  isCouncilRefusal,
 } from './features/cloud-bridge/councilClient';
 import { councilReference, sameCouncilReference } from './lib/councilTurn';
+import {
+  councilTextSize,
+  isCouncilStartRefusal,
+  outgrowsCouncilEstimate,
+} from '@agiworkforce/client-runtime';
 import { SIDE_PANEL_PORT_NAME } from './features/side-panel/panelPresence';
 import { OPTIONS_DESTINATION, openOptionsDestination } from './features/side-panel/optionsLinks';
 import { compactAge } from './features/side-panel/compactAge';
@@ -7623,11 +7630,19 @@ const COUNCIL_UPGRADE_RECOVERY: ManagedQuotaRecovery = {
   ...(COUNCIL_PLAN ? { plan: COUNCIL_PLAN } : {}),
 };
 
-type CouncilAsk = Pick<CouncilStartRequest, 'objective' | 'attached' | 'config' | 'limit'>;
+interface CouncilAsk extends Pick<CouncilStartRequest, 'objective' | 'attached'> {
+  choice: CouncilChoice;
+  /** Set once a try got no answer: the council may be at work under this id. */
+  mayHaveStarted?: true;
+  /** Set when the limit no longer fits what is sent, so a retry shows a new estimate first. */
+  limitOutdated?: true;
+}
 /** What each start asked, by request id, for a retry while this panel stays open. */
 const councilAsks = new Map<string, CouncilAsk>();
 /** The starts on their way now, by request id. */
 const councilStarts = new Set<string>();
+/** The answer whose council the open setup sheet starts again. Null when it is for the next message. */
+let councilToRestart: string | null = null;
 
 const councilApi = createChromeCouncilApi({
   getAuthToken: async () => {
@@ -7711,14 +7726,62 @@ function attachedPageText(): string | undefined {
     : text;
 }
 
+/** What the composer's text asks for once its shortcuts are written out. */
+function councilObjective(text: string): { objective: string; asksForPage: boolean } {
+  const written = expandPromptShortcut(text.trim(), promptShortcuts);
+  const command = expandSlashCommand(written);
+  return {
+    objective: command?.prompt ?? written,
+    asksForPage: command?.captureContext === true,
+  };
+}
+
+/** The open chat as an estimate reads it: which one, how far it goes and its project. */
+function councilChatMark(): string {
+  return [_ctx.conversationId, _ctx.messages.length, _ctx.activeProject?.id].join(' ');
+}
+
+function askToRestart(): CouncilAsk | undefined {
+  const answer = _ctx.messages.find((message) => message.id === councilToRestart);
+  return answer?.councilStart ? councilAsks.get(answer.councilStart.id) : undefined;
+}
+
 function councilEstimateRequest(): ReturnType<CouncilSheetDependencies['request']> {
   const input = document.getElementById('sp-input') as HTMLTextAreaElement | null;
   const projectId = _ctx.activeProject?.id;
+  const ask = askToRestart();
   return {
-    text: `${input?.value.trim() ?? ''}${attachedPageText() ?? ''}`,
+    text: ask
+      ? [ask.objective, ...(ask.attached ?? []).map(({ text }) => text)].join('')
+      : `${councilObjective(input?.value ?? '').objective}${attachedPageText() ?? ''}`,
+    chat: councilChatMark(),
     conversationId: acknowledgedCloudConversationId(),
     projectId: projectId && UUID_PATTERN.test(projectId) ? projectId : null,
   };
+}
+
+function openCouncilSheet(
+  current: CouncilChoice | null,
+  trigger: HTMLElement | null,
+  occasion?: CouncilSheetOccasion & { restarts?: string },
+): void {
+  councilToRestart = occasion?.restarts ?? null;
+  councilSheet?.open(current, trigger, occasion);
+}
+
+function useCouncil(choice: CouncilChoice): void {
+  const ask = askToRestart();
+  if (ask && councilToRestart) {
+    ask.choice = choice;
+    delete ask.limitOutdated;
+    retryCouncilTurn(councilToRestart);
+    return;
+  }
+  composerCouncil = choice;
+  composerVideoMode = false;
+  composerSkill = null;
+  if (composerContextNotice === t('spCouncilOutgrown')) composerContextNotice = null;
+  updateAttachmentPreview();
 }
 
 /** Sends the composer's message to a council. False leaves the draft and the council as they are. */
@@ -7734,15 +7797,24 @@ function sendCouncilMessage(text: string, choice: CouncilChoice): boolean {
   if (editableRewrites.current()) return refuse(t('spCouncilNoRewrite'));
   if (!canAdmitComposerMessage(text)) return false;
   const pageText = attachedPageText();
-  const written = expandPromptShortcut(text.trim(), promptShortcuts);
-  const command = expandSlashCommand(written);
-  if (command?.captureContext && !pageText) return refuse(t('spCouncilAttachPage'));
-  const objective = command?.prompt ?? written;
+  const { objective, asksForPage } = councilObjective(text);
+  if (asksForPage && !pageText) return refuse(t('spCouncilAttachPage'));
   if (
     objective.length > COUNCIL_LIMITS.maxObjectiveChars ||
     (pageText?.length ?? 0) > COUNCIL_LIMITS.maxAttachedChars
   ) {
     return refuse(t('spCouncilTooLong'));
+  }
+  const size = councilTextSize(`${objective}${pageText ?? ''}`);
+  if (
+    choice.limit &&
+    (choice.counted.chat !== councilChatMark() || outgrowsCouncilEstimate(size, choice.counted))
+  ) {
+    openCouncilSheet(choice, document.getElementById('sp-input'), {
+      note: t('spCouncilOutgrown'),
+      startsNow: false,
+    });
+    return refuse(t('spCouncilOutgrown'));
   }
 
   const pages = !pageText
@@ -7766,7 +7838,7 @@ function sendCouncilMessage(text: string, choice: CouncilChoice): boolean {
   const question: ChatMessage = {
     id: `u-${Date.now()}`,
     role: 'user',
-    content: command?.prompt ?? written,
+    content: objective,
     timestamp: Date.now(),
     runtime: 'managed-cloud',
     cloudMessageId: crypto.randomUUID(),
@@ -7797,8 +7869,7 @@ function sendCouncilMessage(text: string, choice: CouncilChoice): boolean {
           ],
         }
       : {}),
-    ...(choice.config ? { config: choice.config } : {}),
-    ...(choice.limit ? { limit: choice.limit } : {}),
+    choice,
   });
   trimLiveMessages();
   _ctx.needsMessageRebuild = true;
@@ -7834,20 +7905,29 @@ async function runCouncilStart(question: ChatMessage, answer: ChatMessage): Prom
           conversationId: saved.cloudConversationId,
           userMessageId,
           assistantMessageId: startId,
-          ...ask,
+          objective: ask.objective,
+          ...(ask.attached ? { attached: ask.attached } : {}),
+          ...(ask.choice.config ? { config: ask.choice.config } : {}),
+          ...(ask.choice.limit ? { limit: ask.choice.limit } : {}),
           surface: 'chrome',
         };
         // An answer lost on the way is asked for once more: the same id returns the same council.
         started = await api.start(request).catch((error: unknown) => {
-          if (isCouncilRefusal(error)) throw error;
+          const refused = isCouncilStartRefusal(
+            councilErrorStatus(error),
+            ask.mayHaveStarted === true,
+          );
+          if (refused) throw error;
+          ask.mayHaveStarted = true;
           return api.start(request);
         });
         result = { council: councilReference(started.run) };
       }
     } catch (error) {
+      if (error instanceof ChromeCouncilError && error.limitOutdated) ask.limitOutdated = true;
       result = {
         errorText: councilErrorText(error, t('spCouncilStartFailed')),
-        refused: isCouncilRefusal(error),
+        refused: isCouncilStartRefusal(councilErrorStatus(error), ask.mayHaveStarted === true),
       };
     }
     if (!sameManagedCloudOwner(_ctx.managedCloudOwner, owner)) return;
@@ -7870,6 +7950,7 @@ async function runCouncilStart(question: ChatMessage, answer: ChatMessage): Prom
     if (started) councils.receive(started.run);
     saveMessages();
     renderMessages();
+    if (ask.limitOutdated) retryCouncilTurn(live.id);
   } catch (error) {
     console.warn('[SidePanel] Could not settle the council start:', error);
   } finally {
@@ -7892,10 +7973,19 @@ function retryCouncilTurn(messageId: string): void {
     }
     return;
   }
+  if (ask.limitOutdated) {
+    openCouncilSheet(ask.choice, document.getElementById('sp-input'), {
+      note: t('spCouncilLimitOutdated'),
+      startsNow: true,
+      restarts: messageId,
+    });
+    return;
+  }
   // The account said no to the old id. A start that may have arrived keeps its id.
   if (answer.councilStart.refused) {
     const startId = crypto.randomUUID();
     councilAsks.delete(answer.councilStart.id);
+    delete ask.mayHaveStarted;
     councilAsks.set(startId, ask);
     answer.councilStart = { id: startId };
     answer.cloudMessageId = startId;
@@ -8004,7 +8094,7 @@ function renderCouncilChip(bar: HTMLElement): void {
     t('spCouncilChange'),
   );
   change.addEventListener('click', () =>
-    councilSheet?.open(choice, document.getElementById('sp-input')),
+    openCouncilSheet(choice, document.getElementById('sp-input')),
   );
   chip.appendChild(change);
   const removeBtn = el(
@@ -16373,12 +16463,7 @@ function buildUI(): void {
   councilSheet = buildCouncilSheet({
     api: councilApi,
     request: councilEstimateRequest,
-    use: (choice) => {
-      composerCouncil = choice;
-      composerVideoMode = false;
-      composerSkill = null;
-      updateAttachmentPreview();
-    },
+    use: useCouncil,
     turnOff: turnOffCouncil,
     openWeb: (path) => void openAgiWebTab(path).catch(() => {}),
   });
@@ -20206,7 +20291,7 @@ function buildUI(): void {
   councilItem.addEventListener('click', () => {
     attachMenu.classList.remove('open');
     attachBtn.setAttribute('aria-expanded', 'false');
-    if (councilAccess?.available) councilSheet?.open(composerCouncil, attachBtn);
+    if (councilAccess?.available) openCouncilSheet(composerCouncil, attachBtn);
     else openQuotaRecovery(COUNCIL_UPGRADE_RECOVERY);
   });
   const renderModeItems = (): void => {

@@ -84,6 +84,7 @@ import {
   useCouncilComposerStore,
   type ArmedCouncil,
 } from '@/src/features/council/composerStore';
+import { useCouncilArrival } from '@/src/features/council/useCouncilArrival';
 import { useCouncilOffer } from '@/src/features/council/useCouncilOffer';
 import { useOutputFormatStore } from '@/src/features/chat/store/outputFormatStore';
 import { trailingMention, withoutTrailingMention } from '@/src/features/chat/utils/fileMention';
@@ -624,9 +625,13 @@ export function ChatInput({
       useCouncilComposerStore.getState().disarm(councilKey);
     }
   }, [armedCouncil, chosenForOneModel, councilKey, councilUsable]);
+  // Pasted blocks are part of a council's question.
+  const councilWords = [...attachments.map((a) => a.pastedText), text.trim()]
+    .filter(Boolean)
+    .join(PASTED_BLOCK_SEPARATOR);
   useEffect(() => {
-    noteCouncilDraft(councilKey, text);
-  }, [councilKey, text]);
+    noteCouncilDraft(councilKey, councilWords);
+  }, [councilKey, councilWords]);
   const activeToolStatuses = [
     ...(researchActive
       ? [
@@ -868,6 +873,21 @@ export function ChatInput({
     useComposerPrefillStore.getState().consume(prefillKey);
     inputRef.current?.focus();
   }, [pendingPrefill, prefillKey, updateText]);
+
+  const clearArrivedWords = useCallback(
+    (objective: string) => {
+      const pasted = attachmentsRef.current.flatMap((a) => a.pastedText ?? []);
+      const words = [...pasted, textRef.current.trim()].filter(Boolean);
+      const written = words.join(PASTED_BLOCK_SEPARATOR);
+      // A quoted reply stands before the words in what was sent.
+      const same = objective === written || objective.endsWith(`\n\n${written}`);
+      if (!written || !same) return;
+      updateText('');
+      setAttachments((current) => current.filter((a) => a.pastedText === undefined));
+    },
+    [updateText],
+  );
+  useCouncilArrival(councilKey, pendingPrefill === undefined, clearArrivedWords);
 
   const handOver = useComposerHandOverStore((state) =>
     conversationId ? state.pending[conversationId] : undefined,

@@ -1,4 +1,8 @@
-import { createCouncilApi, type CouncilApi } from '@agiworkforce/client-runtime';
+import {
+  createCouncilApi,
+  isCouncilLimitOutdated,
+  type CouncilApi,
+} from '@agiworkforce/client-runtime';
 import { FREE_TRIAL_GATEWAY, getAuthToken } from './freeTrialClient';
 import { platformRequestHeaders } from '../../platformHeaders';
 import { t } from '../../i18n';
@@ -10,18 +14,17 @@ export class ChromeCouncilError extends Error {
   constructor(
     message: string,
     readonly status: number,
+    /** The start named a limit that no longer fits what it sent, so only a new estimate helps. */
+    readonly limitOutdated = false,
   ) {
     super(message);
     this.name = 'ChromeCouncilError';
   }
 }
 
-/**
- * Whether the account said no. Anything else, a lost answer included, may have
- * reached it: the same start sent again returns the council it already began.
- */
-export function isCouncilRefusal(error: unknown): error is ChromeCouncilError {
-  return error instanceof ChromeCouncilError && error.status < 500;
+/** What the account answered a failed request with. Null when nothing came back. */
+export function councilErrorStatus(error: unknown): number | null {
+  return error instanceof ChromeCouncilError ? error.status : null;
 }
 
 export function councilErrorText(error: unknown, fallback: string): string {
@@ -37,6 +40,7 @@ async function readRefusal(response: Response): Promise<ChromeCouncilError> {
       ? message.trim().slice(0, MAX_REFUSAL_CHARS)
       : '',
     response.status,
+    isCouncilLimitOutdated(body),
   );
 }
 

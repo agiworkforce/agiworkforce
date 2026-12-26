@@ -3,11 +3,10 @@ import { ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type {
   CouncilEstimate,
-  CouncilEstimateReply,
   CouncilOverviewReply,
   CouncilResolvedSeat,
 } from '@agiworkforce/cloud-contracts';
-import { denseScriptCharacters, interactionMode } from '@agiworkforce/types';
+import { interactionMode } from '@agiworkforce/types';
 import { Button } from '@/components/ui/Button';
 import { LoadingIndicator } from '@/components/ui/LoadingIndicator';
 import { PressableBox } from '@/components/ui/PressableBox';
@@ -16,8 +15,6 @@ import { purchaseNeutralRemainder } from '@/services/failureCopy';
 import { exitMediaMode } from '@/src/features/chat/actions/mediaMode';
 import { useOutputFormatStore } from '@/src/features/chat/store/outputFormatStore';
 import { useMobileSkillSelectionStore } from '@/src/features/skills/selectionStore';
-import { useChatCloudMessageStore } from '@/stores/chat/chatCloudMessageStore';
-import { resolveCloudProjectId } from '@/stores/chat/chatMessageStore';
 import { useChatViewStore } from '@/stores/chat/chatViewStore';
 import { radii, useThemeColors } from '@/src/ui/theme';
 import { spacing, typeScale } from '@/src/ui/theme/tokens';
@@ -27,6 +24,7 @@ import {
   useCouncilComposerStore,
   type CouncilChoice,
 } from '../composerStore';
+import { armedWith, estimateCouncil, type CountedEstimate } from '../estimate';
 import { formatAmount, memberName, starterName } from '../presentation';
 import { councilApi, councilFailureMessage } from '../service';
 import { Body, CouncilSheet, Fact, Heading, SmallButton } from './CouncilParts';
@@ -181,36 +179,22 @@ function Setup({ draftKey }: { draftKey: string }) {
   const { t } = useTranslation('chat');
   const armed = useCouncilComposerStore((state) => state.armed[draftKey]);
   const { arm, disarm, closeSetup } = useCouncilComposerStore.getState();
-  const savedChat = useChatCloudMessageStore((state) =>
-    state.conversations.some((chat) => chat.id === draftKey),
-  );
   const [picked, setPicked] = useState<CouncilChoice>(armed ?? DEFAULT_COUNCIL);
 
   const overview = useCouncilRead(councilApi.overview, t('council.setup.failed'));
   const available = overview.value?.available === true;
   const readEstimate = useMemo(() => {
     if (!available) return null;
-    const draft = councilDraft(draftKey).trim();
-    const projectId = savedChat ? undefined : resolveCloudProjectId();
-    return (signal: AbortSignal): Promise<CouncilEstimateReply> =>
-      councilApi.estimate(
-        {
-          ...(picked.config ? { config: picked.config } : {}),
-          objectiveChars: draft.length,
-          denseChars: denseScriptCharacters(draft),
-          ...(savedChat ? { conversationId: draftKey } : {}),
-          ...(projectId ? { projectId } : {}),
-        },
-        signal,
-      );
-  }, [available, draftKey, picked, savedChat]);
+    return (signal: AbortSignal): Promise<CountedEstimate> =>
+      estimateCouncil(draftKey, councilDraft(draftKey), picked.config, signal);
+  }, [available, draftKey, picked]);
   const estimate = useCouncilRead(readEstimate, t('council.estimate.failed'));
   const councils = useMemo(
     () => (overview.value ? councilsOf(overview.value, t) : null),
     [overview.value, t],
   );
   const seats =
-    estimate.value?.seats ??
+    estimate.value?.reply.seats ??
     (picked.config === null ? overview.value?.defaultCouncil.seats : undefined);
 
   const choices = (list: readonly CouncilChoice[]) =>
@@ -234,15 +218,11 @@ function Setup({ draftKey }: { draftKey: string }) {
             {available ? (
               <Button
                 title={t('council.setup.done')}
-                disabled={estimate.value?.ready !== true}
+                disabled={estimate.value?.reply.ready !== true}
                 onPress={() => {
                   if (!estimate.value) return;
-                  const { config, estimate: shown } = estimate.value;
                   clearSingleModelChoices();
-                  arm(draftKey, {
-                    ...picked,
-                    limit: config.limits.spend === null ? shown.suggestedLimit : null,
-                  });
+                  arm(draftKey, armedWith(picked, estimate.value));
                 }}
                 testID="council-setup-use"
               />
@@ -300,7 +280,7 @@ function Setup({ draftKey }: { draftKey: string }) {
                   <SmallButton title={t('council.retry')} onPress={estimate.retry} />
                 </View>
               ) : estimate.value ? (
-                <Estimate estimate={estimate.value.estimate} />
+                <Estimate estimate={estimate.value.reply.estimate} />
               ) : (
                 <LoadingIndicator testID="council-estimate-loading" />
               )}

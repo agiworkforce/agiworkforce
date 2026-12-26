@@ -27,8 +27,11 @@ pub struct CouncilArgs {
     #[command(subcommand)]
     action: Option<CouncilSubcommand>,
     /// What the council should work on. Read from standard input when left out or `-`.
-    /// Text piped in beside a question goes along with it.
     question: Option<String>,
+    /// Send what standard input holds along with the question, as text to work on.
+    /// Without this, standard input is left alone when a question is given.
+    #[arg(long)]
+    stdin: bool,
     /// Use one of your saved councils, by its name.
     #[arg(long, value_name = "NAME", conflicts_with = "starter")]
     saved: Option<String>,
@@ -202,18 +205,37 @@ async fn pressed() {
     }
 }
 
-fn question(given: Option<&str>) -> anyhow::Result<Question> {
-    let written = given.filter(|text| text.trim() != "-");
-    let piped = crate::read_piped_stdin(given.is_some() && written.is_none())?.unwrap_or_default();
-    match written {
+/// Standard input is read only for a question that is left out or `-`, or when
+/// the person asks for it: a loop that reads its questions from it, and a
+/// caller that leaves it open, must not lose it or wait on it.
+fn question(given: Option<&str>, with_stdin: bool) -> anyhow::Result<Question> {
+    match given.filter(|text| text.trim() != "-") {
         Some(text) => Ok(Question {
             text: checked_question(text)?,
-            attached: checked_attachment(&piped)?,
+            attached: if with_stdin {
+                checked_attachment(&standard_input(true)?)?
+            } else {
+                None
+            },
         }),
         None => Ok(Question {
-            text: checked_question(&piped)?,
+            text: checked_question(&standard_input(with_stdin || given.is_some())?)?,
             attached: None,
         }),
+    }
+}
+
+fn standard_input(requested: bool) -> anyhow::Result<String> {
+    let not_text = |error: &anyhow::Error| {
+        error
+            .downcast_ref::<std::io::Error>()
+            .is_some_and(|error| error.kind() == std::io::ErrorKind::InvalidData)
+    };
+    match crate::read_piped_stdin(requested) {
+        Err(error) if not_text(&error) => anyhow::bail!(
+            "Standard input does not hold text: a council reads UTF-8 text only. Nothing was started."
+        ),
+        read => Ok(read?.unwrap_or_default()),
     }
 }
 
@@ -221,7 +243,7 @@ fn checked_attachment(text: &str) -> anyhow::Result<Option<String>> {
     let text = text.trim();
     if length(text) > super::MAX_ATTACHED_CHARS {
         anyhow::bail!(
-            "The text piped in is too long for a council. Keep it under {} characters.",
+            "Standard input is too long for a council. Keep it under {} characters.",
             super::MAX_ATTACHED_CHARS
         );
     }
@@ -300,7 +322,7 @@ async fn ask(
     args: &CouncilArgs,
     mode: StructuredOutput,
 ) -> anyhow::Result<i32> {
-    let question = question(args.question.as_deref())?;
+    let question = question(args.question.as_deref(), args.stdin)?;
     let overview = overview(client).await.map_err(CloudError::into_anyhow)?;
     if !overview.available {
         anyhow::bail!(render::unavailable(&overview));
@@ -476,7 +498,9 @@ async fn resume(
         if !run.can_continue {
             anyhow::bail!("This council has ended and has nothing left to go on with.");
         }
-        if run.answer.is_some() && !replaces_answer(yes)? {
+        // A council that went on from another one may have left that one's answer in the chat.
+        let answered = run.answer.is_some() || run.continued_from_run_id.is_some();
+        if answered && !replaces_answer(yes)? {
             eprintln!("The answer stays as it is.");
             return Ok(None);
         }

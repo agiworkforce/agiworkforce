@@ -167,6 +167,8 @@ pub struct Run {
     pub answer: Option<String>,
     #[serde(default, deserialize_with = "lenient")]
     pub can_continue: bool,
+    #[serde(default, deserialize_with = "lenient")]
+    pub continued_from_run_id: Option<String>,
     /// The council as the server sent it, for machine output.
     #[serde(skip)]
     pub raw: Value,

@@ -7,6 +7,19 @@ import {
   type CouncilResolvedSeat,
   type CouncilRun,
 } from '@agiworkforce/cloud-contracts';
+import type { ArmedCouncil } from '@/src/features/council/composerStore';
+
+/** The Default Council as the person armed it in an empty chat, with nothing written yet. */
+export function armedCouncil(overrides: Partial<ArmedCouncil> = {}): ArmedCouncil {
+  return {
+    choice: 'default',
+    name: null,
+    config: null,
+    limit: null,
+    counted: { objectiveChars: 0, denseChars: 0, chat: ' ' },
+    ...overrides,
+  };
+}
 
 export const RUN_ID = '11111111-1111-4111-8111-111111111111';
 export const CONVERSATION_ID = '22222222-2222-4222-8222-222222222222';
