@@ -134,6 +134,8 @@ import {
   type DeviceStepCapability,
 } from '@agiworkforce/local-runtime-contract';
 import { deviceStepToolDefs } from '@/lib/device-steps/device-tools';
+import type { DeviceWithdrawal } from '@/lib/device-steps/device-withdrawal';
+import { requestComesFromDevice } from '@/lib/device-steps/requesting-device';
 import {
   cloudHostStepToolDefs,
   resolveCloudHostForTurn,
@@ -2288,6 +2290,10 @@ export type ProcessedRequest = {
    * of the model.
    */
   deviceHost?: DesktopHostDeclaration;
+  /** The request came from `deviceHost` itself, as its sign-in proves, not only its header. */
+  askedOnDevice?: true;
+  /** The device a durable run had to leave out, and why. `deviceHost` is absent then. */
+  deviceWithdrawal?: DeviceWithdrawal;
   /**
    * The agent's cloud computer, declared by the server for a turn in the thread
    * of an agent whose environment is `computer`. Never set from a header.
@@ -5146,6 +5152,17 @@ async function processAdmittedRequest(
     planTier: subscription.plan_tier,
   });
   if (cloudHost) deviceHost = null;
+  const askedOnDevice = deviceHost
+    ? requestComesFromDevice(
+        (await scopedDbPromise).db,
+        request,
+        userId,
+        deviceHost.deviceId,
+      ).catch((error: unknown) => {
+        logger.warn({ error, requestId }, '[request-processor] declared device not confirmed');
+        return false;
+      })
+    : false;
   const disabledFeature = workspaceControls
     ? workspaceFeaturesForChatRequest(chatRequest, chatSurface).find(
         (feature) => !workspaceControls.featureAccess[feature],
@@ -8968,6 +8985,7 @@ async function processAdmittedRequest(
     requestId,
     chatSurface,
     ...(deviceHost ? { deviceHost } : {}),
+    ...(deviceHost && (await askedOnDevice) ? { askedOnDevice: true as const } : {}),
     ...(cloudHost ? { cloudHost } : {}),
     ...((deviceHost || cloudHost) && webSearchDomainPolicy
       ? { deviceWebDomainPolicy: webSearchDomainPolicy }

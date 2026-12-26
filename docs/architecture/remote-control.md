@@ -21,6 +21,12 @@ and the server refuses `/api/pair/initiate`, `/api/pair/claim` and the relay's
 `/api/pair/standing` recheck with 403 and `remote_control_coming_soon`, so a live pairing ends.
 Listing, renaming, unlinking and stopping remote work on a device keep working.
 
+Work a person asks for in AGI Desktop's own window, such as reading a file in a chat, is not remote
+work: `remote_enabled` on the device registration does not apply to it. The server tells the two apart
+by the sign-in of the request, which has to be the one the named device registered with
+(`requestComesFromDevice` in `apps/web/lib/device-steps/requesting-device.ts`), never by the header
+alone. A device the run has to leave out is named in the chat only when a step for it was asked for.
+
 ## What it is, and what it is not
 
 Remote control attaches a **companion** (the mobile app) to a **host** (the

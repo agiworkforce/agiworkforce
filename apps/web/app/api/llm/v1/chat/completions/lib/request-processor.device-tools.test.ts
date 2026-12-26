@@ -18,6 +18,11 @@ const mocks = vi.hoisted(() => ({
   scopedQuery: vi.fn(),
   reserveManagedUsage: vi.fn(),
   webDomains: vi.fn(),
+  credentialLink: vi.fn(),
+}));
+
+vi.mock('@/lib/server/device-credential-link', () => ({
+  resolveDeviceCredentialLink: mocks.credentialLink,
 }));
 
 vi.mock('@/lib/services/connector-policy-service', async (importOriginal) => ({
@@ -138,6 +143,7 @@ beforeEach(() => {
   mocks.customInstructions.mockResolvedValue(null);
   mocks.scopedQuery.mockResolvedValue([]);
   mocks.webDomains.mockResolvedValue(null);
+  mocks.credentialLink.mockResolvedValue({ credentialFamilyId: null, identitySessionId: null });
   mocks.reserveManagedUsage.mockImplementation(
     async ({ estimatedCostCents }: { estimatedCostCents: number }) => ({
       db: {},
@@ -168,6 +174,26 @@ describe('device tools are bound to a declared desktop host', () => {
     expect(result.chatSurface).toBe('desktop');
     expect(result.deviceHost?.deviceId).toBe('device-abc');
     expect(toolNames(result.llmRequest.tools)).toContain('device_read_file');
+  });
+
+  it('marks a turn as asked for on the device only when its sign-in registered that device', async () => {
+    const registered = { identitySessionId: 'sess-mac', installId: 'device-abc' };
+    mocks.scopedQuery.mockImplementation(async (sql: string, params: unknown[]) =>
+      sql.includes('install_id = $2')
+        ? params[1] === registered.installId && params[2] === registered.identitySessionId
+          ? [{ registered: 1 }]
+          : []
+        : [],
+    );
+    const askedFrom = async (key: string, identitySessionId: string | null) => {
+      mocks.credentialLink.mockResolvedValue({ credentialFamilyId: null, identitySessionId });
+      const result = await processRequest(chatRequest(key, 'desktop', true), auth());
+      return result.ok && result.askedOnDevice === true;
+    };
+
+    expect(await askedFrom('device-asked-1', 'sess-mac')).toBe(true);
+    expect(await askedFrom('device-asked-2', 'sess-elsewhere')).toBe(false);
+    expect(await askedFrom('device-asked-3', null)).toBe(false);
   });
 
   it('offers none to a browser tab that sends the same declaration', async () => {

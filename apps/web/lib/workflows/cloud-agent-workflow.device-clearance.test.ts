@@ -57,7 +57,10 @@ vi.mock('./steps/execute-cloud-agent-invocation', async (importOriginal) => ({
 }));
 
 import { cloudAgentWorkflow } from './cloud-agent-workflow';
-import { clearCloudAgentDevice } from '../device-steps/device-clearance-step';
+import {
+  clearCloudAgentDevice,
+  reportCloudAgentDeviceClearance,
+} from '../device-steps/device-clearance-step';
 import type { CloudAgentWorkflowInput } from './cloud-agent-workflow-input';
 
 type WorkflowModule = typeof import('workflow');
@@ -271,6 +274,29 @@ describe('a durable run consults the device registry before offering device tool
     await cloudAgentWorkflow(makeInput());
 
     expect(servedInput().processed.deviceHost).toBeUndefined();
+  });
+
+  it('keeps the device for work asked for on it while remote work is off', async () => {
+    mocks.query.mockResolvedValue([registryRow({ remote_enabled: false })]);
+    const input = makeInput();
+    input.processed.askedOnDevice = true;
+
+    await cloudAgentWorkflow(input);
+
+    expect(servedInput().processed.deviceHost).toMatchObject({ deviceId: INSTALL_ID });
+  });
+
+  it('writes nothing about a withdrawn device until a step for it is wanted', async () => {
+    mocks.query.mockResolvedValue([registryRow({ remote_enabled: false })]);
+
+    await cloudAgentWorkflow(makeInput());
+
+    expect(reportCloudAgentDeviceClearance).not.toHaveBeenCalled();
+    expect(servedInput().processed.deviceWithdrawal).toEqual({
+      deviceId: INSTALL_ID,
+      deviceName: 'Work MacBook',
+      reason: '"Work MacBook" has remote work switched off, so no step was sent to it.',
+    });
   });
 
   it('withdraws screen steps from a device that stopped reporting computer use', async () => {

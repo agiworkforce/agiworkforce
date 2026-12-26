@@ -40,3 +40,33 @@ export async function readRequestingDeviceId(
 ): Promise<string | null> {
   return (await readRequestingDevice(db, request, userId))?.id ?? null;
 }
+
+const REGISTERED_BY_CREDENTIAL_LINK = `
+  select 1 as registered
+    from device_registrations
+   where user_id = $1
+     and install_id = $2
+     and (identity_session_id = $3 or credential_family_id = $4)
+   limit 1`;
+
+/**
+ * Whether a request comes from the device whose install id it names. The id in
+ * a header is only a claim; the sign-in the device registered with, which this
+ * request has to carry too, is the proof.
+ */
+export async function requestComesFromDevice(
+  db: DatabaseAdapter,
+  request: NextRequest,
+  userId: string,
+  installId: string,
+): Promise<boolean> {
+  const link = await resolveDeviceCredentialLink(request, userId);
+  if (!link.identitySessionId && !link.credentialFamilyId) return false;
+  const rows = await db.query<{ registered: number }>(REGISTERED_BY_CREDENTIAL_LINK, [
+    userId,
+    installId,
+    link.identitySessionId,
+    link.credentialFamilyId,
+  ]);
+  return rows.length > 0;
+}

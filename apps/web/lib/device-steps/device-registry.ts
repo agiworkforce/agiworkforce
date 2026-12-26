@@ -468,10 +468,14 @@ function stepsStayOnThePhone(declaration: DesktopHostDeclaration): boolean {
  * `withdrawn` is for a device this account can no longer prove it owns or that
  * has switched remote work off; `wait` is for one that is merely asleep, which
  * is a pause, never a failure.
+ *
+ * Work the device itself asked for, in its own window, is not remote work, so
+ * `askedOnDevice` leaves the remote work switch out. Everything else still holds.
  */
-export function clearDeviceForRemoteSteps(
+export function clearDeviceForSteps(
   declaration: DesktopHostDeclaration,
   device: RegisteredDevice | null,
+  askedOnDevice = false,
 ): DeviceStepClearance {
   if (!device) {
     return {
@@ -485,7 +489,7 @@ export function clearDeviceForRemoteSteps(
       reason: `The credential "${declaration.deviceName}" registered with has been revoked, so no step was sent to it.`,
     };
   }
-  if (!device.remoteEnabled && !stepsStayOnThePhone(declaration)) {
+  if (!device.remoteEnabled && !askedOnDevice && !stepsStayOnThePhone(declaration)) {
     return {
       decision: 'withdrawn',
       reason: `"${declaration.deviceName}" has remote work switched off, so no step was sent to it.`,
