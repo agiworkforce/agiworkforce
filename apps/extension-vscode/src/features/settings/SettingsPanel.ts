@@ -153,7 +153,10 @@ export class SettingsPanel {
       {
         enableScripts: true,
         retainContextWhenHidden: true,
-        localResourceRoots: [vscode.Uri.joinPath(context.extensionUri, 'media')],
+        localResourceRoots: [
+          vscode.Uri.joinPath(context.extensionUri, 'media'),
+          vscode.Uri.joinPath(context.extensionUri, 'out', 'codicons'),
+        ],
       },
     );
     SettingsPanel.instance = new SettingsPanel(

@@ -125,7 +125,7 @@ async function runInlineCommandOnTarget(
     fix: `Find and fix any bugs or issues in the following ${lang} code. Provide the corrected code and explain each fix:\n\n\`\`\`${lang}\n${selectedText}\n\`\`\``,
     refactor: `Refactor the following ${lang} code to improve readability, maintainability, and performance. Explain each change:\n\n\`\`\`${lang}\n${selectedText}\n\`\`\``,
     tests: `Generate comprehensive unit tests for the following ${lang} code. Cover edge cases, error paths, and happy paths:\n\n\`\`\`${lang}\n${selectedText}\n\`\`\``,
-    docs: `Generate clear, accurate documentation comments (JSDoc/TSDoc/docstrings as appropriate) for the following ${lang} code:\n\n\`\`\`${lang}\n${selectedText}\n\`\`\``,
+    docs: `Add clear, accurate documentation comments (JSDoc/TSDoc/docstrings as appropriate) to the following ${lang} code. Give the complete code back in one code block, with the comments added and every existing line unchanged:\n\n\`\`\`${lang}\n${selectedText}\n\`\`\``,
   };
 
   const messages: LlmChatMessage[] = [
@@ -162,7 +162,7 @@ async function runInlineCommandOnTarget(
 
         progress.report({ increment: 100 });
 
-        if (command === 'tests' || command === 'docs') {
+        if (command === 'tests') {
           await showLlmResultInNewTab(result, commandLabel(command));
           return undefined;
         }
@@ -174,6 +174,7 @@ async function runInlineCommandOnTarget(
           commandLabel(command),
           {
             autoApply: autoApplyFixes && command === 'fix',
+            additionsOnly: command === 'docs',
             expectedDocument,
             cancellationToken: cancelSource.token,
           },

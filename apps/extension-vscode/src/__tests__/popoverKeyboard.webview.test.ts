@@ -75,7 +75,7 @@ describe('composer popover keyboard support', () => {
     plusBtn.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 
     const menu = document.getElementById('plusMenu')!;
-    const items = Array.from(menu.querySelectorAll('[role^="menuitem"]'));
+    const items = Array.from(menu.querySelectorAll('[role^="menuitem"]:not([hidden])'));
 
     press(menu, 'ArrowDown');
     expect(document.activeElement).toBe(items[1]);
@@ -85,6 +85,26 @@ describe('composer popover keyboard support', () => {
 
     press(menu, 'ArrowUp');
     expect(document.activeElement).toBe(items[items.length - 1]);
+  });
+
+  it('has one menu open at a time', () => {
+    boot();
+    const open = () =>
+      Array.from(document.querySelectorAll('.open'))
+        .map((menu) => menu.id)
+        .filter((id) => id !== '');
+    const press = (id: string) =>
+      document.getElementById(id)!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    press('modelPill');
+    expect(open()).toEqual(['modelPopover']);
+    press('actionsBtn');
+    expect(open()).toEqual(['actionsMenu']);
+    press('controlsSummary');
+    expect(open()).toEqual(['controlsPopover']);
+    press('plusBtn');
+    expect(open()).toEqual(['plusMenu']);
+    press('modelPill');
+    expect(open()).toEqual(['modelPopover']);
   });
 
   it('closes on Escape and returns focus to the opener', () => {
@@ -133,7 +153,7 @@ describe('composer popover keyboard support', () => {
     expect(modelPill.getAttribute('aria-expanded')).toBe('false');
   });
 
-  it('uses the canonical close helper for file and plan actions', () => {
+  it('uses the canonical close helper for file and web actions', () => {
     boot();
     const plusBtn = document.getElementById('plusBtn')!;
     const menu = document.getElementById('plusMenu')!;
@@ -147,7 +167,7 @@ describe('composer popover keyboard support', () => {
 
     plusBtn.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     document
-      .getElementById('plusMenuPlanMode')
+      .getElementById('plusMenuBrowse')
       ?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     expect(menu.classList.contains('open')).toBe(false);
     expect(plusBtn.getAttribute('aria-expanded')).toBe('false');

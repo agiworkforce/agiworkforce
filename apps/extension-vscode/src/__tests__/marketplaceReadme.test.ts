@@ -49,7 +49,12 @@ describe('Marketplace README', () => {
   });
 
   it('names every command exactly as the Command Palette shows it', () => {
-    const titles = new Set<string>(manifest.contributes.commands.map((entry) => entry.title));
+    const commands: Array<{ title: string; category?: string }> = manifest.contributes.commands;
+    const titles = new Set<string>(
+      commands.map(({ title, category }) =>
+        category === undefined ? title : `${category}: ${title}`,
+      ),
+    );
     const prefix = `${PRODUCT_NAMES.code}: `;
     const named = [
       ...new Set(

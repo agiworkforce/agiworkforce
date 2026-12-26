@@ -78,6 +78,14 @@ export function getSettingsWebviewContent(
             .toString(),
         )
       : '';
+  const codiconCssUri =
+    extensionUri && typeof webview.asWebviewUri === 'function'
+      ? escapeHtml(
+          webview
+            .asWebviewUri(vscode.Uri.joinPath(extensionUri, 'out', 'codicons', 'codicon.css'))
+            .toString(),
+        )
+      : '';
   const serializedState = serializeForInlineScript(initialState);
   const serializedSection = serializeForInlineScript(initialSection);
   const serializedFreePlanTiers = serializeForInlineScript(FREE_PLAN_TIERS);
@@ -120,12 +128,16 @@ ${LOCAL_CAPABILITY_TABS.map(
     <meta charset="UTF-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; style-src ${webview.cspSource} 'nonce-${nonce}'; script-src 'nonce-${nonce}'; img-src ${webview.cspSource};"
+      content="default-src 'none'; style-src ${webview.cspSource} 'nonce-${nonce}'; script-src 'nonce-${nonce}'; img-src ${webview.cspSource}; font-src ${webview.cspSource};"
     />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>${escapeHtml(PRODUCT_NAMES.code)} Settings</title>
+    ${codiconCssUri === '' ? '' : `<link rel="stylesheet" href="${codiconCssUri}" />`}
     <style nonce="${nonce}">
       :root {
+        /* Some themes give quiet buttons no fill at all; ours stay solid in every one. */
+        --quiet-button: color-mix(in srgb, var(--vscode-editor-foreground) 10%, var(--vscode-editor-background));
+        --quiet-button-hover: color-mix(in srgb, var(--vscode-editor-foreground) 16%, var(--vscode-editor-background));
         color-scheme: light dark;
         font-family: var(--vscode-font-family, system-ui, sans-serif);
         font-size: var(--type-body-size);
@@ -274,6 +286,9 @@ ${LOCAL_CAPABILITY_TABS.map(
       }
 
       .nav-button {
+        display: flex;
+        align-items: center;
+        gap: 9px;
         width: 100%;
         min-height: var(--control-lg);
         padding: 6px 10px;
@@ -284,6 +299,8 @@ ${LOCAL_CAPABILITY_TABS.map(
         text-align: left;
         cursor: pointer;
       }
+
+      .nav-button .codicon { flex-shrink: 0; font-size: 16px; }
 
       .nav-button:hover {
         background: var(--vscode-list-hoverBackground);
@@ -304,15 +321,15 @@ ${LOCAL_CAPABILITY_TABS.map(
       .raw-settings-button {
         width: 100%;
         padding: 7px 10px;
-        border: 1px solid var(--vscode-button-border, var(--vscode-panel-border));
+        border: 1px solid var(--vscode-contrastBorder, transparent);
         border-radius: var(--corner-control);
-        color: var(--vscode-button-secondaryForeground);
-        background: var(--vscode-button-secondaryBackground);
+        color: var(--vscode-editor-foreground);
+        background: var(--quiet-button);
         cursor: pointer;
       }
 
       .raw-settings-button:hover {
-        background: var(--vscode-button-secondaryHoverBackground);
+        background: var(--quiet-button-hover);
       }
 
       .content {
@@ -756,13 +773,13 @@ ${LOCAL_CAPABILITY_TABS.map(
       }
 
       .secondary-button {
-        border: 1px solid var(--vscode-button-border, var(--vscode-panel-border));
-        color: var(--vscode-button-secondaryForeground);
-        background: var(--vscode-button-secondaryBackground);
+        border: 1px solid var(--vscode-contrastBorder, transparent);
+        color: var(--vscode-editor-foreground);
+        background: var(--quiet-button);
       }
 
       .secondary-button:hover {
-        background: var(--vscode-button-secondaryHoverBackground);
+        background: var(--quiet-button-hover);
       }
 
       .primary-button {
@@ -1265,21 +1282,21 @@ ${LOCAL_CAPABILITY_TABS.map(
         <nav class="nav" id="settingsNav" aria-label="Settings sections">
           <div class="nav-group" role="group" aria-labelledby="nav-workspace-label">
             <span class="nav-group-label" id="nav-workspace-label">Workspace</span>
-            <button class="nav-button" type="button" data-section="general">General</button>
-            <button class="nav-button" type="button" data-section="configuration">Runtime</button>
-            <button class="nav-button" type="button" data-section="personalization">Instructions &amp; editor</button>
-            <button class="nav-button" type="button" data-section="usage">Usage &amp; billing</button>
+            <button class="nav-button" type="button" data-section="general"><span class="codicon codicon-settings" aria-hidden="true"></span>General</button>
+            <button class="nav-button" type="button" data-section="configuration"><span class="codicon codicon-terminal" aria-hidden="true"></span>Runtime</button>
+            <button class="nav-button" type="button" data-section="personalization"><span class="codicon codicon-note" aria-hidden="true"></span>Instructions &amp; editor</button>
+            <button class="nav-button" type="button" data-section="usage"><span class="codicon codicon-graph" aria-hidden="true"></span>Usage &amp; billing</button>
           </div>
           <div class="nav-group" role="group" aria-labelledby="nav-integrations-label">
             <span class="nav-group-label" id="nav-integrations-label">Integrations</span>
-            <button class="nav-button" type="button" data-section="mcp">MCP servers</button>
-            <button class="nav-button" type="button" data-section="hooks">Hooks</button>
-            <button class="nav-button" type="button" data-section="plugins">Plugins</button>
-            <button class="nav-button" type="button" data-section="skills">Skills</button>
+            <button class="nav-button" type="button" data-section="mcp"><span class="codicon codicon-mcp" aria-hidden="true"></span>MCP servers</button>
+            <button class="nav-button" type="button" data-section="hooks"><span class="codicon codicon-symbol-event" aria-hidden="true"></span>Hooks</button>
+            <button class="nav-button" type="button" data-section="plugins"><span class="codicon codicon-extensions" aria-hidden="true"></span>Plugins</button>
+            <button class="nav-button" type="button" data-section="skills"><span class="codicon codicon-library" aria-hidden="true"></span>Skills</button>
           </div>
           <div class="nav-group" role="group" aria-labelledby="nav-account-label">
             <span class="nav-group-label" id="nav-account-label">Account</span>
-            <button class="nav-button" type="button" data-section="account">Cloud account</button>
+            <button class="nav-button" type="button" data-section="account"><span class="codicon codicon-account" aria-hidden="true"></span>Cloud account</button>
           </div>
         </nav>
         <button
@@ -1883,7 +1900,7 @@ ${LOCAL_CAPABILITY_TABS.map(
           <div class="card">
             <div class="card-heading">
               <h3>Editor surfaces</h3>
-              <p>All editor decorations are opt-in so AGI does not crowd native VS Code controls.</p>
+              <p>Hover actions and code lenses stay off until you turn them on.</p>
             </div>
             <div class="setting-row">
               <div>
@@ -1911,6 +1928,23 @@ ${LOCAL_CAPABILITY_TABS.map(
                 <input
                   id="setting-code-lens"
                   data-setting="codeLensEnabled"
+                  data-kind="boolean"
+                  type="checkbox"
+                />
+                <span class="toggle-track" aria-hidden="true"></span>
+              </label>
+            </div>
+            <div class="setting-row">
+              <div>
+                <label class="setting-name" for="setting-mark-agent-edits">Marks on agent edits</label>
+                <span class="setting-description">
+                  Show what a reply changed in your files, with Keep and Undo at each change.
+                </span>
+              </div>
+              <label class="toggle" title="Marks on agent edits">
+                <input
+                  id="setting-mark-agent-edits"
+                  data-setting="markAgentEdits"
                   data-kind="boolean"
                   type="checkbox"
                 />
@@ -2356,6 +2390,7 @@ ${capabilityTabs}
           'memory.enabled': 'Memory',
           hoverEnabled: 'Hover actions',
           codeLensEnabled: 'Code lenses',
+          markAgentEdits: 'Marks on agent edits',
           autoApplyFixes: 'Auto-apply fixes',
           'inlineCompletions.enabled': 'Inline completions',
           'inlineCompletions.debounceMs': 'Inline completion delay',

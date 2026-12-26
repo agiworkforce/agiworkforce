@@ -11,6 +11,7 @@ import {
   ChatStateManager,
   type ExtToWebviewMessage,
 } from '../features/sidebar-webview/ChatStateManager';
+import { onTurnWritten } from '../features/sidebar-webview/turnFiles';
 import {
   presentChatError,
   presentTurnFailure,
@@ -5504,6 +5505,461 @@ describe('ChatStateManager local turn lifecycle', () => {
       detail: kind,
     });
   }
+
+  function requestEdit(harness: ReturnType<typeof makeHarness>, requestId: string): void {
+    harness.emit({
+      type: 'approval_requested',
+      threadId: 'thread-1',
+      turnId: 'turn-1',
+      requestId,
+      kind: 'FileEdit { path: "src/discount.ts" }',
+      summary: 'Allow this edit?',
+      detail: 'file: src/discount.ts',
+      askReason: 'permission_mode',
+      fileChanges: [
+        {
+          path: '/workspace/src/discount.ts',
+          oldText: 'one\ntwo\n',
+          newText: 'one\nthree\nfour\n',
+        },
+      ],
+    });
+  }
+
+  it('gives the question the change itself and the row of that write its lines', async () => {
+    const harness = makeHarness();
+    const turn = await runApprovalTurn(harness);
+    harness.emit({
+      type: 'tool_execution_start',
+      threadId: 'thread-1',
+      turnId: 'turn-1',
+      sequence: 1,
+      emittedAtMs: 1,
+      toolCallId: 'call-1',
+      name: 'edit_file',
+      category: 'filesystem',
+      summary: 'src/discount.ts',
+      input: { path: 'src/discount.ts', old_string: 'two', new_string: 'three\nfour' },
+    });
+    requestEdit(harness, 'edit-1');
+
+    const change = expect.objectContaining({
+      path: 'src/discount.ts',
+      name: 'discount.ts',
+      folder: 'src',
+      added: 2,
+      removed: 1,
+    });
+    await vi.waitFor(() =>
+      expect(harness.posted).toContainEqual({
+        type: 'approvalRequested',
+        payload: expect.objectContaining({
+          requestId: 'edit-1',
+          askReason: 'permission_mode',
+          changes: [change],
+        }),
+      }),
+    );
+    expect(harness.posted).toContainEqual({
+      type: 'toolCallStart',
+      payload: expect.objectContaining({ toolUseId: 'call-1', changes: [change] }),
+    });
+    expect(harness.posted).toContainEqual({
+      type: 'toolCallChanges',
+      payload: { toolUseId: 'call-1', changes: [change] },
+    });
+    await turn.finish();
+  });
+
+  it('shows a waiting permission question again when the panel is loaded again', async () => {
+    const harness = makeHarness();
+    const turn = await runApprovalTurn(harness);
+    requestApproval(harness, 'waiting', 'Exec { command: "echo check" }');
+    const card = expect.objectContaining({
+      type: 'approvalRequested',
+      payload: expect.objectContaining({ requestId: 'waiting' }),
+    });
+    await vi.waitFor(() => expect(harness.posted).toContainEqual(card));
+
+    harness.posted.length = 0;
+    await harness.manager.handleMessage({ type: 'ready' });
+    expect(harness.posted).toContainEqual(card);
+    await turn.finish();
+  });
+
+  it('lists what a reply changed, also when only a patch or a command wrote it', async () => {
+    const harness = makeHarness();
+    const marked = vi.fn();
+    const listener = onTurnWritten(marked);
+    Object.assign(harness.runtime, {
+      offers: vi.fn(async (capability: string) => capability === 'checkpoints'),
+      listReviewableTurnFiles: vi.fn().mockResolvedValue(new Map([['turn-1', ['src/a.ts']]])),
+      readTurnCheckpointFile: vi.fn().mockResolvedValue({
+        threadId: 'thread-1',
+        turnId: 'turn-1',
+        path: 'src/a.ts',
+        absolutePath: '/workspace/src/a.ts',
+        before: 'a',
+      }),
+      readTurnCheckpointDiff: vi.fn().mockResolvedValue({
+        threadId: 'thread-1',
+        turnId: 'turn-1',
+        index: 1,
+        files: [
+          {
+            path: 'src/a.ts',
+            status: 'modified',
+            binary: false,
+            hunks: [{ index: 0, header: '@@ -1 +1,2 @@', text: '@@ -1 +1,2 @@\n-a\n+b\n+c' }],
+          },
+        ],
+      }),
+    });
+    const turn = await runApprovalTurn(harness);
+    harness.emit({
+      type: 'tool_execution_start',
+      threadId: 'thread-1',
+      turnId: 'turn-1',
+      sequence: 1,
+      emittedAtMs: 1,
+      toolCallId: 'call-1',
+      name: 'apply_patch',
+      category: 'filesystem',
+      summary: 'patch',
+      input: { patch: '--- a/src/a.ts\n+++ b/src/a.ts\n@@ -1 +1,2 @@\n-a\n+b\n+c\n' },
+    });
+    await turn.finish();
+
+    await vi.waitFor(() =>
+      expect(harness.posted).toContainEqual({
+        type: 'turnFiles',
+        payload: {
+          turnId: 'turn-1',
+          more: 0,
+          files: [
+            {
+              path: 'src/a.ts',
+              name: 'a.ts',
+              folder: 'src',
+              status: 'modified',
+              added: 2,
+              removed: 1,
+              binary: false,
+            },
+          ],
+        },
+      }),
+    );
+    // The editor marks the lines from the same saved text.
+    await vi.waitFor(() => expect(marked).toHaveBeenCalledOnce());
+    expect(marked.mock.calls[0]?.[0]).toEqual([
+      { uri: expect.objectContaining({ fsPath: '/workspace/src/a.ts' }), before: 'a' },
+    ]);
+    listener.dispose();
+  });
+
+  function oneChangedFile() {
+    return {
+      offers: vi.fn(async (capability: string) => capability === 'checkpoints'),
+      listReviewableTurnFiles: vi.fn().mockResolvedValue(new Map([['turn-1', ['src/a.ts']]])),
+      readTurnCheckpointFile: vi.fn().mockResolvedValue({
+        threadId: 'thread-1',
+        turnId: 'turn-1',
+        path: 'src/a.ts',
+        absolutePath: '/workspace/src/a.ts',
+        before: 'a',
+      }),
+      readTurnCheckpointDiff: vi.fn().mockResolvedValue({
+        threadId: 'thread-1',
+        turnId: 'turn-1',
+        index: 1,
+        files: [{ path: 'src/a.ts', status: 'modified', binary: false, hunks: [] }],
+      }),
+    };
+  }
+
+  function patchStarted(harness: ReturnType<typeof makeHarness>): void {
+    harness.emit({
+      type: 'tool_execution_start',
+      threadId: 'thread-1',
+      turnId: 'turn-1',
+      sequence: 1,
+      emittedAtMs: 1,
+      toolCallId: 'call-1',
+      name: 'apply_patch',
+      category: 'filesystem',
+      summary: 'patch',
+      input: { patch: '--- a/src/a.ts\n+++ b/src/a.ts\n@@ -1 +1 @@\n-a\n+b\n' },
+    });
+  }
+
+  it.each([
+    ['during the reply', false],
+    ['before it began', true],
+  ])('marks no line in a file the person saved %s as its own', async (_when, savedBefore) => {
+    let saved: ((document: vscode.TextDocument) => unknown) | undefined;
+    vi.mocked(vscode.workspace.onDidSaveTextDocument).mockImplementation((listener) => {
+      saved = listener;
+      return new vscode.Disposable(() => undefined);
+    });
+    const harness = makeHarness();
+    const marked = vi.fn();
+    const listener = onTurnWritten(marked);
+    Object.assign(harness.runtime, oneChangedFile());
+    const save = () =>
+      saved?.({ uri: vscode.Uri.file('/workspace/src/a.ts') } as vscode.TextDocument);
+    const now = Date.now();
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(now);
+    if (savedBefore) save();
+    clock.mockReturnValue(now + 10);
+    const turn = await runApprovalTurn(harness);
+    patchStarted(harness);
+    if (!savedBefore) save();
+    await turn.finish();
+
+    await vi.waitFor(() =>
+      expect(harness.posted).toContainEqual(expect.objectContaining({ type: 'turnFiles' })),
+    );
+    await vi.waitFor(() => expect(harness.runtime.readTurnCheckpointFile).toHaveBeenCalledOnce());
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(marked).toHaveBeenCalledTimes(savedBefore ? 1 : 0);
+    listener.dispose();
+  });
+
+  it('does not mark a file the person saved when only a folder of the repository is open', async () => {
+    let saved: ((document: vscode.TextDocument) => unknown) | undefined;
+    vi.mocked(vscode.workspace.onDidSaveTextDocument).mockImplementation((listener) => {
+      saved = listener;
+      return new vscode.Disposable(() => undefined);
+    });
+    const harness = makeHarness();
+    const marked = vi.fn();
+    const listener = onTurnWritten(marked);
+    const runtime = oneChangedFile();
+    // Saved changes are named from the top of the repository, which here is above the open folder.
+    runtime.readTurnCheckpointDiff.mockResolvedValue({
+      threadId: 'thread-1',
+      turnId: 'turn-1',
+      index: 1,
+      files: [{ path: 'workspace/src/a.ts', status: 'modified', binary: false, hunks: [] }],
+    });
+    Object.assign(harness.runtime, runtime);
+    const turn = await runApprovalTurn(harness);
+    patchStarted(harness);
+    saved?.({ uri: vscode.Uri.file('/workspace/src/a.ts') } as vscode.TextDocument);
+    await turn.finish();
+    await vi.waitFor(() => expect(runtime.readTurnCheckpointFile).toHaveBeenCalledOnce());
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(marked).not.toHaveBeenCalled();
+    listener.dispose();
+  });
+
+  describe('undoing the files of a reply', () => {
+    type Section = { path: string; reason: string };
+    const undone = (partly: boolean) => ({
+      type: 'turnFilesUndone',
+      payload: { turnId: 'turn-1', partly },
+    });
+    const undo = { type: 'undoTurnChanges' as const, payload: { turnId: 'turn-1' } };
+    const documents = vscode.workspace as unknown as { textDocuments: unknown[] };
+
+    afterEach(() => {
+      documents.textDocuments = [];
+    });
+
+    async function finishedReply(options: {
+      files?: Array<{ path: string; status: 'added' | 'modified' | 'deleted' }>;
+      conflicted?: Section[];
+      whileItRuns?: () => void;
+      answer?: 'Undo';
+    }) {
+      const files = options.files ?? [{ path: 'src/a.ts', status: 'modified' as const }];
+      const conflicted = options.conflicted ?? [];
+      const harness = makeHarness();
+      const revertTurnFiles = vi.fn(
+        async (_thread: string, _turn: string, paths: readonly string[], preview: boolean) => ({
+          applied: paths.filter((file) => !conflicted.some(({ path: left }) => left === file)),
+          conflicted: conflicted.filter(({ path: left }) => paths.includes(left)),
+          preview,
+        }),
+      );
+      const runtime = oneChangedFile();
+      runtime.readTurnCheckpointDiff.mockResolvedValue({
+        threadId: 'thread-1',
+        turnId: 'turn-1',
+        index: 1,
+        files: files.map((file) => ({ ...file, binary: false, hunks: [] })),
+      });
+      runtime.readTurnCheckpointFile.mockImplementation(
+        async (_thread: string, _turn: string, file: string) => ({
+          threadId: 'thread-1',
+          turnId: 'turn-1',
+          path: file,
+          absolutePath: `/workspace/${file}`,
+          before: 'a',
+        }),
+      );
+      const revertThread = vi.fn();
+      Object.assign(harness.runtime, runtime, { revertTurnFiles, revertThread });
+      const turn = await runApprovalTurn(harness);
+      patchStarted(harness);
+      options.whileItRuns?.();
+      await turn.finish();
+      await vi.waitFor(() =>
+        expect(harness.posted).toContainEqual(expect.objectContaining({ type: 'turnFiles' })),
+      );
+      vi.mocked(vscode.window.showWarningMessage)
+        .mockReset()
+        .mockResolvedValue(options.answer as never);
+      vi.mocked(vscode.window.showInformationMessage).mockReset().mockResolvedValue(undefined);
+      vi.mocked(vscode.workspace.fs.delete).mockReset().mockResolvedValue(undefined);
+      const applied = () => revertTurnFiles.mock.calls.filter(([, , , preview]) => !preview);
+      const detail = (): string =>
+        (vi.mocked(vscode.window.showWarningMessage).mock.calls[0]?.[1] as { detail: string })
+          .detail;
+      return { harness, revertTurnFiles, revertThread, applied, detail };
+    }
+
+    it('names the file, asks, and only then reverses that reply alone', async () => {
+      const { harness, revertThread, applied, detail } = await finishedReply({});
+      await harness.manager.handleMessage(undo);
+      expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(
+        'Undo the changes of this reply?',
+        expect.objectContaining({ modal: true }),
+        'Undo',
+      );
+      expect(detail()).toBe('These files go back to how they were before this reply:\nsrc/a.ts');
+      expect(applied()).toEqual([]);
+      expect(harness.posted).not.toContainEqual(undone(false));
+
+      vi.mocked(vscode.window.showWarningMessage).mockResolvedValue('Undo' as never);
+      await harness.manager.handleMessage(undo);
+      expect(applied()).toEqual([['thread-1', 'turn-1', ['src/a.ts'], false]]);
+      expect(harness.posted).toContainEqual(undone(false));
+      // Going back in time would take the edits of later replies along.
+      expect(revertThread).not.toHaveBeenCalled();
+    });
+
+    it('says which files are removed, and puts them in the Trash', async () => {
+      const { harness, applied, detail } = await finishedReply({
+        files: [
+          { path: 'src/a.ts', status: 'modified' },
+          { path: 'src/new.ts', status: 'added' },
+        ],
+        answer: 'Undo',
+      });
+      await harness.manager.handleMessage(undo);
+      expect(detail()).toContain('This reply created these files. They are removed:\nsrc/new.ts');
+      expect(vscode.workspace.fs.delete).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ fsPath: '/workspace/src/new.ts' }),
+        { useTrash: true },
+      );
+      expect(applied()).toEqual([['thread-1', 'turn-1', ['src/a.ts'], false]]);
+      expect(harness.posted).toContainEqual(undone(false));
+    });
+
+    it('lets the runtime remove a new file where there is no Trash', async () => {
+      const { harness, applied } = await finishedReply({
+        files: [{ path: 'src/new.ts', status: 'added' }],
+        answer: 'Undo',
+      });
+      vi.mocked(vscode.workspace.fs.delete).mockRejectedValue(new Error('no trash here'));
+      await harness.manager.handleMessage(undo);
+      expect(applied()).toEqual([['thread-1', 'turn-1', ['src/new.ts'], false]]);
+    });
+
+    it('says when the person saved the same file while the reply ran', async () => {
+      let saved: ((document: vscode.TextDocument) => unknown) | undefined;
+      vi.mocked(vscode.workspace.onDidSaveTextDocument).mockImplementation((listener) => {
+        saved = listener;
+        return new vscode.Disposable(() => undefined);
+      });
+      const { harness, detail } = await finishedReply({
+        whileItRuns: () =>
+          saved?.({ uri: vscode.Uri.file('/workspace/src/a.ts') } as vscode.TextDocument),
+      });
+      await harness.manager.handleMessage(undo);
+      expect(detail()).toContain(
+        'You also saved these files while AGI was working. Your lines in them go away too:\nsrc/a.ts',
+      );
+    });
+
+    it('leaves a file that changed since, names it, and says the undo is partial', async () => {
+      const { harness, applied, detail } = await finishedReply({
+        files: [
+          { path: 'src/a.ts', status: 'modified' },
+          { path: 'src/b.ts', status: 'modified' },
+        ],
+        conflicted: [{ path: 'src/b.ts', reason: 'patch does not apply' }],
+        answer: 'Undo',
+      });
+      await harness.manager.handleMessage(undo);
+      expect(detail()).toContain(
+        'These files changed again since, and stay as they are:\nsrc/b.ts',
+      );
+      expect(applied()).toEqual([['thread-1', 'turn-1', ['src/a.ts'], false]]);
+      expect(harness.posted).toContainEqual(undone(true));
+      expect(vscode.window.showInformationMessage).toHaveBeenCalledWith(
+        expect.stringContaining('because they changed after this reply: src/b.ts'),
+      );
+    });
+
+    it('asks nothing when no file is as the reply left it', async () => {
+      const { harness, applied } = await finishedReply({
+        conflicted: [{ path: 'src/a.ts', reason: 'patch does not apply' }],
+      });
+      await harness.manager.handleMessage(undo);
+      expect(vscode.window.showWarningMessage).not.toHaveBeenCalled();
+      expect(vscode.window.showInformationMessage).toHaveBeenCalledWith(
+        expect.stringContaining('nothing to undo'),
+      );
+      expect(applied()).toEqual([]);
+      expect(harness.posted).not.toContainEqual(undone(false));
+    });
+
+    it('waits for unsaved changes in a file it would put back', async () => {
+      const { harness, applied } = await finishedReply({ answer: 'Undo' });
+      documents.textDocuments = [
+        { isDirty: true, uri: vscode.Uri.file('/workspace/src/a.ts') },
+        { isDirty: true, uri: vscode.Uri.file('/workspace/src/other.ts') },
+      ];
+      await harness.manager.handleMessage(undo);
+      expect(vscode.window.showWarningMessage).not.toHaveBeenCalled();
+      expect(vscode.window.showInformationMessage).toHaveBeenCalledWith(
+        expect.stringContaining('save or close src/a.ts first'),
+      );
+      expect(applied()).toEqual([]);
+    });
+
+    it('undoes nothing when a file changed while the question was open', async () => {
+      const { harness, revertTurnFiles, applied } = await finishedReply({});
+      vi.mocked(vscode.window.showWarningMessage).mockImplementation(async () => {
+        revertTurnFiles.mockResolvedValue({
+          applied: [],
+          conflicted: [{ path: 'src/a.ts', reason: 'patch does not apply' }],
+          preview: true,
+        });
+        return 'Undo' as never;
+      });
+      await harness.manager.handleMessage(undo);
+      expect(applied()).toEqual([]);
+      expect(vscode.workspace.fs.delete).not.toHaveBeenCalled();
+      expect(vscode.window.showInformationMessage).toHaveBeenCalledWith(
+        expect.stringContaining('nothing was undone'),
+      );
+    });
+
+    it('names every file up to thirty and says how many more the list holds', async () => {
+      const files = Array.from({ length: 32 }, (_, index) => ({
+        path: `src/f${index}.ts`,
+        status: 'modified' as const,
+      }));
+      const { harness, detail } = await finishedReply({ files });
+      await harness.manager.handleMessage(undo);
+      expect(detail().split('\n')).toHaveLength(32);
+      expect(detail()).toContain('…and 2 more, named in the list in the chat');
+    });
+  });
 
   it('requires a new shell decision even after a session approval was remembered', async () => {
     const harness = makeHarness();

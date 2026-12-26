@@ -5,7 +5,7 @@ import { resolveContained } from '@agiworkforce/utils/path-containment';
 import { getContextBuilder, type EditorContextSource } from './contextBuilder';
 import { CONTEXT_ATTACHMENT_KINDS, type ContextAttachmentKind } from '../protocol/webviewMessages';
 import { Config } from '../platform/config';
-import { tPlural } from '../l10n';
+import { t, tPlural } from '../l10n';
 import { MAX_TOTAL_REFERENCE_CHARS } from '../features/chat-participant/promptReferences';
 import { isPrivateDeveloperOutput } from '../features/sidebar-webview/developerOutput';
 import { latestTerminalOutput } from './terminalOutput';
@@ -31,6 +31,16 @@ export interface ContextAttachment {
   name: string;
   text: string;
   source?: { filePath: string; untitled?: boolean };
+}
+
+/** `Lines 12 to 17`, with the file's name in front when no chip beside it carries that name. */
+function selectionChipLabel(editor: EditorContextSource, unnamedFile: string | undefined): string {
+  const [from = '', to] = selectionRange(editor).split('-');
+  const lines =
+    to === undefined ? t('composer.oneLine', { line: from }) : t('composer.lines', { from, to });
+  return unnamedFile === undefined
+    ? lines
+    : t('composer.fileLines', { file: fileChipLabel(unnamedFile), lines });
 }
 
 const MAX_LISTED_FILES = 60;
@@ -629,16 +639,14 @@ export function resolveEditorContext(
   const selectionId = editorContextChipId('selection', context.relativePath);
   if (
     Config.editorContextAttachSelection() &&
+    editor !== undefined &&
     selection !== undefined &&
     !dismissed.has(selectionId)
   ) {
     snapshot.chips.push({
       id: selectionId,
       kind: 'selection',
-      label: fileChipLabel(
-        context.relativePath,
-        `${selection.name.slice(context.relativePath.length)} selection`,
-      ),
+      label: selectionChipLabel(editor, keepFile ? undefined : context.relativePath),
     });
     snapshot.texts.push(selection.text);
   }

@@ -1,6 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { parseBoundWebviewMessage, parseWebviewMessage } from '../protocol/webviewMessages';
 
+describe('messages about changed files', () => {
+  it('keeps which file of a question or a reply was pressed', () => {
+    for (const message of [
+      { type: 'reviewApprovalChange', payload: { requestId: 'req-1', index: 2 } },
+      { type: 'reviewTurnChanges', payload: { turnId: 'turn-1', path: 'src/a.ts' } },
+      { type: 'undoTurnChanges', payload: { turnId: 'turn-1' } },
+      { type: 'fileSearch', payload: { query: '' } },
+    ]) {
+      expect(parseWebviewMessage(message)).toEqual(message);
+    }
+  });
+});
+
 describe('composer action binding protocol', () => {
   const composer = { instance: 'current-webview', revision: 3, attachments: 0 };
   const action = {

@@ -303,6 +303,20 @@ describe('the CLI capability adapter', () => {
     );
   });
 
+  it('puts the commands people reach for first and the rest by name', () => {
+    const names = slashMenuEntries([]).map((entry) => entry.name);
+    expect(names.slice(0, 6)).toEqual([
+      '/model',
+      '/plan',
+      '/compact',
+      '/rewind',
+      '/clear',
+      '/resume',
+    ]);
+    const rest = names.slice(6);
+    expect(rest).toEqual([...rest].sort((left, right) => left.localeCompare(right)));
+  });
+
   it('keeps a listed command only when VS Code can run it, and serves aliases once', () => {
     const entries = slashMenuEntries([
       {

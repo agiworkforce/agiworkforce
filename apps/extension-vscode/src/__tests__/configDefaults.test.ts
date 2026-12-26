@@ -54,6 +54,7 @@ const KEY_MAP: Record<keyof typeof __CONFIG_DEFAULTS, string> = {
   agentEffort: 'agiWorkforce.agent.effort',
   agentThinking: 'agiWorkforce.agent.thinking',
   codeLensEnabled: 'agiWorkforce.codeLensEnabled',
+  markAgentEdits: 'agiWorkforce.markAgentEdits',
   hoverEnabled: 'agiWorkforce.hoverEnabled',
   autoApplyFixes: 'agiWorkforce.autoApplyFixes',
   memoryEnabled: 'agiWorkforce.memory.enabled',
@@ -247,10 +248,14 @@ describe('Config DEFAULTS ↔ package.json parity', () => {
     expect(commands.filter((entry) => /Sign In to AGI Cloud/u.test(entry.title ?? ''))).toEqual([
       expect.objectContaining({ command: 'agi-workforce.signIn' }),
     ]);
+    const paletteLabel = ({ category, title }: (typeof commands)[number]): string =>
+      category === undefined ? title : `${category}: ${title}`;
+    const prefix = `${PRODUCT_NAMES.code}: `;
     expect(
-      commands.filter((entry) => !(entry.title ?? '').startsWith(`${PRODUCT_NAMES.code}: `)),
+      commands
+        .map(paletteLabel)
+        .filter((label) => !label.startsWith(prefix) || label.lastIndexOf(prefix) !== 0),
     ).toEqual([]);
-    expect(commands.filter((entry) => entry.category !== undefined)).toEqual([]);
   });
 
   it('treats agent.mode = plan as active plan mode', () => {

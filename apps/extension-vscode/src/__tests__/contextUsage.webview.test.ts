@@ -205,6 +205,21 @@ describe('composer context usage chip', () => {
     expect(chip().textContent).toBe('');
   });
 
+  it('offers to shorten the chat where its size is shown', () => {
+    const { postMessage } = bootWebview();
+    const button = document.getElementById('shortenChat') as HTMLButtonElement;
+    expect(button.hidden).toBe(true);
+    postHostMessage('contextUsage', { usedTokens: 164_000, contextWindow: 200_000 });
+    expect(button.hidden).toBe(false);
+    expect(button.getAttribute('aria-label')).toBe(`Shorten this chat. ${chip().title}`);
+    button.click();
+    expect(postMessage).toHaveBeenLastCalledWith(
+      expect.objectContaining({ type: 'runSlashCommand', payload: { name: '/compact' } }),
+    );
+    postHostMessage('conversationCleared', {});
+    expect(button.hidden).toBe(true);
+  });
+
   it('clears the readout when the conversation it measured is replaced', () => {
     bootWebview();
 

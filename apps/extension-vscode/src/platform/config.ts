@@ -45,6 +45,7 @@ export interface MutableConfigValues {
   telemetryEnabled: boolean;
   hoverEnabled: boolean;
   codeLensEnabled: boolean;
+  markAgentEdits: boolean;
   autoApplyFixes: boolean;
   'memory.enabled': boolean;
   'inlineCompletions.enabled': boolean;
@@ -81,6 +82,7 @@ export const SETTINGS_PANEL_SETTING_KEYS = [
   'telemetryEnabled',
   'hoverEnabled',
   'codeLensEnabled',
+  'markAgentEdits',
   'autoApplyFixes',
   'memory.enabled',
   'inlineCompletions.enabled',
@@ -121,6 +123,7 @@ const DEFAULTS = {
   agentEffort: 'medium',
   agentThinking: false,
   codeLensEnabled: false,
+  markAgentEdits: true,
   hoverEnabled: false,
   autoApplyFixes: false,
   memoryEnabled: true,
@@ -255,6 +258,9 @@ export const Config = {
   codeLensEnabled(): boolean {
     return get<boolean>('codeLensEnabled', DEFAULTS.codeLensEnabled);
   },
+  markAgentEdits(): boolean {
+    return get<boolean>('markAgentEdits', DEFAULTS.markAgentEdits);
+  },
   autoApplyFixes(): boolean {
     return userChoiceUnlessOptedOut('autoApplyFixes', DEFAULTS.autoApplyFixes);
   },
@@ -368,6 +374,7 @@ export const Config = {
       telemetryEnabled: this.telemetryEnabled(),
       hoverEnabled: this.hoverEnabled(),
       codeLensEnabled: this.codeLensEnabled(),
+      markAgentEdits: this.markAgentEdits(),
       autoApplyFixes: this.autoApplyFixes(),
       'memory.enabled': this.memoryEnabled(),
       'inlineCompletions.enabled': this.inlineCompletionsEnabled(),

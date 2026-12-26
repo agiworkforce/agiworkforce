@@ -51,7 +51,7 @@ describe('Review changes in VS Code diff views', () => {
     expect(left.path).toBe('/repo/src/cart.js');
     expect(right.scheme).toBe('file');
     expect(right.fsPath).toBe('/repo/src/cart.js');
-    expect(title).toBe('src/cart.js (before turn 2 ↔ now)');
+    expect(title).toBe('src/cart.js, before this reply and now');
   });
 
   it('opens several files in the multi-file changes editor and leaves binary ones out', async () => {

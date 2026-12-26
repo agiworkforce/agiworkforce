@@ -98,7 +98,10 @@ describe('SettingsPanel', () => {
     const options = createPanel.mock.calls[0]?.[3] as {
       localResourceRoots?: Array<{ fsPath: string }>;
     };
-    expect(options.localResourceRoots?.map((uri) => uri.fsPath)).toEqual(['/mock/extension/media']);
+    expect(options.localResourceRoots?.map((uri) => uri.fsPath)).toEqual([
+      '/mock/extension/media',
+      '/mock/extension/out/codicons',
+    ]);
     expect(panelReveal).toHaveBeenCalledOnce();
     expect(panelPostMessage).toHaveBeenCalledWith({
       type: 'settings.navigate',

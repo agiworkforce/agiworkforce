@@ -65,6 +65,31 @@ describe('what @ offers in the composer', () => {
     await fs.rm(root, { recursive: true, force: true });
   });
 
+  it('offers the open files before anything is typed, the one in front first', async () => {
+    await fs.writeFile(path.join(root, '.env'), 'KEY=value');
+    const tab = (file: string, isActive = false) => ({
+      isActive,
+      input: new vscode.TabInputText(vscode.Uri.file(path.join(root, file))),
+    });
+    const groups = vscode.window.tabGroups as unknown as {
+      all: unknown[];
+      activeTabGroup: unknown;
+    };
+    const { all, activeTabGroup } = groups;
+    const front = { tabs: [tab('.env'), tab('docs/tier.md', true)] };
+    groups.activeTabGroup = front;
+    groups.all = [{ tabs: [tab('src/tier.ts', true), tab('docs/tier.md')] }, front];
+    try {
+      expect(await searchMentionTargets('')).toEqual([
+        { path: 'docs/tier.md', label: 'docs/tier.md' },
+        { path: 'src/tier.ts', label: 'src/tier.ts' },
+      ]);
+      expect(vscode.workspace.findFiles).not.toHaveBeenCalled();
+    } finally {
+      Object.assign(groups, { all, activeTabGroup });
+    }
+  });
+
   it('offers a symbol the language server knows, with the lines it occupies', async () => {
     vi.mocked(vscode.commands.executeCommand).mockResolvedValue([
       symbol(

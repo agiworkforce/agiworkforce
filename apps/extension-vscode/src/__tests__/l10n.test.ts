@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as vscode from 'vscode';
 
 import { catalogFor, DEFAULT_LOCALE, resolveLocale, SUPPORTED_LOCALES, t } from '../l10n';
-import { applyLlmEdit } from '../platform/applyEdit';
+import { applyLlmEdit, setEditReview } from '../platform/applyEdit';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 
 vi.mock('../platform/versionedEditorEdits', () => ({
@@ -125,6 +125,7 @@ describe('applyLlmEdit in a translated editor', () => {
       uri: vscode.Uri.file('/mock/workspace/a.ts'),
       version: 1,
       isClosed: false,
+      getText: () => 'const x = 0;',
     },
     edit: vi.fn(),
   } as unknown as vscode.TextEditor;
@@ -134,47 +135,54 @@ describe('applyLlmEdit in a translated editor', () => {
     expectedDocument: { uri: editor.document.uri, version: editor.document.version },
   };
 
-  it('prompts in the editor language', async () => {
-    vi.mocked(vscode.window.showInformationMessage).mockResolvedValue(undefined);
+  it('says where the change waits in the editor language', async () => {
+    const showDiff = vi.fn();
+    const review = setEditReview({ showDiff });
+    try {
+      await withLanguageAsync('ja', () =>
+        applyLlmEdit(editor, selection, `直しました。\n${response}`, 'Refactor', editOptions),
+      );
+    } finally {
+      review.dispose();
+    }
 
-    await withLanguageAsync('ja', () =>
-      applyLlmEdit(editor, selection, response, 'Refactor', editOptions),
-    );
-
+    expect(showDiff).toHaveBeenCalledOnce();
     expect(vscode.window.showInformationMessage).toHaveBeenCalledWith(
-      `${PRODUCT_NAMES.code}: Refactor の結果を適用しますか？`,
-      { modal: false },
-      'その場に適用',
-      '新しいタブで表示',
+      `${PRODUCT_NAMES.code}: a.ts に変更を用意しました。その場で適用または却下してください。`,
+      '説明を読む',
     );
   });
 
-  it('applies the edit when the translated button is clicked', async () => {
-    vi.mocked(vscode.window.showInformationMessage).mockResolvedValue(
-      'その場に適用' as unknown as undefined,
+  it('opens the explanation when the translated button is clicked', async () => {
+    vi.mocked(vscode.window.showInformationMessage).mockResolvedValueOnce(
+      '説明を読む' as unknown as undefined,
     );
-    vi.mocked(editor.edit).mockResolvedValue(true);
+    const review = setEditReview({ showDiff: vi.fn() });
+    try {
+      await withLanguageAsync('ja', () =>
+        applyLlmEdit(editor, selection, `直しました。\n${response}`, 'Refactor', editOptions),
+      );
+      await vi.waitFor(() =>
+        expect(vscode.workspace.openTextDocument).toHaveBeenCalledWith(
+          expect.objectContaining({ content: expect.stringContaining('直しました。') }),
+        ),
+      );
+    } finally {
+      review.dispose();
+    }
 
-    await withLanguageAsync('ja', () =>
-      applyLlmEdit(editor, selection, response, 'Refactor', editOptions),
-    );
-
-    expect(editor.edit).toHaveBeenCalledTimes(1);
-    expect(vscode.workspace.openTextDocument).not.toHaveBeenCalled();
+    expect(editor.edit).not.toHaveBeenCalled();
   });
 
   it('warns in the editor language when the document moved under the edit', async () => {
-    vi.mocked(vscode.window.showInformationMessage).mockResolvedValue(
-      'その場に適用' as unknown as undefined,
-    );
     vi.mocked(editor.edit).mockResolvedValue(false);
 
     await withLanguageAsync('ja', () =>
-      applyLlmEdit(editor, selection, response, 'Refactor', editOptions),
+      applyLlmEdit(editor, selection, response, 'Fix', { ...editOptions, autoApply: true }),
     );
 
     expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(
-      `${PRODUCT_NAMES.code}: 編集を適用できませんでした, ドキュメントが変更された可能性があります。`,
+      `${PRODUCT_NAMES.code}: 編集を自動適用できませんでした, ドキュメントが変更された可能性があります。`,
     );
   });
 });

@@ -160,15 +160,14 @@ describe('getWebviewContent, structural smoke', () => {
 
     expect(doc.querySelector('#modelPill')?.textContent).toBe('Auto');
     expect(doc.querySelector('#controlsSummary')).not.toBeNull();
-    expect(doc.querySelector('#controlsSummary')?.getAttribute('title')).toBe(
-      'Mode and reasoning effort',
-    );
+    expect(doc.querySelector('#controlsSummary')?.getAttribute('title')).toBe('Mode');
     expect(doc.querySelector('#modeChip')).toBeNull();
     expect(doc.querySelector('#effortChip')).toBeNull();
     expect(scriptBody).toContain('function renderModelPill()');
     expect(scriptBody).toContain('function renderControlsSummary()');
     expect(scriptBody).toContain("currentModelLabel + ', ' + effortShort");
-    expect(scriptBody).toContain("'Controls: ' + mode + ' mode'");
+    expect(scriptBody).toContain("'Mode: ' + mode");
+    expect(scriptBody).toContain("'Model: ' + modelPill.title");
   });
 
   it('colours code from the shared host/fallback aliases and exposes Copy to keyboard focus', () => {
@@ -179,7 +178,7 @@ describe('getWebviewContent, structural smoke', () => {
       .join('\n');
 
     expect(styles).toContain('pre code { color: var(--text-primary)');
-    expect(styles).toContain('pre { background: var(--bg-overlay)');
+    expect(styles).toContain('pre { background: var(--bg-elevated)');
     expect(styles).not.toContain('var(--vscode-textPreformat-foreground');
     // Code actions live in an always-visible header row (F42), so Copy is never
     // hidden behind hover and keyboard users reach it like any other button.
@@ -256,13 +255,11 @@ describe('getWebviewContent, structural smoke', () => {
     expect(doc.querySelector('#messages')?.getAttribute('aria-live')).toBe('polite');
     expect(doc.querySelector('#plusMenuUpload')?.tagName).toBe('BUTTON');
     expect(doc.querySelector('#plusMenuBrowse')?.tagName).toBe('BUTTON');
-    expect(doc.querySelector('#plusMenuPlanMode')?.tagName).toBe('BUTTON');
+    expect(doc.querySelector('#plusMenuPicture')?.tagName).toBe('BUTTON');
     expect(doc.querySelector('#plusBtn')?.getAttribute('aria-label')).toBe('Attach or use tools');
     expect(doc.querySelector('#meterDismissBtn')?.getAttribute('aria-label')).toBe(
       'Collapse usage meter',
     );
-    expect(doc.querySelector('#plusMenuPlanMode')?.textContent).toContain('Plan mode');
-    expect(doc.querySelector('#plusMenuPlanMode')?.textContent).not.toContain('Add context');
   });
 
   it('presents a polished workspace-first empty state and capability-aware add menu', () => {
@@ -279,7 +276,8 @@ describe('getWebviewContent, structural smoke', () => {
     expect(doc.querySelector('#plusMenuUpload')?.textContent).toContain('Attach workspace files');
     expect(doc.querySelector('#plusMenuBrowse')?.textContent).toContain('Browse the web');
     expect(doc.querySelector('#plusMenuBrowse')?.textContent).toContain('off in Local mode');
-    expect(doc.querySelector('#plusMenuPlanMode')?.textContent).toContain('Plan mode');
+    // Plan is one of the modes, and the mode button beside this menu holds them all.
+    expect(doc.querySelector('#plusMenu')?.textContent).not.toContain('Plan mode');
     expect(doc.querySelector('#controlsSummary')).not.toBeNull();
     expect(doc.querySelector('#plusMenuActions')).toBeNull();
   });
@@ -290,10 +288,27 @@ describe('getWebviewContent, structural smoke', () => {
       .map((style) => style.textContent ?? '')
       .join('\n');
 
-    for (const card of ['plan-card', 'activity-group', 'approval-card']) {
+    for (const card of ['plan-card', 'activity-group']) {
       const block = new RegExp(`\\n\\s*\\.${card} \\{([^}]*)\\}`).exec(styles)?.[1] ?? '';
       expect(block, card).toContain('flex-shrink: 0;');
     }
+  });
+
+  it('lets a waiting question give way in a low panel, so the message box and Stop stay on screen', () => {
+    const doc = new DOMParser().parseFromString(render(), 'text/html');
+    const styles = Array.from(doc.querySelectorAll('style'))
+      .map((style) => style.textContent ?? '')
+      .join('\n');
+    const block = (selector: string): string =>
+      new RegExp(`\\n\\s*\\.${selector} \\{([^}]*)\\}`).exec(styles)?.[1] ?? '';
+
+    expect(block('approval-card')).toContain('flex-shrink: 1;');
+    expect(block('approval-dock')).toContain('min-height: 0;');
+    expect(block('approval-card__body')).toMatch(/overflow(-y)?: auto;/);
+    expect(styles).toMatch(/\.input-area > :not\(\.approval-dock\) \{ flex-shrink: 0; \}/);
+    expect(styles).toMatch(
+      /\.approval-card__head, \.approval-card__file, \.approval-card__notes, \.approval-card__actions \{ flex-shrink: 0; \}/,
+    );
   });
 
   it('keeps the primary composer controls on-screen in a narrow VS Code sidebar', () => {
@@ -303,10 +318,10 @@ describe('getWebviewContent, structural smoke', () => {
       .map((style) => style.textContent ?? '')
       .join('\n');
 
-    // In a narrow panel the mode chip shows only its glyph so the model name
-    // keeps its room; the chip itself and its accessible name stay.
+    // The mode decides whether AGI asks first, so its name is readable at VS Code's own
+    // default width and gives way only below it.
     expect(styles).toMatch(
-      /@media \(max-width: 420px\) \{\s*\.controls-summary__label \{ display: none; \}/,
+      /@media \(max-width: 290px\) \{\s*\.controls-summary__label \{ display: none; \}/,
     );
     // The mode chip stays while a turn runs: Stop is one icon in the send slot.
     expect(styles).not.toContain(
@@ -315,7 +330,8 @@ describe('getWebviewContent, structural smoke', () => {
     // Tab order is visual order: Send comes first in the markup and Stop follows it,
     // with no CSS reordering between the two.
     expect(styles).toContain('.composer-card.is-streaming #sendBtn.follow-up { width:');
-    expect(styles).toContain('#stopBtn.visible { display: inline-flex; background:');
+    expect(styles).toContain('#stopBtn { display: none; background: var(--text-primary)');
+    expect(styles).toContain('#stopBtn.visible { display: inline-flex; }');
     expect(styles).not.toMatch(
       /\n\s*(?:\.composer-card[^{]*)?#(?:stop|send)Btn[^{]*\{[^}]*[;{ ]order:/,
     );
@@ -368,7 +384,7 @@ describe('getWebviewContent, structural smoke', () => {
       .map((script) => script.textContent ?? '')
       .join('\n');
 
-    expect(scriptBody).toContain("requestLabel.textContent = 'Request'");
+    expect(scriptBody).toContain('requestLabel.textContent = L10N.toolRequest');
     expect(scriptBody).toContain('requestEl.textContent = formatToolPayload(input)');
     expect(scriptBody).toContain(
       'renderToolResponse(tcEnd, msg.payload.output, msg.payload.isError)',

@@ -126,6 +126,7 @@ const settingValueSchemas = {
   telemetryEnabled: z.boolean(),
   hoverEnabled: z.boolean(),
   codeLensEnabled: z.boolean(),
+  markAgentEdits: z.boolean(),
   autoApplyFixes: z.boolean(),
   'memory.enabled': z.boolean(),
   'inlineCompletions.enabled': z.boolean(),

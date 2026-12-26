@@ -11,6 +11,7 @@ export const FILE_WRITE_TOOL_NAMES: readonly string[] = [
   'create_file',
   'edit_file',
   'edit',
+  'multiedit',
   'apply_patch',
   'notebook_edit',
 ];

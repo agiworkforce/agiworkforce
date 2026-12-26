@@ -287,11 +287,12 @@ describe('approval card in a dark, narrow sidebar', () => {
   it('draws pressable edges with the control token, not the divider', () => {
     boot();
     const css = styles();
-    expect(css).toMatch(/--control-border: var\(--vscode-contrastBorder, color-mix\(/u);
+    // Solid fills carry a control; only a high contrast theme draws its edge.
+    expect(css).toContain('--control-border: var(--vscode-contrastBorder, transparent);');
     const action = /\.approval-card__action \{[^}]*\}/u.exec(css)?.[0] ?? '';
     expect(action).toContain('border: 1px solid var(--control-border);');
     const guidance = /\.approval-card__guidance \{[^}]*\}/u.exec(css)?.[0] ?? '';
-    expect(guidance).toContain('border: 1px solid var(--control-border);');
+    expect(guidance).toContain('border: 1px solid var(--edge);');
   });
 
   it('scrolls to the card even when the reader had scrolled up, without focus pulling back', () => {
@@ -318,7 +319,7 @@ describe('approval card in a dark, narrow sidebar', () => {
     expect(focus).toHaveBeenCalledWith({ preventScroll: true });
   });
 
-  it('renders the runtime verdict word for word', () => {
+  it("shows the command and the runtime's own description of it word for word", () => {
     boot();
     deliver({
       type: 'approvalRequested',
@@ -326,6 +327,7 @@ describe('approval card in a dark, narrow sidebar', () => {
         requestId: 'req-2',
         toolLabel: 'shell commands',
         summary: 'Allow this command?',
+        command: 'git log --oneline -3',
         detail: 'git log --oneline -3\nFilesystem: reads files',
         riskLevel: 'low',
         reversible: true,
@@ -333,11 +335,8 @@ describe('approval card in a dark, narrow sidebar', () => {
       },
     });
     const card = document.querySelector('.approval-card') as HTMLElement;
-    expect(card.querySelector('.approval-card__risk')?.textContent).toBe('Low risk');
-    expect(card.querySelector('.approval-card__undo')?.textContent).toBe('Can be undone');
-    expect(card.querySelector('.approval-card__detail')?.textContent).toContain(
-      'Filesystem: reads files',
-    );
+    expect(card.querySelector('.approval-card__command')?.textContent).toBe('git log --oneline -3');
+    expect(card.querySelector('.approval-card__note')?.textContent).toBe('Filesystem: reads files');
   });
 });
 

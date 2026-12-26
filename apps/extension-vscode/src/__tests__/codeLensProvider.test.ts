@@ -21,8 +21,10 @@ function lensesFor(lines: string[], languageId: string): vscode.CodeLens[] {
   return new AgiCodeLensProvider().provideCodeLenses(documentOf(lines, languageId), token);
 }
 
+/** Asks about `line` with whatever it opens closed again, as it stands in a finished file. */
 function isDeclaration(line: string, languageId: string): boolean {
-  return lensesFor([line], languageId).length > 0;
+  const rest = line.endsWith('(') ? ['  ) {}'] : line.endsWith('{') ? ['}'] : [];
+  return lensesFor([line, ...rest], languageId).length > 0;
 }
 
 describe('code lenses, TypeScript declarations', () => {
@@ -60,6 +62,22 @@ describe('code lenses, TypeScript declarations', () => {
   it('leaves blank lines alone', () => {
     expect(isDeclaration('', lang)).toBe(false);
     expect(isDeclaration('   ', lang)).toBe(false);
+  });
+});
+
+describe('code lenses on a declaration whose end cannot be told', () => {
+  it('offers nothing, because an answer would replace only a part of it', () => {
+    const unfinished = ['function load() {', '  return 1;'];
+
+    expect(lensesFor(unfinished, 'typescript')).toEqual([]);
+    expect(lensesFor(['// TODO: finish this', ...unfinished], 'typescript')).toEqual([]);
+  });
+
+  it('gives the links the whole function when a string in it holds a brace', () => {
+    const lines = ['function parse(s) {', "  if (s === '}') return 1;", '  return 2;', '}'];
+
+    const [range] = lensesFor(lines, 'typescript')[0]!.command!.arguments as [vscode.Range];
+    expect([range.start.line, range.end.line]).toEqual([0, 3]);
   });
 });
 
@@ -132,7 +150,7 @@ describe('code lenses, the lens set on a declaration', () => {
     '}',
   ];
 
-  it('offers Ask AI, Tests, Refactor and Docs in that order', () => {
+  it('offers Ask, Write tests, Refactor and Write docs in that order', () => {
     expect(lensesFor(lines, 'typescript').map((lens) => lens.command?.command)).toEqual([
       'agi-workforce.explain',
       'agi-workforce.generateTests',
@@ -141,13 +159,21 @@ describe('code lenses, the lens set on a declaration', () => {
     ]);
   });
 
-  it('labels each lens for the editor gutter', () => {
+  it('names each link in plain words, without icons', () => {
     expect(lensesFor(lines, 'typescript').map((lens) => lens.command?.title)).toEqual([
-      '$(hubot) Ask AI',
-      '$(beaker) Tests',
-      '$(edit) Refactor',
-      '$(book) Docs',
+      'Ask',
+      'Write tests',
+      'Refactor',
+      'Write docs',
     ]);
+  });
+
+  it('names the links on a TODO note in plain words, without icons', () => {
+    expect(
+      lensesFor(['// TODO: retry the upload', 'const a = 1;'], 'typescript').map(
+        (lens) => lens.command?.title,
+      ),
+    ).toEqual(['Resolve TODO', 'Ask']);
   });
 
   it('gives every lens a tooltip naming the product', () => {
