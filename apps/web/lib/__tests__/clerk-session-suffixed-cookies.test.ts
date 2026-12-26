@@ -1,8 +1,10 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   clerkSessionCookieValue,
   clerkSessionEnded,
+  dropClerkClientCookie,
+  dropClerkSessionToken,
   hasClerkSessionCookie,
 } from '../clerk-session';
 
@@ -40,5 +42,35 @@ describe('the client cookie Clerk writes with an instance suffix', () => {
     const before = clerkSessionCookieValue();
     setCookies('__client_uat_Ab3dE-f_=1787000000');
     expect(clerkSessionCookieValue()).not.toBe(before);
+  });
+});
+
+describe('what an ended session leaves in the browser', () => {
+  const token = (sid: string) => `h.${btoa(JSON.stringify({ sid }))}.s`;
+
+  it('drops its token under both names, and one that names nobody', () => {
+    setCookies(`__session=${token('sess-a')}`, `__session_Ab3=${token('sess-a')}`, '__session_x=?');
+    dropClerkSessionToken(new Set(['sess-a']));
+    expect(document.cookie).toBe('');
+  });
+
+  it('leaves the token of somebody who signed in since', () => {
+    setCookies(`__session=${token('sess-b')}`);
+    dropClerkSessionToken(new Set(['sess-a']));
+    expect(document.cookie).toBe(`__session=${token('sess-b')}`);
+  });
+
+  it('removes the client cookie here and where the sign-in service set it', async () => {
+    const remove = vi.fn(async () => undefined);
+    vi.stubGlobal('cookieStore', { delete: remove });
+    vi.stubGlobal('location', { ...window.location, hostname: 'app.example.com' });
+    setCookies('__client_uat=1787000000');
+    await dropClerkClientCookie();
+    vi.unstubAllGlobals();
+    expect(hasClerkSessionCookie()).toBe(false);
+    expect(remove.mock.calls).toEqual([
+      [{ name: '__client_uat', domain: 'app.example.com', path: '/' }],
+      [{ name: '__client_uat', domain: 'example.com', path: '/' }],
+    ]);
   });
 });

@@ -52,16 +52,25 @@ export function dropClerkSessionToken(endedIds: ReadonlySet<string>): void {
 }
 
 /**
- * Says to every later page that nobody is signed in here, for an ended session whose end the sign-in
- * service could not record in this browser itself. It sets the cookie on a parent domain.
+ * Makes later pages load as signed out, for an ended session whose end the sign-in service could not
+ * record in this browser itself. While this cookie is live our server sends a page load to that
+ * service first, which cannot be reached. The service sets it for a parent domain, and only the
+ * Cookie Store can remove it there; a browser without one is sent on as before.
  */
-export function dropClerkClientCookie(): void {
+export async function dropClerkClientCookie(): Promise<void> {
   if (typeof document === 'undefined') return;
+  const names = Array.from(
+    document.cookie.matchAll(/(?:^|;\s*)(__client_uat(?:_[^=;]*)?)=/g),
+    (match) => match[1] ?? '',
+  );
   const labels = window.location.hostname.split('.');
-  const domains = labels.slice(0, -1).map((_, from) => labels.slice(from).join('.'));
-  for (const [, name] of document.cookie.matchAll(/(?:^|;\s*)(__client_uat(?:_[^=;]*)?)=/g)) {
+  const domains = labels
+    .slice(0, Math.max(1, labels.length - 1))
+    .map((_, from) => labels.slice(from).join('.'));
+  const store = 'cookieStore' in window ? window.cookieStore : undefined;
+  for (const name of names) {
     document.cookie = `${name}=; Max-Age=0; path=/`;
-    for (const domain of domains) document.cookie = `${name}=; Max-Age=0; path=/; domain=${domain}`;
+    await Promise.allSettled(domains.map((domain) => store?.delete({ name, domain, path: '/' })));
   }
 }
 

@@ -329,7 +329,7 @@ async function attemptToEnd(
     if (clerk?.loaded !== false && clerk?.session)
       await settle(clerk.setActive({ session: null }), LEAVE_LIMIT_MS);
     await forgetSession();
-    dropClerkClientCookie();
+    await dropClerkClientCookie();
     return 'unconfirmed';
   }
   const laterAnswer: Promise<LateAnswer> =
