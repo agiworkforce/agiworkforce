@@ -176,9 +176,9 @@ async function shareableProblems(): Promise<
   };
 }
 
-async function gitChanges(): Promise<{ name: string; text: string } | undefined> {
+async function gitChanges(diff: boolean): Promise<{ name: string; text: string } | undefined> {
   if (!vscode.workspace.isTrusted) return undefined;
-  const context = await getContextBuilder().getGitContext();
+  const context = await getContextBuilder().getGitContext({ diff });
   if (context === '' || context.startsWith(CLEAN_TREE_PREFIX)) return undefined;
   return { name: 'Git changes', text: context };
 }
@@ -329,7 +329,7 @@ export async function resolveContextMenuState(): Promise<ContextMenuItemState[]>
   const editors = openFiles();
   const reported = await shareableProblems();
   const trusted = vscode.workspace.isTrusted;
-  const changes = await gitChanges();
+  const changes = await gitChanges(false);
   const terminal = latestTerminalOutput();
 
   const details: Record<ContextAttachmentKind, ContextMenuItemState> = {
@@ -395,7 +395,7 @@ export async function buildContextAttachment(
         : { name: reported.name, text: reported.text, source: reported.source };
     }
     case 'git-diff':
-      return gitChanges();
+      return gitChanges(true);
     case 'terminal':
       return terminalOutput();
     case 'url':

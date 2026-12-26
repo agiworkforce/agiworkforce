@@ -5,11 +5,17 @@ import * as path from 'path';
 import { promisify } from 'util';
 import { getActiveWorkspaceFolderSync } from '../platform/workspaceFolders';
 import { redactTelemetryText } from '../core/telemetry';
+import { gitIgnoredPaths, settingsWithholdReason } from './contextExclusion';
 import { isPrivateDeveloperOutput } from '../features/sidebar-webview/developerOutput';
 
 const execFileAsync = promisify(execFile);
 
-const MAX_GIT_DIFF_CHARS = 2000;
+const MAX_GIT_DIFF_CHARS = 20_000;
+const MAX_FILE_DIFF_CHARS = 8_000;
+const MAX_FILE_DIFF_BYTES = 512 * 1024;
+const MAX_GIT_LIST_BYTES = 4 * 1024 * 1024;
+const MAX_LISTED_GIT_FILES = 8;
+const GIT_TIMEOUT_MS = 5000;
 const MAX_SELECTION_CHARS = 3000;
 const MAX_DIAGNOSTICS = 20;
 
@@ -101,6 +107,85 @@ export function inferLanguageFromUri(uri: vscode.Uri): string {
   return LANGUAGE_BY_EXTENSION[ext] ?? ext;
 }
 
+async function runGit(
+  cwd: string,
+  args: readonly string[],
+  maxBuffer = MAX_GIT_LIST_BYTES,
+): Promise<string> {
+  const { stdout } = await execFileAsync('git', [...args], {
+    cwd,
+    timeout: GIT_TIMEOUT_MS,
+    maxBuffer,
+  });
+  return stdout;
+}
+
+function listedFiles(files: readonly string[]): string {
+  return `${files.slice(0, MAX_LISTED_GIT_FILES).join(', ')}${files.length > MAX_LISTED_GIT_FILES ? '...' : ''}`;
+}
+
+/**
+ * The changed lines since the last commit, staged ones included, of the files the workspace's
+ * private-file rules let out. A deleted file and both names of a renamed one are judged by their
+ * own path. Secrets go before a diff is cut, so no half of one is left at the cut.
+ */
+async function changedLines(cwd: string): Promise<string[]> {
+  // Before the first commit there is no HEAD to compare with, only what is staged.
+  const base = await runGit(cwd, ['rev-parse', '--verify', '-q', 'HEAD']).then(
+    () => 'HEAD',
+    () => '--cached',
+  );
+  const diff = ['diff', base, '--no-renames', '--relative'];
+  const changed = (await runGit(cwd, [...diff, '--name-only', '-z']))
+    .split('\0')
+    .filter((file) => file !== '');
+  const uriOf = (file: string): vscode.Uri => vscode.Uri.file(path.join(cwd, file));
+  const ignored = await gitIgnoredPaths(changed.map(uriOf));
+  const isPrivate = (file: string): boolean =>
+    settingsWithholdReason(uriOf(file).fsPath) !== undefined || ignored.has(uriOf(file).fsPath);
+  const withheld = changed.filter(isPrivate);
+
+  const shown: string[] = [];
+  const tooLarge: string[] = [];
+  let room = MAX_GIT_DIFF_CHARS;
+  for (const file of changed.filter((candidate) => !isPrivate(candidate))) {
+    const text =
+      room > 0
+        ? await runGit(
+            cwd,
+            [
+              '--literal-pathspecs',
+              ...diff,
+              '--no-ext-diff',
+              '--no-textconv',
+              '--no-color',
+              '--',
+              file,
+            ],
+            MAX_FILE_DIFF_BYTES,
+          ).catch(() => undefined)
+        : undefined;
+    if (text === undefined) {
+      tooLarge.push(file);
+      continue;
+    }
+    const safe = redactTelemetryText(text).trimEnd();
+    const limit = Math.min(room, MAX_FILE_DIFF_CHARS);
+    shown.push(
+      safe.length > limit
+        ? `${safe.slice(0, limit)}\n... (the rest of this file is left out)`
+        : safe,
+    );
+    room -= Math.min(safe.length, limit);
+  }
+
+  return [
+    ...(shown.length > 0 ? [`\nChanges since the last commit:\n${shown.join('\n')}`] : []),
+    ...(tooLarge.length > 0 ? [`\nNot shown for size: ${listedFiles(tooLarge)}`] : []),
+    ...(withheld.length > 0 ? [`\nLeft out as private: ${listedFiles(withheld)}`] : []),
+  ];
+}
+
 export class ContextBuilder {
   getActiveFileContext(
     editor: EditorContextSource | undefined = vscode.window.activeTextEditor,
@@ -157,76 +242,59 @@ export class ContextBuilder {
     }
   }
 
-  async getGitContext(): Promise<string> {
+  async getGitContext({ diff = true }: { diff?: boolean } = {}): Promise<string> {
     try {
       const workspaceRoot = getActiveWorkspaceFolderSync()?.uri.fsPath;
       if (workspaceRoot === undefined) return '';
 
-      const execOpts = { cwd: workspaceRoot, timeout: 5000 };
-
       let statusOutput = '';
       try {
-        const result = await execFileAsync('git', ['status', '--porcelain'], execOpts);
-        statusOutput = result.stdout.trimEnd();
+        statusOutput = (await runGit(workspaceRoot, ['status', '--porcelain'])).trimEnd();
       } catch {
         return '';
       }
 
-      const diffOutput = await execFileAsync('git', ['diff', '--stat'], execOpts).then(
-        (result) => result.stdout.trim(),
-        () => '',
-      );
-
-      if (statusOutput === '' && diffOutput === '') {
+      if (statusOutput === '') {
         return 'Git: clean working tree, no changes.';
       }
 
       const parts: string[] = ['Git status:'];
 
-      if (statusOutput !== '') {
-        const lines = statusOutput.split('\n').filter((line) => line.length > 3);
-        const staged: string[] = [];
-        const modified: string[] = [];
-        const untracked: string[] = [];
+      const lines = statusOutput.split('\n').filter((line) => line.length > 3);
+      const staged: string[] = [];
+      const modified: string[] = [];
+      const untracked: string[] = [];
 
-        for (const line of lines) {
-          const index = line.charAt(0);
-          const worktree = line.charAt(1);
-          const file = line.slice(3);
+      for (const line of lines) {
+        const index = line.charAt(0);
+        const worktree = line.charAt(1);
+        const file = line.slice(3);
 
-          if (index === '?' && worktree === '?') {
-            untracked.push(file);
-          } else if (index !== ' ' && index !== '?') {
-            staged.push(file);
-          } else if (worktree !== ' ' && worktree !== '?') {
-            modified.push(file);
-          }
-        }
-
-        if (staged.length > 0) {
-          parts.push(
-            `  Staged (${staged.length}): ${staged.slice(0, 8).join(', ')}${staged.length > 8 ? '...' : ''}`,
-          );
-        }
-        if (modified.length > 0) {
-          parts.push(
-            `  Modified (${modified.length}): ${modified.slice(0, 8).join(', ')}${modified.length > 8 ? '...' : ''}`,
-          );
-        }
-        if (untracked.length > 0) {
-          parts.push(
-            `  Untracked (${untracked.length}): ${untracked.slice(0, 8).join(', ')}${untracked.length > 8 ? '...' : ''}`,
-          );
+        if (index === '?' && worktree === '?') {
+          untracked.push(file);
+        } else if (index !== ' ' && index !== '?') {
+          staged.push(file);
+        } else if (worktree !== ' ' && worktree !== '?') {
+          modified.push(file);
         }
       }
 
-      if (diffOutput !== '') {
-        let truncatedDiff = diffOutput;
-        if (truncatedDiff.length > MAX_GIT_DIFF_CHARS) {
-          truncatedDiff = truncatedDiff.slice(0, MAX_GIT_DIFF_CHARS) + '\n... (truncated)';
-        }
-        parts.push(`\nDiff summary:\n${redactTelemetryText(truncatedDiff)}`);
+      if (staged.length > 0) {
+        parts.push(`  Staged (${staged.length}): ${listedFiles(staged)}`);
       }
+      if (modified.length > 0) {
+        parts.push(`  Modified (${modified.length}): ${listedFiles(modified)}`);
+      }
+      if (untracked.length > 0) {
+        parts.push(`  Untracked (${untracked.length}): ${listedFiles(untracked)}`);
+      }
+
+      if (diff)
+        parts.push(
+          ...(await changedLines(workspaceRoot).catch(() => [
+            '\nThe changed lines could not be read.',
+          ])),
+        );
 
       return parts.join('\n');
     } catch {
