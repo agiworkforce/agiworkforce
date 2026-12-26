@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F013-01 Typing, new lines and height
 
@@ -64,7 +65,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web and Desktop (Desktop shows the hosted web app, doc: AGENTS.md section 5): the message box at the bottom of a chat, labelled 'Message input' (apps/web/features/chat/components/Composer/ComposerInput.tsx:153).
 - Mobile: the chat screen input labelled 'Message input' (apps/mobile/src/features/chat/components/ChatInput.tsx:2128).
 - CLI: the composer line of the terminal UI (apps/cli/src/tui/tui_app.rs:3170).
-- VS Code: the sidebar chat box labelled 'Chat input' with placeholder 'Describe a task…' (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:3344).
+- VS Code: the sidebar message box, whose grey words and spoken name are 'Describe a task. @ adds files, / runs commands' (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts).
 - Chrome extension: the side-panel box labelled 'Message AGI' with the placeholder 'How can I help you today?' (apps/extension/src/side_panel.ts:14170; apps/extension/_locales/en/messages.json:211).
 
 **Before you start**

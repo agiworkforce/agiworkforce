@@ -7,6 +7,7 @@ import type {
   CheckpointFileResponse,
 } from '@agiworkforce/types/protocol';
 import * as vscode from 'vscode';
+import { t } from '../../l10n';
 
 const TRANSCRIPT_SCHEME = 'agi-subagent-transcript';
 const COMMAND_SCHEME = 'agi-background-command';
@@ -162,6 +163,16 @@ export async function showTurnCheckpointDiff(checkpoint: CheckpointDiffResponse)
 }
 
 /**
+ * A file's earlier text as a read-only document at the file's own path, to compare the file with.
+ * `key` names the text, so asking again finds the same tab.
+ */
+export function earlierTextUri(file: vscode.Uri, text: string, key: string): vscode.Uri {
+  const uri = file.with({ scheme: TURN_REVIEW_SCHEME, query: key });
+  views.set(uri.toString(), { uri, text });
+  return uri;
+}
+
+/**
  * Opens a turn's own changes in VS Code's diff views: each file as it stood before the turn
  * (read-only, on the left) against the file on disk now. One file opens `vscode.diff`; several
  * open the multi-file changes editor (`vscode.changes`), and if that command is missing each file
@@ -203,7 +214,7 @@ export async function showTurnCheckpointChanges(
     }
     pairs.push({ path: file.path, left, right });
   }
-  const title = (path: string) => `${path} (before turn ${checkpoint.index} ↔ now)`;
+  const title = (path: string) => t('editorChange.comparedTitle', { file: path });
   const [only] = pairs;
   if (pairs.length === 1 && only !== undefined) {
     await vscode.commands.executeCommand('vscode.diff', only.left, only.right, title(only.path));

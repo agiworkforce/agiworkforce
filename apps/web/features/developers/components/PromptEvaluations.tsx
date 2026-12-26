@@ -17,7 +17,7 @@ import {
 import { toUserMessage } from '@/lib/user-error-message';
 import type { EvalRunSummary, PromptsApi } from '../lib/prompts-client';
 import { runGatewayCompletion } from '../lib/run-completion';
-import { diffLines } from '../lib/text-diff';
+import { diffLines } from '@agiworkforce/utils';
 import { parseCasesCsv } from '../lib/cases-csv';
 
 const RUN_CONCURRENCY = 3;

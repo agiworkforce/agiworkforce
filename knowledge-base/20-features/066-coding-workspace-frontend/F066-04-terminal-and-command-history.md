@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F066-04 Terminal and command history
 
@@ -64,7 +65,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - 'Running in this folder' list inside the Changes panel (LocalRunningCommands.tsx; local-code.ts:'runningCommands').
 - Cloud session: command box in the changes panel (CodeChangesPanel.tsx:540-575; CODE_COPY.commandLabel).
 - CLI: type ! then a command; /tasks list|show|output|stop (tui_app.rs:7383-7405; registry.rs:484-500).
-- VS Code: 'Code: Run Terminal Command', 'Code: Add Terminal Output to Chat', 'Code: Explain Terminal Output', 'Code: Suggest Terminal Command' (package.json).
+- VS Code: 'AGI Code: Run Terminal Command', 'AGI Code: Add Terminal Output to Chat', 'AGI Code: Explain Terminal Output', 'AGI Code: Suggest Terminal Command' (package.json).
 - Mobile: command items in the session timeline (not read in detail), flag-gated.
 
 **Before you start**

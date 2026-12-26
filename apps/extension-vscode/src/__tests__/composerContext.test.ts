@@ -353,26 +353,26 @@ describe('editor context chips', () => {
 
     const snapshot = resolveEditorContext(new Set());
 
-    expect(snapshot.chips.map((chip) => chip.label)).toEqual(['app.ts', 'app.ts:1-3 selection']);
+    expect(snapshot.chips.map((chip) => chip.label)).toEqual(['app.ts', 'Lines 1 to 3']);
     expect(snapshot.texts).toEqual([
       'Selected from src/app.ts (typescript), lines 1-3:\nexport function add(a, b) {\n  return a + b;\n}',
     ]);
   });
 
   it.each([
-    { from: 1, to: 7, endCharacter: 0, label: '1-6' },
-    { from: 2, to: 4, endCharacter: 0, label: '2-3' },
-    { from: 2, to: 4, endCharacter: 3, label: '2-4' },
-    { from: 5, to: 6, endCharacter: 0, label: '5' },
+    { from: 1, to: 7, endCharacter: 0, label: '1-6', chip: 'Lines 1 to 6' },
+    { from: 2, to: 4, endCharacter: 0, label: '2-3', chip: 'Lines 2 to 3' },
+    { from: 2, to: 4, endCharacter: 3, label: '2-4', chip: 'Lines 2 to 4' },
+    { from: 5, to: 6, endCharacter: 0, label: '5', chip: 'Line 5' },
   ])(
     'does not count the line a whole-line selection ends on (VSCODE-SELECTION-RANGE-END-01): $label',
-    ({ from, to, endCharacter, label }) => {
+    ({ from, to, endCharacter, label, chip: shown }) => {
       setActiveEditor({ empty: false, from, to, endCharacter });
       activeFile('selected');
 
       const snapshot = resolveEditorContext(new Set());
 
-      expect(snapshot.chips.map((chip) => chip.label)).toContain(`app.ts:${label} selection`);
+      expect(snapshot.chips.map((chip) => chip.label)).toContain(shown);
       expect(snapshot.texts[0]).toContain(`, lines ${label}:`);
     },
   );
@@ -418,7 +418,9 @@ describe('editor context chips', () => {
 
     const snapshot = resolveEditorContext(new Set(['active-file:src/app.ts']));
 
-    expect(snapshot.chips.map((chip) => chip.kind)).toEqual(['selection']);
+    expect(snapshot.chips.map(({ kind, label }) => [kind, label])).toEqual([
+      ['selection', 'app.ts, Lines 1 to 3'],
+    ]);
     expect(snapshot.contextFiles).toEqual([]);
     expect(snapshot.texts).toHaveLength(1);
   });
@@ -504,7 +506,10 @@ describe('chips for files with the same name (VSCODE-SAME-NAME-CHIPS-01)', () =>
 
     const labels = resolveEditorContext(new Set()).chips.map((chip) => chip.label);
 
-    expect(labels).toEqual(['format.js · src', 'format.js:1-6 selection · src']);
+    expect(labels).toEqual(['format.js, src', 'Lines 1 to 6']);
+
+    const alone = resolveEditorContext(new Set(['active-file:src/format.js'])).chips;
+    expect(alone.map((chip) => chip.label)).toEqual(['format.js, src, Lines 1 to 6']);
   });
 
   it('keeps the plain name when no other open editor shares it', () => {

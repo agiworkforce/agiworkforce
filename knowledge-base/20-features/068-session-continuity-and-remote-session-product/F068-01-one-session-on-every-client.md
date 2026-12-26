@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F068-01 One session on every client
 
@@ -53,7 +54,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Start a cloud session on the web, then follow it from the phone.
 - Run agi code list in a terminal to find a session id, then open it on the web.
-- Open the same cloud session from the VS Code Sessions sheet and continue the chat there.
+- Open the same cloud session from the VS Code Chats sheet and continue the chat there.
 - Open a local CLI session in the desktop app's Code view (same host store).
 
 ## 2. User experience
@@ -64,7 +65,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Desktop: the Electron window shows the hosted web app, so it is the same /code page (doc: AGENTS.md section 5); local sessions appear in the web Code view only when it runs inside the desktop host (apps/web/features/code/hooks/use-local-sessions.ts:17-20,120).
 - Phone: route cloud-code and cloud-code/<session id> (apps/mobile/app/(app)/cloud-code/[sessionId].tsx:4-6); the screen title is 'AGI Code' (packages/contracts/types/src/pairing.ts:30).
 - CLI: agi code list, agi code show <id>, agi code open <id> (apps/cli/src/lib.rs:1092-1097,1203-1214).
-- VS Code: command 'Code: Open AGI Code Session' (apps/extension-vscode/package.json:596-599) and the cloud tasks tree that refreshes every 15 seconds (apps/extension-vscode/src/features/cloud-tasks/cloudTasksTree.ts:10).
+- VS Code: command 'AGI Code: Open AGI Code Session' (apps/extension-vscode/package.json:596-599) and the cloud tasks tree that refreshes every 15 seconds (apps/extension-vscode/src/features/cloud-tasks/cloudTasksTree.ts:10).
 
 **Before you start**
 

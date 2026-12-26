@@ -5,7 +5,7 @@ path: /cli
 category: surfaces
 tags: custom instructions, instructions, agents.md, claude.md, instructions.md, rules, repository memory, remember for this repository, project instructions
 platforms: cli, vscode, macos, windows, linux
-updated: 2026-10-12
+updated: 2026-12-26
 description: Which instruction files the CLI reads before a session, how repository memory works and how VS Code sets instructions.
 scope: public
 ---
@@ -28,15 +28,16 @@ Rules in `.agiworkforce/rules/*.md` in the repository and in
 ## Repository memory
 
 Notes the agent should keep for a repository are saved in `CLAUDE.md` at the
-repository root. In VS Code, run **Remember for This Repository** to add one;
-it tells you which file it saved to. Notes for every repository go in
+repository root. In VS Code, run **AGI Code: Remember for This Repository** to
+add one; it tells you which file it saved to. Notes for every repository go in
 `~/.agiworkforce/CLAUDE.md` in Local mode, `CLAUDE.byok.md` on your own key and
 `CLAUDE.managed.md` in Managed mode, so a note saved in one mode never reaches
 another. Each note can be up to 4,000 characters.
 
 ## Instructions set in VS Code
 
-VS Code Settings also has instruction boxes for all workspaces and for the
+Run **AGI Code: Open Settings**, or choose **Settings** in the More menu, and open
+**Instructions & editor**. It has two boxes: **Host default** for all workspaces and **Workspace override** for the
 current one, up to 8,000 characters each. The workspace box replaces the
 general one when it has text, and whichever applies is sent with every
 message. The Settings panel lists the instruction files it found in the

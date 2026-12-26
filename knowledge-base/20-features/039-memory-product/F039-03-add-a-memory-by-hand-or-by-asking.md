@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F039-03 Add a memory by hand or by asking
 
@@ -54,7 +55,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Type: I am vegetarian in the Add a new fact box.
 - Say in chat: Remember that my team uses pnpm.
 - CLI: agi memory add I use tabs not spaces.
-- VS Code: select text and run Code: Remember This.
+- VS Code: select text and run AGI Code: Remember This.
 
 ## 2. User experience
 
@@ -64,7 +65,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - In any chat on web, desktop, mobile and chrome: type a message such as Remember that ... (apps/web/features/chat/hooks/use-explicit-memory-commands.ts:16-20; apps/mobile/src/features/memory/services/memoryCommands.ts:99; apps/extension/src/side_panel.ts:9003).
 - Mobile: Memory screen, Add memory button (apps/mobile/app/(app)/settings/memory.tsx:767).
 - CLI: agi memory add <text> with optional --category and --project (apps/cli/src/lib.rs:1438-1448, 4287-4331).
-- VS Code: Code: Add Memory Fact and Code: Remember This (apps/extension-vscode/package.json:494-501; commandSetup.ts:2056-2099).
+- VS Code: AGI Code: Add Memory Fact and AGI Code: Remember This (apps/extension-vscode/package.json:494-501; commandSetup.ts:2056-2099).
 - Chrome: Account menu, Memory, then the Add field (apps/extension/src/side_panel.ts:12074; apps/extension/src/features/side-panel/memorySheet.ts:62-77).
 
 **Before you start**

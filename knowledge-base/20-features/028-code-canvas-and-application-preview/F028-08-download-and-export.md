@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F028-08 Download and export
 
@@ -272,7 +273,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - Web error text 'Could not download <file> (HTTP n)' (apps/web/features/chat/utils/downloadArtifacts.ts:80).
 - CLI error 'Could not copy to the clipboard' (apps/cli/src/lib.rs, show handler).
-- VS Code messages beginning 'Code: the copy was not saved' (artifactActions.ts:181,202).
+- VS Code messages beginning 'AGI Code: the copy was not saved' (artifactActions.ts:181,202).
 
 **Hands-on test plans**
 

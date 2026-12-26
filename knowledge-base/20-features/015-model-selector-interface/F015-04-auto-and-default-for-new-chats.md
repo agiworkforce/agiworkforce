@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F015-04 Auto and default for new chats
 
@@ -259,7 +260,7 @@ What has actually been seen by a person is in the Status table above. This secti
   1. Run agi --auto 'hello' while signed in.
   - Expected: A managed model is chosen and named; with --model the command is refused.
 - **VS Code default**
-  1. Close any chat, run Code: Select Model, pick a model.
+  1. Close any chat, run AGI Code: Select Model, pick a model.
   - Expected: Message 'new chats now use <name>' and agiWorkforce.model changes.
 
 **Where to look when it fails**

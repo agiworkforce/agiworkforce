@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F020-08 Select, find and export
 
@@ -68,7 +69,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Desktop: the same web screens in the Electron window (doc: AGENTS.md section 5).
 - Mobile: message action 'Select Text' (apps/mobile/src/features/chat/components/MessageBubble.tsx:1691) opening a sheet titled 'Select Text' (SelectTextSheet.tsx:73); sheet 'Export Conversation' with 'Export as PDF', 'Print', 'Export as Text', 'Export as Markdown', 'Copy All Messages' (ConversationExportSheet.tsx:50-74, :179); per-message 'Export Message' (FileExportButton.tsx:181).
 - CLI: slash command /export (apps/cli/src/tui/tui_app.rs:6033).
-- VS Code: command 'Code: Export Conversation' (apps/extension-vscode/package.json:234-235).
+- VS Code: command 'AGI Code: Export Conversation' (apps/extension-vscode/package.json:234-235).
 - Chrome: artifact export only through the artifact panel (apps/extension/src/features/side-panel/artifactPanel.ts:385); no chat find, print or export found.
 
 **Before you start**
@@ -117,7 +118,7 @@ From reading the code. Not a test result.
 - Mobile export: HTML from Markdown with safe links and MathML, printed to PDF, moved into an exports folder with a random folder name, stale files swept after a day (exportMarkdownHtml.ts:17, :353; fileCreation.ts:43-53, :63-72, :181-199). Print uses the system dialog and ignores a cancel (fileCreation.ts:821-830). Word export exists (fileCreation.ts:749).
 - Mobile selection: bubble draws text non-selectable, and a 'Select Text' sheet provides selection (MessageBubble.tsx:2115, :1691; SelectTextSheet.tsx).
 - CLI: /export writes Markdown, JSON or only the last answer to a new file and refuses to overwrite (apps/cli/src/repl/registry.rs:440-471, :579-623).
-- VS Code: 'Code: Export Conversation' offers Copy as Markdown or Save as a Markdown file (ChatStateManager.ts:4070-4115).
+- VS Code: 'AGI Code: Export Conversation' offers Copy as Markdown or Save as a Markdown file (ChatStateManager.ts:4070-4115).
 
 **Incomplete**
 

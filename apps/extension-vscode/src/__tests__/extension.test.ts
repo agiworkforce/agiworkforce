@@ -29,14 +29,14 @@ describe('commandLabel', () => {
 
 describe('buildStatusBarText', () => {
   it('shows model only when no features enabled', () => {
-    expect(buildExtensionStatusBarText('auto', 'auto')).toBe('$(hubot) AGI: Auto');
+    expect(buildExtensionStatusBarText('auto', 'auto')).toBe('AGI: Auto');
   });
 
   it('names a catalog model the way the composer names it, never by its raw id', () => {
     const catalogModel = MODEL_PICKER_OPTIONS.find((option) => option.id !== 'auto');
     expect(catalogModel).toBeDefined();
     const text = buildExtensionStatusBarText(catalogModel!.id, 'auto');
-    expect(text).toBe(`$(hubot) AGI: ${catalogModel!.label}`);
+    expect(text).toBe(`AGI: ${catalogModel!.label}`);
     expect(text).not.toContain(catalogModel!.id);
   });
 

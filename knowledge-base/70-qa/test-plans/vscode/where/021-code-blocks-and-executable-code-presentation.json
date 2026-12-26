@@ -18,12 +18,12 @@
     "text": "Apply"
    },
    {
-    "file": "apps/extension-vscode/src/providers/diffDecorationProvider.ts",
+    "file": "packages/ui/i18n/locales/en/vscode.json",
     "text": "Accept"
    }
   ],
   "needs": "a file open in the editor, and a reply with a suggested code change",
-  "note": "The colour of the changed lines is set in the editor decoration code, which I did not read in full.",
+  "note": "Lines that go are red and lines that come are green.",
   "reachable": "yes",
   "where": "Chat > a reply with a code block > Apply > Accept in the editor"
  },
@@ -49,18 +49,18 @@
  "S21.15": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Output"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Run"
    },
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Command"
+    "text": "Exit status"
    }
   ],
   "needs": "a workspace the agent can run commands in, and approval to run the command",
-  "note": "The output panel is an expandable section in the activity row, not a separate panel. Only agent-run commands show it.",
+  "note": "The output opens inside the row, not in a separate panel. Only agent-run commands show it.",
   "reachable": "yes",
-  "where": "Chat > activity row for a command the agent ran > click the row"
+  "where": "Chat > the row \"Run\" of a command the agent ran > click the row"
  },
  "S21.17": {
   "labels": [
@@ -70,9 +70,9 @@
    }
   ],
   "needs": "a workspace the agent can run commands in, and approval to run the command",
-  "note": "The time is added to the summary text when the row ends.",
+  "note": "The time counts from the moment the command may run, so waiting for your answer is not part of it.",
   "reachable": "yes",
-  "where": "Chat > activity row for a command the agent ran > after it finishes, the time shows on the row's summary line"
+  "where": "Chat > the row \"Run\" of a command the agent ran > after it finishes, the time stands at the end of the row"
  },
  "S21.18": {
   "labels": [
@@ -88,7 +88,7 @@
   "needs": "a workspace the agent can run commands in, and approval to run the command",
   "note": "If the output has no exit code, the line reads Command finished or Command failed instead.",
   "reachable": "yes",
-  "where": "Chat > activity row for a command the agent ran > click the row > Exit status line"
+  "where": "Chat > the row \"Run\" of a command the agent ran > click the row > the line about the exit status"
  },
  "S21.19": {
   "labels": [],
@@ -133,13 +133,13 @@
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Restart Local Runtime"
+    "text": "AGI Code: Restart Local Runtime"
    }
   ],
   "needs": "none",
   "note": "This restarts the local runtime; it does not clear the chat. The restart also stops running local turns and applies the current permission choices, which may be more than the Expected wording asks for.",
   "reachable": "yes",
-  "where": "Command Palette (Cmd+Shift+P) > Code: Restart Local Runtime"
+  "where": "Command Palette (Cmd+Shift+P) > AGI Code: Restart Local Runtime"
  },
  "S21.24": {
   "labels": [
@@ -167,8 +167,12 @@
     "text": "Apply"
    },
    {
-    "file": "apps/extension-vscode/src/providers/diffDecorationProvider.ts",
+    "file": "packages/ui/i18n/locales/en/vscode.json",
     "text": "Accept"
+   },
+   {
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Reject"
    }
   ],
   "needs": "a file open in the editor, and a reply with a suggested code change",
@@ -179,22 +183,26 @@
  "S21.29": {
   "labels": [
    {
-    "file": "packages/contracts/types/src/tool-approval-policy.ts",
-    "text": "Approve"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Run this command?"
    },
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Abort turn"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Allow"
    },
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Low risk"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Deny"
+   },
+   {
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "This is outside the folder of this chat."
    }
   ],
   "needs": "a workspace where approval is asked for, and a prompt that makes the agent run a command",
-  "note": "The card only appears when the permission is not already allowed; the risk rating comes from the host. Whether the card shows what the command touches depends on the host sending a summary and detail.",
+  "note": "The question only appears when the permission is not already allowed. There is no rating of the danger; a command that could destroy something is asked as \"This command could be destructive. Run it?\".",
   "reachable": "yes",
-  "where": "Chat > approval card shown when the agent wants to run a command"
+  "where": "Chat > the question above the message box when the agent wants to run a command"
  },
  "S21.30": {
   "labels": [

@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F040-04 Language preference
 
@@ -62,7 +63,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 - Web and Desktop: Settings, Personalization, 'Style and tone', select 'Response language' (PersonalizationSection.tsx:429-442). Options: 'Match my message' then each selectable language in its own name.
 - Mobile: Personalization, chips 'Response Language' (index.tsx:621-629).
 - CLI: /personalize set language <auto|tag> (personalization.rs:83-89,253-262).
-- VS Code: 'Code: Personalization', item 'Language' with an input box (personalization.ts:199-220).
+- VS Code: 'AGI Code: Personalization', item 'Language' with an input box (personalization.ts:199-220).
 - Chrome: none found.
 - Units and formats: none found on any app.
 

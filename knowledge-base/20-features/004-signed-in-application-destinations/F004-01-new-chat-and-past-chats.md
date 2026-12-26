@@ -13,7 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
-corrected_on: "2026-12-25"
+corrected_on: "2026-12-26"
 ---
 # F004-01 New chat and past chats
 
@@ -66,7 +66,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Desktop: the Electron window shows the hosted web app, so it is the same /chat page (AGENTS.md section 5; apps/desktop/electron/config.ts:10-12).
 - Mobile: drawer row 'New chat' (packages/ui/i18n/locales/en/common.json drawer.newChat; apps/mobile/src/features/drawer/components/DrawerContent.tsx:655) and chats in the drawer list; a chat opens at apps/mobile/app/(app)/chat/[id].tsx.
 - CLI: 'agi' starts the terminal UI for a new session; '--session <id>' or '-r/--resume <id>' resumes one; '-c/--continue' continues the newest session in the project; 'agi session list' and 'agi session show <id>' (apps/cli/src/lib.rs:246-298, apps/cli/src/lib.rs:1931-1980).
-- VS Code: commands 'Code: New Conversation' (agi-workforce.newConversation, keybinding ctrl/cmd+n when chat is focused) and 'Code: Open Conversation' (apps/extension-vscode/package.json:192,355,1521-1529).
+- VS Code: commands 'AGI Code: New Conversation' (agi-workforce.newConversation, keybinding ctrl/cmd+n when chat is focused) and 'AGI Code: Open Conversation' (apps/extension-vscode/package.json:192,355,1521-1529).
 - Chrome: side panel; a new chat shows the label 'New chat' until the first message, after which it is saved on the device or mirrored to the account (apps/extension/src/side_panel.ts:595-615).
 
 **Before you start**

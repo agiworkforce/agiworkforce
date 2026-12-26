@@ -97,7 +97,7 @@ describe('composer context usage chip', () => {
     const replies = document.querySelectorAll('.message.assistant');
     expect(replies).toHaveLength(2);
     expect(replies[0]?.querySelector('.message-actions .message-cache')?.textContent).toBe(
-      'Prompt cache · 1 token reused · 512 tokens written',
+      'Prompt cache, 1 token reused, 512 tokens written',
     );
     expect(replies[1]?.querySelector('.message-cache')).toBeNull();
   });
@@ -130,7 +130,7 @@ describe('composer context usage chip', () => {
       '1,234 tokens (1,200 in, 34 out)',
     );
     expect(meta?.querySelector('.message-cache')?.textContent).toBe(
-      'Prompt cache · 900 tokens reused',
+      'Prompt cache, 900 tokens reused',
     );
   });
 
@@ -203,6 +203,21 @@ describe('composer context usage chip', () => {
 
     expect(chip().className).toBe('context-usage');
     expect(chip().textContent).toBe('');
+  });
+
+  it('offers to shorten the chat where its size is shown', () => {
+    const { postMessage } = bootWebview();
+    const button = document.getElementById('shortenChat') as HTMLButtonElement;
+    expect(button.hidden).toBe(true);
+    postHostMessage('contextUsage', { usedTokens: 164_000, contextWindow: 200_000 });
+    expect(button.hidden).toBe(false);
+    expect(button.getAttribute('aria-label')).toBe(`Shorten this chat. ${chip().title}`);
+    button.click();
+    expect(postMessage).toHaveBeenLastCalledWith(
+      expect.objectContaining({ type: 'runSlashCommand', payload: { name: '/compact' } }),
+    );
+    postHostMessage('conversationCleared', {});
+    expect(button.hidden).toBe(true);
   });
 
   it('clears the readout when the conversation it measured is replaced', () => {

@@ -2,9 +2,41 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 All notable changes to AGI Workforce. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased, new look in VS Code], 2026-12-26
+
+### Added
+
+- When AGI Code asks before it changes a file, the question shows the change itself, with old lines in red and new lines in green, and says why it asks when there is a special reason.
+- After a reply changed a file that is open, its new lines are marked green in the editor with Keep and Undo above each change. The setting "Marks on agent edits" turns this off.
+- Allow and Deny are also in the title bar of the comparison, and Alt+F5 goes to the next change.
+- Every reply lists the files it changed, with added and removed lines, and opens the comparison of the one you press. This now also works for patches and for files a command changed.
+- Undo on the list of changed files takes back what the last reply did, and only that. It names every file first, moves files the reply created to the Trash, waits for unsaved changes, and leaves a file alone that changed since.
+- Under the message box you see where the chat runs and how full it is. Press the ring to shorten the chat.
+- Typing @ shows your open files at once, and the plus menu has Picture.
+
+### Changed
+
+- A question offers two answers, Allow and Deny. Allowing for the whole chat or always is behind the small arrow. What you type in the message box while a question waits tells AGI what to do instead.
+- The message box has room for two lines, a clear Send button and one row of tools. Commands moved into the plus menu and open the same list as typing /, with the ones used most first.
+- The grey words in the message box say what happens to a message you send while AGI works, and to an answer you type while a question waits.
+- The mode menu opens over its own button. Reasoning effort is chosen beside the model it belongs to.
+- Fix, Refactor and Write docs show their result in the editor to accept or reject, instead of a yes or no question in the corner.
+- Reading, searching, edits and commands are single lines with the file name and its counts. A finished group says what was done, such as "Edited 2 files, ran 1 command".
+- The commands for the editor's right-click menu are in one submenu, and the More menu keeps connectors, skills, plugins and the like under Customize.
+
+### Fixed
+
+- The command Git Commit takes only changes to files Git already knows, as its question says. Before, it also committed new files.
+- A permission question that waits is shown again when the panel is loaded again.
+- Changed lines are counted exactly. One added line no longer makes every line below it count as changed.
+- Links above a function with several lines of parameters take the whole function, so Refactor no longer leaves the old body behind.
+- A press that was already on its way when a question appears no longer answers it, and a message you were writing at that moment stays a message.
+- In a low panel a waiting question no longer pushes the message box and Stop out of view.
+- A file named probe.txt no longer opens for a moment before you can accept a fix. It still does once when fixes are set to apply by themselves.
 
 ## [Unreleased, VS Code and coding chats], 2026-12-25
 

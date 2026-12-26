@@ -39,16 +39,16 @@ export function sessionItem(thread: ThreadSummary): SessionPickItem {
   return {
     label: `$(${cloud ? 'cloud' : thread.pinned ? 'pinned' : 'comment'}) ${thread.title}`,
     description: cloud
-      ? `${t('conversationTree.cloudLabel')} · ${updated}`
+      ? `${t('conversationTree.cloudLabel')}, ${updated}`
       : thread.pinned
-        ? `${t('webview.sessionPinned')} · ${updated}`
+        ? `${t('webview.sessionPinned')}, ${updated}`
         : updated,
     detail: [
       thread.model === undefined ? undefined : modelDisplayLabel(thread.model),
       thread.cwd === undefined ? undefined : path.basename(thread.cwd),
     ]
       .filter((part) => part !== undefined && part !== '')
-      .join(' · '),
+      .join(', '),
     threadId: thread.id,
   };
 }

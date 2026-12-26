@@ -3,7 +3,7 @@
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Account & Usage"
+    "text": "AGI Code: Account & Usage"
    },
    {
     "file": "apps/extension-vscode/src/core/commandSetup.ts",
@@ -13,13 +13,13 @@
   "needs": "a signed-in AGI Cloud account",
   "note": "In the editor, profile editing is only a link that opens /settings/profile in the browser; the extension itself has no name, photo or email editor.",
   "reachable": "yes",
-  "where": "Command Palette > Code: Account & Usage > AGI Cloud connected row > Edit your profile on Web"
+  "where": "Command Palette > AGI Code: Account & Usage > AGI Cloud connected row > Edit your profile on Web"
  },
  "S85.02": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Open Settings"
+    "text": "Open Settings"
    },
    {
     "file": "apps/extension-vscode/src/features/settings/settingsWebviewContent.ts",
@@ -33,13 +33,13 @@
   "needs": "none",
   "note": "The page says these instructions apply to developer sessions on this host; I did not find a separate on/off switch, only the text boxes, so switching off is presumably clearing the text, which I did not confirm.",
   "reachable": "yes",
-  "where": "Command Palette > Code: Open Settings > Instructions & editor > Custom instructions"
+  "where": "Command Palette > AGI Code: Open Settings > Instructions & editor > Custom instructions"
  },
  "S85.05": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Memory"
+    "text": "AGI Code: Memory"
    },
    {
     "file": "apps/extension-vscode/src/core/commandSetup.ts",
@@ -51,14 +51,14 @@
    }
   ],
   "needs": "a signed-in AGI Cloud account",
-  "note": "The memory rows and edit/delete icons are sidebar row actions; I did not confirm the exact sidebar view name where they appear, and I did not verify that saved facts are used in chats beyond the code path.",
+  "note": "The sidebar has no Memory list; it holds one view, the chat. The facts are rows of a pick list with their own buttons. I did not verify that saved facts are used in chats beyond the code path.",
   "reachable": "yes",
-  "where": "Command Palette > Code: Memory > List & remove facts (also Add a memory fact and Turn account memory on or off)"
+  "where": "Command Palette > AGI Code: Memory > List & remove facts (also Add a memory fact and Turn account memory on or off)"
  },
  "S85.14": {
   "labels": [],
   "needs": "none",
-  "note": "No crash-report or diagnostic-sharing choice found: a search for \"crash\" in apps/extension-vscode/src found nothing. Nearest controls: the Telemetry card in Settings (\"Share usage events\", apps/extension-vscode/src/features/settings/settingsWebviewContent.ts), which covers usage events only, and the manual \"Code: Export Diagnostics\" command (apps/extension-vscode/package.json), which creates a redacted report and is not a sharing choice. The cited line 1969 is the usage-events toggle, not crash reports.",
+  "note": "No crash-report or diagnostic-sharing choice found: a search for \"crash\" in apps/extension-vscode/src found nothing. Nearest controls: the Telemetry card in Settings (\"Share usage events\", apps/extension-vscode/src/features/settings/settingsWebviewContent.ts), which covers usage events only, and the manual \"AGI Code: Export Diagnostics\" command (apps/extension-vscode/package.json), which creates a redacted report and is not a sharing choice. The cited line 1969 is the usage-events toggle, not crash reports.",
   "reachable": "unsure",
   "where": ""
  },
@@ -66,7 +66,7 @@
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Archived Sessions"
+    "text": "AGI Code: Archived Sessions"
    },
    {
     "file": "packages/ui/i18n/locales/en/vscode.json",
@@ -78,8 +78,8 @@
    }
   ],
   "needs": "a workspace with at least one archived chat",
-  "note": "The same list is also reached from \"Code: Show Sessions History\" through its \"Archived sessions\" entry.",
+  "note": "The same list is also reached from \"AGI Code: Show Sessions History\" through its \"Archived sessions\" entry.",
   "reachable": "yes",
-  "where": "Command Palette > Code: Archived Sessions"
+  "where": "Command Palette > AGI Code: Archived Sessions"
  }
 }

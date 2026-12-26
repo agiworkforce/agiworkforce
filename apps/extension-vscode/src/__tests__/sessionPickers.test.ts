@@ -109,7 +109,7 @@ describe('session list rows', () => {
       cwd: '/Users/dev/projects/agi-code-qa-sandbox',
     });
 
-    expect(item.detail).toBe(`${modelDisplayLabel(modelId)} · agi-code-qa-sandbox`);
+    expect(item.detail).toBe(`${modelDisplayLabel(modelId)}, agi-code-qa-sandbox`);
     expect(item.detail).not.toContain(modelId);
     expect(item.detail).not.toContain('/Users');
   });

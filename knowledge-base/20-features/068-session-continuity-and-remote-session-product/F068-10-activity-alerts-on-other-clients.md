@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F068-10 Activity alerts on other clients
 
@@ -112,6 +113,7 @@ From reading the code. Not a test result.
 **Present but disconnected or switched off**
 
 - On the phone with companion off, a tap opens the notifications list instead of the session [apps/mobile/services/notifications.ts:414-418].
+- VS Code: no phone can be paired today. The command AGI Code: Remote Control only shows 'Remote Control is coming soon.' while REMOTE_CONTROL_RELEASE_STATE is 'coming_soon' (apps/extension-vscode/src/features/remote-control/index.ts:182-186; packages/contracts/types/src/remote-control-release.ts:16).
 
 **Not available**
 

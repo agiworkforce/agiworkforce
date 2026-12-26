@@ -13,10 +13,11 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F109-07 Desktop companion pairing (phone controls desktop work)
 
-Remote Control lets a paid account pair a phone with a computer running AGI Desktop (or the AGI VS Code extension). The phone then follows coding sessions, reads diffs and answers the agent's approval requests. The computer owner must allow each phone. The phone side is switched off in the current mobile build.
+Remote Control lets a paid account pair a phone with a computer running AGI Desktop (or the AGI VS Code extension). The phone then follows coding sessions, reads diffs and answers the agent's approval requests. The computer owner must allow each phone. The phone side is switched off in the current mobile build, and the VS Code command only says that Remote Control is coming soon.
 
 Area: [109. Optional native and ambient extensions](README.md). Requirement items: [S109.04](../../10-requirements/capabilities/109-optional-native-and-ambient-extensions.md#s10904).
 
@@ -61,7 +62,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Web (inside the Desktop app window, which shows the hosted web app): Settings, Capabilities section, block headed 'Remote Control'. It renders only when the page runs inside the desktop host and the host supports it (apps/web/features/desktop-host/components/RemoteControlSection.tsx:37, :166-171; apps/web/features/settings/sections/CapabilitiesSection.tsx).
 - Desktop: a separate window titled 'Pair a phone' shows the QR code, the code text, 'Copy code' and 'Refresh code' (apps/desktop/electron/remote/pairingWindow.ts:14-22).
-- VS Code: command 'agi-workforce.remoteControl' (start or show), 'agi-workforce.stopRemoteControl', 'agi-workforce.copyRemoteControlLink', plus a status bar item (apps/extension-vscode/src/features/remote-control/index.ts:10-12, :139).
+- VS Code: commands 'AGI Code: Remote Control', 'AGI Code: Stop Remote Control' and 'AGI Code: Copy Remote Control Pairing Link'. Today the first only says 'Remote Control is coming soon.', and the status bar item does not appear (apps/extension-vscode/src/features/remote-control/index.ts:11-13, :182-186).
 - Mobile (hidden in this build): Settings, group 'Remote control', row 'Connections' opens the 'Remote control' screen; the companion screen is under app/(app)/companion. The group renders only when the companion flag is true and it is false (apps/mobile/src/features/settings/index.tsx:750-767; apps/mobile/lib/v1FeatureFlags.ts:16).
 
 **Before you start**
@@ -81,7 +82,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Journey**
 
-1. 1. On Desktop (web settings page) or VS Code, the person presses 'Pair a phone'.
+1. 1. On Desktop (web settings page), the person presses 'Pair a phone'. In VS Code the same button is in the code, but its panel does not open today.
 2. 2. The app asks the server to create a pairing (POST /api/pair/initiate with initiator desktop) and gets a 12-character code, an expiry and a private token (apps/web/features/desktop-host/lib/remote-pairing.ts:34-60).
 3. 3. Desktop opens the 'Pair a phone' window with the QR code and the code.
 4. 4. On the phone, the person scans the QR code in the companion screen. The phone claims the pairing through POST /api/pair/claim (apps/mobile/services/manualPairing.ts:165).
@@ -124,6 +125,7 @@ From reading the code. Not a test result.
 
 - Mobile companion and dispatch feature flags are both false, so the settings group, the companion screens and background tasks are off, and pairing deep links are not enabled in the app config (apps/mobile/lib/v1FeatureFlags.ts:12,16; apps/mobile/app.config.js:31-32, :344).
 - Mobile screens return 'FeatureUnavailable' when the flag is off (apps/mobile/app/(app)/settings/remote-control.tsx:131; apps/mobile/app/(app)/companion/index.tsx:183).
+- VS Code: no phone can be paired today. The command AGI Code: Remote Control only shows 'Remote Control is coming soon.' while REMOTE_CONTROL_RELEASE_STATE is 'coming_soon' (apps/extension-vscode/src/features/remote-control/index.ts:182-186; packages/contracts/types/src/remote-control-release.ts:16).
 
 **Not available**
 

@@ -17,12 +17,12 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** When a payment fails, the user is told clearly (checkout or renewal) and shown how to fix it.
 - **Code:** done. Evidence present: apps/extension-vscode/src/core/commandSetup.ts:2338; apps/extension-vscode/src/utils/api.ts:1544
-- **Where to find it:** Command Palette > Code: Account & Usage, then the row "subscription:" with a warning icon (under the plan name) (labels found in the code)
+- **Where to find it:** Command Palette > AGI Code: Account & Usage, then the row "subscription:" with a warning icon (under the plan name) (labels found in the code)
 - **Needs:** a paid AGI Cloud account whose subscription is not active (a failed payment cannot be produced on demand from the tester's side)
 
 ## S83.23 Scheduled cancellation.
 
 - **Expected:** A scheduled (end-of-period) cancellation is shown with its date.
 - **Code:** done. Evidence present: apps/extension-vscode/src/core/commandSetup.ts:2418
-- **Where to find it:** Command Palette > Code: Account & Usage, then the "AGI Cloud account" section rows (organization row with the plan, and "Manage billing & subscription") (labels found in the code)
+- **Where to find it:** Command Palette > AGI Code: Account & Usage, then the "AGI Cloud account" section rows (organization row with the plan, and "Manage billing & subscription") (labels found in the code)
 - **Needs:** a paid AGI Cloud account with a scheduled end-of-period cancellation (the tester cannot create this on demand; the account must already be in that state)

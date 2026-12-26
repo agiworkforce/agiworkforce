@@ -74,7 +74,7 @@ export function cloudCodeSessionSummary(session: CloudCodeSession): string {
     session.workingBranch,
   ]
     .filter((part): part is string => Boolean(part))
-    .join(' · ');
+    .join(', ');
 }
 
 type CloudCodeSessionAction =

@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F015-05 Pick a model and keep it
 
@@ -64,7 +65,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web and Desktop: click a row in the short list or catalogue (apps/web/features/chat/components/Composer/ComposerFooter.tsx:1171-1195; apps/web/features/chat/components/Composer/ModelCatalogue.tsx:492-496).
 - Mobile: tap a row in the sheet (apps/mobile/src/features/model-picker/components/ModelPickerSheet.tsx:443-452, 531-547).
 - CLI: highlight a row and press Enter in the /model overlay (apps/cli/src/tui/widgets/model_picker.rs:769-798).
-- VS Code: command 'Code: Select Model' or the sidebar popover (apps/extension-vscode/src/core/commandSetup.ts:1302-1379).
+- VS Code: command 'AGI Code: Select Model' or the sidebar popover (apps/extension-vscode/src/core/commandSetup.ts:1302-1379).
 - Chrome: click a row in the side panel model dropdown (apps/extension/src/side_panel.ts:6017-6032).
 
 **Before you start**

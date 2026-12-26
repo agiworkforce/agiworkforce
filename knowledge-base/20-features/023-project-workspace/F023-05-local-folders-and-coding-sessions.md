@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F023-05 Local folders and coding sessions
 
@@ -61,7 +62,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Where to find it**
 
 - CLI: agi projects link, agi projects recent, agi history --project (apps/cli/src/lib.rs:1323, 1291, 7192).
-- VS Code: command 'Code: Use Project in This Chat' and 'Code: Stop Using a Project in This Chat' (apps/extension-vscode/package.json:679, 684).
+- VS Code: command 'AGI Code: Use Project in This Chat' and 'AGI Code: Stop Using a Project in This Chat' (apps/extension-vscode/package.json:679, 684).
 - Web, Desktop, Mobile: not available for folders or coding sessions.
 
 **Before you start**

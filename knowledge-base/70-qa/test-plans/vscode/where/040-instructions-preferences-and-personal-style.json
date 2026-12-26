@@ -13,7 +13,7 @@
   "needs": "a signed-in AGI Cloud account",
   "note": "Personalization is stored for AGI Cloud answers only, per its picker placeholder; the reply check is server-side.",
   "reachable": "yes",
-  "where": "Sidebar > Personalization > What should AGI call you?"
+  "where": "Sidebar > More > Customize > Personalization > What should AGI call you?"
  },
  "S40.02": {
   "labels": [
@@ -29,7 +29,7 @@
   "needs": "a signed-in AGI Cloud account",
   "note": "No separate free-text background field exists; the closest is this 120-character field, so it covers Expected only partly. Custom instructions in Settings is a further free-text option.",
   "reachable": "yes",
-  "where": "Sidebar > Personalization > What do you do?"
+  "where": "Sidebar > More > Customize > Personalization > What do you do?"
  },
  "S40.03": {
   "labels": [
@@ -45,7 +45,7 @@
   "needs": "a signed-in AGI Cloud account",
   "note": "Tailoring of replies happens on the server; the code only stores the text.",
   "reachable": "yes",
-  "where": "Sidebar > Personalization > What do you do?"
+  "where": "Sidebar > More > Customize > Personalization > What do you do?"
  },
  "S40.05": {
   "labels": [
@@ -61,7 +61,7 @@
   "needs": "a signed-in AGI Cloud account",
   "note": "Only one style can be chosen at a time, as Expected says.",
   "reachable": "yes",
-  "where": "Sidebar > Personalization > Style"
+  "where": "Sidebar > More > Customize > Personalization > Style"
  },
  "S40.07": {
   "labels": [
@@ -77,7 +77,7 @@
   "needs": "a signed-in AGI Cloud account",
   "note": "There is no separate more or less formal control; only the Formal style option exists, so the check is partial.",
   "reachable": "yes",
-  "where": "Sidebar > Personalization > Style > Formal"
+  "where": "Sidebar > More > Customize > Personalization > Style > Formal"
  },
  "S40.08": {
   "labels": [
@@ -93,7 +93,7 @@
   "needs": "a signed-in AGI Cloud account",
   "note": "The named presets are the Style choices; the Tone section holds separate on or off traits, not presets.",
   "reachable": "yes",
-  "where": "Sidebar > Personalization > Style"
+  "where": "Sidebar > More > Customize > Personalization > Style"
  },
  "S40.09": {
   "labels": [
@@ -109,7 +109,7 @@
   "needs": "a signed-in AGI Cloud account",
   "note": "Only three settings exist (Default and the two ends), not a graded scale.",
   "reachable": "yes",
-  "where": "Sidebar > Personalization > Tone > Warmth"
+  "where": "Sidebar > More > Customize > Personalization > Tone > Warmth"
  },
  "S40.10": {
   "labels": [
@@ -125,7 +125,7 @@
   "needs": "a signed-in AGI Cloud account",
   "note": "Only three settings exist (Default and the two ends), not a graded scale.",
   "reachable": "yes",
-  "where": "Sidebar > Personalization > Tone > Enthusiasm"
+  "where": "Sidebar > More > Customize > Personalization > Tone > Enthusiasm"
  },
  "S40.11": {
   "labels": [
@@ -141,7 +141,7 @@
   "needs": "a signed-in AGI Cloud account",
   "note": "A second setting, Tone > Headers and lists, also covers this; Formatting holds the fuller choice list.",
   "reachable": "yes",
-  "where": "Sidebar > Personalization > Formatting"
+  "where": "Sidebar > More > Customize > Personalization > Formatting"
  },
  "S40.12": {
   "labels": [
@@ -157,7 +157,7 @@
   "needs": "a signed-in AGI Cloud account",
   "note": "Only the two ends and Default exist, not a graded scale.",
   "reachable": "yes",
-  "where": "Sidebar > Personalization > Tone > Emoji"
+  "where": "Sidebar > More > Customize > Personalization > Tone > Emoji"
  },
  "S40.13": {
   "labels": [
@@ -173,7 +173,7 @@
   "needs": "a signed-in AGI Cloud account",
   "note": "none",
   "reachable": "yes",
-  "where": "Sidebar > Personalization > Technical level"
+  "where": "Sidebar > More > Customize > Personalization > Technical level"
  },
  "S40.14": {
   "labels": [
@@ -189,7 +189,7 @@
   "needs": "a signed-in AGI Cloud account",
   "note": "The language prompt is a free tag; leaving it empty returns to answering in the language the user writes in.",
   "reachable": "yes",
-  "where": "Sidebar > Personalization > Language"
+  "where": "Sidebar > More > Customize > Personalization > Language"
  },
  "S40.16": {
   "labels": [
@@ -229,7 +229,7 @@
   "needs": "a signed-in AGI Cloud account with at least one project",
   "note": "Project instructions are cloud data set on a project; the Instructions & editor section shows only local repository files, which are a separate source.",
   "reachable": "yes",
-  "where": "Sidebar > Projects > (select a project) > Edit > Instructions"
+  "where": "Sidebar > More > Projects > (select a project) > Edit > Instructions"
  },
  "S40.24": {
   "labels": [
@@ -245,7 +245,7 @@
   "needs": "a signed-in AGI Cloud account",
   "note": "none",
   "reachable": "yes",
-  "where": "Sidebar > Personalization > Style > Explanatory"
+  "where": "Sidebar > More > Customize > Personalization > Style > Explanatory"
  },
  "S40.26": {
   "labels": [
@@ -261,7 +261,7 @@
   "needs": "a signed-in AGI Cloud account",
   "note": "Length > Shorter is a related but separate setting in the same menu.",
   "reachable": "yes",
-  "where": "Sidebar > Personalization > Style > Concise"
+  "where": "Sidebar > More > Customize > Personalization > Style > Concise"
  },
  "S40.28": {
   "labels": [

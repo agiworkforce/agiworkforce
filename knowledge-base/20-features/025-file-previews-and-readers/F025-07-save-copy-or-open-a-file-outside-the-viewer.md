@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F025-07 Save, copy or open a file outside the viewer
 
@@ -65,7 +66,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web project sources: the project file preview modal has a 'Download' button (apps/web/features/projects/components/FilePreviewModal.tsx:353-365).
 - Mobile: Library row action menu entry 'Share' (apps/mobile/src/features/library/index.tsx:644) and the 'Share <file name>' button in the file viewer header (apps/mobile/src/features/chat/components/artifact-viewers/FileViewerScreen.tsx:163-176).
 - CLI: agi library download <id> [--out <dir>] (apps/cli/src/lib.rs:1252-1259).
-- VS Code: commands 'Code: Copy Artifact Content', 'Code: Save Artifact into Workspace', 'Code: Open Artifact', 'Code: Open Published Artifact' (apps/extension-vscode/package.json:704-720).
+- VS Code: commands 'AGI Code: Copy Artifact Content', 'AGI Code: Save Artifact into Workspace', 'AGI Code: Open Artifact', 'AGI Code: Open Published Artifact' (apps/extension-vscode/package.json:704-720).
 - Tauri desktop build (retained internal code): the shared Library with row-menu download only; the viewer has no text copy (apps/desktop/src/features/library/DesktopLibrary.tsx:157-207).
 - Chrome extension: not available (no file download feature found; brief lists missing).
 
@@ -282,7 +283,7 @@ What has actually been seen by a person is in the Status table above. This secti
   1. Open the Library, long-press a file, choose Share.
   - Expected: Share sheet opens with the file under its own name.
 - **VS Code copy**
-  1. Open the Artifacts view, run 'Code: Copy Artifact Content'.
+  1. Open the Artifacts view, run 'AGI Code: Copy Artifact Content'.
   - Expected: Clipboard holds the artifact; information message appears.
 
 **Where to look when it fails**

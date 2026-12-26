@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F059-08 Approval timing and resuming a run
 
@@ -65,7 +66,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web and Desktop Tasks page: 'Waiting for your approval' card with 'asked <time ago>' (TasksPage.tsx:891-905).
 - Mobile: chat tool timeline and Tasks detail sheet (ToolCallTimeline.tsx:362,396; CloudRunDetailSheet.tsx:417).
 - CLI: Tool Approval overlay and a system line after expiry (tui_app.rs:8396).
-- VS Code: chat approval card outcome line and Cloud task commands (webviewContent.ts:7040-7046; cloudRunApproval.ts:30-35).
+- VS Code: a line in the chat with the outcome, such as 'Allowed once' or 'Denied', and Cloud task commands (webviewContent.ts, resolveApprovalCard; cloudRunApproval.ts:30-35).
 - Chrome: side panel approval block (bubbles.ts:970-1040).
 
 **Before you start**
@@ -185,7 +186,7 @@ From reading the code. Not a test result.
 | service | CLI approval modal | `apps/cli/src/tui/tui_app.rs` | 600 second expiry, system line, remote-answer handling |
 | service | CLI app-server approval wait | `apps/cli/src/app_server/developer_host.rs` | 600 second timeout to Timeout decision; emits approval resolved event |
 | service | cloud code approvals | `apps/web/lib/services/cloud-code-agent-approval-service.ts` | 30 minute Cloud Code session approvals, expiry error |
-| component | VS Code approval card | `apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts` | Outcome lines including expired |
+| component | VS Code permission question | `apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts` | Outcome lines including expired |
 | service | VS Code approval state | `apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts` | Posts approvalResolved expired when the turn ends |
 | component | Chrome approval block | `apps/extension/src/features/side-panel/bubbles.ts` | Approve, Decline, recorded line, unavailable text |
 | event | tool_approval_decided | `apps/web/lib/security-audit.ts` | Audit event recorded per decided call (called at route.ts:631) |
@@ -236,7 +237,7 @@ From reading the code. Not a test result.
 | Stuck resuming after a crash | Not handled in the code that was read; next answer gets 409 | cloud-agent-run-service.ts:1935-1960 |
 | Superseded by a newer message | Card marked expired on Web and Mobile | useChatStream.ts:1085-1100; chatExecutionStore.ts:930 |
 | Offline or failed send | Web and Mobile restore the buttons for a retry unless the status is 404, 409 or 410 | useChatStream.ts:5806-5812; chatExecutionStore.ts:4850-4880 |
-| Cancel | Ctrl-C in the CLI stops the turn and the call does not run; VS Code has Abort turn | tui_app.rs:8350; webviewContent.ts:7036 |
+| Cancel | Ctrl-C in the CLI stops the turn and the call does not run; in VS Code Stop response does the same | tui_app.rs:8350; webviewContent.ts:7036 |
 | Accessibility | Mobile buttons carry labels naming the tool; CLI overlay lists keys in help | CloudToolApprovalControls.tsx:340; approval_overlay.rs:134 |
 | Countdown timer display | not handled in the code | searched the card components above |
 

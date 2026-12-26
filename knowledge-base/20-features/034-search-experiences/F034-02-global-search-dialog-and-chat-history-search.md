@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F034-02 Global search dialog and chat history search
 
@@ -62,7 +63,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web and Desktop: the Search dialog opens from the sidebar or from the 'open-search' shortcut (apps/web/features/chat/pages/WebChatPage.tsx:1711; packages/ui/unified-chat/src/lib/shortcutRegistry.ts:47). The text-box label is 'Search your workspace'.
 - Mobile: the 'Search' box on the chats list; accessibility label 'Search chats, projects, files, library, and artifacts' (apps/mobile/src/features/chat/ChatsListScreen.tsx:930-931).
 - CLI: '/sessions search <query>' in the line chat (apps/cli/src/repl/registry.rs:968), '/sessions' then search in the full-screen chat (apps/cli/src/tui/tui_app.rs:5998), or 'agi --search <query>' (apps/cli/src/lib.rs:7848).
-- VS Code: the 'Search sessions' box in the sidebar and a session picker with a search box (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:3043; apps/extension-vscode/src/features/trees/sessionPickers.ts:70-110).
+- VS Code: the 'Search chats' box in the Chats sheet and a session picker with a search box (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:3043; apps/extension-vscode/src/features/trees/sessionPickers.ts:70-110).
 - Chrome: 'Search recent chats' box in the side-panel Recents drawer (apps/extension/_locales/en/messages.json:950).
 
 **Before you start**

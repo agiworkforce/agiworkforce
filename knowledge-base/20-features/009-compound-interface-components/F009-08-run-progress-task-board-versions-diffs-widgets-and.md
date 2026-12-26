@@ -13,7 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
-corrected_on: "2026-12-25"
+corrected_on: "2026-12-26"
 ---
 # F009-08 Run progress, task board, versions, diffs, widgets and layout
 
@@ -131,7 +131,7 @@ From reading the code. Not a test result.
 - Per-step duration in the timeline was not found; only the run's elapsed time is formatted (AgentActivityTimeline.tsx:241-252, 359-361).
 - VS Code 'task board' is a grouped tree with different stage names than the web board (cloudTasksTree.ts:~35-55).
 - CLI has no task board; the checkpoint picker named Rewind restores prompts and code, not artifact versions [inferred] (checkpoint_picker.rs:11-20).
-- Brief cites split-pane code in VS Code (apps/extension-vscode/src/platform/applyEdit.ts:78); the lines show an 'apply inline or view in new tab' choice, not a resizable split (applyEdit.ts:77-90). Real split behaviour in VS Code unknown.
+- Brief cites split-pane code in VS Code (apps/extension-vscode/src/platform/applyEdit.ts); the code shows a finished change in the file to accept or reject, or as text beside it, not a resizable split. Real split behaviour in VS Code unknown.
 
 **Present but disconnected or switched off**
 

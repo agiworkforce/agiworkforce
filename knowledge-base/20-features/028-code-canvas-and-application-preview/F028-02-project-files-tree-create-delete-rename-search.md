@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F028-02 Project files: tree, create, delete, rename, search
 
@@ -60,7 +61,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Where to find it**
 
-- VS Code: sidebar tree of artifacts, commands 'Code: Show Artifacts', 'Code: Refresh Artifacts', 'Code: Open Artifact', 'Code: Save Artifact into Workspace' (apps/extension-vscode/package.json:689-719). This tree lists artifacts, one row per artifact, not files.
+- VS Code: sidebar tree of artifacts, commands 'AGI Code: Show Artifacts', 'AGI Code: Refresh Artifacts', 'AGI Code: Open Artifact', 'AGI Code: Save Artifact into Workspace' (apps/extension-vscode/package.json:689-719). This tree lists artifacts, one row per artifact, not files.
 - Web, Desktop, Mobile, Chrome, CLI: no file tree found.
 - Web 'Rename' changes the artifact title only (ArtifactPreview.tsx:2570 area, ArtifactTitleField).
 
@@ -78,7 +79,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 1. Sign in to AGI Cloud in VS Code.
 2. Open the artifacts view; the tree lists artifacts.
-3. Run 'Code: Save Artifact into Workspace' and pick a path.
+3. Run 'AGI Code: Save Artifact into Workspace' and pick a path.
 4. From there, VS Code's own explorer, rename, delete and search apply to the saved file; the extension adds nothing.
 
 **What the person sees and gets**
@@ -149,7 +150,7 @@ From reading the code. Not a test result.
 | command | openArtifactReadOnly | `apps/extension-vscode/src/features/artifacts/artifactActions.ts` | Opens one artifact read-only |
 | command | saveArtifactToWorkspace | `apps/extension-vscode/src/features/artifacts/artifactActions.ts` | Writes one artifact into a folder; later file operations are VS Code's own |
 | service | artifactsClient | `apps/extension-vscode/src/features/artifacts/artifactsClient.ts` | Reads the hosted artifact index |
-| config | VS Code artifact commands | `apps/extension-vscode/package.json` | Declares Code: Show Artifacts and the other artifact commands (lines 689-719) |
+| config | VS Code artifact commands | `apps/extension-vscode/package.json` | Declares AGI Code: Show Artifacts and the other artifact commands (lines 689-719) |
 | store | renameArtifact | `apps/web/features/chat/stores/artifacts-store.ts` | Renames the artifact title only (line 955) |
 | component | ArtifactTitleField | `apps/web/features/chat/components/artifacts/ArtifactTitleField.tsx` | Title editing control on web |
 | component | ArtifactsPanel | `apps/web/features/chat/components/artifacts/ArtifactsPanel.tsx` | Lists artifacts of a conversation; export of many artifacts (not a file tree) |
@@ -213,7 +214,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - **VS Code tree lists artifacts**
   1. Sign in
-  2. Run Code: Show Artifacts
+  2. Run AGI Code: Show Artifacts
   - Expected: One row per artifact, none expandable.
 - **Save into workspace**
   1. Open a folder
@@ -235,7 +236,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 **Where to look when it fails**
 
-- VS Code error notifications prefixed with the product name 'Code:'.
+- VS Code error notifications prefixed with the product name 'AGI Code:'.
 - CLI exit output of agi artifacts list.
 
 **Hands-on test plans**

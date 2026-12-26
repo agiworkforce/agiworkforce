@@ -10,8 +10,6 @@ import { vscodeApiStub } from './vscodeApiStub';
 import {
   DEVELOPER_AGENT_MODES,
   DEVELOPER_AGENT_MODE_LABELS,
-  DEVELOPER_REASONING_EFFORTS,
-  DEVELOPER_REASONING_EFFORT_LABELS,
 } from '@agiworkforce/local-runtime-contract';
 
 function makeWebview() {
@@ -89,34 +87,32 @@ describe('compact composer controls', () => {
     expect(input.hasAttribute('data-pointer-focus')).toBe(false);
   });
 
-  it('keeps the live mode and effort legible in one narrow control', () => {
+  it('keeps the live mode, model and effort legible beside each other', () => {
     bootWebview();
 
     const controls = document.getElementById('controlsSummary');
     // E44: "Auto" names only the model picker; the approval mode has its own words.
     expect(controls?.textContent).toBe('Edit and run');
-    expect(document.getElementById('modelPill')?.textContent).toBe('Auto · medium');
-    expect(controls?.getAttribute('aria-label')).toBe('Controls: Edit and run mode, medium effort');
+    expect(document.getElementById('modelPill')?.textContent).toBe('Auto Medium');
+    expect(document.getElementById('modelPill')?.getAttribute('aria-label')).toBe(
+      'Model: Auto, medium effort',
+    );
+    expect(controls?.getAttribute('aria-label')).toBe('Mode: Edit and run');
     expect(document.getElementById('plusMenuActions')).toBeNull();
 
     postHostMessage('modeChanged', { mode: 'plan' });
     postHostMessage('effortChanged', { effort: 'high', supportsEffort: true });
     expect(controls?.textContent).toBe('Plan');
-    expect(document.getElementById('modelPill')?.textContent).toBe('Auto · high');
-    expect(controls?.getAttribute('aria-label')).toBe('Controls: Plan mode, high effort');
+    expect(document.getElementById('modelPill')?.textContent).toBe('Auto High');
+    expect(controls?.getAttribute('aria-label')).toBe('Mode: Plan');
 
     postHostMessage('effortChanged', { effort: 'low', supportsEffort: false });
     expect(controls?.textContent).toBe('Plan');
-    expect(controls?.getAttribute('aria-label')).toBe(
-      'Controls: Plan mode, effort unavailable for this model',
-    );
+    expect(document.getElementById('modelPill')?.textContent).toBe('Auto');
+    expect(document.getElementById('modelPill')?.getAttribute('aria-label')).toBe('Model: Auto');
   });
 
-  // Mode, effort and model are three sibling run controls. Model already opened
-  // an inline popover while the other two left the webview for a native
-  // QuickPick that relocated focus and showed the current value only as
-  // placeholder text. One interaction model, and the active value is checked.
-  it('opens mode and effort inline, with the live value checked', () => {
+  it('opens the modes inline, with the live value checked', () => {
     bootWebview();
     const summary = document.getElementById('controlsSummary');
     const popover = document.getElementById('controlsPopover');
@@ -132,10 +128,10 @@ describe('compact composer controls', () => {
     const checked = Array.from(popover?.querySelectorAll('[aria-checked="true"]') ?? []).map(
       (node) => node.querySelector('.model-popover__label')?.textContent,
     );
-    expect(checked).toEqual(['Edit and run', 'medium']);
+    expect(checked).toEqual(['Edit and run']);
   });
 
-  it('asks the host to change mode and effort rather than setting them itself', () => {
+  it('asks the host to change the mode rather than setting it itself', () => {
     const { postMessage } = bootWebview();
     document.getElementById('controlsSummary')?.click();
     postMessage.mockClear();
@@ -173,7 +169,7 @@ describe('compact composer controls', () => {
     expect(checked).not.toContain('Bypass permissions');
   });
 
-  it('names modes and effort levels with the labels every developer surface shares', () => {
+  it('names modes with the labels every developer surface shares', () => {
     bootWebview();
     document.getElementById('controlsSummary')?.click();
     const labels = (key: string) =>
@@ -189,9 +185,6 @@ describe('compact composer controls', () => {
           ? ['Edit automatically', DEVELOPER_AGENT_MODE_LABELS[mode]]
           : [DEVELOPER_AGENT_MODE_LABELS[mode]],
       ),
-    );
-    expect(labels('effort')).toEqual(
-      DEVELOPER_REASONING_EFFORTS.map((effort) => DEVELOPER_REASONING_EFFORT_LABELS[effort]),
     );
   });
 
@@ -211,14 +204,12 @@ describe('compact composer controls', () => {
     );
     postHostMessage('modeChanged', { mode: 'auto', editAutomatically: true });
     expect(controls.textContent).toBe('Edit automatically');
-    expect(controls.getAttribute('aria-label')).toBe(
-      'Controls: Edit automatically mode, medium effort',
-    );
+    expect(controls.getAttribute('aria-label')).toBe('Mode: Edit automatically');
 
     // The posture that also runs commands is named differently everywhere it shows.
     postHostMessage('modeChanged', { mode: 'auto' });
     expect(controls.textContent).toBe('Edit and run');
-    expect(controls.title).toBe('Controls: Edit and run mode, medium effort');
+    expect(controls.title).toBe('Mode: Edit and run');
   });
 
   it('never names the approval mode and the model picker with the same word', () => {
@@ -233,34 +224,6 @@ describe('compact composer controls', () => {
     ).map((node) => node.textContent);
     expect(new Set(modeLabels).size).toBe(modeLabels.length);
     expect(modeLabels).not.toContain('Auto');
-  });
-
-  it('offers only the levels the selected model takes', () => {
-    bootWebview();
-    postHostMessage('effortChanged', {
-      effort: 'high',
-      supportsEffort: true,
-      efforts: ['medium', 'high'],
-    });
-    document.getElementById('controlsSummary')?.click();
-
-    const offered = Array.from(
-      document.querySelectorAll<HTMLElement>('#controlsPopover [data-control-key="effort"]'),
-    ).map((node) => node.dataset.controlValue);
-    expect(offered).toEqual(['medium', 'high']);
-  });
-
-  it('offers no effort levels for a model that takes none', () => {
-    bootWebview();
-    postHostMessage('effortChanged', { effort: 'medium', supportsEffort: false });
-    document.getElementById('controlsSummary')?.click();
-
-    const popover = document.getElementById('controlsPopover');
-    expect(popover?.textContent).toContain('This model does not take a reasoning effort.');
-    expect(popover?.querySelectorAll('[data-control-key="effort"]').length).toBe(0);
-    expect(popover?.querySelectorAll('[data-control-key="mode"]').length).toBe(
-      DEVELOPER_AGENT_MODES.length + 1,
-    );
   });
 
   // Same contract the plus menu already honours: opening lands on the first
@@ -280,7 +243,7 @@ describe('compact composer controls', () => {
     expect(document.activeElement).toBe(summary);
   });
 
-  it('walks the levels with the arrow keys', () => {
+  it('walks the modes with the arrow keys', () => {
     bootWebview();
     document.getElementById('controlsSummary')?.click();
     const popover = document.getElementById('controlsPopover');

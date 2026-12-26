@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F010-03 Archive and delete
 
@@ -65,7 +66,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Mobile: long-press a chat, action sheet items 'Archive' (Cloud chats only) and 'Delete' (apps/mobile/src/features/conversation-actions/useConversationActions.ts:300-330). Archived chats live in Settings, Archived chats.
 - Mobile projects: action sheet 'Archive', 'Restore', 'Delete' (apps/mobile/src/features/projects/useProjectActions.ts:115-165).
 - CLI: agi session archive|unarchive|delete <id>, agi projects archive|delete, agi history delete <id> (apps/cli/src/lib.rs:5765-5820,3580-3632,4074-4090).
-- VS Code: 'Code: Archive Conversation' (command deleteConversation) and 'Code: Permanently Delete Conversation' (apps/extension-vscode/package.json:200-208; apps/extension-vscode/src/core/commandSetup.ts:1402-1450).
+- VS Code: 'AGI Code: Archive Conversation' (command deleteConversation) and 'AGI Code: Permanently Delete Conversation' (apps/extension-vscode/package.json:200-208; apps/extension-vscode/src/core/commandSetup.ts:1402-1450).
 - Chrome: recent chats menu 'Archive' with a confirmation, and 'Delete chat' with a confirmation (apps/extension/src/side_panel.ts:12395-12425, 12753; _locales spHistoryArchiveConfirm, spHistoryDeleteConfirmDevice, spHistoryDeleteConfirmAccount).
 
 **Before you start**

@@ -17,7 +17,7 @@
   "needs": "none",
   "note": "The Settings screen says \"Auto chooses a model for the current session\" and does not say \"default for new conversations\"; the VS Code setting agiWorkforce.model is described as \"Default LLM model\" in apps/extension-vscode/package.json. I did not verify that a new chat starts with the chosen model.",
   "reachable": "yes",
-  "where": "Settings (gear icon, title \"Settings\", at the top of the AGI Code panel) > General > Model preference > Choose. Also the command \"Code: Select Model\"."
+  "where": "Settings (gear icon, title \"Open Settings\", in the title bar of the AGI Code view) > General > Model preference > Choose. Also the command \"AGI Code: Select Model\"."
  },
  "S84.11": {
   "labels": [
@@ -37,27 +37,31 @@
   "needs": "none",
   "note": "The Reasoning effort help text says \"Used only by providers that expose an explicit reasoning-effort control\", and the screen does not say \"default for new turns\". The levels are None, Minimal, Low, Medium, High, xHigh and Max. Whether a turn uses the chosen level depends on the provider, which I did not check.",
   "reachable": "yes",
-  "where": "Settings (gear icon, title \"Settings\") > General > Reasoning effort. Also the slash command /effort in the composer."
+  "where": "Settings (gear icon, title \"Open Settings\") > General > Reasoning effort. Also the slash command /effort in the composer."
  },
  "S84.12": {
   "labels": [
    {
     "file": "apps/extension-vscode/src/features/settings/settingsWebviewContent.ts",
-    "text": "General"
+    "text": "Approval mode"
    },
    {
     "file": "apps/extension-vscode/src/features/settings/settingsWebviewContent.ts",
-    "text": "Agent mode"
+    "text": "General"
    },
    {
     "file": "packages/contracts/local-runtime/src/developer-session.ts",
-    "text": "Auto"
+    "text": "Plan"
+   },
+   {
+    "file": "packages/contracts/local-runtime/src/developer-session.ts",
+    "text": "Edit and run"
    }
   ],
   "needs": "none",
-  "note": "The modes in the code are Ask, Auto, Plan and Bypass permissions. There is no chat versus agent choice, so the Expected wording \"chat vs agent/work\" is not what the screen offers. Bypass permissions needs a separate risk confirmation.",
+  "note": "The modes in the code are Plan, Ask first, Edit and run and Bypass permissions, with Edit automatically in the menu of the message box. There is no chat versus agent choice, so the Expected wording \"chat vs agent/work\" is not what the screen offers. Bypass permissions needs its own confirmation.",
   "reachable": "yes",
-  "where": "Settings (gear icon, title \"Settings\") > General > Agent mode."
+  "where": "Settings (gear icon, title \"Open Settings\") > General > Approval mode."
  },
  "S84.15": {
   "labels": [

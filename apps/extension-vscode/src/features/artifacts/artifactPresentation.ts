@@ -129,7 +129,7 @@ export function artifactDescription(
   if (artifact.language !== null && artifact.language !== '') parts.push(artifact.language);
   parts.push(formatPast(artifact.createdAt));
   if (published !== undefined) parts.push(PUBLISHED_LABELS[published.visibility]);
-  return parts.join(' · ');
+  return parts.join(', ');
 }
 
 export function artifactTooltipLines(

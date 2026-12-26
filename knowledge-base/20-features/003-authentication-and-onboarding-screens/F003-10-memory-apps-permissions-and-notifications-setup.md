@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F003-10 Memory, apps, permissions and notifications setup
 
@@ -65,7 +66,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Mobile: Settings > memory import screen (apps/mobile/app/(app)/settings/memory-import.tsx) and Settings > Notifications with 'Turn on notifications' (apps/mobile/src/features/settings/notifications/index.tsx:175,213).
 - Web notification banner in chat: 'Get notified when the response is ready.' with 'Enable' and a dismiss button (WebChatPage.tsx:7601-7625).
 - CLI: first-run note on memory and the question 'Ring the terminal bell when a long turn finishes?' (onboarding.rs:960-1000).
-- VS Code: walkthrough step 'Decide what AGI remembers' (package.json:878) and command 'Code: Turn Memory On or Off'.
+- VS Code: walkthrough step 'Decide what AGI remembers' (package.json:878) and command 'AGI Code: Turn Memory On or Off'.
 - Chrome: options entry 'Task completion notifications' (message key optNotificationsTitle) and the memory panel in the side panel (message key spMemoryTitle).
 
 **Before you start**

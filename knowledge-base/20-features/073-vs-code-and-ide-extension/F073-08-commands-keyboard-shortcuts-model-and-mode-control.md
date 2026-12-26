@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F073-08 Commands, keyboard shortcuts, model and mode controls, status bar
 
@@ -54,14 +55,14 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Click the status-bar item, pick another model and read the scope message.
 - Press the shortcut for Ask About Code in the editor.
-- Run 'Code: Choose Agent Mode' and pick Plan before a risky change.
+- Run 'AGI Code: Choose Agent Mode' and pick Plan before a risky change.
 - Change agent mode in settings and approve the runtime restart.
 
 ## 2. User experience
 
 **Where to find it**
 
-- Command Palette: titles all start with 'Code:' (for example 'Code: Select Model', 'Code: Choose Agent Mode', 'Code: Set Agent Mode', 'Code: Set Reasoning Effort') (apps/extension-vscode/package.json:132-133, 187-188, 469-470, 474-475). The first draft said to type 'AGI Workforce'; the code shows the 'Code:' prefix and the extension display name 'AGI Code' (package.json:4).
+- Command Palette: titles all start with 'AGI Code:' (for example 'AGI Code: Select Model', 'AGI Code: Choose Agent Mode', 'AGI Code: Set Agent Mode', 'AGI Code: Set Reasoning Effort') (apps/extension-vscode/package.json:132-133, 187-188, 469-470, 474-475). The first draft said to type 'AGI Workforce'; the code shows the 'AGI Code:' prefix and the extension display name 'AGI Code' (package.json:4).
 - Status bar, right side, text like '$(hubot) AGI: <model>' or '$(hubot) AGI: <model> · <mode>' (apps/extension-vscode/src/core/statusBar.ts:3-6; apps/extension-vscode/src/extension.ts:403-412).
 - Keyboard shortcuts (package.json:1485-1566), for example ctrl+shift+a opens chat, ctrl+shift+alt+g opens agent mode, ctrl+shift+alt+a asks about code, ctrl+shift+alt+x explains an error, ctrl+shift+alt+t runs a terminal command, ctrl+shift+alt+n starts a new conversation, ctrl+n starts a new conversation only when the chat is focused. On Mac the cmd key replaces ctrl.
 - Settings: agiWorkforce.agent.mode (package.json:1404) and agiWorkforce.agent.effort (package.json:1428).
@@ -73,19 +74,19 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Screens and controls**
 
-- Status-bar item with tooltip 'Code, click to change model' (extension.ts:405).
-- Quick pick 'Code, Select Model' with placeholder 'Current: <model>' (commandSetup.ts:1319-1323).
-- Quick pick 'Code, Modes' with Ask, Auto, Plan and Bypass items (commandSetup.ts:1872-1920).
-- Quick pick 'Code, Effort' (commandSetup.ts:1925-1945).
+- Status-bar item with tooltip 'AGI Code, click to change model' (extension.ts:405).
+- Quick pick 'AGI Code, Select Model' with placeholder 'Current: <model>' (commandSetup.ts:1319-1323).
+- Quick pick 'AGI Code, Modes' with Ask first, Edit automatically, Edit and run, Plan and Bypass permissions (commandSetup.ts). In the message box, one button opens the modes and the model button opens the models with Reasoning effort at the bottom (webviewContent.ts).
+- Quick pick 'AGI Code, Effort' (commandSetup.ts:1925-1945).
 - Modal 'Apply the changed agent permissions?' with button 'Restart Local Runtime' (extension.ts:313-324).
 
 **Journey**
 
-1. 1. The person clicks the status-bar item or runs 'Code: Select Model'.
+1. 1. The person clicks the status-bar item or runs 'AGI Code: Select Model'.
 2. 2. The picker lists models grouped for the person's plan and route; unreachable, locked or boundary-crossing choices are explained instead of switched (commandSetup.ts:1302-1366).
 3. 3. If a switch would lose abilities, a modal asks 'Switch to <model>?' (commandSetup.ts:1355-1366).
 4. 4. After a switch the extension says whether this chat or new chats now use the model (commandSetup.ts:1370-1378).
-5. 5. For mode, the person runs 'Code: Choose Agent Mode' or edits the setting; Bypass needs a modal risk confirmation (package.json:1415-1417; apps/extension-vscode/src/features/permissions/agentModeConsent.ts:11-12).
+5. 5. For mode, the person runs 'AGI Code: Choose Agent Mode' or edits the setting; Bypass needs a modal risk confirmation (package.json:1415-1417; apps/extension-vscode/src/features/permissions/agentModeConsent.ts:11-12).
 6. 6. The status bar refreshes (extension.ts:431-471) and, if permissions changed, the restart prompt appears.
 
 **What the person sees and gets**
@@ -145,7 +146,7 @@ From reading the code. Not a test result.
 
 1. Every command in package.json is registered at runtime and the reverse.
 2. Status bar shows '$(hubot) AGI: <name>' in auto mode and '... · <mode>' in other modes, and is visible after activation.
-3. Clicking the status bar opens 'Code, Select Model'.
+3. Clicking the status bar opens 'AGI Code, Select Model'.
 4. Changing agiWorkforce.agent.mode updates the status bar without reload.
 5. Changing a permission-affecting setting while a turn runs shows the restart modal, and Cancel leaves the turn running.
 6. Choosing Bypass requires explicit confirmation.
@@ -250,7 +251,7 @@ What has actually been seen by a person is in the Status table above. This secti
   - Expected: Text shows '· plan' then drops the suffix; the item stays visible.
 - **Open the model picker from the status bar**
   1. Click the status-bar item.
-  - Expected: 'Code, Select Model' opens with the current model in the placeholder.
+  - Expected: 'AGI Code, Select Model' opens with the current model in the placeholder.
 - **Permission restart**
   1. Start a long turn.
   2. Change agent mode to a different value.

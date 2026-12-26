@@ -15,7 +15,7 @@
    }
   ],
   "needs": "a web search key for Local or BYOK (the menu shows Set up web search when one is needed)",
-  "note": "The menu description says the search runs through the CLI and that Local privacy mode refuses the network.",
+  "note": "The menu description says \"Search the web (off in Local mode)\".",
   "reachable": "yes",
   "where": "AGI Code sidebar > + button (title \"Attach or use tools\") > Browse the web"
  },
@@ -31,19 +31,19 @@
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Choose Tools for This Session"
+    "text": "AGI Code: Choose Tools for This Session"
    }
   ],
   "needs": "a web connection and the Web pages tool ticked",
   "note": "The chooser requires a CLI capability (turnToolFilters) and shows an error if it is missing.",
   "reachable": "yes",
-  "where": "Command Palette > Code: Choose Tools for This Session > Web pages"
+  "where": "Command Palette > AGI Code: Choose Tools for This Session > Web pages"
  },
  "S57.03": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Snippet"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Read"
    },
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
@@ -58,40 +58,44 @@
  "S57.04": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Search"
+   },
+   {
+    "file": "packages/ui/i18n/locales/en/vscode.json",
     "text": "Request"
    },
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Response"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Result"
    }
   ],
   "needs": "a project folder with files containing a known phrase",
-  "note": "Tool row names are built from the tool's internal name at run time, so the exact row title is not a fixed string in the code. The Request or Response label depends on how the tool is classed.",
+  "note": "Search tools read as \"Search\"; a tool without words of its own shows its name. Request and Result are the two parts of the opened row.",
   "reachable": "yes",
   "where": "AGI Code sidebar > chat box: ask the assistant to find a phrase in the project"
  },
  "S57.05": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "File"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Read"
    },
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Snippet"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Open file"
    }
   ],
   "needs": "a text file in the open folder",
-  "note": "",
+  "note": "Long files are cut to the first 40 lines in the row; the small button at its end opens the file.",
   "reachable": "yes",
   "where": "AGI Code sidebar > chat box: ask the assistant to read a named file"
  },
  "S57.06": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Wrote"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Create"
    },
    {
     "file": "apps/extension-vscode/src/features/surfaces/capabilityManagement.ts",
@@ -117,18 +121,18 @@
     "text": "Shell commands"
    },
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Command"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Run"
    },
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Output"
+    "text": "Exit status"
    }
   ],
   "needs": "a shell available on the machine and the Shell commands tool ticked",
   "note": "",
   "reachable": "yes",
-  "where": "Command Palette > Code: Choose Tools for This Session > Shell commands, then AGI Code sidebar > chat box"
+  "where": "Command Palette > AGI Code: Choose Tools for This Session > Shell commands, then AGI Code sidebar > chat box"
  },
  "S57.12": {
   "labels": [
@@ -137,14 +141,18 @@
     "text": "File edits"
    },
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Open diff"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Edit"
+   },
+   {
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Open the comparison in the editor"
    }
   ],
   "needs": "an existing file in the open folder",
   "note": "",
   "reachable": "yes",
-  "where": "Command Palette > Code: Choose Tools for This Session > File edits, then AGI Code sidebar > chat box"
+  "where": "Command Palette > AGI Code: Choose Tools for This Session > File edits, then AGI Code sidebar > chat box"
  },
  "S57.13": {
   "labels": [
@@ -160,7 +168,7 @@
   "needs": "a paired browser; the pairing steps were not found in the extension code",
   "note": "How a browser gets paired was not found in the extension code.",
   "reachable": "yes",
-  "where": "Command Palette > Code: Choose Tools for This Session > Browser, then AGI Code sidebar > chat box"
+  "where": "Command Palette > AGI Code: Choose Tools for This Session > Browser, then AGI Code sidebar > chat box"
  },
  "S57.14": {
   "labels": [
@@ -176,23 +184,23 @@
   "needs": "a paired browser with a page open; the pairing steps were not found in the extension code",
   "note": "The browser action tools are listed in the same Browser group as the navigation tool.",
   "reachable": "yes",
-  "where": "Command Palette > Code: Choose Tools for This Session > Browser, then AGI Code sidebar > chat box"
+  "where": "Command Palette > AGI Code: Choose Tools for This Session > Browser, then AGI Code sidebar > chat box"
  },
  "S57.21": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Memory"
+    "text": "AGI Code: Memory"
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Add Memory Fact"
+    "text": "AGI Code: Add Memory Fact"
    }
   ],
   "needs": "none",
-  "note": "The in-turn memory tool has no control of its own; the Code: Memory commands are the user-side view of the same facts.",
+  "note": "The in-turn memory tool has no control of its own; the AGI Code: Memory commands are the user-side view of the same facts.",
   "reachable": "yes",
-  "where": "AGI Code sidebar > chat box: ask the assistant to remember a fact; Command Palette > Code: Memory to check it"
+  "where": "AGI Code sidebar > chat box: ask the assistant to remember a fact; Command Palette > AGI Code: Memory to check it"
  },
  "S57.22": {
   "labels": [],
@@ -212,17 +220,17 @@
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Show Schedules"
+    "text": "AGI Code: Show Schedules"
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Pause Schedule"
+    "text": "AGI Code: Pause Schedule"
    }
   ],
   "needs": "a signed-in AGI account (scheduled work runs in the AGI cloud and cannot be local-only)",
   "note": "The tool that creates a schedule is cron_create in the CLI catalog. Whether a chat session can call it from this extension was not confirmed.",
   "reachable": "yes",
-  "where": "Command Palette > Code: Show Schedules; or AGI Code sidebar > chat box: ask the assistant to schedule a task"
+  "where": "Command Palette > AGI Code: Show Schedules; or AGI Code sidebar > chat box: ask the assistant to schedule a task"
  },
  "S57.25": {
   "labels": [
@@ -239,8 +247,16 @@
  "S57.26": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "AGI asks"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Skip"
+   },
+   {
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Answered: {answer}"
+   },
+   {
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Or type your answer"
    }
   ],
   "needs": "none",
@@ -259,7 +275,7 @@
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Choose Tools for This Session"
+    "text": "AGI Code: Choose Tools for This Session"
    },
    {
     "file": "apps/extension-vscode/src/features/surfaces/capabilityManagement.ts",
@@ -269,16 +285,16 @@
   "needs": "none",
   "note": "The typed filter searches only the six tool groups. The model's own tool search (tool_search in apps/cli/src/features/exec/tools/mod.rs) has no control in the app.",
   "reachable": "yes",
-  "where": "Command Palette > Code: Choose Tools for This Session, then type a word in the list"
+  "where": "Command Palette > AGI Code: Choose Tools for This Session, then type a word in the list"
  },
  "S57.31": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Command"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Run"
    },
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
+    "file": "packages/ui/i18n/locales/en/vscode.json",
     "text": "Request"
    }
   ],
@@ -291,39 +307,43 @@
   "labels": [
    {
     "file": "packages/ui/i18n/locales/en/vscode.json",
-    "text": "{count} actions"
+    "text": "Working"
    },
    {
     "file": "packages/ui/i18n/locales/en/vscode.json",
-    "text": "Completed with errors"
+    "text": "{count} step failed"
    }
   ],
   "needs": "a folder open in VS Code",
   "note": "The code shows a spinner while running, but no live elapsed time; the elapsed time is added only when the tool finishes. Expected says running with elapsed time.",
   "reachable": "yes",
-  "where": "AGI Code sidebar > chat box: ask for a shell command that takes a few seconds; watch the activity line above the tool rows"
+  "where": "AGI Code sidebar > chat box: ask for a shell command that takes a few seconds; watch the line above the tool rows"
  },
  "S57.33": {
   "labels": [
    {
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Run"
+   },
+   {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Output"
+    "text": "Exit status"
    }
   ],
   "needs": "a folder open in VS Code",
-  "note": "The closed row shows only the label, summary and elapsed time; the result text appears only after the row is opened, so Expected's preview is not visible on the closed row.",
+  "note": "The closed row shows what was done, the command and its time; the result text appears only after the row is opened, so Expected's preview is not visible on the closed row.",
   "reachable": "yes",
   "where": "AGI Code sidebar > chat box: ask for a shell command, then look at the finished tool row"
  },
  "S57.34": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Command"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Run"
    },
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Output"
+    "text": "Exit status"
    }
   ],
   "needs": "a folder open in VS Code",
@@ -334,8 +354,8 @@
  "S57.36": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Output"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Run"
    },
    {
     "file": "apps/cli/src/features/exec/tools/common/mod.rs",
@@ -351,7 +371,7 @@
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Show Session Activity"
+    "text": "AGI Code: Show Session Activity"
    },
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/sessionReceipt.ts",
@@ -365,6 +385,6 @@
   "needs": "a chat session that has run tools",
   "note": "The receipt lists file changes and approvals, not every tool call with its input and outcome, so Expected is only partly met.",
   "reachable": "yes",
-  "where": "Command Palette > Code: Show Session Activity"
+  "where": "Command Palette > AGI Code: Show Session Activity"
  }
 }

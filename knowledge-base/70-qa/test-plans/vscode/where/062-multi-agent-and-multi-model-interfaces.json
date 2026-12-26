@@ -3,7 +3,7 @@
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Show Cloud Tasks"
+    "text": "AGI Code: Show Cloud Tasks"
    },
    {
     "file": "apps/extension-vscode/src/features/cloud-tasks/cloudTasksTree.ts",
@@ -17,7 +17,7 @@
   "needs": "a signed-in AGI account with two or more cloud tasks running",
   "note": "The list is a quick pick, not a live pane: no automatic refresh is wired in src (setAutoRefreshEnabled is only called from tests), so the tester must use Refresh to see changes. The cited line numbers in the plan were out of date; the grouping code is at cloudTasksTree.ts lines 45-52.",
   "reachable": "yes",
-  "where": "Command Palette > \"Code: Show Cloud Tasks\" (quick pick ending in \"Cloud tasks\"; the runs sit under group headings such as \"Working\")"
+  "where": "Command Palette > \"AGI Code: Show Cloud Tasks\" (quick pick ending in \"Cloud tasks\"; the runs sit under group headings such as \"Working\")"
  },
  "S62.10": {
   "labels": [
@@ -27,13 +27,13 @@
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Show Cloud Tasks"
+    "text": "AGI Code: Show Cloud Tasks"
    }
   ],
   "needs": "a signed-in AGI account with a cloud task waiting for input or approval, and one running task",
   "note": "The ordering is fixed in STAGE_GROUPS (cloudTasksTree.ts lines 45-52); the plan's cited lines 27 and 110 no longer hold the quoted code. Only the group order is shown; rows inside a group follow the server's page order.",
   "reachable": "yes",
-  "where": "Command Palette > \"Code: Show Cloud Tasks\", then the first group \"Needs you\""
+  "where": "Command Palette > \"AGI Code: Show Cloud Tasks\", then the first group \"Needs you\""
  },
  "S62.11": {
   "labels": [
@@ -47,19 +47,19 @@
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Approve Cloud Task"
+    "text": "AGI Code: Approve Cloud Task"
    }
   ],
   "needs": "a signed-in AGI account with a cloud task that has a pending approval",
   "note": "The row buttons appear only on runs with a pending approval (contextValue cloudRunPendingApproval). The same approve and reject choices are also in the run's detail pick (\"Approve\" and \"Reject\", cloudRunDetail.ts). Input requests, unlike approvals, have no inline button in the code.",
   "reachable": "yes",
-  "where": "Command Palette > \"Code: Show Cloud Tasks\", then a row under \"Needs you\" with the check and x row buttons"
+  "where": "Command Palette > \"AGI Code: Show Cloud Tasks\", then a row under \"Needs you\" with the check and x row buttons"
  },
  "S62.14": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Continue in the Cloud"
+    "text": "AGI Code: Continue in the Cloud"
    },
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
@@ -67,9 +67,9 @@
    }
   ],
   "needs": "a signed-in AGI Cloud account, a workspace with a GitHub remote, and a pushed branch",
-  "note": "The code's handoff is local-to-cloud (\"Continue in the cloud\"), not agent-to-agent; the plan's cited file cloudCodeSessions.ts line 184 shows a session transcript row, not a handoff control. There is also a \"Continue in the cloud\" icon button in the chat's Sessions sheet, shown only on the Cloud tab. The exact confirmation wording comes from translation keys (cloud.continueQuestion) that were not checked.",
+  "note": "The code's handoff is local-to-cloud (\"Continue in the cloud\"), not agent-to-agent; the plan's cited file cloudCodeSessions.ts line 184 shows a session transcript row, not a handoff control. There is also a \"Continue in the cloud\" icon button in the chat's Chats sheet, shown only on the Cloud tab. The exact confirmation wording comes from translation keys (cloud.continueQuestion) that were not checked.",
   "reachable": "yes",
-  "where": "Command Palette > \"Code: Continue in the Cloud\" (hands the current branch to a cloud session; the cloud session then continues the work and shows under \"Code: Show Cloud Tasks\")"
+  "where": "Command Palette > \"AGI Code: Continue in the Cloud\" (hands the current branch to a cloud session; the cloud session then continues the work and shows under \"AGI Code: Show Cloud Tasks\")"
  },
  "S62.17": {
   "labels": [
@@ -79,16 +79,16 @@
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Fork Conversation"
+    "text": "AGI Code: Fork Conversation"
    },
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Commands"
+    "file": "apps/extension-vscode/src/features/surfaces/surfaceMenu.ts",
+    "text": "/rewind"
    }
   ],
   "needs": "a developer session with a prompt that changed tracked files; the fork option appears only when the runtime offers it",
-  "note": "The fork option is offered only when the checkpoint has both a conversation point and tracked files, and when the runtime offers forkAndRewind. The Command Palette \"Code: Fork Conversation\" route forks a whole session (asks for a name, default \"<title> (fork)\") and is not tied to a point in the conversation; it has no menu entry in package.json.",
+  "note": "The fork option is offered only when the checkpoint has both a conversation point and tracked files, and when the runtime offers forkAndRewind. The Command Palette \"AGI Code: Fork Conversation\" route forks a whole session (asks for a name, default \"<title> (fork)\") and is not tied to a point in the conversation; it has no menu entry in package.json.",
   "reachable": "yes",
-  "where": "Chat: \"/\" button (title \"Commands\") > Context > \"Rewind\" > pick a prompt under \"Checkpoints\" > \"Fork conversation and rewind code\"; or Command Palette > \"Code: Fork Conversation\""
+  "where": "Chat: type /rewind (or + > Commands > /rewind) > pick a prompt under \"Checkpoints\" > \"Fork conversation and rewind code\"; or Command Palette > \"AGI Code: Fork Conversation\""
  }
 }

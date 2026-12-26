@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F039-05 Edit, delete and reset memory
 
@@ -63,7 +64,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web and public Desktop: Settings, Personalization, Memory. Edit: click the fact text. Delete: trash icon on a fact. All: Clear all memories button (MemoryEditor.tsx:262-300,364-375; MemorySection.tsx:371).
 - Mobile: Memory screen, tap a fact to edit, delete from its row, Reset memory row (memory.tsx:436,572).
 - CLI: agi memory edit <id|text> <new text>; agi memory forget <id|text> (lib.rs:4173,4332).
-- VS Code: Code: Edit Memory Fact, Code: Delete Memory Fact, and Clear account memory in the Code: Memory menu (commandSetup.ts:2101,2130,1998-2026).
+- VS Code: AGI Code: Edit Memory Fact, AGI Code: Delete Memory Fact, and Clear account memory in the AGI Code: Memory menu (commandSetup.ts:2101,2130,1998-2026).
 - Chrome: Edit and Delete buttons on each item; delete asks for confirmation (memorySheet.ts:111-190).
 - Chat: say Forget ... (agent-core memory.ts:139-145).
 

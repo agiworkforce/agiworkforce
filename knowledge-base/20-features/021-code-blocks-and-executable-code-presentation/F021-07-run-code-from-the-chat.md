@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F021-07 Run code from the chat
 
@@ -66,7 +67,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Mobile chat: Add to chat sheet, row Run code (AddToChatSheet.tsx:1242-1252); an active chip labelled Run code shows in the composer (apps/mobile/src/features/chat/components/ChatInput.tsx:596-603).
 - Desktop (Electron): shows the hosted web app, so the web controls apply (doc: AGENTS.md section 5). The internal Tauri build lists a Managed code execution capability row (apps/desktop/src/features/settings/DesktopCloudSettingsModal.tsx:566-578).
 - CLI: no toggle; the agent asks to run a command in an approval overlay titled Tool Approval (apps/cli/src/tui/widgets/approval_overlay.rs:1-21).
-- VS Code: command rows in the Activity group; approval card (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:839-936).
+- VS Code: rows 'Run' with the command in the list of steps; the permission question above the message box (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts).
 - Chrome: no run control found.
 
 **Before you start**
@@ -120,7 +121,7 @@ From reading the code. Not a test result.
 - Mobile Run code row is shown only in cloud mode with a capable model and the capability granted (AddToChatSheet.tsx:249-255).
 - Mobile Run again calls a server rerun route (apps/mobile/src/features/chat/components/CodeRunAgain.tsx:58-64; see F021-10).
 - CLI approval overlay for shell exec (apps/cli/src/tui/approval_broker.rs:23-26).
-- VS Code command rows and an approval card (webviewContent.ts:8867-8872, :839-936).
+- VS Code command rows and a permission question (webviewContent.ts).
 
 **Incomplete**
 
@@ -199,7 +200,7 @@ From reading the code. Not a test result.
 | store | tier store | `apps/mobile/src/features/billing/store.ts` | codeExecutionAvailable from the capability handshake |
 | component | approval overlay (CLI) | `apps/cli/src/tui/widgets/approval_overlay.rs` | Tool Approval overlay for exec |
 | service | approval broker (CLI) | `apps/cli/src/tui/approval_broker.rs` | ApprovalRequestKind::Exec and others |
-| component | VS Code sidebar webview | `apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts` | Command rows and approval card |
+| component | VS Code sidebar webview | `apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts` | Command rows and permission question |
 
 ## 6. Execution and data flow
 

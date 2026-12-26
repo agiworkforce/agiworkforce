@@ -17,7 +17,7 @@
   "needs": "a signed-in AGI Cloud account; a connector that is listed but not connected yet (its scopes must come from the server)",
   "note": "The read and change lines come from a name-based guess at each scope (write words like send, edit, delete make \"Can make changes\"; read, list, view make \"Can read only\"), and they appear only if the server sends scopes for an unconnected connector. The explanation before connecting is not a separate screen in VS Code; the connect step itself happens on the web app. Not verified in the running app.",
   "reachable": "yes",
-  "where": "Sidebar \"More\" button (icon only, tooltip \"More\") > Connectors, then select a connector row. Or Command Palette > Code: Show Connectors."
+  "where": "Sidebar \"More\" button (icon only, tooltip \"More\") > Customize > Connectors, then select a connector row. Or Command Palette > AGI Code: Show Connectors."
  },
  "S55.17": {
   "labels": [
@@ -37,7 +37,7 @@
   "needs": "a signed-in AGI Cloud account with at least one connector connected on the web app; a connector that has scopes",
   "note": "The lines are sorted by name pattern, not shown as a raw list; scope names that match neither pattern appear under \"Other access\". Whether the list is the granted set depends on the server response, which the code does not check. Not verified in the running app.",
   "reachable": "yes",
-  "where": "Sidebar \"More\" button (icon only, tooltip \"More\") > Connectors, then select a connected connector row. Or Command Palette > Code: Show Connectors."
+  "where": "Sidebar \"More\" button (icon only, tooltip \"More\") > Customize > Connectors, then select a connected connector row. Or Command Palette > AGI Code: Show Connectors."
  },
  "S55.18": {
   "labels": [
@@ -57,6 +57,6 @@
   "needs": "a signed-in AGI Cloud account; a connector in a \"needs reauthorization\" or \"not responding\" state to see those states (they come from the server and are hard to make on demand)",
   "note": "The health label comes from the server's health field. If the server sends no health field, the app shows only \"Connected\" or \"Needs reauthorization\". The list refreshes itself every 2 minutes. Not verified in the running app.",
   "reachable": "yes",
-  "where": "Sidebar \"More\" button (icon only, tooltip \"More\") > Connectors. Each connector row shows its health in the row description, after the connector name."
+  "where": "Sidebar \"More\" button (icon only, tooltip \"More\") > Customize > Connectors. Each connector row shows its health in the row description, after the connector name."
  }
 }

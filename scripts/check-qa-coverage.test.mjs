@@ -195,6 +195,8 @@ test('a label with a run-time value is named by the words around it', () => {
   assert.ok(namesLabel('click the x ("Remove notes.txt")', 'Remove {…}'));
   assert.ok(!namesLabel('remove the card, which is Removed', 'Remove {…}'));
   assert.ok(namesLabel("You'll be signed out", 'You’ll be signed out'));
+  assert.ok(namesLabel('click "+2 −1, show change"', '+{…} −{…}, show change'));
+  assert.ok(!namesLabel('click "+2 −1, show changes"', '+{…} −{…}, show change'));
 });
 
 test('the README explains exactly the actions the guard accepts and the cues the test model knows', () => {
@@ -464,7 +466,10 @@ test('the test model answers each app in its own form, breaks off when asked, an
 });
 
 test('the network gate passes, fails once, drops and counts', async (t) => {
-  const origin = http.createServer((req, res) => res.end(`${req.method} ${req.url}`));
+  const origin = http.createServer((req, res) => {
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.end(`${req.method} ${req.url}`);
+  });
   const originPort = await listen(origin);
   const { server, control } = createGate({
     target: { hostname: '127.0.0.1', port: originPort },

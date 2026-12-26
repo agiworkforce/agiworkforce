@@ -255,10 +255,10 @@ describe('account usage in the editor', () => {
       `$(briefcase) ${usageWorkloadLabel('code')}`,
     ]);
     expect(descriptionOf(items, `$(briefcase) ${usageWorkloadLabel('code')}`)).toBe(
-      '312.5 credits · 12 requests',
+      '312.5 credits, 12 requests',
     );
     expect(descriptionOf(items, `$(symbol-namespace) ${modelDisplayLabel(MODEL.id)}`)).toBe(
-      '812.5 credits · 42 requests',
+      '812.5 credits, 42 requests',
     );
   });
 

@@ -13,7 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
-corrected_on: "2026-12-25"
+corrected_on: "2026-12-26"
 ---
 # F003-11 Pair the browser extension and the phone
 
@@ -54,7 +54,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - A user opens the menu of the extension's side panel, chooses Desktop connection, then Pair with Desktop, reads the code from Desktop and types it; Chrome can then be used from chat.
 - A user opens Desktop > Remote Control, presses 'Pair a phone', scans the QR with the phone and allows it in the dialog.
-- A VS Code user runs 'Code: Remote Control' and scans the panel's QR.
+- A VS Code user will pair a phone with the command 'AGI Code: Remote Control'; today it only says 'Remote Control is coming soon.'
 - A user unpairs Chrome from Desktop > Chrome.
 
 ## 2. User experience
@@ -64,7 +64,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Desktop: Settings pane 'Chrome' (apps/web/features/desktop-host/components/BrowserPairingSection.tsx:14,114) and pane 'Remote Control' (RemoteControlSection.tsx:37).
 - Chrome extension: side panel menu, 'Desktop connection', then 'Pair with Desktop'. Desktop names the same words, which come from one list and are held by a test (BROWSER_PAIRING_LABELS in packages/contracts/types/src/browser-bridge.ts; apps/web/features/desktop-host/components/BrowserPairingSection.tsx).
 - Mobile: Remote/companion screens, currently unavailable (apps/mobile/app/(app)/settings/remote-control.tsx:131).
-- VS Code: command 'Code: Remote Control' (package.json:272-274) opening a panel with a QR.
+- VS Code: command 'AGI Code: Remote Control' (package.json). Today it only shows 'Remote Control is coming soon.'; the panel with the QR does not open (apps/extension-vscode/src/features/remote-control/index.ts:182-186).
 
 **Before you start**
 
@@ -111,7 +111,7 @@ From reading the code. Not a test result.
 - The QR carries a secret (scheme agiw3:) and the 12-character code alone no longer secures a connection (apps/mobile/services/manualPairing.ts:10-33; packages/contracts/types/src/pairing.ts:50).
 - Phone commands are signed with a key derived per session (HMAC, envelope version 3) (apps/mobile/lib/dispatchHmac.ts:18-30).
 - Desktop and VS Code ask the person to confirm the phone before it connects (remoteControlService.ts:196-210 in both).
-- VS Code: command opens a webview with the QR and calls /api/pair/initiate (apps/extension-vscode/src/features/remote-control/remoteControlService.ts:154-175).
+- VS Code: the code for a panel with the QR and the call to /api/pair/initiate is there (apps/extension-vscode/src/features/remote-control/remoteControlService.ts:154-175), but the command stops before it today.
 
 **Incomplete**
 
@@ -122,6 +122,7 @@ From reading the code. Not a test result.
 
 - Mobile companion and dispatch flags are false (v1FeatureFlags.ts).
 - Remote Control start is refused for plans without it (UI at RemoteControlSection.tsx:50-51; server at remote-control-gate.ts:97-125).
+- VS Code: no phone can be paired today. The command AGI Code: Remote Control only shows 'Remote Control is coming soon.' while REMOTE_CONTROL_RELEASE_STATE is 'coming_soon' (apps/extension-vscode/src/features/remote-control/index.ts:182-186; packages/contracts/types/src/remote-control-release.ts:16).
 
 **Not available**
 

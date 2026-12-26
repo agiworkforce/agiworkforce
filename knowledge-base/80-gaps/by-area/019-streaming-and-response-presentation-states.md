@@ -564,7 +564,7 @@ revision: "f51d16e747"
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F019-03](../../20-features/019-streaming-and-response-presentation-states/F019-03-pauses-that-need-you-approval-input-and-device.md)
 - Detail: Affects: Brief accuracy. Work needed: Correct the brief.
-- Evidence: renderQuestionCard at webviewContent.ts:7262
+- Evidence: renderQuestionCard at webviewContent.ts:8982
 
 ## GAP-F019-03-05
 

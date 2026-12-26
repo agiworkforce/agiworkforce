@@ -7,13 +7,13 @@
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Show MCP Servers"
+    "text": "AGI Code: Show MCP Servers"
    }
   ],
   "needs": "Signed in, with the AGI CLI available. At least one MCP server configured helps; none shows the empty message.",
   "note": "The header button has tooltip \"More\" in the code, so the tester sees that word, not \"More actions\". The list also appears in Settings under \"MCP servers\".",
   "reachable": "yes",
-  "where": "Chat panel > More (the \"...\" button in the panel header) > MCP servers. Or Command Palette > Code: Show MCP Servers"
+  "where": "Chat panel > More (the \"...\" button in the panel header) > Customize > MCP servers. Or Command Palette > AGI Code: Show MCP Servers"
  },
  "S58.07": {
   "labels": [
@@ -27,9 +27,9 @@
    }
   ],
   "needs": "A configured MCP server. A user-added server is needed for the row to offer actions when its status is not blocked or off.",
-  "note": "The \"Test connection\" action appears only when the server is not blocked or off. Success text comes from the \"mcp.connected\" message in apps/extension-vscode/packages/ui path (packages/ui/i18n/locales/en/vscode.json) and reads \"Code: {name} connected in {ms} ms and offers {count} tools.\".",
+  "note": "The \"Test connection\" action appears only when the server is not blocked or off. Success text comes from the \"mcp.connected\" message in apps/extension-vscode/packages/ui path (packages/ui/i18n/locales/en/vscode.json) and reads \"AGI Code: {name} connected in {ms} ms and offers {count} tools.\".",
   "reachable": "yes",
-  "where": "Chat panel > More > MCP servers > click a server row > Test connection"
+  "where": "Chat panel > More > Customize > MCP servers > click a server row > Test connection"
  },
  "S58.08": {
   "labels": [
@@ -45,12 +45,12 @@
   "needs": "A configured MCP server that connects, so its tools can be listed.",
   "note": "The code lists tools only when the person chooses \"Show tools\"; adding a server does not show its tools automatically, which differs from the wording of Expected.",
   "reachable": "yes",
-  "where": "Chat panel > More > MCP servers > click a server row > Show tools"
+  "where": "Chat panel > More > Customize > MCP servers > click a server row > Show tools"
  },
  "S58.11": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/surfaces/capabilityManagement.ts",
+    "file": "packages/ui/i18n/locales/en/vscode.json",
     "text": "Server details"
    },
    {
@@ -61,7 +61,7 @@
   "needs": "A configured MCP server that is not blocked or off, so the details action appears.",
   "note": "The details show the server's advertised capabilities as a list, not a fixed list of tools, resources, prompts and extensions. Whether those names appear depends on what the server reports.",
   "reachable": "yes",
-  "where": "Chat panel > More > MCP servers > click a server row > Server details"
+  "where": "Chat panel > More > Customize > MCP servers > click a server row > Server details"
  },
  "S58.12": {
   "labels": [
@@ -70,14 +70,14 @@
     "text": "Recent output"
    },
    {
-    "file": "apps/extension-vscode/src/features/surfaces/capabilityManagement.ts",
+    "file": "packages/ui/i18n/locales/en/vscode.json",
     "text": "Server details"
    }
   ],
   "needs": "A configured MCP server that is not blocked or off.",
   "note": "The code shows recent server output only. It has no call history, so the \"call history\" part of Expected is not in the code.",
   "reachable": "yes",
-  "where": "Chat panel > More > MCP servers > click a server row > Server details"
+  "where": "Chat panel > More > Customize > MCP servers > click a server row > Server details"
  },
  "S58.14": {
   "labels": [
@@ -89,6 +89,6 @@
   "needs": "A workspace with a project-scoped MCP server already configured outside the extension, since the extension cannot create one.",
   "note": "The extension's \"Add an MCP server\" flow saves only user-scoped servers, with no project choice, so per-project configuration is not set from the UI; project servers are only shown as \"From this workspace\". Searched apps/extension-vscode for a project-scope setting or add option and found none.",
   "reachable": "unsure",
-  "where": "Code: Show MCP Servers (Chat panel > More > MCP servers), then read the row description ending in \"project\"; Settings > MCP servers shows \"From this workspace\""
+  "where": "AGI Code: Show MCP Servers (Chat panel > More > Customize > MCP servers), then read the row description ending in \"project\"; Settings > MCP servers shows \"From this workspace\""
  }
 }

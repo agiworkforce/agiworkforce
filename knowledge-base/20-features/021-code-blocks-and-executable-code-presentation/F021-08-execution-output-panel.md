@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F021-08 Execution output panel
 
@@ -65,7 +66,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Mobile: panel titled Code Execution (apps/mobile/src/features/chat/components/CodeExecutionBlock.tsx:22, mounted at apps/mobile/src/features/chat/components/MessageBubble.tsx:2444).
 - Chrome side panel: block titled Code execution or Running code (apps/extension/src/features/side-panel/bubbles.ts:660-705; apps/extension/_locales/en/messages.json:2150-2166).
 - CLI: tool row in the transcript with timing, exit code and stderr lines (apps/cli/src/tui/tui_app.rs:334-445).
-- VS Code: command row in the Activity group with Exit status N or Command finished or failed (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:8950-8968).
+- VS Code: the row 'Run' with the command, which opens to its output and Exit status N, or Command finished or failed (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts, renderToolResponse).
 
 **Before you start**
 

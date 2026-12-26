@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F004-03 Projects: list, overview, chats, instructions
 
@@ -65,7 +66,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web detail: tabs 'Chats', 'Artifacts', 'Work', 'Sources', 'Scheduled' (apps/web/app/chat/projects/[id]/page.tsx:51-60,1125-1160); project menu with Share and Settings (page.tsx:617-690); dialog titled 'Project settings' (ProjectSettingsDialog.tsx:242).
 - Mobile: drawer item 'Projects' (DrawerContent.tsx:104-110) and the Projects tab (apps/mobile/app/(app)/(tabs)/projects.tsx); detail tabs 'Chats', 'Work', 'Sources', 'Artifacts', 'Routines' (apps/mobile/app/(app)/projects/[id].tsx:219-227); instructions sheet opens from the project header.
 - CLI: 'agi projects' with list, recent, create, show, edit, link, add-file, delete, archive (apps/cli/src/lib.rs:1286-1352).
-- VS Code: 'Code: Show Projects' and project detail, edit, create, delete via quick picks (commandSetup.ts:2593; projectActions.ts:208-500).
+- VS Code: 'AGI Code: Show Projects' and project detail, edit, create, delete via quick picks (commandSetup.ts:2593; projectActions.ts:208-500).
 - Chrome: a project can be picked as the active project for a chat (side_panel.ts:912,5865); no projects manager found.
 
 **Before you start**

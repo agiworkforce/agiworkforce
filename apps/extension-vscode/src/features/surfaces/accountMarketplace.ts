@@ -97,7 +97,7 @@ export async function browseAccountMarketplace(secrets: vscode.SecretStorage): P
               ...(installed.has(entry.id) ? ['Installed'] : []),
             ]
               .filter(Boolean)
-              .join(' · '),
+              .join(', '),
             detail: boundedRefusalText(entry.description),
             entry,
           })),

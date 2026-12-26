@@ -565,14 +565,18 @@ export const window = {
   onDidChangeActiveTextEditor: vi.fn(() => new Disposable()),
   onDidChangeTextEditorSelection: vi.fn(() => new Disposable()),
   onDidChangeVisibleTextEditors: vi.fn(() => new Disposable()),
+  onDidChangeTextEditorViewColumn: vi.fn(() => new Disposable()),
   tabGroups: {
     onDidChangeTabs: vi.fn(() => new Disposable()),
     all: [] as unknown[],
+    activeTabGroup: { tabs: [] as unknown[], activeTab: undefined as unknown, viewColumn: 1 },
+    close: vi.fn().mockResolvedValue(true),
   },
 };
 
 export const workspace = {
   workspaceFolders: undefined as unknown,
+  textDocuments: [] as unknown[],
   notebookDocuments: [],
   name: undefined as string | undefined,
   isTrusted: true,
@@ -589,6 +593,8 @@ export const workspace = {
   onDidOpenTextDocument: vi.fn(() => new Disposable()),
   onDidCloseTextDocument: vi.fn(() => new Disposable()),
   onDidChangeTextDocument: vi.fn(() => new Disposable()),
+  onDidDeleteFiles: vi.fn(() => new Disposable()),
+  onDidRenameFiles: vi.fn(() => new Disposable()),
   onDidChangeWorkspaceFolders: vi.fn(() => new Disposable()),
   onDidGrantWorkspaceTrust: vi.fn(() => new Disposable()),
   openTextDocument: vi.fn().mockResolvedValue(new MockTextDocument()),
@@ -606,6 +612,7 @@ export const workspace = {
     writeFile: vi.fn().mockResolvedValue(undefined),
     stat: vi.fn().mockResolvedValue({ type: 1, ctime: 0, mtime: 0, size: 0 }),
     delete: vi.fn().mockResolvedValue(undefined),
+    isWritableFileSystem: vi.fn((scheme: string) => (scheme === 'file' ? true : undefined)),
   },
   findFiles: vi.fn().mockResolvedValue([]),
   asRelativePath: vi.fn((uri: Uri | string) =>
@@ -642,6 +649,7 @@ export const extensions = {
 };
 
 export const env = {
+  appName: 'Visual Studio Code',
   language: 'en',
   isTelemetryEnabled: true,
   createTelemetryLogger: vi.fn((_sender: unknown, _options?: unknown) => new MockTelemetryLogger()),
@@ -669,6 +677,19 @@ export const StatusBarAlignment = {
   Left: 1,
   Right: 2,
 } as const;
+
+export const EndOfLine = { LF: 1, CRLF: 2 } as const;
+
+export class TabInputText {
+  constructor(public readonly uri: Uri) {}
+}
+
+export class TabInputTextDiff {
+  constructor(
+    public readonly original: Uri,
+    public readonly modified: Uri,
+  ) {}
+}
 
 export const ViewColumn = {
   Active: -1,
@@ -769,6 +790,10 @@ export const TextEditorRevealType = {
   InCenterIfOutsideViewport: 2,
   AtTop: 3,
 } as const;
+
+export const FilePermission = { Readonly: 1 };
+
+export const FileChangeType = { Changed: 1, Created: 2, Deleted: 3 } as const;
 
 export const FileType = {
   Unknown: 0,

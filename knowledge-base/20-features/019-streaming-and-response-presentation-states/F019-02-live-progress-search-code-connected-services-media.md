@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F019-02 Live progress: search, code, connected services, media and files
 
@@ -63,7 +64,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web and Desktop: the 'Agent activity' timeline above the answer (AgentActivityTimeline.tsx:869), the Creating row (ArtifactCreatingRow.tsx), the image card 'Generating image' and the video card.
 - Mobile: the activity timeline in the assistant bubble (AgentActivityTimeline.tsx), the web search card, the Writing card for artifacts, Generating image and Generating video cards.
 - CLI: tool cells in the transcript (glyph, icon, tool name, summary) and the '/image' line 'Generating the image. Esc stops it.'
-- VS Code: the activity group above the answer with running, completed and error counts.
+- VS Code: one line above the answer that reads 'Working' and then what was done, such as 'Edited 2 files, ran 1 command'.
 - Chrome: the agent activity block with step rows, and the Preparing/thinking row.
 
 **Before you start**
@@ -114,7 +115,7 @@ From reading the code. Not a test result.
 - Web: image generating card and video queued/processing card with progress percent (ImageGenerationCard.tsx:184-231; MessageBubble.tsx:3306-3340).
 - Mobile: timeline, web search card statuses, Writing artifact card, image and video generation cards (AgentActivityTimeline.tsx; WebSearchToolCard.tsx:74-95; StreamingArtifactCard.tsx:65; MessageBubble.tsx:2512-2553). The brief says mobile artifact building is missing; StreamingArtifactCard exists and is mounted (MessageBubble.tsx:2816).
 - CLI: tool cell states Running (spinner), Complete, Failed, Cancelled (tui_app.rs:333-343); '/image' progress line (7586).
-- VS Code: activity group with running, completed, error counts and a working, done or error icon (webviewContent.ts:9005-9012).
+- VS Code: the group of steps has one line in words, with a count of failed steps, and a working, done or error icon (webviewContent.ts, updateActivitySummary and describeActivity).
 - Chrome: activity step rows show sources, created artifacts and statuses (bubbles.ts:840-860,1085-1130).
 
 **Incomplete**

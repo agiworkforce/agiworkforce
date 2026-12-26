@@ -312,7 +312,7 @@ revision: "f51d16e747"
 
 ## GAP-F005-06-03
 
-**VS Code Sessions sheet has no rename, archive, share or delete**
+**VS Code Chats sheet has no rename, archive, share or delete**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F005-06](../../20-features/005-application-shell-and-navigation-components/F005-06-row-actions-menu-rename-reorder-and-move.md)

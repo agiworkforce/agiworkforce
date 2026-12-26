@@ -6,14 +6,14 @@
     "text": "Open config.toml"
    },
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Settings"
+    "file": "apps/extension-vscode/package.json",
+    "text": "Open Settings"
    }
   ],
   "needs": "none",
   "note": "The button uses the class primary-button. I did not check the colours or the label contrast.",
   "reachable": "yes",
-  "where": "Chat header > Settings (gear) > Runtime > Open config.toml"
+  "where": "Open Settings (gear) in the title bar of the AGI Code view > Runtime > Open config.toml"
  },
  "S8.02": {
   "labels": [
@@ -29,22 +29,30 @@
   "needs": "none",
   "note": "The button uses the class secondary-button. I did not check how its outline looks.",
   "reachable": "yes",
-  "where": "Chat header > Settings (gear) > General > Model preference > Choose"
+  "where": "Open Settings (gear) in the title bar of the AGI Code view > General > Model preference > Choose"
  },
  "S8.03": {
   "labels": [
    {
-    "file": "packages/contracts/types/src/tool-approval-policy.ts",
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Allow"
+   },
+   {
+    "file": "packages/ui/i18n/locales/en/vscode.json",
     "text": "Deny"
    }
   ],
   "needs": "a workspace folder open; an AGI runtime that is set up so the agent asks for approval",
-  "note": "The danger style is the class approval-card__action--danger (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts line 982). Abort turn is also set to the danger style. Whether a card shows depends on the approval setting, which I did not check.",
+  "note": "Deny is not red. For a serious request neither answer is filled and none is under the Enter key.",
   "reachable": "yes",
-  "where": "Chat > send a task that needs a tool approval > Deny on the approval card"
+  "where": "Chat > send a task that needs a permission > \"Deny\" in the question above the message box"
  },
  "S8.04": {
   "labels": [
+   {
+    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
+    "text": "Chats"
+   },
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
     "text": "New chat"
@@ -55,9 +63,9 @@
    }
   ],
   "needs": "none; VoiceOver for the name check",
-  "note": "Each icon button has an aria-label and a title in webviewContent.ts (lines 2928 to 2942).",
+  "note": "Each icon button has an aria-label and a title in webviewContent.ts.",
   "reachable": "yes",
-  "where": "Chat header, top right: the icon buttons Sessions (clock), Settings (gear), New chat (plus), and More actions (three dots)"
+  "where": "Chat header, top right: the icon buttons Chats (clock), New chat (plus) and More actions (three dots)"
  },
  "S8.07": {
   "labels": [
@@ -73,7 +81,7 @@
   "needs": "none",
   "note": "These are navigation groups (role group, labelled by their heading), not a toolbar. I did not find a separate button group in the chat header.",
   "reachable": "yes",
-  "where": "Chat header > Settings (gear) > left list with the group labels Workspace, Integrations and Account"
+  "where": "Open Settings (gear) in the title bar of the AGI Code view > left list with the group labels Workspace, Integrations and Account"
  },
  "S8.08": {
   "labels": [],
@@ -92,43 +100,43 @@
   "needs": "none",
   "note": "The only labelled single-line text box found in the settings is the Model preference box, and the code marks it readonly (settingsWebviewContent.ts lines 1346 to 1357). Expected asks for an input, so a readonly box may not match.",
   "reachable": "yes",
-  "where": "Chat header > Settings (gear) > General > Model preference (text box beside the Choose button)"
+  "where": "Open Settings (gear) in the title bar of the AGI Code view > General > Model preference (text box beside the Choose button)"
  },
  "S8.10": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Describe a task\u2026"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Describe a task. @ adds files, / runs commands"
    }
   ],
   "needs": "none",
-  "note": "Which key adds a new line depends on the Enter setting (composerKeys in webviewContent.ts lines 5088 to 5094). By default Enter sends the message; I did not check the default setting value.",
+  "note": "By default Enter and Cmd/Ctrl+Enter both send and only Shift+Enter adds a line. The setting agiWorkforce.composer.enterBehavior can change that: with \"modifier\", and with \"modifierIfMultiline\" once the text has several lines, Enter adds a line and Cmd/Ctrl+Enter sends.",
   "reachable": "yes",
-  "where": "Chat > message box at the bottom (placeholder Describe a task\u2026)"
+  "where": "Chat > message box at the bottom (placeholder Describe a task. @ adds files, / runs commands)"
  },
  "S8.11": {
   "labels": [
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Search sessions"
+    "text": "Search chats"
    }
   ],
   "needs": "a few saved chats",
   "note": "The box is type search with a placeholder and aria-label. I did not check whether it filters as you type or only on Enter.",
   "reachable": "yes",
-  "where": "Chat header > Sessions (clock) > search box Search sessions"
+  "where": "Chat header > Chats (clock) > search box Search chats"
  },
  "S8.12": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Set API Key"
+    "text": "AGI Code: Set API Key"
    }
   ],
   "needs": "none; use a test string, not a real key",
   "note": "The input uses password true (apps/extension-vscode/src/core/commandSetup.ts line 1267), so the typed text should be masked.",
   "reachable": "yes",
-  "where": "Command Palette (Cmd+Shift+P) > Code: Set API Key"
+  "where": "Command Palette (Cmd+Shift+P) > AGI Code: Set API Key"
  },
  "S8.16": {
   "labels": [
@@ -140,7 +148,7 @@
   "needs": "none",
   "note": "The control is a checkbox given role switch (settingsWebviewContent.ts line 2437).",
   "reachable": "yes",
-  "where": "Chat header > Settings (gear) > General > Extended thinking"
+  "where": "Open Settings (gear) in the title bar of the AGI Code view > General > Extended thinking"
  },
  "S8.17": {
   "labels": [
@@ -156,19 +164,19 @@
   "needs": "a Cloud account to see Cloud sessions (I did not check what the Cloud list shows without one)",
   "note": "The same two buttons are also used as tabs in S8.31.",
   "reachable": "yes",
-  "where": "Chat header > Sessions (clock) > Local | Cloud at the top of the sheet"
+  "where": "Chat header > Chats (clock) > Local | Cloud at the top of the sheet"
  },
  "S8.18": {
   "labels": [
    {
     "file": "apps/extension-vscode/src/features/settings/settingsWebviewContent.ts",
-    "text": "Agent mode"
+    "text": "Approval mode"
    }
   ],
   "needs": "none",
-  "note": "The same choice is also available from the Command Palette as Code: Choose Agent Mode (apps/extension-vscode/package.json line 133).",
+  "note": "The same choice is also available from the Command Palette as AGI Code: Choose Agent Mode (apps/extension-vscode/package.json line 133).",
   "reachable": "yes",
-  "where": "Chat header > Settings (gear) > General > Agent mode"
+  "where": "Open Settings (gear) in the title bar of the AGI Code view > General > Approval mode"
  },
  "S8.19": {
   "labels": [
@@ -192,7 +200,7 @@
   "needs": "none",
   "note": "The input is type number with min 0 and max 500 (settingsWebviewContent.ts lines 1481 to 1495).",
   "reachable": "yes",
-  "where": "Chat header > Settings (gear) > General > Context lines"
+  "where": "Open Settings (gear) in the title bar of the AGI Code view > General > Context lines"
  },
  "S8.29": {
   "labels": [
@@ -206,21 +214,21 @@
    }
   ],
   "needs": "a workspace folder open; a file to attach",
-  "note": "Expected says choose files from the device, but the menu item says workspace files. The code also has an Attach file\u2026 action that posts openFilePicker (webviewContent.ts line 6601), and I did not confirm which one shows a native file dialog. No HTML file input was found.",
+  "note": "The dialog opens in the workspace folder but can go to any folder; it takes text files. Pictures have their own line \"Picture\" in the same menu.",
   "reachable": "yes",
   "where": "Chat > + (Attach or use tools) at the bottom left of the message box > Attach workspace files"
  },
  "S8.30": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Describe a task\u2026"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Describe a task. @ adds files, / runs commands"
    }
   ],
   "needs": "a file to upload; a workspace folder open",
   "note": "The drag-over style is composer-card dragover (webviewContent.ts lines 2817 to 2820); the drop handler is near line 7720.",
   "reachable": "yes",
-  "where": "Chat > drag a file from Finder onto the message box at the bottom (placeholder Describe a task\u2026)"
+  "where": "Chat > drag a file from Finder onto the message box at the bottom (placeholder Describe a task. @ adds files, / runs commands)"
  },
  "S8.31": {
   "labels": [
@@ -236,7 +244,7 @@
   "needs": "a Cloud account for the Cloud list to have content",
   "note": "The tab group has role tablist and each button has role tab with aria-selected (webviewContent.ts lines 3036 to 3038). I did not check the arrow-key behaviour.",
   "reachable": "yes",
-  "where": "Chat header > Sessions (clock) > Local and Cloud tabs"
+  "where": "Chat header > Chats (clock) > Local and Cloud tabs"
  },
  "S8.33": {
   "labels": [
@@ -270,29 +278,37 @@
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Explain Selection"
+    "text": "AGI Code"
+   },
+   {
+    "file": "apps/extension-vscode/package.json",
+    "text": "Explain Selection"
    }
   ],
   "needs": "a code file open with text selected; an AGI runtime set up for a real answer",
-  "note": "The menu entry is in the editor/context group of apps/extension-vscode/package.json (around line 980). I did not check what happens without a runtime.",
+  "note": "The submenu is agi-workforce.editorMenu in apps/extension-vscode/package.json. I did not check what happens without a runtime.",
   "reachable": "yes",
-  "where": "Editor > select some code > right-click the selection > Code: Explain Selection"
+  "where": "Editor > select some code > right-click the selection > AGI Code > Explain Selection"
  },
  "S8.37": {
   "labels": [
+   {
+    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
+    "text": "Chats"
+   },
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
     "text": "New chat"
    },
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Settings"
+    "text": "More"
    }
   ],
   "needs": "a mouse or trackpad",
   "note": "The tooltips come from title attributes, so they show on hover only; the code does not add focus tooltips.",
   "reachable": "yes",
-  "where": "Chat header > hover over the icon buttons Sessions, Settings and New chat"
+  "where": "Chat header > hover over the icon buttons Chats, New chat and More"
  },
  "S8.38": {
   "labels": [
@@ -302,17 +318,17 @@
    },
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Select model"
+    "text": "Models"
    },
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Mode and reasoning effort"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Reasoning effort"
    }
   ],
   "needs": "none",
-  "note": "The popover has role menu and aria-expanded on its trigger (webviewContent.ts lines 3288 and 3361). I did not confirm the Escape and outside-click dismissal in the code.",
+  "note": "The model button is read aloud as 'Model:' and the model, with its effort when it takes one, and the mode button as 'Mode:' and the mode. The mode menu holds only modes.",
   "reachable": "yes",
-  "where": "Chat composer, bottom row > the model name button (default Auto) and the Mode and reasoning effort button"
+  "where": "Message box, bottom row > the model button (default Auto) and the mode button beside it"
  },
  "S8.40": {
   "labels": [],
@@ -341,7 +357,7 @@
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Code Review"
+    "text": "Code Review"
    },
    {
     "file": "apps/extension-vscode/src/core/commandSetup.ts",
@@ -355,13 +371,13 @@
   "needs": "none; the review may ask for sign-in first (not checked in code)",
   "note": "The Plan usage bar only shows when the account has plan usage data; that was not verified at runtime.",
   "reachable": "yes",
-  "where": "Select code in an editor, right-click the selection > Code: Code Review (also in the Command Palette as Code: Code Review). While it runs, a notification titled Code: Running Code Review\u2026 shows progress. A second progress bar is at Code: Open Settings > Usage & billing > Plan usage (role progressbar, aria-label \"AGI Cloud plan usage\")."
+  "where": "Select code in an editor, right-click the selection > AGI Code > Code Review (also in the Command Palette as AGI Code: Code Review). While it runs, a notification titled AGI Code: Running Code Review\u2026 shows progress. A second progress bar is at AGI Code: Open Settings > Usage & billing > Plan usage (role progressbar, aria-label \"AGI Cloud plan usage\")."
  },
  "S8.45": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Reject All Diffs (All Files)"
+    "text": "AGI Code: Reject All Diffs (All Files)"
    },
    {
     "file": "packages/ui/i18n/locales/en/vscode.json",
@@ -371,7 +387,7 @@
   "needs": "a pending change from the assistant",
   "note": "The notification text comes from describeDiffScope, whose wording was not read. Whether it auto-dismisses is decided by VS Code, not this code. Another toast (memory off) also exists at commandSetup.ts line 254, not tested.",
   "reachable": "yes",
-  "where": "Command Palette > Code: Reject All Diffs (All Files), then confirm; a notification with a Restore discarded button appears."
+  "where": "Command Palette > AGI Code: Reject All Diffs (All Files), then confirm; a notification with a Restore discarded button appears."
  },
  "S8.46": {
   "labels": [

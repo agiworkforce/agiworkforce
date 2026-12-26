@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F056-08 Code, pull requests, CI and deployments
 
@@ -53,7 +54,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Run `agi review --pr 128 --post` to review a pull request and post the result.
 - In the CLI use /pr-comments to read review threads and failing checks, or /autofix-pr to fix them.
-- In VS Code run 'Code: Review a Pull Request' with a number or branch.
+- In VS Code run 'AGI Code: Review a Pull Request' with a number or branch.
 - In a Cloud chat, ask the assistant to read a pull request diff or comment on an issue after approving.
 
 ## 2. User experience
@@ -63,7 +64,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web and Desktop (hosted web): Connectors page and settings; GitHub connects through a GitHub App install flow, not a directory toggle (apps/web/app/api/connectors/route.ts:599-620).
 - Mobile: Settings, Connectors; an unreleased connector is not listed unless the person already holds a connection to it, and no row reads 'Coming soon' (apps/mobile/src/features/settings/cloud-connectors/index.tsx:601-607, 705-710).
 - CLI: `agi review --pr <number, URL or branch> [--post]` (apps/cli/src/lib.rs:781-795); slash commands /review, /pr-comments, /autofix-pr (apps/cli/src/claude_parity.rs:137,303).
-- VS Code: commands 'Code: Review a Pull Request' (extension.ts:292) and 'Code: Create Pull Request' (apps/extension-vscode/package.json:262-263, :572-573).
+- VS Code: commands 'AGI Code: Review a Pull Request' (extension.ts:292) and 'AGI Code: Create Pull Request' (apps/extension-vscode/package.json:262-263, :572-573).
 - Chrome: shows approval cards and results of a Cloud turn only (apps/extension/src/features/side-panel/bubbles.ts:1129-1143).
 
 **Before you start**

@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F011-02 Keyboard operation of menus, dialogs and focus
 
@@ -61,7 +62,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Where to find it**
 
 - Web and Desktop: every menu or dialog built with the shared hooks (packages/ui/ui/src/primitives/useMenuKeyboard.ts, useDialogKeyboard.ts); account menu shows the shortcut for '/' via shortcutLabel (apps/web/shared/components/layout/AccountMenuItems.tsx:112); desktop sidebar search hint uses shortcutLabel('K') (apps/desktop/src/features/v3/Sidebar.tsx:432).
-- VS Code sidebar: actions menu, plus menu, slash menu, model and controls popovers, sessions sheet (webviewContent.ts:6112-6123,6887,6981-7004).
+- VS Code sidebar: actions menu, plus menu, command list, model and mode menus, Chats sheet (webviewContent.ts:6112-6123,6887,6981-7004).
 - Chrome side panel: model dropdown and recents sheet (apps/extension/src/side_panel.ts:11440-11470,13064-13085).
 - CLI: command popup hint 'Type to filter ↑↓ navigate Enter select Esc cancel' (apps/cli/src/tui/widgets/command_popup.rs:17); custom keybindings in config (apps/cli/src/keybindings.rs).
 - Mobile: modals use accessibilityViewIsModal and onRequestClose (apps/mobile/src/features/companion/components/CompanionDemoWalkthrough.tsx:170-171).
@@ -109,7 +110,7 @@ From reading the code. Not a test result.
 - Web global focus-visible ring and a main-content exception (apps/web/app/globals.css:1233-1239).
 - Desktop (Tauri src) uses the hooks in FileTree, ProjectRow, Sidebar, ThemeEditorDialog (apps/desktop/src/features/code/FileTree.tsx:488; features/v3/ProjectRow.tsx:118; features/settings/ThemeEditorDialog.tsx:238) and has a global :focus-visible rule (apps/desktop/src/styles/globals.css:371).
 - Web side-panel resize handle is keyboard operable with ARIA separator values (SidePanelResizeHandle.tsx:44-70).
-- VS Code: webview has its own Escape, Arrow and focus-restore code for menus and the sessions sheet; focus-visible rules (webviewContent.ts:547-548,6112-6123,6441-6452).
+- VS Code: webview has its own Escape, Arrow and focus-restore code for menus and the Chats sheet; focus-visible rules (webviewContent.ts:547-548,6112-6123,6441-6452).
 - Chrome: model dropdown handles Escape, Tab, Arrow, Home, End and refocuses the button; recents sheet traps Tab and restores focus to the history button (apps/extension/src/side_panel.ts:11440-11470,13064-13085); focus-visible outlines throughout (side_panel.ts:2061).
 - CLI: user-configurable keybindings with validation against keys the composer owns (apps/cli/src/keybindings.rs:191-251); command popup navigation hints (command_popup.rs:17).
 

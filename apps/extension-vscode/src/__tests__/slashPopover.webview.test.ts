@@ -42,46 +42,24 @@ function deliver(data: unknown): void {
   window.dispatchEvent(new MessageEvent('message', { data }));
 }
 
-function openPanel(): void {
+function openFromMenu(): void {
   (document.getElementById('slashBtn') as HTMLButtonElement).click();
 }
 
-function filter(): HTMLInputElement {
-  return document.getElementById('slashFilter') as HTMLInputElement;
-}
+const composer = () => document.getElementById('userInput') as HTMLTextAreaElement;
+const listed = () =>
+  Array.from(document.querySelectorAll('.slash-menu-item-name')).map((node) => node.textContent);
+const isOpen = () => document.getElementById('slashMenu')?.classList.contains('open');
 
-function typeFilter(value: string): void {
-  filter().value = value;
-  filter().dispatchEvent(new Event('input'));
-}
-
-function actionLabels(): string[] {
-  return Array.from(document.querySelectorAll('.slash-menu-action-label')).map(
-    (node) => node.textContent ?? '',
-  );
-}
-
-function sectionLabels(title: string): string[] {
-  const heading = Array.from(document.querySelectorAll('.slash-menu-heading')).find(
-    (node) => node.textContent === title,
-  );
-  return Array.from(heading?.parentElement?.querySelectorAll('.slash-menu-action-label') ?? []).map(
-    (node) => node.textContent ?? '',
-  );
-}
-
-function clickAction(label: string): void {
-  const row = Array.from(document.querySelectorAll<HTMLButtonElement>('.slash-menu-action')).find(
-    (node) => node.querySelector('.slash-menu-action-label')?.textContent === label,
-  );
-  if (row === undefined) throw new Error(`no action row labelled ${label}`);
-  row.click();
+function type(value: string): void {
+  composer().value = value;
+  composer().dispatchEvent(new Event('input'));
 }
 
 const messagesOfType = (post: ReturnType<typeof vi.fn>, type: string) =>
   post.mock.calls.map((call) => call[0]).filter((message) => message?.type === type);
 
-describe('the slash popover opened from the composer button', () => {
+describe('the list of commands', () => {
   beforeEach(() => {
     document.head.innerHTML = '';
     document.body.innerHTML = '';
@@ -92,222 +70,104 @@ describe('the slash popover opened from the composer button', () => {
     vi.restoreAllMocks();
   });
 
-  it('shows a filter field and Context then Model sections in the reference order', () => {
-    boot();
-    openPanel();
+  const items = [
+    { name: '/model', description: 'Choose the model' },
+    { name: '/status', description: 'Session, model, context and plan usage' },
+    { name: '/clear', description: 'Start a new chat' },
+  ];
 
-    expect(filter().hidden).toBe(false);
-    expect(filter().placeholder).toBe('Filter actions…');
-    expect(
-      Array.from(document.querySelectorAll('.slash-menu-heading')).map((node) => node.textContent),
-    ).toEqual(['Context', 'Model', 'Commands']);
-    expect(sectionLabels('Context')).toEqual([
-      'Attach file…',
-      'Mention file from this project…',
-      'Clear conversation',
-      'Rewind',
-      'Chats',
-    ]);
-    expect(sectionLabels('Model')).toEqual(['Switch model…', 'Effort', 'Mode', 'Account & usage…']);
-    expect(document.activeElement).toBe(filter());
+  it('opens the same list from the plus menu as typing / does', () => {
+    boot();
+    deliver({ type: 'slashCommands', payload: { items } });
+    openFromMenu();
+    expect(composer().value).toBe('/');
+    expect(document.activeElement).toBe(composer());
+    expect(isOpen()).toBe(true);
+    const fromMenu = listed();
+
+    type('');
+    expect(isOpen()).toBe(false);
+    type('/');
+    expect(listed()).toEqual(fromMenu);
+    expect(fromMenu).toEqual(['/model', '/status', '/clear']);
   });
 
-  it('shows the current model, effort and mode at the right of their rows', () => {
-    boot();
-    deliver({ type: 'model', payload: { model: 'Sonnet' } });
-    deliver({ type: 'modeChanged', payload: { mode: 'plan' } });
-    deliver({
-      type: 'effortChanged',
-      payload: { effort: 'high', supportsEffort: true, efforts: ['low', 'medium', 'high'] },
-    });
-    openPanel();
-
-    const values = Array.from(document.querySelectorAll('.slash-menu-action')).map((row) => [
-      row.querySelector('.slash-menu-action-label')?.textContent,
-      row.querySelector('.slash-menu-action-value')?.textContent,
-    ]);
-    expect(values).toContainEqual(['Switch model…', 'Sonnet']);
-    expect(values).toContainEqual(['Effort', 'high']);
-    expect(values).toContainEqual(['Mode', 'Plan']);
-  });
-
-  it('leaves out the Effort row for a model that takes no effort', () => {
-    boot();
-    deliver({ type: 'effortChanged', payload: { effort: 'medium', supportsEffort: false } });
-    openPanel();
-
-    expect(sectionLabels('Model')).toEqual(['Switch model…', 'Mode', 'Account & usage…']);
-  });
-
-  it('has no Thinking or flagged-model control', () => {
-    boot();
-    openPanel();
-
-    expect(document.getElementById('slashMenu')?.textContent).not.toMatch(/thinking|flagged/iu);
-  });
-
-  it('narrows the actions as the filter is typed and drops empty sections', () => {
-    boot();
-    deliver({
-      type: 'slashCommands',
-      payload: { items: [{ name: '/model', description: 'Choose the model' }] },
-    });
-    openPanel();
-    typeFilter('Clear');
-
-    expect(actionLabels()).toEqual(['Clear conversation']);
-    expect(
-      Array.from(document.querySelectorAll('.slash-menu-heading')).map((node) => node.textContent),
-    ).toEqual(['Context']);
-  });
-
-  it('matches commands on their description as well as their name', () => {
-    boot();
-    deliver({
-      type: 'slashCommands',
-      payload: {
-        items: [
-          { name: '/model', description: 'Choose the model' },
-          { name: '/status', description: 'Session, model, context and plan usage' },
-        ],
-      },
-    });
-    openPanel();
-    typeFilter('plan usage');
-
-    expect(actionLabels()).toEqual([]);
-    expect(
-      Array.from(document.querySelectorAll('.slash-menu-item-name')).map(
-        (node) => node.textContent,
-      ),
-    ).toEqual(['/status']);
-  });
-
-  it('says so when nothing matches the filter', () => {
-    boot();
-    deliver({
-      type: 'slashCommands',
-      payload: { items: [{ name: '/model', description: 'Choose the model' }] },
-    });
-    openPanel();
-    typeFilter('zzzz');
-
-    expect(document.querySelector('.slash-menu-empty')?.textContent).toBe('No matching action');
-  });
-
-  it('runs the first match on Enter and closes', () => {
+  it('leaves a message being written alone when a command is chosen from the menu', () => {
     const post = boot();
-    openPanel();
-    typeFilter('Clear');
-    filter().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    deliver({ type: 'slashCommands', payload: { items } });
+    composer().value = '/draft notes';
+    openFromMenu();
+    expect(composer().value).toBe('/draft notes');
+    expect(document.activeElement?.textContent).toContain('/model');
+    document.querySelectorAll<HTMLButtonElement>('.slash-menu-item')[1]!.click();
 
-    expect(messagesOfType(post, 'newChat')).toHaveLength(1);
-    expect(document.getElementById('slashMenu')?.classList.contains('open')).toBe(false);
-  });
-
-  it('moves from the filter into the rows with the arrow keys and closes on Escape', () => {
-    boot();
-    openPanel();
-    filter().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
-    expect(document.activeElement?.textContent).toContain('Attach file…');
-
-    filter().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-    expect(document.getElementById('slashMenu')?.classList.contains('open')).toBe(false);
-  });
-
-  it('posts the host message each Context row stands for', () => {
-    const post = boot();
-
-    openPanel();
-    clickAction('Attach file…');
-    expect(messagesOfType(post, 'openFilePicker')).toHaveLength(1);
-
-    openPanel();
-    clickAction('Clear conversation');
-    expect(messagesOfType(post, 'newChat')).toHaveLength(1);
-
-    openPanel();
-    clickAction('Rewind');
-    expect(messagesOfType(post, 'runSlashCommand')).toEqual([
-      expect.objectContaining({ payload: { name: '/rewind' } }),
-    ]);
-
-    openPanel();
-    clickAction('Account & usage…');
-    expect(messagesOfType(post, 'openAccount')).toHaveLength(1);
-  });
-
-  it('opens the sessions sheet from Chats', () => {
-    boot();
-    openPanel();
-    clickAction('Chats');
-
-    expect((document.getElementById('sessionsSheet') as HTMLElement).hidden).toBe(false);
-  });
-
-  it('starts a file mention by putting an @ in the composer', () => {
-    boot();
-    const composer = document.getElementById('userInput') as HTMLTextAreaElement;
-    composer.value = 'look at';
-    openPanel();
-    clickAction('Mention file from this project…');
-
-    expect(composer.value).toBe('look at @');
-    expect(document.activeElement).toBe(composer);
-  });
-
-  it('opens the model and controls popovers from their rows', () => {
-    const post = boot();
-    openPanel();
-    clickAction('Switch model…');
-    expect(messagesOfType(post, 'openModelPopover')).toHaveLength(1);
-    expect(document.getElementById('modelPopover')?.classList.contains('open')).toBe(true);
-
-    openPanel();
-    expect(document.getElementById('modelPopover')?.classList.contains('open')).toBe(false);
-    clickAction('Mode');
-    expect(document.getElementById('controlsPopover')?.classList.contains('open')).toBe(true);
-  });
-
-  it('does not clear text the user typed when a command is picked from the panel', () => {
-    const post = boot();
-    deliver({
-      type: 'slashCommands',
-      payload: { items: [{ name: '/status', description: 'Session status' }] },
-    });
-    const composer = document.getElementById('userInput') as HTMLTextAreaElement;
-    composer.value = '/draft notes';
-    openPanel();
-    (document.querySelector('.slash-menu-item') as HTMLButtonElement).click();
-
-    expect(composer.value).toBe('/draft notes');
+    expect(composer().value).toBe('/draft notes');
+    expect(isOpen()).toBe(false);
     expect(messagesOfType(post, 'runSlashCommand')).toEqual([
       expect.objectContaining({ payload: { name: '/status' } }),
     ]);
   });
 
-  it('closes when another composer popover opens', () => {
+  it('finds a command by its name first, then by what it says it does', () => {
     boot();
-    openPanel();
-    (document.getElementById('plusBtn') as HTMLButtonElement).click();
-
-    expect(document.getElementById('slashMenu')?.classList.contains('open')).toBe(false);
+    deliver({ type: 'slashCommands', payload: { items } });
+    type('/mo');
+    expect(listed()).toEqual(['/model']);
+    type('/usage');
+    expect(listed()).toEqual(['/status']);
+    type('/zzzz');
+    expect(document.querySelector('.slash-menu-empty')?.textContent).toBe('No matching command');
   });
 
-  it('keeps the typed list flat, without the filter or headings', () => {
+  it('marks one row, whether the keys or the pointer moved last', () => {
     boot();
+    deliver({ type: 'slashCommands', payload: { items } });
+    type('/');
+    const marked = () =>
+      Array.from(
+        document.querySelectorAll('.slash-menu-item.highlighted .slash-menu-item-name'),
+      ).map((node) => node.textContent);
+    expect(marked()).toEqual(['/model']);
+    document
+      .querySelectorAll('.slash-menu-item')[2]!
+      .dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
+    expect(marked()).toEqual(['/clear']);
+    composer().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    expect(marked()).toEqual(['/model']);
+  });
+
+  it('keeps the keyboard on the same command when the full list arrives', () => {
+    boot();
+    composer().value = 'a message being written';
+    openFromMenu();
+    const row = () => document.activeElement?.querySelector('.slash-menu-item-name')?.textContent;
+    expect(row()).toBe('/model');
     deliver({
       type: 'slashCommands',
-      payload: { items: [{ name: '/clear', description: 'Start a new chat' }] },
+      payload: { items: [{ name: '/review-all', description: 'Ours' }, ...items] },
     });
-    const composer = document.getElementById('userInput') as HTMLTextAreaElement;
-    composer.value = '/cl';
-    composer.dispatchEvent(new Event('input'));
+    expect(row()).toBe('/model');
+    expect(
+      Array.from(document.querySelectorAll('.slash-menu-item.highlighted')).map(
+        (node) => node.querySelector('.slash-menu-item-name')?.textContent,
+      ),
+    ).toEqual(['/model']);
+    document.activeElement!.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+    );
+    expect(isOpen()).toBe(false);
+  });
 
-    expect(filter().hidden).toBe(true);
-    expect(document.querySelectorAll('.slash-menu-heading')).toHaveLength(0);
-    expect(document.querySelectorAll('.slash-menu-action')).toHaveLength(0);
-    expect(document.querySelectorAll('.slash-menu-item')).toHaveLength(1);
+  it('closes on Escape and when another composer menu opens', () => {
+    boot();
+    openFromMenu();
+    composer().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(isOpen()).toBe(false);
+
+    type('/');
+    expect(isOpen()).toBe(true);
+    (document.getElementById('plusBtn') as HTMLButtonElement).click();
+    expect(isOpen()).toBe(false);
   });
 
   it('runs a built-in command while runtime command discovery is still pending', () => {

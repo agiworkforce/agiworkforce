@@ -6,24 +6,32 @@
     "text": "AGI Code"
    },
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Approval needed"
+    "file": "packages/contracts/local-runtime/src/developer-session.ts",
+    "text": "Ask first"
    },
    {
-    "file": "packages/contracts/types/src/tool-approval-policy.ts",
-    "text": "Approve"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Allow"
+   },
+   {
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Deny"
+   },
+   {
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Allowed once"
    }
   ],
-  "needs": "An AGI account signed in, and a request that triggers a tool approval (Ask mode).",
-  "note": "The button reads \"Approve once\", built from the word \"Approve\"; Expected says \"approve or deny\" for one call.",
+  "needs": "An AGI account signed in, and a request that needs a permission in the mode Ask first.",
+  "note": "\"Allow\" covers one call. Wider choices are behind the small arrow beside it.",
   "reachable": "yes",
-  "where": "AGI Code panel (activity bar) > chat > \"Approval needed\" card > \"Approve\" once or \"Deny\""
+  "where": "AGI Code panel (activity bar) > chat > the question above the message box > \"Allow\" or \"Deny\""
  },
  "S59.02": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Show Cloud Tasks"
+    "text": "AGI Code: Show Cloud Tasks"
    },
    {
     "file": "apps/extension-vscode/src/features/surfaces/index.ts",
@@ -35,31 +43,39 @@
    }
   ],
   "needs": "Signed in to AGI Cloud, and a cloud task waiting on several pending tool calls.",
-  "note": "Batch approval exists only for cloud tasks. The local approval card decides one call at a time.",
+  "note": "Batch approval exists only for cloud tasks. The local question decides one call at a time, unless a wider choice behind the arrow beside \"Allow\" is taken.",
   "reachable": "yes",
-  "where": "Command Palette > \"Code: Show Cloud Tasks\" > click a task row with the check icon (tooltip \"Approve this run\")"
+  "where": "Command Palette > \"AGI Code: Show Cloud Tasks\" > click a task row with the check icon (tooltip \"Approve this run\")"
  },
  "S59.03": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Approval needed"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "More ways to allow"
    },
    {
-    "file": "apps/extension-vscode/src/features/surfaces/capabilityManagement.ts",
-    "text": "This session"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Allow all edits in this chat"
+   },
+   {
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Allow all commands in this chat"
+   },
+   {
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Allowed for this chat"
    }
   ],
   "needs": "An AGI account signed in, and a request that triggers a tool approval.",
-  "note": "The session button only appears when the host offers session scope (sessionScopeOffered).",
+  "note": "New and rewritten files and patches have their own wording, and other tools are named. The choice only appears when the host offers it (sessionScopeOffered), and never for a serious request.",
   "reachable": "yes",
-  "where": "AGI Code panel > \"Approval needed\" card > \"Approve <tool name> for session\" button"
+  "where": "AGI Code panel > the question above the message box > the arrow beside \"Allow\" (\"More ways to allow\") > \"Allow all edits in this chat\""
  },
  "S59.04": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Permissions"
+    "text": "AGI Code: Permissions"
    },
    {
     "file": "apps/extension-vscode/src/features/surfaces/capabilityManagement.ts",
@@ -73,7 +89,7 @@
   "needs": "An MCP server connected to the agent.",
   "note": "No list of connected apps is shown. The tester types the name. Enforcement at runtime was not checked.",
   "reachable": "yes",
-  "where": "Command Palette > \"Code: Permissions\" > \"Add a rule\" > \"MCP server or tool\""
+  "where": "Command Palette > \"AGI Code: Permissions\" > \"Add a rule\" > \"MCP server or tool\""
  },
  "S59.05": {
   "labels": [
@@ -89,7 +105,7 @@
   "needs": "At least one trusted folder already granted.",
   "note": "Revoking is shown. No control to grant a new folder from this list was found, so the granting step is unverified.",
   "reachable": "yes",
-  "where": "Command Palette > \"Code: Permissions\" > \"Trusted folders\" section"
+  "where": "Command Palette > \"AGI Code: Permissions\" > \"Trusted folders\" section"
  },
  "S59.06": {
   "labels": [
@@ -105,13 +121,13 @@
   "needs": "A request that makes the agent reach a website.",
   "note": "Enforcement at runtime was not checked.",
   "reachable": "yes",
-  "where": "Command Palette > \"Code: Permissions\" > \"Add a rule\" > \"Website\""
+  "where": "Command Palette > \"AGI Code: Permissions\" > \"Add a rule\" > \"Website\""
  },
  "S59.07": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Permissions"
+    "text": "AGI Code: Permissions"
    },
    {
     "file": "apps/extension-vscode/src/features/surfaces/capabilityManagement.ts",
@@ -121,17 +137,25 @@
   "needs": "Nothing beyond an AGI account; a second device to check the cross-device part.",
   "note": "Storage is kept by the CLI. Cross-device sync of these rules was not verified in this code.",
   "reachable": "yes",
-  "where": "Command Palette > \"Code: Permissions\" (rules list)"
+  "where": "Command Palette > \"AGI Code: Permissions\" (rules list)"
  },
  "S59.08": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Mode and reasoning effort"
+    "file": "apps/extension-vscode/package.json",
+    "text": "AGI Code: Choose Agent Mode"
    },
    {
-    "file": "apps/extension-vscode/package.json",
-    "text": "Code: Choose Agent Mode"
+    "file": "packages/contracts/local-runtime/src/developer-session.ts",
+    "text": "Ask first"
+   },
+   {
+    "file": "apps/extension-vscode/src/features/permissions/editAutomatically.ts",
+    "text": "Edit automatically"
+   },
+   {
+    "file": "packages/contracts/local-runtime/src/developer-session.ts",
+    "text": "Edit and run"
    },
    {
     "file": "packages/contracts/local-runtime/src/developer-session.ts",
@@ -139,19 +163,23 @@
    }
   ],
   "needs": "An AGI account signed in.",
-  "note": "The VS Code modes are Plan, Ask, Auto and Bypass permissions, not the three Expected names. Bypass is the nearest to skip approvals.",
+  "note": "The VS Code modes are Plan, Ask first, Edit automatically, Edit and run and Bypass permissions, not the three Expected names. Bypass permissions is the nearest to skip approvals.",
   "reachable": "yes",
-  "where": "AGI Code panel > \"Mode and reasoning effort\" button > Mode group, or Command Palette > \"Code: Choose Agent Mode\""
+  "where": "AGI Code panel > mode button in the message box, or Command Palette > \"AGI Code: Choose Agent Mode\""
  },
  "S59.09": {
   "labels": [
    {
     "file": "packages/contracts/local-runtime/src/developer-session.ts",
     "text": "Plan"
+   },
+   {
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Plans first, changes nothing until you agree"
    }
   ],
   "needs": "none",
-  "note": "No read-only mode that refuses write, send and execute tools was found. The closest is Plan, described as \"Generate a plan; no edits until approved\" (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts), which does not say sends or commands are refused.",
+  "note": "No read-only mode that refuses write, send and execute tools was found. The closest is Plan, described as \"Plans first, changes nothing until you agree\", which does not say sends or commands are refused.",
   "reachable": "unsure",
   "where": ""
  },
@@ -159,183 +187,215 @@
   "labels": [
    {
     "file": "packages/contracts/local-runtime/src/developer-session.ts",
-    "text": "Ask"
+    "text": "Ask first"
    },
    {
-    "file": "packages/contracts/local-runtime/src/developer-session.ts",
-    "text": "Asks before file edits and commands that need approval."
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Asks before edits and commands"
    }
   ],
   "needs": "An AGI account signed in.",
   "note": "",
   "reachable": "yes",
-  "where": "AGI Code panel > \"Mode and reasoning effort\" button > Mode > Ask"
+  "where": "AGI Code panel > mode button in the message box > Ask first"
  },
  "S59.11": {
   "labels": [
    {
     "file": "packages/contracts/local-runtime/src/developer-session.ts",
-    "text": "Auto"
+    "text": "Edit and run"
    },
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Edit automatically"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Edits files and runs safe commands, asks for the rest"
    }
   ],
   "needs": "An AGI account signed in.",
-  "note": "Auto covers edits and safe commands. It does not split reads from risky actions as Expected describes.",
+  "note": "Edit and run covers edits and safe commands; Edit automatically covers edits and asks for every command. Neither splits reads from risky actions as Expected describes.",
   "reachable": "yes",
-  "where": "AGI Code panel > \"Mode and reasoning effort\" button > Mode > Auto"
+  "where": "AGI Code panel > mode button in the message box > Edit and run"
  },
  "S59.12": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Approval needed"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Edit {name}?"
    },
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Low risk"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Run this command?"
+   },
+   {
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "This is outside the folder of this chat."
+   },
+   {
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "This file may hold a secret."
    }
   ],
   "needs": "An AGI account signed in, and a request that triggers a tool approval.",
-  "note": "The card shows the summary and risk only. An explicit \"why\" line was not found.",
+  "note": "An ordinary edit or command shows no reason, because the mode already asks for it. There is no rating of the danger; a serious request that cannot be taken back says \"This cannot be undone.\"",
   "reachable": "yes",
-  "where": "AGI Code panel > \"Approval needed\" card (summary line and risk words)"
+  "where": "AGI Code panel > the question above the message box (its title, the change or command, and the line that says why AGI asks)"
  },
  "S59.13": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
+    "file": "packages/ui/i18n/locales/en/vscode.json",
     "text": "Sends to"
    }
   ],
   "needs": "A send-type connector tool and a request that uses it.",
-  "note": "The row shows only when the tool arguments contain a recipient field (to, cc, channel and similar).",
+  "note": "The line shows only when the tool arguments contain a recipient field (to, cc, channel and similar).",
   "reachable": "yes",
-  "where": "AGI Code panel > \"Approval needed\" card for a send action > \"Sends to:\" row"
+  "where": "AGI Code panel > the question above the message box for a send action > \"Sends to:\" line"
  },
  "S59.14": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Approval needed"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "What it would do"
    }
   ],
   "needs": "A request that makes an outbound call.",
-  "note": "The card has no separate destination row. The host or URL appears only if the summary or detail text includes it.",
+  "note": "The question has no separate destination line. The host or URL appears only if the request itself includes it.",
   "reachable": "yes",
-  "where": "AGI Code panel > \"Approval needed\" card (summary and detail text)"
+  "where": "AGI Code panel > the question above the message box (its title and the text under it)"
  },
  "S59.15": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
+    "file": "packages/ui/i18n/locales/en/vscode.json",
     "text": "Amount"
+   },
+   {
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "For"
    }
   ],
   "needs": "A purchase-type connector tool and a request that uses it.",
-  "note": "The rows appear only when the tool arguments contain amount and item fields.",
+  "note": "The lines appear only when the tool arguments contain amount and item fields.",
   "reachable": "yes",
-  "where": "AGI Code panel > \"Approval needed\" card for a purchase > \"Amount:\" and \"For:\" rows"
+  "where": "AGI Code panel > the question above the message box for a purchase > \"Amount:\" and \"For:\" lines"
  },
  "S59.16": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Approval needed"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Run this command?"
    }
   ],
   "needs": "A request that runs a shell command.",
-  "note": "No separate working-folder line was found on the card.",
+  "note": "No separate working-folder line was found in the question; a command that leaves the folder of the chat says so.",
   "reachable": "yes",
-  "where": "AGI Code panel > \"Approval needed\" card for a command > detail box under the summary"
+  "where": "AGI Code panel > the question above the message box for a command > the command under the title"
  },
  "S59.17": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Review change"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Edit {name}?"
+   },
+   {
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Edit {count} files?"
    }
   ],
   "needs": "A request that edits files.",
-  "note": "No separate file-list row was found. The file names come only from the summary or detail text.",
+  "note": "Old lines are red and new lines are green in the question itself.",
   "reachable": "yes",
-  "where": "AGI Code panel > \"Approval needed\" card for a file write > summary and detail, plus \"Review change\""
+  "where": "AGI Code panel > the question above the message box for a file write > the title with the file, its folder and counts, and the lines of the change"
  },
  "S59.18": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Review change"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Open in the editor, where you can change it first"
+   },
+   {
+    "file": "apps/extension-vscode/package.json",
+    "text": "Allow Change"
+   },
+   {
+    "file": "apps/extension-vscode/package.json",
+    "text": "Deny Change"
    }
   ],
   "needs": "A file-edit request that produces a proposed change.",
-  "note": "The button shows only when the request has a proposed change (reviewable).",
+  "note": "When the proposed file cannot be changed there, the button reads \"Open the comparison in the editor\".",
   "reachable": "yes",
-  "where": "AGI Code panel > \"Approval needed\" card for a file edit > \"Review change\" button"
+  "where": "AGI Code panel > the question above the message box for a file edit > the button \"Open in the editor, where you can change it first\""
  },
  "S59.19": {
   "labels": [
    {
-    "file": "packages/contracts/types/src/tool-approval-policy.ts",
-    "text": "Approve"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Allow"
    },
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Approval needed"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Allowed once"
    }
   ],
   "needs": "An AGI account signed in, and a request that triggers a tool approval.",
-  "note": "The visible word is \"Approve once\", not \"Allow\".",
+  "note": "",
   "reachable": "yes",
-  "where": "AGI Code panel > \"Approval needed\" card > \"Approve once\""
+  "where": "AGI Code panel > the question above the message box > \"Allow\""
  },
  "S59.20": {
   "labels": [
    {
-    "file": "packages/contracts/types/src/tool-approval-policy.ts",
+    "file": "packages/ui/i18n/locales/en/vscode.json",
     "text": "Deny"
    },
    {
-    "file": "packages/contracts/types/src/tool-approval-policy.ts",
+    "file": "packages/ui/i18n/locales/en/vscode.json",
     "text": "Denied"
    }
   ],
   "needs": "An AGI account signed in, and a request that triggers a tool approval.",
   "note": "That the model is told about the denial was not checked from the UI.",
   "reachable": "yes",
-  "where": "AGI Code panel > \"Approval needed\" card > \"Deny\""
+  "where": "AGI Code panel > the question above the message box > \"Deny\""
  },
  "S59.22": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Or deny and tell AGI what to do instead, then press Enter"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Or tell AGI what to do instead"
+   },
+   {
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Denied, with your words: {text}"
+   },
+   {
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Deny and send"
    }
   ],
   "needs": "An AGI account signed in, and a request that triggers a tool approval.",
   "note": "",
   "reachable": "yes",
-  "where": "AGI Code panel > \"Approval needed\" card > text box at the bottom"
+  "where": "AGI Code panel > the question above the message box > type in the message box"
  },
  "S59.23": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
+    "file": "packages/ui/i18n/locales/en/vscode.json",
     "text": "The turn ended before this was answered."
    }
   ],
-  "needs": "A card left unanswered for the full wait.",
-  "note": "The 10-minute timer is set in apps/cli/src/app_server/developer_host.rs (APPROVAL_TIMEOUT_SECONDS = 600). Whether a timeout reaches this card as the expired text was not confirmed.",
+  "needs": "A question left unanswered for the full wait.",
+  "note": "The 10-minute timer is set in apps/cli/src/app_server/developer_host.rs (APPROVAL_TIMEOUT_SECONDS = 600). Whether a timeout reaches the chat as this text was not confirmed.",
   "reachable": "not_from_ui",
-  "where": "On the \"Approval needed\" card in the AGI Code panel"
+  "where": "In the question above the message box of the AGI Code panel"
  },
  "S59.24": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Show Approval History"
+    "text": "AGI Code: Show Approval History"
    },
    {
     "file": "apps/extension-vscode/src/features/permissions/approvalHistory.ts",
@@ -349,13 +409,13 @@
   "needs": "Signed in to AGI Cloud, with some past approvals.",
   "note": "",
   "reachable": "yes",
-  "where": "Command Palette > \"Code: Show Approval History\""
+  "where": "Command Palette > \"AGI Code: Show Approval History\""
  },
  "S59.26": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Show Cloud Tasks"
+    "text": "AGI Code: Show Cloud Tasks"
    },
    {
     "file": "apps/extension-vscode/src/features/surfaces/index.ts",
@@ -365,7 +425,7 @@
   "needs": "Two devices signed in to AGI Cloud on the same account, and a cloud task waiting for approval.",
   "note": "The first device is shown the result on its next refresh of the list, not live.",
   "reachable": "yes",
-  "where": "Command Palette > \"Code: Show Cloud Tasks\" > task row with the check icon (tooltip \"Approve this run\")"
+  "where": "Command Palette > \"AGI Code: Show Cloud Tasks\" > task row with the check icon (tooltip \"Approve this run\")"
  },
  "S59.27": {
   "labels": [
@@ -386,49 +446,53 @@
  "S59.28": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Cannot be undone"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "This cannot be undone."
    },
    {
-    "file": "packages/contracts/types/src/tool-approval-policy.ts",
-    "text": "Approve"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Allow"
+   },
+   {
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Deny"
    }
   ],
   "needs": "a signed-in account and a workspace folder open in VS Code",
-  "note": "Which actions lose the session button depends on the action kind and the host's requiresExplicitDecision flag; a second stronger warning, \"Turn on Bypass Permissions?\" (modal), appears at Mode and reasoning effort > Bypass permissions.",
+  "note": "The line and the missing arrow follow what the host says about the request. A second stronger warning, \"Turn on Bypass Permissions?\" (modal), appears when Bypass permissions is chosen in the mode menu.",
   "reachable": "yes",
-  "where": "Chat panel > a request that makes the agent do something irreversible (for example delete a file or send a message) > the approval card shows \"Cannot be undone\" and has no \"Approve for session\" button"
+  "where": "Chat panel > a request that makes the agent do something serious that cannot be taken back > the question above the message box says \"This cannot be undone.\" and has no arrow beside \"Allow\""
  },
  "S59.30": {
   "labels": [
    {
-    "file": "packages/contracts/types/src/tool-approval-policy.ts",
-    "text": "Approve"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Allow"
    }
   ],
   "needs": "a signed-in account and a workspace folder open in VS Code",
-  "note": "The resume is driven by the 'turnResumed' message in the webview; the exact tool that triggers an approval depends on the mode chosen.",
+  "note": "The exact tool that asks depends on the mode chosen.",
   "reachable": "yes",
-  "where": "Chat panel > a request that needs approval > click \"Approve once\" on the approval card > the same reply continues"
+  "where": "Chat panel > a request that needs a permission > \"Allow\" in the question above the message box > the same reply continues"
  },
  "S59.31": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Turn aborted."
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Allowed once"
    },
    {
-    "file": "packages/contracts/types/src/tool-approval-policy.ts",
-    "text": "Allowed"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Denied"
    },
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Open diff"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Open the comparison in the editor"
    }
   ],
   "needs": "a signed-in account and a workspace folder open in VS Code",
-  "note": "The outcome lines are built from constants (\"Allowed\" + \" once.\", \"Denied\" + \".\"), so the full sentences are not written out in one file.",
+  "note": "Other outcomes read \"Allowed for this chat\", \"Stopped\" and \"The turn ended before this was answered.\"",
   "reachable": "yes",
-  "where": "Chat panel > approval card > click \"Approve once\" or \"Deny\" or \"Abort turn\" > the card shows the decision (\"Allowed once.\", \"Denied.\", or \"Turn aborted.\") and the tool result follows"
+  "where": "Chat panel > the question above the message box > \"Allow\" or \"Deny\" > a line in the chat shows the decision (\"Allowed once\" or \"Denied\") and the tool result follows"
  }
 }

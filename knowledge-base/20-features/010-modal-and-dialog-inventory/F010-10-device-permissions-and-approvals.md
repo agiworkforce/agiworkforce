@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "9 of 11 sampled statements were correct; the others were corrected on this page"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F010-10 Device permissions and approvals
 
@@ -66,7 +67,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Chrome: options page consent for browser control per site, and side panel microphone notice (apps/extension/src/features/computer-use/browserControlConsent.ts:6, apps/extension/src/features/side-panel/voice.ts:76)
 - CLI: approval overlay with keys (apps/cli/src/tui/widgets/approval_overlay.rs:60)
 - VS Code: approval prompts keyed by tool (apps/extension-vscode/src/features/permissions/approvalScope.ts:18)
-- Pairing: Remote Control section 'Pair a phone' on desktop (apps/web/features/desktop-host/components/RemoteControlSection.tsx:291); VS Code panel with QR (apps/extension-vscode/src/features/remote-control/index.ts:140)
+- Pairing: Remote Control section 'Pair a phone' on desktop (apps/web/features/desktop-host/components/RemoteControlSection.tsx:291); VS Code has a panel with a QR in the code, which does not open today: the command only says 'Remote Control is coming soon.' (apps/extension-vscode/src/features/remote-control/index.ts:182-186)
 
 **Before you start**
 
@@ -133,6 +134,7 @@ From reading the code. Not a test result.
 **Present but disconnected or switched off**
 
 - Mobile Remote Control and companion screens render 'FeatureUnavailable' because FEATURES.companion and FEATURES.dispatch are false (apps/mobile/lib/v1FeatureFlags.ts:12, :16, apps/mobile/app/(app)/settings/remote-control.tsx:131)
+- VS Code: no phone can be paired today. The command AGI Code: Remote Control only shows 'Remote Control is coming soon.' while REMOTE_CONTROL_RELEASE_STATE is 'coming_soon' (apps/extension-vscode/src/features/remote-control/index.ts:182-186; packages/contracts/types/src/remote-control-release.ts:16).
 
 **Not available**
 

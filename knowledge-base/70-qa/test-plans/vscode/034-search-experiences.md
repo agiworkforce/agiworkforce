@@ -17,21 +17,21 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can search past conversations by title and message text and open a matching chat; only conversations the user can see in history are returned.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:6480; apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:2649; apps/extension-vscode/src/features/trees/sessionPickers.ts:89; apps/extension-vscode/src/features/trees/conversationTreeProvider.ts:323
-- **Where to find it:** Command Palette > "Code: Show Sessions History", then type in the box titled "Sessions history" (labels found in the code)
+- **Where to find it:** Command Palette > "AGI Code: Show Sessions History", then type in the box titled "Sessions history" (labels found in the code)
 - **Needs:** a past conversation with a known word in its title or messages
 
 ## S34.03 Search Projects.
 
 - **Expected:** The user can search their Projects by name or description and open a match.
 - **Code:** done. Evidence none: the ledger gives no code location
-- **Where to find it:** Command Palette > "Code: Show Projects", then type in the box that says "Open a project…" (labels found in the code)
+- **Where to find it:** Command Palette > "AGI Code: Show Projects", then type in the box that says "Open a project…" (labels found in the code)
 - **Needs:** an account with at least one project
 
 ## S34.05 Search artifacts.
 
 - **Expected:** The user can search their artifacts by title/content and open a match.
 - **Code:** done. Evidence none: the ledger gives no code location
-- **Where to find it:** Command Palette > "Code: Show Artifacts", then type in the box that says "Open an artifact…" (labels found in the code)
+- **Where to find it:** Command Palette > "AGI Code: Show Artifacts", then type in the box that says "Open an artifact…" (labels found in the code)
 - **Needs:** an account with at least one artifact
 
 ## S34.06 Search connected company sources.

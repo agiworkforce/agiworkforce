@@ -13,7 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
-corrected_on: "2026-12-25"
+corrected_on: "2026-12-26"
 ---
 # F081-02 Usage allowance and the multiplier baseline (5x, 15x)
 
@@ -67,7 +67,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Desktop (public Electron app): same web pages
 - Mobile: plans screen usage line; Settings > Subscription > 'Usage' row (apps/mobile/src/features/settings/plans/index.tsx:62; apps/mobile/src/features/settings/cloud-billing/index.tsx:392)
 - CLI: commands 'usage' and 'plans' (apps/cli/src/lib.rs:1057-1060; apps/cli/src/usage_summary.rs:564)
-- VS Code: command 'Code: Compare Plans' and account usage command (apps/extension-vscode/src/core/commandSetup.ts:2175)
+- VS Code: command 'AGI Code: Compare Plans' and account usage command (apps/extension-vscode/src/core/commandSetup.ts:2175)
 - Chrome: usage shown in the side panel via the managed usage endpoint (apps/extension/src/features/cloud-bridge/freeTrialClient.ts:121 constant MANAGED_USAGE_ENDPOINT); pricing copy unverified
 
 **Before you start**

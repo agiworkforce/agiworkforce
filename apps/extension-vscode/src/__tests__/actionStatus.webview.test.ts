@@ -209,7 +209,7 @@ describe('sidebar action status', () => {
     });
     post({ type: 'done', payload: {} });
 
-    expect(activityMeta(activity())).toBe(`1 action · ${toolCallStatusLabel('completed')}`);
+    expect(activityMeta(activity())).toBe(`1 action, ${toolCallStatusLabel('completed')}`);
   });
 
   it('shows live action counts while an activity group is working', () => {
@@ -307,7 +307,7 @@ describe('sidebar action status', () => {
     const summary = group.querySelector<HTMLButtonElement>('.activity-group__summary');
     expect(group.querySelector('.tool-call--done')).not.toBeNull();
     expect(group.dataset.status).toBe('done');
-    expect(activityMeta(group)).toBe(`1 action · ${toolCallStatusLabel('completed')}`);
+    expect(activityMeta(group)).toBe(`1 action, ${toolCallStatusLabel('completed')}`);
     expect(group.classList.contains('activity-group--collapsed')).toBe(true);
     expect(summary?.getAttribute('aria-expanded')).toBe('false');
 
@@ -315,7 +315,7 @@ describe('sidebar action status', () => {
 
     expect(group.classList.contains('activity-group--collapsed')).toBe(false);
     expect(summary?.getAttribute('aria-expanded')).toBe('true');
-    expect(activityMeta(group)).toBe(`1 action · ${toolCallStatusLabel('completed')}`);
+    expect(activityMeta(group)).toBe(`1 action, ${toolCallStatusLabel('completed')}`);
   });
 
   it('keeps activity compact in Focus view while preserving progress and manual expansion', () => {
@@ -404,10 +404,10 @@ describe('sidebar action status', () => {
     const stacks = Array.from(document.querySelectorAll<HTMLElement>('.activity-group'));
     expect(stacks).toHaveLength(2);
     expect(stacks[0]?.dataset.status).toBe('error');
-    expect(activityMeta(stacks[0]!)).toBe('1 action · Completed with errors');
+    expect(activityMeta(stacks[0]!)).toBe('1 action, Completed with errors');
     expect(stacks[0]?.classList.contains('activity-group--collapsed')).toBe(true);
     expect(stacks[1]?.dataset.status).toBe('done');
-    expect(activityMeta(stacks[1]!)).toBe(`1 action · ${toolCallStatusLabel('completed')}`);
+    expect(activityMeta(stacks[1]!)).toBe(`1 action, ${toolCallStatusLabel('completed')}`);
     expect(stacks[1]?.querySelector('.tool-call--done')).not.toBeNull();
     expect(stacks[1]?.querySelector('.tool-call--error')).toBeNull();
   });
@@ -428,7 +428,7 @@ describe('sidebar action status', () => {
     const group = activity();
     expect(group.querySelector('.progress-event.tool-call--error')).not.toBeNull();
     expect(group.dataset.status).toBe('error');
-    expect(activityMeta(group)).toBe('1 action · 1 error');
+    expect(activityMeta(group)).toBe('1 action, 1 error');
     expect(group.classList.contains('activity-group--collapsed')).toBe(true);
   });
 });

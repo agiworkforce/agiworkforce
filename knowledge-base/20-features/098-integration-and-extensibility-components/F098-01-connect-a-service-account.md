@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F098-01 Connect a service account
 
@@ -65,7 +66,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web account list: heading 'Connected account', shows the account label or 'The provider did not share the account name.', and 'Needs reconnecting' (apps/web/features/connectors/components/ConnectorAccountSummary.tsx:22-30).
 - Mobile: cloud connectors settings screens (apps/mobile/src/features/settings/cloud-connectors/index.tsx, ConnectorDetailScreen.tsx) and a connect card in chat (apps/mobile/src/features/chat/components/ConnectorConnectCard.tsx); exact labels unknown (not read).
 - CLI: 'agi connectors' lists connections ('Your account's connectors'), prints a browser link to connect, and 'agi connectors disconnect <connector>' (apps/cli/src/cloud/connectors.rs:176-230).
-- VS Code: commands 'Code: Show Connectors', 'Code: Refresh Connectors', 'Code: Manage Connectors'; manage opens the web (apps/extension-vscode/package.json:723-734, src/features/surfaces/index.ts:245-249).
+- VS Code: commands 'AGI Code: Show Connectors', 'AGI Code: Refresh Connectors', 'AGI Code: Manage Connectors'; manage opens the web (apps/extension-vscode/package.json:723-734, src/features/surfaces/index.ts:245-249).
 - Desktop: the Tauri settings modal has a 'connectors' section driven by the web /api/connectors, not local state (apps/desktop/src/features/settings/DesktopCloudSettingsModal.tsx:7-21). The public Electron Desktop shows the hosted web app (AGENTS.md section 5).
 - Chrome extension: unknown; no connector client found in a search (apps/extension).
 

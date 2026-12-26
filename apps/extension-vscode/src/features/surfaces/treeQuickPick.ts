@@ -86,7 +86,7 @@ export function treeItemDetail(item: vscode.TreeItem): string | undefined {
   const tooltip = item.tooltip;
   const text = typeof tooltip === 'string' ? tooltip : tooltip?.value;
   if (text === undefined || text.trim() === '') return undefined;
-  return text.replace(/\s*\n+\s*/gu, ' · ');
+  return text.replace(/\s*\n+\s*/gu, ', ');
 }
 
 function iconName(item: vscode.TreeItem): string | undefined {

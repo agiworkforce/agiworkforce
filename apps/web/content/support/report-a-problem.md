@@ -4,7 +4,7 @@ title: Report a problem or send feedback
 path: /support
 category: troubleshooting
 tags: report a bug, bug report, report a problem, send feedback, feedback, feature request, something is broken, diagnostics, screenshot, contact support, ticket
-updated: 2026-12-04
+updated: 2026-12-26
 description: How to tell the AGI team something is broken, or what you would like, from each app, and what a report includes.
 scope: public
 ---
@@ -45,9 +45,9 @@ is only stored.
   Local mode it opens your email app instead.
 - **AGI CLI:** type `/bug` followed by a description, or `/feedback` for
   anything else.
-- **VS Code extension:** run **Code: Help** from the Command Palette and choose **Send feedback**. Use
-  **Export diagnostics** in the same menu to save a redacted report you can
-  attach to an email.
+- **VS Code extension:** run **AGI Code: Help** from the Command Palette and choose
+  **Send feedback**. Use **Export diagnostics** in the same menu to save a
+  redacted report you can attach to an email.
 - **Chrome extension:** open the extension options and choose **Contact
   support**. **Export diagnostics** in the options saves a redacted report.
 

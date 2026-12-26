@@ -13,7 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
-corrected_on: "2026-12-25"
+corrected_on: "2026-12-26"
 ---
 # F059-07 Edit or redirect a pending action
 
@@ -54,7 +54,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - On Mobile the person taps Add guidance, types 'use the staging address instead', and presses Deny; the agent continues with that.
 - In the CLI the person presses Tab on No, types what to do instead, and presses Enter.
-- In VS Code the person presses Review change, edits the proposed file in the diff, then presses Allow once and the edited text is written.
+- In VS Code the person opens the proposed file in the editor, changes it there, then presses Allow and the changed text is written.
 - On the Tasks page the person types guidance and presses Approve to steer a Cloud run.
 
 ## 2. User experience
@@ -65,7 +65,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web and Desktop Tasks page (web page titled 'Tasks', route /tasks; Desktop renders the same TasksPage): card 'Waiting for your approval' with a box 'Add guidance to steer this run (optional)' (packages/ui/unified-chat/src/components/tasks/TasksPage.tsx:891,921; apps/web/app/tasks/page.tsx:16; apps/desktop/src/features/tasks/DesktopTasks.tsx:13).
 - Mobile chat: approval card with an 'Add guidance' button that opens a box 'Tell the agent what to do instead' (apps/mobile/src/features/chat/components/CloudToolApprovalControls.tsx:305,410).
 - CLI TUI: Tool Approval overlay, Tab on Yes or No adds a note (apps/cli/src/tui/widgets/approval_overlay.rs:102,130).
-- VS Code: chat approval card has a text box 'Or deny and tell AGI what to do instead, then press Enter' and a 'Review change' button for file changes (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:7188,7240). Cloud tasks: Reject opens an input box 'Optional reason, Enter to reject without one, Escape to keep waiting' (apps/extension-vscode/src/features/cloud-tasks/cloudRunApproval.ts:94).
+- VS Code: while a question waits, the message box says 'Or tell AGI what to do instead', and the question about a file has a button 'Open in the editor, where you can change it first' (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts). Cloud tasks: Reject opens an input box 'Optional reason, Enter to reject without one, Escape to keep waiting' (apps/extension-vscode/src/features/cloud-tasks/cloudRunApproval.ts:94).
 - Chrome side panel: approval block under a tool step with a box 'Add guidance to steer the run (optional)' (apps/extension/src/features/side-panel/bubbles.ts:936; apps/extension/_locales/en/messages.json:1956).
 
 **Before you start**
@@ -80,14 +80,14 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web Approvals popover: Deny and Approve buttons (labels from TOOL_APPROVAL_ACTION_LABELS, packages/contracts/types/src/tool-approval-policy.ts:23); guidance goes with either one (ApprovalInbox.tsx:263).
 - Mobile card: Allow once / Allow for this chat / Always allow, Deny, and Add guidance; text goes with any decision (CloudToolApprovalControls.tsx:145).
 - CLI overlay buttons: Yes, No, Allow Session, Always allow, Deny All, Allow All; Tab opens the note only for Yes and No (approval_overlay.rs:130,377).
-- VS Code card: Allow once, Allow for session, Deny, Abort turn, Review change (webviewContent.ts:7033,7188).
+- VS Code question: Allow, Deny, the wider choices behind the arrow beside Allow, and the button that opens the proposed file in the editor (webviewContent.ts).
 - Chrome block: Approve, Allow for this chat (not for high risk), Decline (bubbles.ts:1004,1011,1033).
 
 **Journey**
 
 1. 1. The agent asks to run a tool and pauses.
 2. 2. The person opens the approval card (or the Approvals popover, Tasks page, notification, or CLI overlay).
-3. 3. Redirect: the person types a note. Edit (VS Code only): the person presses Review change and edits the proposed file in a diff tab.
+3. 3. Redirect: the person types a note. Edit (VS Code only): the person opens the proposed file in the editor and changes it there.
 4. 4. The person presses Allow or Deny (CLI: Tab, type, Enter).
 5. 5. The note or edited text is sent with the decision.
 6. 6. The agent continues. With a note on a denied call it is told to follow what the user says next; the card shows the decision.
@@ -151,7 +151,7 @@ From reading the code. Not a test result.
 1. On Web, open Approvals, type a note, press Deny: the request body has guidance and the transcript shows 'Applied your guidance'.
 2. On Mobile, tap Add guidance, type, press Allow once: the resume request carries the text; the card shows 'Decision saved: Allowed'.
 3. In the CLI, Tab on No, type a note, Enter: the tool does not run and its output ends with the note line.
-4. In VS Code, Review change, edit the proposed file, Allow once: the file on disk holds the edited text.
+4. In VS Code, open the proposed file from the question, change it, press Allow: the file on disk holds the changed text.
 5. A note of 4001 characters is refused or cut at 4000 on each app.
 6. A note holding a secret is blocked or redacted before the model sees it (Cloud).
 7. Pressing Edit on a command approval (any app) is not offered, and no control claims otherwise.
@@ -188,7 +188,7 @@ From reading the code. Not a test result.
 | service | file_ops proposals | `apps/cli/src/features/exec/tools/file_ops/mod.rs` | Attaches proposed content and applies the edited text on write, edit and patch tools |
 | service | proposedChangeReview | `apps/extension-vscode/src/features/permissions/proposedChangeReview.ts` | Opens the diff tab, reads back the edited text |
 | service | ChatStateManager approvals | `apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts` | respondToApproval, reviewApprovalChange, sends note or editedContent |
-| component | approval card webview | `apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts` | VS Code card buttons, guidance input, Review change |
+| component | permission question webview | `apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts` | VS Code question: answers, words typed in the message box, the button that opens the comparison |
 | service | cloudRunApproval | `apps/extension-vscode/src/features/cloud-tasks/cloudRunApproval.ts` | VS Code Cloud task approve and reject with reason as guidance |
 | component | bubbles approval block | `apps/extension/src/features/side-panel/bubbles.ts` | Chrome approval block with guidance textarea |
 | service | Chrome approval dispatch | `apps/extension/src/side_panel.ts` | Joins guidance drafts and sends RESOLVE_CHAT_APPROVAL |
@@ -255,7 +255,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/web/app/api/llm/v1/chat/completions/approve/route.test.ts`: Approve route including steering guidance forwarded (line 532)
 - `apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.resume.test.ts`: Resume wording for guidance
 - `apps/mobile/__tests__/CloudToolApprovalReview.test.tsx`: Unsent guidance kept when the row is recycled (line 265)
-- `apps/extension-vscode/src/__tests__/approvalCard.webview.test.ts`: VS Code approval card guidance field (line 407)
+- `apps/extension-vscode/src/__tests__/approvalCard.webview.test.ts`: VS Code permission question answered with words
 - `apps/extension-vscode/src/__tests__/cloudTasks.test.ts`: Rejection reason carried as guidance (line 353)
 - `apps/extension-vscode/src/__tests__/chatStateManager.test.ts`: Capability race on an editable approval (line 4728); no end-to-end edited-text test found
 - `apps/cli/src/tui/widgets/approval_overlay.rs`: Inline test 'a_note_goes_with_the_answer_it_was_written_for' (line 1266)

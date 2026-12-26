@@ -20,7 +20,10 @@ import {
 } from '../platform/remoteEnvironment';
 import { AgiDiagnosticsProvider } from '../providers/diagnosticsProvider';
 import { resolveReviewEffort } from '../providers/reviewEffort';
+import { type AgentEditMarks } from '../providers/agentEditMarks';
 import { DiffDecorationProvider, type DiffSession } from '../providers/diffDecorationProvider';
+import { goToChange } from '../providers/editorChanges';
+import { answerProposedChange } from '../features/permissions/proposedChangeReview';
 import {
   ConversationTreeProvider,
   ConversationTreeItem,
@@ -112,6 +115,7 @@ import { type LocalRuntimePool } from '../integrations/localRuntimePool';
 import { installCli } from '../integrations/cliInstaller';
 import { submitFeedback, type FeedbackKind } from '../features/feedback/submitFeedback';
 import { t, tPlural, type PluralKey } from '../l10n';
+import { PROPOSAL_SCHEME } from '../platform/lastTextEditor';
 import {
   SHOW_ARCHIVED_SESSIONS_COMMAND,
   showArchivedSessions,
@@ -419,6 +423,49 @@ function resolveDiffFileTarget(uri: unknown): vscode.Uri | undefined {
     );
   }
   return active;
+}
+
+/** A link names its change; the keys and the palette do not, and mean the one in front. */
+function linkArgument(value: unknown): string | undefined {
+  return typeof value === 'string' && value !== '' ? value : undefined;
+}
+
+/** The links pass a range, but a menu passes the file it was opened in. */
+function rangeArgument(value: unknown): vscode.Range | undefined {
+  return value instanceof vscode.Range ? value : undefined;
+}
+
+/** The title bar hands over its own comparison, which need not be in the column that has focus. */
+function proposalArgument(value: unknown): string | undefined {
+  return value instanceof vscode.Uri && value.scheme === PROPOSAL_SCHEME
+    ? value.query
+    : linkArgument(value);
+}
+
+function answerWaitingChange(target: unknown, decision: 'once' | 'deny'): void {
+  if (answerProposedChange(target, decision)) return;
+  void vscode.window.showWarningMessage(
+    t('editorChange.notWaiting', { product: PRODUCT_NAMES.code }),
+  );
+}
+
+/** Steps through the proposals and the marked edits of the file in front, as VS Code's own keys do. */
+async function goToEditorChange(
+  direction: 'next' | 'previous',
+  diffDecorationProvider: DiffDecorationProvider,
+  agentEditMarks: AgentEditMarks,
+): Promise<void> {
+  const editor = vscode.window.activeTextEditor;
+  if (editor !== undefined) {
+    const uri = editor.document.uri.toString();
+    const proposals = diffDecorationProvider
+      .allSessions()
+      .filter((session) => session.uri.toString() === uri)
+      .map((session) => session.range.start.line);
+    const lines = [...proposals, ...agentEditMarks.changeLines(editor.document)];
+    if (goToChange(editor, lines, direction)) return;
+  }
+  await vscode.commands.executeCommand(`workbench.action.editor.${direction}Change`);
 }
 
 function announceRejected(
@@ -793,6 +840,7 @@ export interface CommandDeps {
   contextPanelProvider: ContextPanelProvider;
   memoryTreeProvider: MemoryTreeProvider;
   diffDecorationProvider: DiffDecorationProvider;
+  agentEditMarks: AgentEditMarks;
   diagnosticsProvider: AgiDiagnosticsProvider;
 }
 
@@ -810,6 +858,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
     contextPanelProvider,
     memoryTreeProvider,
     diffDecorationProvider,
+    agentEditMarks,
     diagnosticsProvider,
   } = deps;
 
@@ -1275,21 +1324,57 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
       await prefillFirstPartyReference(target);
     }),
 
-    register('agi-workforce.acceptDiff', async (sessionId?: string) => {
-      if (typeof sessionId === 'string' && sessionId !== '') {
-        await diffDecorationProvider.acceptDiff(sessionId);
+    register('agi-workforce.acceptDiff', async (sessionId?: unknown) => {
+      const id = proposalArgument(sessionId);
+      if (id !== undefined) {
+        await diffDecorationProvider.acceptDiff(id);
         return;
       }
       if (!(await diffDecorationProvider.acceptCurrentDiff())) {
         warnNoDiffUnderCursor('accept');
       }
     }),
-    register('agi-workforce.rejectDiff', (sessionId?: string) => {
-      if (typeof sessionId === 'string' && sessionId !== '') {
-        diffDecorationProvider.rejectDiff(sessionId);
+    register('agi-workforce.rejectDiff', (sessionId?: unknown) => {
+      const id = proposalArgument(sessionId);
+      if (id !== undefined) {
+        diffDecorationProvider.rejectDiff(id);
         return;
       }
       diffDecorationProvider.rejectCurrentDiff();
+    }),
+    register('agi-workforce.showProposedChange', (sessionId?: unknown) => {
+      if (!diffDecorationProvider.showComparison(linkArgument(sessionId))) {
+        void vscode.window.showWarningMessage(
+          t('editorChange.noneAtCursor', { product: PRODUCT_NAMES.code }),
+        );
+      }
+    }),
+    register('agi-workforce.allowProposedChange', (uri?: unknown) => {
+      answerWaitingChange(uri, 'once');
+    }),
+    register('agi-workforce.denyProposedChange', (uri?: unknown) => {
+      answerWaitingChange(uri, 'deny');
+    }),
+    register('agi-workforce.keepAgentEdit', (blockId?: unknown) => {
+      agentEditMarks.keep(linkArgument(blockId));
+    }),
+    register('agi-workforce.undoAgentEdit', async (blockId?: unknown) => {
+      await agentEditMarks.undo(linkArgument(blockId));
+    }),
+    register('agi-workforce.keepAllAgentEdits', (uri?: unknown) => {
+      agentEditMarks.keepAll(uri instanceof vscode.Uri ? uri : undefined);
+    }),
+    register('agi-workforce.undoAllAgentEdits', async (uri?: unknown) => {
+      await agentEditMarks.undoAll(uri instanceof vscode.Uri ? uri : undefined);
+    }),
+    register('agi-workforce.compareAgentEdit', async (blockId?: unknown) => {
+      await agentEditMarks.compare(linkArgument(blockId));
+    }),
+    register('agi-workforce.nextChange', async () => {
+      await goToEditorChange('next', diffDecorationProvider, agentEditMarks);
+    }),
+    register('agi-workforce.previousChange', async () => {
+      await goToEditorChange('previous', diffDecorationProvider, agentEditMarks);
     }),
     register('agi-workforce.acceptAllDiffs', async (uri?: unknown) => {
       const target = resolveDiffFileTarget(uri);
@@ -1386,24 +1471,24 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
       await vscode.commands.executeCommand('agi-workforce.setAgentMode');
     }),
 
-    register('agi-workforce.explain', async (targetRange?: vscode.Range) => {
-      await runEditorUtility(buildExplainSelectionPrompt(targetRange));
+    register('agi-workforce.explain', async (targetRange?: unknown) => {
+      await runEditorUtility(buildExplainSelectionPrompt(rangeArgument(targetRange)));
     }),
 
-    register('agi-workforce.fix', async (targetRange?: vscode.Range) => {
-      await runInlineCommand(context, 'fix', targetRange);
+    register('agi-workforce.fix', async (targetRange?: unknown) => {
+      await runInlineCommand(context, 'fix', rangeArgument(targetRange));
     }),
 
-    register('agi-workforce.refactor', async (targetRange?: vscode.Range) => {
-      await runInlineCommand(context, 'refactor', targetRange);
+    register('agi-workforce.refactor', async (targetRange?: unknown) => {
+      await runInlineCommand(context, 'refactor', rangeArgument(targetRange));
     }),
 
-    register('agi-workforce.generateTests', async (targetRange?: vscode.Range) => {
-      await runInlineCommand(context, 'tests', targetRange);
+    register('agi-workforce.generateTests', async (targetRange?: unknown) => {
+      await runInlineCommand(context, 'tests', rangeArgument(targetRange));
     }),
 
-    register('agi-workforce.docs', async (targetRange?: vscode.Range) => {
-      await runInlineCommand(context, 'docs', targetRange);
+    register('agi-workforce.docs', async (targetRange?: unknown) => {
+      await runInlineCommand(context, 'docs', rangeArgument(targetRange));
     }),
 
     register('agi-workforce.reviewChanges', async (scope?: unknown) => {
@@ -1955,14 +2040,14 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
                 repositories: Array<{
                   rootUri: vscode.Uri;
                   add: (paths: string[]) => Promise<void>;
-                  commit: (msg: string, opts?: { all?: boolean }) => Promise<void>;
+                  commit: (msg: string, opts?: { all?: boolean | 'tracked' }) => Promise<void>;
                 }>;
               };
             }
           ).getAPI(1);
           const repo = api.repositories.find((r) => r.rootUri.fsPath === folder.uri.fsPath);
           if (repo !== undefined) {
-            await repo.commit(msg, { all: true });
+            await repo.commit(msg, { all: 'tracked' });
             vscode.window.showInformationMessage(
               `${PRODUCT_NAMES.code}: committed "${msg.slice(0, 60)}"`,
             );
@@ -2220,7 +2305,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
       ];
       const modePick = await vscode.window.showQuickPick(modeItems, {
         title: `${PRODUCT_NAMES.code}, Modes`,
-        placeHolder: `Current: ${modeLabel(currentMode, currentlyEditOnly)} · choose the authority for future actions`,
+        placeHolder: `Current: ${modeLabel(currentMode, currentlyEditOnly)}, choose the authority for future actions`,
         matchOnDescription: true,
       });
       if (modePick !== undefined) {
@@ -2695,14 +2780,14 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
               : [{ label: 'By product area', kind: vscode.QuickPickItemKind.Separator }]),
             ...summary.byWorkload.map((row) => ({
               label: `$(briefcase) ${row.label}`,
-              description: row.credits === null ? row.requests : `${row.credits} · ${row.requests}`,
+              description: row.credits === null ? row.requests : `${row.credits}, ${row.requests}`,
             })),
             ...(summary.byModel.length === 0
               ? []
               : [{ label: 'By model', kind: vscode.QuickPickItemKind.Separator }]),
             ...summary.byModel.map((row) => ({
               label: `$(symbol-namespace) ${row.label}`,
-              description: row.credits === null ? row.requests : `${row.credits} · ${row.requests}`,
+              description: row.credits === null ? row.requests : `${row.credits}, ${row.requests}`,
             })),
             ...(summary.unsettled === null ? [] : [{ label: `$(sync) ${summary.unsettled}` }]),
           );
@@ -2719,7 +2804,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
         items.push({
           label: '$(verified-filled) AGI Cloud connected',
           description: accountIdentity
-            ? `${accountIdentity.displayName} · ${accountIdentity.planName} plan`
+            ? `${accountIdentity.displayName}, ${accountIdentity.planName} plan`
             : 'Browser-approved device session',
         });
         items.push({
@@ -2775,7 +2860,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
             label: '$(verified-filled) AGI Cloud connected',
             description: [cliAccount.cli?.email ?? 'AGI CLI account', cliPlan]
               .filter((part) => part !== undefined)
-              .join(' · '),
+              .join(', '),
             detail: 'Signed in through the AGI CLI on this machine',
           },
           {

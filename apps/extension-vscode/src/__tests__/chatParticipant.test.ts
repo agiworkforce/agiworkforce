@@ -510,7 +510,7 @@ describe('chat participant approval lifecycle', () => {
     // VS Code does not fold it into the collapsed steps.
     const streamed = vi.mocked(stream.markdown).mock.calls.map(([text]) => String(text));
     expect(streamed.at(-1)).toBe(
-      '\n\n*Auto · Your Anthropic key. Prompts go straight to Anthropic.*',
+      '\n\n*Auto, Your Anthropic key. Prompts go straight to Anthropic.*',
     );
   });
 

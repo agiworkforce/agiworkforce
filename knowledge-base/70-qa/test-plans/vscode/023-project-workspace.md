@@ -17,7 +17,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A signed-in user can create a named project that is saved to their account and opens as its own workspace.
 - **Code:** done. Evidence present: apps/extension-vscode/src/core/commandSetup.ts:2606; apps/extension-vscode/src/features/projects/projectActions.ts:460
-- **Where to find it:** Sidebar > More > Projects > New project (or Command Palette > Code: New Project) (labels found in the code)
+- **Where to find it:** Sidebar > More > Projects > New project (or Command Palette > AGI Code: New Project) (labels found in the code)
 - **Needs:** a signed-in AGI Cloud account
 
 ## S23.02 Project name and description.

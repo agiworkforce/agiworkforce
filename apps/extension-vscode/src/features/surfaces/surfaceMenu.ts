@@ -34,21 +34,21 @@ export const SURFACE_MENU_ITEMS: readonly SurfaceMenuItem[] = [
   },
   { id: 'work', label: 'Tasks', icon: 'cloud', command: 'agi-workforce.showWork' },
   { id: 'connectors', label: 'Connectors', icon: 'plug', command: 'agi-workforce.showConnectors' },
-  { id: 'memory', label: 'Memory', icon: 'book', command: 'agi-workforce.memory' },
+  { id: 'memory', label: 'Memory', icon: 'database', command: 'agi-workforce.memory' },
   {
     id: 'personalization',
     label: 'Personalization',
     icon: 'person',
     command: 'agi-workforce.personalize',
   },
-  { id: 'skills', label: 'Skills', icon: 'lightbulb', command: 'agi-workforce.showSkills' },
+  { id: 'skills', label: 'Skills', icon: 'library', command: 'agi-workforce.showSkills' },
   { id: 'plugins', label: 'Plugins', icon: 'extensions', command: 'agi-workforce.showPlugins' },
-  { id: 'mcp', label: 'MCP servers', icon: 'server', command: 'agi-workforce.showMcpServers' },
+  { id: 'mcp', label: 'MCP servers', icon: 'mcp', command: 'agi-workforce.showMcpServers' },
   { id: 'hooks', label: 'Hooks', icon: 'symbol-event', command: 'agi-workforce.showHooks' },
   {
     id: 'instructions',
     label: 'Instructions',
-    icon: 'law',
+    icon: 'note',
     command: 'agi-workforce.showInstructions',
   },
   {
@@ -268,6 +268,16 @@ function extensionCommandFor<T extends Omit<SlashCommandItem, 'command'>>(
   );
 }
 
+/** What people reach for in a chat comes first; the rest follows by name. */
+const USED_MOST: readonly string[] = [
+  '/model',
+  '/plan',
+  '/compact',
+  '/rewind',
+  '/clear',
+  '/resume',
+];
+
 export function slashMenuEntries(
   listed: readonly SlashCommandSummary[],
   extensionCommands: readonly SlashCommandItem[] = BUILT_IN_SLASH_COMMANDS,
@@ -309,5 +319,11 @@ export function slashMenuEntries(
       action: { kind: 'command', command: item.command },
     });
   }
-  return [...entries.values()].sort((left, right) => left.name.localeCompare(right.name));
+  const rank = ({ name }: SlashMenuEntry): number => {
+    const place = USED_MOST.indexOf(name);
+    return place === -1 ? USED_MOST.length : place;
+  };
+  return [...entries.values()].sort(
+    (left, right) => rank(left) - rank(right) || left.name.localeCompare(right.name),
+  );
 }

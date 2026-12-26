@@ -13,7 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
-corrected_on: "2026-12-25"
+corrected_on: "2026-12-26"
 ---
 # F059-09 Approve from another device or from a notification
 
@@ -65,7 +65,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Desktop: the same Tasks page in the hosted app (apps/desktop/src/features/tasks/DesktopTasks.tsx:13) plus tray list 'Waiting for Approval' and a dock badge (apps/desktop/electron/tray.ts:144; main.ts:1744).
 - Mobile: Tasks screen run detail 'Waiting for your approval' with Approve and Deny (apps/mobile/src/features/tasks/components/CloudRunDetailSheet.tsx:417-440); notification 'N agent action(s) waiting on you' with a Review button (apps/mobile/services/backgroundFetch.ts:100-110; apps/mobile/services/notificationCategories.ts:12).
 - CLI: 'agi code approvals', 'agi code approve <handle>', 'agi code reject <handle>' for cloud Code sessions (apps/cli/src/lib.rs:3119); the TUI closes its own prompt when the phone answered (tui_app.rs:8368).
-- VS Code: notification buttons 'Allow once', 'Deny', 'Open chat' (apps/extension-vscode/src/features/sidebar-webview/sessionActivityAlert.ts:23,31); Cloud Tasks commands 'Code: Approve Cloud Task' and 'Code: Reject Cloud Task' (apps/extension-vscode/package.json:552).
+- VS Code: notification buttons 'Allow once', 'Deny', 'Open chat' (apps/extension-vscode/src/features/sidebar-webview/sessionActivityAlert.ts:23,31); Cloud Tasks commands 'AGI Code: Approve Cloud Task' and 'AGI Code: Reject Cloud Task' (apps/extension-vscode/package.json:552).
 - Chrome: no other-device approval surface found.
 
 **Before you start**

@@ -6,7 +6,6 @@ import {
   MODEL_PICKER_FILTER_IDS,
   MODEL_PICKER_FILTER_LABEL,
   REMOTE_CODE_LIMITS,
-  TOOL_APPROVAL_ACTION_LABELS,
   PRODUCT_NAMES,
 } from '@agiworkforce/types';
 import {
@@ -87,14 +86,15 @@ const DEVELOPER_MODE_DESCRIPTIONS: Record<DeveloperAgentMode, string> = {
 
 const DEVELOPER_MODE_ICONS: Record<DeveloperAgentMode, string> = {
   ask: 'shield',
-  auto: 'zap',
-  plan: 'checklist',
+  auto: 'play-circle',
+  plan: 'tasklist',
   bypass: 'warning',
 };
 
 const developerModeOption = (mode: DeveloperAgentMode) => ({
   value: mode,
   label: DEVELOPER_AGENT_MODE_LABELS[mode],
+  icon: DEVELOPER_MODE_ICONS[mode],
   description: t(DEVELOPER_MODE_HINT_KEYS[mode]),
   detail: DEVELOPER_MODE_DESCRIPTIONS[mode],
 });
@@ -105,6 +105,7 @@ const developerModeOptions = () =>
           {
             value: 'edit-automatically',
             label: EDIT_AUTOMATICALLY_LABEL,
+            icon: 'edit',
             description: EDIT_AUTOMATICALLY_HINT,
             detail: EDIT_AUTOMATICALLY_DETAIL,
           },
@@ -123,6 +124,28 @@ const DEVELOPER_EFFORT_OPTIONS = DEVELOPER_REASONING_EFFORTS.map((effort) => ({
 // block already offers, so the overflow menu does not list them twice. Settings
 // stays: the header gear gives way in a narrow sidebar.
 const TOOLBAR_SURFACE_IDS = new Set(['sessions', 'account']);
+const WORK_SURFACE_IDS = new Set(['projects', 'artifacts', 'work']);
+const PRODUCT_SURFACE_IDS = new Set(['settings', 'help']);
+// Everything that shapes how AGI works waits behind one row, so a new surface joins it by itself.
+const CUSTOMIZE_SURFACE_IDS = new Set(
+  SURFACE_MENU_ITEMS.map((item) => item.id).filter(
+    (id) =>
+      !TOOLBAR_SURFACE_IDS.has(id) && !WORK_SURFACE_IDS.has(id) && !PRODUCT_SURFACE_IDS.has(id),
+  ),
+);
+
+function surfaceMenuRows(ids: ReadonlySet<string>): string {
+  return SURFACE_MENU_ITEMS.filter((item) => ids.has(item.id))
+    .map(
+      (
+        item,
+      ) => `<button type="button" class="actions-menu-item" role="menuitem" data-surface="${item.id}">
+            <span class="codicon codicon-${item.icon}" aria-hidden="true"></span>
+            <span>${escapeHtml(item.label)}</span>
+          </button>`,
+    )
+    .join('');
+}
 const CODICON_DIR = ['out', 'codicons'] as const;
 const RENDER_SCRIPT_DIR = ['out', 'webview'] as const;
 
@@ -192,7 +215,8 @@ export function getWebviewContent(
 
   // E43: signed out with no key and no local model, the first view offers three
   // ways in, and the four-screen intro is one dismissible checklist card.
-  const emptyStateContent = `<h2 class="empty-state-headline" id="emptyStateHeadline">Start a conversation</h2>
+  const emptyStateContent = `<img class="empty-state-mark" src="${markUri}" alt="" width="28" height="28" />
+        <h2 class="empty-state-headline" id="emptyStateHeadline">Start a conversation</h2>
         <div class="empty-state-ways">
           <button type="button" class="signin-prompt signin-prompt--primary" data-action="sign-in" hidden>Sign in to AGI</button>
           <div class="empty-state-ways__more">
@@ -261,25 +285,31 @@ export function getWebviewContent(
       /* Host theme first; AGI tokens are complete fallbacks for compatible IDEs. */
       ${cssVarsToString(agiVsCodeCssVars)}
       --bg-base: var(--vscode-sideBar-background, var(--agi-vscode-bg));
-      --bg-elevated: var(--vscode-sideBarSectionHeader-background, var(--vscode-editorWidget-background, var(--agi-vscode-surface)));
-      --bg-overlay: var(--vscode-dropdown-background, var(--agi-vscode-overlay));
-      --bg-popover: var(--bg-elevated);
+      /* Boxes are solid steps up from the panel's own ground. The host colours made for section headers
+         are see-through in several themes, so a card or menu painted with them let the chat show through. */
+      --bg-elevated: color-mix(in srgb, var(--vscode-foreground, var(--agi-vscode-text)) 5%, var(--bg-base));
+      --bg-overlay: color-mix(in srgb, var(--vscode-foreground, var(--agi-vscode-text)) 10%, var(--bg-base));
+      --bg-control-hover: color-mix(in srgb, var(--vscode-foreground, var(--agi-vscode-text)) 16%, var(--bg-base));
+      --bg-popover: var(--vscode-editorWidget-background, var(--agi-vscode-surface));
       --accent-teal: var(--vscode-button-background, var(--agi-vscode-button));
       --accent-terra: var(--agi-vscode-terra);
       --accent-terra-foreground: var(--agi-vscode-button-text);
       --text-primary: var(--vscode-foreground, var(--agi-vscode-text));
       --text-secondary: var(--vscode-descriptionForeground, var(--agi-vscode-text-muted));
-      --border: var(--vscode-panel-border, var(--vscode-widget-border, var(--agi-vscode-border)));
-      /* The edge of a control a person can press or type into. --border is a
-         divider: in Dark Modern it sits at 1.3:1 against the sidebar, which made
-         outlined buttons read as disabled. Mixed from the secondary text colour
-         against the sidebar, this clears 3:1 in Dark Modern, Dark 2026 and
-         Light Modern (measured 4.6, 3.8 and 5.9); a high contrast theme's own
-         contrastBorder wins. */
-      --control-border: var(--vscode-contrastBorder, color-mix(in srgb, var(--text-secondary) 80%, var(--bg-base)));
+      /* One soft hairline for boxes and lists. Controls carry their own solid fill and no outline; a high
+         contrast theme's contrastBorder draws every edge. */
+      --edge: var(--vscode-contrastBorder, color-mix(in srgb, var(--text-primary) 12%, var(--bg-base)));
+      --border: var(--edge);
+      --control-border: var(--vscode-contrastBorder, transparent);
+      /* A field being typed in firms up its edge a little; the caret says where the typing goes. */
+      --field-edge-active: var(--vscode-contrastActiveBorder, color-mix(in srgb, var(--text-primary) 24%, var(--bg-base)));
       --button-text: var(--vscode-button-foreground, var(--agi-vscode-button-text));
       --hover: var(--vscode-list-hoverBackground, var(--agi-vscode-hover));
       --success: var(--vscode-testing-iconPassed, var(--agi-vscode-success));
+      /* Line counts use the theme's own ink for added and deleted, made to be read as text. */
+      --added: color-mix(in srgb, var(--vscode-gitDecoration-addedResourceForeground, var(--success)) 65%, var(--text-primary));
+      --removed: color-mix(in srgb, var(--vscode-gitDecoration-deletedResourceForeground, var(--error)) 65%, var(--text-primary));
+      --caution: color-mix(in srgb, var(--warning) 60%, var(--text-primary));
       --warning: var(--vscode-inputValidation-warningForeground, var(--vscode-editorWarning-foreground, var(--agi-vscode-warning)));
       --warning-bg: var(--vscode-inputValidation-warningBackground, var(--agi-vscode-warning-bg));
       --warning-border: var(--vscode-inputValidation-warningBorder, var(--agi-vscode-warning-border));
@@ -330,7 +360,21 @@ export function getWebviewContent(
       --conversation-width: 768px;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    /* Several themes, VS Code's own light one among them, give both inks the same colour. */
+    :root[data-one-ink] { --text-secondary: color-mix(in srgb, var(--text-primary) 78%, var(--bg-base)); }
+
+    /* Boxes the browser draws, such as a tick, follow the theme too. */
+    body.vscode-light, body.vscode-high-contrast-light { color-scheme: light; }
+    body.vscode-dark, body.vscode-high-contrast { color-scheme: dark; }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; scrollbar-width: auto; scrollbar-color: auto; }
+    /* With the standard properties above on auto, these rules apply, and Windows and Linux draw no arrow buttons. */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+    ::-webkit-scrollbar-button { display: none; }
+    ::-webkit-scrollbar-thumb { border-radius: 4px; background: var(--vscode-scrollbarSlider-background, var(--bg-control-hover)); }
+    ::-webkit-scrollbar-thumb:hover { background: var(--vscode-scrollbarSlider-hoverBackground, var(--text-secondary)); }
+    button, input, select, textarea { font-family: inherit; }
 
     body {
       background: var(--bg-base);
@@ -366,6 +410,10 @@ export function getWebviewContent(
       font-weight: 600;
       color: var(--text-primary);
       letter-spacing: -0.01em;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     /* Brand mark. */
@@ -387,46 +435,18 @@ export function getWebviewContent(
       gap: 5px;
       font-size: var(--type-caption-size);
       line-height: var(--type-caption-height);
-      font-weight: 600;
-      padding: 2px 8px;
-      border-radius: var(--corner-pill);
       color: var(--text-secondary);
-      background: var(--bg-overlay);
-      border: 1px solid var(--border);
       white-space: nowrap;
       min-width: 0;
       max-width: min(190px, 52vw);
       overflow: hidden;
       flex-shrink: 1;
     }
-    .session-identity-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--accent-teal);
-      flex-shrink: 0;
-    }
-    /* Trust boundary carried on the pill as data-boundary, so the colour lives
-       in CSS rather than in inline styles the script has to write. Cloud is
-       tinted with the product's blue rather than a warning colour: it is a
-       normal plan route, and the pill's label and title say where prompts go. */
-    .session-identity[data-boundary='local'] .session-identity-dot {
-      background: var(--success);
-    }
-    .session-identity[data-boundary='byok'] .session-identity-dot {
-      background: var(--accent-teal);
-    }
-    .session-identity[data-boundary='cloud'] .session-identity-dot {
-      background: var(--link);
-    }
-    .session-identity[data-boundary='cloud'] {
-      color: var(--link);
-      border-color: color-mix(in srgb, var(--link) 45%, transparent);
-      background: color-mix(in srgb, var(--link) 12%, transparent);
-    }
-    .session-identity[data-boundary='none'] .session-identity-dot {
-      background: var(--text-secondary);
-    }
+    .session-identity-icon { flex-shrink: 0; font: normal 15px/1 codicon; }
+    .session-identity-icon::before { content: '\\ebaa'; }
+    .session-identity[data-boundary='local'] .session-identity-icon::before { content: '\\ea7a'; }
+    .session-identity[data-boundary='byok'] .session-identity-icon::before { content: '\\eb11'; }
+    .session-identity[data-boundary='none'] .session-identity-icon { display: none; }
     .session-identity-copy {
       min-width: 0;
       overflow: hidden;
@@ -457,7 +477,7 @@ export function getWebviewContent(
       padding: 0 8px 0 5px;
       border: 1px solid var(--control-border);
       border-radius: var(--corner-pill);
-      background: transparent;
+      background: var(--bg-overlay);
       color: var(--text-primary);
       cursor: pointer;
       font: inherit;
@@ -467,8 +487,9 @@ export function getWebviewContent(
       white-space: nowrap;
     }
     .header-account[hidden] { display: none; }
+    .header-account[data-state='signed-in']:has(.header-account__label[hidden]) { padding: 0 5px; background: none; }
     .header-account:not([data-state='signed-in']) { padding-inline-start: 8px; }
-    .header-account:hover { background: var(--hover); }
+    .header-account:hover { background: var(--bg-control-hover); }
     .header-account:focus-visible {
       outline: 1px solid var(--vscode-focusBorder, var(--accent-teal));
       outline-offset: 1px;
@@ -516,20 +537,20 @@ export function getWebviewContent(
 
     .runtime-status {
       margin: 8px 10px 0;
-      padding: 10px;
+      padding: 12px;
       /* VS Code input-validation tokens are designed for a thin input popup,
        * not a persistent sidebar card. Some host themes pair a saturated
        * yellow foreground with a pale green validation background, which made
        * this first-run blocker both visually loud and difficult to read. Keep
        * the host warning hue, but build the card on the normal sidebar surface
        * and use the regular foreground for explanatory copy. */
-      border: 1px solid color-mix(in srgb, var(--warning) 42%, var(--border));
+      border: 1px solid var(--edge);
       border-radius: var(--corner-field);
-      background: color-mix(in srgb, var(--warning) 10%, var(--bg-elevated));
+      background: var(--bg-elevated);
       color: var(--text-primary);
       display: none;
       flex-direction: column;
-      gap: 5px;
+      gap: 6px;
       font-size: var(--type-caption-size);
       line-height: var(--type-caption-height);
     }
@@ -568,13 +589,13 @@ export function getWebviewContent(
 
     /* The refused-account notice stands where the composer was. */
     .account-notice {
-      padding: 10px;
-      border: 1px solid color-mix(in srgb, var(--warning) 42%, var(--border));
+      padding: 12px;
+      border: 1px solid var(--edge);
       border-radius: var(--corner-field);
-      background: color-mix(in srgb, var(--warning) 10%, var(--bg-elevated));
+      background: var(--bg-elevated);
       color: var(--text-primary);
       flex-direction: column;
-      gap: 5px;
+      gap: 6px;
       font-size: var(--type-caption-size);
       line-height: var(--type-caption-height);
     }
@@ -638,9 +659,9 @@ export function getWebviewContent(
     .empty-state-way {
       min-height: var(--control-lg);
       padding: 0 12px;
-      border: 1px solid var(--border);
+      border: 1px solid var(--control-border);
       border-radius: var(--corner-control);
-      background: transparent;
+      background: var(--bg-overlay);
       color: var(--text-primary);
       cursor: pointer;
       font: inherit;
@@ -806,12 +827,6 @@ export function getWebviewContent(
       gap: 10px;
     }
 
-    #messages::-webkit-scrollbar { width: 4px; }
-    #messages::-webkit-scrollbar-track { background: transparent; }
-    #messages::-webkit-scrollbar-thumb {
-      background: var(--border);
-      border-radius: var(--corner-detail);
-    }
 
     .message {
       max-width: 100%;
@@ -827,9 +842,9 @@ export function getWebviewContent(
       max-width: 85%;
       align-self: flex-end;
       color: var(--text-primary);
-      border: 1px solid var(--border);
+      border: 1px solid var(--vscode-contrastBorder, transparent);
+      border-radius: var(--corner-surface);
     }
-    .message.user[data-delivery-state] { border-style: dashed; }
     .message.user[data-delivery-state]::after {
       display: block;
       margin-top: 3px;
@@ -852,12 +867,13 @@ export function getWebviewContent(
       gap: 4px;
       max-width: 100%;
       padding: 1px 6px;
-      border: 1px solid var(--border);
+      border: 1px solid var(--control-border);
       border-radius: var(--corner-pill);
       color: var(--text-secondary);
       font-size: var(--type-caption-size);
       line-height: var(--type-caption-height);
       overflow-wrap: anywhere;
+      background: var(--bg-control-hover);
     }
     .sent-context {
       margin-top: 6px;
@@ -887,9 +903,6 @@ export function getWebviewContent(
     }
     .message.user[data-delivery-state='running']::after { content: 'Running'; }
     .message.user[data-delivery-state='steered']::after { content: 'Steered'; }
-    .message.user[data-delivery-state='failed'] {
-      border-color: var(--error-border);
-    }
     .message.user[data-delivery-state='failed']::after {
       content: 'Not sent';
       color: var(--error);
@@ -900,7 +913,7 @@ export function getWebviewContent(
       background: transparent;
       align-self: stretch;
       color: var(--text-primary);
-      padding-inline: 2px;
+      padding: 2px 4px;
     }
 
     .message-actions {
@@ -929,6 +942,7 @@ export function getWebviewContent(
     .message.user:hover .message-actions--user,
     .message-actions--user:focus-within { opacity: 1; }
     .message.user[data-delivery-state] .message-actions--user { display: none; }
+    .message.assistant:not(:has(~ .message.assistant)) .message-actions,
     .message.assistant:hover .message-actions,
     .message-actions:focus-within {
       opacity: 1;
@@ -1011,16 +1025,19 @@ export function getWebviewContent(
        fill behind a paragraph of prose does not. */
     .message.error {
       background: var(--bg-elevated);
-      border: 1px solid var(--error-border);
+      border: 1px solid var(--edge);
       color: var(--text-primary);
       align-self: stretch;
       display: grid;
       gap: 8px;
+      border-radius: var(--corner-surface);
+      padding: 12px;
     }
-    /* A refusal before anything was sent is information, not a failure. */
-    .message.error.notice { border-color: var(--border); }
-    .message.error.notice .error-retry { border-color: var(--border); }
+    .error-headline .codicon { flex-shrink: 0; font-size: 16px; line-height: inherit; color: var(--error); }
+    .message.notice .error-headline .codicon { color: var(--text-secondary); }
     .error-headline {
+      display: flex;
+      gap: 8px;
       color: var(--text-primary);
       font-size: var(--type-body-small-size);
       line-height: var(--type-body-small-height);
@@ -1038,18 +1055,18 @@ export function getWebviewContent(
       align-items: center;
     }
     .error-retry {
-      height: var(--control-sm);
-      padding: 0 10px;
-      border: 1px solid var(--error-border);
-      border-radius: var(--corner-pill);
-      background: transparent;
+      height: var(--control-md);
+      padding: 0 12px;
+      border: 1px solid var(--control-border);
+      border-radius: var(--corner-control);
+      background: var(--bg-overlay);
       color: var(--text-primary);
       cursor: pointer;
       font: inherit;
       font-size: var(--type-label-size);
       line-height: var(--type-label-height);
     }
-    .error-retry:hover { background: var(--hover); }
+    .error-retry:hover { background: var(--bg-control-hover); }
     .error-details {
       flex: 1 1 100%;
       min-width: 0;
@@ -1072,7 +1089,8 @@ export function getWebviewContent(
       text-align: left;
     }
     .error-details-toggle:hover { background: var(--hover); color: var(--text-primary); }
-    .error-details-toggle__chevron { font-size: 9px; }
+    .error-details-toggle__chevron { font-size: 14px; transition: transform var(--duration-quick) var(--curve-standard); }
+    .error-details-toggle[aria-expanded='true'] .error-details-toggle__chevron { transform: rotate(90deg); }
     .error-detail-text {
       margin-top: 6px;
       max-height: 180px;
@@ -1085,137 +1103,183 @@ export function getWebviewContent(
       word-break: break-word;
     }
 
-    /* One approval card, one layout. A native modal renders its buttons stacked
-       or in a row depending on how long the message is, so the same prompt did
-       not look the same twice. */
+    /* A question AGI waits on sits directly above the message box, never up in the
+       transcript where the next lines push it out of sight. */
+    .approval-dock { position: relative; display: flex; flex-direction: column; flex: 0 1 auto; min-height: 0; }
+    .approval-dock:empty { display: none; }
     .approval-card {
-      border: 1px solid var(--warning-border);
+      display: flex;
+      flex-direction: column;
+      max-height: min(62vh, 520px);
+      min-height: 84px;
+      margin-bottom: 8px;
+      border: 1px solid var(--edge);
       border-radius: var(--corner-surface);
       background: var(--bg-elevated);
-      padding: 12px;
-      margin-bottom: 8px;
-      flex-shrink: 0;
+      overflow: hidden auto;
+      flex-shrink: 1;
     }
+    .approval-card__head, .approval-card__file, .approval-card__notes, .approval-card__actions { flex-shrink: 0; }
+    .approval-card[hidden] { display: none; }
+    .approval-card:focus-visible { outline: none; }
     .approval-card__head {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       gap: 8px;
+      padding: 12px 8px 0 12px;
+    }
+    .approval-card__head > .codicon { flex-shrink: 0; margin-top: 1px; font-size: 16px; color: var(--text-secondary); }
+    .approval-card[data-serious] .approval-card__head > .codicon { color: var(--caution); }
+    .approval-card__title {
+      flex: 1;
+      min-width: 0;
+      margin: 0;
       color: var(--text-primary);
-      font-size: var(--type-label-size);
-      line-height: var(--type-label-height);
+      font: inherit;
       font-weight: 600;
+      line-height: var(--type-label-height);
+      overflow-wrap: anywhere;
     }
-    .approval-card__head .codicon { font-size: 14px; }
-    .approval-card__summary {
-      margin-top: 6px;
-      color: var(--text-primary);
-      font-size: var(--type-body-small-size);
-      line-height: var(--type-body-small-height);
-    }
-    .approval-card__verdict {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-      margin-top: 8px;
-      font-size: var(--type-caption-size);
-      line-height: var(--type-caption-height);
-    }
-    .approval-card__risk {
-      padding: 1px 8px;
-      border: 1px solid var(--border);
-      border-radius: var(--corner-pill);
+    .approval-card__position {
+      flex-shrink: 0;
+      padding-inline-end: 4px;
       color: var(--text-secondary);
+      font-size: var(--type-caption-size);
     }
-    .approval-card__risk--medium { color: var(--warning); border-color: var(--warning-border); }
-    .approval-card__risk--high { color: var(--error); border-color: var(--error-border); }
-    .approval-card__undo { color: var(--text-secondary); }
-    .approval-card__detail {
-      margin: 8px 0 0;
-      padding: 8px 10px;
-      border: 1px solid var(--border);
-      border-radius: var(--corner-control);
-      background: var(--bg-overlay);
+    .approval-card__body {
+      flex: 0 1 auto;
+      min-height: 44px;
+      overflow-y: auto;
+      margin-top: 8px;
+      border-block: 1px solid var(--edge);
+      background: var(--vscode-editor-background, var(--bg-base));
+    }
+    .approval-card__detail, .approval-card__command {
+      margin: 0;
+      padding: 8px 12px;
+      border: 0;
+      border-radius: 0;
+      background: none;
       color: var(--text-primary);
       font-family: var(--type-code-family);
       font-size: var(--type-code-size);
       line-height: var(--type-code-height);
-      max-height: 180px;
-      overflow: auto;
       white-space: pre-wrap;
-      word-break: break-word;
+      overflow-wrap: anywhere;
     }
+    .approval-card__command::before { content: '$ '; color: var(--text-secondary); }
+    .approval-card__notes { padding: 8px 12px 0; }
+    .approval-card__note, .approval-card__highlight {
+      margin: 0;
+      color: var(--text-secondary);
+      font-size: var(--type-caption-size);
+      line-height: var(--type-caption-height);
+      overflow-wrap: anywhere;
+    }
+    .approval-card__highlight { color: var(--text-primary); font-weight: 600; }
+    .approval-card__highlight-label { color: var(--text-secondary); font-weight: 400; }
     .approval-card__actions {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 10px;
-    }
-    .approval-card__highlight {
-      margin-top: 6px;
-      color: var(--text-primary);
-      font-weight: 600;
-      overflow-wrap: anywhere;
-    }
-    .approval-card__highlight-label { color: var(--text-secondary); font-weight: 400; }
-    .approval-card__guidance {
-      width: 100%;
-      margin-top: 8px;
-      padding: 5px 8px;
-      background: var(--vscode-input-background, var(--bg-elevated));
-      border: 1px solid var(--control-border);
-      border-radius: var(--corner-field);
-      color: var(--vscode-input-foreground, var(--text-primary));
-      font: inherit;
-      font-size: var(--type-label-size);
-      line-height: var(--type-label-height);
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px 12px;
     }
     .approval-card__action {
-      min-height: var(--control-md);
-      padding: 0 12px;
+      min-height: var(--control-lg);
+      padding: 0 14px;
       border: 1px solid var(--control-border);
-      border-radius: var(--corner-pill);
-      background: transparent;
+      border-radius: var(--corner-control);
+      background: var(--bg-overlay);
       color: var(--text-primary);
       cursor: pointer;
       font: inherit;
       font-size: var(--type-label-size);
       line-height: var(--type-label-height);
     }
-    .approval-card__action:hover { background: var(--hover); }
-    .approval-card__guidance::placeholder { color: var(--text-secondary); }
-    .approval-card__guidance:focus-visible {
-      outline: 1px solid var(--vscode-focusBorder, var(--accent-teal));
-      outline-offset: -1px;
+    .approval-card__action:hover { background: var(--bg-control-hover); }
+    .approval-card__action--primary {
+      background: var(--accent-teal);
+      color: var(--button-text);
     }
-    .question-options {
+    .approval-card__action--primary:hover { background: var(--vscode-button-hoverBackground, var(--accent-teal)); }
+    .approval-card[data-serious] .approval-card__action--primary { background: var(--bg-overlay); color: var(--text-primary); }
+    .approval-card[data-serious] .approval-card__action--primary:hover { background: var(--bg-control-hover); }
+    .approval-card__action[data-placed-focus]:focus-visible { outline: 1px solid transparent; }
+    .approval-card__action[data-placed-focus]:not(.approval-card__action--primary) { background: var(--bg-control-hover); }
+    .approval-card__action--quiet { background: none; color: var(--text-secondary); padding-inline: 8px; }
+    .approval-card__action--quiet:hover { background: var(--bg-overlay); color: var(--text-primary); }
+    .approval-card__action:disabled { cursor: default; opacity: 0.6; }
+    .approval-card__allow { display: inline-flex; gap: 1px; }
+    .approval-card__allow > .approval-card__action:not(:last-child) {
+      border-top-right-radius: 0;
+      border-bottom-right-radius: 0;
+    }
+    .approval-card__more {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      padding: 0;
+      border-top-left-radius: 0;
+      border-bottom-left-radius: 0;
+    }
+    .approval-menu {
+      position: absolute;
+      inset-inline-start: 12px;
+      bottom: var(--approval-menu-bottom, 60px);
+      z-index: var(--z-popover);
+      display: none;
+      flex-direction: column;
+      width: min(320px, calc(100% - 24px));
+      max-height: var(--menu-room, 50vh);
+      overflow-y: auto;
+      padding: 4px;
+      border: 1px solid var(--edge);
+      border-radius: var(--corner-field);
+      background: var(--bg-popover);
+      box-shadow: var(--elevation-2);
+    }
+    .approval-menu.open { display: flex; }
+    .approval-menu__item {
       display: grid;
-      gap: 8px;
-      flex: 1 0 100%;
-      min-width: 0;
-    }
-    .question-option {
-      min-width: 0;
-      padding: 8px;
-      border: 1px solid var(--border);
+      gap: 1px;
+      padding: 7px 10px;
+      border: 0;
       border-radius: var(--corner-control);
+      background: none;
+      color: var(--text-primary);
+      cursor: pointer;
+      font: inherit;
+      font-size: var(--type-label-size);
+      line-height: var(--type-label-height);
+      text-align: start;
     }
-    .question-option .approval-card__action {
-      max-width: 100%;
+    .approval-menu__item:hover, .approval-menu__item:focus-visible { background: var(--bg-overlay); }
+    .approval-menu__item:focus-visible { outline-offset: -2px; }
+    /* Arabic words run right to left inside the line, while the panel keeps VS Code's own direction. */
+    .approval-card__title, .approval-card__note, .approval-menu__label, .approval-menu__hint, .change-gap { text-align: left; }
+    #userInput::placeholder { unicode-bidi: plaintext; text-align: left; }
+    .approval-menu__hint { color: var(--text-secondary); font-size: var(--type-caption-size); line-height: var(--type-caption-height); }
+    .question-options { display: grid; gap: 6px; padding: 10px 12px 0; overflow-y: auto; min-height: 54px; }
+    .question-option { min-width: 0; }
+    .question-options .approval-card__action {
+      width: 100%;
+      padding-block: 6px;
       white-space: normal;
       overflow-wrap: anywhere;
       text-align: start;
     }
+    .question-option__label, .question-option__description { display: block; }
     .question-option__description {
-      margin: 4px 0 0;
-      color: var(--text-secondary);
+      margin-top: 1px;
+      color: color-mix(in srgb, var(--text-secondary) 50%, var(--text-primary));
+      font-size: var(--type-caption-size);
+      line-height: var(--type-caption-height);
       white-space: pre-wrap;
       overflow-wrap: anywhere;
     }
-    .question-option__preview {
-      margin-top: 4px;
-      color: var(--text-secondary);
-    }
+    .question-option__preview { margin-top: 4px; padding-inline: 14px; color: var(--text-secondary); }
     .question-option__preview summary { cursor: pointer; }
     .question-option__preview summary:focus-visible,
     .question-option__preview pre:focus-visible {
@@ -1228,24 +1292,95 @@ export function getWebviewContent(
       white-space: pre-wrap;
       overflow-wrap: anywhere;
     }
-    .approval-card__action--primary {
-      border-color: transparent;
-      background: var(--accent-teal);
-      color: var(--agi-vscode-button-text);
-    }
-    .approval-card__action--danger { color: var(--error); border-color: var(--error-border); }
     .approval-card__not-sent {
-      margin-top: 10px;
+      padding: 8px 12px 0;
       color: var(--error);
       font-size: var(--type-caption-size);
       line-height: var(--type-caption-height);
     }
-    .approval-card__outcome {
-      margin-top: 10px;
+    /* What was answered stays as one quiet line at the place in the story where it happened. */
+    .approval-note {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      padding: 3px 4px;
       color: var(--text-secondary);
+      font-size: var(--type-label-size);
+      line-height: var(--type-label-height);
+      flex-shrink: 0;
+    }
+    .approval-note .codicon { width: 16px; font-size: 14px; flex-shrink: 0; align-self: center; }
+    .approval-card__outcome { min-width: 0; overflow-wrap: anywhere; }
+
+    /* A change as lines: the old ones red, the new ones green, in the editor's own colours. */
+    .change-view {
+      padding-block: 4px;
+      background: var(--vscode-editor-background, var(--bg-base));
+      color: var(--vscode-editor-foreground, var(--text-primary));
+      font-family: var(--type-code-family);
+      font-size: var(--type-code-size);
+      line-height: var(--type-code-height);
+    }
+    .change-row {
+      display: grid;
+      grid-template-columns: minmax(3ch, auto) 2ch minmax(0, 1fr);
+      padding-inline: 8px 12px;
+    }
+    .change-view--plain .change-row { grid-template-columns: 2ch minmax(0, 1fr); padding-inline-start: 12px; }
+    .change-view--plain .change-row__line { display: none; }
+    .change-row--added { background: var(--vscode-diffEditor-insertedLineBackground, color-mix(in srgb, var(--success) 18%, transparent)); }
+    .change-row--removed { background: var(--vscode-diffEditor-removedLineBackground, color-mix(in srgb, var(--error) 18%, transparent)); }
+    .change-row__line {
+      padding-inline-end: 6px;
+      color: var(--text-secondary);
+      text-align: end;
+      user-select: none;
+    }
+    .change-row__mark { color: var(--text-secondary); text-align: center; user-select: none; }
+    .change-row--added .change-row__line, .change-row--removed .change-row__line { color: color-mix(in srgb, var(--text-secondary) 40%, var(--text-primary)); }
+    .change-row--added .change-row__mark { color: color-mix(in srgb, var(--added) 60%, var(--text-primary)); }
+    .change-row--removed .change-row__mark { color: color-mix(in srgb, var(--removed) 50%, var(--text-primary)); }
+    .change-row__word { border-radius: 2px; }
+    .change-row--added .change-row__word { background: var(--vscode-diffEditor-insertedTextBackground, color-mix(in srgb, var(--success) 26%, transparent)); }
+    .change-row--removed .change-row__word { background: var(--vscode-diffEditor-removedTextBackground, color-mix(in srgb, var(--error) 26%, transparent)); }
+    .change-row__text { white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4; }
+    .change-gap--added { background: var(--vscode-diffEditor-insertedLineBackground, color-mix(in srgb, var(--success) 18%, transparent)); }
+    .change-gap--removed { background: var(--vscode-diffEditor-removedLineBackground, color-mix(in srgb, var(--error) 18%, transparent)); }
+    .change-gap {
+      padding: 2px 12px;
+      color: var(--text-secondary);
+      font-family: var(--vscode-font-family);
       font-size: var(--type-caption-size);
       line-height: var(--type-caption-height);
     }
+    .change-file {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      width: 100%;
+      min-height: 30px;
+      color: var(--text-primary);
+      font-size: var(--type-label-size);
+      line-height: var(--type-label-height);
+    }
+    .approval-card__file { padding-inline: 12px 8px; }
+    .approval-card__body > .approval-card__file { background: var(--bg-elevated); border-block: 1px solid var(--edge); }
+    .approval-card__body > .approval-card__file:first-child { border-top: 0; }
+    .approval-card__file .change-file__name { font-weight: 400; }
+    .change-file__name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .change-file__folder {
+      flex: 0 1000 auto;
+      min-width: 0;
+      color: var(--text-secondary);
+      font-size: var(--type-caption-size);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .change-counts { display: inline-flex; gap: 6px; flex-shrink: 0; margin-inline-start: auto; font-variant-numeric: tabular-nums; }
+    .change-counts__added { color: var(--added); }
+    .change-counts__removed { color: var(--removed); }
 
     .message.system {
       text-align: center;
@@ -1290,25 +1425,32 @@ export function getWebviewContent(
       display: flex;
       flex-direction: column;
       gap: 0;
-      flex-shrink: 0;
+      flex: 0 1 auto;
+      min-height: 0;
+      max-height: calc(100vh - 44px);
       position: relative;
     }
+    .input-area > :not(.approval-dock) { flex-shrink: 0; }
 
-    /* Outer rounded composer card */
+    /* The message box: room for two lines, one row of tools, one clear Send. */
     .composer-card {
-      background: var(--vscode-input-background, var(--bg-elevated));
-      border: 1px solid var(--vscode-input-border, var(--border));
-      border-radius: var(--corner-overlay);
+      --composer-ground: var(--vscode-input-background, var(--bg-overlay));
+      --composer-fill: color-mix(in srgb, var(--text-primary) 9%, var(--composer-ground));
+      --composer-fill-strong: color-mix(in srgb, var(--text-primary) 18%, var(--composer-ground));
+      background: var(--composer-ground);
+      border: 1px solid var(--vscode-contrastBorder, var(--edge));
+      border-radius: var(--corner-surface);
       position: relative;
       display: flex;
       flex-direction: column;
       overflow: visible;
       transition: border-color var(--duration-quick) var(--curve-standard);
     }
+    .composer-card:focus-within { border-color: var(--field-edge-active); }
+    /* Reached with the Tab key the box says so clearly; a click or the panel itself draws no ring. */
     .composer-card:has(#userInput:focus-visible:not([data-pointer-focus])) {
-      border-color: var(--vscode-focusBorder, var(--accent-teal));
-      outline: 1px solid var(--vscode-focusBorder, var(--accent-teal));
-      outline-offset: -1px;
+      outline: 2px solid var(--vscode-focusBorder, var(--accent-teal));
+      outline-offset: 1px;
     }
 
     .model-row { display: none; } /* hidden, model is now in bottom controls row */
@@ -1317,7 +1459,7 @@ export function getWebviewContent(
       display: flex;
       gap: 0;
       align-items: flex-end;
-      padding: 10px 12px 0;
+      padding: 12px 14px 0;
     }
 
     #userInput {
@@ -1343,30 +1485,29 @@ export function getWebviewContent(
          in the one control they type into. */
       font-size: var(--type-body-size);
       line-height: var(--type-body-height);
-      min-height: 1.5em;
-      max-height: 140px;
+      min-height: 3em;
+      max-height: 200px;
       padding: 0;
       resize: none;
     }
-    #userInput::placeholder { color: var(--text-secondary); }
+    #userInput::placeholder { color: var(--vscode-input-placeholderForeground, var(--text-secondary)); }
 
-    /* ── Bottom controls row ── */
+    /* ── Tools row ── */
     .composer-bottom {
       display: flex;
       align-items: center;
       gap: 2px;
       min-width: 0;
-      padding: 4px 7px 7px;
+      padding: 6px 8px 8px;
     }
 
-    /* Plus button */
     .plus-btn {
       background: none;
       border: none;
-      border-radius: var(--corner-field);
+      border-radius: var(--corner-control);
       color: var(--text-secondary);
       cursor: pointer;
-      font-size: 18px;
+      font-size: 16px;
       height: var(--control-md);
       width: var(--control-md);
       display: flex;
@@ -1376,8 +1517,9 @@ export function getWebviewContent(
       transition: background var(--duration-instant) var(--curve-standard), color var(--duration-instant) var(--curve-standard);
       line-height: 1;
     }
+    .plus-btn .codicon { font-size: 16px; }
     .plus-btn:hover,
-    .plus-btn[aria-expanded="true"] { background: var(--hover); color: var(--text-primary); }
+    .plus-btn[aria-expanded="true"] { background: var(--composer-fill); color: var(--text-primary); }
 
     /* Model picker pill. The model name is the one word a user cannot infer
        from anywhere else in the composer, so it holds its width and the effort
@@ -1387,15 +1529,15 @@ export function getWebviewContent(
       align-items: center;
       background: none;
       border: none;
-      border-radius: var(--corner-pill);
+      border-radius: var(--corner-control);
       color: var(--text-secondary);
       cursor: pointer;
       flex: 0 1 auto;
       font-size: var(--type-label-size);
       line-height: var(--type-label-height);
-      font-weight: 500;
+      font-weight: 400;
       height: var(--control-md);
-      padding: 0 6px;
+      padding: 0 4px 0 8px;
       white-space: nowrap;
       min-width: 54px;
       max-width: 200px;
@@ -1404,83 +1546,63 @@ export function getWebviewContent(
       transition: background var(--duration-instant) var(--curve-standard), color var(--duration-instant) var(--curve-standard);
     }
     .model-pill::after, .controls-summary::after {
-      content: "";
-      inline-size: 5px;
-      block-size: 5px;
-      border-inline-end: 1px solid currentColor;
-      border-block-end: 1px solid currentColor;
-      transform: rotate(45deg) translateY(-2px);
+      content: '\\eab4' / '';
+      font-family: codicon;
+      font-size: 14px;
+      line-height: 1;
+      color: var(--text-secondary);
       flex-shrink: 0;
-      margin-inline: 5px 2px;
+      margin-inline-start: 2px;
     }
     .model-pill-name {
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    /* A flex item drops the leading space of " · medium"; pre keeps it. */
-    .model-pill-effort { flex-shrink: 0; white-space: pre; }
+    /* A flex item drops the leading space of " medium"; pre keeps it. */
+    .model-pill-effort { flex-shrink: 0; white-space: pre; color: var(--text-secondary); }
     .model-pill:hover,
-    .model-pill[aria-expanded="true"] { background: var(--hover); color: var(--text-primary); }
+    .model-pill[aria-expanded="true"] { background: var(--composer-fill); color: var(--text-primary); }
+    .model-pill:hover .model-pill-effort,
+    .model-pill[aria-expanded="true"] .model-pill-effort { color: inherit; }
 
-    #sendBtn {
-      background: var(--accent-teal);
-      border: none;
-      border-radius: var(--corner-pill);
-      color: var(--button-text);
-      cursor: pointer;
-      font-size: 14px;
-      height: var(--control-md);
-      width: var(--control-md);
-      display: flex;
+    #sendBtn, #stopBtn {
+      flex-shrink: 0;
       align-items: center;
       justify-content: center;
-      flex-shrink: 0;
+      width: var(--control-md);
+      height: var(--control-md);
+      margin-inline-start: 6px;
+      border: 1px solid var(--control-border);
+      border-radius: var(--corner-control);
+      cursor: pointer;
       transition: background var(--duration-quick) var(--curve-standard);
+    }
+    #sendBtn {
+      display: flex;
+      background: var(--accent-teal);
+      color: var(--button-text);
     }
     #sendBtn:hover:not(:disabled) { background: var(--vscode-button-hoverBackground, var(--accent-teal)); }
     #sendBtn:disabled {
-      background: color-mix(in srgb, var(--text-secondary) 28%, transparent);
+      background: var(--composer-fill-strong);
       color: var(--text-secondary);
-      cursor: not-allowed;
+      cursor: default;
     }
     #sendBtn::before {
-      content: '↑';
-      font-size: 14px;
-      font-weight: 700;
+      content: '\\eaa1';
+      font-size: 16px;
+      font-weight: 400;
+      font-family: codicon;
     }
-    #sendBtn.follow-up {
-      width: auto;
-      min-width: 58px;
-      padding: 0 9px;
-      border-radius: var(--corner-pill);
-      gap: 4px;
-      font-size: var(--type-label-size);
-      line-height: var(--type-label-height);
-      font-weight: 700;
-    }
-    #sendBtn.follow-up::before { content: '+'; font-size: 13px; }
     #sendBtn .send-action-label { display: none; }
 
-    #stopBtn {
-      display: none;
-      width: var(--control-md);
-      height: var(--control-md);
-      flex-shrink: 0;
-      align-items: center;
-      justify-content: center;
-      border: 1px solid var(--border);
-      border-radius: 50%;
-      color: var(--text-primary);
-      background: var(--bg-overlay);
-      cursor: pointer;
-    }
-    /* While a turn runs, Stop holds the last slot, after Send, as the filled
-       control; the DOM follows the same order. A follow-up stays one compact
-       icon before it; its worded label lives in the tooltip. */
-    #stopBtn.visible { display: inline-flex; background: var(--text-primary); border-color: var(--text-primary); color: var(--bg-base); }
-    #stopBtn::before { content: '■'; font-size: 9px; }
-    #stopBtn:hover { border-color: var(--vscode-focusBorder); }
+    /* While a reply runs, Stop holds the corner in ink with a solid square; Send
+       joins it, before it, with the first letter typed. */
+    #stopBtn { display: none; background: var(--text-primary); color: var(--bg-base); }
+    #stopBtn.visible { display: inline-flex; }
+    #stopBtn::before { content: ''; width: 9px; height: 9px; border-radius: 2px; background: currentColor; }
     .composer-card.is-streaming #sendBtn.follow-up { width: var(--control-md); min-width: 0; padding: 0; }
+    .composer-card.is-streaming #sendBtn:disabled { display: none; }
 
     .context-usage {
       display: none;
@@ -1493,22 +1615,20 @@ export function getWebviewContent(
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    /* Shown once it is worth acting on (75% and up), as a percentage with a ring. */
-    .context-usage.visible.is-high,
-    .context-usage.visible.is-critical {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-    }
+    /* A small ring as soon as it is known; the number joins it once there is
+       something to act on. Its name and tooltip always carry the full figures. */
+    .context-usage.visible { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; }
+    .context-usage.visible[role='meter']:not(.is-high):not(.is-critical) { font-size: 0; gap: 0; }
     .context-usage.visible::before {
       content: "";
-      inline-size: 10px;
-      block-size: 10px;
+      inline-size: 14px;
+      block-size: 14px;
       border-radius: 50%;
-      background-image: conic-gradient(currentColor calc(var(--context-pct, 0) * 1%), var(--border) 0);
+      background-image: conic-gradient(currentColor calc(var(--context-pct, 0) * 1%), var(--bg-control-hover) 0);
+      mask: radial-gradient(circle, transparent 4.5px, currentColor 5px);
       flex-shrink: 0;
     }
-    .context-usage.is-high { color: var(--warning); }
+    .context-usage.is-high { color: var(--caution); }
     .context-usage.is-critical { color: var(--error); }
 
     .follow-up-status {
@@ -1533,15 +1653,14 @@ export function getWebviewContent(
       bottom: calc(100% + 6px);
       left: 10px;
       background: var(--bg-popover);
-      border: 1px solid var(--border);
+      border: 1px solid var(--vscode-contrastBorder, var(--vscode-widget-border, var(--edge)));
       border-radius: var(--corner-menu);
       box-shadow: var(--elevation-2);
       width: min(300px, calc(100vw - 20px));
       z-index: var(--z-dropdown);
-      max-height: min(480px, var(--plus-menu-room, 50vh));
+      max-height: min(480px, var(--menu-room, 50vh));
       overflow-y: auto;
       overscroll-behavior: contain;
-      scrollbar-width: thin;
       padding: 5px;
     }
     .plus-menu.open { display: block; }
@@ -1574,7 +1693,8 @@ export function getWebviewContent(
       background: var(--vscode-list-activeSelectionBackground);
       color: var(--vscode-list-activeSelectionForeground);
     }
-    .plus-menu-item .pm-icon { font-size: 13px; flex-shrink: 0; }
+    .plus-menu-item .pm-icon { font-size: 16px; flex-shrink: 0; }
+    .plus-menu-item:has(.plus-menu-description:not(:empty)) { align-items: flex-start; }
     .plus-menu-label {
       color: var(--text-secondary);
       font-size: var(--type-label-size);
@@ -1610,23 +1730,21 @@ export function getWebviewContent(
       right: 10px;
       bottom: calc(100% + 6px);
       width: min(320px, calc(100vw - 20px));
-      /*
-       * Bound by the viewport, not a fixed 360px. The popover opens UPWARD from
-       * the composer, so in a short sidebar (a split editor, a small window) a
-       * fixed 360px box extended past the top edge: overflow-y scrolled the
-       * content INSIDE the box, but the box itself was clipped, so the first
-       * models in the list were unreachable.
-       */
-      max-height: min(360px, calc(100vh - 140px));
+      /* It opens upward, so it is as tall as the room above the message box and never cut at the top. */
+      max-height: min(480px, var(--menu-room, 50vh));
       overflow-y: auto;
       background: var(--bg-popover);
-      border: 1px solid var(--border);
+      border: 1px solid var(--vscode-contrastBorder, var(--vscode-widget-border, var(--edge)));
       border-radius: var(--corner-menu);
       box-shadow: var(--elevation-3);
       z-index: var(--z-popover);
       padding: 6px;
     }
+    #controlsPopover { right: auto; left: 10px; }
     .model-popover.open { display: block; }
+    #modelPopover.open { display: flex; flex-direction: column; overflow: hidden; }
+    #modelPopover > * { flex-shrink: 0; }
+    #modelPopover > .model-sheet__list { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
     .model-popover__group {
       display: flex;
       flex-direction: column;
@@ -1662,6 +1780,8 @@ export function getWebviewContent(
     /* The chosen row carries a check; keyboard focus carries the fill and the
        focus ring. One outline per menu, never two. */
     .model-popover__option { position: relative; padding-inline-end: 28px; }
+    .model-popover__option--icon { display: grid; grid-template-columns: 16px minmax(0, 1fr); column-gap: 10px; row-gap: 2px; }
+    .model-popover__icon { grid-row: 1 / span 2; align-self: start; font-size: 16px; color: var(--text-secondary); }
     .model-popover__option:hover { background: var(--bg-overlay); }
     .model-popover__option:focus-visible {
       background: var(--bg-overlay);
@@ -1701,63 +1821,54 @@ export function getWebviewContent(
     }
 
     /* Model picker: the AGI Mobile sheet's layout in the sidebar's popover. */
-    .model-sheet__header {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-      height: 36px;
-      margin-bottom: 4px;
-    }
-    .model-sheet__title {
-      color: var(--text-primary);
-      font-size: var(--type-label-size);
-      font-weight: 600;
-      line-height: var(--type-label-height);
-    }
-    .model-sheet__close {
-      position: absolute;
-      right: 0;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 28px;
-      height: 28px;
-      border: 0;
-      border-radius: 50%;
-      background: transparent;
-      color: var(--text-secondary);
-      cursor: pointer;
-    }
-    .model-sheet__close:hover { background: var(--bg-overlay); color: var(--text-primary); }
-    .model-sheet__card {
-      border: 1px solid var(--border);
-      border-radius: var(--corner-field);
-      overflow: hidden;
-      margin-bottom: 8px;
-    }
+    .model-sheet__card { margin-bottom: 4px; }
     .model-sheet__option,
     .model-sheet__row {
       width: 100%;
       border: 0;
+      border-radius: var(--corner-control);
       background: transparent;
       color: var(--text-primary);
       cursor: pointer;
       display: flex;
       align-items: center;
       gap: 10px;
-      text-align: left;
+      text-align: start;
       transition: background var(--duration-instant) var(--curve-standard);
     }
-    .model-sheet__option { min-height: 36px; padding: 0 10px; }
-    .model-sheet__row { min-height: 44px; padding: 6px 10px; }
-    .model-sheet__row--nested { padding-left: 36px; }
+    .model-sheet__option { min-height: 32px; padding: 0 8px; }
+    .model-sheet__row { min-height: 44px; padding: 5px 8px; }
+    .model-sheet__row--nested { padding-inline-start: 34px; }
     .model-sheet__option:hover,
     .model-sheet__row:hover,
     .model-sheet__more:hover,
     .model-sheet__option:focus-visible,
     .model-sheet__row:focus-visible,
-    .model-sheet__more:focus-visible { background: var(--bg-overlay); outline: none; }
+    .model-sheet__more:focus-visible { background: var(--bg-overlay); outline-offset: -2px; }
+    .model-sheet__effort {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin: 6px -6px -6px;
+      padding: 10px 14px 12px;
+      border-top: 1px solid var(--border);
+      background: var(--bg-popover);
+    }
+    .model-sheet__effort-title { color: var(--text-secondary); font-size: var(--type-caption-size); line-height: var(--type-caption-height); }
+    .model-sheet__levels { display: flex; flex-wrap: wrap; gap: 4px; }
+    .model-sheet__level {
+      min-height: var(--control-md);
+      padding: 0 10px;
+      border: 0;
+      border-radius: var(--corner-control);
+      background: none;
+      color: var(--text-secondary);
+      cursor: pointer;
+      font: inherit;
+      font-size: var(--type-label-size);
+    }
+    .model-sheet__level:hover { background: var(--bg-overlay); color: var(--text-primary); }
+    .model-sheet__level[aria-checked='true'] { background: var(--bg-control-hover); color: var(--text-primary); }
     .model-sheet__row:disabled { cursor: default; opacity: 0.62; }
     .model-sheet__row:disabled:hover { background: transparent; }
     .model-sheet__option-label {
@@ -1780,9 +1891,9 @@ export function getWebviewContent(
       padding: 2px 10px 10px;
     }
     .model-sheet__chip {
-      border: 1px solid var(--border);
+      border: 1px solid var(--control-border);
       border-radius: 999px;
-      background: transparent;
+      background: var(--bg-overlay);
       color: var(--text-secondary);
       cursor: pointer;
       font-size: var(--type-caption-size);
@@ -1790,9 +1901,9 @@ export function getWebviewContent(
       padding: 3px 10px;
     }
     .model-sheet__chip.is-on {
-      border-color: var(--vscode-focusBorder);
-      color: var(--text-primary);
-      background: var(--bg-overlay);
+      border-color: var(--text-primary);
+      color: var(--bg-base);
+      background: var(--text-primary);
     }
     .model-sheet__chip:focus-visible { outline: 1px solid var(--vscode-focusBorder); }
     .model-sheet__search {
@@ -1801,12 +1912,13 @@ export function getWebviewContent(
       gap: 8px;
       height: 32px;
       padding: 0 10px;
-      margin-bottom: 8px;
-      border: 1px solid var(--border);
-      border-radius: 999px;
+      margin-bottom: 4px;
+      border: 1px solid var(--edge);
+      border-radius: var(--corner-field);
       color: var(--text-secondary);
+      background: var(--bg-elevated);
     }
-    .model-sheet__search:focus-within { border-color: var(--vscode-focusBorder); }
+    .model-sheet__search:focus-within { border-color: var(--field-edge-active); }
     .model-sheet__search input {
       flex: 1;
       min-width: 0;
@@ -1817,12 +1929,15 @@ export function getWebviewContent(
       font: inherit;
       font-size: var(--type-label-size);
     }
+    .model-sheet__search input::placeholder { color: var(--text-secondary); opacity: 1; }
     .model-sheet__search input::-webkit-search-cancel-button { display: none; }
     .model-sheet__section {
       display: flex;
       flex-direction: column;
       gap: 2px;
-      padding: 4px 4px 6px;
+      margin-top: 4px;
+      padding: 10px 8px 4px;
+      border-top: 1px solid var(--border);
     }
     .model-sheet__section-title {
       color: var(--text-secondary);
@@ -1835,10 +1950,6 @@ export function getWebviewContent(
       font-size: var(--type-caption-size);
       line-height: var(--type-caption-height);
     }
-    .model-sheet__line { border-bottom: 1px solid var(--border); }
-    .model-sheet__line:last-child,
-    .model-sheet__card > .model-sheet__row:last-child { border-bottom: 0; }
-    .model-sheet__card > .model-sheet__row { border-bottom: 1px solid var(--border); }
     .model-sheet__line-head { display: flex; align-items: center; }
     .model-sheet__line-head > .model-sheet__row { flex: 1; min-width: 0; }
     .model-sheet__more {
@@ -1846,9 +1957,10 @@ export function getWebviewContent(
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 36px;
-      height: 44px;
+      width: 32px;
+      height: 32px;
       border: 0;
+      border-radius: var(--corner-control);
       background: transparent;
       color: var(--text-secondary);
       cursor: pointer;
@@ -1879,17 +1991,9 @@ export function getWebviewContent(
       width: 16px;
       height: 16px;
       fill: currentColor;
-      color: var(--text-primary);
-    }
-    .model-sheet__mark--letter {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: 4px;
-      border: 1px solid var(--border);
       color: var(--text-secondary);
-      font-size: 10px;
-      font-weight: 600;
+      font-size: 16px;
+      line-height: 1;
     }
     .model-sheet__chevron,
     .model-sheet__check {
@@ -1907,7 +2011,7 @@ export function getWebviewContent(
     /* ── Code blocks ── */
     /* Code blocks use the same host-derived surface/text aliases as the chat,
        with AGI fallbacks for compatible hosts that omit those colour tokens. */
-    pre { background: var(--bg-overlay); border: 1px solid var(--border); border-radius: var(--corner-control); padding: 12px; overflow-x: auto; margin: 8px 0; }
+    pre { background: var(--bg-elevated); border: 1px solid var(--vscode-contrastBorder, transparent); border-radius: var(--corner-control); padding: 12px; overflow-x: auto; margin: 8px 0; }
     code { font-family: var(--type-code-family); font-size: var(--type-code-size); line-height: var(--type-code-height); }
     pre code { color: var(--text-primary); }
     :not(pre) > code { background: var(--bg-overlay); padding: 2px 5px; border-radius: var(--corner-compact); color: var(--text-primary); }
@@ -1925,20 +2029,24 @@ export function getWebviewContent(
       padding-block: 2px;
       text-align: center;
     }
-    .message-table-scroll { max-width: 100%; margin: 8px 0; overflow-x: auto; }
+    .message.assistant:has(> :is(p, ul, ol, h2, h3, h4, blockquote, pre, .code-block-wrapper, .message-table-scroll)) { white-space: normal; }
+    .message.assistant > p { white-space: pre-line; }
+    .message.assistant > * + :is(p, ul, ol, blockquote, .code-block-wrapper, .message-table-scroll) { margin-top: 10px; }
+    .message.assistant > * + :is(h2, h3, h4) { margin-top: 18px; }
+    .message.assistant li + li { margin-top: 4px; }
+    .message-table-scroll { max-width: 100%; margin: 0; overflow-x: auto; }
     .message-table-scroll:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: -1px; }
     .message table { border-collapse: collapse; white-space: normal; overflow-wrap: normal; word-break: normal; }
-    .message th, .message td { padding: 4px 10px; border: 1px solid var(--border); text-align: left; vertical-align: top; }
-    .message th { background: var(--bg-overlay); font-weight: 600; white-space: nowrap; }
+    .message th, .message td { padding: 6px 16px 6px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--edge); }
+    .message th { font-weight: 500; white-space: nowrap; color: var(--text-secondary); }
     li { margin-left: 16px; list-style: disc; }
     li[data-task-item] { list-style: none; }
     li[data-task-item] [role="checkbox"] { margin-inline-end: 0.4em; }
     ol > li { list-style: decimal; }
-    blockquote { border-left: 2px solid var(--vscode-textBlockQuote-border, var(--border)); padding-left: 8px; color: var(--text-secondary); margin: 6px 0; }
-    .code-block-wrapper { position: relative; margin: 8px 0; }
-    .code-block-wrapper { border: 1px solid var(--border); border-radius: var(--corner-control); background: var(--bg-overlay); overflow: hidden; }
-    .code-block-wrapper pre { margin: 0; border: 0; border-radius: 0; padding-top: 4px; }
-    .code-block-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: var(--control-md); padding: 2px 4px 2px 10px; border-bottom: 1px solid var(--border); }
+    blockquote { border-left: 1px solid var(--edge); padding-left: 8px; color: var(--text-secondary); margin: 6px 0; }
+    .code-block-wrapper { position: relative; border: 1px solid var(--vscode-contrastBorder, transparent); border-radius: var(--corner-field); background: var(--bg-elevated); overflow: hidden; }
+    .code-block-wrapper pre { margin: 0; border: 0; border-radius: 0; padding: 4px 12px 12px; background: transparent; }
+    .code-block-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: var(--control-md); padding: 4px 6px 0 12px; }
     .code-block-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
     .code-lang { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--type-code-family); font-size: var(--type-caption-size); line-height: var(--type-caption-height); color: var(--text-secondary); }
     .explain-btn { background: transparent; border: 0; border-radius: var(--corner-compact); color: var(--text-secondary); font-size: var(--type-label-size); line-height: var(--type-label-height); padding: 2px 8px; cursor: pointer; }
@@ -1985,19 +2093,21 @@ export function getWebviewContent(
     .controls-summary:hover, .model-chip:hover,
     .controls-summary[aria-expanded="true"] {
       color: var(--text-primary);
-      background: var(--hover);
+      background: var(--composer-fill, var(--hover));
     }
     .controls-summary {
       flex-shrink: 0;
       min-width: 36px;
-      max-width: 120px;
-      padding: 0 6px;
+      max-width: 170px;
+      padding: 0 4px 0 6px;
+      border-radius: var(--corner-control);
+      font-weight: 400;
       display: inline-flex;
       align-items: center;
-      gap: 3px;
+      gap: 5px;
     }
-    .controls-summary::after { margin-inline-start: 2px; }
-    .controls-summary__icon { flex-shrink: 0; font-size: 14px; }
+    .controls-summary::after { margin-inline-start: -2px; }
+    .controls-summary__icon { flex-shrink: 0; font-size: 16px; }
     .controls-summary__label {
       min-width: 0;
       overflow: hidden;
@@ -2199,20 +2309,27 @@ export function getWebviewContent(
     .input-wrapper { position: relative; flex: 1; }
     .mention-dropdown {
       position: absolute;
-      bottom: 100%;
+      bottom: calc(100% + 6px);
       left: 0;
       right: 0;
-      background: var(--bg-elevated);
-      border: 1px solid var(--border);
-      border-radius: var(--corner-field);
-      max-height: 180px;
+      padding: 4px;
+      background: var(--bg-popover);
+      border: 1px solid var(--vscode-contrastBorder, var(--vscode-widget-border, var(--edge)));
+      border-radius: var(--corner-menu);
+      box-shadow: var(--elevation-2);
+      max-height: min(264px, var(--menu-room, 50vh));
       overflow-y: auto;
       display: none;
       z-index: var(--z-dropdown);
-      margin-bottom: 4px;
     }
     .mention-dropdown.visible { display: block; }
+    .mention-item .codicon { flex-shrink: 0; font-size: 16px; }
+    .mention-item__name { flex: 0 1 auto; min-width: 0; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; }
+    .mention-item__place { flex: 0 1000 auto; min-width: 0; font-size: var(--type-caption-size); overflow: hidden; text-overflow: ellipsis; }
     .mention-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
       padding: 6px 10px;
       font-size: var(--type-label-size);
       line-height: var(--type-label-height);
@@ -2229,49 +2346,46 @@ export function getWebviewContent(
 
     /* ── Inline tool-call (design-spec §4) ── */
     .activity-group {
-      overflow: hidden;
-      border: 1px solid var(--border);
-      border-radius: var(--corner-surface);
-      background: var(--bg-elevated);
       margin-bottom: 4px;
       /* #messages is a column flex container, so a tall child is squeezed and
-         this one's overflow:hidden then clips the expanded tool body. */
+         its opened rows would be cut off. */
       flex-shrink: 0;
     }
     .activity-group__summary {
       display: grid;
-      grid-template-columns: 16px auto minmax(0, 1fr) 12px;
+      grid-template-columns: 16px auto minmax(0, 1fr) 14px;
       align-items: center;
-      gap: 7px;
+      gap: 8px;
       width: 100%;
-      min-height: 38px;
-      padding: 7px 10px;
+      min-height: 30px;
+      padding: 0 4px;
       border: 0;
+      border-radius: var(--corner-control);
       background: transparent;
-      color: var(--text-primary);
+      color: var(--text-secondary);
       cursor: pointer;
       font: inherit;
       text-align: left;
     }
-    .activity-group--collapsed {
-      border-color: transparent;
-      background: transparent;
-      margin-bottom: 0;
-    }
-    .activity-group--collapsed .activity-group__summary {
-      min-height: var(--control-lg);
-      padding-block: 4px;
-    }
-    .activity-group__summary:hover { background: var(--hover); }
+    .activity-group--collapsed { margin-bottom: 0; }
+    .activity-group__summary:hover { background: var(--hover); color: var(--text-primary); }
     .activity-group__summary:focus-visible { outline-offset: -2px; }
-    .activity-group__icon { color: var(--text-secondary); }
+    .activity-group__icon { font-size: 16px; }
     .activity-group[data-status='working'] .activity-group__icon {
       animation: tool-spin var(--duration-spin) linear infinite;
     }
     .activity-group[data-status='error'] .activity-group__icon {
       color: var(--error);
     }
-    .activity-group__title { font-size: var(--type-label-size); line-height: var(--type-label-height); font-weight: 600; }
+    .activity-group__title {
+      min-width: 0;
+      font-size: var(--type-label-size);
+      line-height: var(--type-label-height);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .activity-group[data-status='working'] .activity-group__title { color: var(--text-primary); }
     .activity-group__meta {
       min-width: 0;
       overflow: hidden;
@@ -2281,18 +2395,28 @@ export function getWebviewContent(
       text-overflow: ellipsis;
       white-space: nowrap;
     }
+    /* A finished group says in its title what was done; the count stays for a
+       screen reader and comes back into view when something failed. */
+    .activity-group[data-status='done'][data-described] .activity-group__meta {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      clip-path: inset(50%);
+    }
+    .activity-group[data-status='done'][data-described] .activity-group__summary {
+      grid-template-columns: 16px minmax(0, 1fr) 14px;
+    }
     .activity-group__chevron {
       color: var(--text-secondary);
-      font-size: 10px;
+      font-size: 14px;
       transition: transform var(--duration-quick) var(--curve-standard);
     }
     .activity-group--collapsed .activity-group__chevron { transform: rotate(-90deg); }
     .activity-group__body {
       display: flex;
       flex-direction: column;
-      gap: 4px;
-      padding: 0 8px 8px;
-      border-top: 1px solid var(--border);
+      gap: 1px;
+      padding: 0 0 4px;
     }
     .activity-group--collapsed .activity-group__body { display: none; }
     .tool-call-stack { display: block; }
@@ -2300,42 +2424,47 @@ export function getWebviewContent(
     .tool-call {
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      min-width: 0;
     }
 
+    .tool-call__line { display: flex; align-items: center; gap: 2px; min-width: 0; }
     .tool-call__bar {
       display: flex;
       align-items: center;
       gap: 8px;
-      height: 32px;
+      flex: 1;
+      min-width: 0;
+      min-height: 28px;
       padding: 0 4px;
       cursor: pointer;
       user-select: none;
+      border: 0;
       border-radius: var(--corner-control);
       transition: background var(--duration-instant) var(--curve-standard);
+      background: transparent;
       color: var(--text-secondary);
+      font-family: inherit;
       font-size: var(--type-label-size);
       line-height: var(--type-label-height);
-      width: 100%;
-      border: 0;
-      background: transparent;
-      font-family: inherit;
       text-align: left;
     }
-    .tool-call__bar:hover { background: var(--bg-overlay); }
+    .tool-call__bar:hover { background: var(--hover); }
+    .tool-call__open { flex-shrink: 0; color: var(--text-secondary); }
 
     .tool-call__icon {
-      width: 14px;
-      height: 14px;
+      width: 16px;
+      height: 16px;
       flex-shrink: 0;
       color: var(--text-secondary);
-      font-size: 14px;
+      font-size: 16px;
       line-height: 1;
     }
-    .tool-call--pending .tool-call__icon { animation: tool-spin var(--duration-spin) linear infinite; }
+    .progress-event.tool-call--pending .tool-call__icon { animation: tool-spin var(--duration-spin) linear infinite; }
+    /* Nothing runs while a question waits for the person. */
+    .is-waiting .activity-group .activity-group__icon,
+    .is-waiting .progress-event .tool-call__icon { animation: none; }
     @keyframes tool-spin { to { transform: rotate(360deg); } }
 
-    .tool-call--error .tool-call__bar { color: var(--error); }
     .tool-call--error .tool-call__icon { color: var(--error); }
 
     /* Tool names are arbitrary-length (MCP servers namespace them, e.g.
@@ -2343,7 +2472,6 @@ export function getWebviewContent(
      * the whole row wider than the panel. The .progress-event variant below
      * already had the right pattern, this is the same rule, un-drifted. */
     .tool-call__label {
-      font-weight: 400;
       color: var(--text-secondary);
       flex: 0 0 auto;
       max-width: 70%;
@@ -2354,71 +2482,84 @@ export function getWebviewContent(
     }
 
     .tool-call__summary {
-      color: var(--text-secondary);
-      font-size: var(--type-caption-size);
-      line-height: var(--type-caption-height);
-      margin-left: 4px;
+      color: var(--text-primary);
       flex: 0 1 auto;
       min-width: 0;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      opacity: 0.7;
     }
+    .tool-call__summary--code { font-family: var(--type-code-family); font-size: var(--type-code-size); }
+    .tool-call__folder, .tool-call__time {
+      color: var(--text-secondary);
+      font-size: var(--type-caption-size);
+      line-height: var(--type-caption-height);
+      white-space: nowrap;
+    }
+    .tool-call__folder { flex: 0 1000 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .tool-call__time { flex-shrink: 0; font-variant-numeric: tabular-nums; }
+    .tool-call__counts { flex-shrink: 0; color: var(--text-secondary); font-size: var(--type-caption-size); }
+    .tool-call__bar .change-counts { margin-inline-start: 0; }
+    .tool-call__folder:empty, .tool-call__time:empty, .tool-call__counts:empty, .tool-call__summary:empty { display: none; }
+    .is-waiting .activity-group[data-status='working'] .activity-group__meta { visibility: hidden; }
 
     .tool-call__chevron {
       flex-shrink: 0;
-      width: 12px;
-      height: 12px;
+      width: 14px;
+      height: 14px;
       color: var(--text-secondary);
       margin-left: auto;
       transition: transform var(--duration-quick) var(--curve-standard);
-      font-size: 10px;
-      opacity: 0.6;
+      font-size: 14px;
+      opacity: 0;
     }
+    .tool-call__bar:hover .tool-call__chevron,
+    .tool-call__bar:focus-visible .tool-call__chevron,
+    .tool-call--open .tool-call__chevron { opacity: 1; }
     .tool-call--open .tool-call__chevron { transform: rotate(90deg); }
 
     .tool-call__body {
       display: none;
-      background: var(--bg-base);
-      border: 1px solid var(--border);
-      border-radius: var(--corner-field);
-      padding: 12px;
+      margin: 2px 0 8px;
       font-family: var(--type-code-family);
       font-size: var(--type-code-size);
       line-height: var(--type-code-height);
       color: var(--text-primary);
-      overflow-x: auto;
-      max-height: 320px;
-      overflow-y: auto;
       white-space: pre-wrap;
-      word-break: break-all;
-      margin-left: 22px;
+      word-break: break-word;
     }
     .tool-call--open .tool-call__body { display: block; }
-    /* Command and output blocks carry their own frame and scroll. A second
-       frame and scroll box around them halved the width in a narrow sidebar. */
-    .tool-call__body:has(.tool-call__code) {
-      background: transparent;
-      border: 0;
-      padding: 4px 0 0;
-      max-height: none;
-      overflow: visible;
-    }
-
-    .tool-call__section + .tool-call__section {
-      border-top: 1px solid var(--border);
-      margin-top: 10px;
-      padding-top: 10px;
-    }
+    .tool-call__section + .tool-call__section { margin-top: 4px; }
     .tool-call__section-label {
       color: var(--text-secondary);
       font-family: var(--vscode-font-family);
       font-size: var(--type-caption-size);
       line-height: var(--type-caption-height);
-      font-weight: 600;
-      margin-bottom: 6px;
+      margin-bottom: 2px;
     }
+    .tool-call__section--change {
+      border: 1px solid var(--edge);
+      border-radius: var(--corner-control);
+      overflow: hidden;
+    }
+    .tool-call__section--change .change-file { padding-inline: 12px 8px; border-bottom: 1px solid var(--edge); font-family: var(--vscode-font-family); }
+    .tool-call__section--change .change-view:not(:last-child) { border-bottom: 1px solid var(--edge); }
+    .change-view--short .change-row:nth-child(n + 11), .change-view--short .change-gap:nth-child(n + 11) { display: none; }
+    .change-view__all {
+      display: block;
+      width: 100%;
+      min-height: 28px;
+      padding: 0 12px;
+      border: 0;
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      cursor: pointer;
+      font: inherit;
+      font-family: var(--vscode-font-family);
+      font-size: var(--type-caption-size);
+      text-align: start;
+    }
+    .change-view__all:hover { color: var(--text-primary); background: var(--bg-overlay); }
     .tool-call__payload {
       margin: 0;
       white-space: pre-wrap;
@@ -2427,7 +2568,7 @@ export function getWebviewContent(
     .tool-call__code {
       margin: 0;
       padding: 8px 10px;
-      border: 1px solid var(--border);
+      border: 1px solid var(--vscode-contrastBorder, transparent);
       border-radius: var(--corner-control);
       background: var(--bg-overlay);
       color: var(--text-primary);
@@ -2448,61 +2589,63 @@ export function getWebviewContent(
       line-height: var(--type-caption-height);
     }
     .tool-call__exit[data-failed='1'] { color: var(--error); }
-    .tool-call__path {
+    /* What a reply changed, as one box under it: the files with their counts, and the comparison. */
+    .turn-changes {
+      margin-top: 12px;
+      border: 1px solid var(--edge);
+      border-radius: var(--corner-surface);
+      background: var(--bg-elevated);
+      overflow: hidden;
       color: var(--text-primary);
-      font-family: var(--type-code-family);
-      font-size: var(--type-code-size);
-      line-height: var(--type-code-height);
-      word-break: break-all;
+      font-size: var(--type-label-size);
+      line-height: var(--type-label-height);
     }
-    .tool-call__diffstat {
-      margin-top: 4px;
-      color: var(--text-secondary);
-      font-size: var(--type-caption-size);
-      line-height: var(--type-caption-height);
+    .turn-changes__head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 38px;
+      padding: 0 6px 0 12px;
     }
-    .tool-call__open-diff {
-      margin-top: 8px;
-      min-height: 28px;
+    .turn-changes__summary { font-weight: 600; }
+    .turn-changes__head .change-counts { margin-inline-start: 0; }
+    .turn-changes__head > :nth-last-child(2):not(.turn-changes__undo, .turn-changes__undone) { margin-inline-end: auto; }
+    .turn-changes__files { margin: 0; padding: 0 0 4px; list-style: none; }
+    .message .turn-changes__files li { margin: 0; list-style: none; }
+    .turn-changes__file {
       padding: 0 12px;
-      border: 1px solid var(--border);
-      border-radius: var(--corner-pill);
-      background: transparent;
-      color: var(--text-primary);
+      border: 0;
+      background: none;
       cursor: pointer;
       font: inherit;
       font-size: var(--type-label-size);
-      line-height: var(--type-label-height);
+      text-align: start;
     }
-    .tool-call__open-diff:hover { background: var(--hover); }
-
-    .message-stopped-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 6px 0 0; }
-    .message-stopped-row .message-stopped { margin: 0; }
-    .message-stopped { margin: 6px 0 0; color: var(--text-secondary); font-size: var(--type-label-size); line-height: var(--type-label-height); }
-    .turn-changes {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px 10px;
-      margin-top: 10px;
-      padding-top: 6px;
-      border-top: 1px solid var(--border);
-      color: var(--text-secondary);
-      font-size: var(--type-label-size);
-      line-height: var(--type-label-height);
-    }
-    .turn-changes__review {
-      min-height: var(--control-md);
+    .turn-changes__file:hover { background: var(--bg-overlay); }
+    .turn-changes__file:focus-visible { outline-offset: -2px; }
+    .turn-changes__file .codicon { flex-shrink: 0; font-size: 16px; color: var(--text-secondary); }
+    .turn-changes__undo, .turn-changes__undone {
+      margin-inline-start: auto;
       padding: 0 8px;
       border: 0;
       border-radius: var(--corner-control);
-      background: transparent;
+      background: none;
+      color: var(--text-secondary);
+      font: inherit;
+    }
+    .turn-changes__undo { min-height: var(--control-md); cursor: pointer; }
+    .turn-changes__undo:hover { background: var(--bg-overlay); color: var(--text-primary); }
+    .turn-changes__review {
+      min-height: var(--control-md);
+      padding: 0 10px;
+      border: 1px solid var(--control-border);
+      border-radius: var(--corner-control);
+      background: var(--bg-overlay);
       color: var(--text-primary);
       cursor: pointer;
       font: inherit;
     }
-    .turn-changes__review:hover { background: var(--hover); }
+    .turn-changes__review:hover { background: var(--bg-control-hover); }
 
     .progress-event .tool-call__label {
       flex: 1;
@@ -2627,11 +2770,27 @@ export function getWebviewContent(
       background: var(--bg-overlay);
     }
     .plan-card__step--completed { color: var(--text-secondary); }
-    .plan-card__step--completed .plan-card__step-text { text-decoration: line-through; }
     .plan-card__status { color: var(--text-secondary); flex: 0 0 13px; text-align: center; }
     .plan-card__step--in-progress .plan-card__status { color: var(--accent-teal); }
     .plan-card__decision { padding: 0 10px 10px; }
-    .plan-card__decision .approval-card__actions { margin-top: 0; }
+    .plan-card__decision .approval-card__actions { flex-wrap: wrap; padding: 0; }
+    .approval-card__guidance {
+      width: 100%;
+      padding: 6px 10px;
+      background: var(--vscode-input-background, var(--bg-elevated));
+      border: 1px solid var(--edge);
+      border-radius: var(--corner-field);
+      color: var(--vscode-input-foreground, var(--text-primary));
+      font: inherit;
+      font-size: var(--type-label-size);
+      line-height: var(--type-label-height);
+    }
+    .approval-card__guidance::placeholder { color: var(--text-secondary); }
+    .approval-card__guidance:focus-visible {
+      outline: 1px solid transparent;
+      outline-offset: -1px;
+      border-color: var(--field-edge-active);
+    }
     .plan-card__step--completed .plan-card__status { color: var(--success); }
 
     /* ── Empty state (design-spec §8) ── */
@@ -2648,6 +2807,7 @@ export function getWebviewContent(
       text-align: center;
     }
 
+    .empty-state-mark { display: block; width: 28px; height: 28px; margin-bottom: 8px; object-fit: contain; }
     .empty-state-headline {
       font-size: var(--type-title-size);
       font-weight: 600;
@@ -2656,22 +2816,18 @@ export function getWebviewContent(
     }
 
     .empty-state-copy {
-      max-width: 250px;
+      max-width: 34ch;
       color: var(--text-secondary);
       font-size: var(--type-body-small-size);
       line-height: var(--type-body-small-height);
     }
 
-    .empty-state--has-recents {
-      align-items: stretch;
-      justify-content: flex-start;
-      gap: 8px;
-      padding: 12px 0 0;
-      text-align: start;
-    }
-
-    .empty-state--has-recents > .empty-state-headline,
-    .empty-state--has-recents > .empty-state-copy { display: none; }
+    /* The greeting sits in the middle of the free space; earlier chats and ideas
+       wait at the bottom, next to the message box the person is about to use. */
+    .empty-state--has-recents { justify-content: flex-start; padding: 16px 0 0; }
+    .empty-state--has-recents > .empty-state-mark { margin-top: auto; }
+    .empty-state--has-recents > .recent-chats,
+    .empty-state--has-recents:not(:has(> .recent-chats)) > .start-suggestions { margin-top: auto; }
 
     .signin-prompt[hidden] { display: none; }
     .empty-state .recent-chats, .empty-state .start-suggestions { order: 2; }
@@ -2703,7 +2859,7 @@ export function getWebviewContent(
       color: var(--text-secondary);
       font-size: var(--type-label-size);
       line-height: var(--type-label-height);
-      font-weight: 600;
+      font-weight: 500;
       padding: 0 6px 4px;
     }
 
@@ -2719,7 +2875,7 @@ export function getWebviewContent(
       font-size: var(--type-label-size);
       line-height: var(--type-label-height);
       gap: 8px;
-      height: var(--control-md);
+      height: 32px;
       padding: 0 6px;
       text-align: left;
       width: 100%;
@@ -2778,31 +2934,15 @@ export function getWebviewContent(
       display: none;
       flex-direction: column;
       min-width: 208px;
-      max-height: min(72vh, 460px);
+      max-height: calc(100vh - 64px);
       overflow-y: auto;
       padding: 4px;
-      background: var(--bg-overlay);
+      background: var(--bg-popover);
       border: 1px solid var(--border);
       border-radius: var(--corner-field);
       box-shadow: var(--elevation-2);
     }
     .actions-menu.open { display: flex; }
-
-    /* A menu taller than its box shows a soft edge where more rows wait. The
-       covers scroll with the content and hide the shadows at either end. */
-    .actions-menu { --scroll-ground: var(--bg-overlay); }
-    #controlsPopover, .slash-menu-list { --scroll-ground: var(--bg-popover); }
-    .actions-menu, #controlsPopover, .slash-menu-list {
-      background-image:
-        linear-gradient(var(--scroll-ground) 30%, transparent),
-        linear-gradient(transparent, var(--scroll-ground) 70%),
-        linear-gradient(var(--vscode-scrollbar-shadow, transparent), transparent),
-        linear-gradient(transparent, var(--vscode-scrollbar-shadow, transparent));
-      background-position: top, bottom, top, bottom;
-      background-size: 100% 20px, 100% 20px, 100% 8px, 100% 8px;
-      background-repeat: no-repeat;
-      background-attachment: local, local, scroll, scroll;
-    }
 
     .actions-menu-item {
       display: flex;
@@ -2826,6 +2966,11 @@ export function getWebviewContent(
     .actions-menu-item .codicon { color: var(--text-secondary); }
     .actions-menu-item .focus-view-check { margin-inline-start: auto; visibility: hidden; }
     .actions-menu-item[aria-checked='true'] .focus-view-check { visibility: visible; }
+
+    .actions-menu-item__fold { margin-inline-start: auto; }
+    .actions-menu-item[aria-expanded='true'] .actions-menu-item__fold { transform: rotate(180deg); }
+    .actions-menu-group[hidden] { display: none; }
+    .actions-menu-group .actions-menu-item { padding-inline-start: 32px; }
 
     .actions-menu-separator {
       height: 1px;
@@ -2871,7 +3016,7 @@ export function getWebviewContent(
       background: var(--bg-elevated);
     }
     .sessions-sheet-title { margin: 0; font-size: var(--type-body-size); line-height: var(--type-body-height); font-weight: 600; }
-    .plan-card__title, .approval-card__title { margin: 0; font: inherit; }
+    .plan-card__title { margin: 0; font: inherit; }
     .visually-hidden {
       position: absolute;
       width: 1px;
@@ -2908,7 +3053,7 @@ export function getWebviewContent(
       line-height: var(--type-label-height);
     }
     .sessions-sheet-toggle button[aria-selected='true'] {
-      background: var(--hover);
+      background: var(--bg-control-hover);
       color: var(--text-primary);
     }
 
@@ -3002,9 +3147,9 @@ export function getWebviewContent(
     .sessions-bulk-actions button {
       padding: 4px 8px;
       border-radius: var(--corner-control);
-      border: 1px solid var(--border);
+      border: 1px solid var(--control-border);
       color: var(--text-primary);
-      background: var(--bg-elevated);
+      background: var(--bg-overlay);
       font: inherit;
       cursor: pointer;
     }
@@ -3067,7 +3212,7 @@ export function getWebviewContent(
       overflow: hidden;
       padding: 4px;
       background: var(--bg-popover);
-      border: 1px solid var(--border);
+      border: 1px solid var(--vscode-contrastBorder, var(--vscode-widget-border, var(--edge)));
       border-radius: var(--corner-menu);
       box-shadow: var(--elevation-2);
     }
@@ -3078,39 +3223,7 @@ export function getWebviewContent(
       min-height: 0;
       overflow-y: auto;
     }
-    .slash-menu-filter {
-      flex: none;
-      margin: 2px 2px 6px;
-      padding: 5px 8px;
-      background: var(--vscode-input-background, var(--bg-elevated));
-      border: 1px solid var(--vscode-input-border, var(--border));
-      border-radius: var(--corner-field);
-      color: var(--vscode-input-foreground, var(--text-primary));
-      font: inherit;
-      font-size: var(--type-label-size);
-      line-height: var(--type-label-height);
-    }
-    .slash-menu-filter:focus {
-      border-color: var(--vscode-focusBorder, var(--accent-teal));
-      outline: 1px solid var(--vscode-focusBorder, var(--accent-teal));
-      outline-offset: -1px;
-    }
-    .slash-menu-filter[hidden] { display: none; }
-    .slash-menu-section + .slash-menu-section {
-      margin-top: 4px;
-      padding-top: 4px;
-      border-top: 1px solid var(--border);
-    }
-    .slash-menu-heading {
-      padding: 4px 8px;
-      color: var(--text-secondary);
-      font-size: var(--type-caption-size);
-      font-weight: 600;
-      line-height: var(--type-caption-height);
-    }
-
-    .slash-menu-item,
-    .slash-menu-action {
+    .slash-menu-item {
       display: flex;
       align-items: baseline;
       gap: 8px;
@@ -3127,22 +3240,9 @@ export function getWebviewContent(
       line-height: var(--type-body-height);
       text-align: left;
     }
-    .slash-menu-item:hover,
     .slash-menu-item.highlighted,
-    .slash-menu-item:focus-visible,
-    .slash-menu-action:hover,
-    .slash-menu-action:focus-visible { background: var(--hover); outline-offset: -2px; }
+    .slash-menu-item:focus-visible { background: var(--hover); outline-offset: -2px; }
     .slash-menu-item-name { font-weight: 600; }
-    .slash-menu-action { align-items: center; }
-    .slash-menu-action-value {
-      margin-left: auto;
-      color: var(--text-secondary);
-      font-size: var(--type-caption-size);
-      line-height: var(--type-caption-height);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
     .slash-menu-item-description {
       color: var(--text-secondary);
       flex: 1;
@@ -3155,21 +3255,31 @@ export function getWebviewContent(
     .slash-menu-empty { padding: 8px; color: var(--text-secondary); font-size: var(--type-caption-size); line-height: var(--type-caption-height); }
 
     /* ── Composer status line ── */
+    /* Under the box, quieter: where this chat runs, what it is doing, how full it is. */
     .composer-status {
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
-      gap: 6px;
-      padding: 4px 2px 0;
+      gap: 10px;
+      min-height: 24px;
+      min-width: 0;
+      padding: 5px 8px 0;
       color: var(--text-secondary);
-      font-size: var(--type-label-size);
-      line-height: var(--type-label-height);
+      font-size: var(--type-caption-size);
+      line-height: var(--type-caption-height);
     }
-
-    .composer-status:has(.composer-status-signin[hidden]) { display: none; }
+    .context-shorten {
+      margin-inline-start: auto;
+      padding: 2px 4px;
+      border: 0;
+      border-radius: var(--corner-control);
+      background: none;
+      cursor: pointer;
+    }
+    .context-shorten:hover { background: var(--bg-overlay); }
+    .context-shorten[hidden] { display: none; }
 
     .composer-status-signin {
-      margin-left: auto;
+      flex-shrink: 0;
       padding: 0;
       border: 0;
       background: none;
@@ -3198,13 +3308,13 @@ export function getWebviewContent(
      * VS Code sidebars commonly render at 260–400 px. A single Controls summary
      * keeps mode and effort visible without pushing Send outside the composer.
      */
-    /* The mode's name stays in the chip's accessible name and tooltip; in a
-       narrow panel the chip shows only its glyph so the model name fits. */
-    @media (max-width: 420px) {
+    /* The mode decides whether AGI asks first, so its name gives way last: only
+       in a panel narrower than VS Code's own default width. */
+    @media (max-width: 290px) {
       .controls-summary__label { display: none; }
     }
 
-    @media (max-width: 480px) {
+    @media (max-width: 340px) {
       /* Effort is one click away in the mode chip's popover; the model name is not. */
       .model-pill-effort { display: none; }
     }
@@ -3228,16 +3338,26 @@ export function getWebviewContent(
       #sessionIdentitySeparator, #sessionProviderLabel { display: none; }
     }
 
+    /* What AGI asks about comes before room to write in a panel this low. */
+    @media (max-height: 460px) {
+      body.is-waiting .composer-status, body.is-waiting #editorContextStrip { display: none; }
+      .approval-card__actions { position: sticky; bottom: 0; background: var(--bg-elevated); }
+      body.is-waiting #messages { padding-block: 0; }
+      body.is-waiting #userInput:placeholder-shown { min-height: calc(var(--type-body-height) + 8px); height: calc(var(--type-body-height) + 8px) !important; }
+      #modelPopover.open { display: block; overflow-y: auto; }
+      #modelPopover > .model-sheet__list { overflow: visible; }
+    }
+
+    @media (max-width: 360px) {
+      .tool-call__bar:has(.change-counts) .tool-call__folder { display: none; }
+    }
+
     @media (max-width: 340px) {
       .composer-bottom { gap: 0; padding-inline: 4px; }
-      .model-pill { padding: 0 4px; }
-      .model-pill::after, .controls-summary::after { display: none; }
-      .context-usage.visible { display: none; }
       .brand-mark { display: none; }
       .header { padding-inline: 8px; }
       .header-left { gap: 4px; max-width: calc(100% - 92px); overflow: hidden; }
       .header-actions { gap: 0; }
-      .header-title { display: none; }
       .session-identity { max-width: calc(100vw - 136px); }
     }
 
@@ -3294,9 +3414,9 @@ export function getWebviewContent(
       min-height: var(--control-md);
       margin-top: 8px;
       padding: 4px 8px;
-      border: 1px solid var(--border);
+      border: 1px solid var(--control-border);
       border-radius: var(--corner-control);
-      background: transparent;
+      background: var(--bg-overlay);
       color: var(--text-secondary);
       font: inherit;
       font-size: var(--type-caption-size);
@@ -3329,6 +3449,9 @@ export function getWebviewContent(
     }
 
     @media (forced-colors: active) {
+      #stopBtn::before { forced-color-adjust: none; background: ButtonText; }
+      .context-usage.visible[role='meter'] { font-size: var(--type-caption-size) !important; }
+      .context-usage.visible::before { display: none; }
       .header,
       .composer-card,
       .plus-menu,
@@ -3348,9 +3471,6 @@ export function getWebviewContent(
         background: Canvas;
         border-color: CanvasText;
       }
-      .session-identity[data-boundary] .session-identity-dot {
-        background: CanvasText;
-      }
       button:focus-visible,
       textarea:focus-visible {
         outline: 2px solid Highlight;
@@ -3363,15 +3483,15 @@ export function getWebviewContent(
 
     /* ── Composer drag-drop overlay + attachment strip (2026-05-21 P0 #3) ── */
     .composer-card.dragover {
-      border-color: var(--accent-teal);
-      box-shadow: 0 0 0 2px var(--vscode-focusBorder);
+      border-color: var(--field-edge-active);
+      background: var(--bg-control-hover);
     }
 
     .attachment-strip {
       display: none;
       flex-wrap: wrap;
       gap: 6px;
-      padding: 6px 10px 0;
+      padding: 8px 8px 0;
     }
     .attachment-strip.visible { display: flex; }
 
@@ -3380,11 +3500,12 @@ export function getWebviewContent(
       align-items: center;
       gap: 6px;
       max-width: 220px;
-      padding: 2px 5px 2px 8px;
-      border-radius: var(--corner-field);
-      background: var(--bg-overlay);
-      border: 1px solid var(--border);
-      color: var(--text-secondary);
+      height: 26px;
+      padding: 0 2px 0 7px;
+      border-radius: var(--corner-control);
+      background: var(--composer-fill, var(--bg-overlay));
+      border: 1px solid var(--control-border);
+      color: var(--text-primary);
       font-size: var(--type-label-size);
       line-height: var(--type-label-height);
       white-space: nowrap;
@@ -3392,14 +3513,12 @@ export function getWebviewContent(
       text-overflow: ellipsis;
     }
     .attachment-chip.uploading { opacity: 0.65; }
-    .attachment-chip.queued { opacity: 0.72; border-style: dashed; }
+    .attachment-chip.queued { opacity: 0.72; }
     .attachment-chip.failed {
       color: var(--error);
-      border-color: var(--error-border);
-      background: var(--error-bg);
     }
     .attachment-chip .codicon {
-      font-size: 12px;
+      font-size: 14px;
       flex-shrink: 0;
     }
     .attachment-chip__name {
@@ -3434,19 +3553,20 @@ export function getWebviewContent(
       color: var(--text-secondary);
       cursor: pointer;
       padding: 0;
-      width: var(--control-sm);
-      height: var(--control-sm);
+      width: 22px;
+      height: 22px;
       border-radius: var(--corner-control);
-      font-size: 14px;
+      font-size: 0;
       line-height: 1;
       flex-shrink: 0;
     }
-    .attachment-chip__remove:hover { color: var(--text-primary); background: var(--hover); }
+    .attachment-chip__remove::before { content: '\\ea76'; font-family: codicon; font-size: 14px; }
+    .attachment-chip__remove:hover { color: var(--text-primary); background: var(--composer-fill-strong, var(--hover)); }
     .attachment-chip__remove:focus-visible { outline-offset: -2px; }
 
     .browse-context-strip {
       display: flex;
-      padding: 6px 10px 0;
+      padding: 8px 8px 0;
     }
     .browse-context-strip[hidden] { display: none; }
     .browse-context-strip .attachment-chip { max-width: 100%; }
@@ -3459,21 +3579,10 @@ export function getWebviewContent(
   <div class="header" role="banner">
     <div class="header-left">
       <span class="brand-mark" aria-hidden="true"><img src="${markUri}" alt="" width="18" height="18" /></span>
-      <span class="header-title">Chat</span>
-      <span
-        class="session-identity"
-        id="sessionIdentity"
-        role="status"
-        aria-live="polite"
-      >
-        <span class="session-identity-dot" aria-hidden="true"></span>
-        <span class="session-identity-copy">
-          <span id="sessionBoundaryLabel"></span><span id="sessionIdentitySeparator" hidden> · </span><span id="sessionProviderLabel"></span>
-        </span>
-      </span>
+      <span class="header-title" id="headerTitle">Chat</span>
     </div>
     <div class="header-actions">
-      <button class="icon-btn" id="sessionsBtn" title="Sessions" aria-label="Sessions">
+      <button class="icon-btn" id="sessionsBtn" title="Chats" aria-label="Chats">
         <span class="codicon codicon-history" aria-hidden="true"></span>
       </button>
       <button class="icon-btn" id="newChatBtn" title="New chat" aria-label="New chat">
@@ -3491,32 +3600,11 @@ export function getWebviewContent(
           <span class="codicon codicon-ellipsis" aria-hidden="true"></span>
         </button>
         <div class="actions-menu" id="actionsMenu" role="menu" aria-label="${PRODUCT_NAMES.code} surfaces">
-          <button type="button" class="actions-menu-item" role="menuitem" id="openOutputStyles">
-            <span class="codicon codicon-symbol-text" aria-hidden="true"></span>
-            <span>Output style</span>
-          </button>
-          <button type="button" class="actions-menu-item" role="menuitem" id="openNextEffort">
-            <span class="codicon codicon-dashboard" aria-hidden="true"></span>
-            <span>Next message effort</span>
-          </button>
           <button type="button" class="actions-menu-item" role="menuitemcheckbox" id="toggleFocusView" aria-checked="false">
             <span class="codicon codicon-list-selection" aria-hidden="true"></span>
             <span>Focus view</span>
             <span class="codicon codicon-check focus-view-check" aria-hidden="true"></span>
           </button>
-          ${SURFACE_MENU_ITEMS.filter((item) => !TOOLBAR_SURFACE_IDS.has(item.id))
-            .map(
-              (item) => `<button
-            type="button"
-            class="actions-menu-item"
-            role="menuitem"
-            data-surface="${item.id}"
-          >
-            <span class="codicon codicon-${item.icon}" aria-hidden="true"></span>
-            <span>${escapeHtml(item.label)}</span>
-          </button>`,
-            )
-            .join('')}
           <button type="button" class="actions-menu-item" role="menuitem" id="openReplyBookmarks">
             <span class="codicon codicon-bookmark" aria-hidden="true"></span>
             <span>Reply bookmarks</span>
@@ -3529,6 +3617,26 @@ export function getWebviewContent(
             <span class="codicon codicon-terminal" aria-hidden="true"></span>
             <span>Background commands</span>
           </button>
+          <div class="actions-menu-separator" role="separator"></div>
+          ${surfaceMenuRows(WORK_SURFACE_IDS)}
+          <button type="button" class="actions-menu-item" role="menuitem" id="customizeToggle" aria-expanded="false" aria-controls="customizeItems">
+            <span class="codicon codicon-settings" aria-hidden="true"></span>
+            <span>${escapeHtml(t('webview.menu.customize'))}</span>
+            <span class="codicon codicon-chevron-down actions-menu-item__fold" aria-hidden="true"></span>
+          </button>
+          <div class="actions-menu-group" id="customizeItems" role="group" aria-labelledby="customizeToggle" hidden>
+            <button type="button" class="actions-menu-item" role="menuitem" id="openOutputStyles">
+              <span class="codicon codicon-symbol-text" aria-hidden="true"></span>
+              <span>Output style</span>
+            </button>
+            <button type="button" class="actions-menu-item" role="menuitem" id="openNextEffort">
+              <span class="codicon codicon-dashboard" aria-hidden="true"></span>
+              <span>Next message effort</span>
+            </button>
+            ${surfaceMenuRows(CUSTOMIZE_SURFACE_IDS)}
+          </div>
+          <div class="actions-menu-separator" role="separator"></div>
+          ${surfaceMenuRows(PRODUCT_SURFACE_IDS)}
           <div class="actions-menu-separator" role="separator"></div>
           <div class="actions-menu-account">
             <span class="actions-menu-account-name" id="menuAccountName">Not signed in</span>
@@ -3551,11 +3659,11 @@ export function getWebviewContent(
     </div>
   </div>
 
-  <section class="sessions-sheet" id="sessionsSheet" hidden aria-label="Sessions">
+  <section class="sessions-sheet" id="sessionsSheet" hidden aria-label="Chats">
     <div class="sessions-sheet-head">
-      <h2 class="sessions-sheet-title">Sessions</h2>
+      <h2 class="sessions-sheet-title">Chats</h2>
       <div class="sessions-sheet-actions">
-        <button type="button" class="icon-btn" id="selectSessions" title="Select sessions" aria-label="Select sessions" aria-pressed="false">
+        <button type="button" class="icon-btn" id="selectSessions" title="Select chats" aria-label="Select chats" aria-pressed="false">
           <span class="codicon codicon-checklist" aria-hidden="true"></span>
         </button>
         <button
@@ -3577,12 +3685,12 @@ export function getWebviewContent(
         >
           <span class="codicon codicon-cloud-upload" aria-hidden="true"></span>
         </button>
-        <button class="icon-btn" id="sessionsSheetClose" title="Close" aria-label="Close sessions">
+        <button class="icon-btn" id="sessionsSheetClose" title="Close" aria-label="Close chats">
           <span class="codicon codicon-close" aria-hidden="true"></span>
         </button>
       </div>
     </div>
-    <div class="sessions-sheet-toggle" role="tablist" aria-label="Session source">
+    <div class="sessions-sheet-toggle" role="tablist" aria-label="Where the chats run">
       <button type="button" role="tab" id="sessionsTabLocal" aria-selected="true">Local</button>
       <button type="button" role="tab" id="sessionsTabCloud" aria-selected="false">Cloud</button>
     </div>
@@ -3590,8 +3698,8 @@ export function getWebviewContent(
       class="sessions-sheet-search"
       id="sessionsSearch"
       type="search"
-      placeholder="Search sessions"
-      aria-label="Search sessions"
+      placeholder="Search chats"
+      aria-label="Search chats"
       hidden
     />
     <div class="sessions-filters" id="sessionsUnreadFilter">
@@ -3600,8 +3708,8 @@ export function getWebviewContent(
         Unread only
       </label>
       <div class="sessions-group-controls">
-        <select class="sessions-group-filter" id="sessionsGroupFilter" aria-label="Session group" hidden></select>
-        <button type="button" class="icon-btn" id="manageSessionGroups" title="Manage session groups" aria-label="Manage session groups" hidden>
+        <select class="sessions-group-filter" id="sessionsGroupFilter" aria-label="Chat group" hidden></select>
+        <button type="button" class="icon-btn" id="manageSessionGroups" title="Manage chat groups" aria-label="Manage chat groups" hidden>
           <span class="codicon codicon-settings-gear" aria-hidden="true"></span>
         </button>
       </div>
@@ -3650,14 +3758,13 @@ export function getWebviewContent(
   <ul class="usage-bucket-list" id="meterBuckets" aria-label="Managed Cloud usage limits"></ul>
   <!-- ── Usage meter collapsed pill ── -->
   <div class="usage-meter-collapsed" id="usageMeterCollapsed">
-    <button class="meter-restore-btn" id="meterRestoreBtn" title="Show usage details">&#9660; <span id="meterCollapsedLabel">Usage</span></button>
+    <button class="meter-restore-btn" id="meterRestoreBtn" title="Show usage details"><span class="codicon codicon-chevron-down" aria-hidden="true"></span> <span id="meterCollapsedLabel">Usage</span></button>
   </div>
 
   <!-- ── Messages ── -->
   <div class="transcript" role="main" aria-labelledby="transcriptHeading">
     <h1 class="visually-hidden" id="transcriptHeading">Conversation</h1>
     <button class="transcript-prompt" id="transcriptPrompt" type="button" aria-label="Jump to prompt" hidden>
-      <span class="codicon codicon-arrow-up" aria-hidden="true"></span>
       <span class="transcript-prompt__text" id="transcriptPromptText"></span>
     </button>
     <div id="messages" role="log" aria-live="polite" aria-relevant="additions" tabindex="0" aria-labelledby="transcriptHeading">
@@ -3694,12 +3801,17 @@ export function getWebviewContent(
     <div class="plus-menu" id="plusMenu" role="menu" aria-label="Attach or add context">
       <div class="plus-menu-label" id="plusMenuLabel">Add context</div>
       <button type="button" class="plus-menu-item" id="plusMenuUpload" role="menuitem">
-        <span class="pm-icon codicon codicon-files" aria-hidden="true"></span>
+        <span class="pm-icon codicon codicon-file-add" aria-hidden="true"></span>
         <span class="plus-menu-copy">
           <span class="plus-menu-title">Attach workspace files</span>
           <span class="plus-menu-description">Include text files in your next message</span>
         </span>
       </button>
+      <button type="button" class="plus-menu-item" id="plusMenuPicture" role="menuitem">
+        <span class="pm-icon codicon codicon-file-media" aria-hidden="true"></span>
+        <span class="plus-menu-copy"><span class="plus-menu-title" dir="auto">${escapeHtml(t('webview.menu.picture'))}</span></span>
+      </button>
+      <input type="file" id="pictureInput" aria-label="${escapeHtml(t('webview.menu.picture'))}" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden />
       <button type="button" class="plus-menu-item" data-context-kind="selection" role="menuitem">
         <span class="pm-icon codicon codicon-selection" aria-hidden="true"></span>
         <span class="plus-menu-copy">
@@ -3743,7 +3855,13 @@ export function getWebviewContent(
         </span>
       </button>
       <div class="plus-menu-divider" role="separator"></div>
-      <div class="plus-menu-label">Tools</div>
+      <button type="button" class="plus-menu-item" id="slashBtn" role="menuitem" aria-haspopup="menu" aria-controls="slashMenu">
+        <span class="pm-icon codicon codicon-run-all" aria-hidden="true"></span>
+        <span class="plus-menu-copy">
+          <span class="plus-menu-title">Commands</span>
+          <span class="plus-menu-description">${escapeHtml(t('webview.composer.commandsHint'))}</span>
+        </span>
+      </button>
       <button
         type="button"
         class="plus-menu-item"
@@ -3771,18 +3889,11 @@ export function getWebviewContent(
           <span class="plus-menu-description">Configure a search key for Local or Your key</span>
         </span>
       </button>
-      <button type="button" class="plus-menu-item" id="plusMenuPlanMode" role="menuitem">
-        <span class="pm-icon codicon codicon-lightbulb" aria-hidden="true"></span>
-        <span class="plus-menu-copy">
-          <span class="plus-menu-title">Plan mode</span>
-          <span class="plus-menu-description">Review an approach before edits</span>
-        </span>
-      </button>
     </div>
 
     <!-- Model picker popover -->
     <div class="model-popover" id="modelPopover" role="dialog" aria-label="Models"></div>
-    <div class="model-popover" id="controlsPopover" role="menu" aria-label="Mode and reasoning effort"></div>
+    <div class="model-popover" id="controlsPopover" role="menu" aria-label="Mode"></div>
 
     <!-- Composer card -->
     <section class="account-notice" id="accountNotice" role="alert" aria-labelledby="accountNoticeTitle" hidden>
@@ -3793,6 +3904,8 @@ export function getWebviewContent(
         <button type="button" class="account-notice-secondary" id="accountNoticeSecondary">${escapeHtml(t('webview.accountNotice.signOut'))}</button>
       </div>
     </section>
+    <div class="visually-hidden" id="approvalAnnouncer" role="status" aria-live="assertive"></div>
+    <div class="approval-dock" id="approvalDock"></div>
     <div class="composer-card" id="composerCard">
       <div
         class="browse-context-strip"
@@ -3845,24 +3958,21 @@ export function getWebviewContent(
       <div class="context-limit-notice" id="contextLimitNotice" role="status" aria-live="polite" hidden></div>
       <div class="input-row">
         <div class="input-wrapper">
-          <div class="mention-dropdown" id="mentionDropdown" role="listbox" aria-label="Workspace files and symbols"></div>
           <textarea
             id="userInput"
-            placeholder="Describe a task…"
+            placeholder="${escapeHtml(t('webview.composer.placeholder'))}"
             rows="1"
             spellcheck="true"
-            aria-label="Chat input"
+            dir="auto"
+            aria-label="${escapeHtml(t('webview.composer.placeholder'))}"
             aria-autocomplete="list"
             aria-controls="mentionDropdown"
           ></textarea>
         </div>
       </div>
       <div class="composer-bottom">
-        <button class="plus-btn" id="plusBtn" title="Attach or use tools" aria-label="Attach or use tools" aria-haspopup="menu" aria-expanded="false">+</button>
-        <button class="plus-btn" id="slashBtn" title="Commands" aria-label="Commands" aria-haspopup="menu" aria-expanded="false">/</button>
-        <button class="controls-summary" id="controlsSummary" title="Mode and reasoning effort" aria-label="Mode and reasoning effort"><span class="codicon codicon-${modeIcon} controls-summary__icon" aria-hidden="true"></span><span class="controls-summary__label">${modeLabel}</span></button>
-        <span class="context-usage" id="contextUsage"></span>
-        <span class="follow-up-status" id="followUpStatus" role="status" aria-live="polite"></span>
+        <button class="plus-btn" id="plusBtn" title="Attach or use tools" aria-label="Attach or use tools" aria-haspopup="menu" aria-expanded="false"><span class="codicon codicon-add" aria-hidden="true"></span></button>
+        <button class="controls-summary" id="controlsSummary" title="Mode" aria-label="Mode"><span class="codicon codicon-${modeIcon} controls-summary__icon" aria-hidden="true"></span><span class="controls-summary__label">${modeLabel}</span></button>
         <button class="model-pill" id="modelPill" title="Model" aria-haspopup="dialog" aria-expanded="false">Auto</button>
         <button class="icon-btn" id="dictationBtn" type="button" title="Dictate with AGI Cloud" aria-label="Dictate with AGI Cloud" aria-pressed="false" hidden>
           <span class="codicon codicon-mic" aria-hidden="true"></span>
@@ -3870,12 +3980,25 @@ export function getWebviewContent(
         <button id="sendBtn" title="Send (Enter)" aria-label="Send"><span class="send-action-label" id="sendActionLabel"></span></button>
         <button id="stopBtn" title="Stop response" aria-label="Stop response"></button>
       </div>
+      <div class="mention-dropdown" id="mentionDropdown" role="listbox" aria-label="Workspace files and symbols"></div>
       <div class="slash-menu" id="slashMenu" role="menu" aria-label="Commands">
-        <input class="slash-menu-filter" id="slashFilter" type="search" placeholder="Filter actions…" aria-label="Filter actions" autocomplete="off" hidden />
         <div class="slash-menu-list" id="slashList"></div>
       </div>
     </div>
     <div class="composer-status">
+      <span
+        class="session-identity"
+        id="sessionIdentity"
+        role="status"
+        aria-live="polite"
+      >
+        <span class="session-identity-icon codicon" aria-hidden="true"></span>
+        <span class="session-identity-copy">
+          <span id="sessionBoundaryLabel"></span><span id="sessionIdentitySeparator" hidden>, </span><span id="sessionProviderLabel"></span>
+        </span>
+      </span>
+      <span class="follow-up-status" id="followUpStatus" role="status" aria-live="polite"></span>
+      <button type="button" class="context-shorten" id="shortenChat" aria-label="${escapeHtml(t('webview.composer.shortenChat'))}" hidden><span class="context-usage" id="contextUsage"></span></button>
       <button type="button" class="composer-status-signin" id="composerStatusSignIn" hidden>Sign in</button>
     </div>
     <div class="dictation-recovery">
@@ -3931,6 +4054,19 @@ export function getWebviewContent(
       getState: function() { return vscodeHost.getState(); },
       setState: function(state) { return vscodeHost.setState(state); }
     };
+
+    // A theme whose quiet ink equals its main one leaves nothing quiet, so one is mixed from it.
+    function readInks() {
+      var style = getComputedStyle(document.documentElement);
+      var main = style.getPropertyValue('--vscode-foreground').trim().toLowerCase();
+      var quiet = style.getPropertyValue('--vscode-descriptionForeground').trim().toLowerCase();
+      document.documentElement.toggleAttribute('data-one-ink', main !== '' && main === quiet);
+    }
+    readInks();
+    new MutationObserver(readInks).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['style']
+    });
 
     // ── DOM refs ──────────────────────────────────────────────────────────────
     const messagesEl = document.getElementById('messages');
@@ -4006,7 +4142,7 @@ export function getWebviewContent(
           return count > 0 ? count + ' ' + SUBAGENT_STATE_LABELS[state].toLowerCase() : '';
         })
         .filter(Boolean);
-      subagentsSummary.textContent = 'Subagents (' + list.length + ') · ' + counts.join(' · ');
+      subagentsSummary.textContent = 'Subagents (' + list.length + '), ' + counts.join(', ');
       var active = false;
       for (var i = 0; i < list.length; i++) {
         const task = list[i];
@@ -4025,7 +4161,7 @@ export function getWebviewContent(
         if (task.state === 'completed' || task.state === 'failed' || task.state === 'cancelled') {
           const elapsed = Date.parse(task.updatedAt) - Date.parse(task.createdAt);
           if (Number.isFinite(elapsed) && elapsed > 0) {
-            state.textContent += ' · ' + formatElapsedMs(elapsed);
+            state.textContent += ', ' + formatElapsedMs(elapsed);
           }
         }
         row.append(title, state);
@@ -4063,7 +4199,16 @@ export function getWebviewContent(
     const contextLimitNotice = document.getElementById('contextLimitNotice');
     const userInput = document.getElementById('userInput');
     userInput?.addEventListener('pointerdown', () => userInput.setAttribute('data-pointer-focus', ''));
-    userInput?.addEventListener('blur', () => userInput.removeAttribute('data-pointer-focus'));
+    let tabbing = false;
+    document.addEventListener('keydown', (event) => { tabbing = event.key === 'Tab'; }, true);
+    document.addEventListener('keyup', () => { tabbing = false; }, true);
+    userInput?.addEventListener('focus', () => {
+      if (!tabbing) userInput.setAttribute('data-pointer-focus', '');
+    });
+    userInput?.addEventListener('blur', () => {
+      userInput.removeAttribute('data-pointer-focus');
+      if (mentionQuery !== null) hideMentionDropdown();
+    });
     const sendBtn = document.getElementById('sendBtn');
     const stopBtn = document.getElementById('stopBtn');
     const sendActionLabel = document.getElementById('sendActionLabel');
@@ -4111,7 +4256,6 @@ export function getWebviewContent(
     const moveSelectedSessions = document.getElementById('moveSelectedSessions');
     const slashBtn = document.getElementById('slashBtn');
     const slashMenu = document.getElementById('slashMenu');
-    const slashFilter = document.getElementById('slashFilter');
     const slashList = document.getElementById('slashList');
     const composerStatusSignIn = document.getElementById('composerStatusSignIn');
     const mentionDropdown = document.getElementById('mentionDropdown');
@@ -4437,15 +4581,15 @@ export function getWebviewContent(
       // (managed_cloud), which says nothing the label does not.
       if (activeProviderIdentity && activeRuntimeSource !== 'runtime-unavailable' &&
           spec.boundary !== 'cloud') {
-        title += ' · Provider: ' + activeProviderIdentity;
+        title += ', Provider: ' + activeProviderIdentity;
       }
       if (activeAccountIdentity &&
           (activeRuntimeSource === 'managed-plan' || activeRuntimeSource === 'managed-unavailable')) {
-        title += ' · Account: ' + activeAccountIdentity.displayName;
+        title += ', Account: ' + activeAccountIdentity.displayName;
         if (activeAccountIdentity.email) title += ' (' + activeAccountIdentity.email + ')';
-        title += ' · ' + activeAccountIdentity.planName + ' plan';
+        title += ', ' + activeAccountIdentity.planName + ' plan';
       } else if (activeAccountIdentity && activeRuntimeSource === 'user-api-key') {
-        title += ' · AGI Cloud sign-in: ' + activeAccountIdentity.displayName +
+        title += ', AGI Cloud sign-in: ' + activeAccountIdentity.displayName +
           ' (not used for provider billing)';
       }
       sessionIdentity.title = title;
@@ -4716,7 +4860,7 @@ export function getWebviewContent(
         meterText.textContent = exhausted
           ? 'Plan limit reached'
           : 'Usage: ' + (payload.usageLabel || 'Cloud usage unavailable');
-        meterReset.textContent = payload.resetsIn ? '· ' + payload.resetsIn : '';
+        meterReset.textContent = payload.resetsIn || '';
         if (exhausted && meterCollapsedLabel) meterCollapsedLabel.textContent = 'Plan limit reached';
         if (payload.showUpgrade) {
           upgradeBtn.style.display = 'inline-block';
@@ -4832,6 +4976,12 @@ export function getWebviewContent(
     function syncSendState() {
       var hasContent = userInput.value.trim() !== '' || pendingAttachmentCount > 0;
       sendBtn.disabled = composerBlocked() || awaitingComposerThread || !hasContent;
+      var waiting = frontApproval();
+      if (waiting && waiting.draftBefore && userInput.value.trim() === '') {
+        waiting.draftBefore = false;
+        syncFollowUpButton();
+        syncComposerPlaceholder();
+      }
     }
 
     function syncComposerAvailability() {
@@ -4918,7 +5068,7 @@ export function getWebviewContent(
         var pendingCopy = document.getElementById('emptyStateCopy');
         if (pendingHeadline) pendingHeadline.textContent = 'Checking the developer runtime…';
         if (pendingCopy) pendingCopy.textContent = 'Connecting to the CLI for this workspace.';
-        userInput.placeholder = 'Checking the developer runtime…';
+        syncComposerPlaceholder();
         syncComposerAvailability();
         renderRuntimeProbing();
         if (focusWasInRecovery) focusAfterOnboarding();
@@ -4974,13 +5124,7 @@ export function getWebviewContent(
         if (workspaceUntrusted) renderBlockedWorkspaceIdentity();
         if (!workspaceRequired && !workspaceUntrusted) updateRuntimePill('runtime-unavailable');
       }
-      userInput.placeholder = runtimeBlock === 'workspace-required'
-        ? 'Open a workspace to start chatting'
-        : runtimeBlock === 'workspace-untrusted'
-          ? 'Trust this workspace to start chatting'
-          : runtimeBlock === 'unavailable'
-            ? 'Set up the developer runtime to start chatting'
-            : 'Describe a task…';
+      syncComposerPlaceholder();
       syncComposerAvailability();
       if (focusWasInRecovery) focusAfterOnboarding();
     }
@@ -4998,6 +5142,10 @@ export function getWebviewContent(
     }
     function effortLabel(value) {
       return Object.prototype.hasOwnProperty.call(EFFORT_LABELS, value) ? EFFORT_LABELS[value] : '';
+    }
+    function shownEffort(value) {
+      var label = effortLabel(value);
+      return label.charAt(0).toUpperCase() + label.slice(1);
     }
 
     var currentModelLabel = 'Auto';
@@ -5021,18 +5169,19 @@ export function getWebviewContent(
       if (activeSupportsEffort && effortShort) {
         var effortEl = document.createElement('span');
         effortEl.className = 'model-pill-effort';
-        effortEl.textContent = ' · ' + effortShort;
+        effortEl.textContent = ' ' + shownEffort(activeEffort);
         modelPill.appendChild(effortEl);
       }
       modelPill.title = activeSupportsEffort && effortShort
-        ? currentModelLabel + ' · ' + effortShort + ' effort'
+        ? currentModelLabel + ', ' + effortShort + ' effort'
         : currentModelLabel;
+      modelPill.setAttribute('aria-label', 'Model: ' + modelPill.title);
+      syncEffortChoices();
     }
 
     function renderControlsSummary() {
       if (!controlsSummary) return;
       var mode = modeLabel(activeMode);
-      var effort = effortLabel(activeEffort);
       var modeIconEl = document.createElement('span');
       modeIconEl.className = 'codicon codicon-' + modeIcon(activeMode) + ' controls-summary__icon';
       modeIconEl.setAttribute('aria-hidden', 'true');
@@ -5041,8 +5190,7 @@ export function getWebviewContent(
       modeLabelEl.textContent = mode;
       controlsSummary.replaceChildren(modeIconEl, modeLabelEl);
       renderModelPill();
-      var fullLabel = 'Controls: ' + mode + ' mode' +
-        (activeSupportsEffort ? ', ' + effort + ' effort' : ', effort unavailable for this model');
+      var fullLabel = 'Mode: ' + mode;
       controlsSummary.title = fullLabel;
       controlsSummary.setAttribute('aria-label', fullLabel);
       renderComposerSignIn();
@@ -5054,9 +5202,21 @@ export function getWebviewContent(
       return (count / 1000000).toFixed(1) + 'M';
     }
 
+    var shortenChat = document.getElementById('shortenChat');
+    shortenChat.addEventListener('click', function() {
+      vscode.postMessage({ type: 'runSlashCommand', payload: { name: '/compact' } });
+    });
+
+    function offerShorterChat() {
+      shortenChat.hidden = !contextUsageMeasurement;
+      shortenChat.title = contextUsageEl.title + '\\n' + L10N.shortenChat;
+      shortenChat.setAttribute('aria-label', L10N.shortenChat + '. ' + contextUsageEl.title);
+    }
+
     function clearContextUsage() {
       contextUsageMeasurement = null;
       if (!contextUsageEl) return;
+      shortenChat.hidden = true;
       contextUsageEl.textContent = '';
       contextUsageEl.className = 'context-usage';
       contextUsageEl.removeAttribute('title');
@@ -5098,6 +5258,7 @@ export function getWebviewContent(
         contextUsageEl.textContent = used + ' tok';
         contextUsageEl.className = 'context-usage visible';
         contextUsageEl.title = pluralText(L10N.contextUsedUnknownWindow, usedTokens);
+        offerShorterChat();
         announceContextLimit(false);
         return;
       }
@@ -5121,6 +5282,7 @@ export function getWebviewContent(
       contextUsageEl.setAttribute('aria-label', fullUsage);
       contextUsageEl.style.setProperty('--context-pct', String(pct));
       announceContextLimit(warn, pct);
+      offerShorterChat();
     }
 
     function addErrorMessage(presentation, asNotice) {
@@ -5129,7 +5291,10 @@ export function getWebviewContent(
       block.setAttribute('data-error-category', presentation.category || 'unknown');
       var headline = document.createElement('div');
       headline.className = 'error-headline';
-      headline.textContent = presentation.headline;
+      var errorIcon = document.createElement('span');
+      errorIcon.className = 'codicon codicon-' + (asNotice ? 'info' : 'error');
+      errorIcon.setAttribute('aria-hidden', 'true');
+      headline.append(errorIcon, presentation.headline);
       block.appendChild(headline);
 
       var canRetry = presentation.retryable === true && lastSendPayload !== null;
@@ -5203,8 +5368,7 @@ export function getWebviewContent(
           toggle.className = 'error-details-toggle';
           toggle.setAttribute('aria-expanded', 'false');
           var chevron = document.createElement('span');
-          chevron.className = 'error-details-toggle__chevron';
-          chevron.textContent = '▸';
+          chevron.className = 'error-details-toggle__chevron codicon codicon-chevron-right';
           chevron.setAttribute('aria-hidden', 'true');
           var toggleLabel = document.createElement('span');
           toggleLabel.textContent = L10N.details;
@@ -5217,7 +5381,6 @@ export function getWebviewContent(
           toggle.addEventListener('click', function () {
             var open = body.hidden;
             body.hidden = !open;
-            chevron.textContent = open ? '▾' : '▸';
             toggle.setAttribute('aria-expanded', String(open));
           });
           details.appendChild(toggle);
@@ -5595,7 +5758,7 @@ export function getWebviewContent(
       if (payload.cacheWriteTokens > 0) {
         parts.push(pluralText(L10N.cacheWrite, payload.cacheWriteTokens));
       }
-      return parts.length ? [L10N.promptCache].concat(parts).join(' · ') : '';
+      return parts.length ? [L10N.promptCache].concat(parts).join(', ') : '';
     }
 
     function appendAnswerMeta(row, meta) {
@@ -5626,6 +5789,16 @@ export function getWebviewContent(
       }
       details.appendChild(body);
       row.appendChild(details);
+    }
+
+    /* Focus the panel moves by itself is not a person tabbing: the control is ready for Enter and draws
+       no keyboard ring until Tab is used. */
+    function placeFocus(control) {
+      control.setAttribute('data-placed-focus', '');
+      control.addEventListener('blur', function () {
+        control.removeAttribute('data-placed-focus');
+      }, { once: true });
+      control.focus({ preventScroll: true });
     }
 
     function addMessage(role, text, deferScroll) {
@@ -5733,6 +5906,13 @@ export function getWebviewContent(
       target.appendChild(stoppedRow);
     }
 
+    const headerTitle = document.getElementById('headerTitle');
+    function setHeaderTitle(title) {
+      const line = String(title || '').replace(/\\s+/g, ' ').trim();
+      headerTitle.textContent = line || 'Chat';
+      headerTitle.title = line;
+    }
+
     function renderTranscript(conversation) {
       messagesEl.innerHTML = '';
       activePlanCard = null;
@@ -5812,6 +5992,7 @@ export function getWebviewContent(
           staleRetries[retryIndex].remove();
         }
       }
+      if (value) dropEarlierUndo(null);
       renderPlanDecision();
       if (!value && stopBtn && stopBtn.getAttribute('aria-busy') === 'true') {
         stopBtn.removeAttribute('aria-busy');
@@ -5820,7 +6001,24 @@ export function getWebviewContent(
       }
       if (composerCard) composerCard.classList.toggle('is-streaming', value);
       syncSendState();
+      syncFollowUpButton();
+      syncComposerPlaceholder();
+      if (stopBtn) stopBtn.classList.toggle('visible', value);
+      userInput.disabled = composerBlocked();
+    }
+
+    // While a reply runs the same button queues or steers; while AGI waits on a
+    // question it sends the answer.
+    function syncFollowUpButton() {
+      var value = streaming;
       sendBtn.classList.toggle('follow-up', value);
+      if (value && questionForComposer()) {
+        var answerLabel = questionForComposer().question ? L10N.sendAnswer : L10N.denyAndSend;
+        if (sendActionLabel) sendActionLabel.textContent = answerLabel;
+        sendBtn.setAttribute('aria-label', answerLabel);
+        sendBtn.setAttribute('title', answerLabel);
+        return;
+      }
       var actionLabel = followUpBehavior === 'steer' ? 'Steer' : 'Queue';
       var keys = composerKeys();
       if (sendActionLabel) sendActionLabel.textContent = value ? actionLabel : '';
@@ -5828,11 +6026,36 @@ export function getWebviewContent(
       sendBtn.setAttribute(
         'title',
         value
-          ? actionLabel + ' follow-up (' + keys.send + ') · ' + (followUpBehavior === 'steer' ? 'Queue' : 'Steer') + ' once (' + keys.invert + ')'
+          ? actionLabel + ' follow-up (' + keys.send + '), ' + (followUpBehavior === 'steer' ? 'Queue' : 'Steer') + ' once (' + keys.invert + ')'
           : 'Send (' + keys.send + ')'
       );
-      if (stopBtn) stopBtn.classList.toggle('visible', value);
-      userInput.disabled = composerBlocked();
+    }
+
+    function focusComposer() {
+      if (userInput.disabled) return;
+      userInput.setAttribute('data-pointer-focus', '');
+      userInput.focus({ preventScroll: true });
+    }
+
+    function restingPlaceholder() {
+      if (streaming) return followUpBehavior === 'steer' ? L10N.steerHint : L10N.queueHint;
+      return messagesEl.querySelector('.message.assistant') ? L10N.followUpHint : L10N.composerPlaceholder;
+    }
+
+    function syncComposerPlaceholder() {
+      var waiting = questionForComposer();
+      userInput.placeholder = runtimeBlock === 'workspace-required'
+        ? 'Open a workspace to start chatting'
+        : runtimeBlock === 'workspace-untrusted'
+          ? 'Trust this workspace to start chatting'
+          : runtimeBlock === 'unavailable'
+            ? 'Set up the developer runtime to start chatting'
+            : runtimeBlock === 'probing'
+              ? 'Checking the developer runtime…'
+              : waiting
+                ? waiting.question ? L10N.typeAnswer : L10N.typeInstead
+                : restingPlaceholder();
+      userInput.setAttribute('aria-label', userInput.placeholder);
     }
 
     function showFollowUpStatus(message, kind, sticky) {
@@ -5893,6 +6116,13 @@ export function getWebviewContent(
         option.dataset.controlMessage = messageType;
         option.dataset.controlKey = key;
 
+        if (choice.icon) {
+          option.classList.add('model-popover__option--icon');
+          var optionIcon = document.createElement('span');
+          optionIcon.className = 'model-popover__icon codicon codicon-' + choice.icon;
+          optionIcon.setAttribute('aria-hidden', 'true');
+          option.appendChild(optionIcon);
+        }
         var label = document.createElement('span');
         label.className = 'model-popover__label';
         label.textContent = choice.label;
@@ -5926,8 +6156,34 @@ export function getWebviewContent(
       }
     }
 
+    function closeMenusExcept(kept) {
+      if (plusMenu && kept !== plusMenu) {
+        plusMenu.classList.remove('open');
+        if (plusBtn) plusBtn.setAttribute('aria-expanded', 'false');
+      }
+      if (kept !== modelPopoverEl) closeModelPopover();
+      if (kept !== controlsPopoverEl) closeControlsPopover();
+      if (kept !== slashMenu) closeSlashMenu();
+      if (kept !== actionsMenu) closeActionsMenu();
+      if (mentionDropdown.classList.contains('visible')) hideMentionDropdown();
+      var waiting = frontApproval();
+      if (waiting && kept !== waiting.menu) closeApprovalMenu(waiting);
+    }
+
+    function fitMenu(menu) {
+      var top = menu.parentElement.getBoundingClientRect().top;
+      menu.style.setProperty('--menu-room', Math.max(0, top - 12) + 'px');
+    }
+
+    window.addEventListener('resize', function() {
+      [plusMenu, modelPopoverEl, controlsPopoverEl].forEach(function(menu) {
+        if (menu && menu.classList.contains('open')) fitMenu(menu);
+      });
+    });
+
     function openControlsPopover() {
       if (!controlsPopoverEl) return;
+      fitMenu(controlsPopoverEl);
       controlsPopoverEl.innerHTML = '';
       var modeOptions = MODE_OPTIONS.map(function(option) {
         if (option.value === 'auto' && settingsRequireShellApproval) {
@@ -5942,18 +6198,6 @@ export function getWebviewContent(
         'Mode', '', modeOptions,
         activeMode === 'auto' && activeEditAutomatically ? 'edit-automatically' : activeMode,
         'setMode', 'mode'
-      );
-      appendControlsGroup(
-        'Reasoning effort',
-        activeSupportsEffort ? '' : 'This model does not take a reasoning effort.',
-        activeSupportsEffort
-          ? EFFORT_OPTIONS.filter(function (option) {
-              return !activeEffortLevels || activeEffortLevels.indexOf(option.value) !== -1;
-            })
-          : [],
-        activeEffort,
-        'setEffort',
-        'effort'
       );
       controlsPopoverEl.classList.add('open');
       if (controlsSummary) controlsSummary.setAttribute('aria-expanded', 'true');
@@ -5981,8 +6225,9 @@ export function getWebviewContent(
     var MODEL_FILTER_IDS = ${serializeForInlineScript(MODEL_PICKER_FILTER_IDS)};
     var MODEL_FILTER_LABELS = ${serializeForInlineScript(MODEL_PICKER_FILTER_LABEL)};
     var SVG_NS = 'http://www.w3.org/2000/svg';
-    // The picker follows AGI Mobile's sheet: a title, a Filters row, a search field, Auto, the
-    // models on this device, and one row per provider that opens to its other models.
+    // AGI Mobile's picker without its title and Close, since it hangs from the model button: search,
+    // Filters, Auto, the models on this device, one row per provider that opens to its other
+    // models, and the reasoning effort of the chosen model.
     var modelSheet = null;
 
     function fallbackModelGroups() {
@@ -6021,16 +6266,25 @@ export function getWebviewContent(
     var CHEVRON_DOWN_PATH = 'M6 9l6 6 6-6';
     var CHEVRON_UP_PATH = 'M6 15l6-6 6 6';
     var CHECK_PATH = 'M5 12l5 5 9-10';
-    var CLOSE_PATH = 'M6 6l12 12M18 6L6 18';
     var SEARCH_PATH = 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4';
 
     function providerMark(model) {
       if (model.mark) return sheetIcon(model.mark, 'model-sheet__mark');
-      var tile = document.createElement('span');
-      tile.className = 'model-sheet__mark model-sheet__mark--letter';
-      tile.setAttribute('aria-hidden', 'true');
-      tile.textContent = (model.providerLabel || model.label || '?').charAt(0).toUpperCase();
-      return tile;
+      return codiconMark('');
+    }
+
+    function codiconMark(name) {
+      var mark = document.createElement('span');
+      mark.className = 'model-sheet__mark' + (name ? ' codicon codicon-' + name : '');
+      mark.setAttribute('aria-hidden', 'true');
+      return mark;
+    }
+
+    function ownMark() {
+      var mark = document.querySelector('.brand-mark img').cloneNode(false);
+      mark.className = 'model-sheet__mark';
+      mark.setAttribute('aria-hidden', 'true');
+      return mark;
     }
 
     function modelSheetRow(model, nested) {
@@ -6044,9 +6298,9 @@ export function getWebviewContent(
       row.disabled = Boolean(model.disabled);
       if (model.disabled) row.setAttribute('aria-disabled', 'true');
       if (model.kind === 'auto') {
-        row.appendChild(sheetIcon('M12 3l2 5.5L19.5 10 14 12l-2 5.5L10 12 4.5 10 10 8.5z', 'model-sheet__mark'));
-      } else if (model.kind !== 'local') {
-        row.appendChild(providerMark(model));
+        row.appendChild(ownMark());
+      } else {
+        row.appendChild(model.kind === 'local' ? codiconMark('device-desktop') : providerMark(model));
       }
       var text = document.createElement('span');
       text.className = 'model-sheet__text';
@@ -6071,6 +6325,7 @@ export function getWebviewContent(
         // The privileged host re-checks tier/provider reachability. Keep the last confirmed pill
         // until its canonical model event lands; otherwise a rejected selection is displayed as active.
         closeModelPopover();
+        if (modelPill) modelPill.focus();
         vscode.postMessage({ type: 'selectModel', payload: { modelId: modelId } });
       });
       return row;
@@ -6082,6 +6337,7 @@ export function getWebviewContent(
       var heading = document.createElement('span');
       heading.className = 'model-sheet__section-title';
       heading.textContent = title;
+      heading.dir = 'auto';
       section.appendChild(heading);
       if (description) {
         var detail = document.createElement('span');
@@ -6283,11 +6539,69 @@ export function getWebviewContent(
     // A refresh re-renders an open sheet in place (the local runtime finished
     // listing its models): the query, filters, open provider, scroll and the
     // focused row survive, so the list does not jump under the user.
+    function appendEffortChoices() {
+      var offered = activeSupportsEffort
+        ? EFFORT_OPTIONS.filter(function(option) {
+            return !activeEffortLevels || activeEffortLevels.indexOf(option.value) !== -1;
+          })
+        : [];
+      if (offered.length < 2) return;
+      var box = document.createElement('div');
+      box.className = 'model-sheet__effort';
+      var title = document.createElement('span');
+      title.id = 'effortChoicesTitle';
+      title.className = 'model-sheet__effort-title';
+      title.textContent = L10N.reasoningEffort;
+      title.dir = 'auto';
+      var row = document.createElement('div');
+      row.className = 'model-sheet__levels';
+      row.setAttribute('role', 'radiogroup');
+      row.setAttribute('aria-labelledby', title.id);
+      offered.forEach(function(option) {
+        var level = document.createElement('button');
+        level.type = 'button';
+        level.className = 'model-sheet__level';
+        level.setAttribute('role', 'radio');
+        level.dataset.effort = option.value;
+        level.textContent = shownEffort(option.value);
+        level.title = option.description;
+        // The host checks the level and echoes the one it took, so nothing is marked before that.
+        level.addEventListener('click', function() {
+          vscode.postMessage({ type: 'setEffort', payload: { effort: option.value } });
+        });
+        row.appendChild(level);
+      });
+      row.addEventListener('keydown', function(event) {
+        var step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+        if (step === 0) return;
+        event.preventDefault();
+        event.stopPropagation();
+        var levels = Array.from(row.children);
+        var next = levels[(levels.indexOf(document.activeElement) + step + levels.length) % levels.length];
+        next.focus();
+        next.click();
+      });
+      box.append(title, row);
+      modelPopoverEl.appendChild(box);
+      syncEffortChoices();
+    }
+
+    function syncEffortChoices() {
+      if (!modelPopoverEl) return;
+      var levels = Array.from(modelPopoverEl.querySelectorAll('.model-sheet__level'));
+      var chosen = levels.some(function(level) { return level.dataset.effort === activeEffort; });
+      levels.forEach(function(level, index) {
+        var on = level.dataset.effort === activeEffort;
+        level.setAttribute('aria-checked', String(on));
+        level.tabIndex = on || (!chosen && index === 0) ? 0 : -1;
+      });
+    }
+
     function openModelPopover(groups, currentModel, refresh) {
       if (!modelPopoverEl) return;
       var safeGroups = Array.isArray(groups) && groups.length > 0 ? groups : fallbackModelGroups();
       var previous = refresh && modelSheet ? modelSheet : null;
-      var keepScroll = previous ? modelPopoverEl.scrollTop : 0;
+      var keepScroll = previous ? previous.list.scrollTop : 0;
       var focusedEl = previous && modelPopoverEl.contains(document.activeElement) ? document.activeElement : null;
       var keepFocus = !focusedEl
         ? null
@@ -6297,7 +6611,9 @@ export function getWebviewContent(
             ? { modelId: focusedEl.dataset.modelId }
             : focusedEl.dataset && focusedEl.dataset.focusKey
               ? { focusKey: focusedEl.dataset.focusKey }
-              : null;
+              : focusedEl.dataset && focusedEl.dataset.effort
+                ? { effort: focusedEl.dataset.effort }
+                : null;
       modelPopoverEl.innerHTML = '';
 
       var autoGroup = safeGroups.find(function(group) { return group && group.kind === 'auto'; });
@@ -6340,33 +6656,6 @@ export function getWebviewContent(
         filtersHolder: null
       };
 
-      var header = document.createElement('div');
-      header.className = 'model-sheet__header';
-      var title = document.createElement('span');
-      title.className = 'model-sheet__title';
-      title.textContent = 'Models';
-      var close = document.createElement('button');
-      close.type = 'button';
-      close.className = 'model-sheet__close';
-      close.tabIndex = -1;
-      close.setAttribute('aria-label', 'Close');
-      close.appendChild(sheetIcon(CLOSE_PATH, 'model-sheet__chevron'));
-      close.addEventListener('click', function() {
-        closeModelPopover();
-        if (modelPill) modelPill.focus();
-      });
-      header.appendChild(title);
-      header.appendChild(close);
-      modelPopoverEl.appendChild(header);
-
-      var filtersCard = sheetCard();
-      // The Filters row is a menuitem, so its container is a menu (axe aria-required-parent).
-      filtersCard.setAttribute('role', 'menu');
-      filtersCard.setAttribute('aria-label', L10N.modelSheetFilters);
-      modelSheet.filtersHolder = filtersCard;
-      modelPopoverEl.appendChild(filtersCard);
-      renderModelSheetFilters();
-
       var search = document.createElement('label');
       search.className = 'model-sheet__search';
       search.appendChild(sheetIcon(SEARCH_PATH, 'model-sheet__chevron'));
@@ -6385,6 +6674,14 @@ export function getWebviewContent(
       search.appendChild(input);
       modelPopoverEl.appendChild(search);
 
+      var filtersCard = sheetCard();
+      // The Filters row is a menuitem, so its container is a menu (axe aria-required-parent).
+      filtersCard.setAttribute('role', 'menu');
+      filtersCard.setAttribute('aria-label', L10N.modelSheetFilters);
+      modelSheet.filtersHolder = filtersCard;
+      modelPopoverEl.appendChild(filtersCard);
+      renderModelSheetFilters();
+
       var list = document.createElement('div');
       list.className = 'model-sheet__list';
       // The sheet is a non-modal dialog holding a search field and a menu of
@@ -6394,6 +6691,7 @@ export function getWebviewContent(
       modelSheet.list = list;
       modelPopoverEl.appendChild(list);
       renderModelSheetList();
+      appendEffortChoices();
 
       if (models.length === 0 && !autoRow && modelSheet.localGroups.length === 0) {
         var empty = document.createElement('div');
@@ -6402,10 +6700,10 @@ export function getWebviewContent(
         list.appendChild(empty);
       }
 
+      fitMenu(modelPopoverEl);
       modelPopoverEl.classList.add('open');
       if (modelPill) modelPill.setAttribute('aria-expanded', 'true');
-      // The sheet opens at its top, as AGI Mobile's does: title, filters and
-      // search in view, keyboard focus in search. The checked model keeps its
+      // The sheet opens at its top with keyboard focus in search. The checked model keeps its
       // check and is the list's one tabbable row; ArrowDown from search enters
       // the list.
       var options = menuItemsOf(modelPopoverEl);
@@ -6416,14 +6714,18 @@ export function getWebviewContent(
         option.setAttribute('tabindex', i === (activeIndex >= 0 ? activeIndex : 0) ? '0' : '-1');
       });
       if (previous) {
-        modelPopoverEl.scrollTop = keepScroll;
+        modelSheet.list.scrollTop = keepScroll;
         if (keepFocus && keepFocus.search) {
           input.focus({ preventScroll: true });
           input.setSelectionRange(keepFocus.start, keepFocus.end);
         } else if (keepFocus) {
           var again = keepFocus.modelId
             ? modelPopoverEl.querySelector('[data-model-id="' + CSS.escape(keepFocus.modelId) + '"]')
-            : modelPopoverEl.querySelector('[data-focus-key="' + CSS.escape(keepFocus.focusKey) + '"]');
+            : keepFocus.effort
+              ? Array.from(modelPopoverEl.querySelectorAll('.model-sheet__level')).find(function(level) {
+                  return level.dataset.effort === keepFocus.effort;
+                })
+              : modelPopoverEl.querySelector('[data-focus-key="' + CSS.escape(keepFocus.focusKey) + '"]');
           if (again) again.focus({ preventScroll: true });
         }
         return;
@@ -6794,7 +7096,7 @@ export function getWebviewContent(
     function sendMessage(oneTurnBehavior, generatedText) {
       if (composerBlocked() || awaitingComposerThread) return;
       const generated = typeof generatedText === 'string';
-      const isFollowUp = streaming;
+      var isFollowUp = streaming;
       const typedText = generated ? generatedText.trim() : userInput.value.trim();
       var sideMatch = generated ? null : typedText.match(/^\\/(?:btw|side)\\s+([\\s\\S]+)$/);
       if (sideMatch) {
@@ -6836,6 +7138,7 @@ export function getWebviewContent(
 
       hideEmptyState();
       closeSlashMenu();
+      if (!headerTitle.title) setHeaderTitle(text.slice(0, 120));
       var clientMessageId = 'msg-' + Date.now() + '-' + (++clientMessageSeq);
       var userMessageEl = addMessage('user', text);
       userMessageEl.setAttribute('data-client-message-id', clientMessageId);
@@ -6931,7 +7234,7 @@ export function getWebviewContent(
     });
     window.addEventListener('pagehide', cancelDictation);
 
-    sendBtn.addEventListener('click', function() { sendMessage(); });
+    sendBtn.addEventListener('click', function() { submitComposer(); });
     window.addEventListener('focus', function() {
       vscode.postMessage({ type: 'viewFocused' });
     });
@@ -7026,7 +7329,7 @@ export function getWebviewContent(
         var oneTurnBehavior = streaming && inverted
           ? (followUpBehavior === 'steer' ? 'queue' : 'steer')
           : undefined;
-        sendMessage(oneTurnBehavior);
+        submitComposer(oneTurnBehavior);
       }
     });
 
@@ -7084,6 +7387,7 @@ export function getWebviewContent(
     if (actionsMenu) {
       actionsBtn.addEventListener('click', function (event) {
         event.stopPropagation();
+        closeMenusExcept(actionsMenu);
         var isOpen = actionsMenu.classList.contains('open');
         actionsMenu.classList.toggle('open', !isOpen);
         actionsBtn.setAttribute('aria-expanded', String(!isOpen));
@@ -7106,6 +7410,12 @@ export function getWebviewContent(
           vscode.postMessage({ type: 'openSurface', payload: { surfaceId: surfaceId } });
         });
       }
+      const customizeToggle = document.getElementById('customizeToggle');
+      customizeToggle.addEventListener('click', function() {
+        const open = customizeToggle.getAttribute('aria-expanded') !== 'true';
+        customizeToggle.setAttribute('aria-expanded', String(open));
+        document.getElementById('customizeItems').hidden = !open;
+      });
       document.getElementById('openOutputStyles').addEventListener('click', function() {
         closeActionsMenu();
         vscode.postMessage({ type: 'openOutputStyles' });
@@ -7159,7 +7469,7 @@ export function getWebviewContent(
         container.querySelectorAll(
           '[role="menuitem"]:not([disabled]),[role="menuitemradio"]:not([disabled]),[role="menuitemcheckbox"]:not([disabled])',
         ),
-      );
+      ).filter(function(item) { return !item.closest('[hidden]'); });
     }
 
     function focusMenuItem(container, index) {
@@ -7183,11 +7493,10 @@ export function getWebviewContent(
         if (inField && (e.key === 'Home' || e.key === 'End')) return;
         var current = items.indexOf(document.activeElement);
         if (inField && current < 0 && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
-          // From a search field, ArrowDown enters the rows below it and
-          // ArrowUp the rows above it, so the filters are not in the way.
-          var field = e.target;
+          // From the search field, ArrowDown enters the models and ArrowUp the
+          // filters over them, so the filters are not in the way.
           var below = items.findIndex(function (item) {
-            return Boolean(field.compareDocumentPosition(item) & Node.DOCUMENT_POSITION_FOLLOWING);
+            return item.getAttribute('role') === 'menuitemradio';
           });
           e.preventDefault();
           if (e.key === 'ArrowDown') focusMenuItem(container, below >= 0 ? below : 0);
@@ -7203,6 +7512,13 @@ export function getWebviewContent(
           return;
         }
         if (e.key === 'Tab') {
+          var level = container.querySelector('[role="radio"][tabindex="0"]');
+          var onLevel = level && level.parentElement.contains(document.activeElement);
+          if (level && onLevel === e.shiftKey) {
+            e.preventDefault();
+            (onLevel ? container.querySelector('input') : level).focus();
+            return;
+          }
           close();
           return;
         }
@@ -7402,7 +7718,7 @@ export function getWebviewContent(
           if (group) details.push([group.name, 'sessions-sheet-row-group']);
           if (row.branch) details.push([row.branch, 'sessions-sheet-row-branch']);
           for (var detail of details) {
-            if (metadata.childNodes.length) metadata.append(' · ');
+            if (metadata.childNodes.length) metadata.append(', ');
             var label = document.createElement('span');
             label.className = detail[1];
             label.textContent = detail[0];
@@ -7410,14 +7726,14 @@ export function getWebviewContent(
           }
           if (details.length) {
             button.appendChild(metadata);
-            button.title = row.title + ' · ' + metadata.textContent;
+            button.title = row.title + ', ' + metadata.textContent;
           }
           if (row.snippet) {
             var snippet = document.createElement('span');
             snippet.className = 'sessions-sheet-row-snippet';
             snippet.textContent = row.snippet;
             button.appendChild(snippet);
-            button.title += ' · ' + row.snippet;
+            button.title += ', ' + row.snippet;
           }
           button.addEventListener('click', function () {
             if (selectRow) {
@@ -7608,14 +7924,13 @@ export function getWebviewContent(
     var slashRequested = false;
     var slashCommandsLoaded = false;
     var slashHighlight = -1;
-    var slashMode = 'typed';
+    var slashIsTyped = false;
 
     function closeSlashMenu() {
       if (!slashMenu) return;
       slashMenu.classList.remove('open');
       slashHighlight = -1;
       userInput.removeAttribute('aria-activedescendant');
-      if (slashBtn) slashBtn.setAttribute('aria-expanded', 'false');
     }
 
     function slashMenuIsOpen() {
@@ -7628,7 +7943,7 @@ export function getWebviewContent(
 
     function highlightSlashItem(index) {
       var items = slashMenuItems();
-      if (items.length === 0 || slashMode !== 'typed') {
+      if (items.length === 0) {
         slashHighlight = -1;
         userInput.removeAttribute('aria-activedescendant');
         return;
@@ -7638,7 +7953,7 @@ export function getWebviewContent(
         items[i].classList.toggle('highlighted', i === slashHighlight);
       }
       var active = items[slashHighlight];
-      userInput.setAttribute('aria-activedescendant', active.id);
+      if (slashIsTyped) userInput.setAttribute('aria-activedescendant', active.id);
       if (active.scrollIntoView) active.scrollIntoView({ block: 'nearest' });
     }
 
@@ -7657,90 +7972,11 @@ export function getWebviewContent(
       vscode.postMessage({ type: 'newChat' });
     }
 
-    function mentionFileInComposer() {
-      var value = userInput.value;
-      var start = userInput.selectionStart === null ? value.length : userInput.selectionStart;
-      var end = userInput.selectionEnd === null ? start : userInput.selectionEnd;
-      var before = value.slice(0, start);
-      var lead = before === '' || /\\s$/.test(before) ? '' : ' ';
-      userInput.value = before + lead + '@' + value.slice(end);
-      var caret = before.length + lead.length + 1;
-      userInput.focus();
-      userInput.setSelectionRange(caret, caret);
-      userInput.dispatchEvent(new Event('input'));
-    }
-
-    function slashActionSections() {
-      var model = [{ label: 'Switch model…', value: currentModelLabel, run: beginModelPicker }];
-      if (activeSupportsEffort) {
-        model.push({ label: 'Effort', value: effortLabel(activeEffort), run: openControlsPopover });
-      }
-      model.push({ label: 'Mode', value: modeLabel(activeMode), run: openControlsPopover });
-      model.push({
-        label: 'Account & usage…',
-        run: function () { vscode.postMessage({ type: 'openAccount' }); },
-      });
-      return [
-        {
-          title: 'Context',
-          items: [
-            { label: 'Attach file…', run: function () { vscode.postMessage({ type: 'openFilePicker' }); } },
-            { label: 'Mention file from this project…', run: mentionFileInComposer },
-            { label: 'Clear conversation', run: startNewChat },
-            {
-              label: 'Rewind',
-              run: function () {
-                vscode.postMessage({ type: 'runSlashCommand', payload: { name: '/rewind' } });
-              },
-            },
-            { label: 'Chats', run: openSessionsSheet },
-          ],
-        },
-        { title: 'Model', items: model },
-      ];
-    }
-
     function appendSlashEmpty(parent, text) {
       var empty = document.createElement('div');
       empty.className = 'slash-menu-empty';
       empty.textContent = text;
       parent.appendChild(empty);
-    }
-
-    function appendSlashSection(title) {
-      var section = document.createElement('div');
-      section.className = 'slash-menu-section';
-      section.setAttribute('role', 'group');
-      var heading = document.createElement('div');
-      heading.className = 'slash-menu-heading';
-      heading.id = 'slashHeading' + title;
-      heading.textContent = title;
-      section.setAttribute('aria-labelledby', heading.id);
-      section.appendChild(heading);
-      slashList.appendChild(section);
-      return section;
-    }
-
-    function appendSlashAction(section, action) {
-      var row = document.createElement('button');
-      row.type = 'button';
-      row.className = 'slash-menu-action';
-      row.setAttribute('role', 'menuitem');
-      var label = document.createElement('span');
-      label.className = 'slash-menu-action-label';
-      label.textContent = action.label;
-      row.appendChild(label);
-      if (action.value) {
-        var value = document.createElement('span');
-        value.className = 'slash-menu-action-value';
-        value.textContent = action.value;
-        row.appendChild(value);
-      }
-      row.addEventListener('click', function () {
-        closeSlashMenu();
-        action.run();
-      });
-      section.appendChild(row);
     }
 
     function appendSlashCommand(parent, entry) {
@@ -7760,7 +7996,7 @@ export function getWebviewContent(
       }
       item.addEventListener('click', function () {
         closeSlashMenu();
-        if (slashMode === 'typed' && userInput.value.trim().indexOf('/') === 0) {
+        if (slashIsTyped) {
           userInput.value = '';
           autoResize();
           saveComposerDraft();
@@ -7771,11 +8007,19 @@ export function getWebviewContent(
       parent.appendChild(item);
     }
 
-    function renderTypedSlashMenu(filter) {
+    function renderSlashMenu(filter) {
+      if (!slashMenu || !slashList) return;
+      slashList.replaceChildren();
       var needle = (filter || '').toLowerCase();
       var visible = slashCommands.filter(function (entry) {
         return needle === '' || entry.name.toLowerCase().indexOf(needle) === 0;
       });
+      // "/usage" is found by its name; "/limits" by what a command says it does.
+      if (visible.length === 0 && needle.length > 2) {
+        visible = slashCommands.filter(function (entry) {
+          return (entry.name + ' ' + (entry.description || '')).toLowerCase().indexOf(needle.slice(1)) !== -1;
+        });
+      }
       if (visible.length === 0) {
         appendSlashEmpty(slashList, slashCommandsLoaded ? 'No matching command' : 'Loading commands…');
         highlightSlashItem(0);
@@ -7785,58 +8029,23 @@ export function getWebviewContent(
         appendSlashCommand(slashList, visible[i]);
       }
       var rendered = slashMenuItems();
-      for (var idIndex = 0; idIndex < rendered.length; idIndex++) {
-        rendered[idIndex].id = 'slashItem' + idIndex;
-      }
-      highlightSlashItem(0);
-    }
-
-    function renderPanelSlashMenu(filter) {
-      var needle = (filter || '').trim().toLowerCase();
-      var matches = function (text) {
-        return needle === '' || text.toLowerCase().indexOf(needle) !== -1;
-      };
-      var sections = 0;
-      slashActionSections().forEach(function (group) {
-        var actions = group.items.filter(function (action) { return matches(action.label); });
-        if (actions.length === 0) return;
-        var section = appendSlashSection(group.title);
-        actions.forEach(function (action) { appendSlashAction(section, action); });
-        sections++;
-      });
-      if (!slashCommandsLoaded) {
-        appendSlashEmpty(appendSlashSection('Commands'), 'Loading commands…');
-        sections++;
-      } else {
-        var commands = slashCommands.filter(function (entry) {
-          return matches(entry.name) || matches(entry.description || '');
+      Array.from(rendered).forEach(function(item, index) {
+        item.id = 'slashItem' + index;
+        item.addEventListener('focus', function() { highlightSlashItem(index); });
+        item.addEventListener('mousemove', function() {
+          if (slashHighlight !== index) highlightSlashItem(index);
         });
-        if (commands.length > 0) {
-          var commandSection = appendSlashSection('Commands');
-          commands.forEach(function (entry) { appendSlashCommand(commandSection, entry); });
-          sections++;
-        }
-      }
-      if (sections === 0) appendSlashEmpty(slashList, 'No matching action');
+      });
       highlightSlashItem(0);
     }
 
-    function renderSlashMenu(filter) {
-      if (!slashMenu || !slashList) return;
-      slashList.replaceChildren();
-      if (slashMode === 'panel') renderPanelSlashMenu(filter);
-      else renderTypedSlashMenu(filter);
-    }
-
-    function openSlashMenu(filter, mode) {
+    // Typed at the start of the message box, the command takes the place of its own text; opened
+    // from the menu beside a message being written, it leaves that message alone.
+    function openSlashMenu(filter, typed) {
       if (!slashMenu) return;
-      slashMode = mode || 'typed';
-      if (slashFilter) {
-        slashFilter.hidden = slashMode !== 'panel';
-        if (slashMode === 'panel') slashFilter.value = filter || '';
-      }
+      slashIsTyped = typed;
+      closeMenusExcept(slashMenu);
       slashMenu.classList.add('open');
-      if (slashBtn) slashBtn.setAttribute('aria-expanded', 'true');
       renderSlashMenu(filter);
       if (!slashRequested) {
         slashRequested = true;
@@ -7845,47 +8054,29 @@ export function getWebviewContent(
     }
 
     function slashRenderFilter() {
-      if (slashMode === 'panel') return slashFilter ? slashFilter.value : '';
-      return userInput.value.indexOf('/') === 0 ? userInput.value : '';
+      return slashIsTyped ? userInput.value : '';
     }
 
     if (slashBtn && slashMenu) {
       slashBtn.addEventListener('click', function (event) {
         event.stopPropagation();
-        if (slashMenu.classList.contains('open')) {
-          closeSlashMenu();
+        closePlusMenu();
+        if (userInput.value === '') {
+          focusComposer();
+          userInput.value = '/';
+          userInput.dispatchEvent(new Event('input', { bubbles: true }));
           return;
         }
-        closeModelPopover();
-        closeControlsPopover();
-        if (plusMenu) {
-          plusMenu.classList.remove('open');
-          if (plusBtn) plusBtn.setAttribute('aria-expanded', 'false');
-        }
-        openSlashMenu('', 'panel');
-        if (slashFilter) slashFilter.focus();
+        openSlashMenu('', false);
+        focusMenuItem(slashMenu, 0);
       });
-      wireMenuKeyboard(slashMenu, slashBtn, closeSlashMenu);
+      wireMenuKeyboard(slashMenu, plusBtn, closeSlashMenu);
       slashMenu.addEventListener('click', function (event) { event.stopPropagation(); });
-      if (slashFilter) {
-        slashFilter.addEventListener('input', function () { renderSlashMenu(slashFilter.value); });
-        slashFilter.addEventListener('keydown', function (event) {
-          if (event.key === 'Home' || event.key === 'End') {
-            event.stopPropagation();
-            return;
-          }
-          if (event.key === 'Enter' && !event.isComposing && event.keyCode !== 229) {
-            event.preventDefault();
-            var first = menuItemsOf(slashMenu)[0];
-            if (first) first.click();
-          }
-        });
-      }
       document.addEventListener('click', closeSlashMenu);
       userInput.addEventListener('input', function () {
         var value = userInput.value;
         if (value.indexOf('/') === 0 && value.indexOf(' ') === -1) {
-          openSlashMenu(value, 'typed');
+          openSlashMenu(value, true);
           return;
         }
         closeSlashMenu();
@@ -7907,9 +8098,9 @@ export function getWebviewContent(
             : 'Not signed in';
       }
       if (menuAccountPlan) {
-        menuAccountPlan.textContent = accountSignedIn && activeAccountIdentity
-          ? activeAccountIdentity.planName + ' plan'
-          : 'AGI Cloud account';
+        menuAccountPlan.textContent = !accountSignedIn || !activeAccountIdentity
+          ? 'AGI Cloud account'
+          : activeAccountIdentity.planName ? activeAccountIdentity.planName + ' plan' : '';
       }
       if (menuAccountActionLabel) {
         menuAccountActionLabel.textContent = accountSignedIn ? 'Sign out' : 'Sign in';
@@ -7957,16 +8148,18 @@ export function getWebviewContent(
         var plan = identity && identity.planName ? identity.planName : '';
         headerAccountAvatar.hidden = false;
         headerAccountAvatar.textContent = accountInitials(name) || '·';
-        headerAccountLabel.textContent = plan || 'Signed in';
+        headerAccountLabel.textContent = plan;
+        headerAccountLabel.hidden = plan === '';
         var who = name ? 'Signed in as ' + name : 'Signed in';
         if (identity && identity.email && identity.email !== name) who += ' (' + identity.email + ')';
-        var described = who + (plan ? ' · ' + plan + ' plan' : '') + '. Open account and usage.';
+        var described = who + (plan ? ', ' + plan + ' plan' : '') + '. Open account and usage.';
         headerAccount.title = described;
         headerAccount.setAttribute('aria-label', described);
         return;
       }
       headerAccountAvatar.hidden = true;
       headerAccountAvatar.textContent = '';
+      headerAccountLabel.hidden = false;
       headerAccountLabel.textContent = activeAccountStatus === 'expired' ? L10N.signInAgain : 'Sign in';
       var signInHint = activeAccountStatus === 'expired'
         ? L10N.cloudSessionExpired
@@ -8042,24 +8235,14 @@ export function getWebviewContent(
         plusBtn.setAttribute('aria-expanded', 'false');
       };
 
-      function fitPlusMenu() {
-        var top = plusMenu.parentElement.getBoundingClientRect().top;
-        plusMenu.style.setProperty('--plus-menu-room', Math.max(0, top - 12) + 'px');
-      }
-
-      window.addEventListener('resize', function () {
-        if (plusMenu.classList.contains('open')) fitPlusMenu();
-      });
       plusBtn.addEventListener('click', (e) => {
         e.stopPropagation();
-        closeModelPopover();
-        closeControlsPopover();
-        closeSlashMenu();
+        closeMenusExcept(plusMenu);
         var isOpen = plusMenu.classList.contains('open');
         plusMenu.classList.toggle('open', !isOpen);
         plusBtn.setAttribute('aria-expanded', String(!isOpen));
         if (!isOpen) {
-          fitPlusMenu();
+          fitMenu(plusMenu);
           // Availability is whatever the window holds right now, so it is read
           // on every open rather than cached from the last one.
           vscode.postMessage({ type: 'requestContextMenuState' });
@@ -8115,15 +8298,6 @@ export function getWebviewContent(
           userInput.focus();
         });
       }
-
-      // The menu label and action both open the agent-mode picker.
-      var plusMenuAgentMode = document.getElementById('plusMenuPlanMode');
-      if (plusMenuAgentMode) {
-        plusMenuAgentMode.addEventListener('click', () => {
-          closePlusMenu();
-          vscode.postMessage({ type: 'setMode', payload: { mode: 'plan' } });
-        });
-      }
     }
 
     if (browseContextRemove) {
@@ -8141,13 +8315,14 @@ export function getWebviewContent(
       });
     }
 
+    // Lists this page asked for and has not received. One that comes after the menu was closed
+    // again is dropped; one the host sends by itself, for /model, opens the menu.
+    var modelListsAsked = 0;
+
     function beginModelPicker() {
-      closeControlsPopover();
-      if (plusMenu) {
-        plusMenu.classList.remove('open');
-        if (plusBtn) plusBtn.setAttribute('aria-expanded', 'false');
-      }
+      closeMenusExcept(modelPopoverEl);
       openModelLoading();
+      modelListsAsked++;
       vscode.postMessage({ type: 'openModelPopover' });
     }
 
@@ -8158,7 +8333,6 @@ export function getWebviewContent(
         if (modelPopoverEl && modelPopoverEl.classList.contains('open')) {
           closeModelPopover();
         } else {
-          closeSlashMenu();
           beginModelPicker();
         }
       });
@@ -8210,64 +8384,44 @@ export function getWebviewContent(
           closeControlsPopover();
           return;
         }
-        closeModelPopover();
-        closeSlashMenu();
-        if (plusMenu) {
-          plusMenu.classList.remove('open');
-          if (plusBtn) plusBtn.setAttribute('aria-expanded', 'false');
-        }
+        closeMenusExcept(controlsPopoverEl);
         openControlsPopover();
       });
     }
 
-    // ── Approval card ─────────────────────────────────────────────────────────
+    // ── A question AGI waits on ───────────────────────────────────────────────
+    // Shown one at a time, oldest first. Two answers are on show, Allow and Deny;
+    // the wider ways to allow wait behind the small arrow beside Allow.
     var approvalCards = {};
-    // The verbs are the shared vocabulary's, composed here into the phrases the
-    // card needs. "Abort turn" is a turn control, not an approval verb.
-    var APPROVE_VERB = ${JSON.stringify(TOOL_APPROVAL_ACTION_LABELS.approve)};
-    var DENY_VERB = ${JSON.stringify(TOOL_APPROVAL_ACTION_LABELS.deny)};
-    var APPROVED_STATE = ${JSON.stringify(TOOL_APPROVAL_ACTION_LABELS.allowed)};
-    var DENIED_STATE = ${JSON.stringify(TOOL_APPROVAL_ACTION_LABELS.denied)};
-    var APPROVAL_ACTIONS = [
-      { decision: 'once', label: APPROVE_VERB + ' once', variant: 'primary' },
-      { decision: 'session', label: APPROVE_VERB + ' for session', variant: '' },
-      { decision: 'deny', label: DENY_VERB, variant: 'danger' },
-      { decision: 'abort', label: 'Abort turn', variant: 'danger' },
-    ];
+    var approvalOrder = [];
+    var approvalDock = document.getElementById('approvalDock');
+    var approvalAnnouncer = document.getElementById('approvalAnnouncer');
+    var MAX_GUIDANCE_CHARS = ${REMOTE_CODE_LIMITS.guidanceLength};
     var APPROVAL_OUTCOMES = {
-      once: APPROVED_STATE + ' once.',
-      session: APPROVED_STATE + ' for the rest of this session.',
+      once: L10N.allowedOnce,
+      session: L10N.allowedInChat,
       always: L10N.alwaysAllowedOutcome,
-      deny: DENIED_STATE + '.',
-      abort: 'Turn aborted.',
-      expired: 'The turn ended before this was answered.',
+      deny: L10N.denied,
+      abort: L10N.turnStopped,
+      expired: L10N.approvalExpired,
     };
-
-    // The host already decided how risky the call is and whether it can be
-    // taken back. Both are said in words: a reader who cannot see the colour
-    // of the chip, or is reading the card aloud, gets the same answer.
-    var APPROVAL_RISK_WORDS = {
-      low: 'Low risk',
-      medium: 'Medium risk',
-      high: 'High risk',
+    // One yes covers every later call of the kind, not the file on show, so it says "all".
+    var ALLOW_IN_CHAT = {
+      'shell commands': L10N.allowCommands,
+      'file edits': L10N.allowEdits,
+      'file writes': L10N.allowWrites,
+      patches: L10N.allowPatches,
     };
-
-    function describeApprovalVerdict(payload) {
-      var risk = APPROVAL_RISK_WORDS[payload.riskLevel];
-      var stated = typeof payload.reversible === 'boolean';
-      if (!risk && !stated) return null;
-      var undo = stated
-        ? payload.reversible
-          ? 'Can be undone'
-          : 'Cannot be undone'
-        : '';
-      var riskWords = risk || 'Risk not rated';
-      return {
-        risk: riskWords,
-        undo: undo,
-        spoken: undo ? riskWords + ', ' + undo + '.' : riskWords + '.',
-      };
-    }
+    var APPROVAL_REASONS = {
+      policy_rule: L10N.askPolicyRule,
+      saved_rule: L10N.askSavedRule,
+      untrusted_folder: L10N.askUntrustedFolder,
+      protected_path: L10N.askProtectedPath,
+      outside_folder: L10N.askOutsideFolder,
+      sensitive_file: L10N.askSensitiveFile,
+      repeated_action: L10N.askRepeatedAction,
+      always_asks: L10N.askAlwaysAsks,
+    };
 
     var APPROVAL_RECIPIENT_KEYS = ['to', 'cc', 'bcc', 'recipient', 'recipients', 'email', 'emails', 'channel', 'channel_id', 'user', 'users', 'phone', 'phone_number'];
     var APPROVAL_AMOUNT_KEYS = ['amount', 'price', 'total', 'cost', 'value'];
@@ -8301,267 +8455,567 @@ export function getWebviewContent(
       if (!args) return [];
       var lines = [];
       var recipients = approvalValues(args, APPROVAL_RECIPIENT_KEYS);
-      if (recipients.length > 0) lines.push({ label: 'Sends to', value: recipients.join(', ') });
+      if (recipients.length > 0) lines.push({ label: L10N.sendsTo, value: recipients.join(', ') });
       var amounts = approvalValues(args, APPROVAL_AMOUNT_KEYS);
       if (amounts.length > 0) {
         var currency = approvalValues(args, ['currency'])[0];
-        lines.push({ label: 'Amount', value: amounts.join(', ') + (currency ? ' ' + currency : '') });
+        lines.push({ label: L10N.amount, value: amounts.join(', ') + (currency ? ' ' + currency : '') });
       }
       var items = approvalValues(args, APPROVAL_ITEM_KEYS);
-      if (items.length > 0 && amounts.length > 0) lines.push({ label: 'For', value: items.join(', ') });
+      if (items.length > 0 && amounts.length > 0) lines.push({ label: L10N.forItem, value: items.join(', ') });
       return lines;
+    }
+
+    function frontApproval() {
+      return approvalOrder && approvalOrder.length > 0 ? approvalCards[approvalOrder[0]] : null;
+    }
+
+    function layOutApprovals() {
+      approvalOrder.forEach(function(requestId, index) {
+        var entry = approvalCards[requestId];
+        if (index === 0 && entry.el.hidden) {
+          entry.el.hidden = false;
+          entry.shownAt = Date.now();
+          entry.draftBefore = userInput.value.trim() !== '';
+          approvalAnnouncer.textContent = [entry.title].concat(entry.about || []).join(' ');
+        }
+        if (index !== 0) entry.el.hidden = true;
+        entry.position.textContent = approvalOrder.length > 1
+          ? fillText(L10N.approvalPosition, { position: index + 1, count: approvalOrder.length })
+          : '';
+      });
+      if (approvalOrder.length === 0) approvalAnnouncer.textContent = '';
+      document.body.classList.toggle('is-waiting', approvalOrder.length > 0);
+      nameActivity(null);
+      syncComposerPlaceholder();
+      syncFollowUpButton();
     }
 
     // The answer is shown only after the host confirms it. Until then the card
     // is busy, so a second press cannot send a second answer.
-    function setApprovalControlsBusy(card, actions, busy) {
+    function setApprovalControlsBusy(card, busy) {
       if (busy) card.setAttribute('aria-busy', 'true');
       else card.removeAttribute('aria-busy');
-      actions.querySelectorAll('button, input').forEach(function(control) {
-        control.disabled = busy;
-      });
+      card.querySelectorAll('button').forEach(function(control) { control.disabled = busy; });
     }
 
-    function sendApprovalAnswer(card, actions, answer) {
-      if (card.getAttribute('aria-busy') === 'true') return;
-      var note = card.querySelector('.approval-card__not-sent');
+    // A press that was already on its way when the question appeared answers nothing.
+    var APPROVAL_SETTLE_MS = 400;
+
+    function sendApprovalAnswer(entry, answer) {
+      if (entry.el.getAttribute('aria-busy') === 'true') return false;
+      if (Date.now() - entry.shownAt < APPROVAL_SETTLE_MS) return false;
+      var note = entry.el.querySelector('.approval-card__not-sent');
       if (note) note.remove();
-      setApprovalControlsBusy(card, actions, true);
-      vscode.postMessage({ type: 'respondToApproval', payload: answer });
+      entry.heldFocus = approvalDock.contains(document.activeElement);
+      closeApprovalMenu(entry);
+      setApprovalControlsBusy(entry.el, true);
+      vscode.postMessage({
+        type: 'respondToApproval',
+        payload: Object.assign({ requestId: entry.requestId }, answer),
+      });
+      return true;
+    }
+
+    // While AGI waits, what is typed in the message box answers it: an answer to
+    // its question, or a no that says what to do instead. A message that was already
+    // being written when the question appeared stays a message.
+    function questionForComposer() {
+      var entry = frontApproval();
+      return entry && !entry.draftBefore && streaming ? entry : null;
+    }
+
+    function isCommandText(text) {
+      return text.charAt(0) === '/' && menuItemsOf(slashMenu).length > 0 &&
+        slashMenu.classList.contains('open');
+    }
+
+    function answerFromComposer() {
+      var entry = questionForComposer();
+      var text = userInput.value.trim();
+      if (!entry || text === '' || isCommandText(text)) return false;
+      if (pendingAttachmentCount > 0) {
+        showFollowUpStatus(L10N.answerWithoutFiles, 'error', true);
+        return true;
+      }
+      if (text.length > MAX_GUIDANCE_CHARS) {
+        refuseOverLimit(L10N.answerTooLong, text.length, MAX_GUIDANCE_CHARS, 'characters');
+        return true;
+      }
+      var sent = sendApprovalAnswer(entry, entry.question
+        ? { decision: 'once', answer: text }
+        : { decision: 'deny', guidance: text });
+      if (!sent) return true;
+      entry.typed = text;
+      userInput.value = '';
+      autoResize();
+      saveComposerDraft();
+      syncSendState();
+      return true;
+    }
+
+    // What the person presses: Enter or the button. Text that arrives from an editor
+    // command goes straight to sendMessage and never answers a question.
+    function submitComposer(oneTurnBehavior) {
+      if (!oneTurnBehavior && answerFromComposer()) return;
+      sendMessage(oneTurnBehavior);
+    }
+
+    function putBackInComposer(text) {
+      userInput.value = userInput.value.trim() === '' ? text : text + '\\n' + userInput.value;
+      autoResize();
+      saveComposerDraft();
+      syncSendState();
     }
 
     function reopenApprovalCard(requestId) {
       var entry = approvalCards[requestId];
       if (!entry) return;
-      setApprovalControlsBusy(entry.el, entry.actions, false);
+      setApprovalControlsBusy(entry.el, false);
       var note = document.createElement('div');
       note.className = 'approval-card__not-sent';
       note.setAttribute('role', 'alert');
       note.textContent = L10N.approvalNotSent;
       entry.el.insertBefore(note, entry.actions);
-      followTranscriptEnd(true);
-      var first = entry.actions.querySelector('.approval-card__action');
-      if (first && document.activeElement !== userInput) first.focus({ preventScroll: true });
+      if (entry.typed) putBackInComposer(entry.typed);
+      entry.typed = '';
+      placeApprovalFocus(entry);
     }
 
-    function renderApprovalCard(payload) {
+    // Only a keyboard that is nowhere, or already in the question, is moved: a person
+    // typing or reading elsewhere must not find Allow under the next key.
+    function placeApprovalFocus(entry) {
+      var active = document.activeElement;
+      if (entry.el.hidden || (active && active !== document.body && !approvalDock.contains(active))) return;
+      if (document.querySelector('.sessions-sheet:not([hidden])')) return;
+      placeFocus(entry.firstChoice || entry.el);
+    }
+
+    function approvalButton(label, decision, primary) {
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'approval-card__action' + (primary ? ' approval-card__action--primary' : '');
+      if (decision) button.dataset.decision = decision;
+      button.textContent = label;
+      button.dir = 'auto';
+      return button;
+    }
+
+    // One frame for both kinds of question: what it asks on top, the choices below.
+    function mountApprovalEntry(payload, iconName, title) {
       hideEmptyState();
       var card = document.createElement('section');
       card.className = 'approval-card';
       card.dataset.requestId = payload.requestId;
       card.setAttribute('role', 'group');
-
+      card.setAttribute('aria-label', title);
+      card.tabIndex = -1;
+      card.hidden = true;
       var head = document.createElement('div');
       head.className = 'approval-card__head';
       var icon = document.createElement('span');
-      icon.className = 'codicon codicon-shield';
+      icon.className = 'codicon codicon-' + iconName;
       icon.setAttribute('aria-hidden', 'true');
-      var headText = document.createElement('h3');
-      headText.className = 'approval-card__title';
-      headText.textContent = 'Approval needed';
-      head.appendChild(icon);
-      head.appendChild(headText);
-      card.appendChild(head);
-      card.setAttribute('aria-label', 'Approval needed, ' + payload.summary);
-
-      var summary = document.createElement('div');
-      summary.className = 'approval-card__summary';
-      summary.textContent = payload.summary;
-      card.appendChild(summary);
-
-      var verdict = describeApprovalVerdict(payload);
-      if (verdict) {
-        var verdictEl = document.createElement('div');
-        verdictEl.className = 'approval-card__verdict';
-        var riskEl = document.createElement('span');
-        riskEl.className =
-          'approval-card__risk approval-card__risk--' + (payload.riskLevel || 'unrated');
-        riskEl.textContent = verdict.risk;
-        verdictEl.appendChild(riskEl);
-        if (verdict.undo) {
-          var undoEl = document.createElement('span');
-          undoEl.className = 'approval-card__undo';
-          undoEl.textContent = verdict.undo;
-          verdictEl.appendChild(undoEl);
+      var heading = document.createElement('h3');
+      heading.className = 'approval-card__title';
+      heading.textContent = title;
+      heading.dir = 'auto';
+      var position = document.createElement('span');
+      position.className = 'approval-card__position';
+      head.append(icon, heading, position);
+      var actions = document.createElement('div');
+      actions.className = 'approval-card__actions';
+      card.append(head, actions);
+      var entry = {
+        requestId: payload.requestId,
+        el: card,
+        head: head,
+        actions: actions,
+        position: position,
+        title: title,
+        icon: iconName,
+      };
+      card.addEventListener('keydown', function(event) {
+        if (event.repeat && (event.key === 'Enter' || event.key === ' ' || event.key === 'Escape')) {
+          event.preventDefault();
+          event.stopPropagation();
+          return;
         }
-        card.appendChild(verdictEl);
-        card.setAttribute('aria-label', 'Approval needed, ' + verdict.spoken + ' ' + payload.summary);
-      }
+        if (!isPlainEscape(event)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        sendApprovalAnswer(entry, { decision: 'deny' });
+      });
+      return entry;
+    }
 
-      var highlights = approvalHighlights(payload.detail);
-      for (var h = 0; h < highlights.length; h++) {
-        var highlight = document.createElement('div');
+    function showApprovalEntry(entry) {
+      approvalCards[entry.requestId] = entry;
+      approvalOrder.push(entry.requestId);
+      approvalDock.appendChild(entry.el);
+      if (entry.menu) approvalDock.appendChild(entry.menu);
+      layOutApprovals();
+      // The turn is blocked on this question, so the latest lines above it are in view too.
+      followTranscriptEnd(true);
+      placeApprovalFocus(entry);
+    }
+
+    function closeApprovalMenu(entry) {
+      if (!entry.menu) return;
+      entry.menu.classList.remove('open');
+      entry.more.setAttribute('aria-expanded', 'false');
+    }
+
+    function addWiderWaysToAllow(entry, group, ways) {
+      if (ways.length === 0) return;
+      var more = approvalButton('', '', !entry.el.hasAttribute('data-serious'));
+      more.classList.add('approval-card__more');
+      more.title = L10N.allowMore;
+      more.setAttribute('aria-label', L10N.allowMore);
+      more.setAttribute('aria-haspopup', 'menu');
+      more.setAttribute('aria-expanded', 'false');
+      var chevron = document.createElement('span');
+      chevron.className = 'codicon codicon-chevron-down';
+      chevron.setAttribute('aria-hidden', 'true');
+      more.appendChild(chevron);
+      group.appendChild(more);
+      var menu = document.createElement('div');
+      menu.className = 'approval-menu';
+      menu.setAttribute('role', 'menu');
+      menu.setAttribute('aria-label', L10N.allowMore);
+      ways.forEach(function(way) {
+        var item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'approval-menu__item';
+        item.setAttribute('role', 'menuitem');
+        item.dataset.decision = way.decision;
+        var label = document.createElement('span');
+        label.className = 'approval-menu__label';
+        label.textContent = way.label;
+        label.dir = 'auto';
+        var hint = document.createElement('span');
+        hint.className = 'approval-menu__hint';
+        hint.textContent = way.hint;
+        hint.dir = 'auto';
+        item.append(label, hint);
+        item.addEventListener('click', function() {
+          sendApprovalAnswer(entry, { decision: way.decision });
+        });
+        menu.appendChild(item);
+      });
+      entry.more = more;
+      entry.menu = menu;
+      wireMenuKeyboard(menu, more, function() { closeApprovalMenu(entry); });
+      more.addEventListener('click', function(event) {
+        event.stopPropagation();
+        var open = !menu.classList.contains('open');
+        menu.classList.toggle('open', open);
+        more.setAttribute('aria-expanded', String(open));
+        if (!open) return;
+        closeMenusExcept(menu);
+        menu.style.setProperty('--approval-menu-bottom', entry.actions.offsetHeight + 4 + 'px');
+        menu.style.setProperty('--menu-room', Math.max(0, entry.actions.getBoundingClientRect().top - 12) + 'px');
+        focusMenuItem(menu, 0);
+      });
+    }
+
+    document.addEventListener('click', function(event) {
+      var entry = frontApproval();
+      if (entry && entry.menu && !entry.menu.contains(event.target)) closeApprovalMenu(entry);
+    });
+
+    function changeCounts(change) {
+      var counts = document.createElement('span');
+      counts.className = 'change-counts';
+      if (change.added > 0 || change.removed === 0) {
+        var added = document.createElement('span');
+        added.className = 'change-counts__added';
+        added.textContent = '+' + change.added;
+        counts.appendChild(added);
+      }
+      if (change.removed > 0) {
+        var removed = document.createElement('span');
+        removed.className = 'change-counts__removed';
+        removed.textContent = '\u2212' + change.removed;
+        counts.appendChild(removed);
+      }
+      return counts;
+    }
+
+    // Built from elements and text only: the lines come from files and models.
+    function changeView(change) {
+      var view = document.createElement('div');
+      view.className = 'change-view';
+      var numbered = change.rows.some(function(row) { return typeof row.line === 'number'; });
+      if (!numbered) view.classList.add('change-view--plain');
+      change.rows.forEach(function(row) {
+        if (row.kind === 'gap' || row.kind === 'more') {
+          var gap = document.createElement('div');
+          gap.className = 'change-gap' + (row.kind === 'more' ? ' change-gap--' + row.what : '');
+          gap.textContent = row.kind === 'more'
+            ? pluralText(row.what === 'added' ? L10N.moreAdded : L10N.moreRemoved, row.count)
+            : typeof row.count === 'number' ? pluralText(L10N.unchangedLines, row.count) : '…';
+          gap.dir = 'auto';
+          view.appendChild(gap);
+          return;
+        }
+        var line = document.createElement('div');
+        line.className = 'change-row change-row--' + row.kind;
+        var number = document.createElement('span');
+        number.className = 'change-row__line';
+        number.textContent = typeof row.line === 'number' ? String(row.line) : '';
+        var mark = document.createElement('span');
+        mark.className = 'change-row__mark';
+        mark.textContent = row.kind === 'added' ? '+' : row.kind === 'removed' ? '\u2212' : ' ';
+        var text = document.createElement('span');
+        text.className = 'change-row__text';
+        if (row.mark) {
+          var word = document.createElement('span');
+          word.className = 'change-row__word';
+          word.textContent = row.text.slice(row.mark[0], row.mark[1]);
+          text.append(row.text.slice(0, row.mark[0]), word, row.text.slice(row.mark[1]));
+        } else {
+          text.textContent = row.text;
+        }
+        line.append(number, mark, text);
+        view.appendChild(line);
+      });
+      if (change.hiddenRows > 0) {
+        var more = document.createElement('div');
+        more.className = 'change-gap';
+        more.textContent = pluralText(L10N.moreLinesHidden, change.hiddenRows);
+        more.dir = 'auto';
+        view.appendChild(more);
+      }
+      return view;
+    }
+
+    function openInEditorButton(label, open) {
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'icon-btn change-file__open';
+      button.title = label;
+      button.setAttribute('aria-label', label);
+      var icon = document.createElement('span');
+      icon.className = 'codicon codicon-diff-single';
+      icon.setAttribute('aria-hidden', 'true');
+      button.appendChild(icon);
+      button.addEventListener('click', function(event) {
+        event.stopPropagation();
+        open();
+      });
+      return button;
+    }
+
+    function approvalFileRow(payload, change, index, named) {
+      var row = document.createElement('div');
+      row.className = 'change-file approval-card__file';
+      if (named) {
+        var name = document.createElement('span');
+        name.className = 'change-file__name';
+        name.textContent = change.name;
+        row.appendChild(name);
+      }
+      if (change.folder) {
+        var folder = document.createElement('span');
+        folder.className = 'change-file__folder';
+        folder.textContent = change.folder;
+        row.appendChild(folder);
+      }
+      row.title = change.path;
+      row.appendChild(changeCounts(change));
+      row.appendChild(openInEditorButton(
+        payload.reviewable ? L10N.editBeforeAllowing : L10N.openInEditor,
+        function() {
+          vscode.postMessage({
+            type: 'reviewApprovalChange',
+            payload: { requestId: payload.requestId, index: index },
+          });
+        }
+      ));
+      return row;
+    }
+
+    // The runtime's own words stay the question wherever they say more than which
+    // file it is about.
+    var RUNTIME_QUESTIONS = {
+      'Allow this command?': L10N.runCommand,
+      'Allow this PowerShell command?': L10N.runCommand,
+      'This command could be destructive. Allow it?': L10N.runDestructive,
+      "This command turns the repository's git hooks off. Allow it?": L10N.runWithoutHooks,
+    };
+
+    function approvalTitle(payload) {
+      var changes = payload.changes || [];
+      if (changes.length === 0 || payload.askReason === 'protected_path') {
+        return Object.prototype.hasOwnProperty.call(RUNTIME_QUESTIONS, payload.summary)
+          ? RUNTIME_QUESTIONS[payload.summary]
+          : payload.summary;
+      }
+      if (changes.length > 1) return pluralText(L10N.editFiles, changes.length);
+      return fillText(changes[0].status === 'created' ? L10N.createFile : L10N.editFile, {
+        name: changes[0].name,
+      });
+    }
+
+    function approvalIcon(payload) {
+      var changes = payload.changes || [];
+      if (changes.length > 0) return changes[0].status === 'created' && changes.length === 1 ? 'new-file' : 'edit';
+      if (payload.command) return 'terminal';
+      return 'shield';
+    }
+
+    function approvalNotes(payload, extra) {
+      var notes = document.createElement('div');
+      notes.className = 'approval-card__notes';
+      approvalHighlights(payload.detail).forEach(function(line) {
+        var highlight = document.createElement('p');
         highlight.className = 'approval-card__highlight';
-        var highlightLabel = document.createElement('span');
-        highlightLabel.className = 'approval-card__highlight-label';
-        highlightLabel.textContent = highlights[h].label + ': ';
-        var highlightValue = document.createElement('span');
-        highlightValue.textContent = highlights[h].value;
-        highlight.appendChild(highlightLabel);
-        highlight.appendChild(highlightValue);
-        card.appendChild(highlight);
-      }
+        var label = document.createElement('span');
+        label.className = 'approval-card__highlight-label';
+        label.textContent = line.label + ': ';
+        var value = document.createElement('span');
+        value.textContent = line.value;
+        highlight.append(label, value);
+        notes.appendChild(highlight);
+      });
+      var lines = extra.slice();
+      if (APPROVAL_REASONS[payload.askReason]) lines.push(APPROVAL_REASONS[payload.askReason]);
+      if (payload.riskLevel === 'high' && payload.reversible === false) lines.push(L10N.cannotBeUndone);
+      lines.forEach(function(line) {
+        var note = document.createElement('p');
+        note.className = 'approval-card__note';
+        note.textContent = line;
+        note.dir = 'auto';
+        notes.appendChild(note);
+      });
+      return notes.childNodes.length > 0 ? notes : null;
+    }
 
-      if (payload.detail) {
+    function renderApprovalCard(payload) {
+      if (approvalCards[payload.requestId]) return;
+      var entry = mountApprovalEntry(payload, approvalIcon(payload), approvalTitle(payload));
+      var card = entry.el;
+      var changes = payload.changes || [];
+      // The host asks for a slower answer: no choice is filled or under the Enter key.
+      if (payload.riskLevel === 'high') card.setAttribute('data-serious', '');
+
+      var body = document.createElement('div');
+      body.className = 'approval-card__body';
+      body.tabIndex = 0;
+      body.setAttribute('role', 'region');
+      body.setAttribute('aria-label', L10N.approvalContent);
+      var extra = [];
+      if (changes.length === 1) {
+        card.insertBefore(approvalFileRow(payload, changes[0], 0, false), entry.actions);
+        body.appendChild(changeView(changes[0]));
+      } else if (changes.length > 1) {
+        changes.forEach(function(change, index) {
+          body.appendChild(approvalFileRow(payload, change, index, true));
+          body.appendChild(changeView(change));
+        });
+      } else if (payload.command && payload.detail.indexOf(payload.command) === 0) {
+        var command = document.createElement('pre');
+        command.className = 'approval-card__command';
+        command.textContent = payload.command;
+        body.appendChild(command);
+        extra = payload.detail.slice(payload.command.length).split('\\n').filter(function(line) {
+          return line.trim() !== '';
+        });
+      } else if (payload.detail) {
         var detail = document.createElement('pre');
         detail.className = 'approval-card__detail';
         detail.textContent = payload.detail;
-        card.appendChild(detail);
+        body.appendChild(detail);
       }
+      if (body.childNodes.length > 0) card.insertBefore(body, entry.actions);
+      if (changes.length === 0 && payload.reviewable) {
+        entry.head.insertBefore(openInEditorButton(L10N.editBeforeAllowing, function() {
+          vscode.postMessage({ type: 'reviewApprovalChange', payload: { requestId: payload.requestId } });
+        }), entry.position);
+      }
+      var notes = approvalNotes(payload, extra);
+      if (notes) card.insertBefore(notes, entry.actions);
 
-      var actions = document.createElement('div');
-      actions.className = 'approval-card__actions';
-      if (payload.reviewable) {
-        var review = document.createElement('button');
-        review.type = 'button';
-        review.className = 'approval-card__action';
-        review.textContent = 'Review change';
-        review.title = 'Open the proposed file in a diff. Edit it or revert parts, then approve to write your version.';
-        review.addEventListener('click', function () {
-          vscode.postMessage({
-            type: 'reviewApprovalChange',
-            payload: { requestId: payload.requestId },
-          });
-        });
-        actions.appendChild(review);
-      }
-      for (var i = 0; i < APPROVAL_ACTIONS.length; i++) {
-        (function (action) {
-          if (action.decision === 'session' && payload.sessionScopeOffered === false) return;
-          var button = document.createElement('button');
-          button.type = 'button';
-          button.className =
-            'approval-card__action' +
-            (action.variant ? ' approval-card__action--' + action.variant : '');
-          button.dataset.decision = action.decision;
-          button.textContent =
-            action.decision === 'session'
-              ? APPROVE_VERB + ' ' + payload.toolLabel + ' for session'
-              : action.label;
-          button.addEventListener('click', function () {
-            sendApprovalAnswer(card, actions, {
-              requestId: payload.requestId,
-              decision: action.decision,
-            });
-          });
-          actions.appendChild(button);
-        })(APPROVAL_ACTIONS[i]);
-      }
-      if (payload.alwaysAllow) {
-        var always = document.createElement('button');
-        always.type = 'button';
-        always.className = 'approval-card__action';
-        always.dataset.decision = 'always';
-        always.textContent = L10N.alwaysAllow;
-        always.title = L10N.alwaysAllowHint;
-        always.addEventListener('click', function () {
-          sendApprovalAnswer(card, actions, { requestId: payload.requestId, decision: 'always' });
-        });
-        var denyButton = actions.querySelector('[data-decision="deny"]');
-        actions.insertBefore(always, denyButton);
-      }
-      var guidance = document.createElement('input');
-      guidance.type = 'text';
-      guidance.className = 'approval-card__guidance';
-      guidance.maxLength = ${REMOTE_CODE_LIMITS.guidanceLength};
-      guidance.placeholder = 'Or deny and tell AGI what to do instead, then press Enter';
-      guidance.setAttribute('aria-label', 'Deny and tell AGI what to do instead');
-      guidance.addEventListener('keydown', function (event) {
-        if (event.key !== 'Enter' || event.isComposing || event.keyCode === 229) return;
-        if (!guidance.value.trim()) return;
-        event.preventDefault();
-        sendApprovalAnswer(card, actions, {
-          requestId: payload.requestId,
-          decision: 'deny',
-          guidance: guidance.value.trim(),
-        });
+      entry.about = changes.length > 0
+        ? changes.map(function(change) { return change.path; })
+        : payload.command ? [payload.command] : [];
+      // The lines of a change are read by going into them; the question names the file.
+      var described = [changes.length > 0 ? null : body, notes].filter(function(part) {
+        return part && part.childNodes.length > 0;
       });
-      actions.appendChild(guidance);
-      card.appendChild(actions);
+      described.forEach(function(part, index) { part.id = 'approval-' + payload.requestId + '-' + index; });
+      var describedBy = described.map(function(part) { return part.id; }).join(' ');
+      if (describedBy) card.setAttribute('aria-describedby', describedBy);
 
-      approvalCards[payload.requestId] = { el: card, actions: actions };
-      messagesEl.appendChild(card);
-      // The turn is blocked on this card, so it is brought into view whether or
-      // not the reader had scrolled up, and with its last row showing: in a
-      // narrow sidebar the stacked buttons made it taller than the space above
-      // the composer, and Deny and Abort sat below the fold. Focus must not
-      // scroll back up to the first button.
-      followTranscriptEnd(true);
-      var first = actions.querySelector('.approval-card__action');
-      if (first && document.activeElement !== userInput) first.focus({ preventScroll: true });
+      var allowGroup = document.createElement('span');
+      allowGroup.className = 'approval-card__allow';
+      var allow = approvalButton(L10N.allow, 'once', true);
+      allow.title = L10N.allowOnce;
+      if (describedBy) allow.setAttribute('aria-describedby', describedBy);
+      allow.addEventListener('click', function() { sendApprovalAnswer(entry, { decision: 'once' }); });
+      allowGroup.appendChild(allow);
+      var ways = [];
+      // Fewer ways to say yes where a yes cannot be taken back.
+      var lasting = payload.riskLevel !== 'high';
+      if (lasting && payload.sessionScopeOffered !== false) {
+        ways.push({
+          decision: 'session',
+          label: ALLOW_IN_CHAT[payload.toolLabel] ||
+            fillText(L10N.allowInChat, { what: payload.toolLabel }),
+          hint: L10N.allowInChatHint,
+        });
+      }
+      if (lasting && payload.alwaysAllow) {
+        ways.push({ decision: 'always', label: L10N.alwaysAllow, hint: L10N.alwaysAllowHint });
+      }
+      addWiderWaysToAllow(entry, allowGroup, ways);
+      var deny = approvalButton(L10N.deny, 'deny', false);
+      deny.title = L10N.denyHint;
+      deny.addEventListener('click', function() { sendApprovalAnswer(entry, { decision: 'deny' }); });
+      entry.actions.append(allowGroup, deny);
+      entry.firstChoice = card.hasAttribute('data-serious') ? null : allow;
+      showApprovalEntry(entry);
       return card;
     }
 
     function renderQuestionCard(payload) {
       if (approvalCards[payload.requestId]) return;
-      hideEmptyState();
-      var card = document.createElement('section');
-      card.className = 'approval-card';
-      card.dataset.requestId = payload.requestId;
-      card.setAttribute('role', 'group');
-      card.setAttribute('aria-label', 'AGI asks, ' + payload.question.text);
-
-      var head = document.createElement('div');
-      head.className = 'approval-card__head';
-      var icon = document.createElement('span');
-      icon.className = 'codicon codicon-question';
-      icon.setAttribute('aria-hidden', 'true');
-      var headText = document.createElement('h3');
-      headText.className = 'approval-card__title';
-      headText.textContent = 'AGI asks';
-      head.appendChild(icon);
-      head.appendChild(headText);
-      card.appendChild(head);
-
-      var summary = document.createElement('div');
-      summary.className = 'approval-card__summary';
-      summary.textContent = payload.question.text;
-      card.appendChild(summary);
-
-      function respond(decision, text) {
-        sendApprovalAnswer(card, actions, text
-          ? { requestId: payload.requestId, decision: decision, answer: text }
-          : { requestId: payload.requestId, decision: decision });
-      }
-
-      var actions = document.createElement('div');
-      actions.className = 'approval-card__actions';
+      var entry = mountApprovalEntry(payload, 'comment-discussion', payload.question.text);
+      entry.question = true;
       const options = payload.question.options;
       const detailsByLabel = new Map((payload.question.optionDetails || []).map(function(option) {
         return [option.label, option];
       }));
-      const detailed = options.some(function(label) { return detailsByLabel.has(label); });
-      const choices = detailed ? document.createElement('div') : actions;
-      if (detailed) {
-        choices.className = 'question-options';
-        actions.appendChild(choices);
-      }
+      const choices = document.createElement('div');
+      choices.className = 'question-options';
       options.forEach(function(label) {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'approval-card__action';
-        button.textContent = label;
-        button.addEventListener('click', function () { respond('once', label); });
-        if (!detailed) {
-          choices.appendChild(button);
-          return;
-        }
         const option = document.createElement('div');
         option.className = 'question-option';
+        const button = approvalButton('', '', false);
+        button.dataset.answer = label;
+        const name = document.createElement('span');
+        name.className = 'question-option__label';
+        name.textContent = label;
+        button.appendChild(name);
+        button.addEventListener('click', function() {
+          sendApprovalAnswer(entry, { decision: 'once', answer: label });
+        });
+        if (!entry.firstChoice) entry.firstChoice = button;
         option.appendChild(button);
         const detail = detailsByLabel.get(label);
         if (detail && detail.description) {
-          const description = document.createElement('p');
+          const description = document.createElement('span');
           description.className = 'question-option__description';
           description.textContent = detail.description;
-          option.appendChild(description);
+          button.appendChild(description);
         }
         if (detail && detail.preview) {
           const preview = document.createElement('details');
           preview.className = 'question-option__preview';
           const toggle = document.createElement('summary');
-          toggle.textContent = 'Preview';
-          toggle.setAttribute('aria-label', 'Preview ' + label);
+          toggle.textContent = L10N.preview;
+          toggle.setAttribute('aria-label', L10N.preview + ' ' + label);
           const snippet = document.createElement('pre');
           snippet.className = 'tool-call__code';
           snippet.tabIndex = 0;
@@ -8571,43 +9025,24 @@ export function getWebviewContent(
         }
         choices.appendChild(option);
       });
-      var skip = document.createElement('button');
-      skip.type = 'button';
-      skip.className = 'approval-card__action';
-      skip.textContent = 'Skip';
-      skip.title = 'Close the question without answering; AGI carries on with its best judgment.';
-      skip.addEventListener('click', function () {
-        respond('deny');
-      });
-      actions.appendChild(skip);
-      var typed = document.createElement('input');
-      typed.type = 'text';
-      typed.className = 'approval-card__guidance';
-      typed.maxLength = ${REMOTE_CODE_LIMITS.guidanceLength};
-      typed.placeholder =
-        payload.question.options.length > 0
-          ? 'Other answer, then Enter'
-          : 'Answer, then Enter';
-      typed.setAttribute('aria-label', 'Your answer');
-      typed.addEventListener('keydown', function (event) {
-        if (event.key !== 'Enter' || event.isComposing || event.keyCode === 229) return;
-        if (!typed.value.trim()) return;
-        event.preventDefault();
-        respond('once', typed.value.trim());
-      });
-      actions.appendChild(typed);
-      card.appendChild(actions);
+      if (options.length > 0) entry.el.insertBefore(choices, entry.actions);
+      var skip = approvalButton(L10N.skipQuestion, 'deny', false);
+      skip.classList.add('approval-card__action--quiet');
+      skip.title = L10N.skipQuestionHint;
+      skip.addEventListener('click', function() { sendApprovalAnswer(entry, { decision: 'deny' }); });
+      entry.actions.appendChild(skip);
+      showApprovalEntry(entry);
+      // Without choices the answer is typed, so the message box is where the person starts.
+      if (options.length === 0 && !entry.el.hidden) focusComposer();
+      return entry.el;
+    }
 
-      approvalCards[payload.requestId] = { el: card, actions: actions, question: true };
-      messagesEl.appendChild(card);
-      followTranscriptEnd();
-      if (followingTranscript) {
-        const target = payload.question.options.length > 0
-          ? actions.querySelector('.approval-card__action')
-          : typed;
-        target.focus();
-      }
-      return card;
+    function clearApprovals() {
+      approvalCards = {};
+      approvalOrder = [];
+      approvalDock.textContent = '';
+      document.body.classList.remove('is-waiting');
+      syncComposerPlaceholder();
     }
 
     function restartPendingToolClocks() {
@@ -8619,27 +9054,54 @@ export function getWebviewContent(
       }
     }
 
-    function resolveApprovalCard(requestId, outcome, answer, reason) {
-      if (outcome === 'once' || outcome === 'session' || outcome === 'always') {
-        restartPendingToolClocks();
+    function approvalOutcomeText(entry, outcome, answer, reason) {
+      if (reason) return reason;
+      if (!entry.question && outcome === 'deny' && entry.typed) {
+        return fillText(L10N.deniedWith, { text: entry.typed });
       }
+      if (!entry.question) return APPROVAL_OUTCOMES[outcome] || APPROVAL_OUTCOMES.expired;
+      if (outcome === 'once') {
+        return answer ? fillText(L10N.questionAnswered, { answer: answer }) : L10N.questionAnsweredPlain;
+      }
+      return outcome === 'deny' ? L10N.questionSkipped : APPROVAL_OUTCOMES.expired;
+    }
+
+    function resolveApprovalCard(requestId, outcome, answer, reason) {
+      var allowed = outcome === 'once' || outcome === 'session' || outcome === 'always';
+      if (allowed) restartPendingToolClocks();
       var entry = approvalCards[requestId];
       if (!entry) return;
       delete approvalCards[requestId];
-      entry.el.removeAttribute('aria-busy');
-      var notSent = entry.el.querySelector('.approval-card__not-sent');
-      if (notSent) notSent.remove();
-      entry.actions.remove();
-      var outcomeEl = document.createElement('div');
+      approvalOrder = approvalOrder.filter(function(id) { return id !== requestId; });
+      var heldFocus = entry.heldFocus || approvalDock.contains(document.activeElement);
+      entry.el.remove();
+      if (entry.menu) entry.menu.remove();
+      // Answered elsewhere at the same moment: what was typed here did not go through.
+      if (entry.typed && outcome !== (entry.question ? 'once' : 'deny')) {
+        putBackInComposer(entry.typed);
+        entry.typed = '';
+      }
+
+      var note = document.createElement('div');
+      note.className = 'approval-note';
+      note.dataset.requestId = requestId;
+      var icon = document.createElement('span');
+      icon.className = 'codicon codicon-' + (allowed ? 'check' : 'circle-slash');
+      icon.setAttribute('aria-hidden', 'true');
+      var outcomeEl = document.createElement('span');
       outcomeEl.className = 'approval-card__outcome';
-      outcomeEl.textContent = entry.question
-        ? outcome === 'once'
-          ? answer ? 'Answered: ' + answer : 'Answered.'
-          : outcome === 'deny'
-            ? 'Skipped.'
-            : APPROVAL_OUTCOMES.expired
-        : reason || APPROVAL_OUTCOMES[outcome] || APPROVAL_OUTCOMES.expired;
-      entry.el.appendChild(outcomeEl);
+      outcomeEl.textContent = approvalOutcomeText(entry, outcome, answer, reason);
+      outcomeEl.title = entry.title;
+      outcomeEl.dir = 'auto';
+      note.append(icon, outcomeEl);
+      (toolCallList || messagesEl).appendChild(note);
+
+      layOutApprovals();
+      followTranscriptEnd();
+      if (!heldFocus) return;
+      var next = frontApproval();
+      if (next) placeApprovalFocus(next);
+      else focusComposer();
     }
 
     // ── Editor context chips ──────────────────────────────────────────────────
@@ -8963,6 +9425,18 @@ export function getWebviewContent(
       });
     }
 
+    const pictureInput = document.getElementById('pictureInput');
+    document.getElementById('plusMenuPicture').addEventListener('click', function() {
+      plusMenu.classList.remove('open');
+      if (plusBtn) plusBtn.setAttribute('aria-expanded', 'false');
+      pictureInput.click();
+    });
+    pictureInput.addEventListener('change', function() {
+      acceptIncomingFiles(pictureInput.files);
+      pictureInput.value = '';
+      focusComposer();
+    });
+
     // Paste handler on the textarea, captures clipboard images (e.g. screenshot
     // from grim/Snipping Tool) without inserting the binary blob into the input.
     userInput.addEventListener('paste', function(e) {
@@ -9065,7 +9539,7 @@ export function getWebviewContent(
         removeQueuedControls(activeQueuedClientMessageId);
         showFollowUpStatus(
           msg.payload.queueRemaining > 0
-            ? 'Starting queued follow-up · ' + msg.payload.queueRemaining + ' waiting'
+            ? 'Starting queued follow-up, ' + msg.payload.queueRemaining + ' waiting'
             : 'Starting queued follow-up',
           'queued',
           msg.payload.queueRemaining > 0
@@ -9120,8 +9594,15 @@ export function getWebviewContent(
           appendMessageActions(currentAssistantEl, accumulatedContent, answerMeta(msg.payload));
           if (turnSources.length > 0) appendSources(currentAssistantEl, turnSources);
           if (msg.payload && msg.payload.turnId && msg.payload.changedFiles > 0) {
-            appendTurnChanges(currentAssistantEl, msg.payload.turnId, msg.payload.changedFiles);
+            appendTurnChanges(currentAssistantEl, msg.payload.turnId, msg.payload.changedFiles, true);
           }
+        }
+        if (msg.payload && msg.payload.turnId) {
+          endedTurn = {
+            id: msg.payload.turnId,
+            el: currentAssistantEl,
+            after: toolCallStack || messagesEl.lastElementChild
+          };
         }
         // A stopped answer otherwise ends mid-sentence and reads as complete. A stop
         // before the first word still ends the turn, so it gets its own marker.
@@ -9203,8 +9684,14 @@ export function getWebviewContent(
           msg.payload.name,
           msg.payload.category,
           msg.payload.summary,
-          msg.payload.input
+          msg.payload.input,
+          msg.payload.changes
         );
+      }
+
+      else if (msg.type === 'toolCallChanges') {
+        var waitingWrite = toolCallMap[msg.payload.toolUseId];
+        if (waitingWrite && waitingWrite.kind === 'write') showToolChanges(waitingWrite, msg.payload.changes);
       }
 
       else if (msg.type === 'toolCallEnd') {
@@ -9214,15 +9701,19 @@ export function getWebviewContent(
           tcEnd.el.classList.add(msg.payload.isError ? 'tool-call--error' : 'tool-call--done');
           if (msg.payload.isError) toolCallStackHasError = true;
           renderToolResponse(tcEnd, msg.payload.output, msg.payload.isError);
-          tcEnd.responseSection.style.display = '';
+          if (!tcEnd.showsChange || msg.payload.isError) tcEnd.responseSection.style.display = '';
           var elapsedMs =
             typeof tcEnd.startedAt === 'number'
               ? Math.max(0, Date.now() - tcEnd.startedAt)
               : msg.payload.elapsedMs;
-          if (typeof elapsedMs === 'number') {
-            tcEnd.summaryEl.textContent += ' · ' + formatElapsedMs(elapsedMs);
+          // A moment says nothing about the work, so only a wait is timed.
+          if (typeof elapsedMs === 'number' && elapsedMs >= 1000) {
+            tcEnd.timeEl.textContent = formatElapsedMs(elapsedMs);
           }
-          updateActivitySummary(tcEnd.summaryEl.textContent, false);
+          settleToolIcon(tcEnd, msg.payload.isError);
+          if (msg.payload.isError) tcEnd.countsEl.textContent = '';
+          if (!msg.payload.isError && tcEnd.showsChange && !focusView) openToolRow(tcEnd, true);
+          updateActivitySummary(tcEnd.summaryText, false);
         }
       }
 
@@ -9346,8 +9837,10 @@ export function getWebviewContent(
       else if (msg.type === 'modelPickerData') {
         var payload = msg.payload || {};
         var sheetOpen = Boolean(modelPopoverEl && modelPopoverEl.classList.contains('open'));
-        // A late refresh never reopens a sheet the user already closed.
-        if (!payload.refresh || sheetOpen) {
+        var asked = !payload.refresh && modelListsAsked > 0;
+        if (asked) modelListsAsked--;
+        // A late answer never reopens a sheet the user already closed.
+        if (sheetOpen || (!payload.refresh && !asked)) {
           openModelPopover(payload.groups || [], payload.currentModel || modelSelect.value, payload.refresh === true);
         }
       }
@@ -9510,7 +10003,15 @@ export function getWebviewContent(
         slashCommands = msg.payload.items || [];
         slashCommandsLoaded = true;
         if (slashMenu && slashMenu.classList.contains('open')) {
+          var focusedRow = slashMenu.contains(document.activeElement) ? document.activeElement : null;
+          var focusedName = focusedRow && focusedRow.querySelector('.slash-menu-item-name');
           renderSlashMenu(slashRenderFilter());
+          if (focusedRow) {
+            focusMenuItem(slashMenu, Math.max(0, menuItemsOf(slashMenu).findIndex(function(row) {
+              var rowName = row.querySelector('.slash-menu-item-name');
+              return focusedName && rowName && rowName.textContent === focusedName.textContent;
+            })));
+          }
         }
       }
 
@@ -9599,7 +10100,8 @@ export function getWebviewContent(
         clearContextUsage();
         applyAuthoritativeSessionBoundary(msg.payload.trustMode, msg.payload.provider);
         invalidateAttachmentBatches();
-        approvalCards = {};
+        setHeaderTitle(msg.payload.title);
+        clearApprovals();
         activeQueuedClientMessageId = null;
         removeTyping();
         setStreaming(false);
@@ -9648,7 +10150,7 @@ export function getWebviewContent(
         msg.payload.turns.forEach(function(turn) {
           var reply = savedReplies.get(turn.turnId);
           if (reply && !reply.querySelector('.turn-changes')) {
-            appendTurnChanges(reply, turn.turnId, turn.changedFiles);
+            appendTurnChanges(reply, turn.turnId, turn.changedFiles, !streaming);
           }
         });
         followTranscriptEnd();
@@ -9659,8 +10161,16 @@ export function getWebviewContent(
           if (row.dataset.turnId !== msg.payload.turnId) return;
           var summary = row.querySelector('.turn-changes__summary');
           var count = msg.payload.changedFiles;
-          if (summary) summary.textContent = count === 1 ? '1 file changed' : count + ' files changed';
+          if (summary) summary.textContent = filesChangedText(count);
         });
+      }
+
+      else if (msg.type === 'turnFilesUndone') {
+        markTurnUndone(msg.payload.turnId, msg.payload.partly);
+      }
+
+      else if (msg.type === 'turnFiles') {
+        renderTurnFiles(msg.payload);
       }
 
       else if (msg.type === 'subagents') {
@@ -9682,6 +10192,7 @@ export function getWebviewContent(
       }
 
       else if (msg.type === 'conversationCleared') {
+        setHeaderTitle('');
         closeSideQuestion();
         renderSubagents([]);
         lastSendPayload = null;
@@ -9689,7 +10200,7 @@ export function getWebviewContent(
         clearContextUsage();
         resetAuthoritativeSessionBoundary();
         invalidateAttachmentBatches();
-        approvalCards = {};
+        clearApprovals();
         messagesEl.innerHTML = '';
         activePlanCard = null;
         mountEmptyState();
@@ -9714,6 +10225,7 @@ export function getWebviewContent(
       }
 
       else if (msg.type === 'addUserMessage') {
+        hideEmptyState();
         addMessage('user', msg.payload.text);
       }
 
@@ -9871,7 +10383,7 @@ export function getWebviewContent(
       while (i >= 0 && val[i] !== '@' && val[i] !== ' ' && val[i] !== '\\n') { i--; }
       if (i >= 0 && val[i] === '@') {
         var query = val.substring(i + 1, pos);
-        if (query.length > 0 && !/\\s/.test(query)) {
+        if (!/\\s/.test(query) && (query.length > 0 || i === 0 || /\\s/.test(val[i - 1]))) {
           mentionStart = i;
           mentionQuery = query;
           vscode.postMessage({ type: 'fileSearch', payload: { query: query } });
@@ -9904,6 +10416,27 @@ export function getWebviewContent(
       }
     }
 
+    function fillMentionItem(item, found) {
+      var folder = found.path.slice(-1) === '/';
+      var symbol = !folder && found.label.indexOf(found.path) !== 0;
+      var icon = document.createElement('span');
+      icon.className = 'codicon codicon-' + (folder ? 'folder' : symbol ? 'symbol-method' : 'file');
+      icon.setAttribute('aria-hidden', 'true');
+      var name = document.createElement('span');
+      name.className = 'mention-item__name';
+      var place = document.createElement('span');
+      place.className = 'mention-item__place';
+      if (symbol) {
+        name.textContent = found.label.split(', ')[0];
+        place.textContent = found.label.split(', ').slice(1).join(', ');
+      } else {
+        name.textContent = fileNameOf(found.path) + found.label.slice(found.path.length).replace(/, folder$/, '');
+        place.textContent = folderOf(found.path);
+      }
+      item.title = found.label;
+      item.append(icon, name, place);
+    }
+
     function showMentionResults(files) {
       if (files.length === 0) { hideMentionDropdown(); return; }
       mentionDropdown.innerHTML = '';
@@ -9914,7 +10447,7 @@ export function getWebviewContent(
         item.id = 'mention-option-' + idx;
         item.setAttribute('role', 'option');
         item.setAttribute('aria-selected', String(idx === 0));
-        item.textContent = f.label;
+        fillMentionItem(item, f);
         item._mentionReference = f;
         item.addEventListener('mousedown', function(e) {
           e.preventDefault();
@@ -9922,6 +10455,7 @@ export function getWebviewContent(
         });
         mentionDropdown.appendChild(item);
       });
+      fitMenu(mentionDropdown);
       mentionDropdown.className = 'mention-dropdown visible';
       userInput.setAttribute('aria-activedescendant', 'mention-option-0');
     }
@@ -10027,7 +10561,7 @@ export function getWebviewContent(
       activePlanCard.revising = false;
       activePlanCard.feedback = '';
       var completed = steps.filter(function(item) { return item.status === 'completed'; }).length;
-      activePlanCard.count.textContent = completed + '/' + steps.length + ' complete';
+      activePlanCard.count.textContent = fillText(L10N.approvalPosition, { position: completed, count: steps.length });
       activePlanCard.explanation.textContent = plan.explanation || '';
       activePlanCard.explanation.hidden = !plan.explanation;
       activePlanCard.list.textContent = '';
@@ -10049,7 +10583,9 @@ export function getWebviewContent(
           var status = document.createElement('span');
           status.className = 'plan-card__status';
           status.setAttribute('aria-hidden', 'true');
-          status.textContent = item.status === 'completed' ? '✓' : item.status === 'in_progress' ? '→' : '○';
+          status.classList.add('codicon', item.status === 'completed'
+            ? 'codicon-pass-filled'
+            : item.status === 'in_progress' ? 'codicon-loading' : 'codicon-circle-large-outline');
           var text = document.createElement('span');
           text.className = 'plan-card__step-text';
           text.textContent = item.step;
@@ -10123,29 +10659,50 @@ export function getWebviewContent(
     }
 
     var TOOL_ICONS = {
-      bash: '$(terminal)', shell: '$(terminal)', run_command: '$(terminal)',
-      read: '$(file)', read_file: '$(file)', file_read: '$(file)',
-      write: '$(file-add)', write_file: '$(file-add)', create_file: '$(file-add)',
-      edit: '$(edit)', edit_file: '$(edit)', apply_patch: '$(edit)',
-      search: '$(search)', web_search: '$(search)', grep: '$(search)',
-      web_fetch: '$(globe)', fetch: '$(globe)', browser: '$(globe)',
-      list_dir: '$(folder)', fs_list: '$(folder)', list_files: '$(folder)',
-      mcp: '$(plug)', tool: '$(plug)',
+      read_file: 'book', read_many_files: 'book', read: 'book', file_read: 'book', view_file: 'book',
+      write_file: 'edit', write: 'edit', create_file: 'new-file', edit: 'edit', edit_file: 'edit',
+      multiedit: 'edit', apply_patch: 'edit', notebook_edit: 'notebook',
+      list_directory: 'folder', list_dir: 'folder', fs_list: 'folder', list_files: 'folder',
+      search_files: 'search', grep_files: 'search', grep: 'search', glob: 'search', search: 'search',
+      tool_search: 'search', web_search: 'globe', web_fetch: 'globe', fetch: 'globe', browser: 'globe',
+      run_command: 'terminal', powershell: 'terminal', bash: 'terminal', shell: 'terminal',
+      command_output: 'terminal', command_stop: 'terminal', generate_image: 'file-media',
+      ask_user: 'comment-discussion', update_plan: 'tasklist', todo_read: 'tasklist', todo_write: 'tasklist',
+      skill: 'library', memory: 'database', agent: 'agent', task: 'agent', spawn_teammate: 'agent',
+      mcp: 'mcp', tool: 'tools',
+    };
+    var CATEGORY_ICONS = {
+      'web-search': 'globe', 'web-fetch': 'globe', shell: 'terminal', 'code-execution': 'terminal',
+      'computer-use': 'device-desktop', filesystem: 'file', skill: 'library', memory: 'database',
+      mcp: 'mcp', connector: 'mcp', artifact: 'file-media',
+    };
+    // What a row starts with. A tool without a line here keeps its own name.
+    var TOOL_VERBS = {
+      read_file: L10N.toolRead, read_many_files: L10N.toolRead, read: L10N.toolRead,
+      file_read: L10N.toolRead, view_file: L10N.toolRead,
+      list_directory: L10N.toolList, list_dir: L10N.toolList, fs_list: L10N.toolList, list_files: L10N.toolList,
+      search_files: L10N.toolSearch, grep_files: L10N.toolSearch, grep: L10N.toolSearch,
+      glob: L10N.toolSearch, search: L10N.toolSearch,
+      web_search: L10N.toolSearchWeb, web_fetch: L10N.toolOpenPage, fetch: L10N.toolOpenPage,
+      run_command: L10N.toolRun, powershell: L10N.toolRun, bash: L10N.toolRun, shell: L10N.toolRun,
+      skill: L10N.toolUseSkill,
     };
 
+    function toolKey(name) {
+      return String(name || '').toLowerCase().replace(/[- ]/g, '_');
+    }
+
     function getToolIcon(name, category) {
-      if (category === 'web-search') return '$(search)';
-      if (category === 'web-fetch' || category === 'computer-use') return '$(globe)';
-      if (category === 'shell' || category === 'code-execution') return '$(terminal)';
-      if (category === 'filesystem') return '$(file)';
-      if (category === 'skill') return '$(book)';
-      if (category === 'mcp' || category === 'connector') return '$(plug)';
-      var key = name.toLowerCase().replace(/[- ]/g, '_');
-      return TOOL_ICONS[key] || '$(symbol-misc)';
+      var key = toolKey(name);
+      if (TOOL_ICONS[key]) return TOOL_ICONS[key];
+      if (key.indexOf('git_') === 0) return 'source-control';
+      if (key.indexOf('browser_') === 0) return 'globe';
+      return CATEGORY_ICONS[category] || 'tools';
     }
 
     function getToolLabel(name) {
-      return name.replace(/_/g, ' ').replace(/\\b[a-z]/g, function(c) { return c.toUpperCase(); });
+      var words = String(name || '').replace(/_/g, ' ').trim();
+      return words.charAt(0).toUpperCase() + words.slice(1);
     }
 
     // A JSON dump escapes every newline inside a string value, which is what
@@ -10177,34 +10734,207 @@ export function getWebviewContent(
     var TOOL_WRITE_NAMES = ${JSON.stringify(Object.fromEntries(FILE_WRITE_TOOL_NAMES.map((name) => [name, 1])))};
     var TOOL_SNIPPET_LINES = 40;
 
-    function appendTurnChanges(container, turnId, count) {
-      var row = document.createElement('div');
-      row.className = 'turn-changes';
-      row.dataset.turnId = turnId;
+    // The reply whose files are listed once the saved changes are read, a moment after it ended.
+    var endedTurn = null;
+    var LISTED_TURN_FILES = 6;
+
+    function filesChangedText(count) {
+      return pluralText(L10N.filesChanged, count);
+    }
+
+    function appendTurnChanges(container, turnId, count, offerUndo) {
+      var box = document.createElement('div');
+      box.className = 'turn-changes';
+      box.dataset.turnId = turnId;
+      var head = document.createElement('div');
+      head.className = 'turn-changes__head';
       var summary = document.createElement('span');
       summary.className = 'turn-changes__summary';
-      summary.textContent = count === 1 ? '1 file changed' : count + ' files changed';
-      row.appendChild(summary);
+      summary.textContent = filesChangedText(count);
       var review = document.createElement('button');
       review.type = 'button';
       review.className = 'turn-changes__review';
-      review.textContent = 'Review changes';
-      review.title = 'Open the saved changes for this reply';
+      review.textContent = L10N.reviewChanges;
+      review.title = L10N.reviewChangesHint;
       review.addEventListener('click', function () {
         vscode.postMessage({ type: 'reviewTurnChanges', payload: { turnId: turnId } });
       });
-      row.appendChild(review);
-      container.appendChild(row);
+      var undo = document.createElement('button');
+      undo.type = 'button';
+      undo.className = 'turn-changes__undo';
+      undo.textContent = L10N.undoFiles;
+      undo.title = L10N.undoFilesHint;
+      undo.addEventListener('click', function () {
+        vscode.postMessage({ type: 'undoTurnChanges', payload: { turnId: turnId } });
+      });
+      head.append(summary);
+      if (offerUndo) head.append(undo);
+      head.append(review);
+      box.appendChild(head);
+      dropEarlierUndo(box);
+      container.appendChild(box);
+      return box;
+    }
+
+    function keepFocusBeside(undo) {
+      if (document.activeElement !== undo) return;
+      undo.closest('.turn-changes__head').querySelector('.turn-changes__review').focus();
+    }
+
+    // Only the newest list offers it, and only while nothing runs.
+    function dropEarlierUndo(newest) {
+      messagesEl.querySelectorAll('.turn-changes__undo').forEach(function(button) {
+        if (newest && newest.contains(button)) return;
+        keepFocusBeside(button);
+        button.remove();
+      });
+    }
+
+    function markTurnUndone(turnId, partly) {
+      messagesEl.querySelectorAll('.turn-changes').forEach(function(box) {
+        if (box.dataset.turnId !== turnId) return;
+        var undo = box.querySelector('.turn-changes__undo');
+        if (!undo) return;
+        var done = document.createElement('span');
+        done.className = 'turn-changes__undone';
+        done.setAttribute('role', 'status');
+        done.textContent = partly ? L10N.filesPartlyUndone : L10N.filesUndone;
+        keepFocusBeside(undo);
+        undo.replaceWith(done);
+      });
+    }
+
+    function turnChangesBox(turnId, count) {
+      var boxes = messagesEl.querySelectorAll('.turn-changes');
+      for (var i = 0; i < boxes.length; i++) {
+        if (boxes[i].dataset.turnId === turnId) return boxes[i];
+      }
+      if (!endedTurn || endedTurn.id !== turnId) return null;
+      // A list that comes late, while the next reply runs, is no longer the last word on its files.
+      if (endedTurn.el) return appendTurnChanges(endedTurn.el, turnId, count, !streaming);
+      var holder = document.createElement('div');
+      var box = appendTurnChanges(holder, turnId, count, !streaming);
+      if (endedTurn.after && endedTurn.after.isConnected) endedTurn.after.after(box);
+      else messagesEl.appendChild(box);
+      return box;
+    }
+
+    function turnFileRow(turnId, file) {
+      var item = document.createElement('li');
+      var row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'change-file turn-changes__file';
+      row.title = file.path;
+      var icon = document.createElement('span');
+      icon.className = 'codicon codicon-' +
+        (file.status === 'added' ? 'new-file' : file.status === 'deleted' ? 'trash' : 'edit');
+      icon.setAttribute('aria-hidden', 'true');
+      var status = document.createElement('span');
+      status.className = 'visually-hidden';
+      status.textContent = file.status === 'added'
+        ? L10N.fileAdded
+        : file.status === 'deleted' ? L10N.fileDeleted : L10N.fileEdited;
+      var name = document.createElement('span');
+      name.className = 'change-file__name';
+      name.textContent = file.name;
+      row.append(icon, status, name);
+      if (file.folder) {
+        var folder = document.createElement('span');
+        folder.className = 'change-file__folder';
+        folder.textContent = file.folder;
+        row.appendChild(folder);
+      }
+      if (!file.binary) row.appendChild(changeCounts(file));
+      row.addEventListener('click', function() {
+        vscode.postMessage({ type: 'reviewTurnChanges', payload: { turnId: turnId, path: file.path } });
+      });
+      item.appendChild(row);
+      return item;
+    }
+
+    function renderTurnFiles(payload) {
+      var count = payload.files.length + payload.more;
+      var box = turnChangesBox(payload.turnId, count);
+      if (!box) return;
+      box.querySelector('.turn-changes__summary').textContent = filesChangedText(count);
+      var head = box.querySelector('.turn-changes__head');
+      var total = changeCounts(payload.files.reduce(function(sum, file) {
+        return { added: sum.added + file.added, removed: sum.removed + file.removed };
+      }, { added: 0, removed: 0 }));
+      var earlierTotal = head.querySelector('.change-counts');
+      if (earlierTotal) earlierTotal.remove();
+      head.querySelector('.turn-changes__summary').after(total);
+      var earlier = box.querySelector('.turn-changes__files');
+      if (earlier) earlier.remove();
+      var list = document.createElement('ul');
+      list.className = 'turn-changes__files';
+      payload.files.forEach(function(file, index) {
+        var item = turnFileRow(payload.turnId, file);
+        item.hidden = index >= LISTED_TURN_FILES;
+        list.appendChild(item);
+      });
+      if (payload.files.length > LISTED_TURN_FILES) {
+        var rest = document.createElement('li');
+        var showAll = document.createElement('button');
+        showAll.type = 'button';
+        showAll.className = 'change-view__all';
+        showAll.textContent = pluralText(L10N.showMoreFiles, payload.files.length - LISTED_TURN_FILES);
+        showAll.addEventListener('click', function() {
+          list.querySelectorAll('li[hidden]').forEach(function(item) { item.hidden = false; });
+          var next = list.children[LISTED_TURN_FILES].querySelector('button');
+          rest.remove();
+          placeFocus(next);
+        });
+        rest.appendChild(showAll);
+        list.appendChild(rest);
+      }
+      box.appendChild(list);
+      followTranscriptEnd();
     }
 
     function toolKind(name, category) {
-      var key = String(name || '').toLowerCase().replace(/[- ]/g, '_');
+      var key = toolKey(name);
       if (TOOL_COMMAND_NAMES[key] || category === 'shell' || category === 'code-execution') {
         return 'command';
       }
       if (TOOL_READ_NAMES[key]) return 'read';
       if (TOOL_WRITE_NAMES[key]) return 'write';
       return 'other';
+    }
+
+    function fileNameOf(filePath) {
+      return filePath.replace(/\\\\/g, '/').replace(/\\/+$/, '').split('/').pop() || filePath;
+    }
+
+    function folderOf(filePath) {
+      var parts = filePath.replace(/\\\\/g, '/').replace(/\\/+$/, '').split('/');
+      return parts.slice(0, -1).join('/');
+    }
+
+    // One row in the person's words: what it does, to what, and where that is.
+    function describeTool(name, kind, input, summary, changes) {
+      var filePath = toolArgument(input, ['path', 'file_path', 'filename']);
+      var verb = TOOL_VERBS[toolKey(name)] || (kind === 'command' ? L10N.toolRun : getToolLabel(name));
+      if (kind === 'write') {
+        if (changes && changes.length > 1) {
+          return { verb: L10N.toolEdit, target: pluralText(L10N.fileCount, changes.length), folder: '' };
+        }
+        var change = changes && changes[0];
+        var target = change ? change.name : filePath ? fileNameOf(filePath) : summary;
+        return {
+          verb: change && change.status === 'created' ? L10N.toolCreate : L10N.toolEdit,
+          target: target,
+          folder: change ? change.folder : filePath ? folderOf(filePath) : '',
+        };
+      }
+      if (kind === 'command') {
+        var command = toolArgument(input, ['command', 'script']);
+        return { verb: verb, target: (command || summary).trim().split('\\n')[0], folder: '', code: command !== '' };
+      }
+      if (kind === 'read' && filePath) {
+        return { verb: verb, target: fileNameOf(filePath), folder: folderOf(filePath) };
+      }
+      return { verb: verb, target: summary || '', folder: '' };
     }
 
     function toolArgument(input, keys) {
@@ -10232,42 +10962,6 @@ export function getWebviewContent(
       var lines = String(text || '').split('\\n');
       if (lines.length <= limit) return { text: lines.join('\\n'), hidden: 0 };
       return { text: lines.slice(0, limit).join('\\n'), hidden: lines.length - limit };
-    }
-
-    function countPatchLines(patch) {
-      var lines = String(patch || '').split('\\n');
-      var added = 0;
-      var removed = 0;
-      for (var i = 0; i < lines.length; i++) {
-        if (/^\\+\\+\\+|^---/.test(lines[i])) continue;
-        if (lines[i].charAt(0) === '+') added++;
-        else if (lines[i].charAt(0) === '-') removed++;
-      }
-      return { added: added, removed: removed };
-    }
-
-    function writeDiffStat(name, input) {
-      var key = String(name || '').toLowerCase().replace(/[- ]/g, '_');
-      var oldText = toolArgument(input, ['old_string', 'old_text', 'old']);
-      var newText = toolArgument(input, ['new_string', 'new_text', 'new']);
-      if (oldText !== '' || newText !== '') {
-        var removed = oldText === '' ? 0 : oldText.split('\\n').length;
-        var added = newText === '' ? 0 : newText.split('\\n').length;
-        return fillText(L10N.lineDelta, { added: added, removed: removed });
-      }
-      if (key === 'apply_patch') {
-        var patch = toolArgument(input, ['patch', 'diff', 'content']);
-        if (patch !== '') {
-          var counted = countPatchLines(patch);
-          return fillText(L10N.lineDelta, { added: counted.added, removed: counted.removed });
-        }
-      }
-      var content = toolArgument(input, ['content', 'contents', 'text']);
-      if (content !== '') {
-        var written = content.split('\\n').length;
-        return pluralText(L10N.linesWritten, written);
-      }
-      return '';
     }
 
     function codeBlock(text) {
@@ -10319,6 +11013,38 @@ export function getWebviewContent(
       return (value / 1000).toFixed(value < 10000 ? 1 : 0) + ' s';
     }
 
+    var ACTIVITY_COUNTS = { write: L10N.didEdit, command: L10N.didRun, read: L10N.didRead, search: L10N.didSearch };
+
+    // "Edited 2 files, ran 1 command": the finished group in one line.
+    function describeActivity() {
+      var counts = { write: 0, command: 0, read: 0, search: 0 };
+      var files = { write: {}, read: {} };
+      toolCallList.querySelectorAll('.tool-call[data-did]:not(.tool-call--error)').forEach(function(row) {
+        var did = row.dataset.did;
+        if (files[did] && row.dataset.path) {
+          if (files[did][row.dataset.path]) return;
+          files[did][row.dataset.path] = true;
+        }
+        counts[did] += Number(row.dataset.files || 1);
+      });
+      var parts = [];
+      Object.keys(counts).forEach(function(did) {
+        if (counts[did] > 0) parts.push(pluralText(ACTIVITY_COUNTS[did], counts[did]));
+      });
+      // Two facts read at a glance; a failure is always one of the things said.
+      parts = parts.slice(0, 2);
+      var failed = toolCallList.querySelectorAll('.tool-call--error').length;
+      if (failed > 0) parts.push(pluralText(L10N.didFail, failed));
+      var text = parts.join(L10N.listSeparator);
+      return text.charAt(0).toUpperCase() + text.slice(1);
+    }
+
+    function nameActivity(title) {
+      if (!toolCallStack) return;
+      toolCallStack.querySelector('.activity-group__title').textContent =
+        title || (approvalOrder.length > 0 ? L10N.activityWaiting : L10N.activityWorking);
+    }
+
     function updateActivitySummary(latestSummary, terminal) {
       if (!toolCallStack || !activityMeta || !activityIcon || !toolCallList) return;
       // The turn's own "Working on your request" row is status, not an action.
@@ -10341,10 +11067,22 @@ export function getWebviewContent(
         if (completed > 0) parts.push(pluralText(L10N.completedCount, completed));
         if (errors > 0) parts.push(pluralText(L10N.errors, errors));
       }
-      if (latestSummary) parts.push(latestSummary);
-      activityMeta.textContent = parts.length ? parts.join(' · ') : L10N.starting;
+      // The counts are for a screen reader; what is seen while it works is the step itself.
+      var countsText = parts.length ? parts.join(L10N.listSeparator) : L10N.starting;
+      activityMeta.textContent = '';
+      if (terminal || !latestSummary) {
+        activityMeta.textContent = countsText;
+      } else {
+        var spoken = document.createElement('span');
+        spoken.className = 'visually-hidden';
+        spoken.textContent = countsText + ', ';
+        activityMeta.append(spoken, latestSummary);
+      }
       var status = terminal ? (errors > 0 || toolCallStackHasError ? 'error' : 'done') : 'working';
       toolCallStack.dataset.status = status;
+      var described = terminal ? describeActivity() : '';
+      if (described) toolCallStack.dataset.described = '';
+      nameActivity(terminal ? described || L10N.activity : null);
       activityIcon.className = 'activity-group__icon codicon codicon-' +
         (status === 'error' ? 'error' : status === 'done' ? 'check' : 'loading');
     }
@@ -10384,13 +11122,12 @@ export function getWebviewContent(
       iconEl.setAttribute('aria-hidden', 'true');
       var titleEl = document.createElement('span');
       titleEl.className = 'activity-group__title';
-      titleEl.textContent = L10N.activity;
+      titleEl.textContent = L10N.activityWorking;
       var metaEl = document.createElement('span');
       metaEl.className = 'activity-group__meta';
       metaEl.textContent = L10N.starting;
       var chevronEl = document.createElement('span');
-      chevronEl.className = 'activity-group__chevron';
-      chevronEl.textContent = '▼';
+      chevronEl.className = 'activity-group__chevron codicon codicon-chevron-down';
       chevronEl.setAttribute('aria-hidden', 'true');
       summaryButton.appendChild(iconEl);
       summaryButton.appendChild(titleEl);
@@ -10414,133 +11151,208 @@ export function getWebviewContent(
       return listEl;
     }
 
-    function createToolCallEl(toolUseId, name, category, summary, input) {
+    function openToolRow(row, open) {
+      row.el.classList.toggle('tool-call--open', open);
+      row.barEl.setAttribute('aria-expanded', String(open));
+    }
+
+    function settleToolIcon(row, failed) {
+      row.iconEl.className = 'tool-call__icon codicon codicon-' + (failed ? 'error' : row.iconName);
+    }
+
+    function shortened(view) {
+      var hidden = view.childNodes.length - 10;
+      if (hidden <= 2) return null;
+      view.classList.add('change-view--short');
+      var all = document.createElement('button');
+      all.type = 'button';
+      all.className = 'change-view__all';
+      all.textContent = pluralText(L10N.showMoreLines, hidden);
+      all.addEventListener('click', function() {
+        view.classList.remove('change-view--short');
+        all.remove();
+      });
+      return all;
+    }
+
+    // The row of an edit: its counts on the line, its lines below.
+    function showToolChanges(row, changes) {
+      if (!changes || changes.length === 0) return;
+      var words = describeTool(row.name, 'write', row.input, row.summaryText, changes);
+      row.labelEl.textContent = words.verb;
+      row.summaryEl.textContent = words.target;
+      row.folderEl.textContent = words.folder;
+      row.countsEl.textContent = '';
+      row.countsEl.appendChild(changeCounts(changes.reduce(function(sum, change) {
+        return { added: sum.added + change.added, removed: sum.removed + change.removed };
+      }, { added: 0, removed: 0 })));
+      row.el.dataset.path = changes[0].path;
+      if (changes.length > 1) {
+        row.el.dataset.files = String(changes.length);
+        delete row.el.dataset.path;
+      }
+      row.showsChange = true;
+      row.requestSection.className = 'tool-call__section tool-call__section--change';
+      row.requestSection.textContent = '';
+      changes.forEach(function(change) {
+        if (changes.length > 1) {
+          var file = document.createElement('div');
+          file.className = 'change-file';
+          var name = document.createElement('span');
+          name.className = 'change-file__name';
+          name.textContent = change.path;
+          file.append(name, changeCounts(change));
+          row.requestSection.appendChild(file);
+        }
+        var view = changeView(change);
+        var all = shortened(view);
+        row.requestSection.appendChild(view);
+        if (all) row.requestSection.appendChild(all);
+      });
+    }
+
+    function createToolCallEl(toolUseId, name, category, summary, input, changes) {
       var stack = ensureToolCallStack();
-      var icon = getToolIcon(name, category);
-      var label = getToolLabel(name);
+      var kind = toolKind(name, category);
+      var filePath = toolArgument(input, ['path', 'file_path', 'filename']);
+      var words = describeTool(name, kind, input, summary || '', changes);
 
       var wrapper = document.createElement('div');
       wrapper.className = 'tool-call tool-call--pending';
       wrapper.dataset.id = toolUseId;
+      var did = kind === 'other' && getToolIcon(name, category) === 'search' ? 'search' : kind;
+      if (did !== 'other') wrapper.dataset.did = did;
+      if (filePath) wrapper.dataset.path = filePath;
 
+      var line = document.createElement('div');
+      line.className = 'tool-call__line';
       var bar = document.createElement('button');
       bar.type = 'button';
       bar.className = 'tool-call__bar';
       bar.setAttribute('aria-expanded', 'false');
 
       var iconEl = document.createElement('span');
-      var codiconName = icon.replace('$(', '').replace(')', '');
-      iconEl.className = 'tool-call__icon codicon codicon-' + codiconName;
+      iconEl.className = 'tool-call__icon codicon codicon-' + getToolIcon(name, category);
       iconEl.setAttribute('aria-hidden', 'true');
 
       var labelEl = document.createElement('span');
       labelEl.className = 'tool-call__label';
-      labelEl.textContent = label;
+      labelEl.textContent = words.verb;
 
       var summaryEl = document.createElement('span');
-      summaryEl.className = 'tool-call__summary';
-      summaryEl.textContent = summary || '';
+      summaryEl.className = 'tool-call__summary' + (words.code ? ' tool-call__summary--code' : '');
+      summaryEl.textContent = words.target;
+      if (filePath) summaryEl.title = filePath;
+
+      var folderEl = document.createElement('span');
+      folderEl.className = 'tool-call__folder';
+      folderEl.textContent = words.folder;
+      var countsEl = document.createElement('span');
+      countsEl.className = 'tool-call__counts';
+      var timeEl = document.createElement('span');
+      timeEl.className = 'tool-call__time';
 
       var chevron = document.createElement('span');
-      chevron.className = 'tool-call__chevron';
-      chevron.textContent = '▶';
+      chevron.className = 'tool-call__chevron codicon codicon-chevron-right';
+      chevron.setAttribute('aria-hidden', 'true');
 
-      bar.appendChild(iconEl);
-      bar.appendChild(labelEl);
-      bar.appendChild(summaryEl);
-      bar.appendChild(chevron);
-
-      var kind = toolKind(name, category);
-      var filePath = toolArgument(input, ['path', 'file_path', 'filename']);
+      bar.append(iconEl, labelEl, summaryEl, folderEl, countsEl, timeEl, chevron);
+      line.appendChild(bar);
+      if (filePath && (kind === 'read' || kind === 'write')) {
+        line.appendChild(kind === 'write'
+          ? openInEditorButton(L10N.openInEditor, function() {
+              vscode.postMessage({ type: 'openToolDiff', payload: { path: filePath } });
+            })
+          : openFileButton(filePath));
+        line.lastChild.classList.add('tool-call__open');
+      }
 
       var bodyEl = document.createElement('div');
       bodyEl.className = 'tool-call__body';
 
       var requestSection = document.createElement('div');
       requestSection.className = 'tool-call__section';
-      var requestLabel = document.createElement('div');
-      requestLabel.className = 'tool-call__section-label';
-      requestSection.appendChild(requestLabel);
-
-      var requestEl;
       if (kind === 'command') {
-        requestLabel.textContent = 'Command';
-        requestEl = codeBlock('$ ' + toolArgument(input, ['command', 'script']));
-      } else if (kind === 'read' || kind === 'write') {
-        requestLabel.textContent = kind === 'read' ? 'File' : 'Wrote';
-        requestEl = document.createElement('div');
-        requestEl.className = 'tool-call__path';
-        requestEl.textContent = filePath || formatToolPayload(input);
-      } else {
-        requestLabel.textContent = 'Request';
-        requestEl = document.createElement('pre');
+        requestSection.appendChild(codeBlock('$ ' + toolArgument(input, ['command', 'script'])));
+      } else if (kind === 'write') {
+        var content = toolArgument(input, ['content', 'contents', 'text']);
+        if (content !== '') countsEl.textContent = pluralText(L10N.linesWritten, content.split('\\n').length);
+        else if (!changes) requestSection.appendChild(codeBlock(formatToolPayload(input)));
+      } else if (kind === 'other') {
+        var requestLabel = document.createElement('div');
+        requestLabel.className = 'tool-call__section-label';
+        requestLabel.textContent = L10N.toolRequest;
+        var requestEl = document.createElement('pre');
         requestEl.className = 'tool-call__payload';
         requestEl.textContent = formatToolPayload(input);
-      }
-      requestSection.appendChild(requestEl);
-
-      if (kind === 'write') {
-        var stat = writeDiffStat(name, input);
-        if (stat) {
-          var statEl = document.createElement('div');
-          statEl.className = 'tool-call__diffstat';
-          statEl.textContent = stat;
-          requestSection.appendChild(statEl);
-        }
-        if (filePath) {
-          var openDiff = document.createElement('button');
-          openDiff.type = 'button';
-          openDiff.className = 'tool-call__open-diff';
-          openDiff.textContent = 'Open diff';
-          openDiff.addEventListener('click', function (event) {
-            event.stopPropagation();
-            vscode.postMessage({ type: 'openToolDiff', payload: { path: filePath } });
-          });
-          requestSection.appendChild(openDiff);
-        }
+        requestSection.append(requestLabel, requestEl);
       }
 
       var responseSection = document.createElement('div');
       responseSection.className = 'tool-call__section';
       responseSection.style.display = 'none';
-      var responseLabel = document.createElement('div');
-      responseLabel.className = 'tool-call__section-label';
-      responseLabel.textContent = kind === 'command' ? 'Output' : kind === 'read' ? 'Snippet' : 'Response';
+      if (kind === 'other') {
+        var responseLabel = document.createElement('div');
+        responseLabel.className = 'tool-call__section-label';
+        responseLabel.textContent = L10N.toolResponse;
+        responseSection.appendChild(responseLabel);
+      }
       var responseEl = document.createElement('pre');
       responseEl.className = kind === 'other' ? 'tool-call__payload' : 'tool-call__code';
-      responseSection.appendChild(responseLabel);
       responseSection.appendChild(responseEl);
 
-      bodyEl.appendChild(requestSection);
-      bodyEl.appendChild(responseSection);
-
-      wrapper.appendChild(bar);
-      wrapper.appendChild(bodyEl);
-
-      bar.addEventListener('click', function() {
-        var isOpen = wrapper.classList.contains('tool-call--open');
-        wrapper.classList.toggle('tool-call--open', !isOpen);
-        bar.setAttribute('aria-expanded', String(!isOpen));
-      });
+      bodyEl.append(requestSection, responseSection);
+      wrapper.append(line, bodyEl);
 
       stack.appendChild(wrapper);
-      updateActivitySummary(summary || label, false);
+      updateActivitySummary(summary || words.target || words.verb, false);
       followTranscriptEnd();
 
-      toolCallMap[toolUseId] = {
+      var row = {
         el: wrapper,
+        barEl: bar,
+        iconEl: iconEl,
+        iconName: getToolIcon(name, category),
+        labelEl: labelEl,
         bodyEl: bodyEl,
         summaryEl: summaryEl,
-        requestEl: requestEl,
+        folderEl: folderEl,
+        countsEl: countsEl,
+        timeEl: timeEl,
+        requestSection: requestSection,
         responseEl: responseEl,
         responseSection: responseSection,
         kind: kind,
-        // The runtime's own elapsed time starts before the approval card is
+        name: name,
+        input: input,
+        summaryText: summary || words.target || words.verb,
+        // The runtime's own elapsed time starts before the question is
         // answered, so a one-millisecond command reads as the minutes a person
         // took to say yes. This clock starts when the tool can actually run.
         startedAt: Date.now()
       };
-      return toolCallMap[toolUseId];
+      bar.addEventListener('click', function() {
+        openToolRow(row, !wrapper.classList.contains('tool-call--open'));
+      });
+      toolCallMap[toolUseId] = row;
+      if (kind === 'write') showToolChanges(row, changes);
+      return row;
+    }
+
+    function openFileButton(filePath) {
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'icon-btn';
+      button.title = L10N.openFile;
+      button.setAttribute('aria-label', L10N.openFile + ', ' + fileNameOf(filePath));
+      var icon = document.createElement('span');
+      icon.className = 'codicon codicon-go-to-file';
+      icon.setAttribute('aria-hidden', 'true');
+      button.appendChild(icon);
+      button.addEventListener('click', function() {
+        vscode.postMessage({ type: 'openPathReference', payload: { path: filePath } });
+      });
+      return button;
     }
 
     function upsertProgressEl(progressId, summary, detail, status) {
@@ -10564,8 +11376,7 @@ export function getWebviewContent(
         labelEl.className = 'tool-call__label';
 
         var chevron = document.createElement('span');
-        chevron.className = 'tool-call__chevron';
-        chevron.textContent = '▶';
+        chevron.className = 'tool-call__chevron codicon codicon-chevron-right';
 
         var bodyEl = document.createElement('div');
         bodyEl.className = 'tool-call__body progress-event__body';
@@ -10618,13 +11429,16 @@ export function getWebviewContent(
     function finalizeToolCallStack() {
       if (!toolCallStack) return;
       // A plain answer ran no actions; its only row is the turn's own status,
-      // and "1 action · Completed" would claim work that did not happen.
+      // and "1 action, Completed" would claim work that did not happen.
       if (
         toolCallList &&
         !toolCallStackHasError &&
         toolCallList.querySelectorAll('.tool-call:not([data-id="turn-work"])').length === 0 &&
         toolCallList.querySelectorAll('.tool-call--error').length === 0
       ) {
+        toolCallList.querySelectorAll('.approval-note').forEach(function(note) {
+          messagesEl.insertBefore(note, toolCallStack);
+        });
         toolCallStack.remove();
         toolCallStack = null;
         toolCallList = null;

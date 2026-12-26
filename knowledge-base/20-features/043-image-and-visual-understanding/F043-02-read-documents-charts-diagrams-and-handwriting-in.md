@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F043-02 Read documents, charts, diagrams and handwriting in an image
 
@@ -63,7 +64,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web and Desktop (hosted web app): composer plus menu row 'Add photos & files' (apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx:147).
 - Mobile: add-to-chat sheet rows 'Camera', 'Photos', 'Paste image', 'File' (apps/mobile/src/features/chat/components/AddToChatSheet.tsx:697-722).
 - CLI: /attach <file> and /attach --full <image>, which the help describes as for fine detail (apps/cli/src/tui/tui_app.rs:5484-5485).
-- VS Code: drag, paste or the + button 'Attach or use tools' (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:3356, 7720, 7730).
+- VS Code: drag, paste or the + button 'Attach or use tools', then 'Picture' (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts).
 - Chrome extension: side panel composer paste or picker (apps/extension/src/side_panel.ts:14584, 14688).
 
 **Before you start**

@@ -148,7 +148,7 @@ describe('buildGroupedQuickPickItems, row facts', () => {
       const usable = modelRows(tier).filter((row) => row.lock === undefined);
       expect(usable.length).toBeGreaterThan(0);
       for (const row of usable) {
-        expect(row.description.split(' · ').length, row.description).toBeLessThanOrEqual(2);
+        expect(row.description.split(', ').length, row.description).toBeLessThanOrEqual(2);
       }
     }
   });

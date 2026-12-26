@@ -7,13 +7,13 @@
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Show Skills"
+    "text": "AGI Code: Show Skills"
    }
   ],
   "needs": "at least one installed or created skill",
   "note": "The cited commandSetup.ts:2309 and surfaces/index.ts:382 quotes are gone; the list is built in capabilityManagement.ts (manageSkills) and settingsWebviewContent.ts.",
   "reachable": "yes",
-  "where": "Settings > Skills > Loaded skills (full list: Settings > Skills > Manage skills, or Command Palette > Code: Show Skills)"
+  "where": "Settings > Skills > Loaded skills (full list: Settings > Skills > Manage skills, or Command Palette > AGI Code: Show Skills)"
  },
  "S53.03": {
   "labels": [
@@ -55,13 +55,13 @@
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Show Skills"
+    "text": "AGI Code: Show Skills"
    }
   ],
   "needs": "at least one installed or created skill",
   "note": "A skill not yet allowed in this folder shows Not allowed in this folder yet in place of its description (capabilityManagement.ts).",
   "reachable": "yes",
-  "where": "Settings > Skills > Loaded skills (also Command Palette > Code: Show Skills)"
+  "where": "Settings > Skills > Loaded skills (also Command Palette > AGI Code: Show Skills)"
  },
  "S53.10": {
   "labels": [],

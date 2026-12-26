@@ -3,7 +3,7 @@
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Show Artifacts"
+    "text": "AGI Code: Show Artifacts"
    },
    {
     "file": "apps/extension-vscode/src/features/artifacts/artifactsTree.ts",
@@ -13,35 +13,35 @@
   "needs": "a signed-in AGI Cloud account with at least one code artifact",
   "note": "The code only covers AI-produced artifacts, not workspace source files; the tab language comes from the artifact's language or type, not from the file on disk.",
   "reachable": "yes",
-  "where": "Command palette (Cmd+Shift+P) > Code: Show Artifacts > pick a code artifact"
+  "where": "Command palette (Cmd+Shift+P) > AGI Code: Show Artifacts > pick a code artifact"
  },
  "S25.20": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Send Selection to a New Chat"
+    "text": "Send Selection to a New Chat"
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Explain Selection"
+    "text": "Explain Selection"
    }
   ],
   "needs": "a file open in the editor; a signed-in account to send the chat (not confirmed in the code)",
-  "note": "\"Code: Send Selection to a New Chat\" starts a new chat and resets the current conversation; if a reply is still being written it asks first.",
+  "note": "\"AGI Code: Send Selection to a New Chat\" starts a new chat and resets the current conversation; if a reply is still being written it asks first.",
   "reachable": "yes",
-  "where": "Open a file > select some text > right-click the selection > Code: Send Selection to a New Chat"
+  "where": "Open a file > select some text > right-click the selection > AGI Code > Send Selection to a New Chat"
  },
  "S25.21": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Send Selection to a New Chat"
+    "text": "Send Selection to a New Chat"
    }
   ],
   "needs": "a file open in the editor with several lines; a signed-in account to send the chat (not confirmed in the code)",
   "note": "The code has no page selection; it only handles text ranges in a text editor, so a page of a PDF or a page break is not covered.",
   "reachable": "yes",
-  "where": "Open a file > select a range of lines > right-click the selection > Code: Send Selection to a New Chat"
+  "where": "Open a file > select a range of lines > right-click the selection > AGI Code > Send Selection to a New Chat"
  },
  "S25.28": {
   "labels": [
@@ -51,18 +51,18 @@
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Copy Artifact Content"
+    "text": "AGI Code: Copy Artifact Content"
    }
   ],
   "needs": "a signed-in AGI Cloud account with at least one artifact",
   "note": "The copy command copies the whole artifact, not a selected part; no code path copies a selection from a preview tab, so Expected (selected content) is not matched by the code.",
   "reachable": "yes",
-  "where": "Command palette > Code: Show Artifacts > click the copy icon on an artifact row (tooltip Copy the content)"
+  "where": "Command palette > AGI Code: Show Artifacts > click the copy icon on an artifact row (tooltip Copy the content)"
  },
  "S25.29": {
   "labels": [],
   "needs": "a signed-in AGI Cloud account with at least one artifact",
-  "note": "No command opens an artifact or file in its native application. I searched apps/extension-vscode/src for revealFileInOS, openPath, openWith, \"Open With\", \"Reveal in\", \"native app\" and \"Open in\". The nearest match is \"Code: Open Published Artifact\" (openPublishedArtifact), which opens the share web page in the browser, not a native app.",
+  "note": "No command opens an artifact or file in its native application. I searched apps/extension-vscode/src for revealFileInOS, openPath, openWith, \"Open With\", \"Reveal in\", \"native app\" and \"Open in\". The nearest match is \"AGI Code: Open Published Artifact\" (openPublishedArtifact), which opens the share web page in the browser, not a native app.",
   "reachable": "unsure",
   "where": ""
  }

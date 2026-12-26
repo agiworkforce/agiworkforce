@@ -3,7 +3,7 @@
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Show Artifacts"
+    "text": "AGI Code: Show Artifacts"
    },
    {
     "file": "apps/extension-vscode/src/features/surfaces/index.ts",
@@ -13,6 +13,6 @@
   "needs": "a signed-in AGI Cloud account with at least one artifact, and a folder open in VS Code",
   "note": "No whole-app source download exists in the code (searched 'download source', 'downloadSource', 'source archive', 'zip' in apps/extension-vscode/src and package.json); plan's package.json:593 no longer holds it. The closest feature saves one artifact file into the workspace (registered at apps/extension-vscode/src/core/commandSetup.ts:2650), not the app's full source, and the command itself is hidden from the palette.",
   "reachable": "yes",
-  "where": "Command Palette > Code: Show Artifacts > pick an artifact row > hover it and click the save icon (tooltip: Save into the workspace)"
+  "where": "Command Palette > AGI Code: Show Artifacts > pick an artifact row > hover it and click the save icon (tooltip: Save into the workspace)"
  }
 }

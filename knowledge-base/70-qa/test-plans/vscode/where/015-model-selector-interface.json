@@ -11,9 +11,9 @@
    }
   ],
   "needs": "none",
-  "note": "The bottom status bar item (tooltip \"Code, click to change model\", apps/extension-vscode/src/extension.ts) also shows the model name.",
+  "note": "The bottom status bar item (tooltip \"AGI Code, click to change model\", apps/extension-vscode/src/extension.ts) also shows the model name.",
   "reachable": "yes",
-  "where": "Chat panel > bottom of the message box, the button that shows the model name (its tooltip is \"Model\"; it reads \"Auto\" by default)"
+  "where": "Chat panel > bottom row of the message box, the button that shows the model name (read aloud as \"Model:\" and the name; it reads \"Auto\" by default)"
  },
  "S15.02": {
   "labels": [
@@ -29,19 +29,23 @@
   "needs": "a signed-in account or a provider key",
   "note": "Headings in the chat list are built as \"Your providers \u00b7 <provider>\" or \"Managed Cloud \u00b7 <provider>\" and only appear for groups that have models.",
   "reachable": "yes",
-  "where": "Chat panel > the model button at the bottom of the message box > group headings in the list (for example \"Anthropic\"); also Command Palette > Code: Select Model > the provider headings in the list"
+  "where": "Chat panel > the model button at the bottom of the message box > group headings in the list (for example \"Anthropic\"); also Command Palette > AGI Code: Select Model > the provider headings in the list"
  },
  "S15.04": {
   "labels": [
    {
+    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
+    "text": "Search models"
+   },
+   {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Select Model"
+    "text": "AGI Code: Select Model"
    }
   ],
   "needs": "none",
-  "note": "The model button popover in the chat has no search box. Only the Command Palette list filters by typing.",
+  "note": "",
   "reachable": "yes",
-  "where": "Command Palette > Code: Select Model (the list opens with a text box; type to filter)"
+  "where": "Chat panel > model button > the field \"Search models\"; also Command Palette > AGI Code: Select Model (the list opens with a text box; type to filter)"
  },
  "S15.08": {
   "labels": [
@@ -61,13 +65,13 @@
   "needs": "a signed-in account whose plan includes Auto",
   "note": "The Auto list also has \"Fast\", \"Best\" and \"Economy\" variants shown as \"Auto \u00b7 <name>\" rows.",
   "reachable": "yes",
-  "where": "Chat panel > model button at the bottom of the message box > row \"Auto\" under Recommended; also Command Palette > Code: Select Model > row \"Auto\""
+  "where": "Chat panel > model button at the bottom of the message box > row \"Auto\" under Recommended; also Command Palette > AGI Code: Select Model > row \"Auto\""
  },
  "S15.09": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Select Model"
+    "text": "AGI Code: Select Model"
    },
    {
     "file": "apps/extension-vscode/package.json",
@@ -77,19 +81,19 @@
   "needs": "none",
   "note": "The default is saved only when no conversation exists (apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts selectModel). How a tester reaches the no-conversation state in the UI was not confirmed from code.",
   "reachable": "yes",
-  "where": "Command Palette > Code: Select Model, with no chat conversation open (the picker then saves a default); the saved value is the setting Default LLM model"
+  "where": "Command Palette > AGI Code: Select Model, with no chat conversation open (the picker then saves a default); the saved value is the setting Default LLM model"
  },
  "S15.10": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Select Model"
+    "text": "AGI Code: Select Model"
    }
   ],
   "needs": "a signed-in account or a provider key with at least one reachable model",
   "note": "The Select Model list only offers models the plan can use; locked rows open an upgrade or key prompt instead.",
   "reachable": "yes",
-  "where": "Command Palette > Code: Select Model > pick a model row (not Auto); or the model button at the bottom of the chat"
+  "where": "Command Palette > AGI Code: Select Model > pick a model row (not Auto); or the model button at the bottom of the chat"
  },
  "S15.11": {
   "labels": [
@@ -101,7 +105,7 @@
   "needs": "none",
   "note": "The row text is built from catalog best-for phrases, so it is a short tag list, not a written description. The chat model button popover uses the same description text.",
   "reachable": "yes",
-  "where": "Command Palette > Code: Select Model > the grey description text on each model row (the detail line shows the model id and limits)"
+  "where": "Command Palette > AGI Code: Select Model > the grey description text on each model row (the detail line shows the model id and limits)"
  },
  "S15.16": {
   "labels": [
@@ -121,12 +125,12 @@
   "needs": "none",
   "note": "",
   "reachable": "yes",
-  "where": "Command Palette > Code: Select Model > the speed word in the description of each model row"
+  "where": "Command Palette > AGI Code: Select Model > the speed word in the description of each model row"
  },
  "S15.17": {
   "labels": [],
   "needs": "none",
-  "note": "Searched apps/extension-vscode for cost and usage text in the model list. The picker rows show plan, speed and capability only, not cost or usage. MODEL_COST_RATES in apps/extension-vscode/src/features/model-picker/modelConstants.ts feeds only the token counter in apps/extension-vscode/src/data/tokenCounter.ts. Turn cost appears only as a status bar message after a turn (apps/extension-vscode/src/data/turnUsage.ts), and the Model Dashboard (Code: Model Dashboard) shows requests and latency, not cost.",
+  "note": "Searched apps/extension-vscode for cost and usage text in the model list. The picker rows show plan, speed and capability only, not cost or usage. MODEL_COST_RATES in apps/extension-vscode/src/features/model-picker/modelConstants.ts feeds only the token counter in apps/extension-vscode/src/data/tokenCounter.ts. Turn cost appears only as a status bar message after a turn (apps/extension-vscode/src/data/turnUsage.ts), and the Model Dashboard (AGI Code: Model Dashboard) shows requests and latency, not cost.",
   "reachable": "unsure",
   "where": ""
  },
@@ -144,12 +148,12 @@
   "needs": "a Free account or any account whose plan lacks some models",
   "note": "The plan names come from billing plan labels in code, so the exact words depend on the plan catalog.",
   "reachable": "yes",
-  "where": "Command Palette > Code: Select Model > the group heading \"Upgrade your AGI plan\" (locked rows sit under it); in the chat model button popover, a group with the text \"Your plan uses Auto; upgrade your AGI plan to choose these models\""
+  "where": "Command Palette > AGI Code: Select Model > the group heading \"Upgrade your AGI plan\" (locked rows sit under it); in the chat model button popover, a group with the text \"Your plan uses Auto; upgrade your AGI plan to choose these models\""
  },
  "S15.22": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
+    "file": "packages/ui/i18n/locales/en/vscode.json",
     "text": "Reasoning effort"
    },
    {
@@ -158,13 +162,13 @@
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Set Reasoning Effort"
+    "text": "AGI Code: Set Reasoning Effort"
    }
   ],
   "needs": "a reasoning-capable model (for example a thinking model on the plan)",
-  "note": "For a model without effort levels the group says \"This model does not take a reasoning effort.\"",
+  "note": "For a model that takes no effort the row is not there.",
   "reachable": "yes",
-  "where": "Chat panel > the button with tooltip \"Mode and reasoning effort\" at the bottom of the message box > group \"Reasoning effort\"; also Command Palette > Code: Set Reasoning Effort, and the \"...\" More actions menu > \"Next message effort\""
+  "where": "Chat panel > model button in the message box > \"Reasoning effort\" at the bottom of the menu; also Command Palette > AGI Code: Set Reasoning Effort, and for one message only More actions > Customize > \"Next message effort\""
  },
  "S15.27": {
   "labels": [
@@ -186,7 +190,7 @@
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Provider API Keys"
+    "text": "AGI Code: Provider API Keys"
    },
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts",
@@ -196,29 +200,29 @@
   "needs": "your own provider API key (from that provider's console)",
   "note": "The key is saved through the AGI CLI, and the list and its title are in apps/extension-vscode/src/features/surfaces/capabilityManagement.ts.",
   "reachable": "yes",
-  "where": "Command Palette > Code: Provider API Keys > pick a provider > enter the key; then the model button at the bottom of the chat shows models under \"Your providers\""
+  "where": "Command Palette > AGI Code: Provider API Keys > pick a provider > enter the key; then the model button at the bottom of the chat shows models under \"Your providers\""
  },
  "S15.29": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Select Model"
+    "text": "AGI Code: Select Model"
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Default LLM model"
+    "text": "Default model for new chats"
    }
   ],
   "needs": "none",
-  "note": "The value is saved to the global setting agiWorkforce.model. The package.json description mentions a shortcut cmd+shift+m, but no keybinding for agi-workforce.selectModel exists in package.json.",
+  "note": "The value is saved to the global setting agiWorkforce.model. The command has no keyboard shortcut in package.json.",
   "reachable": "yes",
-  "where": "Command Palette > Code: Select Model (with no conversation open) > pick a model; then reload VS Code and open a new chat to see the model button"
+  "where": "Command Palette > AGI Code: Select Model (with no conversation open) > pick a model; then reload VS Code and open a new chat to see the model button"
  },
  "S15.30": {
   "labels": [
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Sessions"
+    "text": "Chats"
    },
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
@@ -226,13 +230,13 @@
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Select Model"
+    "text": "AGI Code: Select Model"
    }
   ],
   "needs": "an existing chat with messages",
-  "note": "The conversation scope is chosen when a conversation exists (ChatStateManager.ts selectModel). Confirm the exact way a conversation gets created before a tester starts.",
+  "note": "The message comes only from the command. Picking a model with the model button changes the chat too, and no such message was found on that path (ChatStateManager.ts, selectModel). The conversation scope is chosen when a conversation exists. Confirm the exact way a conversation gets created before a tester starts.",
   "reachable": "yes",
-  "where": "Open a chat that already has messages (Sessions button in the chat header) > model button or Command Palette > Code: Select Model > pick a different model"
+  "where": "Open a chat that already has messages (Chats button in the chat header) > model button or Command Palette > AGI Code: Select Model > pick a different model"
  },
  "S15.34": {
   "labels": [
@@ -242,12 +246,12 @@
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Select Model"
+    "text": "AGI Code: Select Model"
    }
   ],
   "needs": "a chat on a model that can use tools or images, and a target model that cannot",
   "note": "The check runs only from the Command Palette path (commandSetup.ts). Choosing a model from the chat model button does not show this dialog. The check also needs catalog metadata for both models.",
   "reachable": "yes",
-  "where": "Command Palette > Code: Select Model > pick a model that cannot use tools, cannot read images, or has a smaller context than the current model; a modal dialog appears with the button \"Switch anyway\""
+  "where": "Command Palette > AGI Code: Select Model > pick a model that cannot use tools, cannot read images, or has a smaller context than the current model; a modal dialog appears with the button \"Switch anyway\""
  }
 }

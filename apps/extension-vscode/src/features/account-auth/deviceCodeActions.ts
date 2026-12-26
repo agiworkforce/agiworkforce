@@ -127,7 +127,7 @@ export function presentDeviceCode(
     message =
       userCode === undefined
         ? `Approve the sign-in in your browser.${where} ${openLink}`
-        : `Approve code ${userCode} in your browser.${where} ${copyCode} · ${openLink}`;
+        : `Approve code ${userCode} in your browser.${where} ${copyCode}, ${openLink}`;
   } else {
     message =
       userCode === undefined

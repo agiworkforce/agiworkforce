@@ -2,7 +2,7 @@
 id: "F073-01"
 type: "feature"
 title: "Chat in the sidebar and in an editor tab"
-aliases: ["AGI Code sidebar chat", "AGI Code view (agi-workforce.sidebar)", "Code: Open Chat", "Code: Open Chat in Editor", "AGI Chat editor tab (ChatEditorPanel)", "S73.01", "S73.02", "S73.28"]
+aliases: ["AGI Code sidebar chat", "AGI Code view (agi-workforce.sidebar)", "AGI Code: Open Chat", "AGI Code: Open Chat in Editor", "AGI Chat editor tab (ChatEditorPanel)", "S73.01", "S73.02", "S73.28"]
 area: "73 VS Code and IDE extension"
 available_on: ["vscode"]
 implementation: {web: "n/a", desktop: "n/a", mobile: "n/a", cli: "n/a", vscode: "built", chrome: "n/a"}
@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "7 of 12 sampled statements were correct; the others were corrected on this page"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F073-01 Chat in the sidebar and in an editor tab
 
@@ -61,7 +62,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Where to find it**
 
 - VS Code: activity-bar container titled 'AGI Code' with one webview view named 'AGI Code' (apps/extension-vscode/package.json:953-970).
-- VS Code: command palette titles 'Code: Open Chat' (agi-workforce.chat) and 'Code: Open Chat in Editor' (agi-workforce.openChatInEditor) (apps/extension-vscode/package.json:88-96).
+- VS Code: command palette titles 'AGI Code: Open Chat' (agi-workforce.chat) and 'AGI Code: Open Chat in Editor' (agi-workforce.openChatInEditor) (apps/extension-vscode/package.json:88-96).
 - VS Code: keyboard shortcut Cmd+Shift+A (Ctrl+Shift+A on Windows/Linux) runs agi-workforce.chat when no AGI diff is under the cursor (apps/extension-vscode/package.json:1487-1491).
 - VS Code: the editor-tab chat is titled 'AGI Chat', then 'AGI Chat 2' and so on (apps/extension-vscode/src/providers/chatEditorPanel.ts:63).
 - VS Code native Chat: participant named 'agi' (full name 'AGI Code') (apps/extension-vscode/package.json:891-896).
@@ -86,7 +87,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Journey**
 
-1. Click the 'AGI Code' icon in the activity bar, or run 'Code: Open Chat'. With setting chatLocation 'editor' the command opens the tab instead (apps/extension-vscode/src/core/commandSetup.ts:1111-1125; package.json:1456-1465).
+1. Click the 'AGI Code' icon in the activity bar, or run 'AGI Code: Open Chat'. With setting chatLocation 'editor' the command opens the tab instead (apps/extension-vscode/src/core/commandSetup.ts:1111-1125; package.json:1456-1465).
 2. Wait while the panel shows 'Checking the developer runtime…' (webviewContent.ts:4303-4307).
 3. If a status block shows, use its button (open folder, manage trust, install CLI, setup).
 4. When ready, type a message and send with Enter (or the key chosen in settings).
@@ -127,7 +128,7 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- agiWorkforce.useTerminal (default false, package.json:1472-1476) routes 'Code: Open Chat' to a terminal session instead of the webview when turned on (commandSetup.ts:1111-1115).
+- agiWorkforce.useTerminal (default false, package.json:1472-1476) routes 'AGI Code: Open Chat' to a terminal session instead of the webview when turned on (commandSetup.ts:1111-1115).
 
 **Not available**
 
@@ -148,7 +149,7 @@ From reading the code. Not a test result.
 
 1. With a trusted folder open and the CLI installed, clicking the AGI Code icon shows the chat and the status block disappears.
 2. Sending a message streams a reply; pressing stop ends it and the composer is usable again.
-3. Opening 'Code: Open Chat in Editor' twice gives tabs 'AGI Chat' and 'AGI Chat 2'.
+3. Opening 'AGI Code: Open Chat in Editor' twice gives tabs 'AGI Chat' and 'AGI Chat 2'.
 4. Opening a window with no folder shows 'Open a workspace' style text and an Open folder button.
 5. Opening an untrusted folder shows a Manage Trust button and sends nothing.
 6. A simulated 429 shows a rate-limit error with a retry control; a 402 shows a subscription error without a plain retry.
@@ -262,7 +263,7 @@ What has actually been seen by a person is in the Status table above. This secti
   2. Open the view.
   - Expected: Manage Trust button; no message can start a turn.
 - **Editor tab**
-  1. Run 'Code: Open Chat in Editor' twice.
+  1. Run 'AGI Code: Open Chat in Editor' twice.
   - Expected: Two tabs, AGI Chat and AGI Chat 2.
 - **Stop**
   1. Send a long request.
@@ -275,7 +276,7 @@ What has actually been seen by a person is in the Status table above. This secti
 **Where to look when it fails**
 
 - Developer output channel registered by registerDeveloperOutput (chatSetup.ts:45).
-- Command 'Code: Export Diagnostics' (agi-workforce.exportDiagnostics) requires sign-in and sends diagnostics to the cloud web origin, so it is a server call (commandSetup.ts:1504-1530).
+- Command 'AGI Code: Export Diagnostics' (agi-workforce.exportDiagnostics) requires sign-in and sends diagnostics to the cloud web origin, so it is a server call (commandSetup.ts:1504-1530).
 - Runtime spawn failures logged from localRuntimeClient.ts around line 2573.
 
 **Hands-on test plans**

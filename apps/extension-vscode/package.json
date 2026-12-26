@@ -91,7 +91,8 @@
       },
       {
         "command": "agi-workforce.openChatInEditor",
-        "title": "AGI Code: Open Chat in Editor",
+        "category": "AGI Code",
+        "title": "Open Chat in Editor",
         "icon": "$(comment-discussion)"
       },
       {
@@ -101,7 +102,8 @@
       },
       {
         "command": "agi-workforce.openSettings",
-        "title": "AGI Code: Open Settings",
+        "category": "AGI Code",
+        "title": "Open Settings",
         "icon": "$(settings-gear)"
       },
       {
@@ -135,22 +137,26 @@
       },
       {
         "command": "agi-workforce.explain",
-        "title": "AGI Code: Explain Selection",
+        "category": "AGI Code",
+        "title": "Explain Selection",
         "icon": "$(info)"
       },
       {
         "command": "agi-workforce.fix",
-        "title": "AGI Code: Fix Issue",
+        "category": "AGI Code",
+        "title": "Fix Issue",
         "icon": "$(wrench)"
       },
       {
         "command": "agi-workforce.refactor",
-        "title": "AGI Code: Refactor Code",
+        "category": "AGI Code",
+        "title": "Refactor Code",
         "icon": "$(symbol-class)"
       },
       {
         "command": "agi-workforce.generateTests",
-        "title": "AGI Code: Generate Tests",
+        "category": "AGI Code",
+        "title": "Generate Tests",
         "icon": "$(beaker)"
       },
       {
@@ -240,7 +246,8 @@
       },
       {
         "command": "agi-workforce.revisePlanFromDocument",
-        "title": "AGI Code: Revise the Plan with My Notes",
+        "category": "AGI Code",
+        "title": "Revise the Plan with My Notes",
         "icon": "$(comment-discussion)"
       },
       {
@@ -308,12 +315,14 @@
       },
       {
         "command": "agi-workforce.docs",
-        "title": "AGI Code: Generate Docs",
+        "category": "AGI Code",
+        "title": "Generate Docs",
         "icon": "$(book)"
       },
       {
         "command": "agi-workforce.codeReview",
-        "title": "AGI Code: Code Review",
+        "category": "AGI Code",
+        "title": "Code Review",
         "icon": "$(eye)"
       },
       {
@@ -348,12 +357,14 @@
       },
       {
         "command": "agi-workforce.explainError",
-        "title": "AGI Code: Explain Error",
+        "category": "AGI Code",
+        "title": "Explain Error",
         "icon": "$(error)"
       },
       {
         "command": "agi-workforce.askAboutCode",
-        "title": "AGI Code: Ask About Code",
+        "category": "AGI Code",
+        "title": "Ask About Code",
         "icon": "$(question)"
       },
       {
@@ -373,12 +384,14 @@
       },
       {
         "command": "agi-workforce.acceptDiff",
-        "title": "AGI Code: Accept Diff",
+        "category": "AGI Code",
+        "title": "Accept Diff",
         "icon": "$(check)"
       },
       {
         "command": "agi-workforce.rejectDiff",
-        "title": "AGI Code: Reject Diff",
+        "category": "AGI Code",
+        "title": "Reject Diff",
         "icon": "$(close)"
       },
       {
@@ -427,8 +440,63 @@
         "icon": "$(discard)"
       },
       {
+        "command": "agi-workforce.showProposedChange",
+        "title": "AGI Code: Show Proposed Change",
+        "icon": "$(diff)"
+      },
+      {
+        "command": "agi-workforce.allowProposedChange",
+        "category": "AGI Code",
+        "title": "Allow Change",
+        "icon": "$(check)"
+      },
+      {
+        "command": "agi-workforce.denyProposedChange",
+        "category": "AGI Code",
+        "title": "Deny Change",
+        "icon": "$(close)"
+      },
+      {
+        "command": "agi-workforce.keepAgentEdit",
+        "title": "AGI Code: Keep This Edit",
+        "icon": "$(check)"
+      },
+      {
+        "command": "agi-workforce.undoAgentEdit",
+        "title": "AGI Code: Undo This Edit",
+        "icon": "$(discard)"
+      },
+      {
+        "command": "agi-workforce.keepAllAgentEdits",
+        "title": "AGI Code: Keep All Edits in File",
+        "icon": "$(check-all)"
+      },
+      {
+        "command": "agi-workforce.undoAllAgentEdits",
+        "title": "AGI Code: Undo All Edits in File",
+        "icon": "$(discard)"
+      },
+      {
+        "command": "agi-workforce.compareAgentEdit",
+        "title": "AGI Code: Compare with Before the Reply",
+        "icon": "$(diff)"
+      },
+      {
+        "command": "agi-workforce.nextChange",
+        "category": "AGI Code",
+        "title": "Next Change",
+        "icon": "$(arrow-down)"
+      },
+      {
+        "command": "agi-workforce.previousChange",
+        "category": "AGI Code",
+        "title": "Previous Change",
+        "icon": "$(arrow-up)"
+      },
+      {
         "command": "agi-workforce.addToContext",
-        "title": "AGI Code: Add File to Context",
+        "category": "AGI Code",
+        "title": "Add File to Context",
         "icon": "$(pin)"
       },
       {
@@ -502,7 +570,8 @@
       },
       {
         "command": "agi-workforce.memory.rememberSelection",
-        "title": "AGI Code: Remember This"
+        "category": "AGI Code",
+        "title": "Remember This"
       },
       {
         "command": "agi-workforce.memory.edit",
@@ -815,7 +884,8 @@
       },
       {
         "command": "agi-workforce.sendSelectionToNewSession",
-        "title": "AGI Code: Send Selection to a New Chat"
+        "category": "AGI Code",
+        "title": "Send Selection to a New Chat"
       }
     ],
     "walkthroughs": [
@@ -974,6 +1044,12 @@
         }
       ]
     },
+    "submenus": [
+      {
+        "id": "agi-workforce.editorMenu",
+        "label": "AGI Code"
+      }
+    ],
     "menus": {
       "view/title": [
         {
@@ -983,6 +1059,12 @@
         }
       ],
       "editor/context": [
+        {
+          "submenu": "agi-workforce.editorMenu",
+          "group": "agi-workforce@1"
+        }
+      ],
+      "agi-workforce.editorMenu": [
         {
           "command": "agi-workforce.explain",
           "when": "editorHasSelection",
@@ -1046,6 +1128,36 @@
           "command": "agi-workforce.revisePlanFromDocument",
           "when": "agi-workforce.planDocumentOpen && resourceScheme == untitled && editorLangId == markdown",
           "group": "navigation"
+        },
+        {
+          "command": "agi-workforce.acceptDiff",
+          "when": "resourceScheme == agi-diff-proposal",
+          "group": "navigation@1"
+        },
+        {
+          "command": "agi-workforce.rejectDiff",
+          "when": "resourceScheme == agi-diff-proposal",
+          "group": "navigation@2"
+        },
+        {
+          "command": "agi-workforce.previousChange",
+          "when": "agi-workforce.agentEditsInEditor && !isInDiffEditor",
+          "group": "navigation@1"
+        },
+        {
+          "command": "agi-workforce.nextChange",
+          "when": "agi-workforce.agentEditsInEditor && !isInDiffEditor",
+          "group": "navigation@2"
+        },
+        {
+          "command": "agi-workforce.allowProposedChange",
+          "when": "resourceScheme == agi-proposed",
+          "group": "navigation@1"
+        },
+        {
+          "command": "agi-workforce.denyProposedChange",
+          "when": "resourceScheme == agi-proposed",
+          "group": "navigation@2"
         }
       ],
       "terminal/context": [
@@ -1134,6 +1246,46 @@
         {
           "command": "agi-workforce.rejectAllDiffsGlobal",
           "when": "agi-workforce.hasDiff"
+        },
+        {
+          "command": "agi-workforce.showProposedChange",
+          "when": "agi-workforce.hasDiff"
+        },
+        {
+          "command": "agi-workforce.allowProposedChange",
+          "when": "resourceScheme == agi-proposed"
+        },
+        {
+          "command": "agi-workforce.denyProposedChange",
+          "when": "resourceScheme == agi-proposed"
+        },
+        {
+          "command": "agi-workforce.keepAgentEdit",
+          "when": "agi-workforce.agentEditsInEditor"
+        },
+        {
+          "command": "agi-workforce.undoAgentEdit",
+          "when": "agi-workforce.agentEditsInEditor"
+        },
+        {
+          "command": "agi-workforce.keepAllAgentEdits",
+          "when": "agi-workforce.agentEditsInEditor"
+        },
+        {
+          "command": "agi-workforce.undoAllAgentEdits",
+          "when": "agi-workforce.agentEditsInEditor"
+        },
+        {
+          "command": "agi-workforce.compareAgentEdit",
+          "when": "agi-workforce.agentEditsInEditor"
+        },
+        {
+          "command": "agi-workforce.nextChange",
+          "when": "agi-workforce.hasDiff || agi-workforce.agentEditsInEditor"
+        },
+        {
+          "command": "agi-workforce.previousChange",
+          "when": "agi-workforce.hasDiff || agi-workforce.agentEditsInEditor"
         },
         {
           "command": "agi-workforce.openPathReference",
@@ -1380,6 +1532,11 @@
           "default": false,
           "description": "Show AGI Code action lenses above every function and class. Off by default: the lenses render on every declaration in every open file, which competes with the editor's own lenses (references, implementations, test status). The same actions are always available from the right-click menu and the sidebar."
         },
+        "agiWorkforce.markAgentEdits": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show what a reply changed in an open file: new lines are coloured, and each change has Keep and Undo above it. Keep only removes the marks. The file itself is the same with this on or off."
+        },
         "agiWorkforce.autoApplyFixes": {
           "type": "boolean",
           "default": false,
@@ -1601,6 +1758,18 @@
         "key": "ctrl+shift+alt+u",
         "mac": "cmd+shift+alt+u",
         "when": "agi-workforce.hasDiff"
+      },
+      {
+        "command": "agi-workforce.nextChange",
+        "key": "alt+f5",
+        "mac": "alt+f5",
+        "when": "editorTextFocus && !isInDiffEditor && agi-workforce.hasDiff || editorTextFocus && !isInDiffEditor && agi-workforce.agentEditsInEditor"
+      },
+      {
+        "command": "agi-workforce.previousChange",
+        "key": "shift+alt+f5",
+        "mac": "shift+alt+f5",
+        "when": "editorTextFocus && !isInDiffEditor && agi-workforce.hasDiff || editorTextFocus && !isInDiffEditor && agi-workforce.agentEditsInEditor"
       }
     ]
   },

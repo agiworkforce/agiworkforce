@@ -2,7 +2,7 @@
 id: "F062-07"
 type: "feature"
 title: "Background fork and conversation branch"
-aliases: ["Branch conversation", "Branch conversation from here", "Duplicate as branch", "/fork", "/branch", "Fork Conversation (VS Code: Code: Fork Conversation)", "Fork session", "agi session fork", "--fork-session", "Thread / parallel thread (/thread, /threads, /gather)", "Background run (/bg, /background, agi background)", "S62.16 Background fork", "S62.17 Interactive branch"]
+aliases: ["Branch conversation", "Branch conversation from here", "Duplicate as branch", "/fork", "/branch", "Fork Conversation (VS Code: AGI Code: Fork Conversation)", "Fork session", "agi session fork", "--fork-session", "Thread / parallel thread (/thread, /threads, /gather)", "Background run (/bg, /background, agi background)", "S62.16 Background fork", "S62.17 Interactive branch"]
 area: "62 Multi-agent and multi-model interfaces"
 available_on: ["web", "desktop", "mobile", "cli", "vscode"]
 implementation: {web: "partial", desktop: "partial", mobile: "partial", cli: "built", vscode: "partial", chrome: "missing"}
@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F062-07 Background fork and conversation branch
 
@@ -67,7 +68,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 - Mobile: long-press/action menu item 'Branch Conversation from Here' on a message; toast 'Conversation branch created' (apps/mobile/src/features/chat/components/MessageBubble.tsx:1669-1675; apps/mobile/app/(app)/chat/[id].tsx:1316-1342). Hidden for temporary chats (apps/mobile/app/(app)/chat/[id].tsx:2589).
 - CLI: slash commands /fork and /branch (alias) with optional name (apps/cli/src/tui/tui_app.rs:6014; apps/cli/src/repl/slash_commands.rs:491). Also `agi session fork <id> --at-turn N --as <name>` (apps/cli/src/lib.rs:5686-5760) and the --fork-session resume flag (apps/cli/src/lib.rs:2446-2460, :8229-8240).
 - CLI background fork: /thread <instruction>, /threads, /gather (apps/cli/src/claude_parity.rs:142-153); /bg or /background <instruction> moves the whole conversation to a background run (apps/cli/src/tui/tui_app.rs:5960); `agi background start|list|logs|stop|remove|attach` (apps/cli/src/lib.rs:1708-1819).
-- VS Code: command 'Code: Fork Conversation' (agi-workforce.forkConversation) on the sessions tree, and slash entry '/fork' (alias 'branch') described 'Copy a session into a new one' (apps/extension-vscode/package.json:197; apps/extension-vscode/src/features/surfaces/surfaceMenu.ts:111-116); message-level branch in the chat panel (apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:6068-6115).
+- VS Code: command 'AGI Code: Fork Conversation' (agi-workforce.forkConversation) on the sessions tree, and slash entry '/fork' (alias 'branch') described 'Copy a session into a new one' (apps/extension-vscode/package.json:197; apps/extension-vscode/src/features/surfaces/surfaceMenu.ts:111-116); message-level branch in the chat panel (apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:6068-6115).
 - Chrome: no branch control found. The side panel copies a chat silently when the selected chat is already open in another browser window (apps/extension/src/features/background/conversation-session.ts:226-247) [inferred: a window-ownership copy, not a user feature].
 
 **Before you start**

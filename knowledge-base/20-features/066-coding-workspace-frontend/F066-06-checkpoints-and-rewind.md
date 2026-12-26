@@ -2,7 +2,7 @@
 id: "F066-06"
 type: "feature"
 title: "Checkpoints and rewind"
-aliases: ["Checkpoint list", "Restore checkpoint", "Rewind", "Rewind to before this turn", "/rewind", "Code: Checkpoints", "Restore code and conversation", "S66.22", "S66.23"]
+aliases: ["Checkpoint list", "Restore checkpoint", "Rewind", "Rewind to before this turn", "/rewind", "AGI Code: Checkpoints", "Restore code and conversation", "S66.22", "S66.23"]
 area: "66 Coding-workspace frontend"
 available_on: ["web", "desktop", "cli", "vscode"]
 implementation: {web: "partial", desktop: "built", mobile: "missing", cli: "built", vscode: "built", chrome: "n/a"}
@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F066-06 Checkpoints and rewind
 
@@ -63,7 +64,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 - Desktop and web in Electron: Review pane button 'Rewind to before this turn' per turn and 'Rewind to here' on transcript messages (local-code.ts:1553-1556; LocalReviewPane.tsx:510-520). A chooser dialog titled 'Rewind to before this turn' offers 'Restore code and conversation', 'Restore conversation', 'Restore code' and 'Never mind' (LocalRewindChooser.tsx; local-code.ts:1566-1583).
 - CLI: /rewind [list] and /rewind <n> [both|conversation|code] (registry.rs:1130-1135); the TUI picker titled 'Rewind' (checkpoint_picker.rs:6-12; tui_app.rs:4401).
-- VS Code: command 'Code: Checkpoints' (ChatStateManager.ts:3692-3760).
+- VS Code: command 'AGI Code: Checkpoints' (ChatStateManager.ts:3692-3760).
 - Web in a browser tab and mobile: none.
 
 **Before you start**
@@ -81,7 +82,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Journey**
 
-1. 1. Open Review (or /rewind list, or Code: Checkpoints).
+1. 1. Open Review (or /rewind list, or AGI Code: Checkpoints).
 2. 2. Choose the turn or prompt to go back to.
 3. 3. Choose what to restore: code, conversation or both.
 4. 4. Read the preview: files that go back and messages removed.
@@ -251,7 +252,7 @@ What has actually been seen by a person is in the Status table above. This secti
   1. Summarize the conversation, then try to rewind to an earlier turn.
   - Expected: Only code can be restored and the chooser says why.
 - **VS Code no checkpoint**
-  1. Open a new session and run Code: Checkpoints.
+  1. Open a new session and run AGI Code: Checkpoints.
   - Expected: An information message says no checkpoints yet.
 - **Cancel**
   1. Open the chooser and press 'Never mind'.

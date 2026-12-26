@@ -17,7 +17,7 @@
   "needs": "a signed-in AGI Cloud account",
   "note": "Creation asks only for a name and instructions; a description cannot be set at creation, only later (see S23.02).",
   "reachable": "yes",
-  "where": "Sidebar > More > Projects > New project (or Command Palette > Code: New Project)"
+  "where": "Sidebar > More > Projects > New project (or Command Palette > AGI Code: New Project)"
  },
  "S23.02": {
   "labels": [

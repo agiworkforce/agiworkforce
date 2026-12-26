@@ -242,8 +242,8 @@
     "notifications": "Benachrichtigungen",
     "helpAndAbout": "Hilfe & Info",
     "usageRemaining": "Verbleibende Nutzung",
-    "usageRemainingValue": "Verbleibende Nutzung · {{value}}",
-    "usageRemainingChecking": "Verbleibende Nutzung · Wird geprüft…",
-    "usageRemainingUnavailable": "Verbleibende Nutzung · Nicht verfügbar"
+    "usageRemainingValue": "Verbleibende Nutzung, {{value}}",
+    "usageRemainingChecking": "Verbleibende Nutzung, Wird geprüft…",
+    "usageRemainingUnavailable": "Verbleibende Nutzung, Nicht verfügbar"
   }
 }

@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F005-05 Conversation and task rows
 
@@ -62,7 +63,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Web and Desktop: each row under Pinned, date groups or a project. (packages/ui/ui/src/sidebar/SessionItem.tsx)
 - Mobile: drawer rows and All chats rows; unread dot, pin icon and star only. (apps/mobile/src/features/drawer/components/DrawerContent.tsx:501-556) (apps/mobile/src/features/chat/ChatsListScreen.tsx:582-600)
-- VS Code: Sessions sheet rows with title, age and pinned or unread note. (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:6275-6320)
+- VS Code: Chats sheet rows with title, age and pinned or unread note. (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:6275-6320)
 - Chrome: history rows with title, date and an active highlight. (apps/extension/src/side_panel.ts:12845-12850, 5315-5316)
 - CLI: picker rows with a cursor and the label. (apps/cli/src/tui/widgets/session_picker.rs:55-75)
 

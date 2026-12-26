@@ -300,8 +300,8 @@
     "notifications": "Уведомления",
     "helpAndAbout": "Справка и сведения",
     "usageRemaining": "Остаток использования",
-    "usageRemainingValue": "Остаток использования · {{value}}",
-    "usageRemainingChecking": "Остаток использования · Проверка…",
-    "usageRemainingUnavailable": "Остаток использования · Недоступно"
+    "usageRemainingValue": "Остаток использования, {{value}}",
+    "usageRemainingChecking": "Остаток использования, Проверка…",
+    "usageRemainingUnavailable": "Остаток использования, Недоступно"
   }
 }

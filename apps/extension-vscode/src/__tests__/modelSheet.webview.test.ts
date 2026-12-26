@@ -1,13 +1,18 @@
 /**
- * The sidebar model picker follows AGI Mobile's sheet (owner direction 2026-12-12): a title, a
- * Filters row with the shared quick filters, a search field, Auto alone, the models on this device,
- * and one row per provider that opens to its other models, under the heading of its trust boundary.
+ * The sidebar model picker follows AGI Mobile's sheet (owner direction 2026-12-12) without its title
+ * and Close, since here it hangs from the model button (2026-12-26): a search field, a Filters row
+ * with the shared quick filters, Auto alone, the models on this device, one row per provider that
+ * opens to its other models, under the heading of its trust boundary, and the reasoning effort.
  *
  * @vitest-environment jsdom
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getWebviewContent } from '../features/sidebar-webview/webviewContent';
 import { vscodeApiStub } from './vscodeApiStub';
+import {
+  DEVELOPER_REASONING_EFFORTS,
+  DEVELOPER_REASONING_EFFORT_LABELS,
+} from '@agiworkforce/local-runtime-contract';
 
 function renderWebview(): string {
   return getWebviewContent(
@@ -62,18 +67,18 @@ const GROUPS = [
     label: 'On this device',
     description: 'Ollama and LM Studio stay inside the local runtime',
     boundary: 'local',
-    models: [{ id: 'fixture-local', label: 'fixture-local', description: 'Ollama · On device' }],
+    models: [{ id: 'fixture-local', label: 'fixture-local', description: 'Ollama, On device' }],
   },
   {
     kind: 'models',
-    label: 'Managed Cloud · Fixture Labs',
+    label: 'Managed Cloud, Fixture Labs',
     description: 'Prompts are sent to AGI infrastructure under your plan',
     boundary: 'cloud',
     models: [
       {
         id: 'fixture-large',
         label: 'Fixture Large',
-        description: 'Plan · Fast',
+        description: 'Plan, Fast',
         providerKey: 'fixture-labs',
         providerLabel: 'Fixture Labs',
         filters: ['images', 'files'],
@@ -82,7 +87,7 @@ const GROUPS = [
       {
         id: 'fixture-small',
         label: 'Fixture Small',
-        description: 'Plan · Fastest',
+        description: 'Plan, Fastest',
         providerKey: 'fixture-labs',
         providerLabel: 'Fixture Labs',
         filters: ['instant', 'economy'],
@@ -92,14 +97,14 @@ const GROUPS = [
   },
   {
     kind: 'models',
-    label: 'Managed Cloud · Other Lab',
+    label: 'Managed Cloud, Other Lab',
     description: 'Prompts are sent to AGI infrastructure under your plan',
     boundary: 'cloud',
     models: [
       {
         id: 'other-model',
         label: 'Other Model',
-        description: 'Plan · Medium speed',
+        description: 'Plan, Medium speed',
         providerKey: 'other-lab',
         providerLabel: 'Other Lab',
         filters: ['images'],
@@ -133,11 +138,10 @@ describe('sidebar model picker sheet', () => {
     vi.restoreAllMocks();
   });
 
-  it('opens with a Models title, a Filters row and a search field', () => {
+  it('opens with a search field and a Filters row', () => {
     boot();
     const popover = openSheet('fixture-large');
     expect(popover.getAttribute('aria-label')).toBe('Models');
-    expect(popover.querySelector('.model-sheet__title')?.textContent).toBe('Models');
     const filters = popover.querySelector('[data-focus-key="filters"]')!;
     expect(filters.getAttribute('aria-label')).toBe('Filters, All models');
     expect(filters.getAttribute('aria-expanded')).toBe('false');
@@ -148,17 +152,16 @@ describe('sidebar model picker sheet', () => {
     boot();
     const popover = openSheet('other-model');
     const search = popover.querySelector<HTMLInputElement>('input[aria-label="Search models"]')!;
-    const title = popover.querySelector('.model-sheet__title')!;
     const filters = popover.querySelector('[data-focus-key="filters"]')!;
     const checked = rowNamed(popover, 'Other Model')!;
 
     expect(popover.scrollTop).toBe(0);
     expect(document.activeElement).toBe(search);
-    // Title, Filters and search come first, so an unscrolled sheet shows them.
-    for (const head of [title, filters]) {
-      expect(head.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    }
-    expect(search.compareDocumentPosition(checked) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Search and Filters come first, so an unscrolled sheet shows them.
+    expect(search.compareDocumentPosition(filters) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      filters.compareDocumentPosition(checked) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(checked.getAttribute('aria-checked')).toBe('true');
     expect(checked.getAttribute('tabindex')).toBe('0');
 
@@ -254,14 +257,113 @@ describe('sidebar model picker sheet', () => {
     ).toBe('true');
   });
 
+  const send = (type: string, payload: Record<string, unknown>) =>
+    window.dispatchEvent(new MessageEvent('message', { data: { type, payload } }));
+  const levels = (popover: HTMLElement) =>
+    Array.from(popover.querySelectorAll<HTMLElement>('.model-sheet__levels [role="radio"]'));
+
+  it('offers the effort levels the model takes, and marks one only when the host took it', () => {
+    const { postMessage: post } = boot();
+    send('effortChanged', { effort: 'medium', supportsEffort: true, efforts: ['medium', 'high'] });
+    const popover = openSheet('fixture-large');
+    expect(
+      levels(popover).map((level) => [level.textContent, level.getAttribute('aria-checked')]),
+    ).toEqual([
+      ['Medium', 'true'],
+      ['High', 'false'],
+    ]);
+    const group = popover.querySelector('[role="radiogroup"]')!;
+    expect(document.getElementById(group.getAttribute('aria-labelledby') ?? '')?.textContent).toBe(
+      'Reasoning effort',
+    );
+
+    const tab = (shiftKey = false) =>
+      document.activeElement!.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Tab', shiftKey, bubbles: true, cancelable: true }),
+      );
+    tab();
+    expect(document.activeElement).toBe(levels(popover)[0]);
+    tab(true);
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Search models');
+    expect(popover.classList.contains('open')).toBe(true);
+
+    levels(popover)[0]!.focus();
+    levels(popover)[0]!.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }),
+    );
+    expect(document.activeElement).toBe(levels(popover)[1]);
+    expect(post).toHaveBeenLastCalledWith(
+      expect.objectContaining({ type: 'setEffort', payload: { effort: 'high' } }),
+    );
+    expect(levels(popover)[1]!.getAttribute('aria-checked')).toBe('false');
+    send('effortChanged', { effort: 'high', supportsEffort: true, efforts: ['medium', 'high'] });
+    expect(levels(popover)[1]!.getAttribute('aria-checked')).toBe('true');
+    expect(document.getElementById('modelPill')?.textContent).toBe('Auto High');
+    tab();
+    expect(popover.classList.contains('open')).toBe(false);
+  });
+
+  it('stays closed when the first list comes after the menu was closed again', () => {
+    const { postMessage } = boot();
+    const pill = document.getElementById('modelPill')!;
+    const popover = document.getElementById('modelPopover')!;
+    pill.click();
+    expect(postMessage).toHaveBeenLastCalledWith(
+      expect.objectContaining({ type: 'openModelPopover' }),
+    );
+    pill.click();
+    const input = document.getElementById('userInput')!;
+    input.focus();
+    openSheet('fixture-large');
+    expect(popover.classList.contains('open')).toBe(false);
+    expect(document.activeElement).toBe(input);
+
+    // Asked for by a command, not by this page.
+    openSheet('fixture-large');
+    expect(popover.classList.contains('open')).toBe(true);
+  });
+
+  it('gives the keyboard back to the model button after a choice', () => {
+    boot();
+    const popover = openSheet('fixture-large');
+    rowNamed(popover, 'Other Model')!.click();
+    expect(popover.classList.contains('open')).toBe(false);
+    expect(document.activeElement).toBe(document.getElementById('modelPill'));
+  });
+
+  it('keeps the keyboard on an effort level when the list is refreshed', () => {
+    boot();
+    send('effortChanged', { effort: 'medium', supportsEffort: true, efforts: ['medium', 'high'] });
+    const popover = openSheet('fixture-large');
+    levels(popover)[1]!.focus();
+    send('modelPickerData', { groups: GROUPS, currentModel: 'fixture-large', refresh: true });
+    expect(document.activeElement).toBe(levels(popover)[1]);
+  });
+
+  it('shows every level by the name the developer surfaces share', () => {
+    boot();
+    const popover = openSheet('fixture-large');
+    expect(levels(popover).map((level) => level.textContent?.toLowerCase())).toEqual(
+      DEVELOPER_REASONING_EFFORTS.map((effort) => DEVELOPER_REASONING_EFFORT_LABELS[effort]),
+    );
+  });
+
+  it('shows no effort for a model that takes none', () => {
+    boot();
+    send('effortChanged', { effort: 'medium', supportsEffort: false });
+    expect(openSheet('fixture-large').querySelector('.model-sheet__effort')).toBeNull();
+  });
+
   it('draws the provider mark from the path the host sends', () => {
     boot();
     const popover = openSheet('fixture-large');
     const mark = rowNamed(popover, 'Fixture Large')!.querySelector('svg.model-sheet__mark path');
     expect(mark?.getAttribute('d')).toBe(MARK);
-    expect(
-      rowNamed(popover, 'Other Model')!.querySelector('.model-sheet__mark--letter'),
-    ).not.toBeNull();
+    // A provider without a mark gets none, never a made-up one.
+    expect(rowNamed(popover, 'Other Model')!.querySelector('.model-sheet__mark')?.textContent).toBe(
+      '',
+    );
+    expect(rowNamed(popover, 'Auto')!.querySelector('img.model-sheet__mark')).not.toBeNull();
   });
 
   it('narrows the list with a quick filter chip', () => {

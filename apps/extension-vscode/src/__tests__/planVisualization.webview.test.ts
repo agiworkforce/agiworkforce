@@ -63,7 +63,7 @@ describe('VS Code sidebar plan visualization', () => {
 
     expect(document.querySelectorAll('.plan-card')).toHaveLength(1);
     expect(document.querySelector('.plan-card')?.getAttribute('aria-label')).toBe('Current plan');
-    expect(document.querySelector('.plan-card__count')?.textContent).toBe('1/3 complete');
+    expect(document.querySelector('.plan-card__count')?.textContent).toBe('1 of 3');
     expect(document.querySelector('.plan-card__explanation')?.textContent).toBe(
       'Implement and verify.',
     );
@@ -80,7 +80,7 @@ describe('VS Code sidebar plan visualization', () => {
     });
 
     expect(document.querySelectorAll('.plan-card')).toHaveLength(1);
-    expect(document.querySelector('.plan-card__count')?.textContent).toBe('2/3 complete');
+    expect(document.querySelector('.plan-card__count')?.textContent).toBe('2 of 3');
     expect(document.querySelectorAll('.plan-card__step--completed')).toHaveLength(2);
     expect(document.querySelector('.plan-card__step--in-progress')?.textContent).toContain(
       'Run tests',

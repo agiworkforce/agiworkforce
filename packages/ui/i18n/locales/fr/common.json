@@ -242,8 +242,8 @@
     "notifications": "Notifications",
     "helpAndAbout": "Aide et à propos",
     "usageRemaining": "Utilisation restante",
-    "usageRemainingValue": "Utilisation restante · {{value}}",
-    "usageRemainingChecking": "Utilisation restante · Vérification…",
-    "usageRemainingUnavailable": "Utilisation restante · Indisponible"
+    "usageRemainingValue": "Utilisation restante, {{value}}",
+    "usageRemainingChecking": "Utilisation restante, Vérification…",
+    "usageRemainingUnavailable": "Utilisation restante, Indisponible"
   }
 }

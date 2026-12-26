@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F073-10 Project instructions, skills and MCP servers
 
@@ -37,7 +38,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 ## 1. Purpose and user value
 
-**What it does.** Shows instruction sources in the Context panel and in 'Code: Show Instructions', and provides Command Palette surfaces to manage skills, MCP servers and plugins, with confirmation before removal.
+**What it does.** Shows instruction sources in the Context panel and in 'AGI Code: Show Instructions', and provides Command Palette surfaces to manage skills, MCP servers and plugins, with confirmation before removal.
 
 **Why it exists.** The brief says project instruction files apply to turns in the session folder and can be viewed (S73.22), and that MCP servers, skills and plugins can be viewed and managed (S73.23). The product says CLI and VS Code must show the same discovered inventory (doc: docs/product/definition.md:122).
 
@@ -52,15 +53,15 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Use cases**
 
 - Open the Context panel to confirm AGENTS.md is loaded.
-- Run 'Code: Show Skills' and turn a skill off.
-- Run 'Code: Show MCP Servers', test a server connection and remove one after confirmation.
+- Run 'AGI Code: Show Skills' and turn a skill off.
+- Run 'AGI Code: Show MCP Servers', test a server connection and remove one after confirmation.
 
 ## 2. User experience
 
 **Where to find it**
 
 - Context panel tree group 'Instructions' (apps/extension-vscode/src/features/trees/contextPanelProvider.ts:229-300).
-- Command Palette: 'Code: Show Instructions' (package.json:793-795), 'Code: Show Skills' (package.json:753-755), 'Code: Show Plugins' (package.json:773-775), 'Code: Browse AGI Cloud Marketplace' (package.json:778-780), 'Code: Show MCP Servers' (package.json:783-785), 'Code: Show Hooks'.
+- Command Palette: 'AGI Code: Show Instructions' (package.json:793-795), 'AGI Code: Show Skills' (package.json:753-755), 'AGI Code: Show Plugins' (package.json:773-775), 'AGI Code: Browse AGI Cloud Marketplace' (package.json:778-780), 'AGI Code: Show MCP Servers' (package.json:783-785), 'AGI Code: Show Hooks'.
 - Settings panel capability lists (apps/extension-vscode/src/features/surfaces/capabilityManagement.ts:891-960).
 
 **Before you start**
@@ -72,16 +73,16 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Screens and controls**
 
 - Context tree items: 'Custom instructions' (host default or workspace override), one item per project file marked 'Runtime source' or 'Runtime source · preview truncated', or 'No active instructions' (contextPanelProvider.ts:229-300).
-- Quick pick 'Code, Instructions' listing the files the CLI loads (apps/extension-vscode/src/features/surfaces/index.ts:357-380).
-- Quick pick 'Code, Skills' with rows 'Create a skill', 'Install a skill', 'Allow this folder’s project skills' and per-skill turn on or off and remove buttons (capabilityManagement.ts:220-300).
+- Quick pick 'AGI Code, Instructions' listing the files the CLI loads (apps/extension-vscode/src/features/surfaces/index.ts:357-380).
+- Quick pick 'AGI Code, Skills' with rows 'Create a skill', 'Install a skill', 'Allow this folder’s project skills' and per-skill turn on or off and remove buttons (capabilityManagement.ts:220-300).
 - Quick pick for MCP servers with status, transport and scope, 'Test connection' and remove (capabilityManagement.ts:770-870).
 - Modal 'Remove the skill “<name>”?' with 'Its folder is deleted from your skills, and it stops loading in every workspace. This cannot be undone.' (capabilityManagement.ts:291-294).
 
 **Journey**
 
-1. 1. Open the Context panel or run 'Code: Show Instructions'.
+1. 1. Open the Context panel or run 'AGI Code: Show Instructions'.
 2. 2. Read the listed files; select one to open it in the editor.
-3. 3. For tools, run 'Code: Show Skills', 'Show MCP Servers' or 'Show Plugins'.
+3. 3. For tools, run 'AGI Code: Show Skills', 'Show MCP Servers' or 'Show Plugins'.
 4. 4. Pick an item to see its actions; use the toggle, test or remove button.
 5. 5. For removal, read the modal and confirm 'Remove'; cancel does nothing.
 6. 6. The list reloads after each action.
@@ -105,7 +106,7 @@ From reading the code. Not a test result.
 
 - Extension-side loader reads up to two files from the active workspace folder in the order AGENTS.md, CLAUDE.md, .agiworkforce/instructions.md, skips empty or unreadable files, and cuts each to 8,192 characters with a note (apps/extension-vscode/src/data/projectInstructions.ts:18-35; packages/contracts/types/src/project-instructions.ts:1-28).
 - The Context panel uses that loader for its preview (contextPanelProvider.ts:188-200, 247-300).
-- 'Code: Show Instructions' asks the CLI for the files a turn loads and lists them (surfaces/index.ts:357-380).
+- 'AGI Code: Show Instructions' asks the CLI for the files a turn loads and lists them (surfaces/index.ts:357-380).
 - The CLI loader walks from the folder up to the project root, includes a global instructions file, follows safe links, skips credential files and enforces a token budget (apps/cli/src/compaction.rs:172-217; MAX_INSTRUCTION_TOKENS at compaction.rs:11).
 - Skill, MCP and plugin management through CliCapabilityAdapter with confirmation for remove, replace and consent (capabilityManagement.ts:180-198, 560-575, 770-870).
 - The extension turn prelude adds only custom instructions and the active cloud project, not the repository files (customInstructions.ts:88-110) [inferred: the CLI loads the files itself].
@@ -136,10 +137,10 @@ From reading the code. Not a test result.
 **Acceptance criteria**
 
 1. With AGENTS.md and CLAUDE.md both present, the Context panel lists both as 'Runtime source'.
-2. With all three files present, the extension preview lists only the first two, and 'Code: Show Instructions' lists what the CLI loads.
+2. With all three files present, the extension preview lists only the first two, and 'AGI Code: Show Instructions' lists what the CLI loads.
 3. A file over 8,192 characters is marked truncated in the Context panel.
 4. An empty instruction file is not listed.
-5. 'Code: Show Skills' removal shows the irreversible modal and Cancel keeps the skill.
+5. 'AGI Code: Show Skills' removal shows the irreversible modal and Cancel keeps the skill.
 6. Removing an MCP server asks first and says chats stop using its tools.
 7. A skill missing a required tool shows a warning line.
 
@@ -238,7 +239,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Two-file cap**
   1. Create AGENTS.md, CLAUDE.md and .agiworkforce/instructions.md in a folder.
   2. Open the Context panel.
-  3. Run 'Code: Show Instructions'.
+  3. Run 'AGI Code: Show Instructions'.
   - Expected: The panel lists two files; Show Instructions lists what the CLI loads. Compare and note any difference.
 - **Long file**
   1. Put a file over 8,192 characters in AGENTS.md.
@@ -246,7 +247,7 @@ What has actually been seen by a person is in the Status table above. This secti
   - Expected: Item says 'preview truncated'; hover shows the truncation note.
 - **Remove a skill**
   1. Install a user skill.
-  2. Run 'Code: Show Skills' and choose remove.
+  2. Run 'AGI Code: Show Skills' and choose remove.
   3. Cancel, then repeat and confirm.
   - Expected: Cancel keeps it; confirm deletes it after the irreversible warning.
 - **Test an MCP server**
@@ -255,7 +256,7 @@ What has actually been seen by a person is in the Status table above. This secti
   - Expected: A status result is shown; errors name the cause.
 - **Untrusted folder**
   1. Open a folder in Restricted Mode.
-  2. Run 'Code: Show Skills'.
+  2. Run 'AGI Code: Show Skills'.
   - Expected: A message that the runtime is unavailable; record what the Context panel shows.
 
 **Where to look when it fails**

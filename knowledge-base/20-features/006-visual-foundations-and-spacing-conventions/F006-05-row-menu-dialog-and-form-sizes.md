@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F006-05 Row, menu, dialog and form sizes
 
@@ -63,7 +64,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web and desktop: sidebar history, menus and dialogs from packages/ui/ui (SessionItem.tsx, DropdownMenu.tsx, Dialog.tsx, Sheet.tsx).
 - Mobile: drawer rows (apps/mobile/src/features/drawer/components/DrawerContent.tsx), modals such as the rename modal (apps/mobile/src/features/conversation-actions/RenameConversationModal.tsx), inputs (apps/mobile/components/ui/input.tsx).
 - CLI: theme picker overlay (apps/cli/src/tui/widgets/theme_picker.rs).
-- VS Code: sessions sheet and settings form (webviewContent.ts:2353-2456; apps/extension-vscode/src/features/settings/settingsWebviewContent.ts).
+- VS Code: Chats sheet and settings form (webviewContent.ts:2353-2456; apps/extension-vscode/src/features/settings/settingsWebviewContent.ts).
 - Chrome: side panel and Options page (apps/extension/src/side_panel.ts; options.ts).
 
 **Before you start**
@@ -162,7 +163,7 @@ From reading the code. Not a test result.
 | config | mobile dialog padding | `apps/mobile/src/ui/theme/tokens.ts` | dialogPadding 24 and spacing scale |
 | component | mobile modals | `apps/mobile/src/features/conversation-actions/RenameConversationModal.tsx` | Modal padding |
 | component | CLI theme picker | `apps/cli/src/tui/widgets/theme_picker.rs` | Overlay layout |
-| component | VS Code sessions sheet and controls | `apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts` | --control-sm, md, lg and sheet rules |
+| component | VS Code Chats sheet and controls | `apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts` | --control-sm, md, lg and sheet rules |
 | component | VS Code settings form | `apps/extension-vscode/src/features/settings/settingsWebviewContent.ts` | Settings form spacing |
 | config | Chrome control sizes | `apps/extension/src/side_panel.css` | --control-sm to --control-touch (:35-38) |
 | component | Chrome Options page | `apps/extension/src/options.ts` | Options form rows |

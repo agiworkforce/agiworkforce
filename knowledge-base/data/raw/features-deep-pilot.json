@@ -58,7 +58,7 @@
                 "Web and Desktop (Desktop shows the hosted web app, doc: AGENTS.md section 5): the message box at the bottom of a chat, labelled 'Message input' (apps/web/features/chat/components/Composer/ComposerInput.tsx:153).",
                 "Mobile: the chat screen input labelled 'Message input' (apps/mobile/src/features/chat/components/ChatInput.tsx:2128).",
                 "CLI: the composer line of the terminal UI (apps/cli/src/tui/tui_app.rs:3170).",
-                "VS Code: the sidebar chat box labelled 'Chat input' with placeholder 'Describe a task…' (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:3344).",
+                "VS Code: the sidebar message box, whose grey words and spoken name are 'Describe a task. @ adds files, / runs commands' (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts).",
                 "Chrome extension: the side-panel box labelled 'Message AGI' with the placeholder 'How can I help you today?' (apps/extension/src/side_panel.ts:14170; apps/extension/_locales/en/messages.json:211)."
               ],
               "prerequisites": [
@@ -544,7 +544,8 @@
               "Right-to-left behaviour on VS Code, Chrome and mobile.",
               "Whether sent text keeps line breaks end to end on every app (only the composer side was read).",
               "Server-side enforcement of the 100,000 cap was not read."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F013-02",
@@ -3587,7 +3588,7 @@
                 "Mobile: Scheduled screen, plus icon 'Create schedule', quick-schedule box at the bottom (QuickSchedule.tsx), screen titled 'New Schedule' / 'Edit Schedule' (create.tsx:315). Cloud task run sheet: 'Make it a routine' (apps/mobile/src/features/tasks/components/CloudRunDetailSheet.tsx:629).",
                 "CLI: slash commands /save-routine, /schedule, /routines (apps/cli/src/claude_parity.rs:321-327); commands agi schedules create and edit (apps/cli/src/lib.rs:1514-1572).",
                 "Chrome: Schedules section 'New schedule'; chat history menu action opens the options page with a draft (apps/extension/src/side_panel.ts:13121-13127; apps/extension/src/options.ts:2142-2148).",
-                "VS Code: no create form; 'Code: Open Schedules on Web' (apps/extension-vscode/package.json:612)."
+                "VS Code: no create form; 'AGI Code: Open Schedules on Web' (apps/extension-vscode/package.json:612)."
               ],
               "prerequisites": [
                 "Signed-in AGI account",
@@ -4183,7 +4184,8 @@
               "Which workspace setting value is the default for secret handling.",
               "Whether the CLI cron_create tool reads the model setting: it passes None for model and description (apps/cli/src/features/exec/tools/task_registry/mod.rs:46-47).",
               "Exact titles of cases in schedule-tool.test.ts and ScheduleCreateScreen.test.tsx."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F063-03",
@@ -5976,8 +5978,8 @@
               "Latest result",
               "View Output",
               "Scheduled runs (mobile)",
-              "Code: Run Schedule Now",
-              "Code: Show Schedule Runs",
+              "AGI Code: Run Schedule Now",
+              "AGI Code: Show Schedule Runs",
               "agi schedules run",
               "agi schedules runs",
               "Next run",
@@ -6008,7 +6010,7 @@
                 "Mobile: card action 'Run now' and 'History' with a 'Run History' section; header icon 'Scheduled runs' opens all runs (ScheduleCard.tsx:225, 357; runs.tsx:153-352).",
                 "CLI: agi schedules run <id-or-name> and agi schedules runs <id-or-name> --limit --offset (lib.rs:1584-1602).",
                 "Chrome: 'Run now' button and 'Runs' view per schedule (schedulesSection.ts:916, 1123-1140, 1270).",
-                "VS Code: commands 'Code: Run Schedule Now' and 'Code: Show Schedule Runs' in the schedules tree (package.json:631-637)."
+                "VS Code: commands 'AGI Code: Run Schedule Now' and 'AGI Code: Show Schedule Runs' in the schedules tree (package.json:631-637)."
               ],
               "prerequisites": [
                 "Signed in; routine exists",
@@ -6618,7 +6620,8 @@
               "Whether notifications for finished runs arrive once on every app.",
               "Cases inside ScheduleCard.test.tsx, schedule-recent-runs.test.ts, ScheduleRunsScreen.test.tsx and schedule-action-controls.test.ts.",
               "Whether a client can cancel an in-flight manual run beyond aborting the request."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           }
         ]
       },
@@ -6646,7 +6649,7 @@
               "Team billing cadence toggle",
               "Upgrade chooser (/upgrade)",
               "What your plan includes (mobile)",
-              "Code: Compare Plans (VS Code command)"
+              "AGI Code: Compare Plans (VS Code command)"
             ],
             "summary": "The public /pricing page on web (and in the Desktop window, which loads the hosted web app) shows every plan side by side with localized prices, a comparison table, and a Monthly/Annual switch for Team. Mobile shows a read-only plan screen. VS Code has a Compare Plans pick list. None of these sell on mobile, VS Code, CLI or Chrome.",
             "purpose": {
@@ -6663,7 +6666,7 @@
                 "A visitor opens /pricing, switches to the Business tab and compares Team seat prices monthly versus annual.",
                 "A Free user clicks a paid plan button and is sent to sign in, then returns to /pricing.",
                 "A Premium subscriber opens /upgrade from chat and sees the next plan up with what it adds.",
-                "A VS Code user runs Code: Compare Plans to see what each plan adds and opens the web page."
+                "A VS Code user runs AGI Code: Compare Plans to see what each plan adds and opens the web page."
               ]
             },
             "user_experience": {
@@ -6671,7 +6674,7 @@
                 "Web: /pricing (apps/web/app/pricing/page.tsx). Desktop (Electron): the same hosted page, because the public Desktop window loads the hosted web app (doc: AGENTS.md section 5; apps/desktop/electron/config.ts:17).",
                 "Web chat: the upgrade dialog (apps/web/features/chat/components/dialogs/UpgradePlanDialog.tsx) and /upgrade (apps/web/app/upgrade/UpgradeChooser.tsx). Settings, Billing has a 'Compare plans' link to /pricing for paid plans and 'Upgrade plan' / 'Adjust plan' to /upgrade (apps/web/features/settings/sections/BillingSection.tsx:771,789).",
                 "Mobile: Settings, 'Subscription' screen, row 'What your plan includes' opens the screen titled 'Your plan' (apps/mobile/src/features/settings/cloud-billing/index.tsx:392; apps/mobile/src/features/settings/plans/index.tsx:104). The row and screen titled 'Compare plans' exist only when native purchases are compiled in (cloud-billing/index.tsx:550).",
-                "VS Code: command 'Code: Compare Plans' (apps/extension-vscode/package.json:523-525).",
+                "VS Code: command 'AGI Code: Compare Plans' (apps/extension-vscode/package.json:523-525).",
                 "Chrome: menu opens /pricing?from=chrome-extension (apps/extension/src/side_panel.ts:12083). CLI prints 'Compare plans at <url>' in usage messages (apps/cli/src/usage_summary.rs:201)."
               ],
               "prerequisites": [
@@ -7079,7 +7082,7 @@
                 {
                   "name": "VS Code comparison",
                   "steps": [
-                    "Run Code: Compare Plans.",
+                    "Run AGI Code: Compare Plans.",
                     "Choose 'Compare prices and upgrade on Web'."
                   ],
                   "expected": "Browser opens /pricing?from=vscode-extension-plans."
@@ -7220,7 +7223,7 @@
               "Whether the Electron window was ever run on /pricing; no record found.",
               "The pricing numbers shown in a given region depend on Stripe prices not visible here."
             ],
-            "corrected_on": "2026-12-25"
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F083-02",

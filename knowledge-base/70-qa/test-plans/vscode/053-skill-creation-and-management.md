@@ -17,7 +17,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A user can see the list of skills installed/active for them.
 - **Code:** done. Evidence moved: apps/extension-vscode/src/features/surfaces/surfaceMenu.ts:38; apps/extension-vscode/src/core/commandSetup.ts:2309 (quoted code not found in the file now); apps/extension-vscode/src/features/surfaces/index.ts:382 (quoted code not found in the file now); apps/cli/src/app_server/surfaces.rs:107
-- **Where to find it:** Settings > Skills > Loaded skills (full list: Settings > Skills > Manage skills, or Command Palette > Code: Show Skills) (labels found in the code)
+- **Where to find it:** Settings > Skills > Loaded skills (full list: Settings > Skills > Manage skills, or Command Palette > AGI Code: Show Skills) (labels found in the code)
 - **Needs:** at least one installed or created skill
 
 ## S53.03 Personal Skills.
@@ -37,7 +37,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Each skill shows its name and a description of what it does.
 - **Code:** done. Evidence moved: apps/extension-vscode/src/core/commandSetup.ts:2309 (quoted code not found in the file now); apps/extension-vscode/src/features/surfaces/index.ts:382 (quoted code not found in the file now); apps/cli/src/app_server/surfaces.rs:107
-- **Where to find it:** Settings > Skills > Loaded skills (also Command Palette > Code: Show Skills) (labels found in the code)
+- **Where to find it:** Settings > Skills > Loaded skills (also Command Palette > AGI Code: Show Skills) (labels found in the code)
 - **Needs:** at least one installed or created skill
 
 ## S53.10 Reference-file bundle.

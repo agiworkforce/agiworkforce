@@ -118,7 +118,7 @@ describe('VS Code first run: Getting started card', () => {
     expect(el.getAttribute('aria-modal')).toBeNull();
     expect(document.querySelectorAll('[data-onboarding-step]')).toHaveLength(0);
     expect(document.getElementById('onboardingNext')).toBeNull();
-    expect(document.body.textContent).not.toContain('Setup · ');
+    expect(document.body.textContent).not.toContain('Setup, ');
     expect(
       (document.querySelector('.input-area') as HTMLElement & { inert?: boolean }).inert,
     ).not.toBe(true);
@@ -361,7 +361,7 @@ describe('VS Code first run: a sign-in waiting for approval', () => {
     const row = document.getElementById('signInPending') as HTMLElement;
     expect(row.hidden).toBe(false);
     expect(document.getElementById('signInPendingText')?.textContent).toBe(
-      'Waiting for approval · code ABCD-1234',
+      'Waiting for approval, code ABCD-1234',
     );
     expect(
       (document.querySelector('#emptyState .signin-prompt--primary') as HTMLElement).hidden,

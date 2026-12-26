@@ -2,7 +2,7 @@
 id: "F083-01"
 type: "feature"
 title: "Compare plans and pick monthly or yearly"
-aliases: ["Pricing page", "Plans page", "Compare plans", "Plan-comparison dialog (S83.01)", "Monthly/annual toggle (S83.02)", "Team billing cadence toggle", "Upgrade chooser (/upgrade)", "What your plan includes (mobile)", "Code: Compare Plans (VS Code command)"]
+aliases: ["Pricing page", "Plans page", "Compare plans", "Plan-comparison dialog (S83.01)", "Monthly/annual toggle (S83.02)", "Team billing cadence toggle", "Upgrade chooser (/upgrade)", "What your plan includes (mobile)", "AGI Code: Compare Plans (VS Code command)"]
 area: "83 Billing and subscription screens"
 available_on: ["web", "desktop", "mobile"]
 implementation: {web: "built", desktop: "built", mobile: "built", cli: "n/a", vscode: "n/a", chrome: "n/a"}
@@ -13,7 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
-corrected_on: "2026-12-25"
+corrected_on: "2026-12-26"
 ---
 # F083-01 Compare plans and pick monthly or yearly
 
@@ -56,7 +56,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - A visitor opens /pricing, switches to the Business tab and compares Team seat prices monthly versus annual.
 - A Free user clicks a paid plan button and is sent to sign in, then returns to /pricing.
 - A Premium subscriber opens /upgrade from chat and sees the next plan up with what it adds.
-- A VS Code user runs Code: Compare Plans to see what each plan adds and opens the web page.
+- A VS Code user runs AGI Code: Compare Plans to see what each plan adds and opens the web page.
 
 ## 2. User experience
 
@@ -65,7 +65,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web: /pricing (apps/web/app/pricing/page.tsx). Desktop (Electron): the same hosted page, because the public Desktop window loads the hosted web app (doc: AGENTS.md section 5; apps/desktop/electron/config.ts:17).
 - Web chat: the upgrade dialog (apps/web/features/chat/components/dialogs/UpgradePlanDialog.tsx) and /upgrade (apps/web/app/upgrade/UpgradeChooser.tsx). Settings, Billing has a 'Compare plans' link to /pricing for paid plans and 'Upgrade plan' / 'Adjust plan' to /upgrade (apps/web/features/settings/sections/BillingSection.tsx:771,789).
 - Mobile: Settings, 'Subscription' screen, row 'What your plan includes' opens the screen titled 'Your plan' (apps/mobile/src/features/settings/cloud-billing/index.tsx:392; apps/mobile/src/features/settings/plans/index.tsx:104). The row and screen titled 'Compare plans' exist only when native purchases are compiled in (cloud-billing/index.tsx:550).
-- VS Code: command 'Code: Compare Plans' (apps/extension-vscode/package.json:523-525).
+- VS Code: command 'AGI Code: Compare Plans' (apps/extension-vscode/package.json:523-525).
 - Chrome: menu opens /pricing?from=chrome-extension (apps/extension/src/side_panel.ts:12083). CLI prints 'Compare plans at <url>' in usage messages (apps/cli/src/usage_summary.rs:201).
 
 **Before you start**
@@ -277,7 +277,7 @@ What has actually been seen by a person is in the Status table above. This secti
   2. Open Settings, Subscription, 'What your plan includes'.
   - Expected: Screen 'Your plan' shows only the current plan; no price and no buy or compare control.
 - **VS Code comparison**
-  1. Run Code: Compare Plans.
+  1. Run AGI Code: Compare Plans.
   2. Choose 'Compare prices and upgrade on Web'.
   - Expected: Browser opens /pricing?from=vscode-extension-plans.
 

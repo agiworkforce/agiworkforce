@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F009-05 Device, permission-scope and approval controls
 
@@ -65,7 +66,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - API key scopes: Settings, API keys, dialog 'Generate New API Key', field 'Scopes' (apps/web/features/settings/components/Settings/ApiKeys.tsx:357-380).
 - Mobile approvals: Settings, 'Action approvals' (apps/mobile/app/(app)/settings/auto-approve.tsx:45-80).
 - Permission summary: Web connector detail 'Permissions requested' and 'Permissions granted' (apps/web/features/connectors/components/ConnectorScopeList.tsx:56-120); Mobile Settings 'Capabilities', 'What AGI can use' (apps/mobile/src/features/settings/capabilities/index.tsx:337-339).
-- Approval card: inside the chat, on tool calls awaiting approval (packages/ui/unified-chat/src/components/ToolCallCard.tsx:285-291); Mobile CloudToolApprovalControls; CLI overlay (apps/cli/src/tui/widgets/approval_overlay.rs); VS Code and Chrome webview cards.
+- Approval card: inside the chat, on tool calls awaiting approval (packages/ui/unified-chat/src/components/ToolCallCard.tsx:285-291); Mobile CloudToolApprovalControls; CLI overlay (apps/cli/src/tui/widgets/approval_overlay.rs); VS Code question above the message box; Chrome webview card.
 
 **Before you start**
 
@@ -113,7 +114,7 @@ From reading the code. Not a test result.
 - Mobile Action approvals screen and sync (apps/mobile/app/(app)/settings/auto-approve.tsx; apps/mobile/src/features/settings/tool-approvals/useToolApprovalPolicySync.ts).
 - Mobile CloudToolApprovalControls with Allow for chat and Always allow and a high-risk notice (apps/mobile/src/features/chat/components/CloudToolApprovalControls.tsx:88-189).
 - CLI approval overlay with six choices; Esc always answers No (apps/cli/src/tui/widgets/approval_overlay.rs:164-182).
-- Chrome side panel has approve-for-chat logic (apps/extension/src/side_panel.ts:5543-5577, :5947) and VS Code has an approval card in its webview (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:7030-7031).
+- Chrome side panel has approve-for-chat logic (apps/extension/src/side_panel.ts:5543-5577, :5947) and VS Code shows the permission question above the message box, with Allow, Deny and the wider choices behind an arrow (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts, renderApprovalCard).
 
 **Incomplete**
 
@@ -181,7 +182,7 @@ From reading the code. Not a test result.
 | component | ConnectorScopeList | `apps/web/features/connectors/components/ConnectorScopeList.tsx` | Permissions requested and granted with Read or Write badges. |
 | service | scope-descriptions | `apps/web/lib/connectors/scope-descriptions.ts` | Turns scope ids into sentences. |
 | component | approval_overlay | `apps/cli/src/tui/widgets/approval_overlay.rs` | CLI approval choices and keys. |
-| component | VS Code approval card | `apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts` | Webview approval card using the shared labels. |
+| component | VS Code permission question | `apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts` | The permission question above the message box: the change itself, Allow and Deny. |
 | service | approve for chat (Chrome) | `apps/extension/src/side_panel.ts` | toolsAllowedForChat map and approveToolForChat. |
 
 ## 6. Execution and data flow
@@ -249,7 +250,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/mobile/__tests__/AutoApproveSettings.test.tsx`: Mobile action approvals screen.
 - `apps/mobile/__tests__/CapabilitiesSettings.test.tsx`: Mobile capabilities summary.
 - `apps/mobile/__tests__/cloud-tool-approval-expired.test.ts`: Expired mobile cloud approvals.
-- `apps/extension-vscode/src/__tests__/approvalCard.webview.test.ts`: VS Code approval card.
+- `apps/extension-vscode/src/__tests__/approvalCard.webview.test.ts`: VS Code permission question.
 - `apps/extension-vscode/src/__tests__/approvalScope.test.ts`: VS Code approval scope.
 - `apps/cli/src/tui/widgets/approval_overlay.rs`: CLI overlay (inline tests may exist; not confirmed).
 

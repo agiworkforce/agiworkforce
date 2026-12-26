@@ -17,20 +17,20 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** An AGI Workforce view in the VS Code sidebar hosts a chat that sends turns and streams replies.
 - **Code:** done. Evidence present: apps/extension-vscode/package.json:966; apps/extension-vscode/src/core/chatSetup.ts:62; apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:5386
-- **Where to find it:** Activity Bar > AGI Code icon, then the box "Describe a task…" (labels found in the code)
+- **Where to find it:** Activity Bar > AGI Code icon, then the message box (labels found in the code)
 - **Needs:** a signed-in AGI account or an API key (the code does not state this as a prerequisite; not verified)
 
 ## S73.02 Editor-adjacent chat.
 
 - **Expected:** Chat can open as an editor tab beside code (and @agi in VS Code native Chat).
 - **Code:** done. Evidence present: apps/extension-vscode/src/core/commandSetup.ts:1130; apps/extension-vscode/src/providers/chatEditorPanel.ts:69; apps/extension-vscode/src/features/chat-participant/chatParticipant.ts:669
-- **Where to find it:** Command Palette > Code: Open Chat in Editor (also the editor title bar on a file tab) (labels found in the code)
+- **Where to find it:** Command Palette > AGI Code: Open Chat in Editor (also the editor title bar on a file tab) (labels found in the code)
 
 ## S73.03 Session picker.
 
 - **Expected:** The user can list previous sessions (local and cloud) and reopen one.
 - **Code:** done. Evidence moved: apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:1628; apps/extension-vscode/src/features/trees/conversationTreeProvider.ts:100 (quoted code not found in the file now); apps/extension-vscode/src/core/commandSetup.ts:1498
-- **Where to find it:** AGI Code header > Sessions (clock icon) > Local tab; or Command Palette > Code: Show Sessions History (labels found in the code)
+- **Where to find it:** AGI Code header > Chats (clock icon) > Local tab; or Command Palette > AGI Code: Show Sessions History (labels found in the code)
 - **Needs:** at least one earlier local session and, for cloud, a signed-in account
 
 ## S73.04 Repository/workspace association.
@@ -44,13 +44,13 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The active editor file is attached to each turn as context (shown as a removable chip).
 - **Code:** done. Evidence present: apps/extension-vscode/src/data/composerContext.ts:459; apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:5401
-- **Where to find it:** Chat composer "Describe a task…": a file-name chip appears by itself when a file is open (labels found in the code)
+- **Where to find it:** Message box: a file-name chip appears by itself when a file is open (labels found in the code)
 
 ## S73.06 Selected-code context.
 
 - **Expected:** Selected code in the editor is attached to the turn (chip) and selection commands (Explain, Send Selection) exist.
 - **Code:** done. Evidence present: apps/extension-vscode/src/data/composerContext.ts:587; apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:5393; apps/extension-vscode/src/core/commandSetup.ts:1145; apps/extension-vscode/src/data/contextExclusion.ts:89; apps/extension-vscode/src/__tests__/contextExclusion.test.ts:19
-- **Where to find it:** Editor right-click > Code: Explain Selection (and Code: Send Selection to a New Chat) (labels found in the code)
+- **Where to find it:** Editor right-click > AGI Code > Explain Selection (and AGI Code > Send Selection to a New Chat) (labels found in the code)
 
 ## S73.07 Unsaved-buffer context.
 
@@ -77,7 +77,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Editor diagnostics (problems) for the active file are attached as context, and errors can be explained or fixed from the editor.
 - **Code:** done. Evidence present: apps/extension-vscode/src/data/composerContext.ts:333; apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:5393
-- **Where to find it:** Chat composer chip "{count} problems" (appears by itself); editor right-click > Code: Explain Error (labels found in the code)
+- **Where to find it:** Chat composer chip "{count} problems" (appears by itself); editor right-click > AGI Code > Explain Error (labels found in the code)
 - **Needs:** a file with at least one error or warning
 
 ## S73.11 Inline suggestions.
@@ -91,21 +91,21 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Selecting code and running Fix/Refactor rewrites that code in place in the editor.
 - **Code:** done. Evidence moved: apps/extension-vscode/src/core/commandSetup.ts:1150; apps/extension-vscode/src/platform/applyEdit.ts:50 (quoted code not found in the file now)
-- **Where to find it:** Select code > right-click > Code: Fix Issue or Code: Refactor Code; then the notice button "Apply Inline" (labels found in the code)
+- **Where to find it:** Select code > right-click > AGI Code > Fix Issue or Refactor Code; then "Accept" above the change in the file (labels found in the code)
 - **Needs:** a trusted workspace and a signed-in account or key
 
 ## S73.13 Native diff review.
 
 - **Expected:** Proposed or applied changes can be reviewed in VS Code's own diff editor.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:1928; apps/extension-vscode/src/features/path-links/index.ts:95
-- **Where to find it:** Chat approval card > "Review change" (opens VS Code's diff editor); after a turn, "Review changes" (labels found in the code)
+- **Where to find it:** The question above the message box > the comparison button (opens VS Code's diff editor); after a turn, "Review" on the list of changed files (labels found in the code)
 - **Needs:** a file the agent can edit, in a trusted workspace
 
 ## S73.14 Hunk acceptance.
 
 - **Expected:** Individual hunks of a proposed change can be accepted or rejected separately.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:7188; apps/extension-vscode/src/features/permissions/proposedChangeReview.ts:90; apps/extension-vscode/src/features/permissions/proposedChangeReview.ts:142; apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:3460
-- **Where to find it:** Chat approval card > "Review change", then revert parts in VS Code's diff editor and approve (labels found in the code)
+- **Where to find it:** The question above the message box > the comparison button, then revert parts in VS Code's diff editor and allow (labels found in the code)
 - **Needs:** an edit that has more than one separate block
 
 ## S73.15 Apply patch.
@@ -119,62 +119,62 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The extension works with the integrated terminal: run/suggest/explain commands and continue a session in a terminal.
 - **Code:** done. Evidence present: apps/extension-vscode/src/providers/terminalProvider.ts:357; apps/extension-vscode/src/providers/terminalProvider.ts:144; apps/extension-vscode/src/core/commandSetup.ts:494
-- **Where to find it:** Command Palette > Code: Run Terminal Command; terminal right-click > Code: Add Terminal Output to Chat; Code: Continue This Session in the Terminal (labels found in the code)
+- **Where to find it:** Command Palette > AGI Code: Run Terminal Command; terminal right-click > AGI Code: Add Terminal Output to Chat; AGI Code: Continue This Session in the Terminal (labels found in the code)
 - **Needs:** a shell terminal (shell integration helps capture output)
 
 ## S73.17 Command-palette actions.
 
 - **Expected:** Extension actions are available from the Command Palette.
 - **Code:** done. Evidence present: apps/extension-vscode/package.json:93; apps/extension-vscode/src/core/commandSetup.ts:1130
-- **Where to find it:** Command Palette (Cmd+Shift+P) > type "Code:" (labels found in the code)
+- **Where to find it:** Command Palette (Cmd+Shift+P) > type "AGI Code:" (labels found in the code)
 
 ## S73.18 Keyboard bindings.
 
 - **Expected:** Key actions have default keyboard shortcuts.
 - **Code:** done. Evidence present: apps/extension-vscode/package.json:1485; apps/extension-vscode/src/core/commandSetup.ts:1145
-- **Where to find it:** Keyboard shortcuts: Cmd+K Cmd+S and search "Code:"; defaults include Cmd+Shift+A (Code: Open Chat) and Cmd+Shift+Alt+E (Code: Explain Selection) (labels found in the code)
+- **Where to find it:** Keyboard shortcuts: Cmd+K Cmd+S and search "AGI Code"; defaults include Cmd+Shift+A (AGI Code: Open Chat), Cmd+Shift+Alt+E (AGI Code: Explain Selection) and Alt+F5 (AGI Code: Next Change) (labels found in the code)
 - **Needs:** none (Explain needs a selection)
 
 ## S73.19 Status-bar indicators.
 
 - **Expected:** A status-bar item shows the current model and agent mode and opens the model picker.
 - **Code:** done. Evidence present: apps/extension-vscode/src/extension.ts:404; apps/extension-vscode/src/core/statusBar.ts:3
-- **Where to find it:** Status bar, bottom right: the AGI item showing the model and mode; click it to open the model picker (Code: Select Model) (labels found in the code)
+- **Where to find it:** Status bar, bottom right: the AGI item showing the model and mode; click it to open the model picker (AGI Code: Select Model) (labels found in the code)
 
 ## S73.20 Model and permission controls.
 
 - **Expected:** The user can pick the model and the agent permission mode (and effort) from the extension.
 - **Code:** done. Evidence moved: apps/extension-vscode/src/core/commandSetup.ts:1302; apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:1037 (quoted code not found in the file now); apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:5398
-- **Where to find it:** Chat composer: "Mode and reasoning effort" button (mode icon, left of the model name) and the model pill "Auto"; palette: Code: Choose Agent Mode, Code: Set Reasoning Effort, Code: Select Model (labels found in the code)
+- **Where to find it:** Message box: the mode button and, beside it, the model button "Auto" with Reasoning effort at the bottom of its menu; palette: AGI Code: Choose Agent Mode, AGI Code: Set Reasoning Effort, AGI Code: Select Model (labels found in the code)
 - **Needs:** a plan that allows the model choice; the effort list appears only for models that take it
 
 ## S73.21 Task and approval notifications.
 
 - **Expected:** Pending approvals and finished tasks are signalled even when the chat view is hidden, and approvals can be answered.
 - **Code:** done. Evidence moved: apps/extension-vscode/src/features/sidebar-webview/sidebarProvider.ts:166; apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:973 (quoted code not found in the file now)
-- **Where to find it:** Switch to another app while a task runs; a system notice appears with "Allow once", "Deny" and "Open chat"; the Activity Bar icon also shows a badge (labels found in the code)
+- **Where to find it:** Switch to another app while a task runs; a VS Code notification appears with "Allow once", "Deny" and "Open chat"; the Activity Bar icon also shows a badge (labels found in the code)
 - **Needs:** a task that needs approval, and the VS Code window not focused
 
 ## S73.22 Project instructions.
 
 - **Expected:** Project instruction files (AGENTS.md, CLAUDE.md, .agiworkforce/instructions.md) apply to turns in the session folder and can be viewed from the extension.
 - **Code:** done. Evidence present: apps/extension-vscode/src/data/projectInstructions.ts:14; apps/extension-vscode/src/features/trees/contextPanelProvider.ts:149
-- **Where to find it:** Command Palette > Code: Show Instructions; or Code: Open Settings > "Instructions & editor" (labels found in the code)
+- **Where to find it:** Command Palette > AGI Code: Show Instructions; or AGI Code: Open Settings > "Instructions & editor" (labels found in the code)
 - **Needs:** a folder you can edit with AGENTS.md, CLAUDE.md or .agiworkforce/instructions.md
 
 ## S73.23 MCP/Skill/Plugin settings.
 
 - **Expected:** The user can view and manage MCP servers, skills and plugins from the extension.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/surfaces/capabilityManagement.ts:793; apps/extension-vscode/src/features/surfaces/capabilityManagement.ts:841; apps/extension-vscode/src/features/surfaces/capabilityManagement.ts:470
-- **Where to find it:** More actions (…) in the AGI Code header > MCP servers / Skills / Plugins / Hooks; or Command Palette > Code: Show MCP Servers, Code: Show Skills, Code: Show Plugins, Code: Show Hooks (labels found in the code)
+- **Where to find it:** More actions (…) in the AGI Code header > Customize > MCP servers / Skills / Plugins / Hooks; or Command Palette > AGI Code: Show MCP Servers, AGI Code: Show Skills, AGI Code: Show Plugins, AGI Code: Show Hooks (labels found in the code)
 - **Needs:** none to view; adding a server, skill or plugin runs code, so only view it in testing
 
 ## S73.24 Shared session with CLI/desktop.
 
 - **Expected:** A session can move between VS Code and the terminal CLI (continue a CLI session here; continue this chat in the terminal).
 - **Code:** done. Evidence present: apps/extension-vscode/src/core/commandSetup.ts:1482; apps/extension-vscode/src/core/commandSetup.ts:608
-- **Where to find it:** Command Palette > Code: Continue CLI Session Here (CLI session into VS Code); Command Palette > Code: Continue This Session in the Terminal (chat session into a terminal) (labels found in the code)
-- **Needs:** the AGI CLI installed (Code: Install AGI CLI) and a session already started
+- **Where to find it:** Command Palette > AGI Code: Continue CLI Session Here (CLI session into VS Code); Command Palette > AGI Code: Continue This Session in the Terminal (chat session into a terminal) (labels found in the code)
+- **Needs:** the AGI CLI installed (AGI Code: Install AGI CLI) and a session already started
 
 ## S73.25 Remote workspace support.
 
@@ -187,7 +187,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The extension works in dev containers and WSL windows.
 - **Code:** done. Evidence present: apps/extension-vscode/package.json:19; apps/extension-vscode/src/platform/remoteEnvironment.ts:19; apps/extension-vscode/src/core/commandSetup.ts:959
-- **Where to find it:** In a dev container window, Command Palette (Cmd+Shift+P) > Code: Check the CLI in This Environment. WSL is Windows only, so on a Mac only the dev container case applies. (labels found in the code)
+- **Where to find it:** In a dev container window, Command Palette (Cmd+Shift+P) > AGI Code: Check the CLI in This Environment. WSL is Windows only, so on a Mac only the dev container case applies. (labels found in the code)
 - **Needs:** a dev container set up on this Mac (Docker or a container host) and the AGI CLI installed inside it
 
 ## S73.27 Workspace-trust experience.

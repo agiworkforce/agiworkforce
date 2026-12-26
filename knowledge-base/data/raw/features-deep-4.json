@@ -61,7 +61,7 @@
                 "Web (and Desktop, which shows the hosted web app): Settings > Privacy has rows 'Archived chats' (Manage), 'Recently deleted' (Manage) and the bulk rows 'Archive all chats in this workspace' and 'Delete all chats in this workspace' (apps/web/features/settings/sections/PrivacySection.tsx:641, :671-678; apps/web/features/settings/components/BulkConversationControls.tsx:94-101). The Archived chats page has a 'Delete all archived' button (apps/web/features/settings/sections/ArchivedChatsSection.tsx:226).",
                 "Mobile: Settings data controls has a row 'Archived chats' that opens the screen titled 'Archived Chats', a 'Delete all cloud chats' button, and in Local mode a 'Delete all local chats' button under 'Local chats' (apps/mobile/src/features/settings/data-controls/index.tsx:485, :460, :524; apps/mobile/app/(app)/settings/archived-chats.tsx:397).",
                 "CLI: `agi session list --archived`, `agi session archive <id>`, `agi session unarchive <id>`, `agi session delete <id>` act on local session files (apps/cli/src/lib.rs:1936-1938, :5588-5625, :5760-5790).",
-                "VS Code: command 'Code: Archived Sessions' opens a picker with Restore, Delete and Restore all buttons (apps/extension-vscode/package.json:267-268; apps/extension-vscode/src/features/trees/sessionPickers.ts:145-185).",
+                "VS Code: command 'AGI Code: Archived Sessions' opens a picker with Restore, Delete and Restore all buttons (apps/extension-vscode/package.json:267-268; apps/extension-vscode/src/features/trees/sessionPickers.ts:145-185).",
                 "Chrome extension: not available (no code found in apps/extension/src for archive or bulk delete; the brief says missing)."
               ],
               "prerequisites": [
@@ -678,7 +678,7 @@
               "Whether production currently has SOFT_DELETED_RESOURCE_PURGE_ENABLED set; documents say it does not, no deployment was checked.",
               "Whether the POST restore and bulk routes are exercised by any browser test; only unit tests were listed."
             ],
-            "corrected_on": "2026-12-25"
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F085-08",
@@ -18992,7 +18992,7 @@
                 "Desktop: Help menu, 'Send Feedback' sends the host command that opens the same dialog (apps/desktop/electron/appMenu.ts:557, apps/web/features/desktop-host/hooks/use-host-commands.ts:65-67).",
                 "Mobile: Settings, Support, 'Report App Issue' (also in About) (apps/mobile/src/features/settings/index.tsx:875-885, apps/mobile/app/(app)/about.tsx:283-310).",
                 "CLI: slash commands /feedback, /feedback feature, /bug (apps/cli/src/claude_parity.rs:194-212).",
-                "VS Code: command 'Code: Send Feedback' (agi-workforce.sendFeedback) and Help menu '$(feedback) Send feedback' (apps/extension-vscode/package.json:320-323, apps/extension-vscode/src/features/help/helpMenu.ts:37).",
+                "VS Code: command 'AGI Code: Send Feedback' (agi-workforce.sendFeedback) and Help menu '$(feedback) Send feedback' (apps/extension-vscode/package.json:320-323, apps/extension-vscode/src/features/help/helpMenu.ts:37).",
                 "Chrome extension: none found."
               ],
               "prerequisites": [
@@ -19507,7 +19507,8 @@
               "Contents of apps/web/app/api/feedback/route.test.ts and the dialog test were not read.",
               "Chrome extension plan for feedback.",
               "How the desktop Electron window routes the 'send-feedback' command in practice (code path read, not run)."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F088-05",
@@ -28770,7 +28771,7 @@
               "use_cases": [
                 "A developer starts Remote Control on the desktop web app, shows a QR, and approves a phone to read diffs and steer a session.",
                 "The CLI starts a pairing and prints a QR for the phone.",
-                "The VS Code extension asks for a pairing and shows a prompt naming the phone before it can steer sessions (apps/extension-vscode/src/features/remote-control/remoteControlService.ts:87-92).",
+                "The VS Code extension has the code to ask for a pairing and to show a prompt naming the phone before it can steer sessions, but its command only says 'Remote Control is coming soon.' today (apps/extension-vscode/src/features/remote-control/remoteControlService.ts:87-92).",
                 "A phone enters a typed code on its own and claims it through the gateway."
               ]
             },
@@ -28779,7 +28780,7 @@
                 "Web (also the Electron desktop window): section headed 'Remote Control' with text 'Pair your phone to follow Code sessions running on this computer: approve steps, read diffs, test results and new files, and steer the next turn.' (apps/web/features/desktop-host/components/RemoteControlSection.tsx:37-39).",
                 "Mobile: Settings screen titled 'Remote control' (apps/mobile/app/(app)/settings/remote-control.tsx:181), but it renders 'FeatureUnavailable' with feature 'Remote' because the companion flag is false (remote-control.tsx:131; apps/mobile/lib/v1FeatureFlags.ts:16).",
                 "CLI: remote control module starts a pairing against /api/pair/initiate and prints a QR (apps/cli/src/remote_control/mod.rs:24,241-280; claude_parity.rs:1834).",
-                "VS Code: remote-control feature service (apps/extension-vscode/src/features/remote-control/remoteControlService.ts).",
+                "VS Code: command 'AGI Code: Remote Control', which today only says 'Remote Control is coming soon.' (apps/extension-vscode/src/features/remote-control/index.ts:182-186); the service behind it is apps/extension-vscode/src/features/remote-control/remoteControlService.ts.",
                 "Tauri desktop store also calls /api/pair/initiate (apps/desktop/src/stores/connectionStore.ts:692). Chrome extension: no pairing code found."
               ],
               "prerequisites": [
@@ -28828,7 +28829,8 @@
               ],
               "disconnected_or_disabled": [
                 "Mobile Remote control screen is switched off in v1: companion flag false (apps/mobile/lib/v1FeatureFlags.ts:16; remote-control.tsx:131).",
-                "The chat 'dispatch' flag is also false (v1FeatureFlags.ts:12)."
+                "The chat 'dispatch' flag is also false (v1FeatureFlags.ts:12).",
+                "VS Code: no phone can be paired today. The command AGI Code: Remote Control only shows 'Remote Control is coming soon.' while REMOTE_CONTROL_RELEASE_STATE is 'coming_soon' (apps/extension-vscode/src/features/remote-control/index.ts:182-186; packages/contracts/types/src/remote-control-release.ts:16)."
               ],
               "not_available": [
                 "Chrome extension: no pairing code found by search.",
@@ -29354,7 +29356,8 @@
               "Retention of device_registrations rows and audit events.",
               "Whether the relay URL is the same service the production deployment uses; no deployment state was read.",
               "Plan names that include remote_control; the capability table was not opened."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F089-11",
@@ -63961,7 +63964,7 @@
                 "Web: a project's Artifacts panel (apps/web/features/projects/components/ProjectArtifactsPanel.tsx:28)",
                 "Mobile: the project Artifacts tab (apps/mobile/src/features/projects/components/ProjectArtifactsTab.tsx:53)",
                 "CLI: 'agi artifacts list --limit N' (apps/cli/src/lib.rs:10147)",
-                "VS Code: command 'Code: Show Artifacts' (apps/extension-vscode/package.json:690)",
+                "VS Code: command 'AGI Code: Show Artifacts' (apps/extension-vscode/package.json:690)",
                 "Desktop (public Electron app shows the hosted web app): same web pages (doc: AGENTS.md section 5). Chrome extension: no use of the index found (grep of apps/extension)."
               ],
               "prerequisites": [
@@ -64466,7 +64469,8 @@
               "What the Library artifact surface reads",
               "Rate-limit numeric value for the 'chat-conversation' bucket (not opened)",
               "Whether limits differ by plan: none found"
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F096-02",
@@ -70381,7 +70385,7 @@
                 "Web account list: heading 'Connected account', shows the account label or 'The provider did not share the account name.', and 'Needs reconnecting' (apps/web/features/connectors/components/ConnectorAccountSummary.tsx:22-30).",
                 "Mobile: cloud connectors settings screens (apps/mobile/src/features/settings/cloud-connectors/index.tsx, ConnectorDetailScreen.tsx) and a connect card in chat (apps/mobile/src/features/chat/components/ConnectorConnectCard.tsx); exact labels unknown (not read).",
                 "CLI: 'agi connectors' lists connections ('Your account's connectors'), prints a browser link to connect, and 'agi connectors disconnect <connector>' (apps/cli/src/cloud/connectors.rs:176-230).",
-                "VS Code: commands 'Code: Show Connectors', 'Code: Refresh Connectors', 'Code: Manage Connectors'; manage opens the web (apps/extension-vscode/package.json:723-734, src/features/surfaces/index.ts:245-249).",
+                "VS Code: commands 'AGI Code: Show Connectors', 'AGI Code: Refresh Connectors', 'AGI Code: Manage Connectors'; manage opens the web (apps/extension-vscode/package.json:723-734, src/features/surfaces/index.ts:245-249).",
                 "Desktop: the Tauri settings modal has a 'connectors' section driven by the web /api/connectors, not local state (apps/desktop/src/features/settings/DesktopCloudSettingsModal.tsx:7-21). The public Electron Desktop shows the hosted web app (AGENTS.md section 5).",
                 "Chrome extension: unknown; no connector client found in a search (apps/extension)."
               ],
@@ -71006,7 +71010,8 @@
               "Whether the Electron Desktop adds anything beyond the hosted web app for connectors.",
               "Which tier names the product shows for basic, pro, max (naming not read).",
               "How connect interacts with the AGI Subscription usage accounting beyond the plan check."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F098-02",
@@ -71566,7 +71571,7 @@
                 "Connector tool permissions (deny / ask / allow per tool) are read by loadConnectorToolPermissions (app/api/llm/v1/chat/completions/lib/connector-tool-permissions.ts); the settings control for them is not read.",
                 "Mobile: ConnectorConnectCard in chat (apps/mobile/src/features/chat/components/ConnectorConnectCard.tsx) and permissions calls in apps/mobile/services/connectors.ts:164-182.",
                 "CLI: reconnect notices from tool results (apps/cli/src/cloud/connectors.rs:16-85).",
-                "VS Code: 'Code: Show Connectors' view and 'Manage connectors on web' (package.json:723-734; surfaces/index.ts:245-249)."
+                "VS Code: 'AGI Code: Show Connectors' view and 'Manage connectors on web' (package.json:723-734; surfaces/index.ts:245-249)."
               ],
               "prerequisites": [
                 "Connector connected and released (F098-01).",
@@ -72120,7 +72125,8 @@
               "The exact approval prompt wording and policy modes for external sends.",
               "Whether any connector tool runs in a Local mode turn.",
               "Whether plan tiers named in code match the product's Premium/Max/Ultra names."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F098-04",
@@ -94701,7 +94707,7 @@
                 "Keep browser actions behind a clear approval step."
               ],
               "use_cases": [
-                "Select code in VS Code and use 'Code: Explain Selection'.",
+                "Select code in VS Code and use 'AGI Code: Explain Selection'.",
                 "Open the 'AGI Code' activity bar view and ask for a fix.",
                 "In Chrome, open the side panel with Alt+Shift+K (Command+Shift+K on Mac) and ask a question about the page.",
                 "Approve a site once and let the agent fill a form there."
@@ -94709,7 +94715,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "VS Code: activity bar container titled 'AGI Code' with a webview view named 'AGI Code' (apps/extension-vscode/package.json:953-971). Commands start with 'Code:' such as 'Code: Open Chat' and 'Code: Restart Local Runtime' (package.json:~140-170).",
+                "VS Code: activity bar container titled 'AGI Code' with a webview view named 'AGI Code' (apps/extension-vscode/package.json:953-971). Commands start with 'AGI Code:' such as 'AGI Code: Open Chat' and 'AGI Code: Restart Local Runtime' (package.json:~140-170).",
                 "Chrome: toolbar button 'AGI Extension' (manifest.json action default_title), side panel (manifest.json side_panel), options page, keyboard shortcut Alt+Shift+K, capture shortcut Alt+Shift+Y (manifest.json commands).",
                 "Web, Desktop, Mobile, CLI: not this feature."
               ],
@@ -95148,7 +95154,7 @@
                 }
               ],
               "diagnostics": [
-                "VS Code: 'Code: Check the CLI in This Environment' and 'Code: Restart Local Runtime' commands; developer output channel (chatSetup.ts registerDeveloperOutput); subsystem health (core/subsystemHealth.ts).",
+                "VS Code: 'AGI Code: Check the CLI in This Environment' and 'AGI Code: Restart Local Runtime' commands; developer output channel (chatSetup.ts registerDeveloperOutput); subsystem health (core/subsystemHealth.ts).",
                 "Chrome: errors 'Site access was not granted...', 'The original browser site changed.', 'Tab not found.' (background.ts:8455-8460; tabAuthority.ts:70-75); logger messages 'Site access could not be reconciled'."
               ]
             },
@@ -95258,7 +95264,8 @@
               "Release state of both extensions beyond version numbers and the VS Code preview flag.",
               "Conversation sync and deletion rules inside the extensions.",
               "Contents of the listed tests (only names seen)."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F102-10",
@@ -112130,7 +112137,7 @@
               "feedback_and_outputs": [
                 "Verdict per case: Pass, Fail, Error, Not checked (PromptEvaluations.tsx:174 region).",
                 "Count '<n> passed' summary line.",
-                "Line diff with '+ ' and '- ' prefixes for added and removed lines (PromptsPanel.tsx:128-133; text-diff.ts).",
+                "Line diff with '+ ' and '- ' prefixes for added and removed lines (PromptsPanel.tsx:128-133; lineDiff.ts).",
                 "Errors as text with role alert; 'Try again' on load failure (PromptsPanel.tsx:489-498)."
               ],
               "settings": [
@@ -112250,8 +112257,8 @@
               },
               {
                 "kind": "service",
-                "name": "text-diff",
-                "path": "apps/web/features/developers/lib/text-diff.ts",
+                "name": "lineDiff",
+                "path": "packages/platform/utils/src/lineDiff.ts",
                 "role": "Line diff used for versions and expected text."
               },
               {
@@ -134619,7 +134626,7 @@
               "remote_control capability",
               "agiw: / agiw3: pairing QR"
             ],
-            "summary": "Remote Control lets a paid account pair a phone with a computer running AGI Desktop (or the AGI VS Code extension). The phone then follows coding sessions, reads diffs and answers the agent's approval requests. The computer owner must allow each phone. The phone side is switched off in the current mobile build.",
+            "summary": "Remote Control lets a paid account pair a phone with a computer running AGI Desktop (or the AGI VS Code extension). The phone then follows coding sessions, reads diffs and answers the agent's approval requests. The computer owner must allow each phone. The phone side is switched off in the current mobile build, and the VS Code command only says that Remote Control is coming soon.",
             "purpose": {
               "what_it_does": "The computer (Desktop app, or VS Code) asks our server for a short-lived pairing code and QR code. The phone scans it and claims the pairing through the same server. A relay then carries messages between the two. The phone can list coding sessions on the computer, start or interrupt a turn, read the working-tree diff and answer approval and question prompts [inferred from the host callbacks: listSessions, startTurn, interruptTurn, answerApproval, answerQuestion, readDiff, startSession] (apps/desktop/electron/remote/remoteControlService.ts:219-262).",
               "why_it_exists": "A person who starts a long coding task on a computer wants to leave the desk and still unblock the agent from a phone. The brief states that a desktop companion pairs with the phone so desktop work can be started, watched or approved from it (doc: knowledge-base/data/area-briefs/109-optional-native-and-ambient-extensions.md, S109.04).",
@@ -134639,7 +134646,7 @@
               "where_to_find_it": [
                 "Web (inside the Desktop app window, which shows the hosted web app): Settings, Capabilities section, block headed 'Remote Control'. It renders only when the page runs inside the desktop host and the host supports it (apps/web/features/desktop-host/components/RemoteControlSection.tsx:37, :166-171; apps/web/features/settings/sections/CapabilitiesSection.tsx).",
                 "Desktop: a separate window titled 'Pair a phone' shows the QR code, the code text, 'Copy code' and 'Refresh code' (apps/desktop/electron/remote/pairingWindow.ts:14-22).",
-                "VS Code: command 'agi-workforce.remoteControl' (start or show), 'agi-workforce.stopRemoteControl', 'agi-workforce.copyRemoteControlLink', plus a status bar item (apps/extension-vscode/src/features/remote-control/index.ts:10-12, :139).",
+                "VS Code: commands 'AGI Code: Remote Control', 'AGI Code: Stop Remote Control' and 'AGI Code: Copy Remote Control Pairing Link'. Today the first only says 'Remote Control is coming soon.', and the status bar item does not appear (apps/extension-vscode/src/features/remote-control/index.ts:11-13, :182-186).",
                 "Mobile (hidden in this build): Settings, group 'Remote control', row 'Connections' opens the 'Remote control' screen; the companion screen is under app/(app)/companion. The group renders only when the companion flag is true and it is false (apps/mobile/src/features/settings/index.tsx:750-767; apps/mobile/lib/v1FeatureFlags.ts:16)."
               ],
               "prerequisites": [
@@ -134656,7 +134663,7 @@
                 "Mobile screens when enabled: QR scanner, 'Pair a computer', 'Open Remote', 'Reconnect', 'Disconnect' (apps/mobile/app/(app)/settings/remote-control.tsx:156-167)."
               ],
               "journey": [
-                "1. On Desktop (web settings page) or VS Code, the person presses 'Pair a phone'.",
+                "1. On Desktop (web settings page), the person presses 'Pair a phone'. In VS Code the same button is in the code, but its panel does not open today.",
                 "2. The app asks the server to create a pairing (POST /api/pair/initiate with initiator desktop) and gets a 12-character code, an expiry and a private token (apps/web/features/desktop-host/lib/remote-pairing.ts:34-60).",
                 "3. Desktop opens the 'Pair a phone' window with the QR code and the code.",
                 "4. On the phone, the person scans the QR code in the companion screen. The phone claims the pairing through POST /api/pair/claim (apps/mobile/services/manualPairing.ts:165).",
@@ -134691,7 +134698,8 @@
               ],
               "disconnected_or_disabled": [
                 "Mobile companion and dispatch feature flags are both false, so the settings group, the companion screens and background tasks are off, and pairing deep links are not enabled in the app config (apps/mobile/lib/v1FeatureFlags.ts:12,16; apps/mobile/app.config.js:31-32, :344).",
-                "Mobile screens return 'FeatureUnavailable' when the flag is off (apps/mobile/app/(app)/settings/remote-control.tsx:131; apps/mobile/app/(app)/companion/index.tsx:183)."
+                "Mobile screens return 'FeatureUnavailable' when the flag is off (apps/mobile/app/(app)/settings/remote-control.tsx:131; apps/mobile/app/(app)/companion/index.tsx:183).",
+                "VS Code: no phone can be paired today. The command AGI Code: Remote Control only shows 'Remote Control is coming soon.' while REMOTE_CONTROL_RELEASE_STATE is 'coming_soon' (apps/extension-vscode/src/features/remote-control/index.ts:182-186; packages/contracts/types/src/remote-control-release.ts:16)."
               ],
               "not_available": [
                 "Web in a normal browser: the section renders nothing outside the desktop host (RemoteControlSection.tsx:166-167). Pairing from a browser uses a copied link, which is a different path.",
@@ -135262,7 +135270,8 @@
               "The key exchange and message encryption between phone and computer were not read.",
               "How the phone's push notification is delivered (postCodeSessionActivity target path) was not traced.",
               "Whether an unreachable mobile Settings entry exists beyond the flag-hidden group is unknown."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F109-08",
@@ -140952,7 +140961,7 @@
                 "Web: 'Project' button in the message box opens the picker (ChatComposerNew.tsx:7034-7090); message menu item 'Save to project' (MessageBubble.tsx:4026-4034); Project pages under Projects with knowledge files panel (apps/web/features/projects/components/KnowledgeFilesPanel*)",
                 "Desktop: hosted web app [inferred from AGENTS.md section 5]",
                 "Mobile: Project notebook screen titled 'Notebook' with sections 'Create from your sources' and 'Sources' with 'Search sources' and 'Read again' (apps/mobile/src/features/notebook/ProjectNotebookScreen.tsx:154-273); new chat in a Project",
-                "VS Code: command 'Code: Use Project in This Chat' (apps/extension-vscode/package.json:679-680)",
+                "VS Code: command 'AGI Code: Use Project in This Chat' (apps/extension-vscode/package.json:679-680)",
                 "CLI: 'agi projects link' links a folder to an account Project (apps/cli/src/lib.rs:4297-4300 message text)",
                 "Chrome: side panel has an active Project selection (apps/extension/src/side_panel.ts:912, 1823)"
               ],
@@ -141491,7 +141500,7 @@
               {
                 "rel": "available_on",
                 "to": "surface:vscode",
-                "evidence": "Command 'Code: Use Project in This Chat' (package.json:679-680)"
+                "evidence": "Command 'AGI Code: Use Project in This Chat' (package.json:679-680)"
               },
               {
                 "rel": "blocked_by",
@@ -141512,7 +141521,7 @@
               "Whether desktop shows the same Save to project as web",
               "Plan limits on number and size of knowledge files beyond the constant name"
             ],
-            "corrected_on": "2026-12-25"
+            "corrected_on": "2026-12-26"
           }
         ]
       },
@@ -142767,7 +142776,7 @@
               "Repository to review deck (S110.13)",
               "/continue-with-cloud"
             ],
-            "summary": "A coding session can run in a managed cloud sandbox on a GitHub repository. A local session can be handed to it from the CLI (agi code handoff) or from VS Code (Code: Continue in the Cloud), and a cloud branch can be brought back with agi resume --teleport or VS Code's Bring the branch in. It works only when managed Code is switched on. Design-to-code and review decks are not built.",
+            "summary": "A coding session can run in a managed cloud sandbox on a GitHub repository. A local session can be handed to it from the CLI (agi code handoff) or from VS Code (AGI Code: Continue in the Cloud), and a cloud branch can be brought back with agi resume --teleport or VS Code's Bring the branch in. It works only when managed Code is switched on. Design-to-code and review decks are not built.",
             "purpose": {
               "what_it_does": "Runs a coding agent in a cloud sandbox on a repository branch, lets the person follow it on web, mobile, CLI or VS Code, approve its steps, open a pull request, and move work between the local checkout and the cloud.",
               "why_it_exists": "The brief wants an explicit local-to-cloud hand-off, a cloud result brought into the local checkout with review, a design implemented in the user's repo and a repository turned into a review deck (doc: knowledge-base/data/area-briefs/110-cross-product-experiences-to-include-in-the-product-map.md, S110.12, S110.13, S110.22, S110.23). The cloud parity spec says cloud sessions must match Claude's (doc: docs/specs/agi-code-cloud-parity/spec.md).",
@@ -142779,7 +142788,7 @@
               ],
               "use_cases": [
                 "From the CLI: push the branch, run agi code handoff, review what moves, confirm.",
-                "In VS Code run 'Code: Continue in the Cloud', type a task, confirm the review.",
+                "In VS Code run 'AGI Code: Continue in the Cloud', type a task, confirm the review.",
                 "On web open /code, pick a repository and start a task.",
                 "In VS Code pick a cloud session and choose 'Bring the branch in'."
               ]
@@ -142789,7 +142798,7 @@
                 "Web (and desktop's hosted web app): /code page, button 'Start the task' (apps/web/app/code/page.tsx; apps/web/features/code/code-surface.ts:131).",
                 "CLI: `agi code start|handoff|list|show|open|approvals|approve|reject` (apps/cli/src/lib.rs:3033-3190) and `agi resume --teleport` (lib.rs:917-926).",
                 "CLI chat: /continue-with-cloud, /fork-cloud, /managed-cloud (claude_parity.rs:247-249). This is a different thing: it moves a chat transcript from Local or BYOK to Managed mode, not a code session.",
-                "VS Code: command 'Code: Continue in the Cloud' (apps/extension-vscode/package.json:592-594); the session picker has 'Continue here', 'Bring the branch in' and 'Open on web' (cloudCodeSessions.ts:81, 215-232).",
+                "VS Code: command 'AGI Code: Continue in the Cloud' (apps/extension-vscode/package.json:592-594); the session picker has 'Continue here', 'Bring the branch in' and 'Open on web' (cloudCodeSessions.ts:81, 215-232).",
                 "Mobile: Cloud Code sessions list, new session sheet and changes sheet (apps/mobile/src/features/cloud-code/*).",
                 "Chrome: not found."
               ],
@@ -143226,7 +143235,7 @@
                   "name": "VS Code continue signed out",
                   "steps": [
                     "Sign out.",
-                    "Run Code: Continue in the Cloud."
+                    "Run AGI Code: Continue in the Cloud."
                   ],
                   "expected": "Warning to sign in; no session."
                 }
@@ -143357,7 +143366,8 @@
               "Whether Chrome starts or follows cloud sessions (brief: design unverified).",
               "How the web 'review changes' panel presents the diff before the pull request.",
               "Exact migration files for the cloud session tables."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F110-10",

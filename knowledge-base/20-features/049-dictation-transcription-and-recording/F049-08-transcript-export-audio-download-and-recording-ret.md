@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F049-08 Transcript export, audio download and recording retention
 
@@ -64,7 +65,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Desktop: the public desktop shows the hosted web app, so it uses the same web dialog [inferred from AGENTS.md section 5] (doc: AGENTS.md).
 - Phone: chat screen export opens a sheet titled 'Export Conversation' with 'Export as PDF', 'Export as Text', 'Export as Markdown' (apps/mobile/src/features/chat/components/ConversationExportSheet.tsx:47-80, 179).
 - Command line: the /export slash command (apps/cli/src/repl/slash_commands.rs:186) and /delete (apps/cli/src/repl/slash_commands.rs:183).
-- VS Code: Command Palette 'Code: Export Conversation' (apps/extension-vscode/package.json:234-235).
+- VS Code: Command Palette 'AGI Code: Export Conversation' (apps/extension-vscode/package.json:234-235).
 - Chrome extension: no export or delete control found; unknown.
 
 **Before you start**
@@ -175,7 +176,7 @@ From reading the code. Not a test result.
 | command | /export and /delete | `apps/cli/src/repl/slash_commands.rs` | CLI slash commands (lines 183-188). |
 | service | CLI export functions | `apps/cli/src/conversations.rs` | export_as_markdown (line 237) and export_as_json (line 362). |
 | service | CLI voice recording cleanup | `apps/cli/src/voice.rs` | Temporary recording folder, sweep after 1 hour (lines 882-913). |
-| command | Code: Export Conversation | `apps/extension-vscode/package.json` | VS Code command contribution (lines 234-235). |
+| command | AGI Code: Export Conversation | `apps/extension-vscode/package.json` | VS Code command contribution (lines 234-235). |
 | service | VS Code conversation export | `apps/extension-vscode/src/features/sidebar-webview/conversationExport.ts` | Builds markdown and file name. |
 | endpoint | POST /api/chat/conversations/[id]/restore | `apps/web/app/api/chat/conversations/[id]/restore/route.ts` | Restore a deleted chat; presence of the route file only, behaviour not opened. |
 | endpoint | POST /api/llm/v1/audio/transcriptions | `apps/web/app/api/llm/v1/audio/transcriptions/route.ts` | Dictation transcription that stores no audio. |

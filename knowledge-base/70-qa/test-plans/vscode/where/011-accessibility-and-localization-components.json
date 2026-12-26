@@ -3,7 +3,7 @@
   "labels": [
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Settings"
+    "text": "Chats"
    },
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
@@ -17,7 +17,7 @@
   "needs": "VoiceOver turned on",
   "note": "The code gives aria-labels on these buttons; the spoken result itself is not verified by reading code.",
   "reachable": "yes",
-  "where": "AGI Code icon in the VS Code Activity Bar > sidebar header buttons 'Sessions', 'Settings', 'New chat', 'More actions'"
+  "where": "AGI Code icon in the VS Code Activity Bar > sidebar header buttons 'Chats', 'New chat', 'More actions'"
  },
  "S11.02": {
   "labels": [
@@ -37,13 +37,17 @@
   "needs": "VoiceOver turned on",
   "note": "Which Settings nav section holds 'Model and reasoning' was not confirmed.",
   "reachable": "yes",
-  "where": "Settings (gear button) > page titled 'Settings' with section headings such as 'Model and reasoning'. The empty chat also has the heading 'Start a conversation'."
+  "where": "Open Settings (gear) in the title bar of the AGI Code view > page titled 'Settings' with section headings such as 'Model and reasoning'. The empty chat also has the heading 'Start a conversation'."
  },
  "S11.03": {
   "labels": [
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
     "text": "More actions"
+   },
+   {
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Customize"
    },
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
@@ -53,13 +57,13 @@
   "needs": "none",
   "note": "The menu keyboard handler (wireMenuKeyboard) handles Escape and Tab; the Arrow key branch was counted, not fully read.",
   "reachable": "yes",
-  "where": "'More actions' button (the ellipsis icon) in the AGI Code sidebar > menu items 'Output style', 'Next message effort', 'Focus view'"
+  "where": "'More actions' button (the ellipsis icon) in the AGI Code sidebar > menu items 'Focus view', 'Reply bookmarks' and 'Customize', which opens to 'Output style' and 'Next message effort'"
  },
  "S11.04": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Chat input"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Describe a task. @ adds files, / runs commands"
    }
   ],
   "needs": "none",
@@ -71,7 +75,7 @@
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Show Getting Started"
+    "text": "AGI Code: Show Getting Started"
    },
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
@@ -85,7 +89,7 @@
   "needs": "none",
   "note": "The Escape-to-close handling was not read; only the Tab trap code was read.",
   "reachable": "yes",
-  "where": "Command Palette > 'Code: Show Getting Started' opens the dialog 'Work with your code' (role dialog)"
+  "where": "Command Palette > 'AGI Code: Show Getting Started' opens the dialog 'Work with your code' (role dialog)"
  },
  "S11.06": {
   "labels": [
@@ -95,7 +99,7 @@
    },
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Output style"
+    "text": "Focus view"
    }
   ],
   "needs": "none",
@@ -106,8 +110,8 @@
  "S11.07": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Chat input"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Describe a task. @ adds files, / runs commands"
    }
   ],
   "needs": "a signed-in account that can get a reply",
@@ -130,22 +134,26 @@
  "S11.09": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Approval needed"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Allow"
    },
    {
-    "file": "packages/contracts/types/src/tool-approval-policy.ts",
-    "text": "Allow once"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Deny"
    },
    {
-    "file": "packages/contracts/types/src/tool-status.ts",
-    "text": "Running"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "What it would do"
+   },
+   {
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Allowed once"
    }
   ],
   "needs": "a signed-in account and a workspace folder open",
-  "note": "Which buttons show depends on the request type; the exact tool step states were read from tool-status.ts.",
+  "note": "The region with the change is named \"What it would do\". The exact tool step states were read from tool-status.ts.",
   "reachable": "yes",
-  "where": "Chat > send a request that needs approval (for example a file edit or shell command) > card titled 'Approval needed' with status and approve or deny buttons"
+  "where": "Chat > send a request that needs a permission (for example a file edit or shell command) > the question above the message box, with \"Allow\" and \"Deny\""
  },
  "S11.11": {
   "labels": [
@@ -173,14 +181,14 @@
  "S11.21": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Chat input"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Describe a task. @ adds files, / runs commands"
    }
   ],
   "needs": "a Japanese, Chinese or Korean input method on the Mac",
   "note": "The guard is in the keydown handler that returns early when isComposing is true.",
   "reachable": "yes",
-  "where": "'Chat input' box in the AGI Code composer"
+  "where": "Message box in the AGI Code composer"
  },
  "S11.22": {
   "labels": [
@@ -190,7 +198,7 @@
    }
   ],
   "needs": "a paid account with a usage meter (Free shows no meters)",
-  "note": "The label is written as 'Usage &amp; billing' in the file. Dates use the browser locale. Token counts in webviewContent.ts (around line 5687) are hard-coded to en-US. Chat language follows vscode.env.language (l10n/index.ts).",
+  "note": "Dates use the browser locale. Token counts in webviewContent.ts (around line 5687) are hard-coded to en-US. Chat language follows vscode.env.language (l10n/index.ts).",
   "reachable": "yes",
   "where": "Settings > 'Usage & billing' (plan usage line such as '% used \u00b7 resets <date>')"
  },
@@ -199,12 +207,16 @@
    {
     "file": "packages/ui/i18n/locales/en/vscode.json",
     "text": "{count} action"
+   },
+   {
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "ran {count} command"
    }
   ],
   "needs": "a signed-in account and a prompt that runs tools",
-  "note": "The exact visible spot of the activity count was not confirmed; plural forms come from Intl.PluralRules.",
+  "note": "Plural forms come from Intl.PluralRules. When the finished line says what was done, the count of actions is hidden from view and only a screen reader gets it; it can be seen when nothing countable was done or a step failed.",
   "reachable": "yes",
-  "where": "A chat reply that runs several tool steps shows a count such as '3 actions' (the activity summary)"
+  "where": "A chat reply that runs several tool steps shows what was done in one line, such as 'Edited 2 files, ran 1 command'"
  },
  "S11.25": {
   "labels": [

@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F067-01 Understand the repository
 
@@ -63,7 +64,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Desktop (Electron shell): the Code page, chip labelled 'Work with local code', then a folder session panel (apps/web/features/code/code-surface.ts:116; apps/web/features/code/CloudCodePage.tsx:1949).
 - Web in a plain browser: the /code page offers cloud sessions only; the setup chips are 'Terminal', 'VS Code' and 'Desktop app' (apps/web/features/code/code-surface.ts:112-114). The local folder panel is not reachable without the Desktop shell (apps/web/features/code/hooks/use-local-sessions.ts:121).
 - CLI: the interactive agi session, or the non-interactive Exec subcommand with alias e (apps/cli/src/lib.rs:767).
-- VS Code: the AGI sidebar chat; the editor commands 'Code: Explain Selection', 'Code: Explain Terminal Output' and 'Code: Explain Error' (apps/extension-vscode/package.json:137, 335, 345).
+- VS Code: the AGI sidebar chat; the editor commands 'AGI Code: Explain Selection', 'AGI Code: Explain Terminal Output' and 'AGI Code: Explain Error' (apps/extension-vscode/package.json:137, 335, 345).
 - Mobile: the screen titled 'AGI Code'; a session opens from the list, composer placeholder 'Message this session' (apps/mobile/src/features/companion/components/codeSessionTimeline.ts:8-13; packages/contracts/types/src/pairing.ts:30).
 - Chrome extension: not available (doc: docs/product/surface-feature-matrix.md:419).
 

@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F057-10 Agents, questions and approvals
 
@@ -64,7 +65,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Chrome: side-panel card (apps/extension/src/features/side-panel/interactiveCards.ts).
 - Desktop (Electron shows hosted web): the card component is shared, but the server offers the tool only for web, mobile and chrome surfaces and the desktop shell reports surface desktop, so Desktop may not receive it (request-processor.ts:1279-1281; apps/web/lib/device-steps/host-headers.ts:38-52). Unverified.
 - CLI: question modal and a 'Tool Approval' overlay (apps/cli/src/tui/tui_app.rs:8315-8335; approval_overlay.rs:568).
-- VS Code: question card inside the chat panel, label 'AGI asks, <question>' (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:7269).
+- VS Code: the question stands above the message box with its choices and 'Skip' (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts, renderQuestionCard).
 
 **Before you start**
 
