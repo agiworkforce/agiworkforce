@@ -90,7 +90,7 @@ describe('checkSum', () => {
   });
 
   it('still finds a wrong figure in any of those ways of writing it', () => {
-    for (const stated of ['15.850 €', '15 750,50', '1.575 €', '($15,750)', '17 thousand']) {
+    for (const stated of ['15.850 €', '15 750,50', '1.575 €', '157.5k', '17 thousand']) {
       expect([stated, checkSum('1250 * 12 * 1.05', stated).result]).toEqual([stated, 'failed']);
     }
   });
@@ -223,5 +223,122 @@ describe('checkSum', () => {
     expect(checkSum('sum(1,250, 300)', '1,550').result).toBe('passed');
     // Either 551 or 1,550, so another figure is not known to be wrong.
     expect(checkSum('sum(1,250, 300)', '1,560').result).toBe('not_checked');
+  });
+
+  describe('knows the ways a right figure is written', () => {
+    const bill = '(12000 - 15000) / 15000';
+
+    it.each([
+      ['The new contract cuts the bill by 20%', bill, '20%'],
+      ['The bill falls by 3,000', '12000 - 15000', '3,000'],
+      ['The bill is 20% lower', bill, '20% lower'],
+      ['A saving of $3,000 a year', '12000 - 15000', '$3,000'],
+      ['Mortality fell by 2.1 percentage points', '6.3 - 8.4', '2.1'],
+      ['The quarter closed with a loss of $1.5M', '10.5 * 10^6 - 12 * 10^6', '$1.5M'],
+      ['The difference is 3,000', '12000 - 15000', '3,000'],
+      ['It avoids 3,000 in fees', '12000 - 15000', '3,000'],
+    ])('a decrease without its sign: %s', (claim, expression, stated) => {
+      expect(checkSum(expression, stated, claim).result).toBe('passed');
+    });
+
+    it.each([
+      ['The bill rises by 20%', bill, '20%'],
+      ['The bill goes up by about $3,000', '12000 - 15000', '$3,000'],
+      ['An increase of 3,000', '12000 - 15000', '3,000'],
+      ['That is a 20% increase', bill, '20%'],
+      ['Year-on-year growth', bill, '20%'],
+    ])('and finds the wrong sign of an increase: %s', (claim, expression, stated) => {
+      expect(checkSum(expression, stated, claim).result).toBe('failed');
+    });
+
+    it.each([
+      ['', bill, '20%'],
+      ['Change in the bill', '12000 - 15000', '3,000'],
+      ['Die Rechnung sinkt um 20 %', bill, '20 %'],
+      ['Costs fall while revenue rises by 20%', bill, '20%'],
+      ['The rise in rates trims the value by 20%', bill, '20%'],
+      // A cost in brackets, and a saving worked out as old less new.
+      ['Hosting', '1250 * 12', '($15,000)'],
+      ['The bill changes by -20%', '(15000 - 12000) / 15000', '-20%'],
+    ])('says nothing of a sign it cannot tell: %s', (claim, expression, stated) => {
+      expect(checkSum(expression, stated, claim).result).toBe('not_checked');
+    });
+
+    it.each([
+      ['1200 + 300', '$1.5 billion'],
+      ['1200 + 300', '$1.5B'],
+      ['1200 + 300', '$1,500,000,000'],
+      ['0.8 * 1500', '1.2 million'],
+      ['0.8 * 1500', '1,200,000'],
+      ['850 + 450', '1.3 Mrd. €'],
+      ['850 + 450', '1,3 milliard'],
+      ['1200 + 300', '15億円'],
+      ['1200 + 300', '0.15億円'],
+      ['150 + 50', '₹2 crore'],
+      ['1200 - 2700', '$1.5 billion'],
+      ['4.5 * 3', '1.35 × 10^10'],
+    ])('says nothing of thousands or millions left out of a sum: %s, %s', (expression, stated) => {
+      expect(checkSum(expression, stated).result).toBe('not_checked');
+    });
+
+    it.each([
+      ['1200 + 300', '$15 billion'],
+      ['1200 + 300', '$1.6 billion'],
+      ['1200 + 300', '$150 million'],
+      ['1200 + 300', '15,000,000'],
+      ['0.8 * 1500', '12 million'],
+      ['0.8 * 1500', '1.4 million'],
+      ['1250 * 12', '150,000'],
+      ['1250 * 12', '1,500'],
+      ['1250 * 12', '0'],
+      ['2 / 100', '20%'],
+      [bill, '25%'],
+      ['12000 - 15000', '300'],
+      ['12000 - 15000', '30,000'],
+    ])('still finds a figure that is too large or too small: %s, %s', (expression, stated) => {
+      expect(checkSum(expression, stated, 'The bill falls').result).toBe('failed');
+    });
+
+    it('says nothing of a dose that its sentence gives in a larger unit', () => {
+      expect(checkSum('80 * 5', '0.4', 'That is 0.4 g a day').result).toBe('not_checked');
+      expect(checkSum('80 * 5', '4000', 'That is 4000 mg a day').result).toBe('failed');
+      expect(checkSum('80 * 5', '4', 'That is 4 g a day').result).toBe('failed');
+    });
+
+    it('reads what stands around the figure in its sentence', () => {
+      for (const [claim, expression, stated] of [
+        ['It costs roughly $50,000 a year', '49875', '$50,000'],
+        ['It costs roughly $50,000 a year', '49875', '50,000'],
+        ['費用は約5万円', '49875', '5'],
+        ['Revenue reaches $1.5 billion', '1.5 * 10^9', '1.5'],
+        ['Der Umsatz erreicht 1,5 Mio. €', '1500 * 1000', '1,5'],
+        ['The share is 12.5 percent', '45 / 360', '12.5'],
+        ['The share is 12.5% of all', '45 / 360', '12.5'],
+      ] as const) {
+        expect([claim, checkSum(expression, stated, claim).result]).toEqual([claim, 'passed']);
+      }
+      for (const [claim, expression, stated] of [
+        ['It costs $50,000 a year', '49875', '$50,000'],
+        ['It costs $15,500 a year', '1250 * 12', '$15,500'],
+        ['It costs roughly $50,000 a year', '56000', '$50,000'],
+        ['Revenue reaches $1.6 billion', '1.5 * 10^9', '1.6'],
+        ['The share is 14 percent', '45 / 360', '14'],
+        ['It has 15 million users, 5 in Rome', '4', '5'],
+      ] as const) {
+        expect([claim, checkSum(expression, stated, claim).result]).toEqual([claim, 'failed']);
+      }
+    });
+
+    it('says nothing of a change stated beside its ratio, or a count made whole', () => {
+      expect(checkSum('18000 / 15000', '20%').result).toBe('not_checked');
+      expect(checkSum('12000 / 15000', '20%').result).toBe('not_checked');
+      expect(checkSum('18000 / 15000 * 100', '20%').result).toBe('not_checked');
+      expect(checkSum('18000 / 15000', '30%').result).toBe('failed');
+      // 130 people need four buses of forty, and a sample of 62.2 is one of 63.
+      expect(checkSum('130 / 40', '4').result).toBe('not_checked');
+      expect(checkSum('62.2', '63').result).toBe('not_checked');
+      expect(checkSum('130 / 40', '5').result).toBe('failed');
+      expect(checkSum('130 / 4', '32.0').result).toBe('failed');
+    });
   });
 });

@@ -740,3 +740,385 @@ it('checks the links of an answer, and not its code, markup or placeholders', ()
     ),
   ).toEqual(['https://a.site/x', 'https://en.wiki.site/wiki/Mercury_(planet)', 'https://b.site/y']);
 });
+
+const planOf = (workstreams: unknown[], over: Record<string, unknown> = {}) =>
+  JSON.stringify({ ...JSON.parse(PLAN), workstreams, ...over });
+const textOf = (calls: ReturnType<typeof play>['calls'], kind: string) =>
+  calls.filter((call) => call.task.kind === kind).map((call) => call.text);
+
+it('follows an address in the person’s instructions without calling it unread', () => {
+  const { state, step, calls } = play(
+    newCouncil(testConfig(), {
+      instructionsText: 'Always link to our handbook at https://handbook.acme.io/start.',
+    }),
+    (call, now) =>
+      call.task.kind === 'decide'
+        ? decision('Take one, see https://handbook.acme.io/start.')
+        : quietScript(call, now),
+  );
+  expect(state.checks).toEqual([]);
+  expect(textOf(calls, 'correct')).toEqual([]);
+  expect(textOf(calls, 'decide')[0]).toContain('in what they want in every reply');
+  expect(step).toEqual({ kind: 'end', outcome: 'completed' });
+});
+
+describe('a team that builds on work from outside it', () => {
+  const plan = planOf([
+    { id: 'w1', title: 'Prices', instructions: 'Find.', role: 'researcher' },
+    {
+      id: 'w2',
+      title: 'Threats',
+      instructions: 'List.',
+      role: 'security-reviewer',
+      team: 'design',
+    },
+    {
+      id: 'w3',
+      title: 'Design',
+      instructions: 'Combine.',
+      role: 'software-architect',
+      team: 'design',
+      lead: true,
+      depends_on: ['w1'],
+    },
+  ]);
+  const { calls } = play(newCouncil(testConfig(openCouncil)), (call, state) => {
+    if (call.task.kind === 'plan') return plan;
+    if (call.task.title === 'Prices') return 'THE-PRICES';
+    if (call.task.title === 'Threats') return 'THE-THREATS';
+    if (call.task.kind === 'lead') return 'THE-DESIGN';
+    return quietScript(call, state);
+  });
+
+  it('does not hide that work behind its lead from those who judge', () => {
+    for (const text of [...textOf(calls, 'review'), ...textOf(calls, 'decide')]) {
+      expect(text).toContain('THE-PRICES');
+      expect(text).toContain('THE-DESIGN');
+      expect(text).not.toContain('THE-THREATS');
+    }
+  });
+
+  it('does not carry an opinion from outside it to those who answer', () => {
+    const opinion = planOf([
+      { id: 'w1', title: 'Verdict', instructions: 'Judge.', role: 'strategist' },
+      { id: 'w2', title: 'Rules', instructions: 'Find.', role: 'researcher', team: 'law' },
+      {
+        id: 'w3',
+        title: 'Sum up',
+        instructions: 'Combine.',
+        role: 'researcher',
+        team: 'law',
+        lead: true,
+        depends_on: ['w1'],
+      },
+    ]);
+    const played = play(newCouncil(testConfig(openCouncil)), (call, state) => {
+      if (call.task.kind === 'plan') return opinion;
+      if (call.task.title === 'Rules') return 'THE-RULES';
+      if (call.task.kind === 'lead') return 'RULES-AND-VERDICT';
+      return quietScript(call, state);
+    });
+    for (const text of textOf(played.calls, 'respond')) {
+      expect(text).toContain('THE-RULES');
+      expect(text).not.toContain('RULES-AND-VERDICT');
+    }
+  });
+});
+
+describe('a result with a note about what stopped its author', () => {
+  const noted = (blocked: string) =>
+    play(newCouncil(testConfig(openCouncil)), (call, state) => {
+      if (call.task.kind === 'plan') {
+        return planOf([{ id: 'w1', title: 'Prices', instructions: 'Find.', role: 'researcher' }]);
+      }
+      return call.task.kind === 'work'
+        ? report('X costs 12, Y costs 9.', { blocked })
+        : quietScript(call, state);
+    });
+
+  it('is read with its note by everyone who reads it, and the gap is in the report', () => {
+    const { calls, state, step, waves } = noted('The page for Z needs a login.');
+    expect(waves.flat()).not.toContain('replan');
+    for (const kind of ['respond', 'review', 'decide']) {
+      for (const text of textOf(calls, kind)) {
+        expect(text).toContain('X costs 12, Y costs 9.');
+        expect(text).toContain('could not do all of it: The page for Z needs a login.');
+      }
+    }
+    expect(state.limitations).toEqual([
+      { text: '"Prices" is not complete: The page for Z needs a login.', material: false },
+    ]);
+    expect(step).toEqual({ kind: 'end', outcome: 'completed' });
+  });
+
+  it('is whole when the note says that nothing did', () => {
+    const { calls, state, step } = noted('none');
+    expect(textOf(calls, 'respond')[0]).toContain('X costs 12, Y costs 9.');
+    expect(calls.map((call) => call.text).join()).not.toContain('could not do all of it');
+    expect(state.limitations).toEqual([]);
+    expect(step).toEqual({ kind: 'end', outcome: 'completed' });
+  });
+
+  it('is named again by a council that goes on from this one', () => {
+    const { state } = noted('The page for Z needs a login.');
+    const kept = carriedTasks({ ...state, tasks: state.tasks.filter((t) => t.kind !== 'review') });
+    const next = play(
+      { ...newCouncil(state.config), agents: state.agents, tasks: kept },
+      quietScript,
+    );
+    expect(next.state.limitations.map((entry) => entry.text)).toContain(
+      '"Prices" is not complete: The page for Z needs a login.',
+    );
+  });
+});
+
+it('has the answer corrected for the last of many claims a fact checker was given', () => {
+  const claims = Array.from({ length: 8 }, (_, index) => `Decided ${index}`);
+  const verify = Array.from({ length: 10 }, (_, index) => `Planned ${index}`);
+  const { calls, state } = play(newCouncil(testConfig(undefined, 'research')), (call, now) => {
+    if (call.task.kind === 'plan') return planOf([], { verify });
+    if (call.task.kind === 'decide') return decision('Take 500 mg.', { claims });
+    if (call.task.kind === 'verify') {
+      const checks = [...claims, ...verify].map((claim) => ({
+        claim,
+        result: claim === 'Planned 9' ? 'failed' : 'passed',
+        detail: 'The source says 50 mg.',
+      }));
+      return { text: JSON.stringify({ checks }), toolsUsed: ['web_search'] };
+    }
+    return quietScript(call, now);
+  });
+  expect(textOf(calls, 'verify')[0]).toContain('- Planned 9');
+  expect(textOf(calls, 'correct')[0]).toContain('Planned 9: The source says 50 mg.');
+  expect(state.checks).toHaveLength(18);
+});
+
+describe('disagreements between the answers', () => {
+  const positions = [
+    { label: 'A', position: 'the first' },
+    { label: 'B', position: 'the second' },
+  ];
+  const settling = (disagreements: unknown[]) =>
+    play(
+      newCouncil(
+        testConfig((config) => {
+          config.seats.push({ id: 'critic-2', function: 'reviewer', role: 'critic', model: null });
+        }),
+      ),
+      (call, state) => {
+        if (call.task.kind === 'review') {
+          const topic =
+            call.agent.key === 'critic-2' ? 'Database cost' : 'Which database is cheaper';
+          return review([{ label: 'A' }, { label: 'B' }], {
+            disagreements: [{ topic, positions }],
+          });
+        }
+        return call.task.kind === 'decide'
+          ? decision('Take it.', { disagreements })
+          : quietScript(call, state);
+      },
+    );
+  const outcomes = (played: ReturnType<typeof play>) =>
+    played.state.disagreements.map((entry) => [entry.topic, entry.resolution, entry.basis]);
+  const resolution = 'The second, by the price list';
+
+  it('are settled by their numbers, several at once, whatever the adjudicator calls them', () => {
+    const played = settling([
+      { numbers: [1, 2], topic: 'Cheaper store', resolution, basis: 'evidence' },
+    ]);
+    const [asked] = textOf(played.calls, 'decide');
+    expect(asked).toContain('1. Which database is cheaper: A says the first; B says the second');
+    expect(asked).toContain('2. Database cost: ');
+    expect(outcomes(played)).toEqual([
+      ['Which database is cheaper', resolution, 'evidence'],
+      ['Database cost', resolution, 'evidence'],
+    ]);
+  });
+
+  it('are settled by their words when no number fits, and stay open when nothing does', () => {
+    const played = settling([
+      { numbers: [7], topic: 'database cost', resolution, basis: 'reasoning' },
+      { topic: 'Its licence', resolution: 'Open source', basis: 'evidence' },
+    ]);
+    expect(outcomes(played)).toEqual([
+      ['Which database is cheaper', null, null],
+      ['Database cost', resolution, 'reasoning'],
+      ['Its licence', 'Open source', 'evidence'],
+    ]);
+    expect(Object.keys(played.state.disagreements[2]!).sort()).toEqual([
+      'basis',
+      'minority',
+      'positions',
+      'resolution',
+      'topic',
+    ]);
+  });
+});
+
+it('picks the answer the critics rated best, whatever scale each of them used', () => {
+  const scores: Record<string, [number, number]> = {
+    'critic-1': [0.9, 0.4],
+    'critic-2': [92, 61],
+    'critic-3': [3, 5],
+  };
+  const { state, calls } = play(
+    newCouncil(
+      testConfig((config) => {
+        for (const id of ['critic-2', 'critic-3']) {
+          config.seats.push({ id, function: 'reviewer', role: 'critic', model: null });
+        }
+      }),
+    ),
+    (call, now) => {
+      if (['respond', 'revise'].includes(call.task.kind)) return `FROM-${call.agent.answerLabel}`;
+      if (call.task.kind === 'decide') return { fail: 'Unavailable' };
+      if (call.task.kind !== 'review') return quietScript(call, now);
+      const [first, second] = scores[call.agent.key]!;
+      return review([
+        {
+          label: 'A',
+          score: first,
+          objections: [
+            { severity: 'critical', objection: 'KILLS' },
+            { severity: 'minor', objection: 'TYPO' },
+          ],
+        },
+        { label: 'B', score: second },
+      ]);
+    },
+  );
+  expect(textOf(calls, 'review')[0]).toContain('"score": "0 to 10, 10 is best"');
+  const [asked] = textOf(calls, 'decide');
+  expect(asked).toContain('Answer A, 9 of 10');
+  expect(asked).toContain('Answer A, 9.2 of 10');
+  expect(asked).toContain('1. [critical] KILLS\n2. [minor] TYPO');
+  expect(textOf(calls, 'revise')[0]).toContain('1. [critical] KILLS');
+  expect(state.answer).toBe('FROM-A');
+});
+
+describe('a lead', () => {
+  const plan = planOf([
+    { id: 'w1', title: 'Prices', instructions: 'Find.', role: 'researcher' },
+    {
+      id: 'w2',
+      title: 'Model',
+      instructions: 'Work out.',
+      role: 'data-analyst',
+      team: 'money',
+      depends_on: ['w1'],
+    },
+    {
+      id: 'w3',
+      title: 'Sum up',
+      instructions: 'Combine.',
+      role: 'strategist',
+      team: 'money',
+      lead: true,
+    },
+  ]);
+  const { calls } = play(newCouncil(testConfig(openCouncil)), (call, state) => {
+    if (call.task.kind === 'plan') return plan;
+    if (call.task.title === 'Prices') return 'THE-PRICES';
+    if (call.task.title === 'Model') return `MODEL-${call.task.round}`;
+    if (call.task.kind === 'lead') {
+      return report('Summed up', { send_back: [{ task: 'Model', instructions: 'Use euros.' }] });
+    }
+    return quietScript(call, state);
+  });
+
+  it('sends work back to somebody who still has what it was based on', () => {
+    const again = calls.find((call) => call.task.title === 'Model' && call.task.round === 1);
+    expect(again?.text).toContain('THE-PRICES');
+    expect(again?.text).toContain('MODEL-0');
+  });
+
+  it('is not offered in its last round what it cannot have any more', () => {
+    const [first, second, ...more] = textOf(calls, 'lead');
+    expect(more).toEqual([]);
+    expect(first).toContain('"send_back"');
+    expect(second).toContain('MODEL-1');
+    expect(second).not.toContain('MODEL-0');
+    expect(second).not.toMatch(/send_back|delegate/u);
+    expect(second).toContain('No more work can be given out');
+  });
+
+  it('has not finished when it only asked for work that nobody can take', () => {
+    const { state } = play(newCouncil(testConfig(openCouncil)), (call, now) => {
+      if (call.task.kind === 'plan') return plan;
+      return call.task.kind === 'lead'
+        ? report('', { send_back: [{ task: 'No such task', instructions: 'Again.' }] })
+        : quietScript(call, now);
+    });
+    expect(materialOf(state)).toEqual(['"Sum up" could not be finished: It delivered no result.']);
+  });
+});
+
+it('gives each of two members with one role the work that was planned for them', () => {
+  const start = newCouncil(
+    testConfig((config) => {
+      for (const [id, name] of [
+        ['lawyer', 'Tax lawyer'],
+        ['historian', 'Historian'],
+        ['chemist', 'Chemist'],
+      ] as const) {
+        config.seats.push({ id, name, function: 'specialist', role: 'custom', model: null });
+      }
+    }),
+  );
+  const stream = { instructions: 'Do.', role: 'custom' };
+  const { calls } = play(start, (call, state) =>
+    call.task.kind === 'plan'
+      ? planOf([
+          { ...stream, id: 'w1', title: 'Reactions' },
+          { ...stream, id: 'w2', title: 'The past', member: 'historian' },
+          { ...stream, id: 'w3', title: 'The law', member: 'Tax lawyer' },
+        ])
+      : quietScript(call, state),
+  );
+  expect(textOf(calls, 'plan')[0]).toContain('"member": "the name of the waiting member');
+  expect(
+    calls
+      .filter((call) => call.task.kind === 'work')
+      .map((call) => [call.task.title, call.agent.name])
+      .sort(),
+  ).toEqual([
+    ['Reactions', 'Chemist'],
+    ['The law', 'Tax lawyer'],
+    ['The past', 'Historian'],
+  ]);
+});
+
+it('asks for no work where nobody can do any', () => {
+  const [asked] = textOf(play(newCouncil(testConfig()), quietScript).calls, 'plan');
+  expect(asked).toContain('"workstreams": [],');
+  expect(asked).not.toMatch(/a role id from above|same "team"|"web" is true/u);
+  const [open] = textOf(play(newCouncil(testConfig(openCouncil)), quietScript).calls, 'plan');
+  expect(open).toContain('a role id from above');
+  expect(open).not.toContain('"member"');
+});
+
+it('tells the adjudicator that nothing will be checked when the person wants to finish', () => {
+  const plan = planOf([], { verify: ['The price of option one'] });
+  const script: Script = (call, state) =>
+    call.task.kind === 'plan' ? plan : quietScript(call, state);
+  const { calls } = play(newCouncil(testConfig(undefined, 'research')), script, {
+    before: (state) => {
+      if (state.stage === 'review') state.wrapUp = 'person';
+    },
+  });
+  expect(textOf(calls, 'verify')).toEqual([]);
+  expect(textOf(calls, 'decide')[0]).toContain(
+    'Nobody has checked these:\n- The price of option one',
+  );
+});
+
+it('has an answer corrected with every example that is in it', () => {
+  const sample = 'Send this:\n\n```json\n{"claims": ["It rains."]}\n```\n\nIt costs 5.';
+  const { calls } = play(newCouncil(testConfig()), (call, state) =>
+    call.task.kind === 'decide'
+      ? decision(sample, { calculations: [{ claim: 'Cost', expression: '2+2', result: '5' }] })
+      : quietScript(call, state),
+  );
+  const [correct] = calls.filter((call) => call.task.kind === 'correct');
+  expect(correct?.prompt.messages[1]?.content).toBe(sample);
+});

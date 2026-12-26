@@ -28,19 +28,22 @@ const text = (max: number) =>
     .transform((value) => storable(value.trim().slice(0, max)))
     .pipe(z.string().min(1));
 
-/** Keeps the entries that fit the schema, up to a limit. */
-function listOf<T extends z.ZodType>(schema: T, max: number): z.ZodType<z.output<T>[]> {
+/** Keeps the entries that fit the schema, up to a limit, and those that matter most when it cuts. */
+function listOf<T extends z.ZodType>(
+  schema: T,
+  max: number,
+  matters: (entry: z.output<T>) => boolean = () => true,
+): z.ZodType<z.output<T>[]> {
   return z
     .array(z.unknown())
     .catch([])
     .transform((entries) => {
-      const kept: z.output<T>[] = [];
-      for (const entry of entries) {
+      const read = entries.flatMap((entry) => {
         const parsed = schema.safeParse(entry);
-        if (parsed.success) kept.push(parsed.data);
-        if (kept.length >= max) break;
-      }
-      return kept;
+        return parsed.success ? [parsed.data] : [];
+      });
+      if (read.length <= max) return read;
+      return [...read.filter(matters), ...read.filter((entry) => !matters(entry))].slice(0, max);
     }) as unknown as z.ZodType<z.output<T>[]>;
 }
 
@@ -85,14 +88,19 @@ export function readJsonObject(
 
 /** The block of facts under the name it was asked for, wherever its fence starts. */
 const COUNCIL_BLOCK =
-  /(?<![`~])(`{3,}|~{3,})[^\S\n]*council\b([\s\S]*?)(?:(?<=[\n}][^\S\n]*)\1[`~]*[^\S\n]*(?=\n|$)|$)/giu;
+  /(?<![`~])(`{3,}|~{3,})(?:[^\S\n]*|[^\n`]*\n[^\S\n]*(?=council\s*\{))council\b([\s\S]*?)(?:(?<=[\n}][^\S\n]*)\1[`~]*[^\S\n]*(?=\n|$)|$)/giu;
 /** Any fenced block that holds an object, closed or still being written. */
 const OBJECT_BLOCK =
   /(?:^|\n)[^\S\n]*(`{3,}|~{3,})[^\n]*\n\s*(\{[\s\S]*?)(?:(?<=[\n}][^\S\n]*)\1[`~]*[^\S\n]*(?=\n|$)|$)/gu;
+/** Where an object starts a line of its own, with the name of the block before it or without. */
+const BARE_OBJECT = /(?:^|\n)[^\S\n]*(?:council\s*)?(?=\{)/giu;
 const FENCE_LINE = /(?:^|\n)[^\S\n]*(?:`{3,}|~{3,})/gu;
 /** A last line that is a fence or may become one, and the name written after it. */
-const LAST_FENCE = /(?:^|\n)[^\S\n]*(?:[`~]{1,2}|(?:`{3,}|~{3,})([^\n`]*)\s*)$/u;
+const LAST_FENCE =
+  /(?:^|\n)[^\S\n]*(?:[`~]{1,2}|(?:`{3,}|~{3,})([^\n`]*)(?:\s*|\n[^\S\n]*c[ouncil]{0,6}\s*))$/iu;
 
+/** Every sum of a long answer. Each is worked out here, which costs nothing. */
+const MOST_SUMS = 60;
 const DECISION_FIELDS = ['strongest', 'disagreements', 'calculations', 'claims', 'uncertain'];
 
 /** Whether an object is, or as far as it is written may become, the facts about a decision. */
@@ -117,18 +125,60 @@ function isDecision(source: string): boolean {
   );
 }
 
-function reportBlocks(source: string, decision: boolean): RegExpExecArray[] {
-  const named = [...source.matchAll(COUNCIL_BLOCK)];
-  if (named.length > 0 || !decision) return named;
-  return [...source.matchAll(OBJECT_BLOCK)].filter((block) => isDecision(block[2] ?? ''));
+/** A part of a reply that holds facts for the council and is not for its reader. */
+interface ReportBlock {
+  start: number;
+  end: number;
+  content: string;
 }
 
-function without(source: string, blocks: readonly RegExpExecArray[]): string {
+function fencedBlocks(source: string, pattern: RegExp): ReportBlock[] {
+  return [...source.matchAll(pattern)].map((match) => ({
+    start: match.index,
+    end: match.index + match[0].length,
+    content: match[2] ?? '',
+  }));
+}
+
+/** Where the object that starts here closes, or the end of a text that stops inside it. */
+function objectEnd(source: string, start: number): number {
+  let depth = 0;
+  let quoted = false;
+  for (let at = start; at < source.length; at += 1) {
+    const character = source[at];
+    if (character === '\\') at += 1;
+    else if (character === '"') quoted = !quoted;
+    else if (!quoted && character === '{') depth += 1;
+    else if (!quoted && character === '}') depth -= 1;
+    if (depth === 0) return at + 1;
+  }
+  return source.length;
+}
+
+/** The facts about a decision that were written with no fence around them. */
+function bareBlocks(source: string): ReportBlock[] {
+  return [...source.matchAll(BARE_OBJECT)].flatMap((match) => {
+    const from = match.index + match[0].length;
+    const inCode = (source.slice(0, from).match(FENCE_LINE) ?? []).length % 2 === 1;
+    const end = objectEnd(source, from);
+    const content = source.slice(from, end);
+    return inCode || !isDecision(content) ? [] : [{ start: match.index, end, content }];
+  });
+}
+
+function reportBlocks(source: string, decision: boolean): ReportBlock[] {
+  const named = fencedBlocks(source, COUNCIL_BLOCK);
+  if (named.length > 0 || !decision) return named;
+  const fenced = fencedBlocks(source, OBJECT_BLOCK).filter((block) => isDecision(block.content));
+  return fenced.length > 0 ? fenced : bareBlocks(source);
+}
+
+function without(source: string, blocks: readonly ReportBlock[]): string {
   let kept = '';
   let at = 0;
   for (const block of blocks) {
-    kept += `${source.slice(at, block.index).trimEnd()}\n\n`;
-    at = block.index + block[0].length;
+    kept += `${source.slice(at, block.start).trimEnd()}\n\n`;
+    at = block.end;
   }
   return (kept + source.slice(at).trimStart()).trim();
 }
@@ -145,7 +195,7 @@ export function splitReport(
   report: Record<string, unknown> | null;
 } {
   const blocks = reportBlocks(source, decision);
-  const reports = blocks.map(([, , content = '']) => objectFrom(content, content.indexOf('{')));
+  const reports = blocks.map(({ content }) => objectFrom(content, content.indexOf('{')));
   return {
     body: without(source, blocks),
     report: reports.findLast((report) => report !== null) ?? null,
@@ -163,17 +213,21 @@ export function visibleDraft(source: string): string {
   return closes ? text : before.trimEnd();
 }
 
-const WorkstreamSchema = z.object({
-  id: line(40),
-  title: line(160),
-  instructions: text(6_000),
-  role: line(60).transform(councilRoleNamed),
-  team: line(60).nullish().catch(null),
-  lead: flag,
-  depends_on: listOf(line(40), 12),
-  web: flag,
-  code: flag,
-});
+const WorkstreamSchema = z
+  .object({
+    id: line(40),
+    title: line(160),
+    instructions: text(6_000),
+    member: line(120).nullish().catch(null),
+    role: line(60).transform(councilRoleNamed).catch(''),
+    team: line(60).nullish().catch(null),
+    lead: flag,
+    depends_on: listOf(line(40), 12),
+    web: flag,
+    code: flag,
+  })
+  .transform((entry) => ({ ...entry, role: entry.role || councilRoleNamed(entry.member ?? '') }))
+  .refine((entry) => entry.role !== '');
 export type PlannedWorkstream = z.output<typeof WorkstreamSchema>;
 
 const PlanSchema = z.object({
@@ -193,6 +247,9 @@ export function readPlan(source: string): PlanReply | null {
   if (!parsed.success) return null;
   return parsed.data.approach || parsed.data.objective ? parsed.data : null;
 }
+
+/** How many disagreements between the answers a council keeps and puts to its adjudicator. */
+export const MOST_DISAGREEMENTS = 12;
 
 const SEVERITIES = ['critical', 'major', 'minor'] as const;
 export type Severity = (typeof SEVERITIES)[number];
@@ -266,11 +323,28 @@ const ObjectionSchema = z.preprocess(
 );
 export type Objection = z.output<typeof ObjectionSchema>;
 
+const ScoreSchema = z.union([
+  z.number(),
+  // "8/10" and "8,5" are numbers with something around them.
+  z.string().transform((value) => Number.parseFloat(value.replace(',', '.'))),
+]);
+
+/** What makes a critic's scores scores of 10, or null when the scale they are on cannot be told. */
+function scaleOf(scores: readonly number[]): number | null {
+  const most = Math.max(0, ...scores);
+  if (most > 100 || scores.some((score) => score < 0)) return null;
+  // 1 beside 0 may be the best or next to the worst there is.
+  if (most > 0 && most <= 1) return scores.every(Number.isInteger) ? null : 10;
+  if (most <= 10) return 1;
+  // 15 may be of 20, and 92 beside 6 may be two scales in one review.
+  return most > 20 && scores.every((score) => score === 0 || score > 10) ? 0.1 : null;
+}
+
 const ReviewSchema = z.object({
   answers: listOf(
     z.object({
       label: LabelSchema.catch(''),
-      score: z.coerce.number().min(0).max(10).nullish().catch(null),
+      score: ScoreSchema.pipe(z.number()).nullish().catch(null),
       strengths: listOf(line(400), 6),
       objections: listOf(ObjectionSchema, 10),
     }),
@@ -296,7 +370,16 @@ export function readReview(source: string): ReviewReply | null {
   const answers = parsed.data.answers.filter((answer) => answer.label || answer.objections.length);
   // An objection to an answer that cannot be told is asked for again rather than lost.
   const readable = answers.length > 0 && answers.every((answer) => answer.label);
-  return readable ? { ...parsed.data, answers } : null;
+  if (!readable) return null;
+  const scale = scaleOf(answers.flatMap((answer) => answer.score ?? []));
+  const scored = answers.map((answer) => ({
+    ...answer,
+    score:
+      typeof answer.score === 'number' && scale !== null
+        ? Math.round(answer.score * scale * 10) / 10
+        : null,
+  }));
+  return { ...parsed.data, answers: scored };
 }
 
 const OutgoingMessageSchema = z.object({
@@ -315,9 +398,16 @@ const DelegationSchema = z.object({
 });
 export type Delegation = z.output<typeof DelegationSchema>;
 
+/** What agents write into a field that asks what stops them when nothing does. */
+const NOTHING_STOPS =
+  /^[^\p{L}\p{N}]*(?:(?:none|no|nil|null|false|n[/.]?\s?a|nothing|not applicable|not blocked|unblocked|no (?:blocks?|blockers?|blocking issues?|issues?|problems?|obstacles?)|nothing (?:blocks?|stops?|is blocking|is stopping|is missing|missing)(?: me| us)?|(?:all )?(?:done|complete|completed|finished)|nein|keine?|nichts|non|aucune?|rien|ningun[oa]|nada|não|nenhuma?|nessun[oa]|niente|нет|ничего|なし|無し|ありません|없음|없습니다|无|無|没有|沒有|नहीं|कोई नहीं|لا|لا شيء|لا يوجد)(?: (?:at this time|at the moment|at present|so far|for now|currently))?)?[^\p{L}\p{N}]*$/iu;
+
 const WorkReportSchema = z.object({
   messages: listOf(OutgoingMessageSchema, 4),
-  blocked: line(600).nullish().catch(null),
+  blocked: line(600)
+    .transform((note) => (NOTHING_STOPS.test(note) ? null : note))
+    .nullish()
+    .catch(null),
   send_back: listOf(z.object({ task: line(200), instructions: text(3_000) }), 6),
   delegate: listOf(DelegationSchema, 4),
 });
@@ -356,16 +446,25 @@ export function readReplan(source: string): ReplanReply | null {
   return parsed?.success ? parsed.data : null;
 }
 
+/** The numbers something was listed under, however they are written: 1, "2", [1, 2], "1 and 2". */
+const NumbersSchema = z
+  .unknown()
+  .optional()
+  .transform((value) => (JSON.stringify(value ?? null).match(/\d+/gu) ?? []).map(Number));
+
 const DecisionSchema = z.object({
   strongest: LabelSchema.nullish().catch(null),
   disagreements: listOf(
-    z.object({
-      topic: line(300),
-      resolution: line(800),
-      basis: z.enum(['evidence', 'reasoning', 'unresolved']).catch('reasoning'),
-      sided_with: listOf(LabelSchema, 10),
-    }),
-    10,
+    z
+      .object({
+        numbers: NumbersSchema,
+        topic: line(300).catch(''),
+        resolution: line(800),
+        basis: z.enum(['evidence', 'reasoning', 'unresolved']).catch('reasoning'),
+        sided_with: listOf(LabelSchema, 10),
+      })
+      .refine((entry) => entry.numbers.length > 0 || entry.topic),
+    MOST_DISAGREEMENTS + 4,
   ),
   uncertain: listOf(line(500), 8),
   calculations: listOf(
@@ -374,7 +473,7 @@ const DecisionSchema = z.object({
       expression: line(500),
       result: z.union([z.string(), z.number().transform(String)]).pipe(line(100)),
     }),
-    12,
+    MOST_SUMS,
   ),
   claims: listOf(line(500), 8),
 });
@@ -385,6 +484,9 @@ export function readDecision(report: Record<string, unknown> | null): DecisionRe
   const parsed = report ? DecisionSchema.safeParse(report) : null;
   return parsed?.success ? parsed.data : null;
 }
+
+/** How many claims a fact checker is given: all that a decision and a plan can name. */
+export const MOST_CLAIMS = 18;
 
 const VerificationSchema = z.object({
   checks: listOf(
@@ -402,7 +504,9 @@ const VerificationSchema = z.object({
         .catch('not_checked'),
       detail: line(800).catch(''),
     }),
-    12,
+    // With room for what it checked besides.
+    MOST_CLAIMS + 6,
+    (check) => check.result === 'failed',
   ),
 });
 export type VerificationReply = z.output<typeof VerificationSchema>;

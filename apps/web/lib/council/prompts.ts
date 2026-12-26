@@ -10,8 +10,8 @@ import {
 } from '@agiworkforce/types';
 
 import { addableCouncilRoles, councilRole, informingCouncilRoles } from './roles';
-import { visibleDraft, type Objection, type PlanReply, type ReviewReply } from './parse';
-import { replanScope } from './reply';
+import { MOST_CLAIMS, type Objection, type PlanReply, type ReviewReply } from './parse';
+import { missingPart, replanScope } from './reply';
 import {
   agentById,
   agentsWith,
@@ -25,7 +25,7 @@ import {
 } from './state';
 
 /** Rises when a prompt changes what it asks for, so an earlier result is not taken for a new one. */
-export const COUNCIL_PROMPT_VERSION = 'council@3';
+export const COUNCIL_PROMPT_VERSION = 'council@4';
 
 export interface CouncilPrompt {
   system: string;
@@ -108,10 +108,16 @@ function clip(text: string, max: number): string {
   return text.length <= max ? text : `${text.slice(0, max)}\n[Cut here for length.]`;
 }
 
-/** Says that a text stops where its model ran out of room, which is no fault in the reasoning. */
-function whole(task: Pick<CouncilTaskState, 'output' | 'cut'>, max: number): string {
-  const text = clip(task.output, max);
-  return task.cut ? `${text}\n[This stopped at its length limit, so its end is missing.]` : text;
+/** A result with what is missing from it: an end its model had no room for, or a part it could not do. */
+function whole(task: Pick<CouncilTaskState, 'output' | 'cut' | 'structured'>, max: number): string {
+  const missing = missingPart(task);
+  return [
+    clip(task.output, max),
+    task.cut ? '[This stopped at its length limit, so its end is missing.]' : '',
+    missing ? `[Its author could not do all of it: ${missing}]` : '',
+  ]
+    .filter((part) => part !== '')
+    .join('\n');
 }
 
 function bullets(lines: readonly string[]): string {
@@ -182,8 +188,8 @@ interface Contribution {
 }
 
 /**
- * What the specialists delivered, once each. A lead's report stands for its team
- * only where the reader is given that report: hidden behind one they do not get,
+ * What the specialists delivered, once each. A lead's report stands for its own team,
+ * and only where the reader is given that report: hidden behind one they do not get,
  * the team's work would be lost, and a report that carries work the reader must
  * not see is not given to them.
  */
@@ -192,15 +198,24 @@ function contributions(
   include: (agent: CouncilAgentState) => boolean,
 ): Contribution[] {
   const latest = new Map<string, Contribution>();
-  const teamOf = (team: string | null) =>
-    state.tasks
-      .filter((task) => team !== null && task.team === team && hasResult(task))
-      .flatMap((task) => agentById(state, task.agentId) ?? []);
-  const reports = state.tasks.filter(
-    (task) => task.kind === 'lead' && hasResult(task) && teamOf(task.team).every(include),
-  );
   // Only what the lead had read: work done again after its report speaks for itself.
-  const spokenFor = new Set(reports.flatMap((task) => task.dependsOn));
+  const readBy = (lead: CouncilTaskState) =>
+    state.tasks.filter((task) => lead.dependsOn.includes(task.id) && hasResult(task));
+  const reports = state.tasks.filter(
+    (task) =>
+      task.kind === 'lead' &&
+      hasResult(task) &&
+      [task, ...readBy(task)].every((entry) => {
+        const author = agentById(state, entry.agentId);
+        return author !== undefined && include(author);
+      }),
+  );
+  // Another team's work was background to the lead, and its report does not hand that over.
+  const spokenFor = new Set(
+    reports.flatMap((lead) =>
+      readBy(lead).flatMap((read) => (read.team === lead.team ? [read.id] : [])),
+    ),
+  );
   for (const task of state.tasks) {
     const works = task.kind === 'work' || task.kind === 'lead' || task.kind === 'follow_up';
     if (!works || !hasResult(task)) continue;
@@ -273,27 +288,37 @@ function planTask(state: CouncilState): string {
   const addable = canAdd
     ? addableCouncilRoles().map((entry) => `${entry.id}: ${entry.description}`)
     : [];
+  const nobody = roster.length === 0 && !canAdd;
+  const searches = state.config.webResearch && !nobody;
+  const member =
+    roster.length > 0 ? '"member": "the name of the waiting member who does it, or null", ' : '';
   return join([
     'Plan how the council answers the request.',
-    `After your plan, ${agentsWith(state, 'responder').length} members each answer the whole request alone, critics examine the answers, and one member writes the final answer. That always happens, so do not plan it. Plan only the work that has to exist first. The members who answer read what these roles find: ${informingCouncilRoles()
-      .map((entry) => entry.id)
-      .join(
-        ', ',
-      )}. What any other role hands over is read by the critics and by the member who writes the final answer, so that everybody answers without being led. Most requests need no work first, and then "workstreams" is empty.`,
+    `After your plan, ${agentsWith(state, 'responder').length} members each answer the whole request alone, critics examine the answers, and one member writes the final answer. That always happens, so do not plan it. ${
+      nobody
+        ? 'Nobody is there to do any work before that, so "workstreams" stays empty.'
+        : `Plan only the work that has to exist first. The members who answer read what these roles find: ${informingCouncilRoles()
+            .map((entry) => entry.id)
+            .join(
+              ', ',
+            )}. What any other role hands over is read by the critics and by the member who writes the final answer, so that everybody answers without being led. Most requests need no work first, and then "workstreams" is empty.`
+    }`,
     roster.length > 0 ? `Members waiting for work:\n${bullets(roster)}` : '',
     canAdd
       ? `You may also use these roles, at most ${room} more members in all. Each one costs the person money, so add one only when the answer would be worse without it:\n${bullets(addable)}`
       : '',
-    state.config.webResearch
+    searches
       ? 'Members can search the web when "web" is true. Use it when the answer depends on facts that change or that you are not certain of.'
-      : 'Nobody can search the web. If the request depends on current facts, put that in "verify" so the answer says so.',
-    state.config.codeExecution ? 'Members can run code when "code" is true.' : '',
-    'Give workstreams the same "team" when their results have to be combined, and mark one of them "lead": the lead works last, checks the others and combines them.',
+      : 'Nobody can search the web before the answer is written. If the request depends on current facts, put that in "verify" so the answer says so.',
+    state.config.codeExecution && !nobody ? 'Members can run code when "code" is true.' : '',
+    nobody
+      ? ''
+      : 'Give workstreams the same "team" when their results have to be combined, and mark one of them "lead": the lead works last, checks the others and combines them.',
     jsonOnly(
       `{
   "objective": "what the person wants, in one or two sentences, without narrowing or widening it",
   "approach": "how to reach a correct answer and where the difficulty is",
-  "workstreams": [{"id": "w1", "title": "", "instructions": "what to do, and what to hand over", "role": "a role id from above", "team": null, "lead": false, "depends_on": [], "web": false, "code": false}],
+  "workstreams": [${nobody ? '' : `{"id": "w1", "title": "", "instructions": "what to do, and what to hand over", ${member}"role": "a role id from above", "team": null, "lead": false, "depends_on": [], "web": false, "code": false}`}],
   "completion_criteria": ["what the final answer must contain to be complete"],
   "verify": ["what has to be checked before the answer can be trusted"],
   "review_focus": ["where answers to this request usually go wrong"]
@@ -329,7 +354,7 @@ function workInFull(state: CouncilState): string[] {
   const reply = asked?.structured as PlanReply | null | undefined;
   return (reply?.workstreams ?? []).map((entry) => {
     const facts = [
-      entry.role,
+      entry.member ?? entry.role,
       entry.team ? `team ${entry.team}` : '',
       entry.web ? 'searches the web' : '',
       entry.code ? 'runs code' : '',
@@ -346,8 +371,12 @@ function criteria(state: CouncilState): string {
 
 const WORK_REPORT = `Write your result first, complete and ready to use. Then, only if you need it, add this block at the very end:
 \`\`\`council
-{"messages": [{"to": "a member's name, a team name, architect, or everyone", "kind": "finding | question | escalation", "body": ""}], "blocked": "what stops you, when you cannot do the task at all"}
-\`\`\``;
+{"messages": [{"to": "a member's name, a team name, architect, or everyone", "kind": "finding | question | escalation", "body": ""}], "blocked": "what you could not do and why, or null"}
+\`\`\`
+When you cannot do the task at all, write no result and only this block.`;
+
+/** How often a lead may send work back or add to it before its report stands. */
+export const MAX_LEAD_ROUNDS = 1;
 
 const LEAD_REPORT = `Write the team's combined result first, complete and ready to use. Then, only if you need it, add this block at the very end:
 \`\`\`council
@@ -397,15 +426,16 @@ function dependencyResults(state: CouncilState, task: CouncilTaskState): string 
 function workTask(state: CouncilState, agent: CouncilAgentState, task: CouncilTaskState): string {
   const canGrow =
     state.config.delegation && state.agents.length < state.config.limits.maxAgents && agent.isLead;
+  const combines = 'Check what your team delivered before you combine it.';
   return join([
     planText(state),
     dependencyResults(state, task),
     inbox(state, agent),
     roleText(agent),
     `Your task: ${task.title}\n${task.assignment}`,
-    task.kind === 'lead'
+    task.kind === 'lead' && task.round < MAX_LEAD_ROUNDS
       ? join([
-          'Check what your team delivered before you combine it. Send a task back only when its result is wrong or missing something the answer needs, once at most.',
+          `${combines} Send a task back only when its result is wrong or missing something the answer needs, once at most.`,
           canGrow
             ? `You may add members for work nobody covers, using these roles: ${addableCouncilRoles()
                 .map((entry) => entry.id)
@@ -413,7 +443,12 @@ function workTask(state: CouncilState, agent: CouncilAgentState, task: CouncilTa
             : 'You cannot add members, so "delegate" stays empty.',
           LEAD_REPORT,
         ])
-      : WORK_REPORT,
+      : join([
+          task.kind === 'lead'
+            ? `${combines} No more work can be given out, so say in your result what is still wrong or missing.`
+            : '',
+          WORK_REPORT,
+        ]),
   ]);
 }
 
@@ -491,7 +526,7 @@ function objectionLines(objections: readonly Objection[]): string {
   return objections
     .map((entry, index) =>
       join([
-        `${index + 1}. ${entry.claim ? `On "${entry.claim}": ` : ''}${entry.objection}`,
+        `${index + 1}. [${entry.severity}] ${entry.claim ? `On "${entry.claim}": ` : ''}${entry.objection}`,
         entry.settles ? `   What would settle it: ${entry.settles}` : '',
       ]).replace(/\n\n/gu, '\n'),
     )
@@ -657,7 +692,7 @@ function reviewTask(state: CouncilState, agent: CouncilAgentState, task: Council
     '"critical" means the answer’s conclusion is wrong or harmful, "major" that a reader would be misled on something that matters, "minor" anything else.',
     jsonOnly(
       `{
-  "answers": [{"label": "A", "score": 0, "strengths": [""], "objections": [{"severity": "critical | major | minor", "kind": "factual | unsupported | logic | calculation | missing | assumption | technical", "claim": "the claim, quoted briefly", "objection": "why it is wrong or unsupported", "settles": "what would settle it"}]}],
+  "answers": [{"label": "A", "score": "0 to 10, 10 is best", "strengths": [""], "objections": [{"severity": "critical | major | minor", "kind": "factual | unsupported | logic | calculation | missing | assumption | technical", "claim": "the claim, quoted briefly", "objection": "why it is wrong or unsupported", "settles": "what would settle it"}]}],
   "disagreements": [{"topic": "", "positions": [{"label": "A", "position": ""}]}],
   "missing": ["what no answer covers but the request needs"],
   "verdict": "the main finding in two sentences"
@@ -699,33 +734,38 @@ function reviewText(state: CouncilState): string {
   );
 }
 
+/** Numbered as they are stored, because the adjudicator answers by number. */
 function disagreementText(state: CouncilState): string {
-  if (state.disagreements.length === 0) return '';
-  return fence(
-    `The answers disagree on:\n${bullets(
-      state.disagreements.map(
-        (entry) =>
-          `${entry.topic}: ${entry.positions.map((position) => `${position.label} says ${position.position}`).join('; ')}`,
-      ),
-    )}`,
-    'disagreements',
-  );
+  // One without positions was added by the adjudicator itself, after those it was shown.
+  const lines = state.disagreements
+    .filter((entry) => entry.positions.length > 0)
+    .map(
+      (entry, index) =>
+        `${index + 1}. ${entry.topic}: ${entry.positions.map((position) => `${position.label} says ${position.position}`).join('; ')}`,
+    );
+  if (lines.length === 0) return '';
+  return fence(`The answers disagree on:\n${lines.join('\n')}`, 'disagreements');
 }
 
 const DECISION_REPORT = `Write the final answer first. Then add this block at the very end:
 \`\`\`council
 {
   "strongest": "the letter of the answer that was best supported, or null",
-  "disagreements": [{"topic": "", "resolution": "what you decided and why", "basis": "evidence | reasoning | unresolved", "sided_with": ["B"]}],
+  "disagreements": [{"numbers": [1], "topic": "", "resolution": "what you decided and why", "basis": "evidence | reasoning | unresolved", "sided_with": ["B"]}],
   "uncertain": ["what is still not settled and matters"],
   "calculations": [{"claim": "the sentence it supports", "expression": "arithmetic only, such as 1250 * 12 * 1.05", "result": "the figure as you wrote it"}],
   "claims": ["the facts the answer rests on that somebody should check"]
 }
-\`\`\``;
+\`\`\`
+Answer every disagreement that is listed above, under its number, also one that stays unresolved. One entry can settle several that ask the same thing, such as "numbers": [1, 3]. For one that is not listed, leave "numbers" empty and name it in "topic".`;
 
 function decideTask(state: CouncilState, agent: CouncilAgentState): string {
   // With a fact checker they are tested after this. Without one, only the answer can say so.
-  const unchecked = agentsWith(state, 'verifier').length === 0 ? (state.plan?.verify ?? []) : [];
+  const checked =
+    state.tasks.some((task) => task.kind === 'verify') ||
+    (!state.wrapUp &&
+      agentsWith(state, 'verifier').some((verifier) => verifier.control !== 'cancelled'));
+  const unchecked = checked ? [] : (state.plan?.verify ?? []);
   const revised = state.tasks.some((task) => task.kind === 'revise' && hasResult(task));
   return join([
     contributionText(
@@ -749,7 +789,7 @@ function decideTask(state: CouncilState, agent: CouncilAgentState): string {
       ? `${fence(`Nobody has checked these:\n${bullets(unchecked)}`, 'unchecked')}\nWhere the answer rests on one of them, say that it is not confirmed.`
       : '',
     'Write the one answer the person receives. It answers the request directly and stands on its own: no letters, no critics, no account of the process. Use the best supported material from every answer, and leave out what an objection showed to be wrong.',
-    'Do not average positions and do not make up agreement. Where a disagreement cannot be settled, tell the person what is open and what it depends on. Say what is established and what is assumed. Link a source only when its address is listed above or in the request.',
+    'Do not average positions and do not make up agreement. Where a disagreement cannot be settled, tell the person what is open and what it depends on. Say what is established and what is assumed. Link a source only when its address is listed above or the person gave it: in the request, in what they added, or in what they want in every reply.',
     roomFor('decide'),
     DECISION_REPORT,
   ]);
@@ -769,7 +809,7 @@ function verifyTask(state: CouncilState, agent: CouncilAgentState): string {
     roleText(agent),
     guidanceFor(state, agent),
     wanted.length > 0
-      ? fence(`Check these first:\n${bullets(wanted.slice(0, 16))}`, 'claims_to_check')
+      ? fence(`Check these first:\n${bullets(wanted.slice(0, MOST_CLAIMS))}`, 'claims_to_check')
       : '',
     tools.web || tools.code
       ? `Test the claims the answer depends on with your tools${tools.web ? ', opening the sources that decide them' : ''}${tools.code ? ', running the calculation or the code' : ''}. Your own knowledge does not confirm a claim: without a source or a run, the result is "not_checked".`
@@ -983,7 +1023,7 @@ export function buildCouncilPrompt(state: CouncilState, task: CouncilTaskState):
         ...base,
         messages: [
           ...opening(decideTask(state, agent)),
-          { role: 'assistant', content: said(visibleDraft(state.answer ?? '')) },
+          { role: 'assistant', content: said(state.answer ?? '') },
           { role: 'user', content: said(correctTask(state)) },
         ],
       };

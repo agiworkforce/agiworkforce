@@ -9,8 +9,15 @@ import {
 } from '@agiworkforce/cloud-contracts';
 
 import { runDeterministicChecks } from './checks';
-import { answerTokensFor, labelsShownTo, mattersToAnswer, objectionsTo } from './prompts';
 import {
+  answerTokensFor,
+  labelsShownTo,
+  mattersToAnswer,
+  MAX_LEAD_ROUNDS,
+  objectionsTo,
+} from './prompts';
+import {
+  MOST_DISAGREEMENTS,
   storable,
   type ChallengeReply,
   type DecisionReply,
@@ -22,7 +29,7 @@ import {
   type VerificationReply,
   type WorkReport,
 } from './parse';
-import { replanScope } from './reply';
+import { missingPart, replanScope } from './reply';
 import { councilRole, isCouncilRole } from './roles';
 import {
   agentById,
@@ -76,7 +83,6 @@ export interface CouncilMove {
 
 const MAX_TURNS = 200;
 const MAX_REPLANS = 2;
-const MAX_LEAD_ROUNDS = 1;
 const MAX_AGENT_MESSAGES_PER_TURN = 4;
 const MAX_AGENT_MESSAGES = 80;
 const MAX_DEPTH = 2;
@@ -438,8 +444,19 @@ function assignWorkstreams(board: Board): void {
   const ids = new Map<string, string>();
   const placed: Array<{ entry: (typeof planned)[number]; agent: CouncilAgentState }> = [];
 
+  // Who is named comes first, or the work of one of two with the same role goes to the other.
+  const named = new Map<(typeof planned)[number], CouncilAgentState>();
+  for (const entry of planned) {
+    const seat = seats.find(
+      (agent) => !taken.has(agent.id) && sameName(agent.name, entry.member ?? ''),
+    );
+    if (!seat) continue;
+    taken.add(seat.id);
+    named.set(entry, seat);
+  }
   for (const entry of planned) {
     const seat =
+      named.get(entry) ??
       seats.find((agent) => !taken.has(agent.id) && agent.role === entry.role) ??
       seats.find((agent) => !taken.has(agent.id) && sameName(agent.name, entry.role));
     if (seat) {
@@ -636,6 +653,8 @@ function takeWorkReport(board: Board, task: CouncilTaskState): void {
   const stored = task.structured as { report?: WorkReport; taken?: boolean } | null;
   if (!stored?.report || stored.taken) return;
   const report = stored.report;
+  // What was delivered counts, whatever is missing from it.
+  const blocked = task.output === '' ? report.blocked : null;
   const agent = board.agent(task.agentId);
   task.structured = { ...stored, taken: true };
   deliver(board, agent, task, report.messages);
@@ -645,12 +664,12 @@ function takeWorkReport(board: Board, task: CouncilTaskState): void {
     from: agent.id,
     team: task.team,
     taskId: task.id,
-    body: report.blocked ? `Could not finish: ${report.blocked}` : `Finished: ${task.title}`,
+    body: blocked ? `Could not finish: ${blocked}` : `Finished: ${task.title}`,
   });
 
-  if (report.blocked) {
+  if (blocked) {
     task.status = 'blocked';
-    task.note = report.blocked;
+    task.note = blocked;
     return;
   }
   if (task.kind === 'work') {
@@ -666,10 +685,12 @@ function takeWorkReport(board: Board, task: CouncilTaskState): void {
 
   const members = board.state.tasks.filter((entry) => task.dependsOn.includes(entry.id));
   const again: CouncilTaskState[] = [];
+  const replaced = new Set<string>();
   if (task.round < MAX_LEAD_ROUNDS && !board.state.wrapUp) {
     for (const entry of report.send_back) {
       const member = members.find((candidate) => sameName(candidate.title, entry.task));
       if (!member || member.kind !== 'work') continue;
+      replaced.add(member.id);
       board.message({
         kind: 'review_request',
         author: 'agent',
@@ -689,7 +710,7 @@ function takeWorkReport(board: Board, task: CouncilTaskState): void {
           title: member.title,
           assignment: `${member.assignment}\n\nYour lead sent this back: ${entry.instructions}`,
           team: member.team,
-          dependsOn: [member.id],
+          dependsOn: [...member.dependsOn, member.id],
           structured: toolFlags(member),
         }),
       );
@@ -697,7 +718,13 @@ function takeWorkReport(board: Board, task: CouncilTaskState): void {
     again.push(...delegate(board, agent, task.team, report.delegate, `${task.key}:added`, task.id));
   }
   for (const member of members) if (member.status === 'under_review') member.status = 'completed';
-  if (again.length === 0) return;
+  if (again.length === 0) {
+    if (task.output === '') {
+      task.status = 'blocked';
+      task.note = 'It delivered no result.';
+    }
+    return;
+  }
   board.task({
     key: `${task.key}:r${task.round + 1}`,
     agentId: agent.id,
@@ -707,10 +734,9 @@ function takeWorkReport(board: Board, task: CouncilTaskState): void {
     title: task.title,
     assignment: task.assignment,
     team: task.team,
-    dependsOn: [
-      ...members.filter((member) => !again.some((next) => next.title === member.title)),
-      ...again,
-    ].map((entry) => entry.id),
+    dependsOn: [...members.filter((member) => !replaced.has(member.id)), ...again].map(
+      (entry) => entry.id,
+    ),
     structured: { web: false, code: false },
   });
 }
@@ -908,7 +934,7 @@ function mergeDisagreements(board: Board, round: number): void {
       known.set(entry.topic.toLowerCase(), added);
     }
   }
-  board.state.disagreements = [...known.values()].slice(0, 12);
+  board.state.disagreements = [...known.values()].slice(0, MOST_DISAGREEMENTS);
 }
 
 function reviewStage(board: Board): StageResult {
@@ -1009,22 +1035,25 @@ function takeDecision(board: Board, task: CouncilTaskState): void {
     return;
   }
   const answered = agentsWith(state, 'responder').filter((agent) => currentAnswer(state, agent.id));
+  const listed = [...state.disagreements];
   for (const entry of reply.disagreements) {
     const sided = entry.sided_with.filter((label) =>
       answered.some((agent) => agent.answerLabel === label),
     );
-    const known = state.disagreements.find((candidate) => sameName(candidate.topic, entry.topic));
-    const target: CouncilDisagreement = known ?? {
-      topic: entry.topic,
-      positions: [],
-      resolution: null,
-      basis: null,
-      minority: false,
+    const settled = {
+      resolution: entry.resolution,
+      basis: entry.basis,
+      minority: sided.length > 0 && sided.length * 2 < answered.length,
     };
-    target.resolution = entry.resolution;
-    target.basis = entry.basis;
-    target.minority = sided.length > 0 && sided.length * 2 < answered.length;
-    if (!known) state.disagreements.push(target);
+    const numbered = entry.numbers.flatMap((number) => listed[number - 1] ?? []);
+    const known =
+      numbered.length > 0
+        ? numbered
+        : state.disagreements.filter((candidate) => sameName(candidate.topic, entry.topic));
+    for (const target of known) Object.assign(target, settled);
+    if (known.length === 0 && entry.topic) {
+      state.disagreements.push({ topic: entry.topic, positions: [], ...settled });
+    }
   }
   for (const text of reply.uncertain) board.limitation(text, false);
 }
@@ -1038,6 +1067,10 @@ function decideStage(board: Board): StageResult {
     ...state.tasks.filter((task) => task.kind === 'work' || task.kind === 'lead'),
   ];
   if (basis.some((task) => task?.cut)) board.limitation(CUT_BASIS, false);
+  for (const task of state.tasks) {
+    const missing = hasResult(task) && !wasMadeUpFor(state, task) ? missingPart(task) : null;
+    if (missing) board.limitation(`"${task.title}" is not complete: ${missing}`, false);
+  }
   const first = board.task({
     key: 'decide',
     agentId: adjudicator.id,

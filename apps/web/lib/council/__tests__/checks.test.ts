@@ -17,12 +17,14 @@ function sourceChecks(
   over: {
     sources?: CouncilFoundSource[];
     objective?: string;
+    instructionsText?: string;
     messages?: Array<Pick<CouncilMessageState, 'author' | 'body'>>;
   } = {},
 ): Array<[string, string, string]> {
   const state = {
     answer,
     objective: over.objective ?? 'Which plan?',
+    instructionsText: over.instructionsText ?? '',
     contextText: '',
     tasks: [{ sources: over.sources ?? [{ url: PRICES, title: 'Prices' }] } as CouncilTaskState],
     messages: (over.messages ?? []) as CouncilMessageState[],
@@ -99,6 +101,14 @@ describe('the source check', () => {
     expect(sourceChecks(answer, { messages: [{ author: 'agent', body }] })[0]?.[1]).toBe('failed');
   });
 
+  it('counts an address in the person’s standing instructions as given', () => {
+    const instructionsText = 'Always link to our handbook at https://handbook.acme.io/start.';
+    const answer = 'See https://handbook.acme.io/start/ and https://made-up.io/x.';
+    expect(sourceChecks(answer, { instructionsText })).toEqual([
+      ['https://made-up.io/x', 'failed', 'Nobody in the council opened this address.'],
+    ]);
+  });
+
   it('passes only a page that was opened', () => {
     const found = { url: PRICES, title: 'Prices', opened: false };
     const answer = `See ${PRICES}.`;
@@ -118,14 +128,42 @@ describe('the source check', () => {
   });
 });
 
+const NOTHING = {
+  answer: '',
+  objective: '',
+  instructionsText: '',
+  contextText: '',
+  tasks: [],
+  messages: [],
+};
+
 it('does not say a sum could not be worked out when its figure is what was not understood', () => {
-  const state = { answer: '', objective: '', contextText: '', tasks: [], messages: [] };
   const [check] = runDeterministicChecks(
-    state,
+    NOTHING,
     readDecision({ calculations: [{ claim: 'Time', expression: '90', result: '1.5 hours' }] }),
   );
   expect(check).toMatchObject({
     result: 'not_checked',
     detail: '"90" could not be compared with "1.5 hours".',
   });
+});
+
+it('reads a figure with the sentence it stands in', () => {
+  const calculations = [
+    {
+      claim: 'The new contract cuts the bill by 20%.',
+      expression: '(12000 - 15000) / 15000',
+      result: '20%',
+    },
+    {
+      claim: 'The new contract increases the bill, which rises by 20%.',
+      expression: '(12000 - 15000) / 15000',
+      result: '20%',
+    },
+  ];
+  const checks = runDeterministicChecks(NOTHING, readDecision({ calculations }));
+  expect(checks.map((check) => [check.result, check.detail])).toEqual([
+    ['passed', '(12000 - 15000) / 15000 = -0.2'],
+    ['failed', '(12000 - 15000) / 15000 = -0.2, not 20%'],
+  ]);
 });

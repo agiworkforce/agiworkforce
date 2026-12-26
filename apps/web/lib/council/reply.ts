@@ -8,6 +8,7 @@ import {
   readWorkReport,
   splitReport,
   storable,
+  type WorkReport,
 } from './parse';
 import type { CouncilTaskState } from './state';
 
@@ -67,11 +68,18 @@ export function replanScope(task: Pick<CouncilTaskState, 'structured'>): ReplanS
   return { messages: stored?.messages ?? [], tasks: stored?.tasks ?? [] };
 }
 
+/** What a specialist says is missing from a result it did deliver. */
+export function missingPart(task: Pick<CouncilTaskState, 'output' | 'structured'>): string | null {
+  const report = (task.structured as { report?: WorkReport } | null)?.report;
+  return task.output === '' ? null : (report?.blocked ?? null);
+}
+
 /**
  * Whether a reply can be used at all. A critic or a fact checker whose findings
  * cannot be read has found nothing the council can act on, so the call counts as
  * one that failed and never as an examination that was made. A decision that is
- * only its block of facts gives the person nothing to read.
+ * only its block of facts gives the person nothing to read. Work without a result
+ * has to say what stopped it, or what its lead wants done first.
  */
 export function isUsable(task: Pick<CouncilTaskState, 'kind' | 'structured'>, text: string) {
   const { output, structured } = readReply(task, text);
@@ -87,6 +95,12 @@ export function isUsable(task: Pick<CouncilTaskState, 'kind' | 'structured'>, te
     case 'decide':
     case 'correct':
       return output !== '';
+    case 'work':
+    case 'lead': {
+      const { report } = structured as { report: WorkReport };
+      const asksForWork = report.send_back.length > 0 || report.delegate.length > 0;
+      return output !== '' || Boolean(report.blocked) || (task.kind === 'lead' && asksForWork);
+    }
     default:
       return true;
   }

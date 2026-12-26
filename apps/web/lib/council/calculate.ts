@@ -245,27 +245,37 @@ const CHARACTERS: ReadonlyMap<string, number> = new Map(
   ),
 );
 
+/** Scales a sum can be worked out in without saying so, as a table in millions is. */
+const THOUSANDS = [1e3, 1e6, 1e9];
+const INDIAN = [1e5, 1e7];
+const EAST_ASIAN = [1e4, 1e8];
+
 interface Unit {
   scales: number[];
   /** A scale the word has in another language, which neither confirms nor refutes. */
   elsewhere?: number | undefined;
   /** False for a word that may convert the figure: 90 minutes are "1.5 hours". */
   known: boolean;
+  /** Scales the sum behind the figure may have left out. */
+  leftOut: readonly number[];
 }
 
 function readUnit(unit: string | undefined): Unit {
-  if (unit === undefined) return { scales: [1], known: true };
+  if (unit === undefined) return { scales: [1], known: true, leftOut: THOUSANDS };
   const word = unit.toLowerCase();
   const scale = MAGNITUDES.get(word);
-  if (scale) return { scales: [scale, 1], elsewhere: ELSEWHERE.get(word), known: true };
+  if (scale) {
+    const leftOut = INDIAN.includes(scale) ? [...THOUSANDS, ...INDIAN] : THOUSANDS;
+    return { scales: [scale, 1], elsewhere: ELSEWHERE.get(word), known: true, leftOut };
+  }
   const letter = LETTERS.get(word);
   // "3M" are millions; "12 m" is as likely metres.
-  if (letter) return { scales: [letter, 1], known: unit !== word };
+  if (letter) return { scales: [letter, 1], known: unit !== word, leftOut: THOUSANDS };
   const characters = [...word];
   const end = characters.findIndex((character) => !CHARACTERS.has(character));
   const run = end < 0 ? characters : characters.slice(0, end);
   const product = run.reduce((total, character) => total * (CHARACTERS.get(character) ?? 1), 1);
-  return { scales: [product, 1], known: end < 0 };
+  return { scales: [product, 1], known: end < 0, leftOut: [...THOUSANDS, ...EAST_ASIAN] };
 }
 
 interface StatedNumber {
@@ -316,10 +326,11 @@ function readings(digits: string, exponent: number, rounded: boolean): StatedNum
 const STATED =
   /^(\()?\s*([+-])?\s*[$€£¥₹]?\s*([+-])?(\d[\d.,'’ ]*?|[.,]\d+)(?:\s*(?:e|[*x]\s*10\s*\^)\s*([+-]?\d+))?\s*(%)?\s*([\p{L}\p{M}]+)?\s*(\))?[.,;:]?$/iu;
 
-const ROUNDED =
-  /^(?:~|≈|(?:about|around|approximately|approx|roughly|nearly|almost|circa|ca|etwa|rund|ungefähr|knapp|environ|env|presque|près de|aproximadamente|aprox|alrededor de|cerca de|casi|unos|quase|por volta de|quasi|около|примерно|приблизительно|почти|約|约|大约|大約|およそ|ほぼ|약|대략|लगभग|करीब|حوالي|نحو|تقريبًا|تقريبا)\.?)\s*/iu;
-const PERCENT =
-  /\s*(?:percent|per cento?|pct|prozent|pour cent|por ciento|por cento|процент(?:а|ов)?|パーセント|퍼센트|प्रतिशत|في المئة|في المائة|بالمئة|بالمائة|٪)\.?$/iu;
+const ROUNDING = String.raw`(?:~|≈|(?:about|around|approximately|approx|roughly|nearly|almost|circa|ca|etwa|rund|ungefähr|knapp|environ|env|presque|près de|aproximadamente|aprox|alrededor de|cerca de|casi|unos|quase|por volta de|quasi|около|примерно|приблизительно|почти|約|约|大约|大約|およそ|ほぼ|약|대략|लगभग|करीब|حوالي|نحو|تقريبًا|تقريبا)\.?)`;
+const ROUNDED = new RegExp(`^${ROUNDING}\\s*`, 'iu');
+const PERCENT_WORDS =
+  'percent|per cento?|pct|prozent|pour cent|por ciento|por cento|процент(?:а|ов)?|パーセント|퍼센트|प्रतिशत|في المئة|في المائة|بالمئة|بالمائة|٪';
+const PERCENT = new RegExp(String.raw`\s*(?:${PERCENT_WORDS})\.?$`, 'iu');
 
 interface Stated {
   readings: StatedNumber[];
@@ -327,6 +338,8 @@ interface Stated {
   elsewhere: StatedNumber[];
   /** Whether a figure that fits no reading is wrong, and not only not understood. */
   known: boolean;
+  unit: 'none' | 'percent' | 'word';
+  leftOut: readonly number[];
 }
 
 /**
@@ -348,7 +361,13 @@ export function readStatedNumbers(text: string): Stated {
     .replace(/^(?:USD|EUR|GBP|JPY|CHF|INR|Rs\.?)\s*/iu, '')
     .replace(PERCENT, '%')
     .trim();
-  const nothing = { readings: [], elsewhere: [], known: false };
+  const nothing: Stated = {
+    readings: [],
+    elsewhere: [],
+    known: false,
+    unit: 'none',
+    leftOut: [],
+  };
   const match = STATED.exec(plain);
   if (!match) return nothing;
   const [, open, sign, innerSign, digits = '', exponent, percent, word, close] = match;
@@ -367,7 +386,47 @@ export function readStatedNumbers(text: string): Stated {
     readings: scaled(percent ? [0.01, 1] : unit.scales),
     elsewhere: scaled(unit.elsewhere ? [unit.elsewhere] : []),
     known: unit.known,
+    unit: percent ? 'percent' : word ? 'word' : 'none',
+    leftOut: percent ? [] : unit.leftOut,
   };
+}
+
+function literal(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+}
+
+/**
+ * The figure with what its sentence says right around it: "roughly" before it,
+ * "million" or "percent" after it. A model that copies out only the number leaves
+ * those behind.
+ */
+function inItsSentence(figure: string, sentence: string): string {
+  const [, rounding = '', after = ''] =
+    new RegExp(
+      String.raw`(?:(?<![\p{Script=Latin}\p{Script=Cyrillic}])(${ROUNDING})\s*[$€£¥₹]?\s*)?(?<![\d.,])${literal(figure)}(?!\d|[.,]\d)\s*(%|(?:${PERCENT_WORDS})(?!\p{L})|[\p{L}\p{M}]+)?`,
+      'iu',
+    ).exec(sentence) ?? [];
+  const counts = after === '%' || PERCENT.test(after) || readUnit(after).scales[0] !== 1;
+  return `${rounding} ${figure} ${/\d$/u.test(figure) && counts ? after : ''}`;
+}
+
+/** English words for a change that is written without its sign: "falls by 20%", "a loss of $5". */
+const LESS =
+  /\b(?:(?:decreas|declin|reduc|shr[aiu]nk|discount|differen|avoid|slow|sav(?:e|ing)|drop)\p{L}*|falls?|fell|fallen|falling|cuts?|cutting|lower(?:s|ed)?|cheaper|less|fewer|loses?|loss(?:es)?|lost|losing|deficit|shortfall|gap|minus|down|below|under)\b/iu;
+const MORE = String.raw`\b(?:increas\p{L}*|ris(?:e|es|en|ing)|rose|gr(?:ows?|ew|own|owing|owth)|gain\p{L}*|climb\p{L}*|higher|up(?!\s+to\b))\b`;
+const ANY_MORE = new RegExp(MORE, 'iu');
+
+/** Which way the sentence says a figure goes, as far as its words are clear. */
+function directionOf(figure: string, sentence: string): 'more' | 'less' | null {
+  const digits = /\d(?:[\d.,]*\d)?/u.exec(figure)?.[0] ?? '';
+  const text = sentence.includes(digits) ? sentence : `${sentence} ${figure}`;
+  if (LESS.test(text)) return ANY_MORE.test(text) ? null : 'less';
+  // "After the rise it is 3,000" claims no rise of 3,000: the word has to belong to the figure.
+  const claimed = new RegExp(
+    String.raw`${MORE}(?:\s+(?:by|of|is|was|about|around|roughly|nearly|almost|approximately))*[\s:~($€£¥₹]*${literal(digits)}(?!\d|[.,]\d)|(?<![\d.,])${literal(digits)}\s*(?:%|percent)?\s*(?:${MORE}|more\b)`,
+    'iu',
+  );
+  return claimed.test(text) ? 'more' : null;
 }
 
 export type SumCheck =
@@ -375,26 +434,56 @@ export type SumCheck =
   | { result: 'failed'; value: number }
   | { result: 'not_checked' };
 
+function fits(readings: readonly StatedNumber[], value: number): boolean {
+  return readings.some(
+    (reading) =>
+      Math.abs(reading.value - value) <=
+      Math.max(reading.tolerance * 1.0001, Math.abs(value) * 1e-9, Number.EPSILON),
+  );
+}
+
+/** Whether the figure is right if the sum left out a step that a reader takes without being told. */
+function fitsInShort({ readings, unit, leftOut }: Stated, value: number): boolean {
+  const sizes = readings.map((reading) => ({ ...reading, value: Math.abs(reading.value) }));
+  // In a table of millions, 1,200 + 300 is 1.5 billion.
+  if (leftOut.some((scale) => fits(sizes, Math.abs(value) * scale))) return true;
+  // 18,000 / 15,000 is a rise of 20%, and so is an index of 120.
+  if (unit === 'percent') {
+    return fits(sizes, Math.abs(value - 1) * 100) || fits(sizes, Math.abs(value - 100));
+  }
+  if (unit !== 'none') return false;
+  // Five times 80 mg are 0.4 g.
+  const larger = sizes.filter((size) => size.value > 0);
+  if (THOUSANDS.some((scale) => fits(larger, Math.abs(value) / scale))) return true;
+  // People who fill 3.25 buses need four.
+  return readings.some(
+    (reading) => reading.tolerance >= 0.5 && Math.abs(reading.value - value) < 1,
+  );
+}
+
 /**
- * Whether a stated figure is what its expression gives. It is wrong only when no
- * way of reading it fits: the figure is written in the person's language and
- * with the person's units, and neither makes it a mistake.
+ * Whether a stated figure is what its expression gives, read with the sentence it
+ * supports. It is wrong only when no way of reading it fits: the figure is written
+ * in the person's language and with the person's units, and neither makes it a mistake.
  */
-export function checkSum(expression: string, stated: string): SumCheck {
+export function checkSum(expression: string, stated: string, sentence = ''): SumCheck {
   const values = valuesOf(expression);
-  const { readings: claims, elsewhere, known } = readStatedNumbers(stated);
+  const figure = stated.trim();
+  const claim = readStatedNumbers(inItsSentence(figure, sentence));
   const [first] = values;
-  if (first === undefined || claims.length === 0) return { result: 'not_checked' };
-  const fitting = (list: readonly StatedNumber[]) =>
-    values.find((value) =>
-      list.some(
-        (claim) =>
-          Math.abs(claim.value - value) <=
-          Math.max(claim.tolerance * 1.0001, Math.abs(value) * 1e-9, Number.EPSILON),
-      ),
-    );
-  const right = fitting(claims);
+  if (first === undefined || claim.readings.length === 0) return { result: 'not_checked' };
+  const right = values.find((value) => fits(claim.readings, value));
   if (right !== undefined) return { result: 'passed', value: right };
-  const sure = known && values.length === 1 && fitting(elsewhere) === undefined;
+  const opposite = values.find((value) => fits(claim.readings, -value));
+  if (opposite !== undefined) {
+    const direction = opposite < 0 ? directionOf(figure, sentence) : null;
+    if (direction === null) return { result: 'not_checked' };
+    return { result: direction === 'less' ? 'passed' : 'failed', value: opposite };
+  }
+  const sure =
+    claim.known &&
+    values.length === 1 &&
+    !fits(claim.elsewhere, first) &&
+    !fitsInShort(claim, first);
   return sure ? { result: 'failed', value: first } : { result: 'not_checked' };
 }

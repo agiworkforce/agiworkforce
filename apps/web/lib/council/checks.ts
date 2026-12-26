@@ -76,12 +76,15 @@ export function linksIn(answer: string): string[] {
  * the answer is compared with what the council opened or the person gave.
  */
 export function runDeterministicChecks(
-  state: Pick<CouncilState, 'answer' | 'objective' | 'contextText' | 'tasks' | 'messages'>,
+  state: Pick<
+    CouncilState,
+    'answer' | 'objective' | 'instructionsText' | 'contextText' | 'tasks' | 'messages'
+  >,
   decision: DecisionReply | null,
 ): CouncilCheck[] {
   const answer = state.answer ?? '';
   const sums = (decision?.calculations ?? []).map((entry): CouncilCheck => {
-    const check = checkSum(entry.expression, entry.result);
+    const check = checkSum(entry.expression, entry.result, entry.claim);
     if (check.result === 'not_checked') {
       return {
         claim: entry.claim,
@@ -106,7 +109,12 @@ export function runDeterministicChecks(
 
   const said = state.messages.filter((message) => message.author === 'person');
   const given = new Set(
-    [state.objective, state.contextText, ...said.map((message) => message.body)]
+    [
+      state.objective,
+      state.instructionsText,
+      state.contextText,
+      ...said.map((message) => message.body),
+    ]
       .flatMap(addressesIn)
       .flatMap(keysOf),
   );
