@@ -776,6 +776,7 @@ export type ExtToWebviewMessage =
         text: string;
         references: WorkspaceFileReference[];
         submit?: boolean;
+        restored?: true;
         expectedComposer?: ComposerBinding & { epoch: number };
       };
     }
@@ -837,6 +838,7 @@ export type ExtToWebviewMessage =
         toolUseId: string;
         output: unknown;
         isError: boolean;
+        denied?: true;
         elapsedMs?: number;
       };
     }
@@ -1278,6 +1280,8 @@ export class ChatStateManager {
     string,
     { turnId: string; filePath: string }
   >();
+  private readonly _runningTools = new Map<string, { turnId: string; command?: string }>();
+  private readonly _deniedToolCalls = new Set<string>();
   private readonly _turnsWithTools = new Set<string>();
   private readonly _savedAt = new Map<string, number>();
   /** Files the person saved while a reply ran: that reply's part of them cannot be told from theirs. */
@@ -1339,6 +1343,7 @@ export class ChatStateManager {
       fileChanges?: readonly FileTextChange[];
       editedContent?: string;
       notebookFile?: string;
+      toolCallId?: string;
     }
   >();
   private readonly _editorContextListeners: vscode.Disposable[] = [];
@@ -2353,7 +2358,7 @@ export class ChatStateManager {
         if (modelId.startsWith('__local_setup__')) break;
         const normalized = this._normalizeModelSelection(modelId);
         if (this._isUnlistedLocalModel(normalized)) {
-          this._postError(localModelNotRunningMessage(normalized), MODEL_UNAVAILABLE);
+          this._refuseChoice(localModelNotRunningMessage(normalized), MODEL_UNAVAILABLE);
           break;
         }
         const tier = await resolveTier(this._context);
@@ -2824,8 +2829,14 @@ export class ChatStateManager {
     }
     this._post({ type: 'mcpReconnected', payload: { server, ok: authorized } });
     if (!authorized) return;
-    const text = t('mcpReconnect.continue');
+    await this._sendForPerson(t('mcpReconnect.continue'));
+  }
+
+  /** Sends a message the person did not type: the panel shows it and, like its own sends, a Stop. */
+  private async _sendForPerson(text: string): Promise<void> {
+    const starts = !this.turnInFlight();
     this._post({ type: 'addUserMessage', payload: { text } });
+    if (starts) this._post({ type: 'turnResumed' });
     await this._handleSendMessage(text);
   }
 
@@ -3410,7 +3421,10 @@ export class ChatStateManager {
     if (typeof saved?.text !== 'string' || saved.text.trim() === '') return;
     await this._workspaceState.update(this._unsentMessageKey(), undefined);
     if (typeof saved.at === 'number' && Date.now() - saved.at > UNSENT_MESSAGE_MAX_AGE_MS) return;
-    this._post({ type: 'composerDraft', payload: { text: saved.text, references: [] } });
+    this._post({
+      type: 'composerDraft',
+      payload: { text: saved.text, references: [], restored: true },
+    });
     this._post({
       type: 'sessionNotice',
       payload: {
@@ -3452,6 +3466,15 @@ export class ChatStateManager {
         ...(globalRequirement ? { settingsRequireShellApproval: true } : {}),
       },
     });
+  }
+
+  /** For this chat only: choosing a mode in the menu also makes it the mode of new chats. */
+  private async _editAutomaticallyInThisChat(threadId: string): Promise<void> {
+    this._mode = 'auto';
+    this._editAutomatically = true;
+    await this._rememberEditAutomatically(threadId);
+    this._postAgentMode();
+    this._syncEffortFromConfiguration();
   }
 
   private async _rememberEditAutomatically(threadId: string): Promise<void> {
@@ -3621,7 +3644,8 @@ export class ChatStateManager {
       return this._rejectResume(t('chatNotice.trustBeforeResume'), PERMISSION_REFUSAL);
     }
     if (this._turnLifecycleActive || this._activeTurn !== undefined) {
-      return this._rejectResume(t('chatNotice.stopBeforeOpening'));
+      this._refuseChoice(t('chatNotice.stopBeforeOpening'));
+      return false;
     }
     if (this._conversationTreeProvider === undefined) {
       return this._rejectResume(t('chatNotice.historyUnavailable'), RUNTIME_REFUSAL);
@@ -3964,6 +3988,13 @@ export class ChatStateManager {
     });
   }
 
+  /** Refuses a choice made beside the chat. An error in the panel would end a reply running there. */
+  private _refuseChoice(message: string, hint?: ChatErrorHint): void {
+    if (this.turnInFlight()) {
+      void vscode.window.showWarningMessage(`${PRODUCT_NAMES.code}: ${message}`);
+    } else this._postError(message, hint);
+  }
+
   private _postSessionBoundary(
     trustMode: Exclude<DeveloperSessionTrustMode, 'unknown'>,
     provider?: string,
@@ -4216,6 +4247,30 @@ export class ChatStateManager {
     });
   }
 
+  private _noteRunningTool(turnId: string, toolCallId: string, input: unknown): void {
+    const command =
+      typeof input === 'object' && input !== null && 'command' in input ? input.command : undefined;
+    this._runningTools.set(toolCallId, {
+      turnId,
+      ...(typeof command === 'string' ? { command } : {}),
+    });
+  }
+
+  /** The question does not name the call it is about, so the call is found by what it would do. */
+  private _askingToolCall(
+    turnId: string,
+    command: string | undefined,
+    files: readonly string[],
+  ): string | undefined {
+    const running = [...this._runningTools].filter(([, tool]) => tool.turnId === turnId);
+    const asking = running.filter(([id, tool]) =>
+      command !== undefined
+        ? tool.command === command
+        : files.includes(this._pendingWritesByToolCall.get(id)?.filePath ?? ''),
+    );
+    return (asking[0] ?? (running.length === 1 ? running[0] : undefined))?.[0];
+  }
+
   private _toolChanges(toolName: string, input: unknown): { changes?: ChangePreview[] } {
     const cwd = this._thread?.cwd;
     const changes = cwd === undefined ? undefined : toolChangePreviews(toolName, input, cwd);
@@ -4265,6 +4320,11 @@ export class ChatStateManager {
     for (const [toolCallId, attempt] of this._pendingWritesByToolCall) {
       if (attempt.turnId === turnId) this._pendingWritesByToolCall.delete(toolCallId);
     }
+    for (const [toolCallId, tool] of this._runningTools) {
+      if (tool.turnId !== turnId) continue;
+      this._runningTools.delete(toolCallId);
+      this._deniedToolCalls.delete(toolCallId);
+    }
   }
 
   private async _continueAccountConversationHere(
@@ -4291,22 +4351,25 @@ export class ChatStateManager {
       request === undefined
         ? undefined
         : { clientMessageId: request.clientMessageId, text: request.text };
+    const refuse = (message: string, hint: ChatErrorHint): void =>
+      refusedSend === undefined
+        ? this._refuseChoice(message, hint)
+        : this._postError(message, hint, refusedSend);
     // Without the CLI no model runs at all, so signing in or changing plan
     // would not help; say what would.
     if (this._cliMissingMessage !== undefined) {
-      this._postError(this._cliMissingMessage, RUNTIME_REFUSAL, refusedSend);
+      refuse(this._cliMissingMessage, RUNTIME_REFUSAL);
       return;
     }
     if ((await getAccountToken(this._secrets)) === undefined) {
-      this._postError(t('chatError.signInToRun'), SIGN_IN_REFUSAL, refusedSend);
+      refuse(t('chatError.signInToRun'), SIGN_IN_REFUSAL);
       return;
     }
-    this._postError(
+    refuse(
       DEVELOPER_ACCESS_PLAN_LABEL === undefined
         ? t('chatNotice.modelNotOnPlan')
         : `This model needs ${DEVELOPER_ACCESS_PLAN_LABEL} or above. Upgrade, or use your own key or a local model.`,
       PLAN_REFUSAL,
-      refusedSend,
     );
   }
 
@@ -4408,6 +4471,8 @@ export class ChatStateManager {
         await this._interruptActiveTurn();
         return true;
       }
+      // The denied call can end before the runtime confirms the answer.
+      if (decision === 'deny') this._noteDeniedCall(pending);
       await pending.runtime.respondToApproval({
         threadId: pending.threadId,
         turnId: pending.turnId,
@@ -4453,6 +4518,7 @@ export class ChatStateManager {
       console.warn(`[${PRODUCT_NAMES.code}] an approval answer was not sent:`, error);
       stillAsking = true;
       pending.resolving = false;
+      if (pending.toolCallId !== undefined) this._deniedToolCalls.delete(pending.toolCallId);
       if (pending.settledWhileResolving !== undefined) {
         this._approvalResolvedByRuntime(requestId, pending.settledWhileResolving);
         return false;
@@ -4468,6 +4534,11 @@ export class ChatStateManager {
     }
   }
 
+  private _noteDeniedCall(pending: { toolCallId?: string; questionCard?: unknown }): void {
+    if (pending.toolCallId === undefined || pending.questionCard !== undefined) return;
+    this._deniedToolCalls.add(pending.toolCallId);
+  }
+
   private _approvalResolvedByRuntime(requestId: string, decision: RuntimeApprovalDecision): void {
     const pending = this._pendingApprovals.get(requestId);
     if (pending === undefined) return;
@@ -4477,6 +4548,7 @@ export class ChatStateManager {
     }
     this._pendingApprovals.delete(requestId);
     this._runningTurnRecord.refresh();
+    if (decision === 'denied') this._noteDeniedCall(pending);
     if (pending.proposed !== undefined) void discardProposedChange(requestId);
     this._post({
       type: 'approvalResolved',
@@ -4499,6 +4571,7 @@ export class ChatStateManager {
     if (pending === undefined || pending.threadId !== answer.threadId) return;
     this._pendingApprovals.delete(answer.requestId);
     this._runningTurnRecord.refresh();
+    if (!answer.approved) this._noteDeniedCall(pending);
     if (pending.proposed !== undefined) void discardProposedChange(answer.requestId);
     this._post({
       type: 'approvalResolved',
@@ -5017,7 +5090,9 @@ export class ChatStateManager {
         preview.applied.filter((file) => status.get(file) !== 'added'),
       ),
       listed(
-        'webview.turnFiles.undoRemove',
+        vscode.env.remoteName === undefined
+          ? 'webview.turnFiles.undoTrash'
+          : 'webview.turnFiles.undoRemove',
         preview.applied.filter((file) => status.get(file) === 'added'),
       ),
       listed(
@@ -5470,7 +5545,7 @@ export class ChatStateManager {
   resetConversation(): void {
     this._resumeAttemptSeq++;
     delete this._lastUserTurn;
-    this._startNewEpoch();
+    this._startNewEpoch(null);
     this._dismissedEditorContext.clear();
     this._sessionApprovals.clear();
     this._draftDisallowedTools = undefined;
@@ -5614,7 +5689,7 @@ export class ChatStateManager {
       return;
     }
     if (!this._runtimeReady) return;
-    this._postError(localModelNotRunningMessage(model), MODEL_UNAVAILABLE);
+    this._refuseChoice(localModelNotRunningMessage(model), MODEL_UNAVAILABLE);
   }
 
   private _describeLocalRuntimeSetupError(error: unknown): string {
@@ -6949,6 +7024,7 @@ export class ChatStateManager {
       }
       if (decision.decision === 'approve') {
         await thread.runtime.decidePlan(thread.id, 'approve');
+        await this._editAutomaticallyInThisChat(thread.id);
       } else {
         await thread.runtime.decidePlan(thread.id, 'reject', decision.feedback);
       }
@@ -6964,8 +7040,7 @@ export class ChatStateManager {
       decision.decision === 'approve'
         ? t('plan.approvedMessage')
         : t('plan.revisedMessage', { feedback: decision.feedback });
-    this._post({ type: 'addUserMessage', payload: { text } });
-    await this._handleSendMessage(text);
+    await this._sendForPerson(text);
     return true;
   }
 
@@ -8167,6 +8242,7 @@ export class ChatStateManager {
       this._textJoinerFor(event.turnId).noteActivity();
       this._turnsWithTools.add(event.turnId);
       this._noteWriteAttempt(event.turnId, event.toolCallId, event.name, event.input);
+      this._noteRunningTool(event.turnId, event.toolCallId, event.input);
       const plan = event.name === 'update_plan' ? parsePlanVisualization(event.input) : undefined;
       if (plan !== undefined) {
         this._latestPlan = { threadId: event.threadId, plan };
@@ -8193,12 +8269,15 @@ export class ChatStateManager {
       const elapsedMs = entry?.elapsedMs ?? event.elapsedMs;
       const failed = entry === undefined ? event.isError : entry.status === 'failed';
       this._confirmWrite(event.toolCallId, failed);
+      this._runningTools.delete(event.toolCallId);
+      const denied = this._deniedToolCalls.delete(event.toolCallId) && failed;
       this._post({
         type: 'toolCallEnd',
         payload: {
           toolUseId: event.toolCallId,
           output: entry?.output ?? event.output,
           isError: failed,
+          ...(denied ? { denied: true as const } : {}),
           ...(elapsedMs === undefined ? {} : { elapsedMs }),
         },
       });
@@ -8287,7 +8366,12 @@ export class ChatStateManager {
           ...(question === undefined ? {} : { question }),
         },
       };
+      const toolCallId = this._askingToolCall(event.turnId, event.command, [
+        ...(event.fileChanges ?? []).map((change) => path.resolve(change.path)),
+        ...(filePath === undefined ? [] : [path.resolve(approvalThread.cwd, filePath)]),
+      ]);
       this._pendingApprovals.set(event.requestId, {
+        ...(toolCallId === undefined ? {} : { toolCallId }),
         threadId: event.threadId,
         turnId: event.turnId,
         runtime,

@@ -1,6 +1,7 @@
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { TurnTextJoiner } from '../chat/turnTextJoiner';
 import { rememberUnfinishedTurn, type UnfinishedTurn } from '../chat/unfinishedTurns';
+import * as path from 'path';
 import * as vscode from 'vscode';
 import { t } from '../../l10n';
 import { type ConversationTreeProvider } from '../trees';
@@ -9,6 +10,7 @@ import {
   routingProfileForModel,
 } from '../model-picker/modelConstants';
 import { getWorkspaceDisplayName } from '../../platform/workspaceFolders';
+import { openedFromNotice } from '../../platform/selfOpenedQuestion';
 import { modelDisplayLabel, providerDisplayLabel } from '../model-picker/modelConstants';
 import { Config } from '../../platform/config';
 import {
@@ -43,6 +45,8 @@ import { recordCompletedTurnUsage } from '../../data/turnUsage';
 import { parsePlanVisualization, renderPlanMarkdown } from '../../integrations/planVisualization';
 import { assertRunnableStartedThread } from '../../integrations/developerSessionValidation';
 import { resolveContextEditor, withheldEditorFileNotice } from '../../data/composerContext';
+
+const MAX_NOTICE_ABOUT_CHARS = 120;
 
 interface EditorContext {
   fileName: string;
@@ -386,6 +390,19 @@ function buildRuntimeTurnInput(request: vscode.ChatRequest, ctx: EditorContext):
   return parts.join('\n\n');
 }
 
+function approvalNotice({
+  summary,
+  command,
+  fileChanges = [],
+}: Extract<LocalRuntimeEvent, { type: 'approval_requested' }>): string {
+  const about =
+    command?.trim().split('\n', 1)[0] ??
+    fileChanges.map((change) => path.basename(change.path)).join(', ');
+  if (about === '' || summary.includes(about)) return summary;
+  const cut = about.length > MAX_NOTICE_ABOUT_CHARS;
+  return `${summary} ${cut ? `${about.slice(0, MAX_NOTICE_ABOUT_CHARS)}…` : about}`;
+}
+
 export function createChatHandler(
   secrets: vscode.SecretStorage,
   conversationTreeProvider?: ConversationTreeProvider,
@@ -516,6 +533,7 @@ export function createChatHandler(
       return cancellationTask;
     };
     const textJoiner = new TurnTextJoiner();
+    const settledApprovals = new Set<string>();
     const eventSubscription = runtime.onEvent((event: LocalRuntimeEvent) => {
       if (event.type === 'runtime_disconnected') {
         stream.markdown(`\n\n> **Error**: ${event.error}`);
@@ -538,7 +556,9 @@ export function createChatHandler(
       if (event.type === 'thread_todos') return;
       if (turnId !== undefined && event.turnId !== turnId) return;
       if (event.type === 'agent_event') {
-        if (event.envelope.event.type === 'error') shortfall = event.envelope.event;
+        const settled = event.envelope.event;
+        if (settled.type === 'error') shortfall = settled;
+        if (settled.type === 'approval-resolved') settledApprovals.add(settled.approvalId);
         return;
       }
       if (event.type === 'output_delta') {
@@ -561,13 +581,21 @@ export function createChatHandler(
           !cancelled &&
           !token.isCancellationRequested &&
           !terminal &&
+          !settledApprovals.has(event.requestId) &&
           threadId === event.threadId &&
           turnId === event.turnId;
         void (async () => {
           const question =
             event.detail.trim() === '' ? event.summary : `${event.summary}\n\n${event.detail}`;
           let notSent = false;
+          stream.progress(`${t('webview.activity.waiting')}: ${event.summary}`);
           while (stillAsking()) {
+            const opened = await openedFromNotice(
+              notSent ? t('webview.approvalNotSent') : approvalNotice(event),
+            );
+            if (!stillAsking()) return;
+            // A notice is also closed by clearing them all, which answers nothing.
+            if (!opened) continue;
             const choice = await vscode.window.showWarningMessage(
               notSent ? `${t('webview.approvalNotSent')}\n\n${question}` : question,
               { modal: true },

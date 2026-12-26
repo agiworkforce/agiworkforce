@@ -6020,6 +6020,87 @@ describe('ChatStateManager local turn lifecycle', () => {
     });
   }
 
+  it('tells a call the person denied from one that failed', async () => {
+    const harness = makeHarness();
+    const send = harness.manager.handleMessage({
+      type: 'sendMessage',
+      payload: { text: 'Change the discount and build' },
+    });
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+    const call = (toolCallId: string, name: string, input: unknown) =>
+      harness.emit({
+        type: 'tool_execution_start',
+        threadId: 'thread-1',
+        turnId: 'turn-1',
+        toolCallId,
+        name,
+        category: 'other',
+        summary: name,
+        input,
+      } as LocalRuntimeEvent);
+    const fail = (toolCallId: string) =>
+      harness.emit({
+        type: 'tool_execution_end',
+        threadId: 'thread-1',
+        turnId: 'turn-1',
+        toolCallId,
+        name: 'any',
+        output: { text: 'No' },
+        isError: true,
+      } as LocalRuntimeEvent);
+    const deny = async (requestId: string) => {
+      await vi.waitFor(() =>
+        expect(harness.posted).toContainEqual(
+          expect.objectContaining({
+            type: 'approvalRequested',
+            payload: expect.objectContaining({ requestId }),
+          }),
+        ),
+      );
+      await harness.manager.handleMessage({
+        type: 'respondToApproval',
+        payload: { requestId, decision: 'deny' },
+      });
+    };
+    const denied = (toolUseId: string) =>
+      harness.posted.flatMap((message) =>
+        message.type === 'toolCallEnd' && message.payload.toolUseId === toolUseId
+          ? [message.payload.denied]
+          : [],
+      );
+
+    call('read-1', 'read_file', { path: 'src/other.ts' });
+    call('edit-1', 'edit_file', { path: 'src/discount.ts' });
+    requestEdit(harness, 'ask-1');
+    await deny('ask-1');
+    fail('read-1');
+    fail('edit-1');
+    expect(denied('read-1')).toEqual([undefined]);
+    expect(denied('edit-1')).toEqual([true]);
+
+    call('run-1', 'run_command', { command: 'npm test' });
+    call('run-2', 'run_command', { command: 'npm run build' });
+    harness.emit({
+      type: 'approval_requested',
+      threadId: 'thread-1',
+      turnId: 'turn-1',
+      requestId: 'ask-2',
+      kind: 'ShellCommand { command: "npm run build" }',
+      summary: 'Allow this command?',
+      detail: 'npm run build',
+      command: 'npm run build',
+    });
+    harness.runtime.respondToApproval.mockImplementationOnce(async () => {
+      fail('run-1');
+      fail('run-2');
+    });
+    await deny('ask-2');
+    expect(denied('run-1')).toEqual([undefined]);
+    expect(denied('run-2')).toEqual([true]);
+    await completeTurnFor(harness);
+    await send;
+  });
+
   function requestEdit(harness: ReturnType<typeof makeHarness>, requestId: string): void {
     harness.emit({
       type: 'approval_requested',
@@ -6363,7 +6444,9 @@ describe('ChatStateManager local turn lifecycle', () => {
         answer: 'Undo',
       });
       await harness.manager.handleMessage(undo);
-      expect(detail()).toContain('This reply created these files. They are removed:\nsrc/new.ts');
+      expect(detail()).toContain(
+        'This reply created these files. They move to the Trash:\nsrc/new.ts',
+      );
       expect(vscode.workspace.fs.delete).toHaveBeenCalledExactlyOnceWith(
         expect.objectContaining({ fsPath: '/workspace/src/new.ts' }),
         { useTrash: true },
@@ -6373,13 +6456,16 @@ describe('ChatStateManager local turn lifecycle', () => {
     });
 
     it('lets the runtime remove a new file where there is no Trash', async () => {
-      const { harness, applied } = await finishedReply({
+      Object.assign(vscode.env, { remoteName: 'ssh-remote' });
+      const { harness, applied, detail } = await finishedReply({
         files: [{ path: 'src/new.ts', status: 'added' }],
         answer: 'Undo',
       });
       vi.mocked(vscode.workspace.fs.delete).mockRejectedValue(new Error('no trash here'));
       await harness.manager.handleMessage(undo);
       expect(applied()).toEqual([['thread-1', 'turn-1', ['src/new.ts'], false]]);
+      expect(detail()).toContain('This reply created these files. They are removed:\nsrc/new.ts');
+      Object.assign(vscode.env, { remoteName: undefined });
     });
 
     it('says when the person saved the same file while the reply ran', async () => {
@@ -7663,7 +7749,7 @@ describe('ChatStateManager local turn lifecycle', () => {
 
     expect(reopened.posted).toContainEqual({
       type: 'composerDraft',
-      payload: { text: 'Refactor the cart totals', references: [] },
+      payload: { text: 'Refactor the cart totals', references: [], restored: true },
     });
     expect(reopened.posted).toContainEqual(expect.objectContaining({ type: 'sessionNotice' }));
     const again = makeHarness({ context });
@@ -8552,6 +8638,135 @@ describe('ChatStateManager session compaction', () => {
 
     expect(harness.posted).toContainEqual({ type: 'planDecisionNotSent' });
     expect(harness.runtime.startTurn).toHaveBeenCalledTimes(turns);
+  });
+
+  it.each([
+    ['Approve', { decision: 'approve' }],
+    ['Revise', { decision: 'reject', feedback: 'Keep the guard' }],
+  ] as const)('tells the panel that a reply runs after %s on a plan', async (_name, payload) => {
+    const harness = await startedHarness();
+    Object.assign(harness.runtime, {
+      decidePlan: vi.fn().mockResolvedValue(undefined),
+      offers: vi.fn(async (capability: string) => capability === 'planDecisions'),
+    });
+    harness.posted.length = 0;
+
+    const decided = harness.manager.handleMessage({ type: 'planDecision', payload });
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledTimes(2));
+
+    const types = harness.posted.map(({ type }) => type);
+    expect(types).toContain('turnResumed');
+    expect(types.indexOf('turnResumed')).toBe(types.indexOf('addUserMessage') + 1);
+    expect(types).not.toContain('turnStarted');
+    await completeTurnFor(harness);
+    await decided;
+  });
+
+  it('tells the panel that a reply runs after a reconnected server, but not a second time', async () => {
+    const harness = await startedHarness();
+    Object.assign(harness.runtime, {
+      loginMcpServer: vi.fn().mockResolvedValue({ status: 'authorized' }),
+    });
+    const reconnect = () =>
+      harness.manager.handleMessage({
+        type: 'reconnectMcpServer',
+        payload: { server: 'github' },
+      });
+    harness.posted.length = 0;
+    const first = reconnect();
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledTimes(2));
+    await reconnect();
+
+    expect(harness.posted.filter(({ type }) => type === 'addUserMessage')).toHaveLength(2);
+    expect(harness.posted.filter(({ type }) => type === 'turnResumed')).toHaveLength(1);
+    await completeTurnFor(harness);
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledTimes(3));
+    await completeTurnFor(harness);
+    await first;
+  });
+
+  it.each([
+    ['approve', { decision: 'approve' }, 'auto', true],
+    ['reject', { decision: 'reject', feedback: 'Keep the guard' }, 'plan', undefined],
+  ] as const)('carries out a plan after %s in the mode its button names', async (...given) => {
+    const [, payload, agentMode, requireShellApproval] = given;
+    const harness = makeHarness();
+    await harness.manager.handleMessage({ type: 'setMode', payload: { mode: 'plan' } });
+    const planned = harness.manager.handleMessage({
+      type: 'sendMessage',
+      payload: { text: 'Plan it' },
+    });
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+    await completeTurnFor(harness);
+    await planned;
+    Object.assign(harness.runtime, {
+      decidePlan: vi.fn().mockResolvedValue(undefined),
+      offers: vi.fn(async (capability: string) => capability === 'planDecisions'),
+    });
+
+    const update = vi.fn().mockResolvedValue(undefined);
+    const settings = vi.mocked(vscode.workspace.getConfiguration);
+    const read = settings.getMockImplementation()!;
+    settings.mockImplementation((...section) => ({ ...read(...section), update }));
+
+    const decided = harness.manager.handleMessage({ type: 'planDecision', payload });
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledTimes(2));
+    settings.mockImplementation(read);
+    // The mode of new chats stays as the person set it.
+    expect(update).not.toHaveBeenCalled();
+
+    const turn = harness.runtime.startTurn.mock.calls.at(-1)?.[0];
+    expect(turn).toMatchObject({ agentMode });
+    expect(turn?.requireShellApproval).toBe(requireShellApproval);
+    expect(harness.manager.sessionAgentMode()).toBe(agentMode);
+    expect(harness.manager.editsAutomatically()).toBe(agentMode === 'auto');
+    await completeTurnFor(harness);
+    await decided;
+  });
+
+  it('ends the running state when the reply after a plan decision cannot start', async () => {
+    const harness = await startedHarness();
+    Object.assign(harness.runtime, {
+      decidePlan: vi.fn().mockResolvedValue(undefined),
+      offers: vi.fn(async (capability: string) => capability === 'planDecisions'),
+    });
+    harness.runtime.startTurn.mockRejectedValueOnce(new Error('runtime went away'));
+    harness.posted.length = 0;
+
+    await harness.manager.handleMessage({ type: 'planDecision', payload: { decision: 'approve' } });
+
+    const types = harness.posted.map(({ type }) => type);
+    expect(types).toContain('turnResumed');
+    expect(types.indexOf('error')).toBeGreaterThan(types.indexOf('turnResumed'));
+  });
+
+  it('refuses to open another chat while a reply runs without ending the reply in the panel', async () => {
+    const harness = makeHarness();
+    const send = harness.manager.handleMessage({
+      type: 'sendMessage',
+      payload: { text: 'Write a long answer' },
+    });
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+    harness.posted.length = 0;
+    vi.mocked(vscode.window.showWarningMessage).mockClear();
+
+    await expect(harness.manager.resumeConversation('history-1')).resolves.toBe(false);
+
+    expect(harness.posted.filter(({ type }) => type === 'error')).toEqual([]);
+    expect(vscode.window.showWarningMessage).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining('Stop the current response before opening another developer session'),
+    );
+
+    vi.mocked(vscode.window.showWarningMessage).mockClear();
+    vi.spyOn(harness.manager as never, '_isUnlistedLocalModel').mockReturnValueOnce(true as never);
+    await harness.manager.handleMessage({
+      type: 'selectModel',
+      payload: { modelId: 'synthetic-local' },
+    });
+    expect(harness.posted.filter(({ type }) => type === 'error')).toEqual([]);
+    expect(vscode.window.showWarningMessage).toHaveBeenCalledOnce();
+    await completeTurnFor(harness);
+    await send;
   });
 
   it('revises the plan with only the notes written into the plan document', async () => {
@@ -9928,6 +10143,16 @@ describe('ChatStateManager composer-bound conversation navigation', () => {
     } finally {
       usage.mockRestore();
     }
+  });
+
+  it('gives the message box to the new chat when the conversation is reset', async () => {
+    const harness = await navigationHarness();
+    harness.posted.length = 0;
+    harness.manager.resetConversation();
+    expect(harness.posted).toContainEqual({
+      type: 'sessionBinding',
+      payload: { epoch: expect.any(Number), composerThreadId: null },
+    });
   });
 
   it('preserves the captured binding across the intentional first-message reset', async () => {

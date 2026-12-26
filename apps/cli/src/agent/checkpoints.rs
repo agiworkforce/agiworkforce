@@ -46,11 +46,27 @@ pub(crate) struct FileSnapshot {
     pub after: Option<FileState>,
 }
 
+/// The turn a prompt was sent in, by the id of the turn's file checkpoint.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum PromptTurn {
+    /// The turn's files were saved just before this prompt.
+    Began(String),
+    /// Sent into a turn that had already begun, whose saved files are from
+    /// before an earlier prompt.
+    Joined(String),
+    /// Nothing saved the files for it, as for a prompt sent in a terminal.
+    Unrecorded,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub(crate) struct Checkpoint {
     pub message_count: usize,
     pub prompt: String,
     pub created_at: DateTime<Utc>,
+    /// Absent on checkpoints saved before this was recorded.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub turn: Option<PromptTurn>,
     pub files: Vec<FileSnapshot>,
 }
 
@@ -252,11 +268,12 @@ impl CheckpointLog {
         Some(unsaved)
     }
 
-    pub(crate) fn push(&mut self, message_count: usize, prompt: String) {
+    pub(crate) fn push(&mut self, message_count: usize, prompt: String, turn: PromptTurn) {
         self.checkpoints.push(Checkpoint {
             message_count,
             prompt,
             created_at: Utc::now(),
+            turn: Some(turn),
             files: Vec::new(),
         });
         let evicted = self.checkpoints.len().saturating_sub(MAX_CHECKPOINTS);
@@ -277,6 +294,23 @@ impl CheckpointLog {
             self.checkpoints.truncate(len);
             self.persist(true);
         }
+    }
+
+    /// The checkpoint of the prompt that began turn `turn_id`.
+    pub(crate) fn beginning_of(&self, turn_id: &str) -> Option<usize> {
+        self.checkpoints.iter().rposition(
+            |checkpoint| matches!(&checkpoint.turn, Some(PromptTurn::Began(began)) if began == turn_id),
+        )
+    }
+
+    /// How many checkpoints a conversation cut to `message_count` messages
+    /// keeps. Counted from the newest: a summary makes the conversation
+    /// shorter, so an older checkpoint can hold a higher count.
+    pub(crate) fn kept_by_cut_to(&self, message_count: usize) -> usize {
+        self.checkpoints
+            .iter()
+            .rposition(|checkpoint| checkpoint.message_count < message_count)
+            .map_or(0, |newest_kept| newest_kept + 1)
     }
 
     pub(crate) fn capture(

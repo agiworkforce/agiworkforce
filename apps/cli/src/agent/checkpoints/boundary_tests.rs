@@ -1,4 +1,6 @@
-use super::{Checkpoint, CheckpointIndex, CheckpointLog, FileSnapshot, FileState, INDEX_VERSION};
+use super::{
+    Checkpoint, CheckpointIndex, CheckpointLog, FileSnapshot, FileState, PromptTurn, INDEX_VERSION,
+};
 use std::path::{Path, PathBuf};
 
 struct Fixture {
@@ -51,6 +53,7 @@ impl Fixture {
                 message_count: 0,
                 prompt: "synthetic checkpoint prompt".to_string(),
                 created_at: chrono::Utc::now(),
+                turn: None,
                 files: vec![FileSnapshot {
                     path: path.to_path_buf(),
                     before: FileState::Contents(digest),
@@ -111,7 +114,11 @@ fn checkpoint_contents_restore_owned_file_control() {
     fixture.in_workspace(|| {
         let authority = fixture.authority();
         let mut log = CheckpointLog::in_memory();
-        log.push(0, "synthetic checkpoint prompt".to_string());
+        log.push(
+            0,
+            "synthetic checkpoint prompt".to_string(),
+            PromptTurn::Unrecorded,
+        );
         assert!(log.capture(&path, Some(&authority)));
         std::fs::write(&path, b"owned edited bytes").unwrap();
         let report = log.restore_files(0, Some(&authority));
@@ -129,7 +136,11 @@ fn checkpoint_absent_restore_owned_file_control() {
     fixture.in_workspace(|| {
         let authority = fixture.authority();
         let mut log = CheckpointLog::in_memory();
-        log.push(0, "synthetic checkpoint prompt".to_string());
+        log.push(
+            0,
+            "synthetic checkpoint prompt".to_string(),
+            PromptTurn::Unrecorded,
+        );
         assert!(log.capture(&path, Some(&authority)));
         assert!(matches!(
             log.checkpoints()[0].files[0].before,
@@ -159,7 +170,11 @@ fn checkpoint_contents_parent_symlink_cannot_write_outside() {
     fixture.in_workspace(|| {
         let authority = fixture.authority();
         let mut log = CheckpointLog::in_memory();
-        log.push(0, "synthetic checkpoint prompt".to_string());
+        log.push(
+            0,
+            "synthetic checkpoint prompt".to_string(),
+            PromptTurn::Unrecorded,
+        );
         assert!(log.capture(&path, Some(&authority)));
         std::fs::write(&path, b"owned edited bytes").unwrap();
         replace_parent_with_symlink(&parent, &fixture.outside);
@@ -185,7 +200,11 @@ fn checkpoint_absent_parent_symlink_cannot_remove_outside() {
     fixture.in_workspace(|| {
         let authority = fixture.authority();
         let mut log = CheckpointLog::in_memory();
-        log.push(0, "synthetic checkpoint prompt".to_string());
+        log.push(
+            0,
+            "synthetic checkpoint prompt".to_string(),
+            PromptTurn::Unrecorded,
+        );
         assert!(log.capture(&path, Some(&authority)));
         assert!(matches!(
             log.checkpoints()[0].files[0].before,
@@ -211,7 +230,11 @@ fn checkpoint_capture_cannot_copy_unowned_absolute_path() {
     fixture.in_workspace(|| {
         let authority = fixture.authority();
         let mut log = CheckpointLog::in_memory();
-        log.push(0, "synthetic checkpoint prompt".to_string());
+        log.push(
+            0,
+            "synthetic checkpoint prompt".to_string(),
+            PromptTurn::Unrecorded,
+        );
         log.capture(&outside.path, Some(&authority));
         outside.assert_unchanged();
         assert_eq!(log.tracked_files(0), 0);
@@ -235,7 +258,11 @@ fn checkpoint_capture_cannot_copy_through_outside_parent_symlink() {
     fixture.in_workspace(|| {
         let authority = fixture.authority();
         let mut log = CheckpointLog::in_memory();
-        log.push(0, "synthetic checkpoint prompt".to_string());
+        log.push(
+            0,
+            "synthetic checkpoint prompt".to_string(),
+            PromptTurn::Unrecorded,
+        );
         log.capture(&parent.join("ordinary.txt"), Some(&authority));
         outside.assert_unchanged();
         assert_eq!(log.tracked_files(0), 0);
@@ -342,7 +369,11 @@ fn checkpoint_storage_parent_symlink_cannot_publish_blob_outside() {
     fixture.in_workspace(|| {
         let authority = fixture.authority();
         let mut log = CheckpointLog::beside(&fixture.session_path());
-        log.push(0, "synthetic checkpoint prompt".to_string());
+        log.push(
+            0,
+            "synthetic checkpoint prompt".to_string(),
+            PromptTurn::Unrecorded,
+        );
         let blobs = fixture.checkpoint_dir().join("blobs");
         std::fs::create_dir_all(&blobs).unwrap();
         replace_parent_with_symlink(&blobs, &fixture.outside);
@@ -380,7 +411,11 @@ fn checkpoint_missing_grant_refuses_capture_and_both_restore_states() {
     let path = fixture.workspace.join("ordinary.txt");
     let sentinel = Sentinel::new(path.clone(), b"owned current bytes");
     let mut log = CheckpointLog::in_memory();
-    log.push(0, "synthetic checkpoint prompt".to_string());
+    log.push(
+        0,
+        "synthetic checkpoint prompt".to_string(),
+        PromptTurn::Unrecorded,
+    );
     log.capture(&path, None);
     assert_eq!(log.tracked_files(0), 0);
     assert!(log.memory_blobs.is_empty());
@@ -678,14 +713,22 @@ fn checkpoint_copy_limit_and_eviction_preserve_live_copies() {
     let file = std::fs::File::create(&oversized).unwrap();
     file.set_len(super::MAX_SNAPSHOT_BYTES + 1).unwrap();
     let mut log = CheckpointLog::in_memory();
-    log.push(0, "synthetic checkpoint prompt".to_string());
+    log.push(
+        0,
+        "synthetic checkpoint prompt".to_string(),
+        PromptTurn::Unrecorded,
+    );
     log.capture(&oversized, Some(&authority));
     assert_eq!(log.tracked_files(0), 0);
     assert!(log.memory_blobs.is_empty());
     let ordinary = fixture.workspace.join("ordinary.txt");
     std::fs::write(&ordinary, b"owned saved bytes").unwrap();
     for count in 1..=super::MAX_CHECKPOINTS {
-        log.push(count, "synthetic checkpoint prompt".to_string());
+        log.push(
+            count,
+            "synthetic checkpoint prompt".to_string(),
+            PromptTurn::Unrecorded,
+        );
         log.capture(&ordinary, Some(&authority));
     }
     assert_eq!(log.len(), super::MAX_CHECKPOINTS);
@@ -711,7 +754,11 @@ fn checkpoint_hardlinked_and_symbolic_leaves_never_copy_or_mutate_outside() {
             std::fs::hard_link(&outside.path, &path).unwrap();
         }
         let mut log = CheckpointLog::in_memory();
-        log.push(0, "synthetic checkpoint prompt".to_string());
+        log.push(
+            0,
+            "synthetic checkpoint prompt".to_string(),
+            PromptTurn::Unrecorded,
+        );
         log.capture(&path, Some(&authority));
         assert_eq!(log.tracked_files(0), 0);
         assert!(log.memory_blobs.is_empty());
@@ -734,7 +781,11 @@ fn checkpoint_restore_preserves_mode_and_refuses_readonly_file() {
     std::fs::write(&path, b"owned before bytes").unwrap();
     std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o750)).unwrap();
     let mut log = CheckpointLog::in_memory();
-    log.push(0, "synthetic checkpoint prompt".to_string());
+    log.push(
+        0,
+        "synthetic checkpoint prompt".to_string(),
+        PromptTurn::Unrecorded,
+    );
     log.capture(&path, Some(&authority));
     std::fs::write(&path, b"owned edited bytes").unwrap();
     assert_eq!(
@@ -759,7 +810,11 @@ fn checkpoint_special_file_capture_refuses_without_opening_it() {
     let path = fixture.workspace.join("synthetic.socket");
     let _socket = std::os::unix::net::UnixListener::bind(&path).unwrap();
     let mut log = CheckpointLog::in_memory();
-    log.push(0, "synthetic checkpoint prompt".to_string());
+    log.push(
+        0,
+        "synthetic checkpoint prompt".to_string(),
+        PromptTurn::Unrecorded,
+    );
     log.capture(&path, Some(&authority));
     assert_eq!(log.tracked_files(0), 0);
     assert!(log.memory_blobs.is_empty());
@@ -773,7 +828,11 @@ fn checkpoint_pinned_storage_parent_never_reopens_substituted_name() {
     let original = fixture.store.with_file_name("original-store");
     std::fs::rename(&fixture.store, &original).unwrap();
     std::os::unix::fs::symlink(&fixture.outside, &fixture.store).unwrap();
-    log.push(0, "synthetic checkpoint prompt".to_string());
+    log.push(
+        0,
+        "synthetic checkpoint prompt".to_string(),
+        PromptTurn::Unrecorded,
+    );
     assert_eq!(std::fs::read_dir(&fixture.outside).unwrap().count(), 0);
     assert!(original
         .join(fixture.checkpoint_dir().file_name().unwrap())
@@ -793,7 +852,11 @@ fn checkpoint_pinned_blob_gc_cannot_delete_substituted_outside_files() {
     let path = fixture.workspace.join("ordinary.txt");
     std::fs::write(&path, b"owned before bytes").unwrap();
     let mut log = CheckpointLog::beside(&fixture.session_path());
-    log.push(0, "synthetic checkpoint prompt".to_string());
+    log.push(
+        0,
+        "synthetic checkpoint prompt".to_string(),
+        PromptTurn::Unrecorded,
+    );
     log.capture(&path, Some(&authority));
     let digest = crate::hex::encode(&Sha256::digest(b"owned before bytes"));
     let outside = Sentinel::new(fixture.outside.join(&digest), b"outside current bytes");
@@ -816,7 +879,11 @@ fn checkpoint_index_failure_keeps_previously_published_blob() {
     let path = fixture.workspace.join("ordinary.txt");
     std::fs::write(&path, b"owned before bytes").unwrap();
     let mut log = CheckpointLog::beside(&fixture.session_path());
-    log.push(0, "synthetic checkpoint prompt".to_string());
+    log.push(
+        0,
+        "synthetic checkpoint prompt".to_string(),
+        PromptTurn::Unrecorded,
+    );
     log.capture(&path, Some(&authority));
     let digest = crate::hex::encode(&Sha256::digest(b"owned before bytes"));
     let index = fixture.checkpoint_dir().join("index.json");
@@ -841,7 +908,11 @@ fn checkpoint_revision_directory_flush_failure_keeps_published_blob() {
     let path = fixture.workspace.join("ordinary.txt");
     std::fs::write(&path, b"owned before bytes").unwrap();
     let mut log = CheckpointLog::beside(&fixture.session_path());
-    log.push(0, "synthetic checkpoint prompt".to_string());
+    log.push(
+        0,
+        "synthetic checkpoint prompt".to_string(),
+        PromptTurn::Unrecorded,
+    );
     log.capture(&path, Some(&authority));
     let digest = crate::hex::encode(&Sha256::digest(b"owned before bytes"));
     let directory = log.storage().unwrap().directory(false).unwrap().unwrap();
@@ -981,7 +1052,11 @@ async fn checkpoint_revision_storage_digest_and_alias_refuse_actual_reader() {
     std::fs::write(&sensitive, b"synthetic private checkpoint payload").unwrap();
     let session = fixture.workspace.join("synthetic-session.json");
     let mut log = CheckpointLog::beside(&session);
-    log.push(0, "synthetic checkpoint prompt".to_string());
+    log.push(
+        0,
+        "synthetic checkpoint prompt".to_string(),
+        PromptTurn::Unrecorded,
+    );
     log.capture(&sensitive, Some(&authority));
     assert_eq!(log.tracked_files(0), 1);
     let directory = crate::runtime::session_control::checkpoint_dir(&session);
@@ -1097,7 +1172,11 @@ fn checkpoint_storage_existing_corrupt_blob_cannot_be_trusted_on_capture() {
     std::fs::create_dir_all(&blobs).unwrap();
     std::fs::write(blobs.join(digest), b"synthetic corrupt bytes").unwrap();
     let mut log = CheckpointLog::beside(&fixture.session_path());
-    log.push(0, "synthetic checkpoint prompt".to_string());
+    log.push(
+        0,
+        "synthetic checkpoint prompt".to_string(),
+        PromptTurn::Unrecorded,
+    );
     log.capture(&path, Some(&authority));
     assert_eq!(log.tracked_files(0), 0);
     assert!(matches!(
@@ -1134,7 +1213,11 @@ fn checkpoint_memory_to_disk_uses_selected_storage_owner_and_reload() {
     let path = fixture.workspace.join("ordinary.txt");
     std::fs::write(&path, b"owned before bytes").unwrap();
     let mut log = CheckpointLog::in_memory();
-    log.push(0, "synthetic checkpoint prompt".to_string());
+    log.push(
+        0,
+        "synthetic checkpoint prompt".to_string(),
+        PromptTurn::Unrecorded,
+    );
     log.capture(&path, Some(&authority));
     let destination = CheckpointLog::beside(&fixture.session_path());
     let log = log.moved_into(destination);
@@ -1166,7 +1249,11 @@ fn checkpoint_restore_keeps_the_earliest_image_of_one_destination_named_two_ways
     fixture.in_workspace(|| {
         let authority = fixture.authority();
         let mut log = CheckpointLog::in_memory();
-        log.push(0, "synthetic checkpoint prompt".to_string());
+        log.push(
+            0,
+            "synthetic checkpoint prompt".to_string(),
+            PromptTurn::Unrecorded,
+        );
         assert!(log.capture(&path, Some(&authority)));
         std::fs::write(&path, b"intermediate bytes").unwrap();
         assert!(log.capture(&alias, Some(&authority)));
@@ -1204,7 +1291,11 @@ fn checkpoint_restore_does_not_mark_an_untracked_file_retryable() {
     fixture.in_workspace(|| {
         let authority = fixture.authority();
         let mut log = CheckpointLog::in_memory();
-        log.push(0, "synthetic checkpoint prompt".to_string());
+        log.push(
+            0,
+            "synthetic checkpoint prompt".to_string(),
+            PromptTurn::Unrecorded,
+        );
         log.capture(&outside.path, Some(&authority));
         let report = log.restore_files(0, Some(&authority));
         assert!(!report.retryable);
@@ -1224,7 +1315,11 @@ fn a_file_changed_after_this_chats_edit_is_skipped_and_named() {
     fixture.in_workspace(|| {
         let authority = fixture.authority();
         let mut log = CheckpointLog::in_memory();
-        log.push(0, "synthetic checkpoint prompt".to_string());
+        log.push(
+            0,
+            "synthetic checkpoint prompt".to_string(),
+            PromptTurn::Unrecorded,
+        );
         assert!(log.capture(&kept, Some(&authority)));
         assert!(log.capture(&plain, Some(&authority)));
         std::fs::write(&kept, b"agent\n").unwrap();
@@ -1246,4 +1341,43 @@ fn a_file_changed_after_this_chats_edit_is_skipped_and_named() {
             .iter()
             .any(|(path, reason)| path == &kept && reason.contains("changed after this chat")));
     });
+}
+
+#[test]
+fn only_the_first_prompt_of_a_turn_owns_the_files_saved_before_it() {
+    let fixture = Fixture::new();
+    let mut session = session_in(&fixture);
+    session.prompt_turn = Some(PromptTurn::Began("turn-1".to_string()));
+    session.save_checkpoint();
+    session.save_checkpoint();
+    session.prompt_turn = None;
+    session.save_checkpoint();
+
+    let turns: Vec<_> = session
+        .checkpoint_log
+        .checkpoints()
+        .iter()
+        .map(|checkpoint| checkpoint.turn.clone().unwrap())
+        .collect();
+    assert_eq!(
+        turns,
+        [
+            PromptTurn::Began("turn-1".to_string()),
+            PromptTurn::Joined("turn-1".to_string()),
+            PromptTurn::Unrecorded,
+        ]
+    );
+    assert_eq!(session.checkpoint_log.beginning_of("turn-1"), Some(0));
+    assert_eq!(session.checkpoint_log.beginning_of("turn-2"), None);
+}
+
+#[test]
+fn a_cut_after_a_summary_keeps_the_checkpoints_from_before_it() {
+    let mut log = CheckpointLog::in_memory();
+    for count in [1, 10, 20, 5, 7] {
+        log.push(count, String::new(), PromptTurn::Unrecorded);
+    }
+    assert_eq!(log.kept_by_cut_to(6), 4);
+    assert_eq!(log.kept_by_cut_to(1), 0);
+    assert_eq!(log.kept_by_cut_to(30), 5);
 }

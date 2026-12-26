@@ -60,6 +60,7 @@ import { LocalRuntimePool } from './integrations/localRuntimePool';
 import { refreshAccountTierCache, watchAccountTierInvalidation } from './integrations/tierResolver';
 import { getExtensionVersion } from './platform/version';
 import { describeRemoteEnvironment } from './platform/remoteEnvironment';
+import { openedFromNotice } from './platform/selfOpenedQuestion';
 import { ChatEditorPanel } from './providers/chatEditorPanel';
 import {
   buildPullRequestReviewPrompt,
@@ -318,13 +319,16 @@ export function activate(context: vscode.ExtensionContext): void {
     ChatEditorPanel.refreshRuntimeStatus();
     conversationTreeProvider?.refresh();
   };
-  let permissionRestartPrompt: Promise<void> | undefined;
-  function offerPermissionRuntimeRestart(): Promise<void> {
-    if (permissionRestartPrompt !== undefined) return permissionRestartPrompt;
-    if (!localRuntimes.requiresPermissionRestart()) return Promise.resolve();
-    const prompt = (async () => {
+  let latestRestartOffer = 0;
+  async function offerPermissionRuntimeRestart(): Promise<void> {
+    if (!localRuntimes.requiresPermissionRestart()) return;
+    const offer = ++latestRestartOffer;
+    const question = 'Apply the changed agent permissions?';
+    try {
+      if (!(await openedFromNotice(question)) || offer !== latestRestartOffer) return;
+      if (!localRuntimes.requiresPermissionRestart()) return;
       const choice = await vscode.window.showWarningMessage(
-        'Apply the changed agent permissions?',
+        question,
         {
           modal: true,
           detail: `Restarting stops running local turns in this window and applies the current permission consent. New turns and steering are blocked until the restart finishes. Cancel keeps running turns and their interruption and approval controls available. You can restart later with ${PRODUCT_NAMES.code}: Restart Local Runtime.`,
@@ -342,14 +346,9 @@ export function activate(context: vscode.ExtensionContext): void {
       } finally {
         refreshRuntimeSurfaces();
       }
-    })();
-    permissionRestartPrompt = prompt;
-    void prompt
-      .finally(() => {
-        if (permissionRestartPrompt === prompt) permissionRestartPrompt = undefined;
-      })
-      .catch((error: unknown) => recordFailure('permission-runtime-restart', error));
-    return prompt;
+    } catch (error) {
+      recordFailure('permission-runtime-restart', error);
+    }
   }
 
   context.subscriptions.push(

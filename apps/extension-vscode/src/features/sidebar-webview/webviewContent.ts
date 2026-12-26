@@ -1055,8 +1055,8 @@ export function getWebviewContent(
       align-items: center;
     }
     .error-retry {
-      height: var(--control-md);
-      padding: 0 12px;
+      min-height: var(--control-md);
+      padding: 4px 12px;
       border: 1px solid var(--control-border);
       border-radius: var(--corner-control);
       background: var(--bg-overlay);
@@ -2602,11 +2602,14 @@ export function getWebviewContent(
     }
     .turn-changes__head {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
+      justify-content: flex-end;
       gap: 8px;
       min-height: 38px;
       padding: 0 6px 0 12px;
     }
+    .turn-changes__head > :is(.turn-changes__undo, .turn-changes__undone, .turn-changes__review) { flex-shrink: 0; white-space: nowrap; }
     .turn-changes__summary { font-weight: 600; }
     .turn-changes__head .change-counts { margin-inline-start: 0; }
     .turn-changes__head > :nth-last-child(2):not(.turn-changes__undo, .turn-changes__undone) { margin-inline-end: auto; }
@@ -3317,6 +3320,8 @@ export function getWebviewContent(
     @media (max-width: 340px) {
       /* Effort is one click away in the mode chip's popover; the model name is not. */
       .model-pill-effort { display: none; }
+      .model-pill { padding: 0 4px; }
+      .model-pill::after, .controls-summary::after { display: none; }
     }
 
     @media (max-width: 400px) {
@@ -4037,6 +4042,8 @@ export function getWebviewContent(
     }
     const sessionBinding = { origin: '${bindingOrigin}', epoch: ${bindingEpoch} };
     const composerBinding = { instance: '${nonce}', revision: 0 };
+    // The host moved the box to another chat; a draft it sends for the box before that still fits.
+    let composerMove = { from: -1, to: -1 };
     function composerSnapshot() {
       return {
         instance: composerBinding.instance,
@@ -4193,7 +4200,7 @@ export function getWebviewContent(
       }
       if (wasHidden && active) subagentsPanel.open = true;
       if (focusedTask && subagentsPanel.open) {
-        (restoredFocus || subagentsSummary).focus({ preventScroll: true });
+        focusUnasked(restoredFocus || subagentsSummary);
       }
     }
     const contextLimitNotice = document.getElementById('contextLimitNotice');
@@ -4351,11 +4358,11 @@ export function getWebviewContent(
     // ── Getting started checklist (E43) ──────────────────────────────────────
     function focusAfterOnboarding() {
       if (runtimeBlock === null) {
-        if (userInput && !userInput.disabled) userInput.focus();
+        if (userInput && !userInput.disabled) focusUnasked(userInput);
       } else if (runtimeSettingsBtn && !runtimeSettingsBtn.hidden && !runtimeSettingsBtn.disabled) {
-        runtimeSettingsBtn.focus();
+        focusUnasked(runtimeSettingsBtn);
       } else if (runtimeStatusTitleEl) {
-        runtimeStatusTitleEl.focus();
+        focusUnasked(runtimeStatusTitleEl);
       }
     }
     function paintChecklistItem(name) {
@@ -4974,15 +4981,19 @@ export function getWebviewContent(
     let lastSendPayload = null;
     let activeQueuedClientMessageId = null;
 
+    // Words that are being dictated are a message being written, though the box is still empty.
+    function draftBegun() {
+      return dictationPending || userInput.value.trim() !== '';
+    }
+
     function syncSendState() {
       var hasContent = userInput.value.trim() !== '' || pendingAttachmentCount > 0;
       sendBtn.disabled = composerBlocked() || awaitingComposerThread || !hasContent;
       var waiting = frontApproval();
-      if (waiting && waiting.draftBefore && userInput.value.trim() === '') {
-        waiting.draftBefore = false;
-        syncFollowUpButton();
-        syncComposerPlaceholder();
-      }
+      if (!waiting) return;
+      if (waiting.draftBefore && !draftBegun()) waiting.draftBefore = false;
+      syncFollowUpButton();
+      syncComposerPlaceholder();
     }
 
     function syncComposerAvailability() {
@@ -5025,7 +5036,7 @@ export function getWebviewContent(
           : L10N.accountNoticeSignOut;
         accountNoticeEl.hidden = false;
         if (inputArea) inputArea.classList.add('account-blocked');
-        if (focusWasInComposer) accountNoticeTitleEl.focus();
+        if (focusWasInComposer) focusUnasked(accountNoticeTitleEl);
       }
       syncComposerAvailability();
       if (lastUsageMeterPayload) renderUsageMeter(lastUsageMeterPayload);
@@ -5820,6 +5831,12 @@ export function getWebviewContent(
       control.focus({ preventScroll: true });
     }
 
+    // For a change the person did not just make here: they may be writing in the code
+    // editor by now, and focus() from this page would take the keyboard from it.
+    function focusUnasked(control) {
+      if (control && document.hasFocus()) control.focus({ preventScroll: true });
+    }
+
     function addMessage(role, text, deferScroll) {
       const div = document.createElement('div');
       div.className = 'message ' + role;
@@ -6045,7 +6062,7 @@ export function getWebviewContent(
     function syncFollowUpButton() {
       var value = streaming;
       sendBtn.classList.toggle('follow-up', value);
-      if (value && questionForComposer()) {
+      if (questionForComposer()) {
         var answerLabel = questionForComposer().question ? L10N.sendAnswer : L10N.denyAndSend;
         if (sendActionLabel) sendActionLabel.textContent = answerLabel;
         sendBtn.setAttribute('aria-label', answerLabel);
@@ -6759,7 +6776,7 @@ export function getWebviewContent(
                   return level.dataset.effort === keepFocus.effort;
                 })
               : modelPopoverEl.querySelector('[data-focus-key="' + CSS.escape(keepFocus.focusKey) + '"]');
-          if (again) again.focus({ preventScroll: true });
+          if (again) focusUnasked(again);
         }
         return;
       }
@@ -7126,23 +7143,30 @@ export function getWebviewContent(
       });
     }
 
+    function openPlanDocument() {
+      userInput.value = '';
+      autoResize();
+      saveComposerDraft();
+      syncSendState();
+      closeSlashMenu();
+      vscode.postMessage({ type: 'openPlanDocument' });
+    }
+
+    // What the panel does itself with a typed command that is never part of the chat.
+    function asideCommand(text) {
+      var side = text.match(/^\\/(?:btw|side)\\s+([\\s\\S]+)$/);
+      if (side) return function() { askSideQuestion(side[1].trim()); };
+      return /^\\/plan\\s+open$/i.test(text) ? openPlanDocument : null;
+    }
+
     function sendMessage(oneTurnBehavior, generatedText) {
       if (composerBlocked() || awaitingComposerThread) return;
       const generated = typeof generatedText === 'string';
       var isFollowUp = streaming;
       const typedText = generated ? generatedText.trim() : userInput.value.trim();
-      var sideMatch = generated ? null : typedText.match(/^\\/(?:btw|side)\\s+([\\s\\S]+)$/);
-      if (sideMatch) {
-        askSideQuestion(sideMatch[1].trim());
-        return;
-      }
-      if (!generated && /^\\/plan\\s+open$/i.test(typedText)) {
-        userInput.value = '';
-        autoResize();
-        saveComposerDraft();
-        syncSendState();
-        closeSlashMenu();
-        vscode.postMessage({ type: 'openPlanDocument' });
+      const aside = generated ? null : asideCommand(typedText);
+      if (aside) {
+        aside();
         return;
       }
       const text = generated ? typedText : typedText || (pendingAttachmentCount === 1
@@ -7243,6 +7267,7 @@ export function getWebviewContent(
       dictationBtn.title = 'Dictate with AGI Cloud';
       dictationStatus.textContent = status;
       dictationSignIn.hidden = needsSignIn !== true;
+      syncSendState();
     }
     function cancelDictation() {
       if (!dictationPending) return;
@@ -7347,6 +7372,14 @@ export function getWebviewContent(
         e.preventDefault();
         cancelDictation();
         return;
+      }
+      if (userInput.value.trim() === '' && frontApproval()) {
+        if (isPlainEscape(e) && sideQuestionEl && !sideQuestionEl.hidden) {
+          e.preventDefault();
+          closeSideQuestion();
+          return;
+        }
+        if (answerByKey(frontApproval(), e)) return;
       }
       if (isPlainEscape(e) && escapeStops && streaming && stopBtn) {
         e.preventDefault();
@@ -8503,22 +8536,33 @@ export function getWebviewContent(
       return approvalOrder && approvalOrder.length > 0 ? approvalCards[approvalOrder[0]] : null;
     }
 
+    function describeWaiting() {
+      var waits = approvalOrder.length > 0;
+      if (waits) userInput.setAttribute('aria-describedby', approvalAnnouncer.id);
+      else {
+        approvalAnnouncer.textContent = '';
+        userInput.removeAttribute('aria-describedby');
+      }
+      document.body.classList.toggle('is-waiting', waits);
+    }
+
     function layOutApprovals() {
       approvalOrder.forEach(function(requestId, index) {
         var entry = approvalCards[requestId];
         if (index === 0 && entry.el.hidden) {
           entry.el.hidden = false;
           entry.shownAt = Date.now();
-          entry.draftBefore = userInput.value.trim() !== '';
-          approvalAnnouncer.textContent = [entry.title].concat(entry.about || []).join(' ');
+          entry.draftBefore = draftBegun();
+          approvalAnnouncer.textContent = [entry.title]
+            .concat(entry.about || [], entry.draftBefore ? [] : entry.keys || [])
+            .join(' ');
         }
         if (index !== 0) entry.el.hidden = true;
         entry.position.textContent = approvalOrder.length > 1
           ? fillText(L10N.approvalPosition, { position: index + 1, count: approvalOrder.length })
           : '';
       });
-      if (approvalOrder.length === 0) approvalAnnouncer.textContent = '';
-      document.body.classList.toggle('is-waiting', approvalOrder.length > 0);
+      describeWaiting();
       syncMoveButtons();
       nameActivity(null);
       syncComposerPlaceholder();
@@ -8551,23 +8595,38 @@ export function getWebviewContent(
       return true;
     }
 
+    // The keys the buttons name work on the question and in the empty message box, where the
+    // keyboard is put. A yes needs the modifier: a plain key would answer for a person who types.
+    function answerByKey(entry, event) {
+      var allows = entry.allowKey && event.key === 'Enter' && (event.metaKey || event.ctrlKey) &&
+        !event.shiftKey && !event.altKey && pendingAttachmentCount === 0;
+      if (!allows && !isPlainEscape(event)) return false;
+      event.preventDefault();
+      event.stopPropagation();
+      if (!event.repeat) sendApprovalAnswer(entry, { decision: allows ? 'once' : 'deny' });
+      return true;
+    }
+
     // While AGI waits, what is typed in the message box answers it: an answer to
     // its question, or a no that says what to do instead. A message that was already
-    // being written when the question appeared stays a message.
+    // being written when the question appeared stays a message, and a command a command.
     function questionForComposer() {
       var entry = frontApproval();
-      return entry && !entry.draftBefore && streaming ? entry : null;
+      return entry && !entry.draftBefore && !isCommandText(userInput.value.trim()) ? entry : null;
     }
 
     function isCommandText(text) {
-      return text.charAt(0) === '/' && menuItemsOf(slashMenu).length > 0 &&
-        slashMenu.classList.contains('open');
+      if (text.charAt(0) !== '/') return false;
+      var name = text.split(/\\s/, 1)[0];
+      return asideCommand(text) !== null ||
+        slashCommands.some(function(entry) { return entry.name === name; });
     }
 
     function answerFromComposer() {
       var entry = questionForComposer();
       var text = userInput.value.trim();
-      if (!entry || text === '' || isCommandText(text)) return false;
+      if (!entry || text === '') return false;
+      if (text.charAt(0) === '/' && slashMenuIsOpen() && slashMenuItems().length > 0) return false;
       if (pendingAttachmentCount > 0) {
         showFollowUpStatus(L10N.answerWithoutFiles, 'error', true);
         return true;
@@ -8616,14 +8675,26 @@ export function getWebviewContent(
       placeApprovalFocus(entry);
     }
 
-    // Only a keyboard that is nowhere, or already in the question, is moved: a person
-    // typing or reading elsewhere must not find Allow under the next key.
-    function placeApprovalFocus(entry) {
+    // The page keeps its active element while the keyboard is in the code editor, so
+    // only hasFocus says whether there is a keyboard here to move.
+    function keyboardIsFree() {
       var active = document.activeElement;
-      if (entry.el.hidden || (active && active !== document.body && !approvalDock.contains(active))) return;
-      if (document.querySelector('.sessions-sheet:not([hidden])')) return;
-      placeFocus(entry.firstChoice || entry.el);
+      return document.hasFocus() &&
+        (!active || active === document.body || approvalDock.contains(active));
     }
+
+    // Never onto an answer: the next key of a person who is typing would press it.
+    function placeApprovalFocus(entry) {
+      if (entry.el.hidden || !keyboardIsFree()) return;
+      if (document.querySelector('.sessions-sheet:not([hidden])')) return;
+      if (userInput.disabled || entry.el.hasAttribute('data-serious')) placeFocus(entry.el);
+      else focusComposer();
+    }
+
+    window.addEventListener('focus', function() {
+      var waiting = frontApproval();
+      if (waiting) placeApprovalFocus(waiting);
+    });
 
     function approvalButton(label, decision, primary) {
       var button = document.createElement('button');
@@ -8675,10 +8746,14 @@ export function getWebviewContent(
           event.stopPropagation();
           return;
         }
-        if (!isPlainEscape(event)) return;
-        event.preventDefault();
-        event.stopPropagation();
-        sendApprovalAnswer(entry, { decision: 'deny' });
+        if (event.key.length === 1 && !event.metaKey && !event.ctrlKey &&
+            (event.key !== ' ' || event.target === card)) {
+          focusComposer();
+          return;
+        }
+        // Enter on a button presses that button, whatever is held with it.
+        if (event.key === 'Enter' && event.target.closest('button')) return;
+        answerByKey(entry, event);
       });
       return entry;
     }
@@ -8931,7 +9006,7 @@ export function getWebviewContent(
       var entry = mountApprovalEntry(payload, approvalIcon(payload), approvalTitle(payload));
       var card = entry.el;
       var changes = payload.changes || [];
-      // The host asks for a slower answer: no choice is filled or under the Enter key.
+      // The host asks for a slower answer: no choice is filled and the question takes the keyboard.
       if (payload.riskLevel === 'high') card.setAttribute('data-serious', '');
 
       var body = document.createElement('div');
@@ -8985,7 +9060,8 @@ export function getWebviewContent(
       var allowGroup = document.createElement('span');
       allowGroup.className = 'approval-card__allow';
       var allow = approvalButton(L10N.allow, 'once', true);
-      allow.title = L10N.allowOnce;
+      entry.allowKey = payload.riskLevel !== 'high';
+      allow.title = L10N.allowOnce + (entry.allowKey ? ' (' + MOD_KEY_LABEL + '+Enter)' : '');
       if (describedBy) allow.setAttribute('aria-describedby', describedBy);
       allow.addEventListener('click', function() { sendApprovalAnswer(entry, { decision: 'once' }); });
       allowGroup.appendChild(allow);
@@ -9006,9 +9082,10 @@ export function getWebviewContent(
       addWiderWaysToAllow(entry, allowGroup, ways);
       var deny = approvalButton(L10N.deny, 'deny', false);
       deny.title = L10N.denyHint;
+      entry.keys = (entry.allowKey ? [allow.title] : []).concat(deny.title)
+        .map(function(key) { return key + '.'; });
       deny.addEventListener('click', function() { sendApprovalAnswer(entry, { decision: 'deny' }); });
       entry.actions.append(allowGroup, deny);
-      entry.firstChoice = card.hasAttribute('data-serious') ? null : allow;
       showApprovalEntry(entry);
       return card;
     }
@@ -9035,7 +9112,6 @@ export function getWebviewContent(
         button.addEventListener('click', function() {
           sendApprovalAnswer(entry, { decision: 'once', answer: label });
         });
-        if (!entry.firstChoice) entry.firstChoice = button;
         option.appendChild(button);
         const detail = detailsByLabel.get(label);
         if (detail && detail.description) {
@@ -9063,11 +9139,10 @@ export function getWebviewContent(
       var skip = approvalButton(L10N.skipQuestion, 'deny', false);
       skip.classList.add('approval-card__action--quiet');
       skip.title = L10N.skipQuestionHint;
+      entry.keys = [L10N.skipQuestion + ': ' + skip.title];
       skip.addEventListener('click', function() { sendApprovalAnswer(entry, { decision: 'deny' }); });
       entry.actions.appendChild(skip);
       showApprovalEntry(entry);
-      // Without choices the answer is typed, so the message box is where the person starts.
-      if (options.length === 0 && !entry.el.hidden) focusComposer();
       return entry.el;
     }
 
@@ -9075,7 +9150,7 @@ export function getWebviewContent(
       approvalCards = {};
       approvalOrder = [];
       approvalDock.textContent = '';
-      document.body.classList.remove('is-waiting');
+      describeWaiting();
       syncMoveButtons();
       syncComposerPlaceholder();
     }
@@ -9133,7 +9208,7 @@ export function getWebviewContent(
 
       layOutApprovals();
       followTranscriptEnd();
-      if (!heldFocus) return;
+      if (!heldFocus || !keyboardIsFree()) return;
       var next = frontApproval();
       if (next) placeApprovalFocus(next);
       else focusComposer();
@@ -9543,7 +9618,7 @@ export function getWebviewContent(
         }
         userInput.value = next;
         userInput.dispatchEvent(new Event('input', { bubbles: true }));
-        userInput.focus();
+        focusUnasked(userInput);
         resetDictation('');
         return;
       }
@@ -9552,7 +9627,9 @@ export function getWebviewContent(
         resetDictation('');
         sessionBinding.epoch = msg.payload.epoch;
         if (msg.payload.composerThreadId !== undefined) {
+          var boundFrom = composerBinding.revision;
           showComposerDraft(msg.payload.composerThreadId, false);
+          composerMove = { from: boundFrom, to: composerBinding.revision };
         }
         vscode.postMessage({ type: 'composerState', payload: composerSnapshot() });
         return;
@@ -9741,10 +9818,14 @@ export function getWebviewContent(
         var tcEnd = toolCallMap[msg.payload.toolUseId];
         if (tcEnd) {
           tcEnd.el.classList.remove('tool-call--pending');
-          tcEnd.el.classList.add(msg.payload.isError ? 'tool-call--error' : 'tool-call--done');
-          if (msg.payload.isError) toolCallStackHasError = true;
+          var tcDenied = msg.payload.denied === true;
+          var tcFailed = msg.payload.isError && !tcDenied;
+          tcEnd.el.classList.add(
+            tcDenied ? 'tool-call--denied' : tcFailed ? 'tool-call--error' : 'tool-call--done');
+          if (tcFailed) toolCallStackHasError = true;
           removeMoveButton(tcEnd);
-          renderToolResponse(tcEnd, msg.payload.output, msg.payload.isError);
+          if (tcDenied) tcEnd.responseEl.textContent = toolOutputText(msg.payload.output);
+          else renderToolResponse(tcEnd, msg.payload.output, tcFailed);
           if (!tcEnd.showsChange || msg.payload.isError) tcEnd.responseSection.style.display = '';
           var elapsedMs =
             typeof tcEnd.startedAt === 'number'
@@ -9754,7 +9835,7 @@ export function getWebviewContent(
           if (typeof elapsedMs === 'number' && elapsedMs >= 1000) {
             tcEnd.timeEl.textContent = formatElapsedMs(elapsedMs);
           }
-          settleToolIcon(tcEnd, msg.payload.isError);
+          settleToolIcon(tcEnd, tcFailed);
           if (msg.payload.isError) tcEnd.countsEl.textContent = '';
           if (!msg.payload.isError && tcEnd.showsChange && !focusView) openToolRow(tcEnd, true);
           updateActivitySummary(tcEnd.summaryText, false);
@@ -9970,8 +10051,7 @@ export function getWebviewContent(
           if (restorePinFocus) {
             var pinToFocus = Array.from(sessionsSheetList.querySelectorAll('[data-session-pin-id]'))
               .find(function (button) { return button.dataset.sessionPinId === sessionPinFocus; });
-            if (pinToFocus) pinToFocus.focus();
-            else if (sessionsTabLocal) sessionsTabLocal.focus();
+            focusUnasked(pinToFocus || sessionsTabLocal);
           }
           sessionPinFocus = null;
         }
@@ -10002,7 +10082,7 @@ export function getWebviewContent(
         if (focused) {
           var next = Array.from(sessionsSheetList.querySelectorAll('[data-session-unread-id]'))
             .find(function(button) { return button.dataset.sessionUnreadId === focused; });
-          (next || sessionsUnreadOnly).focus();
+          focusUnasked(next || sessionsUnreadOnly);
         }
       }
 
@@ -10026,11 +10106,11 @@ export function getWebviewContent(
         }
         updateSessionsGroupFilter();
         renderSessionsRows();
-        if (finishedSelection) selectSessions.focus();
+        if (finishedSelection) focusUnasked(selectSessions);
         if (groupFocus) {
           var nextGroup = Array.from(sessionsSheetList.querySelectorAll('[data-session-group-id]'))
             .find(function(button) { return button.dataset.sessionGroupId === groupFocus; });
-          (nextGroup || sessionsGroupFilter).focus();
+          focusUnasked(nextGroup || sessionsGroupFilter);
         }
       }
 
@@ -10045,7 +10125,7 @@ export function getWebviewContent(
         if (sessionsSheet.hidden || sessionsSource !== 'local') return;
         updateSessionsGroupFilter();
         renderSessionsRows();
-        (manageSessionGroups.hidden ? sessionsUnreadOnly : manageSessionGroups).focus();
+        focusUnasked(manageSessionGroups.hidden ? sessionsUnreadOnly : manageSessionGroups);
       }
 
       else if (msg.type === 'slashCommands') {
@@ -10055,7 +10135,7 @@ export function getWebviewContent(
           var focusedRow = slashMenu.contains(document.activeElement) ? document.activeElement : null;
           var focusedName = focusedRow && focusedRow.querySelector('.slash-menu-item-name');
           renderSlashMenu(slashRenderFilter());
-          if (focusedRow) {
+          if (focusedRow && document.hasFocus()) {
             focusMenuItem(slashMenu, Math.max(0, menuItemsOf(slashMenu).findIndex(function(row) {
               var rowName = row.querySelector('.slash-menu-item-name');
               return focusedName && rowName && rowName.textContent === focusedName.textContent;
@@ -10116,7 +10196,9 @@ export function getWebviewContent(
         var expectedComposer = msg.payload.expectedComposer;
         if (expectedComposer && (
           expectedComposer.instance !== composerBinding.instance ||
-          expectedComposer.revision !== composerBinding.revision ||
+          (expectedComposer.revision !== composerBinding.revision &&
+            !(composerMove.from === expectedComposer.revision &&
+              composerMove.to === composerBinding.revision)) ||
           expectedComposer.epoch !== sessionBinding.epoch
         )) return;
         userInput.value = msg.payload.text || '';
@@ -10131,7 +10213,8 @@ export function getWebviewContent(
           return { token: '@' + reference.path + suffix, reference: reference };
         });
         autoResize();
-        userInput.focus();
+        if (msg.payload.restored) focusUnasked(userInput);
+        else userInput.focus();
         if (msg.payload.submit && (!expectedComposer || (
           pendingAttachmentCount === 0 && Object.keys(pendingAttachmentChips).length === 0
         ))) sendMessage();
@@ -10321,7 +10404,7 @@ export function getWebviewContent(
           var description = button.querySelector('.plus-menu-description');
           if (description) description.textContent = state.detail || '';
         }
-        if (activeContextItem && activeContextItem.disabled) focusMenuItem(plusMenu, 0);
+        if (activeContextItem && activeContextItem.disabled && document.hasFocus()) focusMenuItem(plusMenu, 0);
       }
 
       else if (msg.type === 'approvalRequested') {
@@ -10680,6 +10763,7 @@ export function getWebviewContent(
     function renderPlanDecision() {
       if (!activePlanCard) return;
       var panel = activePlanCard.decision;
+      var hadFocus = panel.contains(document.activeElement);
       var offered = !streaming && activeMode === 'plan' && activePlanCard.steps > 0 && !activePlanCard.decided;
       panel.hidden = !offered;
       panel.textContent = '';
@@ -10711,7 +10795,7 @@ export function getWebviewContent(
         revisionActions.appendChild(cancel);
         panel.appendChild(feedback);
         panel.appendChild(revisionActions);
-        feedback.focus();
+        if (hadFocus || document.activeElement === document.body) focusUnasked(feedback);
         return;
       }
       var actions = document.createElement('div');
@@ -10724,6 +10808,7 @@ export function getWebviewContent(
       actions.appendChild(planDecisionButton(L10N.revisePlan, false, function() {
         planCard.revising = true;
         renderPlanDecision();
+        planCard.decision.querySelector('textarea').focus();
       }));
       panel.appendChild(actions);
     }
@@ -11089,7 +11174,7 @@ export function getWebviewContent(
     function describeActivity() {
       var counts = { write: 0, command: 0, read: 0, search: 0 };
       var files = { write: {}, read: {} };
-      toolCallList.querySelectorAll('.tool-call[data-did]:not(.tool-call--error)').forEach(function(row) {
+      toolCallList.querySelectorAll('.tool-call[data-did]:not(.tool-call--error):not(.tool-call--denied)').forEach(function(row) {
         var did = row.dataset.did;
         if (files[did] && row.dataset.path) {
           if (files[did][row.dataset.path]) return;
@@ -11101,10 +11186,12 @@ export function getWebviewContent(
       Object.keys(counts).forEach(function(did) {
         if (counts[did] > 0) parts.push(pluralText(ACTIVITY_COUNTS[did], counts[did]));
       });
-      // Two facts read at a glance; a failure is always one of the things said.
+      // Two facts read at a glance; a failure or a no is always one of the things said.
       parts = parts.slice(0, 2);
       var failed = toolCallList.querySelectorAll('.tool-call--error').length;
       if (failed > 0) parts.push(pluralText(L10N.didFail, failed));
+      var denied = toolCallList.querySelectorAll('.tool-call--denied').length;
+      if (denied > 0) parts.push(pluralText(L10N.didDeny, denied));
       var text = parts.join(L10N.listSeparator);
       return text.charAt(0).toUpperCase() + text.slice(1);
     }
@@ -11122,7 +11209,8 @@ export function getWebviewContent(
       var total = toolCallList.querySelectorAll('.tool-call' + ACTION_ROW).length;
       var running = toolCallList.querySelectorAll('.tool-call--pending' + ACTION_ROW).length;
       var errors = toolCallList.querySelectorAll('.tool-call--error' + ACTION_ROW).length;
-      var completed = Math.max(0, total - running - errors);
+      var denied = toolCallList.querySelectorAll('.tool-call--denied').length;
+      var completed = Math.max(0, total - running - errors - denied);
       var parts = total > 0 || terminal ? [pluralText(L10N.actions, total)] : [];
       if (terminal) {
         parts.push(
@@ -11136,6 +11224,7 @@ export function getWebviewContent(
         if (running > 0) parts.push(pluralText(L10N.runningCount, running));
         if (completed > 0) parts.push(pluralText(L10N.completedCount, completed));
         if (errors > 0) parts.push(pluralText(L10N.errors, errors));
+        if (denied > 0) parts.push(pluralText(L10N.didDeny, denied));
       }
       // The counts are for a screen reader; what is seen while it works is the step itself.
       var countsText = parts.length ? parts.join(L10N.listSeparator) : L10N.starting;

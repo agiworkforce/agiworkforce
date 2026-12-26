@@ -26,7 +26,7 @@ mod tools;
 
 pub use crate::runtime::session::PrivacyMode;
 pub use chat::SideQuery;
-pub(crate) use checkpoints::CheckpointLog;
+pub(crate) use checkpoints::{prompt_position_matches, Checkpoint, CheckpointLog, PromptTurn};
 pub use checkpoints::{CheckpointSummary, RestoreReport, RewindMode, RewindOutcome};
 pub(crate) use executor::value_to_legacy_args;
 pub use executor::ToolCall;
@@ -391,6 +391,9 @@ pub struct AgentSession {
     pub(crate) original_model: Option<String>,
     pub(crate) checkpoint_log: checkpoints::CheckpointLog,
     pub(crate) checkpoint_captures: std::collections::HashMap<String, Vec<PathBuf>>,
+    /// The developer-session turn the next prompt is sent in, when its files
+    /// were saved.
+    pub(crate) prompt_turn: Option<PromptTurn>,
     /// What this turn's own tools did to the files, for the turn checkpoint's
     /// attribution: paths its file tools wrote, and whether anything ran
     /// whose writes look like anyone else's (a command, a subagent, an MCP
@@ -1052,6 +1055,7 @@ impl AgentSession {
             original_model: None,
             checkpoint_log: checkpoints::CheckpointLog::in_memory(),
             checkpoint_captures: std::collections::HashMap::new(),
+            prompt_turn: None,
             turn_writes: TurnWrites::default(),
             session_name: None,
             runtime_session_id: session_id,
@@ -4505,7 +4509,7 @@ mod tests {
         let kept_prompt = session.messages.len() - 2;
         session
             .checkpoint_log
-            .push(kept_prompt, "ask 2".to_string());
+            .push(kept_prompt, "ask 2".to_string(), PromptTurn::Unrecorded);
         session.messages.push(Message::text("user", "ask 3"));
         session.save_checkpoint();
         let shown = sent_words(&session);
