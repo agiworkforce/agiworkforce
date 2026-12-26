@@ -571,6 +571,7 @@ export { BackgroundTaskRows, BACKGROUND_TASK_REFRESH_MS } from './components/Bac
 export type { BackgroundTaskRowsProps } from './components/BackgroundTaskRows';
 export type {
   AgentActivityReasoning,
+  DeviceStepHere,
   AgentActivityTimelineProps,
 } from './components/AgentActivityTimeline';
 export { agiWorkPlanSentence } from './lib/agi-work-progress';

@@ -77,6 +77,8 @@ const REASONING_WHITESPACE = /\s+/gu;
 const REASONING_HEADING = /^(?:#{1,6}\s+\S.*|(\*\*|__)[^\n]+\1)$/u;
 const REASONING_SENTENCE = /(?:[^.!?]|[.!?](?=\S))+[.!?]+(?=\s|$)/gu;
 const INPUT_WAIT_LABEL = 'Waiting for your input';
+const DEVICE_QUESTION_LABEL = 'Waiting for your answer on this computer';
+const DEVICE_WORK_LABEL = 'Working on this computer';
 const STEP_FAVICON_MAX = 3;
 const WRITING_ANNOUNCEMENT = 'Agent working: writing the answer';
 
@@ -147,6 +149,17 @@ export interface AgentActivityTimelineProps {
    */
   reasoning?: readonly AgentActivityReasoning[];
   answerStarted?: boolean;
+  /**
+   * The device step this very device is on, from the surface that carries it
+   * out. Without it a waiting step is another device's, and is named so.
+   */
+  deviceStepHere?: DeviceStepHere | null;
+}
+
+export interface DeviceStepHere {
+  toolCallId: string;
+  /** A question of the operating system is open for the step. */
+  asking: boolean;
 }
 
 export interface AgentActivityReasoning {
@@ -186,6 +199,26 @@ function latestActiveSummary(activity: AgentActivityState): string | undefined {
     }
   }
   return undefined;
+}
+
+/** What a turn waits for while one of its steps is with a device. */
+function deviceWaitLabel(
+  activity: AgentActivityState,
+  here: DeviceStepHere | null | undefined,
+  separator: string,
+): string {
+  const waiting = activity.entries.filter(
+    (entry): entry is AgentActivityToolEntry =>
+      entry.kind === 'tool' && entry.status === 'awaiting-device',
+  );
+  const step = waiting.find((entry) => entry.toolCallId === here?.toolCallId) ?? waiting[0];
+  const summary = step ? stepSummary(step) : '';
+  const wait = here
+    ? here.asking
+      ? DEVICE_QUESTION_LABEL
+      : DEVICE_WORK_LABEL
+    : `Waiting for ${step?.deviceStep?.deviceName ?? 'your desktop'}`;
+  return summary ? `${wait}${separator}${summary}` : wait;
 }
 
 const WEB_SEARCH_COMPLETED_SUMMARY = 'Searched the web';
@@ -503,6 +536,7 @@ export function buildAgentActivitySummary(
   workMode?: CloudWorkMode,
   turnSourceCount?: number,
   answerStarted = false,
+  deviceStepHere?: DeviceStepHere | null,
 ): string {
   const isAgiWork = workMode === AGI_WORK_MODE;
   const active = latestActiveSummary(activity);
@@ -513,6 +547,7 @@ export function buildAgentActivitySummary(
   if (status === 'awaiting-approval') {
     return active ? `Needs approval · ${active}` : 'Needs approval';
   }
+  if (status === 'awaiting-device') return deviceWaitLabel(activity, deviceStepHere, ' · ');
   if (status === 'paused') return active ?? 'Paused';
   if (status === 'failed') return finalSummary(activity) ?? 'Failed';
   if (status === 'partial') {
@@ -560,6 +595,7 @@ function buildAgentActivityAnnouncement(
   summary: string,
   announceStopped: boolean,
   answerStarted: boolean,
+  deviceStepHere: DeviceStepHere | null | undefined,
 ): string {
   const active = latestActiveSummary(activity);
   const status = settledActivityStatus(activity);
@@ -569,9 +605,7 @@ function buildAgentActivityAnnouncement(
   if (status === 'awaiting-approval') {
     return active ? `Approval needed: ${active}` : 'Approval needed';
   }
-  if (status === 'awaiting-device') {
-    return active ? `Waiting for your desktop: ${active}` : 'Waiting for your desktop';
-  }
+  if (status === 'awaiting-device') return deviceWaitLabel(activity, deviceStepHere, ': ');
   if (status === 'paused') return 'Agent activity paused';
   if (status === 'failed') return 'Agent activity failed';
   if (status === 'partial') return 'Agent activity finished with errors';
@@ -1113,6 +1147,7 @@ export function AgentActivityTimeline({
   notes = NO_NOTES,
   reasoning = NO_REASONING,
   answerStarted = false,
+  deviceStepHere,
 }: AgentActivityTimelineProps) {
   // A background task's row only says what the turn saw; BackgroundTaskRows
   // shows its real state, so the turn's own steps and summary leave it out.
@@ -1139,7 +1174,10 @@ export function AgentActivityTimeline({
   const settledStatus = settledActivityStatus(activity);
   const waitingForInput = isWaitingForInput(activity);
   const isActive =
-    settledStatus === 'running' || settledStatus === 'awaiting-approval' || waitingForInput;
+    settledStatus === 'running' ||
+    settledStatus === 'awaiting-approval' ||
+    settledStatus === 'awaiting-device' ||
+    waitingForInput;
   const hasConnectRequest = useMemo(
     () => activity.entries.some((e) => e.kind === 'tool' && connectRequestFor(e) !== null),
     [activity.entries],
@@ -1242,8 +1280,16 @@ export function AgentActivityTimeline({
     [activity.entries, stepImagesFor],
   );
   const rawSummary = useMemo(
-    () => buildAgentActivitySummary(activity, nowMs, workMode, sourceCount, answerStarted),
-    [activity, nowMs, workMode, sourceCount, answerStarted],
+    () =>
+      buildAgentActivitySummary(
+        activity,
+        nowMs,
+        workMode,
+        sourceCount,
+        answerStarted,
+        deviceStepHere,
+      ),
+    [activity, nowMs, workMode, sourceCount, answerStarted, deviceStepHere],
   );
   const shownReasoning = useMemo(
     () => reasoning.filter((block) => block.content.trim().length > 0),
@@ -1253,6 +1299,7 @@ export function AgentActivityTimeline({
     !answerStarted && settledStatus === 'running'
       ? shownReasoning.filter((block) => block.isStreaming).pop()
       : undefined;
+  const carriedOutHere = Boolean(deviceStepHere && !deviceStepHere.asking);
   const thoughtOnly =
     !isAgiWork &&
     !isReasoning &&
@@ -1299,6 +1346,7 @@ export function AgentActivityTimeline({
     failureLead,
     announceStopped,
     answerStarted,
+    deviceStepHere,
   );
   // The first plan step renders as the plan line above the rows, so the row it
   // would otherwise occupy is dropped rather than printed twice. The goal
@@ -1365,7 +1413,7 @@ export function AgentActivityTimeline({
     return null;
   }
   const sweeping =
-    settledStatus === 'running' &&
+    (settledStatus === 'running' || (settledStatus === 'awaiting-device' && carriedOutHere)) &&
     !waitingForInput &&
     !writingResponse &&
     !thoughtOnly &&
@@ -1564,6 +1612,12 @@ export function AgentActivityTimeline({
                 toolName={entry.name}
                 showCopyAction={false}
                 status={finishedSearch ? 'complete' : (inputStatus ?? toToolStatus(entry))}
+                deviceStep={
+                  entry.deviceStep && {
+                    deviceName: entry.deviceStep.deviceName,
+                    onThisDevice: Boolean(deviceStepHere),
+                  }
+                }
                 requiresApproval={
                   entry.status === 'awaiting-approval' && entry.inputRequest === undefined
                 }
