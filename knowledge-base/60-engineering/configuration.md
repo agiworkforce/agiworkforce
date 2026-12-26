@@ -6,10 +6,13 @@ basis: "code inspection and project documents"
 second_reader: "not challenged"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # Configuration
 
 Configuration in AGI Workforce is env-var driven per app. Each app owns a tracked .env.example. The web app has a typed key registry (apps/web/lib/validate-env.ts) that checks values at boot. scripts/env-doctor.mjs checks per-app contracts. Runtime feature flags live in the database (table:feature_flags), with env kill-switches beside them. Pages group names by sign-in, database, providers, billing, storage, connectors, observability and release. Names only, never values.
+
+A value that must change without a deploy is not an environment variable. The four stores for such values (feature flags, platform levers, governed settings, staff limits), and which value wins, are in [administration.md](../../docs/architecture/administration.md#where-a-runtime-value-lives-and-which-value-wins).
 
 ## Purpose
 
@@ -173,7 +176,9 @@ A name starting NEXT_PUBLIC_, VITE_ or EXPO_PUBLIC_ is compiled into client code
 | Mobile Android link check | ANDROID_APP_LINKS_SHA256_CERT_FINGERPRINTS; assetlinks route fails closed with 503 when unset [code] (apps/web/.env.example) |
 | Web build | AGI_WEB_STANDALONE, AGI_NEXT_DIST_DIR, ANALYZE [code] (apps/web/.env.example) |
 
-## Feature flags and switches (three kinds)
+## Feature flags and switches
+
+**Which value wins.** Some switches have both a variable and a stored value. For a **platform lever** (`apps/web/lib/feature-flags/platform-levers.ts`: checkout, automated support answers, credits without a plan, the purge of soft-deleted data), a variable that says off always wins, then the stored value, then the variable, then the default. For a **governed setting** (`apps/web/lib/server/settings-registry.ts`: numbers, lists and choices with bounds), the stored value wins over the variable, and the variable over the default. [code] The full order for each store, and what happens when the store cannot be read, is in [administration.md](../../docs/architecture/administration.md#where-a-runtime-value-lives-and-which-value-wins).
 
 1. **Database flags.** Table table:feature_flags (per-user override rows, created in 0016_misc.sql) plus a definitions table added by migration 0211_feature_flag_targeting.sql. Definitions carry key, variants, default variant, rules, kill_switch, maturity, release channel, availability, owner, expiry [code] (apps/web/lib/feature-flags/flag-store.ts:20-33; apps/web/db/neon/0211_feature_flag_targeting.sql). Flag keys follow `^[a-z][a-z0-9_]*([.:-][a-z0-9_]+)*$` [code] (flag-definition.ts:49).
 2. **Key families.** capability.<name> kill switches, model.<id>, provider.<name>, tenant.lockdown, routing.* (observed_health, canary, shadow, response_assessment, response_assessment_apply, canary.<slot>), decision.<kind>, rollout rings, billing.upgrades_open [code] (kill-switches.ts:9-12; routing-flags.ts:10-16; billing-upgrades.ts:4). Extra kill-switch capabilities: dictation, screen_share, in_app_purchase, desktop_update, fast_mode [code] (kill-switches.ts:17-23).

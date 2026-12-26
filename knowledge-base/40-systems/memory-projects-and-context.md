@@ -6,6 +6,7 @@ basis: "code inspection and project documents"
 second_reader: "not challenged"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # Memory, projects and context
 
@@ -224,9 +225,9 @@ Implementation status (code present and wired) is separate from verification sta
 
 ### Who can have Memory and Projects
 
-- The `projects` and `memory_personalization` capabilities are on for the tiers free, pro, max, max_15x, team, team_premium and enterprise (billing-catalog.ts:322-350). These are Cloud-chat tiers. `local-only` and `byok` are not in that list. [code]
-- Project count limit: free 5; basic, pro, max_15x and team unlimited; enterprise by contract (billing-catalog.ts, free-plan-entitlements.ts:10). The limit is enforced in `api:POST /api/projects`.
-- Knowledge storage is shared with the Library: free 500 MiB, basic 4 GiB, pro 20 GiB, max_15x 100 GiB (billing-catalog.ts). Over the limit the upload is refused.
+- The `projects` and `memory_personalization` capabilities are on for the tiers free, premium, max, ultra, team, team_premium and enterprise (`CLOUD_CHAT_TIERS` in billing-catalog.ts). These are Cloud-chat tiers. `local-only` and `byok` are not in that list. [code]
+- Project count limit: `projects` in `BILLING_PLAN_PRODUCT_LIMITS` (billing-catalog.ts). Free has a small number; Enterprise is set by contract. The limit is enforced in `api:POST /api/projects`.
+- Knowledge storage is shared with the Library: `knowledgeStorageBytes` in the same table. Over the limit the upload is refused.
 - I found no plan gate on reading memory in chat beyond the user and workspace switches. Plan gates were [unknown] for `max` and `team_premium` project limits (not read).
 
 ### Switches, in order of authority
@@ -386,7 +387,6 @@ I did not run anything (read-only task). These are the checks to run, using the 
 - What exactly does the internal Tauri desktop build do for memory and projects (apps/desktop/src-tauri/src/core/agi/project_memory.rs, memory_manager.rs, sys/commands/memory.rs)? I did not read these.
 - Which surfaces are in AMBIENT_TOOL_SURFACES (the set that gets memory tools and file-search)? Only inferred as the apps plus Chrome.
 - Should the engine's token budget be passed on the web turn? The code leaves it unset; the product choice is undecided.
-- How do plan tiers max and team_premium limit projects and knowledge storage? Only free, pro, max_15x and team were read.
 - What do mobile's cloud memory mirror and VS Code's account memory store persist on the device, and how long?
 - Does any test lock the order of blocks inside a single layer (for example account memory versus past chats)?
 - Is there a user-facing view of the context manifest ('why did this reach the turn')? I found the data and explanation strings but no viewer.

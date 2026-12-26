@@ -6,7 +6,7 @@ basis: "code inspection and project documents"
 second_reader: "not challenged"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
-corrected_on: "2026-12-25"
+corrected_on: "2026-12-26"
 ---
 # Sync, continuity and notifications
 
@@ -141,7 +141,7 @@ Pairing lifecycle: created (5 minutes by default), claimed by both peers (expiry
 
 ### Chat sync
 
-- Plan: `cloud_sync` is available to `plan:free`, `plan:basic`, `plan:pro`, `plan:max`, `plan:max_15x`, `plan:team`, `plan:team_premium` and `plan:enterprise` (the cloud-chat tier list). [code] (packages/contracts/types/src/billing-catalog.ts:322-352). Whether the route itself checks this capability is [unknown]: the route checks the workspace policy and the free daily allowance, not `cloud_sync` by name.
+- Plan: `cloud_sync` is available to `plan:free`, `plan:premium`, `plan:max`, `plan:ultra`, `plan:team`, `plan:team_premium` and `plan:enterprise` (the cloud-chat tier list). [code] (packages/contracts/types/src/billing-catalog.ts:322-352). Whether the route itself checks this capability is [unknown]: the route checks the workspace policy and the free daily allowance, not `cloud_sync` by name.
 - Free accounts: new conversations and new messages count against a daily allowance. Over the limit, push is refused. [code] (route.ts:575-583)
 - Workspace: an organization policy can refuse sync per surface. Mobile shows the refusal as a sync-off reason. [code] (managed-compute-gate.ts:262-281; cloudSyncEngine.ts:996-1000)
 - Mode: sync is for `mode:cloud` only. Mobile checks that the app is in cloud mode with a signed-in account. `mode:local` has no server copy. `mode:own-key` sync behaviour is [unknown]; AGENTS.md section 6 says a Local-to-BYOK move must be an explicit fork with consent. [code] (cloudSyncEngine.ts:97-107) [requirement] (AGENTS.md section 6)
@@ -149,7 +149,7 @@ Pairing lifecycle: created (5 minutes by default), claimed by both peers (expiry
 
 ### Remote Control
 
-- Plan: `remote_control` needs a paid tier: `plan:basic` and above. `plan:free` is refused with a 403 `plan_upgrade_required`. If the plan cannot be read, the answer is 503 and pairing is refused. [code] (billing-catalog.ts:352; remote-control-gate.ts:50-77; apps/cli/src/plans.rs:98)
+- Plan: `remote_control` needs a paid tier: `plan:premium` and above (`PAID_TIERS`). `plan:free` is refused with a 403 `plan_upgrade_required`. If the plan cannot be read, the answer is 503 and pairing is refused. [code] (billing-catalog.ts:352; remote-control-gate.ts:50-77; apps/cli/src/plans.rs:98)
 - Another gate: the feature registry lists Remote Control as `experimental`, kill switch `screen_share`, entitlement `developer_surfaces`, host `desktop`. The route uses the plan capability `remote_control`, not `developer_surfaces`. [code] (packages/contracts/types/src/feature-registry.json:175-199)
 - The workspace policy `remote_control`, the plan and the kill switch are asked together at create, at claim and at every relay recheck, so a pairing cannot outlive them. [code] (remote-control-gate.ts:97-130)
 - Authority stays on the host. The phone sends control messages only. Permissions, path limits and approvals run on the computer. [requirement] (docs/architecture/remote-control.md section Where authority actually lives)
@@ -283,7 +283,7 @@ Nothing was run for this page. These are the checks a person can run, and the te
 | Mobile syncs chats, memory, projects and settings every 30 seconds while active and on foreground, only in cloud mode with a signed-in account. | read in the code | `apps/mobile/services/cloudSyncEngine.ts:97-107`; `apps/mobile/services/cloudSyncEngine.ts:1007-1077` |
 | CLI and Chrome use the same hosted sync records; CLI pushes and pulls through /api/chat/sync, Chrome pulls the conversations scope. | read in the code | `apps/cli/src/cloud/chat.rs:1-14`; `apps/extension/src/features/cloud-bridge/conversationSync.ts:62-65` |
 | Remote Control pairing is created by api:POST /api/pair/initiate (default 300 s, 30 to 900 s) and claimed by api:POST /api/pair/claim; the relay refuses a claim from another account. | read in the code | `apps/web/app/api/pair/initiate/route.ts:20-25`; `apps/web/app/api/pair/claim/route.ts:30-47`; `apps/web/app/api/pair/claim/route.ts:146` |
-| Remote Control needs a paid plan (basic and above); free gets 403 plan_upgrade_required, and an unreadable plan gets 503. | read in the code | `packages/contracts/types/src/billing-catalog.ts:352`; `apps/web/lib/feature-flags/remote-control-gate.ts:50-77` |
+| Remote Control needs a paid plan (premium and above); free gets 403 plan_upgrade_required, and an unreadable plan gets 503. | read in the code | `packages/contracts/types/src/billing-catalog.ts:352`; `apps/web/lib/feature-flags/remote-control-gate.ts:50-77` |
 | The relay rechecks live pairings through api:POST /api/pair/standing about every 60 s, tolerates a web outage for 5 minutes, and caps pairing life at 7 days by default. | read in the code | `services/signaling-server/src/constants.ts:101-105`; `apps/web/app/api/pair/standing/route.ts:18-35` |
 | Relay messages are signed envelopes (version 3, HMAC, nonce, timestamp), not encrypted; the relay cannot forge them. | read in the code | `packages/platform/utils/src/remoteControl/dispatchEnvelope.ts:4`; `packages/platform/utils/src/remoteControl/dispatchEnvelope.ts:118` |
 | The relay forwards only allow-listed actions; normal control payloads max 4 KB, code-session and dispatch payloads max 48 KB. | read in the code | `services/signaling-server/src/control-payload.ts:9-77`; `services/signaling-server/src/constants.ts:25-27` |

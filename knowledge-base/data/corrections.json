@@ -370,19 +370,6 @@
     }
    ]
   },
-  "20-features/092-tool-calling-and-agent-loop-components/F092-05-approvals-and-pauses.md": {
-   "why": "Gate ranks as the code orders them now",
-   "hunks": [
-    {
-     "from": [
-      "- Approval mode 'auto' is used when the turn offers only tools the policy auto-approves; combined with rank 9, those run unasked [inferred from tool-loop-routing.ts:144-151]."
-     ],
-     "to": [
-      "- Approval mode 'auto' is used when the turn offers only tools the policy auto-approves; combined with rank 11, those run unasked [inferred from tool-loop-routing.ts:144-151]."
-     ]
-    }
-   ]
-  },
   "20-features/091-model-and-inference-components/F091-05-retries-fallback-and-provider-errors.md": {
    "why": "Failover and admission as the routing owner does them now",
    "hunks": [
@@ -925,7 +912,7 @@
    ]
   },
   "40-systems/connectors-plugins-and-skills.md": {
-   "why": "Security-fix edits of e520c80d94 carried into the data; line numbers and migration facts re-checked against the code; the Google connector release of 2026-12-19 (0b01a066eb, edited on the page only); the web Settings Plugins entry of D-2026-12-09-05 (inline tool permissions and the disconnect confirmation from 2026-12-19); the connector release and vendor-app facts edited on the page on feat/connectors-claude-parity-1219, then the release list cut back to 17 ids because the thirteen registered-app connectors have never been connected D-2026-12-07-04 put connectors on every cloud-chat plan, Free included; the catalog reads `connectors: CLOUD_CHAT_TIERS` and Free `maxConnectorTools: 25`, re-read on 2026-12-20. The data behind the line still says a paid plan is needed.",
+   "why": "Security-fix edits of e520c80d94 carried into the data; line numbers and migration facts re-checked against the code; the Google connector release of 2026-12-19 (0b01a066eb, edited on the page only); the web Settings Plugins entry of D-2026-12-09-05 (inline tool permissions and the disconnect confirmation from 2026-12-19); the connector release and vendor-app facts edited on the page on feat/connectors-claude-parity-1219, then the release list cut back to 17 ids because the thirteen registered-app connectors have never been connected D-2026-12-07-04 put connectors on every cloud-chat plan, Free included; the catalog reads `connectors: CLOUD_CHAT_TIERS` and Free `maxConnectorTools: 25`, re-read on 2026-12-20. The data behind the line still says a paid plan is needed.; statements corrected against the code on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -967,7 +954,7 @@
       "Outside apps plug in through the web app's connector broker: OAuth with PKCE, tokens sealed with AES-256-GCM in Postgres, and MCP servers from a directory or a custom URL. Today 13 connectors are released; the full launch is switched to coming_soon. Plugins and skills install from a directory, and the skills folder is also customer content. Desktop and CLI run MCP through a Rust crate with local token stores. Slack is a separate app."
      ],
      "to": [
-      "Outside apps plug in through the web app's connector broker: OAuth with PKCE, tokens sealed with AES-256-GCM in Postgres, and MCP servers from a directory or a custom URL. Today 17 connectors are released (the four Google ids joined on 2026-12-19, each offered only where its Google OAuth app is configured); thirteen more are built and tested but held back, because none has been connected end to end; the full launch is switched to coming_soon. Plugins and skills install from a directory, and the skills folder is also customer content. Desktop and CLI run MCP through a Rust crate with local token stores. Slack is a separate app."
+      "Outside apps plug in through the web app's connector broker: OAuth with PKCE, tokens sealed with AES-256-GCM in Postgres, and MCP servers from a directory or a custom URL. A short list of connectors is released, each offered only where the deployment can connect it. The rest are held back until each has been connected end to end once, and the full launch is switched to coming_soon. Plugins and skills install from a directory, and the skills folder is also customer content. Desktop and CLI run MCP through a Rust crate with local token stores. Slack is a separate app."
      ]
     },
     {
@@ -975,8 +962,8 @@
       "- Only 13 connector ids are released, through `SELECTIVELY_RELEASED_CONNECTOR_IDS`: airtable, canva, clickup, cloudflare, confluence, datadog, jira, linear, monday, notion, posthog, sentry, todoist. [code] (connector-release.ts:16-30)"
      ],
      "to": [
-      "- Only 17 connector ids are released, through `SELECTIVELY_RELEASED_CONNECTOR_IDS`: airtable, canva, clickup, cloudflare, confluence, datadog, gmail, google-calendar, google-contacts, google-drive, jira, linear, monday, notion, posthog, sentry, todoist. A released id is offered only where the deployment can connect it (`offeredConnectorIds` in `apps/web/lib/connectors/offered-connectors.ts`), which the connectors API and the chat's product facts both read. A plugin's connector list applies the same rule to each row: an unreleased connector reads Coming soon (`connector-release-lock.ts`), a released one this deployment cannot connect reads its directory state such as Needs setup (`pluginConnectorRows`), and the rest offer Connect. [code] (connector-release.ts:16-40)",
-      "- Thirteen ids are built and covered by tests but held back: asana, docusign, dropbox, github, github-mcp, hubspot, microsoft-365, onedrive, outlook, sharepoint, slack, stripe, teams. None has been connected end to end. An id joins the list only after one connection (authorization, callback, stored token, one tool call) is recorded in the evidence records; a deployment that already holds a vendor's credentials offers the connector the moment its id is listed. [code] (connector-release.ts:16-21; packages/contracts/types/src/__tests__/connector-release.test.ts)"
+      "- Only the connector ids in `SELECTIVELY_RELEASED_CONNECTOR_IDS` are released, 13 on 2026-12-26: airtable, canva, cloudflare, datadog, gmail, google-calendar, google-contacts, google-drive, linear, monday, notion, sentry, todoist. ClickUp, Confluence, Jira and PostHog left the list on 2026-12-20. A released id is offered only where the deployment can connect it (`offeredConnectorIds` in `apps/web/lib/connectors/offered-connectors.ts`), which the connectors API and the chat's product facts both read. A plugin's connector list applies the same rule to each row: an unreleased connector reads Coming soon (`connector-release-lock.ts`), a released one this deployment cannot connect reads its directory state such as Needs setup (`pluginConnectorRows`), and the rest offer Connect. [code] (connector-release.ts:16-40)",
+      "- These ids are built and covered by tests but held back until that recorded run exists: asana, clickup, confluence, docusign, dropbox, github, github-mcp, hubspot, jira, microsoft-365, onedrive, outlook, posthog, sharepoint, slack, stripe, teams. An id joins the list only after one connection (authorization, callback, stored token, one tool call) is recorded in the evidence records; a deployment that already holds a vendor's credentials offers the connector the moment its id is listed. [code] (connector-release.ts:16-21; packages/contracts/types/src/__tests__/connector-release.test.ts)"
      ]
     },
     {
@@ -1000,7 +987,7 @@
       "- **Release scope.** The full launch is `coming_soon`, with 13 ids released. Most of the ~90 catalog ids cannot be connected. [code] (connector-release.ts:14-30)"
      ],
      "to": [
-      "- **Release scope.** The full launch is `coming_soon`, with 17 ids released and thirteen held back until each has been connected once. Most of the ~90 catalog ids cannot be connected. [code] (connector-release.ts:14-40)"
+      "- **Release scope.** The full launch is `coming_soon`, with 13 ids released and the others held back until each has been connected once. Most of the ~90 catalog ids cannot be connected. [code] (connector-release.ts:14-40)"
      ]
     },
     {
@@ -1008,7 +995,7 @@
       "| Exactly 13 connector ids are selectively released: airtable, canva, clickup, cloudflare, confluence, datadog, jira, linear, monday, notion, posthog, sentry, todoist. | read in the code | `packages/contracts/types/src/connector-release.ts:16-30`; `docs/runbooks/connector-oauth-apps.md:11-22` |"
      ],
      "to": [
-      "| Exactly 17 connector ids are selectively released: airtable, canva, clickup, cloudflare, confluence, datadog, gmail, google-calendar, google-contacts, google-drive, jira, linear, monday, notion, posthog, sentry, todoist. | read in the code | `packages/contracts/types/src/connector-release.ts:16-40`; `docs/runbooks/connector-oauth-apps.md:11-22` |"
+      "| 13 connector ids were selectively released on 2026-12-26: airtable, canva, cloudflare, datadog, gmail, google-calendar, google-contacts, google-drive, linear, monday, notion, sentry, todoist. | read in the code | `packages/contracts/types/src/connector-release.ts:16-40`; `docs/runbooks/connector-oauth-apps.md:11-22` |"
      ]
     },
     {
@@ -1017,7 +1004,7 @@
       "- Are the Google Developer Preview eligibility and the owner-registered OAuth apps (37 vendors) in place? The documents say these are unknown or owner-only."
      ],
      "to": [
-      "- When will the full launch switch leave coming_soon, and what decides which ids join the selective list (17 since 2026-12-19, when the four Google ids joined; the rule in the code is one recorded end-to-end connection per id, and thirteen built connectors still wait on it)? The code leaves the date open.",
+      "- When will the full launch switch leave coming_soon, and what decides which ids join the selective list (the rule in the code is one recorded end-to-end connection per id, and the other built connectors still wait on it)? The code leaves the date open.",
       "- Are the owner-registered OAuth apps (37 vendors) in place and verified? The documents say these are unknown or owner-only. Google's four servers no longer need preview eligibility (read 2026-12-19); its OAuth verification for restricted scopes is still owner-only work."
      ]
     },
@@ -1026,7 +1013,7 @@
       "- `docs/product/surface-feature-matrix.md`: Lists Connectors as general_availability. The code says: Connector release is coming_soon, with 13 ids selectively released. (packages/contracts/types/src/connector-release.ts:14-30)"
      ],
      "to": [
-      "- `docs/product/surface-feature-matrix.md`: Lists Connectors as general_availability. The code says: Connector release is coming_soon, with 17 ids selectively released. (packages/contracts/types/src/connector-release.ts:14-40)"
+      "- `docs/product/surface-feature-matrix.md`: Lists Connectors as general_availability. The code says: Connector release is coming_soon, with a short list of ids selectively released. (packages/contracts/types/src/connector-release.ts:14-40)"
      ]
     },
     {
@@ -1066,6 +1053,61 @@
      ],
      "to": [
       "| Connectors are on every cloud-chat plan, Free included (D-2026-12-07-04): `connectors` uses the cloud-chat tier list, and Free is capped at 25 connector tools. slack_app, agi_work and artifact_connectors need premium or above. Skills are open to free. | read in the code | `packages/contracts/types/src/billing-catalog.ts:315-362,860`; `apps/web/lib/connectors/connector-capability.ts:23-31` |"
+     ]
+    },
+    {
+     "from": [
+      "revision: \"f51d16e747\""
+     ],
+     "to": [
+      "revision: \"f51d16e747\"",
+      "corrected_on: \"2026-12-26\""
+     ]
+    },
+    {
+     "from": [
+      "## What it is and why it exists"
+     ],
+     "to": [
+      "The lasting owner of this subject is [extensions.md](../../docs/architecture/extensions.md): what each kind is, who trusts it and which app supports it. This page keeps the details of the web broker, the directory, Slack and the GitHub App.",
+      "",
+      "## What it is and why it exists"
+     ]
+    },
+    {
+     "from": [
+      "- `skills-lock.json` (version 2, algorithm `agiskill-sha256-v1`) lists 114 skills: 64 `product` and 50 `developer`. [code] (skills-lock.json, counted 2026-12-07)"
+     ],
+     "to": [
+      "- `skills-lock.json` (version 2, algorithm `agiskill-sha256-v1`) listed 113 skills on 2026-12-26: 64 `product` and 49 `developer`. [code] (skills-lock.json)"
+     ]
+    },
+    {
+     "from": [
+      "| connectors | basic, pro, max, max_15x, team, team_premium, enterprise. Not free. |"
+     ],
+     "to": [
+      "| connectors | Every Cloud plan, Free included. |"
+     ]
+    },
+    {
+     "from": [
+      "| slack_app | pro and above. |",
+      "| artifact_connectors | pro and above. |",
+      "| agi_work | pro and above. |"
+     ],
+     "to": [
+      "| slack_app | premium and above. |",
+      "| artifact_connectors | premium and above. |",
+      "| agi_work | premium and above. |"
+     ]
+    },
+    {
+     "from": [
+      "| skills-lock.json lists 114 skills (64 product, 50 developer), counted 2026-12-07. Only product skills reach customers through the managed skill catalog. | read in the code | `skills-lock.json`; `apps/web/lib/services/skill-catalog-service.ts:239-259` |"
+     ],
+     "to": [
+      "| skills-lock.json lists 113 skills (64 product, 49 developer), counted 2026-12-26. Only product skills reach customers through the managed skill catalog. | read in the code | `skills-lock.json`; `apps/web/lib/services/skill-catalog-service.ts:239-259` |"
      ]
     }
    ]
@@ -1322,7 +1364,7 @@
    ]
   },
   "60-engineering/configuration.md": {
-   "why": "Stripe prices are found by their agi_* lookup keys and plan metadata, so no price id is configured or needed at boot, and the plans are Free, Premium, Max, Ultra and Team (494f90033d, ec30a4164a); the AGI_SUPPORT_LIVE_HANDOFF_ENABLED kill switch left with the live handoff routes",
+   "why": "Stripe prices are found by their agi_* lookup keys and plan metadata, so no price id is configured or needed at boot, and the plans are Free, Premium, Max, Ultra and Team (494f90033d, ec30a4164a); the AGI_SUPPORT_LIVE_HANDOFF_ENABLED kill switch left with the live handoff routes; statements corrected against the code on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -1361,6 +1403,43 @@
       "- How do the env price names (basic, pro, max, max_20x, team, enterprise) map to customer-facing plan names, given the product direction to rename plans?"
      ],
      "to": []
+    },
+    {
+     "from": [
+      "revision: \"f51d16e747\""
+     ],
+     "to": [
+      "revision: \"f51d16e747\"",
+      "corrected_on: \"2026-12-26\""
+     ]
+    },
+    {
+     "from": [
+      "## Purpose"
+     ],
+     "to": [
+      "A value that must change without a deploy is not an environment variable. The four stores for such values (feature flags, platform levers, governed settings, staff limits), and which value wins, are in [administration.md](../../docs/architecture/administration.md#where-a-runtime-value-lives-and-which-value-wins).",
+      "",
+      "## Purpose"
+     ]
+    },
+    {
+     "from": [
+      "## Feature flags and switches (three kinds)"
+     ],
+     "to": [
+      "## Feature flags and switches",
+      "",
+      "**Which value wins.** Some switches have both a variable and a stored value. For a **platform lever** (`apps/web/lib/feature-flags/platform-levers.ts`: checkout, automated support answers, credits without a plan, the purge of soft-deleted data), a variable that says off always wins, then the stored value, then the variable, then the default. For a **governed setting** (`apps/web/lib/server/settings-registry.ts`: numbers, lists and choices with bounds), the stored value wins over the variable, and the variable over the default. [code] The full order for each store, and what happens when the store cannot be read, is in [administration.md](../../docs/architecture/administration.md#where-a-runtime-value-lives-and-which-value-wins)."
+     ]
+    },
+    {
+     "from": [
+      "| MINIMAX_API_KEY, QWEN_API_KEY, ZHIPU_API_KEY, DASHSCOPE_API_KEY | Direct routes; MiniMax, Qwen, Zhipu default through OpenRouter while a key is set [code] (apps/web/.env.example:325-329, 374-376) |"
+     ],
+     "to": [
+      "| MINIMAX_API_KEY, ZHIPU_API_KEY, QWEN_US_API_KEY, QWEN_API_KEY | Direct routes. Open-weight models of these developers go through OpenRouter; a closed one goes to its creator while the key is set. QWEN_US_API_KEY is managed Qwen chat, from a US (Virginia) workspace with the US deployment scope; QWEN_API_KEY is the free quota lane only [code] (apps/web/.env.example) |"
+     ]
     }
    ]
   },
@@ -1495,6 +1574,827 @@
      ],
      "to": [
       "| service | upload scan | `apps/web/lib/security/upload-scan-whole.ts` | refuseUnsafeWholeUpload on the result of `scanUploadBytes` before parsing (`apps/web/app/api/skills/route.ts:106`). |"
+     ]
+    }
+   ]
+  },
+  "40-systems/api-and-contracts.md": {
+   "why": "statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "revision: \"f51d16e747\""
+     ],
+     "to": [
+      "revision: \"f51d16e747\"",
+      "corrected_on: \"2026-12-26\""
+     ]
+    },
+    {
+     "from": [
+      "Every app talks to one hosted API (apps/web/app/api, 609 route files) through shared contract packages. cloud-contracts holds wire schemas, header names, the API version and typed clients. types holds shared types, the error taxonomy and TypeScript generated from Rust (crates/agiworkforce-protocol). An OpenAI-compatible gateway has a hand-written OpenAPI file. Rate limits and errors are centralized. Guards catch drift."
+     ],
+     "to": [
+      "Every app talks to one hosted API (apps/web/app/api) through shared contract packages. cloud-contracts holds wire schemas, header names, the API version and typed clients. types holds shared types, the error taxonomy and TypeScript generated from Rust (crates/agiworkforce-protocol). An OpenAI-compatible gateway has a hand-written OpenAPI file. Rate limits and errors are centralized. Guards catch drift."
+     ]
+    },
+    {
+     "from": [
+      "## What it is and why it exists"
+     ],
+     "to": [
+      "Which service calls which, how each call proves itself, and what we depend on outside: [services-and-dependencies.md](../../docs/architecture/services-and-dependencies.md). This page covers the HTTP surface and the contract packages.",
+      "",
+      "## What it is and why it exists"
+     ]
+    },
+    {
+     "from": [
+      "The web app has 609 `route.ts` files under `apps/web/app/api`, counted by `find`. [code] (apps/web/app/api). Top-level groups, with route-file counts:"
+     ],
+     "to": [
+      "The web app has 662 route files under `apps/web/app/api`, 661 named `route.ts` and `og/route.tsx`, counted on 2026-12-26 with `git ls-files`. [code] (apps/web/app/api). The table shows the groups and their counts as read on 2026-11-24; new groups since then include `developers`, `models`, `ads` and `waitlist`:"
+     ]
+    },
+    {
+     "from": [
+      "`apps/web/public/openapi.json` is OpenAPI 3.0.0, titled \"AGI Workforce API\", version 1.0.0, server `https://agiworkforce.com/api`. It documents 29 paths: the gateway and run-resume endpoints, voice live sessions, usage, checkout/upgrade, `/me`, organization members and invitations, schedule runs and connector permissions. It names three credential types: session bearer, AGI API key (`sk_live_`/`sk_test_`) and workspace key (`agiadm_`). [code] (apps/web/public/openapi.json, read with a script). It is hand-written, not generated from the routes [inferred: no generator found]. A test checks it against the code: every route an API key can reach is documented, scopes match, and the published rate-limit table matches `rateLimitConfigs`. [code] (apps/web/app/api/llm/v1/__tests__/developer-api-contract.test.ts:56-110, :233-262). It is public to signed-out callers. [code] (apps/web/e2e/public-openapi-bundle.spec.ts:18-24; a written test, run status [unknown])."
+     ],
+     "to": [
+      "`apps/web/public/openapi.json` is OpenAPI 3.0.0, titled \"AGI Workforce API\", version 1.0.0, server `https://agiworkforce.com/api`. It documents 35 paths with 41 operations (counted on 2026-12-26), among them: the gateway and run-resume endpoints, voice live sessions, usage, checkout/upgrade, `/me`, organization members and invitations, schedule runs and connector permissions. It names three credential types: session bearer, AGI API key (`sk_live_`/`sk_test_`) and workspace key (`agiadm_`). [code] (apps/web/public/openapi.json, read with a script). It is hand-written, not generated from the routes [inferred: no generator found]. A test checks it against the code: every route an API key can reach is documented, scopes match, and the published rate-limit table matches `rateLimitConfigs`. [code] (apps/web/app/api/llm/v1/__tests__/developer-api-contract.test.ts:56-110, :233-262). It is public to signed-out callers. [code] (apps/web/e2e/public-openapi-bundle.spec.ts:18-24; a written test, run status [unknown])."
+     ]
+    },
+    {
+     "from": [
+      "| The OpenAPI file covers 29 paths of 609 route files. Most first-party routes are undescribed publicly. | [code] (openapi.json paths; apps/web/app/api route count) |"
+     ],
+     "to": [
+      "| The OpenAPI file covers a small part of the routes. Most first-party routes are undescribed publicly. | [code] (openapi.json paths; apps/web/app/api route count) |"
+     ]
+    },
+    {
+     "from": [
+      "| apps/web/app/api holds 609 route.ts files across about 90 top-level groups. | seen in a real run | `find apps/web/app/api -name route.ts | wc -l returned 609 in this session (a read-only listing, not a project run record)` (not found) |"
+     ],
+     "to": [
+      "| apps/web/app/api held 662 route files across about 90 top-level groups on 2026-12-26. | read in the code | `apps/web/app/api` |"
+     ]
+    },
+    {
+     "from": [
+      "| The public OpenAPI file is hand-kept, version 1.0.0, with 29 paths and three credential schemes (session bearer, sk_ API key, agiadm_ workspace key). | read in the code | `apps/web/public/openapi.json` |"
+     ],
+     "to": [
+      "| The public OpenAPI file is hand-kept, version 1.0.0, with three credential schemes (session bearer, sk_ API key, agiadm_ workspace key). | read in the code | `apps/web/public/openapi.json` |"
+     ]
+    },
+    {
+     "from": [
+      "The `__tests__`, `og` folders hold no route file. [code] (apps/web/app/api/v1/providers/[providerId]/stream/route.ts:1-10; apps/web/lib/server/retired-managed-execution.ts:7-13). The group list above is read from the folder listing and counts. What each group does beyond its name is [inferred]."
+     ],
+     "to": [
+      "The `__tests__` folder holds no route file; `og` holds one, `route.tsx`. [code] (apps/web/app/api/v1/providers/[providerId]/stream/route.ts:1-10; apps/web/lib/server/retired-managed-execution.ts:7-13). The group list above is read from the folder listing and counts. What each group does beyond its name is [inferred]."
+     ]
+    }
+   ]
+  },
+  "40-systems/files-artifacts-and-storage.md": {
+   "why": "statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "revision: \"f51d16e747\""
+     ],
+     "to": [
+      "revision: \"f51d16e747\"",
+      "corrected_on: \"2026-12-26\""
+     ]
+    },
+    {
+     "from": [
+      "**Per plan** (plan tier ids from the billing catalog; display names may differ). [code] (packages/contracts/types/src/billing-catalog.ts:536-720)"
+     ],
+     "to": [
+      "**Per plan.** Every number is in `BILLING_PLAN_PRODUCT_LIMITS` in `packages/contracts/types/src/billing-catalog.ts`; read it there. [code] What each field limits:"
+     ]
+    },
+    {
+     "from": [
+      "| Plan | Daily uploads | Large chat files | Storage shared by Library and project sources | Monthly downloads |",
+      "|---|---|---|---|---|",
+      "| plan:local-only, plan:byok | unlimited | none | unlimited (counted nowhere server-side) | unlimited |",
+      "| plan:free | 5 a day | none | 500 MiB | derived from the free daily egress cap |",
+      "| plan:basic | unlimited | yes, 2 GiB a day, 3 at once | 4 GiB | 1 GiB |",
+      "| plan:pro | unlimited | yes, 10 GiB a day, 3 at once | 20 GiB | 3 GiB |",
+      "| plan:max | unlimited | yes, 25 GiB a day, 5 at once | 50 GiB | 15 GiB |",
+      "| plan:max_15x | unlimited | yes, 50 GiB a day, 5 at once | 100 GiB | 30 GiB |",
+      "| plan:team, plan:team_premium, plan:enterprise | unlimited | team yes; team_premium as max; enterprise not read | team 25 GiB; team_premium from price; enterprise custom | team and team_premium from price; enterprise custom |"
+     ],
+     "to": [
+      "| Field | What it limits |",
+      "|---|---|",
+      "| `dailyAttachmentUploads`, `weeklyAttachmentUploads` | Files added to chats in a day and in a week. Every Cloud plan has both; Local and own-key use is not counted |",
+      "| `dailyChatFileUploadBytes` and the fields beside it | Large chat files: bytes a day and how many at once. Free, Local and own key have none |",
+      "| `knowledgeStorageBytes` | Space shared by the Library and project sources. Over it, an upload is refused |",
+      "| `monthlyDownloadBytes` | Bytes downloaded in a month |"
+     ]
+    },
+    {
+     "from": [
+      "| Free plan: 5 attachment uploads per UTC day, 500 MiB storage, no large chat files. Paid tiers: unlimited uploads, large files on, storage 4 GiB (basic) up to 100 GiB (max_15x). | read in the code | `packages/contracts/types/src/billing-catalog.ts:622-720`; `apps/web/lib/server/attachment-allowance.ts` |"
+     ],
+     "to": [
+      "| Every Cloud plan has a daily and a weekly number of attachment uploads and a storage limit; large chat files need a paid plan. The numbers are in the catalog. | read in the code | `packages/contracts/types/src/billing-catalog.ts:622-720`; `apps/web/lib/server/attachment-allowance.ts` |"
+     ]
+    },
+    {
+     "from": [
+      "Files enter through four upload paths on the web API, are checked by structural, credential and ClamAV scanning (fail closed in production), and are stored in private R2-style object storage with a media_assets row. The Library lists those rows. Scripted artifacts render on a separate sandbox origin; published artifacts get a token URL. Plan limits come from one billing catalog."
+     ],
+     "to": [
+      "Files enter through four upload paths on the web API, are checked for structure and for secrets, and by a ClamAV malware scanner where one is configured (production runs without it), and are stored in private R2-style object storage with a media_assets row. The Library lists those rows. Scripted artifacts render on a separate sandbox origin; published artifacts get a token URL. Plan limits come from one billing catalog."
+     ]
+    },
+    {
+     "from": [
+      "- **Upload scanning**: every uploaded byte is checked before it is usable. There are three layers: file structure (executable signatures, active content in SVG and PDF), secrets in the text, and ClamAV (a malware scanner) run as our own service. [code] (apps/web/lib/security/upload-scan.ts:601; services/upload-scanner/src/server.ts) [requirement] docs/security/upload-scanning.md"
+     ],
+     "to": [
+      "- **Upload scanning**: every uploaded byte is checked before it is usable. There are three layers: file structure (executable signatures, active content in SVG and PDF), secrets in the text, and ClamAV (a malware scanner) run as our own service. Production runs the first two only: ClamAV is switched off there by the owner's decision of 2026-12-01 ([upload-scanning.md](../../docs/security/upload-scanning.md), Production status), so nothing may claim malware scanning. [code] (apps/web/lib/security/upload-scan.ts:601; services/upload-scanner/src/server.ts) [requirement] docs/security/upload-scanning.md"
+     ]
+    },
+    {
+     "from": [
+      "| No scanner configured in production, scanner down, 401, 413, 503, timeout | Upload refused with \"We couldn't check this file for safety. Try again later.\" (fail closed) |"
+     ],
+     "to": [
+      "| A scanner is required or configured, and it is missing, down, 401, 413, 503, timeout | Upload refused with \"We couldn't check this file for safety. Try again later.\" (fail closed) |"
+     ]
+    },
+    {
+     "from": [
+      "| In production the external scanner is required unless UPLOAD_SCAN_REQUIRED=false; an unconfigured production deployment refuses every upload (fail closed). | read in the code | `apps/web/lib/security/upload-scan.ts:408-416`; `docs/security/upload-scanning.md` |"
+     ],
+     "to": [
+      "| In production the external scanner is required unless UPLOAD_SCAN_REQUIRED=false; with that unset, a production deployment without a scanner refuses every upload (fail closed). Production sets it to false and runs structural and secret checks only. | read in the code | `apps/web/lib/security/upload-scan.ts:408-416`; `docs/security/upload-scanning.md` |"
+     ]
+    },
+    {
+     "from": [
+      "| Whether production currently has the sandbox origin, the scanner and large files switched on is not established by any file read. | unknown | `no run record found` (not found) |"
+     ],
+     "to": [
+      "| Whether production currently has the sandbox origin and large files switched on is not established by any file read. | unknown | `no run record found` (not found) |"
+     ]
+    },
+    {
+     "from": [
+      "| Upload scanning has three layers in scanUploadBytes: structural inspection, credential scan, and an external ClamAV call to UPLOAD_SCAN_WEBHOOK_URL with a 15 second timeout; only {safe:true} passes. | read in the code | `apps/web/lib/security/upload-scan.ts:419-455`; `apps/web/lib/security/upload-scan.ts:601-611` |"
+     ],
+     "to": [
+      "| Upload scanning has three layers in scanUploadBytes: structural inspection, credential scan, and an external ClamAV call to UPLOAD_SCAN_WEBHOOK_URL with a 15 second timeout; only {safe:true} passes. | read in the code | `apps/web/lib/security/upload-scan.ts:419-455` |"
+     ]
+    },
+    {
+     "from": [
+      "**Key-value store.** Daily upload counter `agi:uploads:daily:<user>:<day>` (Free plan) and scanner capability cache `agi:chat-files:scanner-capability` (60 seconds). [code]"
+     ],
+     "to": [
+      "**Key-value store.** Upload counters `agi:uploads:daily:<user>:<day>` and `agi:uploads:weekly:<user>:<Monday>` (every Cloud plan) and scanner capability cache `agi:chat-files:scanner-capability` (60 seconds). [code]"
+     ]
+    }
+   ]
+  },
+  "40-systems/execution-boundaries.md": {
+   "why": "statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "revision: \"f51d16e747\""
+     ],
+     "to": [
+      "revision: \"f51d16e747\"",
+      "corrected_on: \"2026-12-26\""
+     ]
+    },
+    {
+     "from": [
+      "| remote_control, deep_research, image_generation | PAID_TIERS: plan:basic and every higher plan (not free) |"
+     ],
+     "to": [
+      "| remote_control, deep_research, image_generation | PAID_TIERS: plan:premium and every higher plan (premium, max, ultra, team, team_premium, enterprise) |"
+     ]
+    }
+   ]
+  },
+  "40-systems/voice-and-media.md": {
+   "why": "statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "revision: \"f51d16e747\""
+     ],
+     "to": [
+      "revision: \"f51d16e747\"",
+      "corrected_on: \"2026-12-26\""
+     ]
+    },
+    {
+     "from": [
+      "Plan names in the code are `free`, `pro`, `max`, `max_15x`, `team`, `team_premium`, `enterprise`. Display labels: Free, Premium (`pro`), Max, Ultra (`max_15x`), Team, Team Premium, Enterprise. [code] (packages/contracts/types/src/billing-catalog.ts:5-14, :176-230) The tier policy used for voice limits folds several plans together: `pro`, `team` become product tier pro; `max`, `max_15x`, `team_premium` become product tier max; `enterprise` stays; anything else is free. [code] (packages/contracts/types/src/model-catalog.ts:1691-1710)"
+     ],
+     "to": [
+      "Plan names in the code are `free`, `premium`, `max`, `ultra`, `team`, `team_premium`, `enterprise`; each is the name the plan is sold under. [code] (`BillingPlanTier` in packages/contracts/types/src/billing-catalog.ts) The tier policy used for voice limits folds several plans together: `premium` and `team` become product tier premium; `max`, `ultra` and `team_premium` become product tier max; `enterprise` stays; Free, Local Mode and own key are free. [code] (`PRODUCT_TIER_BY_PLAN` in packages/contracts/types/src/model-catalog.ts)"
+     ]
+    },
+    {
+     "from": [
+      "| Capability | plan:free | plan:basic | plan:pro (Premium) | plan:max | plan:max_15x (Ultra) | plan:enterprise |",
+      "| --- | --- | --- | --- | --- | --- | --- |",
+      "| Live voice and dictation | Yes, 10 min per calendar month shared pool | Yes, paid usage budget | Yes, paid usage budget | Yes, paid usage budget | Yes, paid usage budget | Yes, paid usage budget |",
+      "| Image generation (normal route) | No | No | Yes | Yes | Yes | Yes |",
+      "| Video generation (normal route) | No | No | No | No | Yes | Yes |",
+      "| Video seconds per month | not applicable | not applicable | not applicable | not applicable | 300 | no cap in policy (null) |",
+      "| Free daily offer via free-quota route | 10 images, 5 videos per UTC day when an offering is ready | same offer shape (managed-chat plans without the paid capability) | not needed for images; videos: offer shape | offer shape for video | not needed | not needed |"
+     ],
+     "to": [
+      "| Capability | plan:free | plan:premium | plan:max | plan:ultra | plan:enterprise |",
+      "| --- | --- | --- | --- | --- | --- |",
+      "| Live voice and dictation | Yes, a shared monthly pool (`voiceMinutesPerMonth`) | Yes, paid usage budget | Yes, paid usage budget | Yes, paid usage budget | Yes, paid usage budget |",
+      "| Image generation (normal route) | No | Yes | Yes | Yes | Yes |",
+      "| Video generation (normal route) | No | No | No | Yes | Yes |",
+      "| Video seconds per month | not applicable | not applicable | not applicable | `videoSecondsPerMonth` of the max tier | no cap in policy (null) |",
+      "| Free daily offer via free-quota route | `limitedMediaOffer` in `apps/web/config/free-pools.json`, when an offering is ready | not needed for images; videos: offer shape | offer shape for video | not needed | not needed |"
+     ]
+    },
+    {
+     "from": [
+      "Sources: voice flags and minutes [code] (model-catalog.ts:1252-1256 free; :1288-1290 pro; :1336-1343 max; :1387-1392 enterprise); capability tiers [code] (billing-catalog.ts:356-357: image `PRO_TIERS` = pro, max, max_15x, team, team_premium, enterprise; video = max_15x, enterprise); video seconds [code] (model-catalog.ts:1343, tier-unit-quota-service.ts:57-58). The `team` and `team_premium` plans pass the image capability; only `team_premium` folds to product tier max for voice and video seconds, and neither passes the video capability. The Free-plan voice allowance applies to any plan for which `isFreeBillingPlanTier` is true, which is `free` only. [code] (free-voice-allowance.ts:47; billing-catalog.ts:260)"
+     ],
+     "to": [
+      "Sources: voice flags and minutes [code] (`TIER_POLICIES` in model-catalog.ts); capability tiers [code] (`BILLING_PLAN_CAPABILITY_TIERS` in billing-catalog.ts: image is every paid plan; video is ultra and enterprise); video seconds [code] (`videoSecondsPerMonth` in model-catalog.ts; tier-unit-quota-service.ts:57-58). The `team` and `team_premium` plans pass the image capability; only `team_premium` folds to product tier max for voice and video seconds, and neither passes the video capability. The Free-plan voice allowance applies to any plan for which `isFreeBillingPlanTier` is true, which is `free` only. [code] (free-voice-allowance.ts:47; billing-catalog.ts:260)"
+     ]
+    },
+    {
+     "from": [
+      "- Free media terms: read `limitedMediaOffer` in `apps/web/config/free-pools.json` and the section 'Free image and video' in `docs/runbooks/free-quota-models.md`; check `/operator#quota` for what is serving."
+     ],
+     "to": [
+      "- Free media terms: read `limitedMediaOffer` in `apps/web/config/free-pools.json` and the section 'Free image and video' in `docs/runbooks/free-quota-models.md`; check the founder console at `/admin` for what is serving."
+     ]
+    },
+    {
+     "from": [
+      "| Image generation on the managed route needs a subscription and the image_generation capability: pro (Premium), max, max_15x (Ultra), team, team_premium, enterprise. Free get 403 plan_upgrade_required. | read in the code | `packages/contracts/types/src/billing-catalog.ts:356`; `apps/web/app/api/media/image/lib/managed-image-generation.ts` |",
+      "| Video generation capability is limited to max_15x (Ultra) and enterprise; Max does not pass it even though the Max tier policy has video slots and a 300 second monthly cap. | read in the code | `packages/contracts/types/src/billing-catalog.ts:357`; `packages/contracts/types/src/model-catalog.ts:1336-1343`; `apps/web/app/api/media/video/generate/route.ts:982` |"
+     ],
+     "to": [
+      "| Image generation on the managed route needs a subscription and the image_generation capability: premium, max, ultra, team, team_premium, enterprise. Free get 403 plan_upgrade_required. | read in the code | `packages/contracts/types/src/billing-catalog.ts:356`; `apps/web/app/api/media/image/lib/managed-image-generation.ts` |",
+      "| Video generation capability is limited to ultra and enterprise; Max does not pass it even though the Max tier policy has video slots and a 300 second monthly cap. | read in the code | `packages/contracts/types/src/billing-catalog.ts:357`; `packages/contracts/types/src/model-catalog.ts:1336-1343`; `apps/web/app/api/media/video/generate/route.ts:982` |"
+     ]
+    },
+    {
+     "from": [
+      "Provider choice is not hard-coded in the routes. Voice and media models are resolved from routing slots (`voice_live`, `voice_transcription`, `voice_speech`, `image_generation`, `video_generation`) and the model catalog. Model identifiers live in `packages/ai/model-registry/catalog/models.curation.json` and `packages/ai/model-registry/catalog/model-families.json`, not in this page. [code] (packages/contracts/types/src/model-catalog.ts:1252-1392 lists the slots each plan may use)"
+     ],
+     "to": [
+      "Provider choice is not hard-coded in the routes. Voice and media models are resolved from routing slots (`voice_live`, `voice_transcription`, `voice_speech`, `image_generation`, `video_generation`) and the model catalog. Since 2026-12-22 no model serves `voice_speech` or `video_generation`: read-aloud uses the device's own voice and video is off. Each slot carries the reason as `unavailable` in `packages/ai/model-registry/catalog/routing-policies.json`. Model identifiers live in `packages/ai/model-registry/catalog/models.curation.json` and `packages/ai/model-registry/catalog/model-families.json`, not in this page. [code] (packages/contracts/types/src/model-catalog.ts:1252-1392 lists the slots each plan may use)"
+     ]
+    },
+    {
+     "from": [
+      "Execution boundary in one sentence: live voice, read-aloud, image and video generation always need AGI servers and an outside provider (mode:cloud). The one fully on-device voice path is mobile dictation. [code] (apps/mobile/src/features/voice/services/voiceInput.ts:438, :493 set `requiresOnDeviceRecognition: true`; apps/mobile/src/features/voice/services/liveVoiceAvailability.ts, LIVE_VOICE_LOCAL_MODE_REASON)"
+     ],
+     "to": [
+      "Execution boundary in one sentence: live voice, image and video generation always need AGI servers and an outside provider (mode:cloud); read-aloud does only while a cloud voice is served. The one fully on-device voice path is mobile dictation. [code] (apps/mobile/src/features/voice/services/voiceInput.ts:438, :493 set `requiresOnDeviceRecognition: true`; apps/mobile/src/features/voice/services/liveVoiceAvailability.ts, LIVE_VOICE_LOCAL_MODE_REASON)"
+     ]
+    },
+    {
+     "from": [
+      "- mode:cloud: live voice, read-aloud (server voice), dictation through the server, all image and video generation."
+     ],
+     "to": [
+      "- mode:cloud: live voice, read-aloud (server voice, when one is served), dictation through the server, all image and video generation."
+     ]
+    },
+    {
+     "from": [
+      "| Free users get limited image and video through a separate route: 10 images and 5 videos per user per UTC day, only when a free quota offering of that kind is ready. | read in the code | `apps/web/config/free-pools.json:3501-3503`; `apps/web/lib/server/free-quota-catalogue.ts:81-93`; `apps/web/lib/server/free-quota-turn.ts:858-900` |"
+     ],
+     "to": [
+      "| Free users get limited image and video through a separate route: a number per user per UTC day set by `limitedMediaOffer`, only when a free quota offering of that kind is ready. | read in the code | `apps/web/config/free-pools.json`; `apps/web/lib/server/free-quota-catalogue.ts:81-93`; `apps/web/lib/server/free-quota-turn.ts:858-900` |"
+     ]
+    },
+    {
+     "from": [
+      "- **Image and video through the free-quota route**: a separate, limited offer. `limitedMediaOffer.dailyCapPerUser` is 10 images and 5 videos per user per UTC day, admitted only for plans that have managed chat but not the paid capability. The turn is served by `serveFreeQuotaTurn` on `/api/models/free-quota/completions`, only when a free quota offering of that kind is ready (terms review current, console check, allowance left). [code] (apps/web/config/free-pools.json:3501-3503; apps/web/lib/server/free-quota-catalogue.ts:81-93; apps/web/features/models/lib/free-media.ts:49-57)"
+     ],
+     "to": [
+      "- **Image and video through the free-quota route**: a separate, limited offer. `limitedMediaOffer.dailyCapPerUser` sets the number of images and of videos per user per UTC day, admitted only for plans that have managed chat but not the paid capability. The turn is served by `serveFreeQuotaTurn` on `/api/models/free-quota/completions`, only when a free quota offering of that kind is ready (terms review current, console check, allowance left). [code] (apps/web/config/free-pools.json:3501-3503; apps/web/lib/server/free-quota-catalogue.ts:81-93; apps/web/features/models/lib/free-media.ts:49-57)"
+     ]
+    },
+    {
+     "from": [
+      "Voice, images and video are managed-cloud features served by the web app's API routes. Live voice, dictation and read-aloud use the voice routes. Images use durable jobs polled by id. Video uses a durable workflow polled by id. Free gets 10 voice minutes a month and a capped daily offer of 10 images and 5 videos from a separate free-quota route. Paid image generation starts at Premium; video is Ultra and Enterprise only. Mobile dictation runs on the device. No run is recorded."
+     ],
+     "to": [
+      "Voice, images and video are managed-cloud features served by the web app's API routes. Live voice, dictation and read-aloud use the voice routes. Images use durable jobs polled by id. Video uses a durable workflow polled by id. Free gets a monthly pool of voice minutes and a capped daily offer of images and videos from a separate free-quota route. Paid image generation starts at Premium. Video belongs to Ultra and Enterprise, and is off since 2026-12-22 because no video model is served. Mobile dictation runs on the device. No run is recorded."
+     ]
+    }
+   ]
+  },
+  "40-systems/memory-projects-and-context.md": {
+   "why": "statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "revision: \"f51d16e747\""
+     ],
+     "to": [
+      "revision: \"f51d16e747\"",
+      "corrected_on: \"2026-12-26\""
+     ]
+    },
+    {
+     "from": [
+      "- The `projects` and `memory_personalization` capabilities are on for the tiers free, pro, max, max_15x, team, team_premium and enterprise (billing-catalog.ts:322-350). These are Cloud-chat tiers. `local-only` and `byok` are not in that list. [code]",
+      "- Project count limit: free 5; basic, pro, max_15x and team unlimited; enterprise by contract (billing-catalog.ts, free-plan-entitlements.ts:10). The limit is enforced in `api:POST /api/projects`.",
+      "- Knowledge storage is shared with the Library: free 500 MiB, basic 4 GiB, pro 20 GiB, max_15x 100 GiB (billing-catalog.ts). Over the limit the upload is refused."
+     ],
+     "to": [
+      "- The `projects` and `memory_personalization` capabilities are on for the tiers free, premium, max, ultra, team, team_premium and enterprise (`CLOUD_CHAT_TIERS` in billing-catalog.ts). These are Cloud-chat tiers. `local-only` and `byok` are not in that list. [code]",
+      "- Project count limit: `projects` in `BILLING_PLAN_PRODUCT_LIMITS` (billing-catalog.ts). Free has a small number; Enterprise is set by contract. The limit is enforced in `api:POST /api/projects`.",
+      "- Knowledge storage is shared with the Library: `knowledgeStorageBytes` in the same table. Over the limit the upload is refused."
+     ]
+    },
+    {
+     "from": [
+      "- How do plan tiers max and team_premium limit projects and knowledge storage? Only free, pro, max_15x and team were read."
+     ],
+     "to": []
+    }
+   ]
+  },
+  "40-systems/authorization-and-workspaces.md": {
+   "why": "statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "revision: \"f51d16e747\""
+     ],
+     "to": [
+      "revision: \"f51d16e747\"",
+      "corrected_on: \"2026-12-26\""
+     ]
+    },
+    {
+     "from": [
+      "Platform operators are user ids listed in the environment variable named `AGI_PLATFORM_ADMIN_USER_IDS`. An organization `owner` or `admin` never qualifies. A non-operator, or a device token, gets 404, not 403. An unset list denies everyone. [code] (apps/web/lib/auth-guards.ts:26-52, apps/web/features/admin/lib/platform-admin-access.ts:6-24). Routes under `/api/admin/*` are checked by `check:admin-route-guards`. Operator access to a customer's content goes through time-limited support access grants with scopes (conversations, files, projects, connectors, billing, audit_logs, workspace_settings, background_jobs) and a hash-chained trail. [code] (apps/web/lib/server/support-access-service.ts:11-30)"
+     ],
+     "to": [
+      "Two groups reach the platform's own administration. The platform admin is a user id in the environment variable named `AGI_PLATFORM_ADMIN_USER_IDS` and may do everything. A staff member has a role, and passes only the routes that role's capability covers (`requireStaffCapability`); the account must be active, use a verified company email and have a second factor (apps/web/lib/server/staff-access.ts). An organization `owner` or `admin` never qualifies. Anybody else, or a device token, gets 404, not 403. An unset list leaves no platform admin. Roles, limits and records are in [administration.md](../../docs/architecture/administration.md). [code] (apps/web/lib/auth-guards.ts, apps/web/features/admin/lib/platform-admin-access.ts:6-24). Routes under `/api/admin/*` are checked by `check:admin-route-guards`. Operator access to a customer's content goes through time-limited support access grants with scopes (conversations, files, projects, connectors, billing, audit_logs, workspace_settings, background_jobs) and a hash-chained trail. [code] (apps/web/lib/server/support-access-service.ts:11-30)"
+     ]
+    },
+    {
+     "from": [
+      "| Platform operators are user ids in an environment allowlist (AGI_PLATFORM_ADMIN_USER_IDS); org admins never qualify; non-operators and device tokens get 404; an unset list denies all. | read in the code | `apps/web/lib/auth-guards.ts:26-52`; `apps/web/features/admin/lib/platform-admin-access.ts:6-24` |"
+     ],
+     "to": [
+      "| The platform admin is a user id in an environment allowlist (AGI_PLATFORM_ADMIN_USER_IDS); a staff member passes the routes their role's capability covers; org admins never qualify; everybody else and device tokens get 404. | read in the code | `apps/web/lib/auth-guards.ts`; `apps/web/lib/server/staff-access.ts`; `apps/web/features/admin/lib/platform-admin-access.ts:6-24` |"
+     ]
+    }
+   ]
+  },
+  "40-systems/model-catalog-and-routing.md": {
+   "why": "statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "revision: \"f51d16e747\""
+     ],
+     "to": [
+      "revision: \"f51d16e747\"",
+      "corrected_on: \"2026-12-26\""
+     ]
+    },
+    {
+     "from": [
+      "Models come from one generated catalog (curated JSON compiled into a registry for TypeScript and Rust). Family slots say which generation is live. Auto picks a model per message from plan, task, capability, privacy rules, health and expected cost. Manual choice is plan-gated. Each app warns or falls back when a model lacks an ability. Two resolvers (TypeScript, Rust) share one policy and a conformance fixture. Review update: 8 of 28 live family defaults were promoted without the eval gate, and 27 of 28 family fallback chains are empty. Local needs no account (Mobile after its age confirmation, CLI, VS Code); the Local Mode plan is listed for web, desktop and mobile in the plan table only, and web and the public Electron Desktop have no Local mode."
+     ],
+     "to": [
+      "Models come from one generated catalog (curated JSON compiled into a registry for TypeScript and Rust). Family slots say which generation is live. Auto picks a model per message from plan, task, capability, privacy rules, health and expected cost. Manual choice is plan-gated. Each app warns or falls back when a model lacks an ability. Two resolvers (TypeScript, Rust) share one policy and a conformance fixture. Every family fallback chain is empty, and most live family defaults serve under a dated owner exemption. Local needs no account (Mobile after its age confirmation, CLI, VS Code); the Local Mode plan is listed for web, desktop and mobile in the plan table only, and web and the public Electron Desktop have no Local mode."
+     ]
+    },
+    {
+     "from": [
+      "## What it is and why it exists"
+     ],
+     "to": [
+      "What the catalog holds, field by field, and how to read it: [model-registry.md](../../docs/architecture/model-registry.md). How a model is added, promoted and retired: [model-lifecycle.md](../../docs/runbooks/model-lifecycle.md). This page keeps how Auto, manual choice and each app use it.",
+      "",
+      "## What it is and why it exists"
+     ]
+    },
+    {
+     "from": [
+      "The generated registry today has 394 models, 463 routes, 38 harnesses and 15 runtime profiles (counted by reading `generated/registry.json` for this page; this is a snapshot, not a stable fact). [executed-by-reading, not a test run] 389 models are `live`."
+     ],
+     "to": [
+      "On 2026-12-26 the generated registry had 106 models, 149 routes, 40 harnesses and 15 runtime profiles (counted in `packages/ai/model-registry/generated/registry.json`; the numbers change with each sync). [code]"
+     ]
+    },
+    {
+     "from": [
+      "`model-families.json` has 28 family slots. Each has an `active` model, a `previous` one, a bounded `fallbackChain` (policy limit 3), a history, and a snapshot of price, capabilities and limits taken at promotion. [code] (model-families.json policy.fallbackChainLimit; families.*) Promotion gates are: provider availability, family identity, lifecycle eligibility, capability coverage, regression thresholds (cost rise limit 25%), registry validation. Preview models never take a stable slot. [code] (model-families.json policy)"
+     ],
+     "to": [
+      "`model-families.json` holds the family slots (20 on 2026-12-26). Each has an `active` model, a `previous` one, a bounded `fallbackChain` (policy limit 3), a history, and a snapshot of price, capabilities and limits taken at promotion. [code] (model-families.json policy.fallbackChainLimit; families.*) Promotion gates are: provider availability, family identity, lifecycle eligibility, capability coverage, regression thresholds (cost rise limit 25%), registry validation. Preview models never take a stable slot. [code] (model-families.json policy)"
+     ]
+    },
+    {
+     "from": [
+      "Current state (read 2026-11-24): of the 28 slots, 13 are marked `seeded` (taken from the authored roster, no gate run) and 15 carry a real promotion record. [code] (model-families.json) **Eight active records say the eval gate was not run**: openai/gpt-frontier, gpt-balanced, gpt-fast, gpt-image; (model name), (model name); google/(model name) (different wording, same meaning) and google/gemini-flash-image. At least one says it was made on the owner's instruction. [code] (model-families.json, families.*.active.promotionReason; re-counted by script on 2026-11-24) So several live defaults skipped the promotion gate that AGENTS.md:§4 describes. [inferred]"
+     ],
+     "to": [
+      "Current state (read 2026-12-26): of the 20 slots, 5 are marked `seeded` (taken from the authored roster, no gate run) and 15 carry a promotion record. [code] (model-families.json) **18 active records carry an `ownerExemption`**, a dated decision that lets a model serve without the safety screen or the comparison test. An exemption is permission, not evidence that a test passed."
+     ]
+    },
+    {
+     "from": [
+      "**Fallback chains are almost always empty.** 27 of 28 slots have a `fallbackChain` of length 0 and one has length 1, though the policy limit is 3. For most families the only recovery from a bad promotion is rollback to the `previous` model, not a fallback chain. [code] (model-families.json, counted by script; packages/ai/model-registry/scripts/families.mjs:374)"
+     ],
+     "to": [
+      "**Every fallback chain is empty**, though the policy limit is 3 (D-2026-11-30-12 says why). The only recovery from a bad promotion is rollback to the `previous` model, not a fallback chain. [code] (model-families.json, counted by script; packages/ai/model-registry/scripts/families.mjs:374)"
+     ]
+    },
+    {
+     "from": [
+      "2. **Pick a cost band.** Aliases are `auto` (default, computed per task), `auto-economy`, `auto-balanced`, `auto-premium`. For `auto`, the task chooses the band (for example simple chat and general use economy, coding and reasoning premium, long context balanced). Then `resolveRoutingLane` clamps the band by the plan's entry in `tierMaximumProfiles`: free and basic economy, pro balanced, max, enterprise and byok premium. The plan id is first passed through `normalizeTier`, because `tierMaximumProfiles` has no keys for `max_15x`, `team` or `team_premium`; an unknown result defaults to economy. [code] (routing-policies.json auto.aliases, autoProfileByTask, tierMaximumProfiles; auto.ts:1198-1206)",
+      "3. **Take the ordered slots** for that task and band, restricted to the plan's allow-list `tierAllowedSlots` (six entries: free, pro, max, enterprise, byok). Free gets three slots. A separate `fallbackSlot` is also chosen per tier from that list. This allow-list, not only the band clamp, decides which models a plan can reach. [code] (auto.ts:1205-1207; routing-policies.json auto.tierAllowedSlots)"
+     ],
+     "to": [
+      "2. **Pick a cost band.** Aliases are `auto` (default, computed per task), `auto-economy`, `auto-balanced`, `auto-premium`. For `auto`, the task chooses the band (for example simple chat and general use economy, coding and reasoning premium, long context balanced). Then `resolveRoutingLane` clamps the band by the plan's entry in `tierMaximumProfiles`: free economy, premium balanced, max, enterprise and byok premium. The plan id is first passed through `normalizeTier`, because `tierMaximumProfiles` has no keys for `ultra`, `team` or `team_premium`. [code] (routing-policies.json auto.aliases, autoProfileByTask, tierMaximumProfiles; auto.ts:1198-1206)",
+      "3. **Take the ordered slots** for that task and band, restricted to the plan's allow-list `tierAllowedSlots` (five keys: free, premium, max, enterprise, byok). Free has four slots. A separate `fallbackSlot` is also chosen per tier from that list. This allow-list, not only the band clamp, decides which models a plan can reach. [code] (auto.ts:1205-1207; routing-policies.json auto.tierAllowedSlots)"
+     ]
+    },
+    {
+     "from": [
+      "**Plans.** Display names come from `BILLING_PLAN_PRICING`: Local Mode, Local Mode + your key, Free, Premium (id `pro`), Max, Ultra (id `max_15x`), Team, Team Premium, Enterprise. [code] (packages/contracts/types/src/billing-catalog.ts:166-230) Plan ids in routing are `free`, `pro`, `max`, `enterprise`, `byok`; `team` maps to `pro`, `max_15x` and `team_premium` map to `max`; unknown strings fall to `free`. [code] (auto.ts:650-680) Relationship names: plan:free, plan:pro (Premium), plan:max, plan:max_15x (Ultra), plan:enterprise."
+     ],
+     "to": [
+      "**Plans.** Display names come from `BILLING_PLAN_PRICING`: Local Mode, Local Mode + your key, Free, Premium, Max, Ultra, Team, Team Premium, Enterprise. The ids of the paid plans are `premium`, `max`, `ultra`, `team`, `team_premium` and `enterprise`. [code] (packages/contracts/types/src/billing-catalog.ts) Routing has five tiers, `free`, `premium`, `max`, `enterprise` and `byok`; `ROUTING_TIER_BY_PLAN` maps each plan to one, and a plan key it does not know is refused, not read as Free. [code] (packages/ai/routing/src/auto.ts)"
+     ]
+    },
+    {
+     "from": [
+      "**Plan limits on Auto.** Two tables in the policy: the highest cost band (`tierMaximumProfiles`) and the allowed slots (`tierAllowedSlots`), each keyed free, pro, max, enterprise, byok. Free gets three slots (`free_workhorse`, `free_workhorse_fast`, `fast_anthropic`) and the economy band; basic five slots and economy; pro, max and enterprise progressively more. The selectable `auto` alias carries `tierPolicy.minTier: basic`. [code] (routing-policies.json auto.tierAllowedSlots, tierMaximumProfiles, aliases.auto.tierPolicy; auto.ts:1198-1207; model-catalog.ts:956-975) These are two mechanisms that both name Free: the alias gate says Premium, while the lane clamp and slot list serve Free an economy band. How the picker and server reconcile them was not traced. [unknown] See Gaps."
+     ],
+     "to": [
+      "**Plan limits on Auto.** Two tables in the policy: the highest cost band (`tierMaximumProfiles`) and the allowed slots (`tierAllowedSlots`), each keyed free, premium, max, enterprise, byok. Free gets four slots (`free_workhorse`, `free_workhorse_fast`, `fast_anthropic`, `fast_qwen`) and the economy band; premium, max and enterprise get more. The selectable `auto` alias carries `tierPolicy.minTier: premium`. [code] (routing-policies.json auto.tierAllowedSlots, tierMaximumProfiles, aliases.auto.tierPolicy; auto.ts:1198-1207; model-catalog.ts:956-975) These are two mechanisms that both name Free: the alias gate says Premium, while the lane clamp and slot list serve Free an economy band. How the picker and server reconcile them was not traced. [unknown] See Gaps."
+     ]
+    },
+    {
+     "from": [
+      "**Plan limits on manual choice.** Three tables decide a named model: `tierAllowedModels` (economy, pro additions, flagship additions) in the catalog, `minTier` on the model, and `canAccessModelForSubscriptionTier`. Free may name only economy models marked `minTier: free`. Pro adds the pro tier; Max and Enterprise add flagships. [code] (model-catalog.ts:2196-2262) A locked model shows a plan label in the picker. [code] (model-picker.ts:247-270)"
+     ],
+     "to": [
+      "**Plan limits on manual choice.** Three tables decide a named model: `tierAllowedModels` (economy, premium additions, flagship additions) in the catalog, `minTier` on the model, and `canAccessModelForSubscriptionTier`. Free may name only economy models marked `minTier: free`. Premium adds the premium tier; Max and Enterprise add flagships. [code] (model-catalog.ts:2196-2262) A locked model shows a plan label in the picker. [code] (model-picker.ts:247-270)"
+     ]
+    },
+    {
+     "from": [
+      "**Provider switching inside one conversation** is allowed only for max, max_15x, team_premium and enterprise. [code] (packages/contracts/types/src/design-system/user-identity.ts:50-52; apps/mobile/src/features/model-picker/tierGuard.ts)"
+     ],
+     "to": [
+      "**Provider switching inside one conversation** is allowed only for max, ultra, team_premium and enterprise. [code] (packages/contracts/types/src/design-system/user-identity.ts:50-52; apps/mobile/src/features/model-picker/tierGuard.ts)"
+     ]
+    },
+    {
+     "from": [
+      "| The generated registry read on 2026-11-24 holds 394 models, 463 routes, 38 harnesses and 15 runtime profiles; 389 models are live. | read in the code | `packages/ai/model-registry/generated/registry.json` |"
+     ],
+     "to": [
+      "| The generated registry read on 2026-12-26 holds 106 models, 149 routes, 40 harnesses and 15 runtime profiles. | read in the code | `packages/ai/model-registry/generated/registry.json` |"
+     ]
+    },
+    {
+     "from": [
+      "| model-families.json has 28 family slots; each has active, previous, fallbackChain (limit 3), history and snapshots; defaults point at family:<provider>/<family>. | read in the code | `packages/ai/model-registry/catalog/model-families.json`; `packages/ai/model-registry/catalog/routing-policies.json` |",
+      "| 13 of 28 family slots are seeded (no gate run); 8 active promotion records say the eval gate was not run (openai gpt-frontier, gpt-balanced, gpt-fast, gpt-image; anthropic (model name), (model name); google (model name), gemini-flash-image). | read in the code | `packages/ai/model-registry/catalog/model-families.json (script count on 2026-11-24: 28 slots, 8 'not run')` |",
+      "| Family fallback chains are empty for 27 of 28 slots and hold one entry in the other, though the policy limit is 3; recovery from a bad promotion is mostly rollback to the previous model. | read in the code | `packages/ai/model-registry/catalog/model-families.json (script count)`; `packages/ai/model-registry/scripts/families.mjs:374` |"
+     ],
+     "to": [
+      "| model-families.json holds the family slots; each has active, previous, fallbackChain (limit 3), history and snapshots; defaults point at family:<provider>/<family>. | read in the code | `packages/ai/model-registry/catalog/model-families.json`; `packages/ai/model-registry/catalog/routing-policies.json` |",
+      "| On 2026-12-26, 5 of 20 family slots are seeded (no gate run) and 18 active records carry an owner exemption. | read in the code | `packages/ai/model-registry/catalog/model-families.json` |",
+      "| Every family fallback chain is empty, though the policy limit is 3; recovery from a bad promotion is rollback to the previous model. | read in the code | `packages/ai/model-registry/catalog/model-families.json (script count)`; `packages/ai/model-registry/scripts/families.mjs:374` |"
+     ]
+    },
+    {
+     "from": [
+      "| Auto aliases are auto (default), auto-economy, auto-balanced, auto-premium; auto computes the band per task, and resolveRoutingLane clamps it by tierMaximumProfiles (free/basic economy, pro balanced, max/enterprise/byok premium) after normalizeTier; unknown tiers default to economy. | read in the code | `packages/ai/model-registry/catalog/routing-policies.json auto.aliases, autoProfileByTask, tierMaximumProfiles`; `packages/ai/routing/src/auto.ts:1198-1207` |",
+      "| tierMaximumProfiles and tierAllowedSlots each have six keys (free, pro, max, enterprise, byok); max_15x, team and team_premium rely on normalizeTier. Free's allowed slots are free_workhorse, free_workhorse_fast, fast_anthropic, fast_qwen. | read in the code | `packages/ai/model-registry/catalog/routing-policies.json auto.tierMaximumProfiles, auto.tierAllowedSlots`; `packages/ai/routing/src/auto.ts:1198-1207` |",
+      "| The auto alias has tierPolicy minTier basic while Free has an economy band and three allowed slots; the reconciliation is not traced. | read in the code | `packages/ai/model-registry/catalog/routing-policies.json auto.aliases.auto.tierPolicy` |"
+     ],
+     "to": [
+      "| Auto aliases are auto (default), auto-economy, auto-balanced, auto-premium; auto computes the band per task, and resolveRoutingLane clamps it by tierMaximumProfiles (free economy, premium balanced, max/enterprise/byok premium) after normalizeTier. | read in the code | `packages/ai/model-registry/catalog/routing-policies.json auto.aliases, autoProfileByTask, tierMaximumProfiles`; `packages/ai/routing/src/auto.ts:1198-1207` |",
+      "| tierMaximumProfiles and tierAllowedSlots each have five keys (free, premium, max, enterprise, byok); ultra, team and team_premium rely on normalizeTier. Free's allowed slots are free_workhorse, free_workhorse_fast, fast_anthropic, fast_qwen. | read in the code | `packages/ai/model-registry/catalog/routing-policies.json auto.tierMaximumProfiles, auto.tierAllowedSlots`; `packages/ai/routing/src/auto.ts:1198-1207` |",
+      "| The auto alias has tierPolicy minTier premium while Free has an economy band and four allowed slots; the reconciliation is not traced. | read in the code | `packages/ai/model-registry/catalog/routing-policies.json auto.aliases.auto.tierPolicy` |"
+     ]
+    },
+    {
+     "from": [
+      "| Plan display names: Local Mode, Local Mode + your key, Free, Premium (id pro), Max, Ultra (id max_15x), Team, Team Premium, Enterprise. | read in the code | `packages/contracts/types/src/billing-catalog.ts:166-230` |"
+     ],
+     "to": [
+      "| Plan display names: Local Mode, Local Mode + your key, Free, Premium, Max, Ultra, Team, Team Premium, Enterprise. | read in the code | `packages/contracts/types/src/billing-catalog.ts:166-230` |"
+     ]
+    },
+    {
+     "from": [
+      "| Free may name only economy models marked minTier free; pro adds pro models; max and enterprise add flagships. | read in the code | `packages/contracts/types/src/model-catalog.ts:2196-2262` |",
+      "| Switching provider inside one conversation is allowed only for max, max_15x, team_premium and enterprise. | read in the code | `packages/contracts/types/src/design-system/user-identity.ts:50-52` |"
+     ],
+     "to": [
+      "| Free may name only economy models marked minTier free; premium adds premium models; max and enterprise add flagships. | read in the code | `packages/contracts/types/src/model-catalog.ts:2196-2262` |",
+      "| Switching provider inside one conversation is allowed only for max, ultra, team_premium and enterprise. | read in the code | `packages/contracts/types/src/design-system/user-identity.ts:50-52` |"
+     ]
+    },
+    {
+     "from": [
+      "| The Rust crate agiworkforce-model-registry holds a second resolver (resolve_auto_route) over the same generated policy; both replay one conformance fixture, and which is canonical is undecided. | read in the code | `crates/agiworkforce-model-registry/tests/auto_route_conformance.rs:1-12`; `crates/agiworkforce-model-registry/src/lib.rs:1298` |"
+     ],
+     "to": [
+      "| The Rust crate agiworkforce-model-registry holds a second resolver (resolve_auto_route) over the same generated policy; both replay one conformance fixture. TypeScript is canonical for managed routing, Rust for local and own-key work (D-2026-11-28-12). | read in the code | `crates/agiworkforce-model-registry/tests/auto_route_conformance.rs:1-12`; `crates/agiworkforce-model-registry/src/lib.rs:1298` |"
+     ]
+    },
+    {
+     "from": [
+      "- Which resolver is canonical, TypeScript or Rust? The conformance test header says the question is undecided.",
+      "- The default auto alias has minTier basic while tierAllowedSlots.free and tierMaximumProfiles.free exist. How do the picker and server reconcile Auto for Free accounts?",
+      "- Challenge 'free users get Auto at economy band mixes two mechanisms': partly upheld. The page now separates the alias gate (minTier basic), the lane clamp and slot list (both serve Free), and the TypeScript-only Free Auto stage. The claim that Free is served only by the free-auto path was not confirmed: resolveRoutingLane applies tierMaximumProfiles and tierAllowedSlots to free directly. The max_15x, team and team_premium points were upheld and added (normalizeTier).",
+      "- Challenge on the seeded count stands: 13 of 28 seeded was not re-counted by this check (the evaluation.seeded path did not match in a re-count script) and is kept from the earlier read and the reviewer's count; re-verify with pnpm models:families."
+     ],
+     "to": [
+      "- The default auto alias has minTier premium while tierAllowedSlots.free and tierMaximumProfiles.free exist. How do the picker and server reconcile Auto for Free accounts?",
+      "- Challenge 'free users get Auto at economy band mixes two mechanisms': partly upheld. The page now separates the alias gate (minTier premium), the lane clamp and slot list (both serve Free), and the TypeScript-only Free Auto stage. The claim that Free is served only by the free-auto path was not confirmed: resolveRoutingLane applies tierMaximumProfiles and tierAllowedSlots to free directly. The ultra, team and team_premium points were upheld and added (normalizeTier)."
+     ]
+    },
+    {
+     "from": [
+      "- Should the eight family slots promoted without the eval gate be re-gated, and should family fallback chains be filled (27 of 28 are empty)?"
+     ],
+     "to": []
+    },
+    {
+     "from": [
+      "- `AGENTS.md section 4 (promotion keeps gate evidence)`: States that promotion keeps the prior model, a bounded fallback chain and gate evidence. The code says: Eight active family records say the eval gate was not run, 13 slots are seeded without a gate, and 27 of 28 fallback chains are empty. (packages/ai/model-registry/catalog/model-families.json (script count 2026-11-24))"
+     ],
+     "to": [
+      "- `AGENTS.md section 4 (promotion keeps gate evidence)`: States that promotion keeps the prior model, a bounded fallback chain and gate evidence. The code says: Every fallback chain is empty, 5 slots are seeded without a gate, and most active records rest on a dated owner exemption. (packages/ai/model-registry/catalog/model-families.json, read 2026-12-26)"
+     ]
+    },
+    {
+     "from": [
+      "| A named model is served as 'explicit'; if it is ineligible the resolver returns explicit_model_ineligible, unless fallbackToAutoForCapabilityMismatch is set (mobile and Chrome set it, web exact selection clears it). | read in the code | `packages/ai/routing/src/auto.ts:1750-1850`; `apps/mobile/src/features/chat/utils/cloudDispatchRouting.ts:94`; `apps/extension/src/features/cloud-bridge/managedChatRouting.ts:55`; `apps/web/lib/server/managed-cloud-routing/admission.ts:253` |"
+     ],
+     "to": [
+      "| A named model is served as 'explicit'; if it is ineligible the resolver returns explicit_model_ineligible, unless fallbackToAutoForCapabilityMismatch is set (mobile and Chrome set it, web exact selection clears it). | read in the code | `packages/ai/routing/src/auto.ts:1750-1850`; `apps/mobile/src/features/chat/utils/cloudDispatchRouting.ts`; `apps/extension/src/features/cloud-bridge/managedChatRouting.ts:55`; `apps/web/lib/server/managed-cloud-routing/admission.ts:253` |"
+     ]
+    }
+   ]
+  },
+  "40-systems/inference-providers.md": {
+   "why": "statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "revision: \"f51d16e747\""
+     ],
+     "to": [
+      "revision: \"f51d16e747\"",
+      "corrected_on: \"2026-12-26\""
+     ]
+    },
+    {
+     "from": [
+      "## What it is and why it exists"
+     ],
+     "to": [
+      "How the registry records a developer, a provider, a host and a route: [model-registry.md](../../docs/architecture/model-registry.md). What to do when a provider fails: [provider-outage.md](../../docs/runbooks/provider-outage.md). This page keeps the adapters and their behaviour.",
+      "",
+      "## What it is and why it exists"
+     ]
+    },
+    {
+     "from": [
+      "2. `resolveProviderFromModel` picks the provider from the catalog; if the vendor key is missing and an OpenRouter slug exists, it falls to OpenRouter. [code] (apps/web/lib/services/provider-adapter-service.ts:185-225)"
+     ],
+     "to": [
+      "2. `resolveProviderFromModel` returns the provider of the selected route, or the catalog provider when no route is given. It never moves a request to a gateway because a vendor key is missing; a route that cannot be used is an error. [code] (apps/web/lib/services/provider-adapter-service.ts)"
+     ]
+    },
+    {
+     "from": [
+      "- **Rotation** to another route happens above that, in `managed-failover.ts`. Eligible classes: connection, server_error, server_overload, capacity_off_switch, api_timeout, rate_limit, quota_exhausted, empty_response, unsupported_input; plus credential rejection (`auth`), which blocks that provider's remaining routes. Never rotated: billing_exhausted, safety, content_blocked. [code] (managed-failover.ts:102-150,234-248)",
+      "- **Auto vs named model.** Across models only for Auto. A named model may rotate to other routes of the same model; it is never answered by a different model. An unfunded account may rotate once, for Auto only. [code] (managed-failover.ts:1-60,171-180)"
+     ],
+     "to": [
+      "- **Rotation** to another route happens above that, in `managed-failover.ts`. Eligible classes: connection, server_error, server_overload, capacity_off_switch, api_timeout, rate_limit, quota_exhausted, empty_response, unsupported_input; plus credential rejection (`auth`), which blocks that provider's remaining routes. Never rotated: safety, content_blocked. An unfunded provider account (billing_exhausted) rotates only as the next point says. [code] (`NEVER_ROTATE_CATEGORIES` and `billingRotationScope` in managed-failover.ts)",
+      "- **Auto vs named model.** Across models only for Auto. A named model may rotate to other routes of the same model; it is never answered by a different model. When our account at a provider is out of funds, a turn whose provider the person did not pin may move to another route of the same model, and Auto may also cross to another model once. [code] (`billingRotationScope` in managed-failover.ts)"
+     ]
+    },
+    {
+     "from": [
+      "| desktop/local-chat | mode:local | local-text (ollama, lmstudio) | partial |"
+     ],
+     "to": [
+      "| desktop/local-chat | mode:local | local-text (ollama, lmstudio, llamacpp, vllm; the last two are served only by the retained Tauri code) | partial |"
+     ]
+    },
+    {
+     "from": [
+      "- **Worked example.** A managed Auto turn gets a 529 on the first route: it retries the same route up to the overload limit within the 40 s first-token budget, then rotates to the next admitted route, even to another model. A pinned model rotates only to another route of the same model. If the error was billing_exhausted it does not rotate (except one Auto exception). [code] (provider-deadlines.ts; managed-failover.ts)"
+     ],
+     "to": [
+      "- **Worked example.** A managed Auto turn gets a 529 on the first route: it retries the same route up to the overload limit within the 40 s first-token budget, then rotates to the next admitted route, even to another model. A pinned model rotates only to another route of the same model. If the error was billing_exhausted, an unpinned turn moves to another route of the same model, and Auto may change model once. [code] (provider-deadlines.ts; managed-failover.ts)"
+     ]
+    },
+    {
+     "from": [
+      "| Rotation categories: connection, server_error, server_overload, capacity_off_switch, api_timeout, rate_limit, quota_exhausted, empty_response, unsupported_input. Never rotated: billing_exhausted, safety, content_blocked. | read in the code | `apps/web/app/api/llm/v1/chat/completions/lib/managed-failover.ts:102-150` |"
+     ],
+     "to": [
+      "| Rotation categories: connection, server_error, server_overload, capacity_off_switch, api_timeout, rate_limit, quota_exhausted, empty_response, unsupported_input. Never rotated: safety, content_blocked. billing_exhausted moves an unpinned turn to another route of the same model, and Auto to another model once. | read in the code | `apps/web/app/api/llm/v1/chat/completions/lib/managed-failover.ts` |"
+     ]
+    }
+   ]
+  },
+  "60-engineering/troubleshooting.md": {
+   "why": "statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "revision: \"f51d16e747\""
+     ],
+     "to": [
+      "revision: \"f51d16e747\"",
+      "corrected_on: \"2026-12-26\""
+     ]
+    },
+    {
+     "from": [
+      "| A plan name in docs differs from the code tier | Tier ids in code are `free`, `pro`, `max`, `max_15x`, `team`, `team_premium`, and others | managed-usage-limits.ts | Read the catalog, not prose [inferred] |"
+     ],
+     "to": [
+      "| A plan name in docs differs from the code tier | Tier ids in code are `free`, `premium`, `max`, `ultra`, `team`, `team_premium` and `enterprise`, plus `local-only` and `byok`; older stored keys are read through renamed-plan-keys.ts | packages/contracts/types/src/billing-catalog.ts | Read the catalog, not prose [code] |"
+     ]
+    },
+    {
+     "from": [
+      "| Web typecheck needs a raised heap | `NODE_OPTIONS=--max-old-space-size=8192` | AGENTS.md section 12 |"
+     ],
+     "to": [
+      "| Web typecheck needs a raised heap | `NODE_OPTIONS=--max-old-space-size=10240` | docs/development/troubleshooting.md |"
+     ]
+    },
+    {
+     "from": [
+      "- **An out-of-funds provider is not an auth failure.** `billing_exhausted` is kept separate from `auth` so the turn does not rotate onto another paid provider. It is shown as a 503 on our side, not a 402 for the user [code]."
+     ],
+     "to": [
+      "- **An out-of-funds provider is not an auth failure.** `billing_exhausted` is kept separate from `auth`: an unpinned turn may move to another route of the same model, and only Auto may change model, once (`billingRotationScope` in managed-failover.ts). It is shown as a 503 on our side, not a 402 for the user [code]."
+     ]
+    },
+    {
+     "from": [
+      "- Which plan names do users see for each tier id (basic, pro, max, max_15x, team, team_premium)? The owner renamed plans, and I did not read the display catalog."
+     ],
+     "to": []
+    }
+   ]
+  },
+  "60-engineering/monitoring.md": {
+   "why": "statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "revision: \"f51d16e747\""
+     ],
+     "to": [
+      "revision: \"f51d16e747\"",
+      "corrected_on: \"2026-12-26\""
+     ]
+    },
+    {
+     "from": [
+      "Monitoring covers the web app only in depth. Production emits structured pino logs with trace and request ids, OpenTelemetry metrics and spans, and optional Sentry errors. Vercel crons (on the Mac Studio, its own scheduler) probe health every 10 minutes and burn-rate alerts every 30. Alerts go through one dispatcher by email, pager and channel. Read a request by its x-request-id. Desktop, mobile, CLI and extension have only crash or error reporting."
+     ],
+     "to": [
+      "Monitoring covers the web app only in depth. Production emits structured pino logs with trace and request ids, OpenTelemetry metrics and spans, and optional Sentry errors. Vercel crons (on the Mac Studio, its own scheduler) probe health every 10 minutes and evaluate burn-rate alerts every hour. Alerts go through one dispatcher by email, pager and channel. Read a request by its x-request-id. Desktop, mobile, CLI and extension have only crash or error reporting."
+     ]
+    },
+    {
+     "from": [
+      "## Purpose"
+     ],
+     "to": [
+      "What detects an outage, who is told and what to do: [incident-response.md](../../docs/runbooks/incident-response.md). Where production runs, and who notices when a part fails: [infrastructure.md](../../docs/architecture/infrastructure.md). This page explains the signals themselves.",
+      "",
+      "## Purpose"
+     ]
+    },
+    {
+     "from": [
+      "**Reading Vercel request logs from outside the dashboard.** The owner's working notes describe an HTTP call to the Vercel request-logs API with a CLI token, 50 rows per call, filtered by `requestPath` [unknown to the repo]. No document in the repository states this. Treat it as unverified here."
+     ],
+     "to": [
+      "Where the lines are kept, and for how long: \"Reading and keeping logs\" below."
+     ]
+    },
+    {
+     "from": [
+      "### B. Follow a request across a queue"
+     ],
+     "to": [
+      "### Reading and keeping logs",
+      "",
+      "**Where they are today.** Production runs on Vercel, so its lines are in the project's Logs page there, for the founder or somebody the founder has let in. Filter by the `request_id` that the person's response carried. Vercel keeps them for a short time and no log drain is configured; the exact time and the export steps are in [personal-data-breach.md](../../docs/runbooks/personal-data-breach.md).",
+      "",
+      "**Where they will be on the self-hosted stack** (decided and prepared, not done). `bash infrastructure/self-host/live.sh logs <program>` shows one program, `logs <program> full` everything kept, and `live.sh access-log` shows who used the machine and for what. Each program keeps a few files of fixed size (the `logging` options in `infrastructure/self-host/compose.yaml`), so the oldest lines go first and a busy day shortens the history.",
+      "",
+      "**What this means for an incident.** Save the logs before anything else: before a restart, a rollback or a rotated key. A line that is needed for longer does not belong in the logs. Security events are rows in `security_audit_logs`, and account and staff actions are in the audit records; how long each is kept is in [RETENTION_MATRIX.md](../../docs/architecture/RETENTION_MATRIX.md).",
+      "",
+      "### B. Follow a request across a queue"
+     ]
+    },
+    {
+     "from": [
+      "- `/operator` has tabs `services`, `dashboards`, `routing`, `jobs` and `costs` for platform operators [requirement] (docs/runbooks/admin-surfaces.md, section on `/operator`). The dashboard panels come from `SERVICE_DASHBOARDS` [code] (apps/web/lib/observability/dashboards.ts:33)."
+     ],
+     "to": [
+      "- The founder console at `/admin` shows services, dashboards, routing, jobs and costs to the platform admin, and to staff what their role covers. The old address `/operator` redirects there [code] (apps/web/app/operator/route.ts; docs/runbooks/admin-surfaces.md). The dashboard panels come from `SERVICE_DASHBOARDS` [code] (apps/web/lib/observability/dashboards.ts:33)."
+     ]
+    },
+    {
+     "from": [
+      "| Route observability guard | `scripts/check-route-observability.mjs` | Script exists. Its package script name I did not confirm [unknown]. |"
+     ],
+     "to": [
+      "| Route observability guard | `scripts/check-route-observability.mjs` | Run it as `pnpm check:route-observability` [code] (package.json). |"
+     ]
+    },
+    {
+     "from": [
+      "- **No document teaches reading production logs.** The incident runbook names log lines and the Vercel cron log but gives no command, no log-query recipe and no field list. This page rebuilds it from code. The Vercel request-logs API recipe exists only in private owner notes, not in the repository [unknown]."
+     ],
+     "to": [
+      "- **Reading production logs has not been rehearsed.** This page gives the fields and the places; no recorded exercise shows somebody following one request from a report to its log lines."
+     ]
+    },
+    {
+     "from": [
+      "- **`docs/standards/domain-events.md` is about durable events, not operational monitoring.** It does not say how an event relates to logs or traces. Its table has 29 event rows [code] by my count of the table (39 matches for lines starting with a backtick include other tables, so I did not use that figure)."
+     ],
+     "to": [
+      "- **`docs/standards/domain-events.md` is about durable events, not operational monitoring.** It does not say how an event relates to logs or traces. Its table is the list of events."
+     ]
+    },
+    {
+     "from": [
+      "| vercel.json defines 47 cron jobs; health-probe runs every 10 minutes and evaluate-slo-burn at :05 and :35. | read in the code | `vercel.json crons` |"
+     ],
+     "to": [
+      "| vercel.json defines 47 cron jobs; health-probe runs every 10 minutes and evaluate-slo-burn once an hour, at :05. | read in the code | `vercel.json crons` |"
+     ]
+    },
+    {
+     "from": [
+      "| The /operator page has tabs services, dashboards, routing, jobs, costs among eighteen. | stated requirement | `docs/runbooks/admin-surfaces.md, What is on /operator` |"
+     ],
+     "to": [
+      "| The founder console is at /admin; /operator redirects to it. | read in the code | `apps/web/app/operator/route.ts`; `docs/runbooks/admin-surfaces.md` |"
+     ]
+    },
+    {
+     "from": [
+      "- Where is the supported way to read Vercel request logs documented? Only a private owner note describes the API call.",
+      "- Is the package script name for scripts/check-route-observability.mjs defined?"
+     ],
+     "to": []
+    }
+   ]
+  },
+  "90-meta/outdated-documents.md": {
+   "why": "statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "112 places in 101 project documents (and code comments) that no longer match the code, found while writing the system, app and engineering pages. Each names what is outdated, what the code says, and where. On main since 2026-11-24, 26 of these, in 23 documents, are corrected; each was confirmed against the code by a second reader. Sixteen other corrections were made and then taken back because they were not plain facts or did not hold. Findings about decision records, generated documents, the known-flaws register, the pinned design skill and `AGENTS.md` itself were not applied. The project's own register for such findings is `audit/doc-corrections/contradictions-register.md`."
+     ],
+     "to": [
+      "This is the list as it was found on 2026-11-24, kept as a record. Most of the documents in it have been rewritten since, many of them on 2026-12-26, so read a document itself before you act on a line here. A finding that is still open belongs in `audit/doc-corrections/contradictions-register.md`.",
+      "",
+      "112 places in 101 project documents (and code comments) that no longer match the code, found while writing the system, app and engineering pages. Each names what is outdated, what the code says, and where. On main since 2026-11-24, 26 of these, in 23 documents, are corrected; each was confirmed against the code by a second reader. Sixteen other corrections were made and then taken back because they were not plain facts or did not hold. Findings about decision records, generated documents, the known-flaws register, the pinned design skill and `AGENTS.md` itself were not applied. The project's own register for such findings is `audit/doc-corrections/contradictions-register.md`."
      ]
     }
    ]

@@ -1,6 +1,6 @@
 {
- "built_on": "2026-12-25",
- "built_at_commit": "dfa86138e0",
+ "built_on": "2026-12-26",
+ "built_at_commit": "3f3477a658",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "features": [
@@ -66436,7 +66436,7 @@
     "Tool approvals",
     "Connector permissions (allow, ask, deny)"
    ],
-   "description": "For each tool call the server decides run, ask or refuse using a nine-row table: saved Deny first, saved Allow unless untrusted content plus private data plus an outbound path meet, then the account default. A call that needs a person pauses the run in a stored checkpoint; a decision from any device resumes it, only for the exact calls asked.",
+   "description": "For each tool call the server decides run, ask or refuse using one ordered table: saved Deny first, saved Allow unless untrusted content plus private data plus an outbound path meet, then the account default. A call that needs a person pauses the run in a stored checkpoint; a decision from any device resumes it, only for the exact calls asked.",
    "area": "92",
    "area_title": "Tool-calling and agent-loop components",
    "implementation": {
@@ -66563,7 +66563,7 @@
     "S92.25 checkpoint store",
     "S92.30 runtime recovery manager"
    ],
-   "description": "On our servers, each Cloud agent turn is saved as a run with its ordered events, tool and model results, approval checkpoints and (for a multi-step task) a plan. The turn runs in a durable workflow, so it can outlive the connection. A sweep every 15 minutes ends runs whose worker has gone, marking them failed or cancelled with a reason.",
+   "description": "On our servers, each Cloud agent turn is saved as a run with its ordered events, tool and model results, approval checkpoints and (for a multi-step task) a plan. The turn runs in a durable workflow, so it can outlive the connection. A sweep (once an hour until launch day) ends runs whose worker has gone, marking them failed or cancelled with a reason.",
    "area": "92",
    "area_title": "Tool-calling and agent-loop components",
    "implementation": {

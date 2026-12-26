@@ -2,7 +2,7 @@
 id: 'KB-README'
 type: 'readme'
 title: 'AGI Workforce knowledge base'
-last_reviewed: '2026-12-25'
+last_reviewed: '2026-12-26'
 ---
 
 # AGI Workforce knowledge base
@@ -15,7 +15,7 @@ It answers, for any feature: what it is, why it exists, how a person uses it, ho
 
 | You want                                                                           | Open                                                                    |
 | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Which document owns a subject, and how complete that documentation is              | [../docs/README.md](../docs/README.md) (subject index)                  |
+| Which document owns a subject, and how complete that documentation is              | [../docs/company/documentation-map.md](../docs/company/documentation-map.md) |
 | The product in one page                                                            | [00-start/product-overview.md](00-start/product-overview.md)            |
 | How the whole system fits together                                                 | [00-start/system-architecture.md](00-start/system-architecture.md)      |
 | What a word means (product name, interface label, code name)                       | [00-start/glossary.md](00-start/glossary.md)                            |
@@ -66,7 +66,7 @@ Trust a statement by its label ([evidence-and-status.md](00-start/evidence-and-s
 
 ## State
 
-The pages were written from the code as it stood at commit `f51d16e747` on 2026-11-24. The competitor pages were extended on 2026-12-12 with Gemini evidence (official pages read 2026-12-07), AGI status as of its trace date, and the capabilities all three leaders have re-traced against main on 2026-12-12. The lists of requirement items, gaps and test items were rebuilt the same day from the capability ledger after 27 items were added to it; the nine features that hold those new items have a list page only, not a ten-section page. On 2026-12-25 the statements that the fixes of that day made wrong were corrected; those pages carry `corrected_on` in their header, and the rest of their text still dates from `last_reviewed`.
+The pages were written from the code as it stood on 2026-11-24. The competitor pages were extended on 2026-12-12 with Gemini evidence (official pages read 2026-12-07), AGI status as of its trace date, and the capabilities all three leaders have re-traced against main on 2026-12-12. The lists of requirement items, gaps and test items were rebuilt the same day from the capability ledger after 27 items were added to it; the nine features that hold those new items have a list page only, not a ten-section page. On 2026-12-25 the statements that the fixes of that day made wrong were corrected; those pages carry `corrected_on` in their header, and the rest of their text still dates from `last_reviewed`. On 2026-12-26 the statements about plans, limits, models, connectors, migrations and tool approvals that a review of the documentation had found false in the system, app and engineering pages were corrected the same way; the rest of those pages was not read again. Many feature pages in `20-features/` still name the old plan keys (`pro`, `max_15x`, `basic`): read them as Premium, Ultra and a plan that no longer exists. Subjects that now have an owner in `docs/architecture/` link to it at the top; `40-systems/agents-tools-and-automation.md` was rewritten as a short map to those owners.
 
 | | Count |
 |---|---:|
@@ -80,8 +80,8 @@ The pages were written from the code as it stood at commit `f51d16e747` on 2026-
 | Hands-on test items (item and app) | 7200 |
 | Open gaps | 10644 |
 | Relationship map | 25176 nodes, 88189 edges |
-| Links checked / broken | 28358 / 0 |
-| References to project files checked / not found | 37794 / 213 |
+| Links checked / broken | 28379 / 0 |
+| References to project files checked / not found | 37816 / 207 |
 
 **How far to trust it.** Almost everything here was written by reading code; very little has been run. A second reader of the same model checked 535 statements on 48 sampled feature pages: 356 fully correct, 153 partly wrong, 16 wrong. Those pages were corrected. The other feature pages have not been re-read, so expect about one statement in three to be imprecise and about one in thirty to be wrong until they are. Details: [90-meta/review.md](90-meta/review.md).
 

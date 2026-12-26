@@ -43974,9 +43974,9 @@
               "Tool approvals",
               "Connector permissions (allow, ask, deny)"
             ],
-            "summary": "For each tool call the server decides run, ask or refuse using a nine-row table: saved Deny first, saved Allow unless untrusted content plus private data plus an outbound path meet, then the account default. A call that needs a person pauses the run in a stored checkpoint; a decision from any device resumes it, only for the exact calls asked.",
+            "summary": "For each tool call the server decides run, ask or refuse using one ordered table: saved Deny first, saved Allow unless untrusted content plus private data plus an outbound path meet, then the account default. A call that needs a person pauses the run in a stored checkpoint; a decision from any device resumes it, only for the exact calls asked.",
             "purpose": {
-              "what_it_does": "resolveToolCallGate walks a frozen table of nine ranks and returns allow, ask or deny with a machine reason (apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts:68-160). Calls that must ask are saved with the messages and arguments in a checkpoint row and the stream ends; the approve endpoint claims the row and resumes the loop (apps/web/app/api/llm/v1/chat/completions/approve/route.ts:200-230; apps/web/lib/services/cloud-agent-run-service.ts:1908-2000).",
+              "what_it_does": "resolveToolCallGate walks a frozen table of 13 ranks and returns allow, ask or deny with a machine reason (apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts:68-160). Calls that must ask are saved with the messages and arguments in a checkpoint row and the stream ends; the approve endpoint claims the row and resumes the loop (apps/web/app/api/llm/v1/chat/completions/approve/route.ts:200-230; apps/web/lib/services/cloud-agent-run-service.ts:1908-2000).",
               "why_it_exists": "The assistant can act on real accounts. The person must control risky actions, and a prompt-injection that tries to send private data out must not run silently. D-2026-09-15-01 sets the default posture: read-only tools run without asking and writes, sends and similar keep asking (doc: docs/decisions/2026-09-15-founder-decisions.md:40-46).",
               "who_uses_it": "Every hosted chat user whose model calls tools; workspace admins (autonomous approvals can be disabled for members); scheduled and unattended runs.",
               "problems_solved": [
@@ -44034,10 +44034,10 @@
             },
             "current_implementation": {
               "working": [
-                "Nine-rank gate: 1 saved deny; 2 device step with a device host allowed; 3 saved allow with trifecta escalates; 4 saved allow; 5 saved ask; 6 manual mode with a policy auto-approved tool allows; 7 manual mode asks; 8 trifecta escalates; 9 otherwise allow (tool-call-gate.ts:68-128; doc: docs/security/security.md section 1.1).",
+                "The gate has 13 ranks: 1 saved deny; 2 to 5 decide each step of an agent's own cloud computer (blocked, hand over to the person, ask, allow); 6 device step with a device host allowed; 7 saved allow with trifecta escalates; 8 saved allow; 9 saved ask; 10 manual mode with a policy auto-approved tool allows; 11 manual mode asks; 12 trifecta escalates; 13 otherwise allow (TOOL_CALL_GATE_RANKS in tool-call-gate.ts; doc: docs/security/security.md section 1.1).",
                 "Trifecta is true when untrusted content is in context or arrives in the same batch, a sensitive source is reachable, and the tool creates an egress path; an undeclared tool counts as egress (tool-call-gate.ts:130-136; tool-metadata.ts:876-882).",
                 "Escalate means ask when attended; deny when unattended unless the run can pause and the caller allows it (tool-call-gate.ts:146-157; tool-loop.ts:3841-3846).",
-                "In 'auto' approval mode the account policy is not consulted (rank 6 needs manual mode) but a saved deny and the trifecta still apply (tool-call-gate.ts:68-128). The mode is manual when any MCP or connector tool is offered or any tool is not auto-approved by the policy (tool-loop-routing.ts:144-151).",
+                "In 'auto' approval mode the account policy is not consulted (rank 10 needs manual mode) but a saved deny and the trifecta still apply (tool-call-gate.ts:68-128). The mode is manual when any MCP or connector tool is offered or any tool is not auto-approved by the policy (tool-loop-routing.ts:144-151).",
                 "Policy auto-approval: under auto_approve_read_only only declared, read, reversible, no-egress tools run unasked, plus flagged web search, fetch and sandbox code; autonomous allows all non-destructive tools; ask_every_time allows none; device steps and browser commands never auto-approve (tool-metadata.ts:1083-1100).",
                 "Checkpoint save validates the pending calls (1 to 32), event cursor continuity and a complete approval boundary, or throws (cloud-agent-run-service.ts:1416-1470).",
                 "Claim: only a pending checkpoint younger than 24 hours; decisions must name exactly the pending call ids; the row moves to 'resuming' under a lease token; a second answer gets a conflict 'already answered on another device' (cloud-agent-run-service.ts:1908-2000). The approve route passes a 86,400 second lease (approve/route.ts:227).",
@@ -44100,7 +44100,7 @@
                 "A resumed approved call runs with the arguments saved at pause."
               ],
               "inferred": [
-                "Approval mode 'auto' is used when the turn offers only tools the policy auto-approves; combined with rank 9, those run unasked [inferred from tool-loop-routing.ts:144-151].",
+                "Approval mode 'auto' is used when the turn offers only tools the policy auto-approves; combined with rank 13, those run unasked [inferred from tool-loop-routing.ts:144-151].",
                 "The 'allow once' and 'always allow' choices go through the scoped-approval planner (approve/route.ts:236-250,340-470) [inferred]."
               ],
               "proposed": [
@@ -44113,7 +44113,7 @@
                 "kind": "service",
                 "name": "resolveToolCallGate / TOOL_CALL_GATE_RANKS",
                 "path": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts",
-                "role": "Nine-row decision table and trifecta test"
+                "role": "Ordered decision table of 13 ranks and trifecta test"
               },
               {
                 "kind": "service",
@@ -44589,7 +44589,8 @@
               "Retention of the audit log and of resolved checkpoint rows.",
               "Whether Own key and Local modes use any of this gate.",
               "Contents of the approval tests."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F092-06",
@@ -45184,7 +45185,7 @@
               "S92.25 checkpoint store",
               "S92.30 runtime recovery manager"
             ],
-            "summary": "On our servers, each Cloud agent turn is saved as a run with its ordered events, tool and model results, approval checkpoints and (for a multi-step task) a plan. The turn runs in a durable workflow, so it can outlive the connection. A sweep every 15 minutes ends runs whose worker has gone, marking them failed or cancelled with a reason.",
+            "summary": "On our servers, each Cloud agent turn is saved as a run with its ordered events, tool and model results, approval checkpoints and (for a multi-step task) a plan. The turn runs in a durable workflow, so it can outlive the connection. A sweep (once an hour until launch day) ends runs whose worker has gone, marking them failed or cancelled with a reason.",
             "purpose": {
               "what_it_does": "Keeps the state of a Managed Cloud agent turn on the server instead of in the open request. It stores the run row (state, model, last event number, cancel request), every event in order, a receipt for each model call and tool call (including its result), versioned approval checkpoints that hold messages and pending tool calls, and a Work plan row. A reaper then settles runs that nothing is driving any more. (apps/web/db/neon/0061_cloud_agent_runs.sql:9-39; apps/web/db/neon/0063_cloud_agent_execution_operations.sql:19-39; apps/web/db/neon/0062_cloud_agent_approval_checkpoints.sql:9-35; apps/web/lib/services/cloud-agent-run-reaper.ts:90)",
               "why_it_exists": "A long agent task must not die when a tab closes, a phone loses signal or a server invocation ends. Events are stored by sequence number so Web, Desktop and Mobile can reconnect and replay the same activity. (apps/web/db/neon/0061_cloud_agent_runs.sql:1-7) Operation receipts stop a retried step from repeating a paid or changing action. (apps/web/db/neon/0063_cloud_agent_execution_operations.sql:1-7)",
@@ -45244,7 +45245,7 @@
                 "Versioned approval checkpoints holding request, messages and 1 to 32 pending calls, claimed once under a lease; 24 hour expiry constant (apps/web/db/neon/0062_cloud_agent_approval_checkpoints.sql:19-34; apps/web/lib/services/cloud-agent-run-service.ts:457).",
                 "Durable workflow loop that continues in new invocations until the turn settles (apps/web/lib/workflows/cloud-agent-workflow.ts:77-91).",
                 "Reaper: runs in states queued, planning, running, resuming idle for 1100 seconds (800 s invocation limit + 300 s lease) go to failed, or cancelled if a stop was requested; also cancels the workflow run; batches of 200, up to 25 batches, 240 s budget (apps/web/lib/services/cloud-agent-run-reaper.ts:13-18, 28, 110-125; apps/web/lib/deadline-policy.ts:16; apps/web/lib/services/cloud-agent-execution-service.ts:23).",
-                "Cron route with secret check, scheduled at minutes 10, 25, 40, 55 of each hour (apps/web/app/api/cron/reap-agent-runs/route.ts:13-31; vercel.json:70-71).",
+                "Cron route with secret check, scheduled at minute 10 of each hour until launch day (apps/web/app/api/cron/reap-agent-runs/route.ts:13-31; vercel.json:70-71).",
                 "Work plan row opened for multi-step task runs and settled at the end (apps/web/lib/workflows/steps/work-plan-steps.ts:18-65)."
               ],
               "incomplete": [
@@ -45402,7 +45403,7 @@
                 "kind": "config",
                 "name": "cron schedule",
                 "path": "vercel.json",
-                "role": "Runs the reaper at minutes 10, 25, 40, 55 of each hour (line 70)."
+                "role": "Runs the reaper at minute 10 of each hour until launch day (line 70)."
               },
               {
                 "kind": "endpoint",
@@ -45826,7 +45827,8 @@
               "Whether Desktop, Mobile, Chrome and VS Code actually resume a run after a dropped connection.",
               "Contents of the state check after migration 0196 (planning, resuming, awaiting_approval states were not read in SQL).",
               "Whether the 'archived' run state is user-facing."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F092-08",

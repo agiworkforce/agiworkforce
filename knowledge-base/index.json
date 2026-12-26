@@ -18,7 +18,7 @@
    "type": "glossary",
    "title": "Glossary",
    "path": "00-start/glossary.md",
-   "words": 8093,
+   "words": 8535,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -38,7 +38,7 @@
    "type": "overview",
    "title": "System architecture",
    "path": "00-start/system-architecture.md",
-   "words": 5181,
+   "words": 5225,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -48,9 +48,9 @@
    "type": "index",
    "title": "Requirements",
    "path": "10-requirements/README.md",
-   "words": 557,
+   "words": 552,
    "has_metadata": true,
-   "last_reviewed": "2026-12-05",
+   "last_reviewed": "2026-12-26",
    "revision": ""
   },
   {
@@ -11738,7 +11738,7 @@
    "type": "feature",
    "title": "Approvals and pauses",
    "path": "20-features/092-tool-calling-and-agent-loop-components/F092-05-approvals-and-pauses.md",
-   "words": 3546,
+   "words": 3576,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -11758,7 +11758,7 @@
    "type": "feature",
    "title": "Durable runs and recovery",
    "path": "20-features/092-tool-calling-and-agent-loop-components/F092-07-durable-runs-and-recovery.md",
-   "words": 3970,
+   "words": 3975,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13818,60 +13818,60 @@
    "type": "surface",
    "title": "chrome app",
    "path": "30-surfaces/chrome.md",
-   "words": 3600,
+   "words": 3849,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
-   "revision": "a331aff2e6"
+   "revision": "main after PR 742, 2026-12-26"
   },
   {
    "id": "SURF-cli",
    "type": "surface",
    "title": "cli app",
    "path": "30-surfaces/cli.md",
-   "words": 3751,
+   "words": 4012,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
-   "revision": "a331aff2e6"
+   "revision": "main after PR 742, 2026-12-26"
   },
   {
    "id": "SURF-desktop",
    "type": "surface",
    "title": "desktop app",
    "path": "30-surfaces/desktop.md",
-   "words": 4890,
+   "words": 5373,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
-   "revision": "a331aff2e6"
+   "revision": "main after PR 742, 2026-12-26"
   },
   {
    "id": "SURF-mobile",
    "type": "surface",
    "title": "mobile app",
    "path": "30-surfaces/mobile.md",
-   "words": 4583,
+   "words": 4625,
    "has_metadata": true,
    "last_reviewed": "2026-12-13",
-   "revision": "a331aff2e6"
+   "revision": "main after PR 742, 2026-12-26"
   },
   {
    "id": "SURF-vscode",
    "type": "surface",
    "title": "vscode app",
    "path": "30-surfaces/vscode.md",
-   "words": 7755,
+   "words": 7758,
    "has_metadata": true,
    "last_reviewed": "2026-12-25",
-   "revision": "aaedd36ae5"
+   "revision": "main after PR 742, 2026-12-26"
   },
   {
    "id": "SURF-web",
    "type": "surface",
    "title": "web app",
    "path": "30-surfaces/web.md",
-   "words": 4636,
+   "words": 4740,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
-   "revision": "a331aff2e6"
+   "revision": "main after PR 742, 2026-12-26"
   },
   {
    "id": "INDEX-40-systems",
@@ -13888,17 +13888,17 @@
    "type": "system",
    "title": "Agents, tools and automation",
    "path": "40-systems/agents-tools-and-automation.md",
-   "words": 6076,
+   "words": 1694,
    "has_metadata": true,
-   "last_reviewed": "2026-11-24",
-   "revision": "f51d16e747"
+   "last_reviewed": "2026-12-26",
+   "revision": "2f6f18bcec"
   },
   {
    "id": "SYS-api-and-contracts",
    "type": "system",
    "title": "API and shared contracts",
    "path": "40-systems/api-and-contracts.md",
-   "words": 4682,
+   "words": 4720,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13918,7 +13918,7 @@
    "type": "system",
    "title": "Authorization, workspaces and sharing",
    "path": "40-systems/authorization-and-workspaces.md",
-   "words": 5610,
+   "words": 5674,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13938,7 +13938,7 @@
    "type": "system",
    "title": "Connectors, plugins, skills and MCP",
    "path": "40-systems/connectors-plugins-and-skills.md",
-   "words": 5490,
+   "words": 5520,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13948,7 +13948,7 @@
    "type": "system",
    "title": "Data model and migrations",
    "path": "40-systems/data-model-and-migrations.md",
-   "words": 5736,
+   "words": 5881,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "a331aff2e6"
@@ -13958,7 +13958,7 @@
    "type": "system",
    "title": "Execution boundaries: Local, own key, Cloud",
    "path": "40-systems/execution-boundaries.md",
-   "words": 9363,
+   "words": 9369,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13968,7 +13968,7 @@
    "type": "system",
    "title": "Files, artifacts and storage",
    "path": "40-systems/files-artifacts-and-storage.md",
-   "words": 5166,
+   "words": 5144,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13978,7 +13978,7 @@
    "type": "system",
    "title": "Inference providers",
    "path": "40-systems/inference-providers.md",
-   "words": 5458,
+   "words": 5592,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13998,7 +13998,7 @@
    "type": "system",
    "title": "Memory, projects and context",
    "path": "40-systems/memory-projects-and-context.md",
-   "words": 5699,
+   "words": 5675,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14008,7 +14008,7 @@
    "type": "system",
    "title": "Model catalog and routing",
    "path": "40-systems/model-catalog-and-routing.md",
-   "words": 7500,
+   "words": 7341,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14018,7 +14018,7 @@
    "type": "system",
    "title": "Observability and operations",
    "path": "40-systems/observability-and-operations.md",
-   "words": 5336,
+   "words": 5488,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14038,7 +14038,7 @@
    "type": "system",
    "title": "Security and privacy",
    "path": "40-systems/security-and-privacy.md",
-   "words": 5204,
+   "words": 5516,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14058,7 +14058,7 @@
    "type": "system",
    "title": "AGI Subscription: plans, entitlements, usage and limits",
    "path": "40-systems/subscriptions-entitlements-and-usage.md",
-   "words": 8249,
+   "words": 8650,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14078,7 +14078,7 @@
    "type": "system",
    "title": "Voice, images and video",
    "path": "40-systems/voice-and-media.md",
-   "words": 6394,
+   "words": 6390,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14498,7 +14498,7 @@
    "type": "engineering",
    "title": "Build, test and checks",
    "path": "60-engineering/build-and-test.md",
-   "words": 2835,
+   "words": 2674,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14508,7 +14508,7 @@
    "type": "engineering",
    "title": "Configuration",
    "path": "60-engineering/configuration.md",
-   "words": 5309,
+   "words": 5434,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14518,7 +14518,7 @@
    "type": "engineering",
    "title": "Deployment",
    "path": "60-engineering/deployment.md",
-   "words": 3375,
+   "words": 3558,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "a331aff2e6"
@@ -14528,7 +14528,7 @@
    "type": "engineering",
    "title": "Development setup",
    "path": "60-engineering/development-setup.md",
-   "words": 3332,
+   "words": 3242,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14538,7 +14538,7 @@
    "type": "engineering",
    "title": "Database migrations",
    "path": "60-engineering/migrations.md",
-   "words": 2419,
+   "words": 2691,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "a331aff2e6"
@@ -14548,7 +14548,7 @@
    "type": "engineering",
    "title": "Monitoring",
    "path": "60-engineering/monitoring.md",
-   "words": 3341,
+   "words": 3460,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14558,7 +14558,7 @@
    "type": "engineering",
    "title": "Recovery",
    "path": "60-engineering/recovery.md",
-   "words": 4272,
+   "words": 4771,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "a331aff2e6"
@@ -14568,7 +14568,7 @@
    "type": "engineering",
    "title": "Release procedures per app",
    "path": "60-engineering/release-procedures.md",
-   "words": 430,
+   "words": 512,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "a331aff2e6"
@@ -14578,7 +14578,7 @@
    "type": "engineering",
    "title": "Troubleshooting",
    "path": "60-engineering/troubleshooting.md",
-   "words": 5519,
+   "words": 5513,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -15038,7 +15038,7 @@
    "type": "setup",
    "title": "Test accounts (local only)",
    "path": "70-qa/setup/accounts.md",
-   "words": 469,
+   "words": 472,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20818,7 +20818,7 @@
    "type": "meta",
    "title": "Project documents found out of date",
    "path": "90-meta/outdated-documents.md",
-   "words": 6385,
+   "words": 6435,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20858,9 +20858,9 @@
    "type": "readme",
    "title": "AGI Workforce knowledge base",
    "path": "README.md",
-   "words": 1245,
+   "words": 1333,
    "has_metadata": true,
-   "last_reviewed": "2026-12-25",
+   "last_reviewed": "2026-12-26",
    "revision": ""
   },
   {

@@ -6,11 +6,11 @@ basis: "code inspection and project documents"
 second_reader: "not challenged"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
-corrected_on: "2026-12-25"
+corrected_on: "2026-12-26"
 ---
 # Observability and operations
 
-The web app (Next.js on Vercel) is watched by Pino logs with redaction, Sentry plus optional OTLP traces, OpenTelemetry metrics, and a health endpoint. 47 Vercel crons do background work, and some also detect outages and burning error budgets. Alerts go through one dispatcher (email, pager, channel, out-of-band). Rate limits live in one table backed by Redis. Capacity figures are unmeasured targets. Other apps have only partial telemetry.
+The web app (Next.js on Vercel) is watched by Pino logs with redaction, Sentry plus optional OTLP traces, OpenTelemetry metrics, and a health endpoint. 47 Vercel crons do background work, and some also detect outages and burning error budgets. Most alerts go through one dispatcher (email, pager, channel, out-of-band). Nothing outside the deployment watches it yet. Rate limits live in one table backed by Redis. Capacity figures are unmeasured targets. Other apps have only partial telemetry.
 
 ## What it is and why it exists
 
@@ -20,6 +20,8 @@ Why it exists [requirement]: `docs/runbooks/incident-response.md` says that unti
 
 Scope note: everything below is the **hosted** service. Local inference on desktop and mobile is not watched by any of it [inferred: none of these routes or crons see on-device work]. See SYS-chat-turn-pipeline for the turn path and the subscription pages for quotas and credits.
 
+**Where it runs.** Today the hosted service runs on Vercel and Neon; the move to our own machine is decided and prepared, not done. docs/architecture/infrastructure.md, "Where production runs today", is the one place that says so. The scheduled routes, health checks and alerts are the same code in both homes; what differs is the timer, and where the logs lie. [requirement]
+
 ## How it works today
 
 All statements are [code] unless marked.
@@ -28,7 +30,7 @@ All statements are [code] unless marked.
 - `apps/web/lib/logger.ts` builds a Pino logger. Every record gets `service`, `version` (release SHA), `region`, `deploy_env`, and, inside a request, `trace_id`, `span_id`, `request_id`, `organization_id`, `user_id` (`traceLogFields` in `apps/web/lib/observability/trace-context.ts:96-104`).
 - Deployed runtimes refuse `trace` and `debug` however `LOG_LEVEL` is set; the floor is `info` (`logger.ts` `resolveLogLevel`, `MINIMUM_DEPLOYED_LEVEL`). Development defaults to `debug` with `pino-pretty` unless `AGI_DEV_LOG_FORMAT=json`.
 - Strings and records are redacted by key and by secret pattern before output (`redactLogRecord`, `redactSecrets`; key denylist in `apps/web/lib/observability/log-field-policy.ts`: prompt, body, token, email, password and similar). A repo guard `scripts/check-log-redaction.mjs` loads that policy file (comment at the top of `log-field-policy.ts`).
-- Where logs are shipped is [unknown]: the logger writes to the platform stream; no log drain is configured in the repository.
+- **Where logs go and how long they stay.** The logger writes to the platform's stream, and no log drain is configured in the repository. On Vercel they are read in the project's Logs page or with `vercel logs`; Vercel documents one day of runtime logs on its Pro plan (https://vercel.com/docs/logs/runtime, read 2026-12-26). On our own machine each container keeps 5 files of 20 MB [code] (`infrastructure/self-host/compose.yaml`, `x-common`), read with `live.sh logs <name>`.
 
 ### Traces and spans
 - `apps/web/instrumentation.ts` `register()` runs once at server start. In Node it installs trace storage and the provider tracer, validates environment (fails boot in production unless `AGI_ALLOW_INVALID_ENV=1`), asserts a pooled database endpoint, preloads platform keys, and records configuration states.
@@ -40,7 +42,7 @@ All statements are [code] unless marked.
 - Exported spans pass a privacy filter (`PrivacyFilteredSpanExporter` in `sentry-otel-export.ts`).
 
 ### Metrics
-`apps/web/lib/observability/metrics.ts` defines the OpenTelemetry instruments (names in `METRIC_NAME`, lines 21-62): HTTP request count and duration, span count and duration, tool calls, browser tasks, notification deliveries, `agi.failures` (kinds: api, browser, client, connector, database, mcp, model, notification, remote, tool, worker), database operation count and duration, queue depth, wait, age and stuck, routing decisions, turn counts, time to first token, duration, cost and retries, completions and false-success, denials (layers: capability, policy, entitlement, surface), rejections, client failures, configuration state, media generation. Label values are bounded so series cannot explode (`cardinality.ts`: enumerated, bounded with a default limit of 50, overflow label `other`). `apps/web/lib/observability/dashboards.ts` declares 20 dashboards as data (for example http-traffic, job-health, turn-latency-and-cost, database-health, client-health, completion-truth); rendering them in a vendor tool is [unknown].
+`apps/web/lib/observability/metrics.ts` defines the OpenTelemetry instruments (names in `METRIC_NAME`, lines 21-62): HTTP request count and duration, span count and duration, tool calls, browser tasks, notification deliveries, `agi.failures` (kinds: api, browser, client, connector, database, mcp, model, notification, remote, tool, worker), database operation count and duration, queue depth, wait, age and stuck, routing decisions, turn counts, time to first token, duration, cost and retries, completions and false-success, denials (layers: capability, policy, entitlement, surface), rejections, client failures, configuration state, media generation. Label values are bounded so series cannot explode (`cardinality.ts`: enumerated, bounded with a default limit of 50, overflow label `other`). `apps/web/lib/observability/dashboards.ts` declares 20 dashboards as data (for example http-traffic, job-health, turn-latency-and-cost, database-health, client-health, completion-truth); `/admin#operations` (`GET /api/admin/service-dashboards`) lists each panel with the query that draws it and says whether a metrics backend is configured (`metricsBackendConfigured`). Without `AGI_OTEL_EXPORTER_ENDPOINT` they are definitions and not charts [code].
 
 ### Client failures
 Browsers send closed-vocabulary failure classes (no free text, strict schema) in batches to `api:POST /api/telemetry/client`; it needs CSRF, the `client-telemetry` limit (30 per minute, fail closed), and the user's telemetry consent (`apps/web/app/api/telemetry/client/route.ts`; sender `client-failure-transport.ts`, 20 reports per page budget, 5 s timeout, one attempt).
@@ -51,8 +53,12 @@ Browsers send closed-vocabulary failure classes (no free text, strict schema) in
 ### Detection and alerting
 - `api:GET /api/cron/health-probe` (every 10 min) runs `runHealthChecks()` directly with an 8 s timeout, tracks a failure streak in the key-value store (`agi-health-probe:consecutive-failures`, TTL 1800 s) and pages only on the **second consecutive** miss (`route.ts:21-25, 146-160`). Healthy clears the incident. `unhealthy` maps to critical, `degraded` to warning; a thrown or timed-out check pages critical as `probe_failed` with HTTP 500.
 - `evaluate-slo-burn` (hourly at :05 until launch, `5 * * * *` in `vercel.json`; :05 and :35 from launch day, `docs/runbooks/pre-launch-cost-posture.md`) evaluates error-budget burn and cost or latency anomalies. Fast window 1 h at 14.4x burn is critical; slow window 6 h at 6x is warning; fewer than 20 samples stays silent (`apps/web/lib/server/slo/attainment.ts:210-215`).
-- `page-security-anomalies` (every 30 min), `reconcile-credits` (email on terminal settlements) and `remind-free-quota-renewal` also reach humans [requirement: incident-response.md detector table].
-- `apps/web/lib/server/incident/dispatch.ts` is the one exit: email to the on-call responder (or `AGI_SUPPORT_FALLBACK_EMAIL`), pager webhook (`PAGER_WEBHOOK_URL`), incident channel webhook (`INCIDENT_CHANNEL_WEBHOOK_URL`), and, only if none delivered, an out-of-band webhook (`INCIDENT_OUT_OF_BAND_WEBHOOK_URL` plus token) and a status mirror write (`AGI_STATUS_MIRROR_*`). Escalation level rises with how long the same incident key keeps firing (default 15 min per level), held in the key-value store for 6 hours as `agi-incident:<key>`.
+- `drain-background-jobs` raises an alert when a queue is not draining (`apps/web/lib/server/slo/job-health.ts`), and `recover-reservations` when a global Free budget line trips; both use the dispatcher [code].
+- Five detectors do not use the dispatcher [code]: `remind-free-quota-renewal` and `evaluate-model-rollout` post to the pager and send mail themselves; `reconcile-credits` and `reconcile-billed-plans` send mail only; `page-security-anomalies` (every 30 min) posts only to the pager and, when `PAGER_WEBHOOK_URL` is unset, leaves a log line and answers 200 (`route.ts` in that directory).
+- An empty model provider account raises only the log line `managed_account_unfunded` (`managed-failover.ts`) and the word "unfunded" in Routing health; no alert names it. What to do: docs/runbooks/provider-outage.md.
+- `apps/web/lib/server/incident/dispatch.ts` is the shared exit: email to the on-call responder (or `AGI_SUPPORT_FALLBACK_EMAIL`), pager webhook (`PAGER_WEBHOOK_URL`), incident channel webhook (`INCIDENT_CHANNEL_WEBHOOK_URL`), and, only if none delivered, an out-of-band webhook (`INCIDENT_OUT_OF_BAND_WEBHOOK_URL` plus token) and a status mirror write (`AGI_STATUS_MIRROR_*`). Escalation level rises with how long the same incident key keeps firing (default 15 min per level), held in the key-value store for 6 hours as `agi-incident:<key>`.
+
+- `apps/web/lib/observability/uptime-heartbeat.ts` signals an outside monitor after each probe that reached a conclusion, when `AGI_UPTIME_HEARTBEAT_URL` is set [code]. No such monitor exists yet (`INFRA-58`) [requirement].
 
 ### Health and status
 - `api:GET /api/health` is public, rate limited (`health-check`, 30 per minute), `Cache-Control: no-store`. It serves a cached result (60 s render cache, stale after 120 s). A stale result triggers one shared refresh bounded to 8 s; if that fails it answers 503 with `stale: true`. `unhealthy` also answers 503; `healthy` and `degraded` answer 200 (`app/api/health/route.ts:81-111`). Public check messages are reduced to `unavailable` or `not configured` so no component name leaks.
@@ -60,7 +66,7 @@ Browsers send closed-vocabulary failure classes (no free text, strict schema) in
 - Core checks (database, environment, cache) failing means `unhealthy`; Stripe, chat routing, work queues, voice routing, search, vector and identity failing means `degraded` (`apps/web/lib/server/health-check.ts:474-500`). The key-value store is core on purpose: rate limiting fails closed, so turns cannot be served without it.
 
 ### Rate limits
-`apps/web/lib/rate-limit.ts` holds `rateLimitConfigs` (147 named buckets, each with a limit, a window and `failClosed`). Limits are enforced in Redis-compatible shared storage with an 800 ms limiter budget. Key points are in Rules.
+`apps/web/lib/rate-limit.ts` holds `rateLimitConfigs`: one named bucket for each kind of call, with a limit, a window and `failClosed`. Limits are enforced in Redis-compatible shared storage with an 800 ms limiter budget. Key points are in Rules.
 
 ## Implementation map
 
@@ -119,7 +125,7 @@ Objectives are computed from named production tables over a 30-day window. Examp
 ### Stores
 - Key-value store (Upstash Redis REST, or Vercel KV names): rate limit counters (prefix `agi-rl:<bucket>`), managed turn slots (`agi-turns:<userId>`, TTL 360 s), health streak, incident state.
 - Postgres (Neon): the SLO source tables above, `credit_settlement_jobs`, `background_jobs`, `mcp_response_cache`. Table list for observability itself is [unknown] beyond these.
-- Domain events (`docs/standards/domain-events.md`): 29 catalogued events named `<namespace>.<object>.<verb>`, each with data class, PII fields, retention class and consumers (audit-log, siem-export, product-analytics, notifications, read-model). Retention class is set by the catalogue, not the producer. Delivery is at least once; consumers dedupe on `dedupeKey`.
+- Domain events (`docs/standards/domain-events.md` holds the catalogue): events named `<namespace>.<object>.<verb>`, each with data class, PII fields, retention class and consumers (audit-log, siem-export, product-analytics, notifications, read-model). Retention class is set by the catalogue, not the producer. Delivery is at least once; consumers dedupe on `dedupeKey`.
 - Device stores: none are used by this subject on the server. CLI crash reports go to a local `crash-reports` folder (max 20 pending) before upload (`apps/cli/src/crash_reports.rs:13-20`).
 
 ### Configuration names (purpose only)
@@ -133,7 +139,7 @@ Objectives are computed from named production tables over a 30-day window. Examp
 - `api:POST /api/telemetry/client` needs CSRF and telemetry consent; a browser that refused telemetry sends nothing (`client-failure-transport.ts` `mayReport`).
 
 ### Rate limit rules
-- Production **requires** shared-store credentials: importing `rate-limit.ts` throws `SEV-WEB-13` in a production runtime without them (`rate-limit.ts:22-30`).
+- Production **requires** shared-store credentials: importing `rate-limit.ts` throws `SEV-WEB-13` in a production runtime without them (`rate-limit.ts`).
 - Each bucket is `failClosed` true or false. When the shared store errors or times out (800 ms) a fail-closed bucket refuses with 429 and `Retry-After: 60` and a fail-open bucket admits. The deployment policy `AGI_RATE_LIMIT_REDIS_OUTAGE_POLICY` can force either; default is fail-closed when credentials exist or in production (`redis-outage-policy.ts`). If the store's request quota is exhausted the limiter falls back to per-instance counting and sets `X-RateLimit-Degraded: shared-store-quota` (`rate-limit.ts` catch block).
 - Examples [code]: `chat-message` 20 per minute fail open; `llm-completion` 30 per minute per user fail closed; `llm-completion-ip` 1500 per minute fail closed; `chat-conversation` 60 per minute; `health-check` 30 per minute; `client-telemetry` 30 per minute fail closed; `guest-chat-device` and `guest-chat-ip` per day from `GUEST_CHAT_CONFIG` fail closed; `default` 100 per minute.
 - **Plan scaling:** keys in `TIER_SCALED_KEYS` (`llm-completion`, `chat-message`, `chat-conversation`, `chat-conversation-read`, `chat-conversation-list`, `image-generation`, `video-generation`, `audio-transcription`, `voice-speech`, `voice-live-session`) multiply the base limit by the plan's `maxConcurrentTurns` from `BILLING_PLAN_PRODUCT_LIMITS` in `@agiworkforce/types` (`rate-limit.ts` `resolveTierRateLimit`). Plan names and values live in that package, not here. Whether every caller passes the plan tier is [unknown].
@@ -154,25 +160,25 @@ Objectives are computed from named production tables over a 30-day window. Examp
 | App | What is observed | Basis |
 | --- | --- | --- |
 | surface:web | Everything above: logs, traces, metrics, health, status, crons, rate limits, client failure ingest | [code] |
-| surface:desktop | Electron shows the hosted web app, so server-side watching applies; the desktop bundle has its own Sentry-related code and a Sentry React dependency (`apps/desktop/package.json:93`, apps/desktop/electron/dist/main.cjs (not found) log sink); what it sends, and whether consent gates it, was not established | [code], [unknown] for behavior |
-| surface:mobile | Calls the same hosted API and its limits (`mobile-*` buckets in `rate-limit.ts`, for example `mobile-push-token` 30 per minute); a mobile telemetry sender was not found in this read | [code], [unknown] |
+| surface:desktop | The public Electron app shows the hosted web app, so server-side watching applies; its own events go to a log file on the device (`apps/desktop/electron/runtime/desktopTelemetryService.ts`). The retained Tauri renderer has an error reporter that starts only with a DSN and when enabled (`apps/desktop/src/services/errorTracking.ts`) | [code]; what a released build sends is [unknown] |
+| surface:mobile | Calls the same hosted API and its limits (`mobile-*` buckets in `rate-limit.ts`, for example `mobile-push-token` 30 per minute); no crash reporter ships (docs/runbooks/mobile-store-first-release.md, D4); product analytics needs consent | [code], [requirement] |
 | surface:cli | Local crash reports as JSON files, uploaded to Sentry with a 5 s timeout only when privacy mode is managed and enabled; product analytics client in `apps/cli/src/cloud/product_analytics.rs` | [code] |
 | surface:vscode | Not examined for telemetry; shares the hosted API limits | [unknown] |
-| surface:chrome | Not examined for telemetry; shares the hosted API limits | [unknown] |
+| surface:chrome | Error reports to Sentry through the shared package, only with a DSN in the build and the person's consent (`apps/extension/src/features/observability/errorReporting.ts`); shares the hosted API limits | [code] |
 
 The shared `@agiworkforce/observability` package (error reporting port, scrub step, Sentry envelope adapter) is described as shared by browser-adjacent surfaces (package.json). Which apps import it was not verified.
 
-The `/status` page and the `surface-status.ts` map (`apps/web/lib/surface-status.ts`) are different things: the status page reports service checks; `SURFACE_STATUS` is marketing availability labels (web Available now, others Coming soon).
+The `/status` page and the `surface-status.ts` map (`apps/web/lib/surface-status.ts`) are different things: the status page reports service checks; `SURFACE_STATUS` holds the availability labels the site shows for each app. A label is not a release record.
 
 ## Failure handling
 
 ### Error categories
-User-visible errors carry a code, a class, an HTTP status, `retryable`, a suggested action and a request id (`packages/contracts/types/src/error-taxonomy.ts` `UserFacingError`). The 23 classes and their retry flag from `error-taxonomy.json`:
+User-visible errors carry a code, a class, an HTTP status, `retryable`, a suggested action and a request id (`packages/contracts/types/src/error-taxonomy.ts` `UserFacingError`). The classes and their retry flag from `error-taxonomy.json`:
 
 | Retryable | Classes |
 | --- | --- |
 | yes | rate_limit, provider_unavailable, timeout, network, offline, storage, database, search, tool, connector, sandbox, internal |
-| no | authentication, authorization, policy, entitlement, validation, unsupported, conflict, not_found, deleted, quota, safety |
+| no | authentication, authorization, policy, entitlement, validation, unsupported, conflict, not_found, deleted, quota, safety, billing_record |
 
 Only provider_unavailable, storage, search, tool, connector and sandbox may show the upstream's name and status; all other classes hide provider detail. `scripts/check-error-model.mjs` fails a code with no class (comment at the top of `error-taxonomy.ts`). A route error handler hides internal messages behind generic text except a safe list of codes such as `RATE_LIMIT_EXCEEDED`, `CREDIT_REQUIRED`, `SUBSCRIPTION_REQUIRED` (`apps/web/lib/error-handler.ts`).
 
@@ -189,12 +195,13 @@ Note: `docs/agent-context/llm-failure-taxonomy.json` (28 categories such as `err
 
 ### Where to look
 1. `/status` or `api:GET /api/health` for which check fails.
-2. Logs: search by `request_id` (given to the user) or `trace_id`; key messages: `Cache health check failed`, `Stripe health check failed` (field `step`: client, products.list, prices.retrieve, price.usable), `Health probe alert dispatched`, `Incident alert could NOT be delivered · no human has been told`, `Rate limit exceeded`, `Rate limit check failed, allowing request (fail-open)`.
-3. Vercel cron log: an undeliverable alert returns HTTP 500 so the failed invocation shows there.
+2. Logs: search by `request_id` (given to the user) or `trace_id`; key messages: `Cache health check failed`, `Stripe health check failed` (field `step`: client, products.list, prices.list, price.usable), `Health probe alert dispatched`, `Incident alert could NOT be delivered · no human has been told`, `Rate limit exceeded`, `Rate limit check failed, allowing request (fail-open)`.
+3. The scheduler's log: an undeliverable alert returns HTTP 500 so the failed run shows there. Today that is Vercel's cron log; on our own machine `live.sh logs scheduler`.
 4. Neon dashboard (suspended compute, pool, region), Upstash dashboard (request quota), `status.stripe.com`.
-5. Queue trouble: `evaluateJobHealth` warns when the oldest due job waited 15 min or 1 lease lapsed, and goes critical at 60 min or 5 lapsed (`slo/job-health.ts`). SQL for terminal credit settlements is in the runbook (`credit_settlement_jobs` where status is terminal).
-6. Data integrity: run the reconcilers (`reconcile-credits`, `reconcile-billed-plans`, `recover-reservations`, `reconcile-provider-costs`, `purge-deleted-accounts`, `replicate-object-backups`, `drain-background-jobs`) before closing an incident; a 500 means unfinished.
-7. Bad release: revert first (`docs/runbooks/release-rollback.md`, `scripts/release/rollback.mjs`); a rollback does not revert the database.
+5. One vendor or one model provider: `/admin#models`, Routing health, then docs/runbooks/provider-outage.md. `chat: unhealthy (every route degraded)` in the probe's mail means every provider of the default model was marked as failing by real turns.
+6. Queue trouble: `evaluateJobHealth` warns when the oldest due job waited 15 min or 1 lease lapsed, and goes critical at 60 min or 5 lapsed (`slo/job-health.ts`). SQL for terminal credit settlements is in the runbook (`credit_settlement_jobs` where status is terminal).
+7. Data integrity: run the reconcilers (`reconcile-credits`, `reconcile-billed-plans`, `recover-reservations`, `reconcile-provider-costs`, `purge-deleted-accounts`, `replicate-object-backups`, `drain-background-jobs`) before closing an incident; a 500 means unfinished.
+8. Bad release: revert first (`docs/runbooks/release-rollback.md`, `scripts/release/rollback.mjs`); a rollback does not revert the database.
 
 ### Built-in resilience
 - Health probe holds the first miss and pages on the second; detection latency is up to 20 minutes.
@@ -223,10 +230,12 @@ Implementation status (code exists and is connected) versus verification status 
 | Database pool alert | not implemented | stated gap in the capacity runbook |
 | CPU, memory, storage, CDN | platform dashboards | not in repository |
 | Notifications SLO | declared, `missingInstrument` | none |
-| Telemetry on desktop, mobile, VS Code, Chrome | not found in this read | [unknown] |
+| Crash and failure reports from desktop, mobile, VS Code | Chrome has them behind consent; mobile ships none; VS Code not read | [unknown] in a released build |
 | Low-power mode side effects | by design | reservation recovery hourly means a stranded reservation can hold quota up to an hour; scheduled tasks can start up to an hour late |
 | Rate limit table drift | `api-rate-limits.md` shows 30 per minute for completions | code scales that bucket by plan concurrency (see outdated list) |
-| Log destination and dashboards | declared as data | where viewed is [unknown] |
+| Log destination and dashboards | the platform's stream; dashboards are definitions until a metrics backend is set | which vendor settings production holds was last read on 2026-09-16, names only (F12 in audit/decisions/founder-actions.md) |
+| Mail and pager in production | code yes | the same reading found no mail key and no pager address, and `/api/health` reported `email` as not configured on 2026-12-26, so no alert is known to leave |
+| Error budget policy | alerting yes | what stops when a budget is spent is not decided (docs/product/non-functional-requirements.md) |
 
 ## How to verify
 
@@ -250,45 +259,37 @@ Nothing here was executed by this page's author; the project folder was read onl
 | Every cron route requires a bearer CRON_SECRET, compared in constant time, throttled at 10 failures per minute per client, and fails closed when no secret is configured. | read in the code | `apps/web/lib/server/cron-auth.ts:12-108` |
 | The health probe runs every 10 minutes, times out its checks at 8 s, and pages only on the second consecutive failure, so outage detection takes up to about 20 minutes. | read in the code | `vercel.json (health-probe */10)`; `apps/web/app/api/cron/health-probe/route.ts:21-25`; `docs/runbooks/incident-response.md` |
 | Core health checks are database, environment and key-value cache; failing any means unhealthy. Stripe, chat routing, work queues, voice, search, vector and identity failing means degraded. | read in the code | `apps/web/lib/server/health-check.ts:474-500` |
-| GET /api/health is public, no-store, rate limited to 30 per minute, caches results 60 s, treats results older than 120 s as stale and answers 503 for unhealthy or stale. | read in the code | `apps/web/app/api/health/route.ts:81-111`; `apps/web/lib/server/render-cache.ts:37-51`; `apps/web/lib/rate-limit.ts:202` |
+| GET /api/health is public, no-store, rate limited to 30 per minute, caches results 60 s, treats results older than 120 s as stale and answers 503 for unhealthy or stale. | read in the code | `apps/web/app/api/health/route.ts:81-111`; `apps/web/lib/server/render-cache.ts:37-51`; `apps/web/lib/rate-limit.ts` |
 | Public health payloads reduce messages to 'unavailable' or 'not configured' so component names and vendor errors do not leak. | read in the code | `apps/web/app/api/health/route.ts:23-48` |
 | Burn-rate alerting: fast window 1 h at 14.4x is critical, slow window 6 h at 6x is warning, and fewer than 20 samples stays silent; evaluated hourly at :05 until launch and at :05 and :35 from launch day. | read in the code | `apps/web/lib/server/slo/attainment.ts:210-215`; `vercel.json (evaluate-slo-burn)` |
 | SLOs are defined only in apps/web/lib/server/slo/catalogue.ts over a 30-day window (for example chat 99%, first token 95% within 3000 ms, completion 95% within 120000 ms, authentication 99.9%); some are declared with a missing instrument. | read in the code | `apps/web/lib/server/slo/catalogue.ts:82-185` |
-| All incidents leave through one dispatcher: email to on-call (or support fallback mailbox), pager webhook, incident channel webhook, then an out-of-band webhook and status mirror if none delivered; escalation levels rise every 15 minutes by default while the condition persists. | read in the code | `apps/web/lib/server/incident/dispatch.ts:100-175`; `docs/runbooks/incident-response.md` |
+| Most incidents leave through one dispatcher (security anomalies, model rollout, the free quota reminder and the billing reconcilers do not): email to on-call (or support fallback mailbox), pager webhook, incident channel webhook, then an out-of-band webhook and status mirror if none delivered; escalation levels rise every 15 minutes by default while the condition persists. | read in the code | `apps/web/lib/server/incident/dispatch.ts:100-175`; `docs/runbooks/incident-response.md` |
 | Logs use Pino with redaction; deployed runtimes force a minimum level of info, whatever LOG_LEVEL says. | read in the code | `apps/web/lib/logger.ts:12-33` |
 | Every log line inside a request carries trace_id, span_id, request_id, organization_id and user_id when known. | read in the code | `apps/web/lib/observability/trace-context.ts:96-104` |
 | OTLP trace and metric export is enabled only when AGI_OTEL_EXPORTER_ENDPOINT is a valid URL; default service name is agiworkforce-web. | read in the code | `apps/web/lib/observability/otel-config.ts:15-20,71-86` |
 | Trace export is tail-biased: errored spans and spans over the slow threshold (default 1000 ms) are always exported; others are kept by trace-id ratio so a trace is whole. | read in the code | `apps/web/lib/observability/trace-sampling.ts:1-31`; `apps/web/lib/observability/otel-sdk.ts:55-85` |
 | Sentry initialises only in production with a DSN; production boot fails on invalid environment unless AGI_ALLOW_INVALID_ENV=1. | read in the code | `apps/web/lib/sentry-shared.ts (isSentryConfigured)`; `apps/web/instrumentation.ts (register)` |
-| The rate limiter has 147 named buckets; each is fail-closed or fail-open, and production throws at import if shared store credentials are missing. | read in the code | `apps/web/lib/rate-limit.ts:22-30,79` |
-| Rate limit shared-store calls have an 800 ms budget; on failure fail-closed buckets answer 429 with Retry-After 60, and when store quota is exhausted the limiter counts per instance and sets X-RateLimit-Degraded. | read in the code | `apps/web/lib/rate-limit.ts:1111-1232` |
-| Chat-related rate limits scale by the plan's maxConcurrentTurns for ten tier-scaled buckets; the AGI_RATE_LIMIT_SCALE override is ignored in production. | read in the code | `apps/web/lib/rate-limit.ts:925-960`; `apps/web/lib/rate-limit.ts:48-71` |
-| Managed turn slots live in the key-value store with a 360 s TTL, just above the 300 s chat maxDuration, and can be denied as plan-excluded, ceiling-reached or limiter-unavailable. | read in the code | `apps/web/lib/rate-limit.ts:1330-1440`; `apps/web/app/api/llm/v1/chat/completions/route.ts:161` |
+| Every rate-limit bucket is fail-closed or fail-open, and production throws at import if shared store credentials are missing. | read in the code | `apps/web/lib/rate-limit.ts` (rateLimitConfigs) |
+| Rate limit shared-store calls have an 800 ms budget; on failure fail-closed buckets answer 429 with Retry-After 60, and when store quota is exhausted the limiter counts per instance and sets X-RateLimit-Degraded. | read in the code | `apps/web/lib/rate-limit.ts` |
+| Chat-related rate limits scale by the plan's maxConcurrentTurns for ten tier-scaled buckets; the AGI_RATE_LIMIT_SCALE override is ignored in production. | read in the code | `apps/web/lib/rate-limit.ts` |
+| Managed turn slots live in the key-value store with a 360 s TTL, just above the 300 s chat maxDuration, and can be denied as plan-excluded, ceiling-reached or limiter-unavailable. | read in the code | `apps/web/lib/rate-limit.ts`; `apps/web/app/api/llm/v1/chat/completions/route.ts:161` |
 | There is no global backpressure; admission is per conversation, per user and for video, so saturation first shows as latency. | stated requirement | `docs/runbooks/capacity-and-load-testing.md` |
 | All capacity targets are unmeasured; four dimensions have no load scenario, and no concurrency figure may be claimed without a recorded run. | stated requirement | `docs/runbooks/capacity-and-load-testing.md`; `AGENTS.md section 8` |
 | With AGI_DB_LOW_POWER=1 crons answer {skipped: db_low_power} after minute 14 of each hour, so frequent crons effectively run hourly. | read in the code | `apps/web/lib/server/cron-low-power.ts:1-21`; `apps/web/__tests__/cron-low-power-window.test.ts` |
-| Runtime error classes are 23 (authentication through internal), each with a retryable flag decided server side; only six classes may show upstream provider name and status. | read in the code | `packages/contracts/types/src/error-taxonomy.ts:17-45`; `packages/contracts/types/src/error-taxonomy.json` |
+| Runtime error classes run from authentication to internal, each with a retryable flag decided server side; only six classes may show upstream provider name and status. | read in the code | `packages/contracts/types/src/error-taxonomy.ts:17-45`; `packages/contracts/types/src/error-taxonomy.json` |
 | llm-failure-taxonomy.json is a guardrail vocabulary of 28 code-defect categories for agents, not a runtime error list. | read in the code | `docs/agent-context/llm-failure-taxonomy.json (purpose, categories)` |
 | Browser failure telemetry is a strict closed schema posted to /api/telemetry/client, needs CSRF, consent and a 30 per minute limit, with one attempt and a 20-report page budget. | read in the code | `apps/web/app/api/telemetry/client/route.ts`; `apps/web/lib/observability/client-failure-transport.ts:16-25` |
 | CLI crash reports are stored as local JSON files (max 20) and uploaded with a 5 s timeout only when privacy mode is managed and enabled. | read in the code | `apps/cli/src/crash_reports.rs:13-48` |
 | Job queue health warns at 15 minutes oldest-due age or 1 lapsed lease and goes critical at 60 minutes or 5 lapsed leases. | read in the code | `apps/web/lib/server/slo/job-health.ts:15-23` |
-| Domain events: 29 catalogued durable events with data class, retention class and consumers, written once and consumed idempotently by dedupeKey. | stated requirement | `docs/standards/domain-events.md` |
+| Domain events: catalogued durable events with data class, retention class and consumers, written once and consumed idempotently by dedupeKey. | stated requirement | `docs/standards/domain-events.md` |
 | Metrics label cardinality is bounded (default 50 values, overflow label 'other') and enforced by a test. | read in the code | `apps/web/lib/observability/cardinality.ts:11-35` |
 
 ## Open questions
 
-- Where do production logs, metrics and dashboards actually get viewed (log drain, OTLP backend, Sentry project)? The repository declares dashboards as data but names no backend.
+- Does production hold a Sentry DSN or an OTLP endpoint today? The last reading (2026-09-16, names only) found neither.
 - Is AGI_DB_LOW_POWER=1 currently set in Production? It changes real cadence for 15 and 30 minute crons.
-- Has the alert-path drill in incident-response.md been run recently, and is PAGER_WEBHOOK_URL set in production? No record found.
-- Which apps other than web and CLI send crash or failure telemetry (desktop, mobile, VS Code, Chrome), and is each consent gated?
+- Has the alert-path drill in incident-response.md ever been run? No record found.
+- What does a released desktop build or the VS Code extension send about failures, and is each consent gated?
 - Do all callers pass the plan tier to the limiter, so the tier scaling applies to every chat route, and does the managed turn slot apply to mode:own-key turns?
-- What is the intended public availability commitment: the status page and SLO catalogue state objectives, but capacity and availability are unmeasured in a recorded run.
 - Should there be a global backpressure mechanism and a database pool alert, or is the current latency-first behavior accepted?
 - Observability of mode:local on-device inference is not defined anywhere found; product choice whether any local health or diagnostics are collected.
-
-## Project documents found out of date
-
-- `docs/runbooks/incident-response.md`: The 'Where the alert lands' section lists three channels (email, pager, incident channel) and says an undeliverable alert is when none reached anyone. It does not mention the fourth, out-of-band webhook and status mirror fallback, and the detector table does not say evaluate-slo-burn also evaluates cost and latency anomalies. The code says: dispatch.ts tries the out-of-band webhook and writes a status mirror when no channel delivered, and counts a paged out-of-band alert as delivered; evaluate-slo-burn also runs evaluateAnomalies. (apps/web/lib/server/incident/dispatch.ts:140-175; apps/web/app/api/cron/evaluate-slo-burn/route.ts:16-21,116)
-- `docs/runbooks/capacity-and-load-testing.md`: Says admission is per conversation (plus video) with nothing else, and lists streaming admission only as conversation-turn-admission.ts. The code says: There is also a per-user managed concurrent turn ceiling by plan (acquireManagedTurnSlot, with denials plan-excluded, ceiling-reached, limiter-unavailable) and tier-scaled rate limits. Still no process-wide backpressure, so the main conclusion holds. (apps/web/lib/rate-limit.ts:925-960,1330-1440)
-- `docs/standards/api-rate-limits.md`: Shows POST /chat/completions as a flat 30 requests per minute per user and /embeddings as 60. The code says: llm-completion and chat-conversation (used by embeddings) are in TIER_SCALED_KEYS, so the effective limit is the base multiplied by the plan's concurrent turns when a plan tier is passed. The base values (30, 60, 1500, default 100) match. (apps/web/lib/rate-limit.ts:354-362,925-960; apps/web/app/api/llm/v1/embeddings/route.ts:126)
-- `docs/agent-context/llm-failure-taxonomy.json`: Not outdated, but easy to misread: the brief for this subject names it as an error-category source. The code says: It is a development guardrail vocabulary (purpose field). Runtime error categories are in packages/contracts/types/src/error-taxonomy.json. (docs/agent-context/llm-failure-taxonomy.json (purpose); packages/contracts/types/src/error-taxonomy.ts:17-41)

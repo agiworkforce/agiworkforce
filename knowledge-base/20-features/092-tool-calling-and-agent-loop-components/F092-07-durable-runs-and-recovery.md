@@ -13,10 +13,11 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F092-07 Durable runs and recovery
 
-On our servers, each Cloud agent turn is saved as a run with its ordered events, tool and model results, approval checkpoints and (for a multi-step task) a plan. The turn runs in a durable workflow, so it can outlive the connection. A sweep every 15 minutes ends runs whose worker has gone, marking them failed or cancelled with a reason.
+On our servers, each Cloud agent turn is saved as a run with its ordered events, tool and model results, approval checkpoints and (for a multi-step task) a plan. The turn runs in a durable workflow, so it can outlive the connection. A sweep (once an hour until launch day) ends runs whose worker has gone, marking them failed or cancelled with a reason.
 
 Area: [92. Tool-calling and agent-loop components](README.md). Requirement items: [S92.08](../../10-requirements/capabilities/092-tool-calling-and-agent-loop-components.md#s9208), [S92.22](../../10-requirements/capabilities/092-tool-calling-and-agent-loop-components.md#s9222), [S92.23](../../10-requirements/capabilities/092-tool-calling-and-agent-loop-components.md#s9223), [S92.25](../../10-requirements/capabilities/092-tool-calling-and-agent-loop-components.md#s9225), [S92.30](../../10-requirements/capabilities/092-tool-calling-and-agent-loop-components.md#s9230).
 
@@ -109,7 +110,7 @@ From reading the code. Not a test result.
 - Versioned approval checkpoints holding request, messages and 1 to 32 pending calls, claimed once under a lease; 24 hour expiry constant (apps/web/db/neon/0062_cloud_agent_approval_checkpoints.sql:19-34; apps/web/lib/services/cloud-agent-run-service.ts:457).
 - Durable workflow loop that continues in new invocations until the turn settles (apps/web/lib/workflows/cloud-agent-workflow.ts:77-91).
 - Reaper: runs in states queued, planning, running, resuming idle for 1100 seconds (800 s invocation limit + 300 s lease) go to failed, or cancelled if a stop was requested; also cancels the workflow run; batches of 200, up to 25 batches, 240 s budget (apps/web/lib/services/cloud-agent-run-reaper.ts:13-18, 28, 110-125; apps/web/lib/deadline-policy.ts:16; apps/web/lib/services/cloud-agent-execution-service.ts:23).
-- Cron route with secret check, scheduled at minutes 10, 25, 40, 55 of each hour (apps/web/app/api/cron/reap-agent-runs/route.ts:13-31; vercel.json:70-71).
+- Cron route with secret check, scheduled at minute 10 of each hour until launch day (apps/web/app/api/cron/reap-agent-runs/route.ts:13-31; vercel.json:70-71).
 - Work plan row opened for multi-step task runs and settled at the end (apps/web/lib/workflows/steps/work-plan-steps.ts:18-65).
 
 **Incomplete**
@@ -179,7 +180,7 @@ From reading the code. Not a test result.
 | job | reapOrphanedCloudAgentRuns | `apps/web/lib/services/cloud-agent-run-reaper.ts` | Settles stalled runs and cancels their workflow runs (line 90). |
 | service | explainCloudAgentRunEnding and cancelCloudAgentWorkflowRun | `apps/web/lib/services/cloud-agent-run-termination.ts` | Journals the reason (code run_abandoned) and cancels the workflow run. |
 | endpoint | GET /api/cron/reap-agent-runs | `apps/web/app/api/cron/reap-agent-runs/route.ts` | Cron entry with secret check and low-power skip; returns the sweep report. |
-| config | cron schedule | `vercel.json` | Runs the reaper at minutes 10, 25, 40, 55 of each hour (line 70). |
+| config | cron schedule | `vercel.json` | Runs the reaper at minute 10 of each hour until launch day (line 70). |
 | endpoint | GET /api/llm/v1/chat/completions/runs/{runId} | `apps/web/app/api/llm/v1/chat/completions/runs/[runId]/route.ts` | Returns a run snapshot and events after a given sequence for reconnection; also cancel. |
 | config | AGI_DURABLE_INITIAL_TURNS | `apps/web/lib/workflows/durable-initial-turns.ts` | Kill switch for the durable transport. |
 | endpoint | POST /api/llm/v1/chat/completions (durable start) | `apps/web/app/api/llm/v1/chat/completions/route.ts` | Begins the run (899-901) and starts the workflow with fallback (946-1018). |

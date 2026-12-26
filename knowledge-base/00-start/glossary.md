@@ -6,7 +6,7 @@ basis: "code inspection and project documents"
 second_reader: "not challenged; corrected after the consistency check across pages"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
-corrected_on: "2026-12-25"
+corrected_on: "2026-12-26"
 ---
 # Glossary
 
@@ -86,9 +86,9 @@ One tier type, `BillingPlanTier`, names every plan (T/billing-catalog.ts:6-16). 
 | `local-only` | Local | "Local Mode" (catalog); "Local-only" (pricing page) | Free of charge; no plan usage; no managed cloud use | T/billing-catalog.ts:166; I/pricing.json:3 |
 | `byok` | Your key | "Local Mode + your key" (catalog); "Your key" (pricing page) | Free of charge; the user's own provider key pays the provider | T/billing-catalog.ts:172; I/pricing.json:4 |
 | `free` | Free | "Free" | Entry Cloud plan with a managed allowance | T/billing-catalog.ts:178; I/pricing.json:2 |
-| `premium` | Premium | "Premium" | Catalog id since the 2026-12-12 rename; the earlier key `pro` is still read as `premium` (catalog price 20 USD a month) | T/billing-catalog.ts:189-193; T/renamed-plan-keys.ts:8-11; I/pricing.json:5 |
-| `max` | Max | "Max" | 100 USD a month in the catalog | T/billing-catalog.ts:194; I/pricing.json:26 |
-| `ultra` | Ultra | "Ultra" | Top individual plan, 200 USD a month in the catalog; the earlier key `max_15x` is still read as `ultra` | T/billing-catalog.ts:199-203; T/renamed-plan-keys.ts:8-11 |
+| `premium` | Premium | "Premium" | Catalog id since the 2026-12-12 rename; the earlier key `pro` is still read as `premium` | T/billing-catalog.ts:189-193; T/renamed-plan-keys.ts:8-11; I/pricing.json:5 |
+| `max` | Max | "Max" | Middle individual plan, between Premium and Ultra | T/billing-catalog.ts:194; I/pricing.json:26 |
+| `ultra` | Ultra | "Ultra" | Top individual plan; the earlier key `max_15x` is still read as `ultra` | T/billing-catalog.ts:199-203; T/renamed-plan-keys.ts:8-11 |
 | `team` | Team | "Team" | Per-seat plan, standard seat; yearly billing offered | T/billing-catalog.ts:204 |
 | `team_premium` | Team Premium | "Team Premium"; seat type label "Premium" | A premium seat inside a Team; wire form is `team` plus `seat_type: premium` | T/billing-catalog.ts:63-66, 74-77, 211 |
 | `enterprise` | Enterprise | "Enterprise" | Contract priced; sold by sales | T/billing-catalog.ts:218; I/pricing.json:27 |
@@ -96,7 +96,7 @@ One tier type, `BillingPlanTier`, names every plan (T/billing-catalog.ts:6-16). 
 | Unknown tier | Free only where nothing is granted | none | `normalizeBillingPlanTier` returns the plan `parseBillingPlanTier` reads and `free` for an absent or unrecognized key; it is for input nothing is granted on, such as a pricing page query or a selector. Account decisions use `requireBillingPlanTier`, which reads an absent key as `free` and throws on an unrecognized one | T/billing-catalog.ts:1614-1629 (requireBillingPlanTier, normalizeBillingPlanTier) |
 | Self-serve ladder | Premium, Max, Ultra | none | `SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER`; `getNextUpgradeTier` walks it | T/billing-catalog.ts:33-38, 1253 |
 | Team seat type | Standard, Premium | "Standard", "Premium" | `TeamSeatType` `standard` or `premium` | T/billing-catalog.ts:58-77 |
-| Plan catalog version | n/a | n/a | `BILLING_PLAN_CATALOG_VERSION` (4); stored with each subscription | T/billing-plan-catalog.ts:18 |
+| Plan catalog version | n/a | n/a | `BILLING_PLAN_CATALOG_VERSION`; stored with each subscription | T/billing-plan-catalog.ts:18 |
 | Grandfathered yearly | "yearly billing no longer available" notice | notice text | `WITHDRAWN_BILLING_INTERVALS` withdraws yearly for `premium` | T/billing-plan-catalog.ts:43-46 |
 
 ### Entitlements, limits and capabilities
@@ -130,6 +130,7 @@ One tier type, `BillingPlanTier`, names every plan (T/billing-catalog.ts:6-16). 
 | Credit bucket | n/a | n/a | `table:token_credits`, `table:credit_transactions`, `table:bonus_credit_grants`, `table:expiring_credit_purchases` | Where credit balances live | T/concept-registry.json:1051 |
 | Usage reservation | n/a | n/a | `table:managed_usage_requests` | A hold placed before a managed turn settles | T/concept-registry.json:1097 |
 | Top-up | "Top up" | amounts 10, 20, 50, 100, 250 USD presets | `TOP_UP_UNITS_PER_USD` = 80, `quoteTopUp`, `api:POST /api/billing/top-up` | One-off credit purchase; this constant (80) differs from the 200 above on purpose | T/billing-topups.ts:5-15, 63-79; W/app/api/billing/top-up/route.ts:280 |
+| Pay per use | credits without a plan | n/a | lever `PAY_PER_USE_LEVER`, variable `PAY_PER_USE_ENABLED`, `CREDIT_OPEN_CAPABILITIES` | A person on Free buys credits and pays for single uses that Free does not include (D-2026-12-24-06). Implemented on main, switched off by default | W/lib/feature-flags/platform-levers.ts; T/billing-catalog.ts |
 | Auto-reload | "Auto-reload" | threshold in credits (default 500) | `AUTO_RELOAD_*`, `api:GET /api/billing/auto-reload`, `api:PUT /api/billing/auto-reload` | Automatic top-up when balance falls below a threshold; adds a 5 percent extra discount | T/billing-topups.ts:9-12; W/app/api/billing/auto-reload/route.ts:109, 116 |
 | Top-up discount brackets | discount % | n/a | `TOP_UP_DISCOUNT_BRACKETS` 5 and 10 percent from 50 and 100 USD | Bigger top-ups cost less per credit | T/billing-topups.ts:17-23 |
 | Purchased-credit expiry | n/a | n/a | `PURCHASED_CREDIT_EXPIRY_RULES` (a JP rule of 6 months) | Country rule that makes bought credits expire | T/billing-topups.ts:201-203 |
@@ -163,9 +164,10 @@ Implementation status: defined and consumed in the cited files. Verification sta
 | Term | User sees | Interface label | Internal name | Meaning | Defined |
 | --- | --- | --- | --- | --- | --- |
 | Local (`mode:local`) | Local | "Local" | `PrivacyMode` `local`; `ChatExecutionMode` `local_only` labelled "Local Mode + Local LLMs"; `ProviderMode` `Local` | Runs on the device or local host; must not call Cloud or a BYOK provider; never syncs | T/suite-contracts.ts:18, 67-72, 118-125; T/trust-mode-contract.ts:50-59 |
-| Own key (`mode:own-key`) | Your key | "Your key"; "Local Mode + your key" | `PrivacyMode` `byok`; `ChatExecutionMode` `byok`; `ProviderMode` `DirectByok` | Requests go straight to the user's own provider key; no plan credits spent; same-trust-boundary failover | T/suite-contracts.ts:73-78, 99-103, 126-132; T/trust-mode-contract.ts:61-68 |
+| Own key, BYOK (`mode:own-key`) | Your key | "Your key"; "Local Mode + your key" | `PrivacyMode` `byok`; `ChatExecutionMode` `byok`; `ProviderMode` `DirectByok` | Requests go straight to the user's own provider key; no plan credits spent; same-trust-boundary failover | T/suite-contracts.ts:73-78, 99-103, 126-132; T/trust-mode-contract.ts:61-68 |
 | Cloud (`mode:cloud`) | Cloud | "Cloud" | `PrivacyMode` `managed`; `ChatExecutionMode` `cloud_managed`; `ProviderMode` `ManagedGateway` (label "Cloud gateway") or `ManagedNative` ("Cloud service") | Uses our hosted provider access; spends plan credits; syncs across devices | T/suite-contracts.ts:79-83, 105-115, 133-140; T/trust-mode-contract.ts:69-76 |
 | Usage implication | one sentence per mode | n/a | `PRIVACY_MODE_USAGE_IMPLICATION` | Local and BYOK spend no plan usage; Cloud spends them | T/suite-contracts.ts:85-89 |
+| Your plan | Your plan | "Your plan" (planned) | none yet | A plan the person already pays another company for, used through that company's own agent in AGI Code. Planned (D-2026-12-24-03), not built. Not the same as "your AGI plan" | docs/architecture/agi-code.md; docs/architecture/trust-boundaries.md |
 | Provider id `managed_cloud` | Cloud | provider list entry "Cloud" | `Provider` value `managed_cloud` | The provider name for our own hosted route | T/provider.ts:78; I/models.json:3 |
 | Trust mode contract | n/a | n/a | `TRUST_MODE_CONTRACTS` (storage, key attribution, failover, cloud egress, sync, fallback approval) | One object stating what each mode promises | T/trust-mode-contract.ts:50-84 |
 | Failover policy | n/a | n/a | `refuse`, `same-trust-boundary`, `any-eligible-route` | What may serve a turn when the chosen route fails | T/trust-mode-contract.ts:27 |
@@ -198,6 +200,7 @@ Implementation status: defined and consumed in the cited files. Verification sta
 | Picker tier | economy, balanced, premium | n/a | `PickerModelTier` | Model tier in pickers; a different "tier" from plan tiers | T/model-catalog.ts:267 |
 | Subscription access tier | free, premium, max, enterprise | n/a | `SubscriptionAccessTier` | Plan level a model requires; a second spelling of plan tiers, flagged for merge by 2026-12-01 | T/model-catalog.ts:2176; T/concept-registry.json:1415-1425 |
 | Task Routing | "Task Routing" | "Configure different models for different task types" | `taskRouting` | Settings for per-task model choice | I/models.json:35-36 |
+| Provider route | "Provider" details | n/a | a `routes` entry, id `<provider>/<model key>` | One way to reach a model: who runs it, its price, data terms and limits. A model has at least one | docs/architecture/model-registry.md |
 | Model family slot | n/a | n/a | `family:<provider>/<family>` | Which generation of a model family is live | packages/ai/model-registry/catalog/model-families.json; AGENTS.md:69 |
 | Local runtime names | Ollama, LM Studio | "Set up a local model" | `provider:ollama`, `provider:lmstudio`; on-device runtimes in `OnDeviceRuntime` | Where Local mode finds models | T/on-device-models.ts:1; I/models.json:76-78 |
 | Local LLM tiers | n/a | n/a | `tier1`, `tier2`, `tier3` in `@agiworkforce/local-llm`; `Tier1Status` | Levels of on-device inference, with tier 1 being the system model | packages/platform/local-llm/src/types.ts:5-13 |
@@ -234,6 +237,7 @@ One feature carries five names. They all point at a task the product runs later 
 | Quick ask | n/a | n/a | web route `/quick-ask` | Fast entry page | W/app/quick-ask |
 | Library | Library | "Library" | nav id `library`, route `/chat/library` | One place for artifacts and files; `/chat/artifacts` redirects here | W/shared/components/layout/app-nav-items.ts:108-121 |
 | Artifact | Artifact | "Artifact", "Open artifact" | concept `artifact`, tables `web_artifacts`, `published_artifacts` | A document or program the assistant made that the user keeps | T/concept-registry.json:329; T/terminology.json (`artifact`) |
+| Visual design workspace | n/a | n/a | none | A canvas for generated designs, prototypes, slides and visual documents, with fixed-size frames (artboards). A product requirement; section 17.1 says which parts are met | docs/product/requirements.md, section 17.1 |
 | Live artifacts | Live artifacts | "Live artifacts" | nav id `live-artifacts`, route `/chat/live-artifacts`, capability `artifact_connectors` | Published apps that can use AI and connected apps | W/shared/components/layout/app-nav-items.ts:162; I/common.json:102 |
 | Sites | Sites | "Sites", "Published sites" | nav id `sites`, route `/chat/sites` | Published pages | W/shared/components/layout/app-nav-items.ts:124-132; I/common.json:99 |
 | Agents (nav) | Agents | "Agents" | nav id `agents`, route `/chat/agents`, `api:GET /api/custom-agents`, `api:POST /api/custom-agents` | User-made custom agents | W/shared/components/layout/app-nav-items.ts:171; W/app/api/custom-agents/route.ts:44-45 |
@@ -267,6 +271,7 @@ Implementation status: all rows exist as labels or code; connection of each scre
 | --- | --- | --- | --- | --- | --- |
 | Agent (product) | Agent, Agents | "Agents" nav, "AGI Agent" in the naming policy | custom agents API; `AGI Agent` is a naming-policy term | Delegated tool-using session or a user-made agent; the policy word is `[requirement]` | docs/standards/naming-conventions.md:35; W/app/api/custom-agents/route.ts:44 |
 | Developer session | developer session | "Open a workspace folder before starting a developer session." | `agiworkforce-protocol`, `agiworkforce-app-server` | A local coding session shared by CLI, VS Code and Desktop | crates/agiworkforce-app-server/Cargo.toml; I/vscode.json (`chatNotice.openWorkspace`) |
+| Dispatch | "Dispatch" | n/a | n/a | Sending a task from one app, mostly the phone, to a computer or to Cloud | docs/product/suite.md |
 | Handoff | "reviewed handoff" | "Start a session in this window from the {source} thread?" | context-handoff and developer-session-handoff URIs | The explicit way to move work between contexts | T/context-handoff-uri.ts; I/vscode.json:80 |
 | Agent run | n/a | n/a | concept `agent-run`, tables `cloud_agent_runs`, `cloud_agent_events`, `cloud_agent_approval_checkpoints` | Stored record of a cloud agent run | T/concept-registry.json:1310 |
 | Agent turn loop | n/a | n/a | crate `agiworkforce-agent-core`, trait `TurnHost` | Host-agnostic loop that drives a model stream and tool calls | crates/agiworkforce-agent-core/Cargo.toml |
@@ -284,7 +289,10 @@ Implementation status: all rows exist as labels or code; connection of each scre
 | Managed sandbox | n/a | n/a | `maxSandboxes`, `SANDBOX_COMPUTE_RATE_ENV` | A hosted code environment, counted per plan | T/billing-catalog.ts:545; T/rate-card.ts:491 |
 | Apply patch tool | n/a | n/a | `packages/tools/apply-patch` | Patch-applying tool | packages/tools |
 | Browser tool | n/a | n/a | `packages/tools/browser-tool` | Browser automation tool | packages/tools |
-| Operator | n/a | n/a | web route `/operator` | An operator console page; purpose not traced `[unknown]` | W/app/operator/page.tsx |
+| Founder console (was Operator) | "Admin" pages | n/a | web route `/admin`; the old `/operator` address redirects to it | Where staff look after accounts, money, models, flags and operations | W/app/operator/route.ts; docs/architecture/administration.md |
+| Durable run | n/a | n/a | `cloudAgentWorkflow` | A hosted task that the workflow library carries across many requests, so it can go on when the request that started it has ended | docs/architecture/agent-runtime.md |
+| Native tool | n/a | n/a | n/a | A tool that the model provider runs on its own side, such as its own web search | docs/architecture/provider-routing.md |
+| AGI local tool | n/a | n/a | n/a | A tool that AGI runs on the person's device or computer | docs/architecture/agent-runtime.md |
 | orch-scout | n/a | n/a | `.claude/agents/orch-scout.md` | Read-only finder agent for bounded questions | .claude/agents/orch-scout.md:1-8 |
 | orch-builder | n/a | n/a | `.claude/agents/orch-builder.md` | Coding and execution worker | .claude/agents/orch-builder.md:1-10 |
 | orch-principal | n/a | n/a | `.claude/agents/orch-principal.md` | Judgment-heavy general worker | .claude/agents/orch-principal.md:1-10 |
@@ -312,6 +320,11 @@ These last six rows are developer-tool agents for people working on the reposito
 | Unified chat | `packages/ui/unified-chat`, shared UI for desktop, web, Chrome and VS Code | AGENTS.md:104-106 |
 | Product skill | A skill with `audience: product` in `skills-lock.json`; ships to customers | AGENTS.md:111-114 |
 | skills-lock | Pins skill content hashes; regenerate with `node scripts/verify-skills-lock.mjs --regenerate` | CLAUDE.md:44-49 |
+| Home of production | The set of machines and services that serves the live product. It is Vercel and Neon on 2026-12-26; the Mac Studio is decided and prepared, not done | docs/architecture/infrastructure.md, "Where production runs today" |
+| Lever (platform lever) | One on or off switch for everybody that changes without a deploy and also has a deployment variable; a variable that says off always wins | W/lib/feature-flags/platform-levers.ts; docs/architecture/administration.md |
+| Governed setting | A number, list or choice with bounds that the founder console changes without a deploy | W/lib/server/settings-registry.ts; docs/architecture/administration.md |
+| Step-up | Asking a signed-in person to prove who they are again before one risky action. The proof is good for that action and that target only | W/lib/server/step-up/actions.ts; docs/architecture/administration.md |
+| Persona | A set of goals and jobs that one kind of user brings to the product; not a demographic profile | docs/product/requirements.md, section 5 |
 | Guard | A script that fails the build on a rule break, for example `check:model-id-literals` | AGENTS.md:81-82, 130 |
 | Guard chain | `pnpm check:llm-operability`, runs every guard four at a time | AGENTS.md:225-236 |
 | Priority tiers | Test groups matched to `apps/*/__tests__` paths; only `priority-level-1` and `security` resolve | AGENTS.md:239-241 |
@@ -374,12 +387,12 @@ Verification status of all guards named here: `[unknown]` (I did not run them).
 - Local inference on Desktop: the requirement says local inference on desktop needs no paid subscription, but supportsLocalAppMode is true only for the Tauri shell or a dev flag, and the Electron build coerces app mode to cloud. Whether the public Desktop is meant to gain Local mode is a product choice the code leaves undecided.
 - Local mode and sign-in: the pricing copy says Local needs no account (pricing.json localFeature3), but I did not trace whether the mobile or desktop apps still require sign-in to open. Account requirements for Local are unknown.
 - Free versus Premium: managed-usage-limits.ts gives both 2000 monthly credits. I did not establish whether the Free allowance is meant to be spent on cheaper models only.
-- Sales dates: a project memory note mentions a date before which no subscriptions are sold on any app. I found no such date in code; the code only shows a waitlist/access-code note and a mobile nativePurchases=false flag.
+- Sales dates: nothing is sold before 2027-01-01 (`docs/product/commercial.md`, Bootstrap Rule). No date is in the code; it shows a waitlist and access-code note and a mobile `nativePurchases=false` flag.
 - Scheduled label: web says Scheduled, desktop and mobile say Schedules, and the desktop agent task panel hard-codes Scheduled outside i18n.
-- Routines and Operator: the Routines nav label and the /operator page exist; I did not trace what they do or whether they are wired.
+- Routines: the Routines nav label exists; I did not trace what it does or whether it is wired.
 - Mobile store top-up amounts (10, 20, 50, 100) differ from web presets (10, 20, 50, 100, 250); I did not check whether that is intended.
 - Cloud availability on Desktop strings: v3.json says Cloud is available on Desktop and Local runs in the CLI; whether this copy matches shipped behaviour was not tested.
-- Two AGI Code tests: planIncludesAgiCode (sandboxes plus coding budget, basic and up) and the developer_surfaces capability (premium and up) can disagree for a plan; not traced which one each screen uses.
+- Two AGI Code tests: `planIncludesAgiCode` (sandboxes plus coding budget) and the `developer_surfaces` capability are two rules that reach the same plans today, Premium and up. A plan change has to look at both; which part enforces each is in `docs/architecture/agi-code.md`.
 - Verification status of every row is unknown; no run records were found.
 
 ## Project documents found out of date
