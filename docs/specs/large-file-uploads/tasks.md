@@ -1,13 +1,24 @@
 # Large chat file uploads: tasks
 
-Status: Built on main, not yet deployed or closed; records and deployment steps open
+Status: Implemented on main and in the deployed web build, switched off (`CHAT_LARGE_FILES_ENABLED` defaults to off); records and switch-on steps open
 Owner: Chat attachments maintainers
-Last updated: 2026-12-12
+Last updated: 2026-12-26
+
+Status on 2026-12-26 (the status lines of this file and P2 only):
+
+- Migration 0422 is applied in production (`scripts/config/production-migrations-applied.json`).
+- The feature stays off until `CHAT_LARGE_FILES_ENABLED` is `on` (`apps/web/lib/validate-env.ts`) and
+  the checks in `apps/web/lib/server/chat-file-intake/readiness.ts` pass. They need a scanner host
+  that answers protocol 2 (`docs/security/upload-scanning.md`). The production value of the setting
+  is not readable from the repository.
+- Four phone files that a package below plans as new are not on `main`: `cellularConfirm.ts` with its
+  test, `platformHeaders.test.ts` and `attachmentValidation.storage.test.ts`. Whether that work was
+  dropped or done under other names was not established.
 
 Status on 2026-12-12 (checked against origin/main; individual package claims below were not
 re-verified line by line):
 
-- Landed on main: migration `apps/web/db/neon/0422_chat_file_intakes.sql` (added in `e832e4ec28`),
+- Landed on main: migration `apps/web/db/neon/0422_chat_file_intakes.sql`,
   the intake server module `apps/web/lib/server/chat-file-intake/` (33 tracked files), the intake
   workflow `apps/web/lib/workflows/chat-file-intake-workflow.ts`, the sweeper route
   `apps/web/app/api/cron/sweep-chat-file-intakes/route.ts`, the file routes under
@@ -201,8 +212,8 @@ Tested locally (vitest in `apps/web` through its package script):
 
 ### P2 Schema 0422, the schema helper and chat-file erasure
 
-Status: built, landed on main (per-package not re-verified 2026-12-12); 0422 not applied anywhere but local throwaway
-databases (`appliedThrough` 421). It also holds
+Status: built, landed on main (per-package not re-verified 2026-12-12); 0422 is applied in
+production (read 2026-12-26). It also holds
 `listScannedChatFileAssets` in `media-assets.ts`, the reader that keeps the
 scan-hash check. Size M. Depends on: G0.
 

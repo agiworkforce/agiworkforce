@@ -24,7 +24,7 @@ Owns schema evolution and data isolation so every migration is additive, tested,
 ## Read first
 
 - Lane database-compliance in `docs/agent-context/lanes.json`; `apps/web/db/neon/CORRECTIONS.md`
-- `knowledge-base/40-systems/data-model-and-migrations.md`, `docs/architecture/RETENTION_MATRIX.md`
+- `docs/architecture/database.md`, `knowledge-base/40-systems/data-model-and-migrations.md`, `docs/architecture/RETENTION_MATRIX.md`
 - `scripts/neon-migrate.mjs`, `scripts/lib/neon-migrations.mjs`, `docs/runbooks/database-backup-restore.md`
 - Open database, isolation and erasure rows in `audit/registers/known-flaws.md`
 

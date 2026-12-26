@@ -1549,7 +1549,7 @@
       "id": "rotation-needs-no-maintenance-window",
       "section": "Rotating a key",
       "kind": "prose",
-      "sentence": "**No maintenance window is required for any of the four keys.** Every reader, `TOTP_ENCRYPTION_KEY` included, is ring-aware: deploy the ring (step 4) and traffic keeps working while the sweep runs.",
+      "sentence": "**No maintenance window is required for any of the three keys.** Every reader, `TOTP_ENCRYPTION_KEY` included, is ring-aware: deploy the ring (step 4) and traffic keeps working while the sweep runs.",
       "implementation": ["apps/web/lib/crypto/envelope.ts"],
       "proof": [
         {
@@ -1763,8 +1763,28 @@
       "id": "soft-delete-purge-is-off-by-default",
       "section": "5.4 Gaps this section records rather than papers over",
       "kind": "prose",
-      "sentence": "**The soft-delete purge ships off.** `SOFT_DELETED_RESOURCE_PURGE_ENABLED` is unset by default, so on a deployment that has not set it the recovery window for conversations, messages, artifacts and projects does not end on schedule.",
-      "implementation": ["apps/web/app/api/cron/purge-soft-deleted-resources/route.ts"],
+      "sentence": "**The soft-delete purge ships off.** It runs only once an operator turns its lever on in the staff console, or the deployment sets `SOFT_DELETED_RESOURCE_PURGE_ENABLED=true`; an explicit off in that variable wins over the console.",
+      "implementation": [
+        "apps/web/app/api/cron/purge-soft-deleted-resources/route.ts",
+        "apps/web/lib/feature-flags/platform-levers.ts"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/cron/purge-soft-deleted-resources/route.test.ts",
+          "name": "GET /api/cron/purge-soft-deleted-resources"
+        }
+      ]
+    },
+    {
+      "id": "soft-delete-purge-has-no-default-setting",
+      "section": "5.4 Gaps this section records rather than papers over",
+      "kind": "prose",
+      "sentence": "Neither is set by default, and until one is the recovery window for conversations, messages, artifacts and projects does not end on schedule.",
+      "implementation": [
+        "apps/web/app/api/cron/purge-soft-deleted-resources/route.ts",
+        "apps/web/lib/feature-flags/platform-levers.ts"
+      ],
       "proof": [
         {
           "kind": "test",
@@ -1777,7 +1797,7 @@
       "id": "media-assets-purge-is-always-on",
       "section": "5.4 Gaps this section records rather than papers over",
       "kind": "prose",
-      "sentence": "`media_assets` and `project_knowledge_files` are purged by `cron/purge-deleted-media`, which is always on.",
+      "sentence": "`media_assets` and `project_knowledge_files` are purged by `cron/purge-deleted-media`, which is always on and removes them 30 days after the owner deleted them.",
       "implementation": [
         "apps/web/app/api/cron/purge-deleted-media/route.ts",
         "apps/web/lib/server/retention/deleted-project-files.ts"
@@ -2907,7 +2927,7 @@
       "id": "web-client-returns-the-action-hash",
       "section": "1.1d Agent approval level and exact-action consent",
       "kind": "prose",
-      "sentence": "Other runs still accept a decision without a hash, because the mobile, Chrome, VS Code, CLI and native desktop clients do not send one yet; the web app sends it with every decision and keeps it in the persisted approval projection.",
+      "sentence": "Other runs still accept a decision without a hash, because the mobile chat, Chrome and native desktop clients do not send one yet; the web app sends it with every decision and keeps it in the persisted approval projection.",
       "implementation": ["apps/web/lib/hooks/useChatStream.ts#action_hash"],
       "proof": [
         {
@@ -4425,7 +4445,7 @@
       "id": "keys-live-only-in-deployment-env",
       "section": "Accepted risk: no KMS, no escrow",
       "kind": "prose",
-      "sentence": "All four keys live only as deployment environment variables.",
+      "sentence": "All three keys live only as deployment environment variables.",
       "implementation": ["apps/web/lib/crypto/envelope.ts"],
       "why": "accepted-risk"
     },
@@ -4665,19 +4685,8 @@
       "id": "cli-release-key-custody-table",
       "section": "CLI release signing key custody",
       "kind": "rows",
-      "rows": 2,
+      "rows": 3,
       "implementation": [".github/workflows/release-cli.yml#AGI_CLI_RELEASE_SIGNING_KEY"],
-      "why": "blocked-by-human"
-    },
-    {
-      "id": "cli-release-key-does-not-exist-yet",
-      "section": "CLI release signing key custody",
-      "kind": "prose",
-      "sentence": "`BLOCKED_BY_HUMAN`: the key pair does not exist yet, so every install and every `agi update --install` refuses until the owner generates it offline, stores the private half as the secret, and pins the public half.",
-      "implementation": [
-        "apps/web/public/install.sh#RELEASE_SIGNING_KEY",
-        "apps/cli/src/update_check.rs#verify_manifest"
-      ],
       "why": "blocked-by-human"
     },
     {
@@ -4751,7 +4760,7 @@
       "id": "workflow-callbacks-refusal-is-not-built",
       "section": "1.8 Known gaps this file deliberately records rather than papers over",
       "kind": "prose",
-      "sentence": "A deployment that serves them to the public internet (a container deployment, for example) would let anyone post a step, so it must refuse these paths at its edge before it serves a request; the application does not do that today (WEB-WORKFLOW-CALLBACK-PLATFORM-TRUST-01).",
+      "sentence": "A deployment that serves them to the public internet would let anyone post a step, so it must refuse these paths at its edge before it serves a request; the application itself does not check them (WEB-WORKFLOW-CALLBACK-PLATFORM-TRUST-01).",
       "implementation": ["apps/web/proxy.ts"],
       "why": "blocked-by-human"
     },

@@ -23,7 +23,7 @@ Sets technical direction and decides where shared behaviour lives and how a chan
 
 ## Read first
 
-- `ARCHITECTURE.md`, `docs/architecture/README.md`, `docs/architecture/overview.md`, `docs/architecture/trust-boundaries.md`
+- `ARCHITECTURE.md`, `docs/architecture/README.md`, `docs/architecture/overview.md`, `docs/architecture/trust-boundaries.md`, `docs/architecture/services-and-dependencies.md`, `docs/architecture/infrastructure.md` (which home serves production today)
 - `packages/contracts/types/src/shared-ownership.json`, `packages/contracts/types/src/domain-registry.json`, `packages/contracts/types/src/concept-registry.json`
 - `docs/agent-context/lanes.json` (lanes contracts-types, integrator), `docs/agent-context/shared-files.md`, `docs/agent-context/generated/` (rendered on demand and not committed; query with `node scripts/query-knowledge-graph.mjs`)
 - `audit/ledger/feature-surface-map.json`, `docs/decisions/README.md`, `audit/decisions/open-questions.md`

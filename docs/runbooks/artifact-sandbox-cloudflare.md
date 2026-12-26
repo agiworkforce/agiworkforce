@@ -2,12 +2,13 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-12
+Last updated: 2026-12-26
 
 `sandbox.agiworkforce.com` is the cross-origin renderer that isolates every model-generated
 artifact from the web app's session. It is one static page, so it moves from Vercel to a
 Cloudflare Workers assets-only Worker named `agiworkforce-sandbox`. The hostname does not change:
-the web app frames `https://sandbox.agiworkforce.com`.
+the web app frames `https://sandbox.agiworkforce.com`. "Before the move" was read on 2026-12-26; the rest was last read on
+2026-12-12.
 
 ## What the repository holds
 
@@ -33,6 +34,11 @@ the web app frames `https://sandbox.agiworkforce.com`.
 - No account ID is committed. Wrangler reads `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`.
 - Wrangler is pinned to `wrangler@4.167.0`, installed by the workflow the way the Vercel CLI is,
   not added to the lockfile.
+
+## Before the move
+
+Today Vercel serves the address, and nothing deploys it by itself: the job below is in a workflow that is disabled by hand.
+The hand steps for Vercel are in `docs/architecture/release-architecture.md`, "The artifact address".
 
 ## Pipeline switch
 

@@ -19,11 +19,11 @@ Owns how the product is watched and how an incident is detected, paged, run and 
 - Incident and error investigation from the logs, traces and metrics the owner supplies.
 - Telemetry, metrics, dashboards, log redaction and route observability; the SLO catalogue and health probes.
 - Paging and on-call dispatch, and alert design with a stated detection gap for each failure mode.
-- Incident, communication, postmortem and personal-data-breach runbooks, and the incident and breach blockers.
+- Incident, communication, postmortem, personal-data-breach and provider-outage runbooks, the recurring work in `docs/runbooks/post-launch-maintenance.md`, and the incident and breach blockers.
 
 ## Read first
 
-- `docs/runbooks/incident-response.md`, `docs/runbooks/incident-communication.md`, `docs/runbooks/incident-postmortem-template.md`, `docs/runbooks/personal-data-breach.md`
+- `docs/runbooks/incident-response.md`, `docs/runbooks/incident-communication.md`, `docs/runbooks/incident-postmortem-template.md`, `docs/runbooks/personal-data-breach.md`, `docs/runbooks/provider-outage.md`, `docs/runbooks/post-launch-maintenance.md`
 - `audit/blockers/32-incident-response-open-gaps.md`, `audit/blockers/37-personal-data-breach-open-gaps.md`
 - `apps/web/lib/observability`, `apps/web/lib/server/slo`, `apps/web/lib/server/incident`, `apps/web/lib/server/health-check.ts`, `packages/platform/observability`
 - `knowledge-base/40-systems/observability-and-operations.md`, `apps/web/app/api/cron/deployable-components.json`, `scripts/config/cron-contract.json`, `scripts/config/log-redaction.json`
@@ -58,7 +58,7 @@ Incident report with timeline, root cause, evidence and fixes; detection changes
 
 ## Boundaries and handoffs
 
-Write scope: `apps/web/lib/observability/**`, `apps/web/lib/server/slo/**`, `apps/web/lib/server/incident/**`, `apps/web/lib/server/health-check*.ts`, `packages/platform/observability/**`, `docs/runbooks/incident-response.md`, `docs/runbooks/incident-communication.md`, `docs/runbooks/incident-postmortem-template.md`, `docs/runbooks/personal-data-breach.md`, and `audit/blockers/32-*` and `audit/blockers/37-*`; these specific paths win over backend-engineer's broader scope. Cron schedules and hosting config go to infrastructure-engineer; recovery to backup-disaster-recovery-engineer; slow paths to performance-optimization-engineer; breach notification wording to legal-compliance-reviewer; a security cause to application-security-engineer. Paging users or posting status notices is a founder action.
+Write scope: `apps/web/lib/observability/**`, `apps/web/lib/server/slo/**`, `apps/web/lib/server/incident/**`, `apps/web/lib/server/health-check*.ts`, `packages/platform/observability/**`, `docs/runbooks/incident-response.md`, `docs/runbooks/incident-communication.md`, `docs/runbooks/incident-postmortem-template.md`, `docs/runbooks/personal-data-breach.md`, `docs/runbooks/provider-outage.md` (ai-platform-engineer reviews its model and gateway steps), `docs/runbooks/post-launch-maintenance.md`, and `audit/blockers/32-*` and `audit/blockers/37-*`; these specific paths win over backend-engineer's broader scope. Cron schedules and hosting config go to infrastructure-engineer; recovery to backup-disaster-recovery-engineer; slow paths to performance-optimization-engineer; breach notification wording to legal-compliance-reviewer; a security cause to application-security-engineer. Paging users or posting status notices is a founder action.
 
 ## Verification
 

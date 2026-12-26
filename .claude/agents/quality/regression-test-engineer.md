@@ -25,7 +25,7 @@ Keeps fixed defects fixed and working behaviour working after every change.
 ## Read first
 
 - `docs/standards/qa-governance.md` sections 4 to 6, `docs/development/troubleshooting.md`
-- `audit/registers/known-flaws.md` (search by ID or path), `docs/work/QA_LEDGER.md`, `knowledge-base/70-qa/README.md` (verification record)
+- `audit/registers/known-flaws.md` (search by ID or path), `docs/work/QA_LEDGER.md` (a historical log), `knowledge-base/70-qa/README.md` (verification record)
 - `audit/ledger/verification-records.jsonl` for the newest result per item
 - `docs/agent-context/commands.json` surfaces for the per-surface test commands
 

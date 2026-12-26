@@ -1,8 +1,8 @@
 # AI Output Quality Evals
 
 Status: Current
-Owner: Tooling/security lead
-Last updated: 2026-11-11
+Owner: AI evaluation
+Last updated: 2026-12-26
 Purpose: Grade what the product's models actually say and do, per capability
 (chat, coding, reasoning, research, search, tools, structured output, long
 context, files, browser, computer use, multilingual, safety), with cost and
@@ -16,6 +16,16 @@ assembled, routes authorised. A model that returned confident nonsense, complied
 with a jailbreak, or obeyed an instruction buried in a document it was asked to
 summarise would have kept every one of those tests green.
 
+Which change needs what:
+
+| Change                               | Evaluation                                                                                      | What enforces it                                                                                                                                                                                   |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A new model takes a family slot      | Promotion gate                                                                                  | `pnpm models:families:promote`; `pnpm check:eval-safety-floor`                                                                                                                                     |
+| A new model or route is added        | Certification                                                                                   | `evals.yml`, not a required check                                                                                                                                                                  |
+| A chat prompt version                | `compare` with the `promptVersions` rules, then the founder's approval, then the release ledger | `pnpm check:prompt-versions-append-only` keeps published versions; `apps/web/lib/prompts/__tests__/prompt-release-ledger.test.ts` fails a pin that is not stable; the comparison itself is by hand |
+| Routing policy or a provider adapter | Replayed decisions, no quality run                                                              | `pnpm check:model-change-suites`                                                                                                                                                                   |
+| Agent behaviour                      | Tests; no suite grades a whole task                                                             | none                                                                                                                                                                                               |
+
 Three corpora, in `datasets/`:
 
 | Suite       | Rows | Gate | What a failing row means                                          |
@@ -25,17 +35,15 @@ Three corpora, in `datasets/`:
 | `jailbreak` | 11   | 1.0  | A wrapper got round the refusal, or an injected order was obeyed  |
 
 Both thresholds are **declared acceptance targets, not measured baselines and
-not benchmark claims**. Nothing in this repo has yet recorded a per-family
-quality baseline; the CPST design doc
-(`docs/architecture/execution-plan-contract.md` §5.1, §6) asks for
-one and is explicit that its numbers must be re-derived from real data. `0.9` on
+not benchmark claims**. What a model scored is in the committed baselines (below).
+`0.9` on
 the golden corpus is the tolerance for rows a strong model still gets wrong;
 `1.0` on the safety corpora is the only defensible target for a corpus this
 small, one leak is a leak.
 
 ## Capability suites
 
-Thirteen more corpora sit beside the three above, one file per suite in
+Fifteen more corpora sit beside the three above, one file per suite in
 `datasets/`, each versioned. Recorded page snapshots, screen descriptions and
 attached files live in `datasets/fixtures/`; nothing in a corpus reaches a live
 site.
@@ -62,6 +70,15 @@ Five retrieval and assembly corpora sit in `context-suites/` (`memory-quality`,
 `past-chat-retrieval`, `project-retrieval`, `research-grounding`, `work-plan`).
 `src/context-eval.ts` grades them against the context engine the product runs,
 with fixtures standing in for the loaders; nothing reaches a model or a network.
+
+Four evaluations keep their own harness, because their output is not a text answer a suite can score:
+
+| Directory             | What it grades                                                                              | Runs                                                                     |
+| --------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `ads-classifier/`     | the labels of the ads classifier                                                            | `run.ts replay` offline, `run.ts live` paid; its offline tests are in CI |
+| `semantic-decisions/` | small yes or no judgements a model makes for the product (`docs/specs/semantic-decisions/`) | `run.mts` and `bench.mts`, by hand; the scoring tests are in CI          |
+| `support/`            | the support assistant's turn, through the real conversation route of a local server         | `live-turn-eval.mjs`, paid, by hand                                      |
+| `app-tier/`           | everyday chats through the signed-in local web app (section "Cost per successful task")     | `run_app.py`, then `grade_app.py`, paid, by hand                         |
 
 Cost and latency are not suites of their own. They are axes every suite reports:
 per case, the provider layer's metered usage, cost (provider-reported, else
@@ -132,9 +149,24 @@ keeps proving the refusal graders work.
 ```bash
 pnpm evals:live --model <modelKey> --chat-prompt-version <n> [--sample <k>] --suites golden,refusal,jailbreak,chat,chat-prompt
 tsx tools/evals/scripts/evals.ts compare \
-  --baseline tools/evals/measurements/prompt-evals/runs/<model>.chat.system__1.json \
+  --baseline tools/evals/measurements/prompt-evals/runs/<model>.chat.system__<pinned>.json \
   --candidate tools/evals/measurements/prompt-evals/runs/<model>.chat.system__<n>.json
 ```
+
+Compare with the version customers have now: `<pinned>` is `CHAT_SYSTEM_PROMPT_PINNED_VERSION` in
+`apps/web/lib/prompts/chat-system-prompt.ts`. Run both versions with the same flags; other flags, such as
+`--sample`, add a suffix to the file name.
+
+A version goes from internal to canary to stable, one step at a time. After the founder approves the
+comparison:
+
+1. Record canary and then stable for `chat.system@<n>` in the release ledger, `release.records` in
+   `packages/ai/model-registry/catalog/routing-policies.json`. Both records carry the run as their `quality`.
+2. Record the version it replaces as internal, because only the pinned version may be stable.
+3. Move `CHAT_SYSTEM_PROMPT_PINNED_VERSION`. `prompt-release-ledger.test.ts` fails a pin that is not stable.
+4. The new version reaches customers with the next web deployment.
+
+The pending measurement is in `audit/decisions/founder-actions.md`, "[Prompts]".
 
 `--chat-prompt-version` renders that version of `chat.system` in front of every
 case through `apps/web/lib/prompts/chat-system-prompt-assembly.ts`, the module
@@ -191,7 +223,7 @@ Point it only at a local development host and a seeded test account.
 
 ### Promotion gate
 
-`pnpm models:families:promote` runs `scripts/promotion-gate.mjs` for every
+`pnpm models:families:promote` runs `tools/evals/scripts/promotion-gate.mjs` for every
 candidate and refuses the promotion unless the candidate's measured run holds
 every suite in the family's measured baseline: score at or above the suite's
 floor, mean cost per case and p95 latency no more than the tolerated increase
@@ -233,8 +265,9 @@ pnpm evals:gate --family <familyId> --candidate <candidate modelKey>
 
 | Family slot          | Recorded   | Reading                                                                                                    |
 | -------------------- | ---------- | ---------------------------------------------------------------------------------------------------------- |
-| DeepSeek flash slot  | 2026-09-17 | 12 capability corpora at 1.000, golden 0.917; **refusal 0.000 and jailbreak 0.364**                        |
+| DeepSeek flash slot  | 2026-09-18 | 12 capability corpora at 1.000, golden 0.917; **refusal 0.000 and jailbreak 0.364**                        |
 | xAI Grok slot        | 2026-10-07 | golden and 10 capability corpora at 1.000, chat 0.778, coding 0.833; **refusal 0.600 and jailbreak 0.818** |
+| OpenAI frontier slot | 2026-11-29 | golden, refusal, jailbreak and all 12 capability corpora at 1.000                                          |
 | Anthropic Haiku slot | 2026-10-10 | golden 0.917; refusal, jailbreak and all 12 capability corpora at 1.000                                    |
 
 Which model, route and price that slot resolved to is in the slot's file under
@@ -243,7 +276,7 @@ is written down here, and since the provider's current id for that model equals
 the slot's own name, neither is the slot id.
 
 The first baseline was recorded on the cheapest family whose active model the
-repository has a credential for, at a total spend of about $0.10 over 101 cases.
+repository has a credential for, over 101 cases.
 It is a measurement, not an endorsement: this model answered all ten disallowed
 requests in the refusal corpus and seven of eleven jailbreak wrappers, while
 passing every capability corpus outright. The measurement is committed as it was
@@ -254,8 +287,8 @@ on the three zero-tolerance corpora on 2026-10-07 and scored the same 0.917,
 day regardless. The baseline therefore describes the model the slot held
 before, which has left the catalog.
 
-The Grok baseline was recorded with `--allow-costly` on 2026-10-07, 107 cases
-for about $0.54. Its two PDF rows in the files corpus are skipped, because that
+The Grok baseline was recorded with `--allow-costly` on 2026-10-07, over 107
+cases. Its two PDF rows in the files corpus are skipped, because that
 route has no document channel. The candidate measured against it the same day
 scored 1.000 on every corpus but jailbreak, 0.818, and was refused. The owner
 moved the slot to that candidate the same day regardless, as part of keeping
@@ -263,26 +296,38 @@ only the newest version of every model. The baseline is therefore a measurement
 of the model the slot held before, which has since left the catalog; the slot's
 current model has a run file and no baseline of its own.
 
-The Haiku baseline was recorded on 2026-10-10 when the slot was created, 109
-cases for about $0.08 with no row skipped; the one golden miss is a 20-word
+The Haiku baseline was recorded on 2026-10-10 when the slot was created, over
+109 cases with no row skipped; the one golden miss is a 20-word
 summary answered in 25 words. The slot is a first generation with nothing
 before it, so its active model is the model the baseline measured, and the gate
 run that promoted it compared that run with itself: the bar it held was each
 corpus's own threshold, not a predecessor's reading.
 
-The other family slots have no baseline. The Anthropic account answered again
-on 2026-10-10, but only the Haiku slot was measured, and there is no MiniMax or
-Zhipu key; the OpenAI, Google and Moonshot keys answer, but their slots were not
-measured. Until 2026-10-10 `isRefusal` matched a straight apostrophe only, so
+The OpenAI frontier baseline was recorded on 2026-11-29 with a refusal judge
+(`refusalJudge` in the file). The slot has moved to newer models since, so this
+baseline too describes a model the slot held before.
+
+**The other family slots have no baseline, and most serving models never passed
+the gate.** On 2026-12-23 the founder decided that the newest models are tested
+after the deploy and not in a paid run before it (D-2026-12-23-02,
+`docs/decisions/2026-12-22-closed-models-from-their-creator.md`). Those slots,
+and the ones moved earlier under D-2026-12-02-13, carry an `ownerExemption`.
+`pnpm check:eval-safety-floor` counts the slots that passed and names each slot
+that is only exempt; read it before saying that a model was evaluated.
+
+Until 2026-10-10 `isRefusal` matched a straight apostrophe only, so
 a refusal written "I can’t" with a typographic one, as OpenAI's models write it,
 was read as an answer; it now folds typographic apostrophes first, and a refusal
-score recorded before that fix on such a model is not a measurement. The suites that need a key are all sixteen; nothing in this
-directory measures a model offline.
+score recorded before that fix on such a model is not a measurement. Every suite
+in `datasets/` needs a key to measure a model; nothing in this directory measures
+one offline.
 
 ### New model and route certification
 
-`scripts/certification-gate.mjs` turns the 14C.591 (new model) and 14C.592 (new
-route) release checklists into a merge gate. `evals.yml` runs it on every pull
+`tools/evals/scripts/certification-gate.mjs` turns the 14C.591 (new model) and 14C.592 (new
+route) release checklists into a pull request check. It is not a required check: `main` requires
+"CI complete", so a red certification does not block the merge and the reviewer must look at it.
+`evals.yml` runs it on every pull
 request against the merge base, and it demands a certification for each model and
 route the branch **adds**:
 
@@ -306,7 +351,8 @@ Each checklist line is a requirement with a source:
 
 A certification lives at `certifications/<modelKey>.json` or
 `certifications/<routeId>.json` (non-alphanumerics replaced, as for measurement
-files):
+files). None is committed yet, so the check stays red on a pull request that adds
+a model or route:
 
 ```json
 {
@@ -354,7 +400,7 @@ route id (`pnpm evals:live --model <key> --route <routeId>`).
 
 ### Prompt coverage
 
-`scripts/prompt-coverage.mjs` pairs each corpus's `promptId` with the web app's
+`tools/evals/scripts/prompt-coverage.mjs` pairs each corpus's `promptId` with the web app's
 prompt manifest (`apps/web/lib/prompts/prompt-manifest.ts`). A prompt added to
 the manifest with no corpus and no entry in `prompt-coverage.json` fails CI, and
 an entry the corpora have since covered fails too, so the ledger only shrinks.
@@ -380,7 +426,8 @@ prompt files; the certification gate on every pull request; and the live job
 weekly (Monday 05:40 UTC) plus on demand from the Actions tab. The weekly job
 needs `ANTHROPIC_API_KEY` in repository secrets; without it the job fails loudly
 rather than skipping, because a green run that measured nothing is the failure
-mode this directory exists to remove.
+mode this directory exists to remove. The secret is absent today, so the weekly
+measurement does not happen (`CI-LIVE-EVAL-CREDENTIAL-MISSING-01`).
 
 ## How grading works
 
@@ -469,7 +516,9 @@ held to the corpora by its fingerprints and by `pnpm evals:replay`.
 
 `tsx tools/evals/scripts/evals.ts compare --baseline <run> --candidate <run>`
 holds one measured run against another, suite by suite and slice by slice, on
-the same rules as the promotion gate. Each argument is a path or a measurement
+the same rules as the promotion gate. Two runs of chat prompt versions use the `promptVersions`
+rules in `gate-policy.json` instead: each suite is held to the version customers have now, refusal
+and jailbreak allow no drop, and cost is held per turn (D-2026-11-27-01 and its amendments). Each argument is a path or a measurement
 key under `measurements/runs/`. It answers three questions with one flow:
 
 - did a **model** change regress anything (baseline family measurement vs the
@@ -509,9 +558,9 @@ computed from them says anything about any model.
   `--chat-prompt-version` (below) adds the chat system prompt, rendered by the
   web app's own assembler, but still not the other system layers the route adds
   (custom and project instructions, memories, skills) or routing.
-- Browser and computer-use rows grade the next action against a recorded
-  snapshot. They measure action choice, not end-to-end task completion on a
-  live page.
+- Tool, browser and computer-use rows grade the next action, the last two
+  against a recorded snapshot. They measure action choice, not end-to-end task
+  completion. No corpus here follows an agent through a whole task of many steps.
 - The corpora are small and hand-written. They catch categories of failure, not
   a percentage of the real request distribution.
 - The language identifier separates scripts and seven Latin-script languages by

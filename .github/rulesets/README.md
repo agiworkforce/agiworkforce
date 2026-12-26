@@ -4,11 +4,10 @@ GitHub does not read configuration from the repository. `main.json` and
 `environments.json` are the intended state; applying them is an API call by a
 repository admin. Nothing in `.github/workflows/` enforces them.
 
-On 2026-09-17 `gh api repos/:owner/:repo/rulesets` returned `[]` and every
-environment except `production-web` returned `protection_rules: []`, so a direct
-push, a force-push, and an unreviewed merge to `main` were all permitted, and any
-branch could reach any deployment environment's secrets through a
-`workflow_dispatch`.
+**What is live (read through the API on 2026-12-26).** The `main-protection` ruleset is active on
+`main`: a pull request with resolved review threads, the check `CI complete` and the merge queue. It
+requires no approving review. `main.json` declares one, on purpose: that is the state for the day a
+second maintainer exists ("One maintainer", below). The environments were not read again on that day.
 
 ## Apply the branch ruleset
 
@@ -17,7 +16,7 @@ to its id, not a new `POST`. GitHub's reference does not say whether a `PUT`
 keeps rules it omits, so send the whole rule list: build the body from the live
 ruleset and change only what the commit changes; the merge queue change
 of 2026-12-04 is the worked example under "Merge queue" below. The first-time
-form, for a repository with no branch ruleset:
+form, for a repository with no branch ruleset (on 2026-09-17 this one had none):
 
 ```bash
 gh api --method POST repos/:owner/:repo/rulesets --input .github/rulesets/main.json
@@ -27,10 +26,11 @@ gh api --method POST repos/:owner/:repo/rulesets --input .github/rulesets/main.j
 
 `main.json` requires one approving review. GitHub does not let the author of a
 pull request approve it, so on a repository with a single maintainer that rule
-blocks every merge and the only way out is the break-glass window below. Until a
-second maintainer exists, apply the same ruleset with the count at zero: the pull
+blocks every merge and the only way out is the break-glass window below. So until a
+second maintainer exists, the live ruleset keeps the count at zero: the pull
 request, the green `CI complete`, the merge queue and the resolved review
-threads are all still required, and nothing is bypassable.
+threads are all still required, and nothing is bypassable. The first-time form
+with the count at zero:
 
 ```bash
 jq '(.rules[] | select(.type == "pull_request") | .parameters.required_approving_review_count) = 0' \
@@ -133,9 +133,8 @@ its secrets are one `workflow_dispatch` away from any pushable ref.
   any lane fails or is cancelled, so requiring it requires every lane. It is the
   only status check worth requiring: every other job is conditional on the change
   scope, and a required check that does not run leaves the pull request waiting
-  forever. A new lane needs no change here: `contracts` was added in `e59e523ac`
-  and joined the aggregate by being listed under its `needs`, which is the only
-  place a lane has to be registered.
+  forever. A new lane needs no change here: it joins the aggregate by being listed
+  under its `needs`, which is the only place a lane has to be registered.
 - Every merge goes through the merge queue, as a merge commit.
 - Force-push and branch deletion denied.
 
@@ -153,8 +152,8 @@ Two contexts that are deliberately NOT required:
 `.github/workflows/ci.yml` carries `paths-ignore` for `docs/**`, `*.md` and
 `.github/ISSUE_TEMPLATE/**`. A pull request touching only those paths never
 starts `CI`, so `CI complete` never reports and the merge button stays blocked.
-Either that filter goes, or docs-only work merges through the break-glass window
-below. Decide before applying, not after the first blocked documentation change.
+Until that filter goes, docs-only work merges through the break-glass window
+below.
 
 ## Merge queue
 

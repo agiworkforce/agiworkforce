@@ -4,15 +4,21 @@ Status: Current
 Owner: Platform lead
 Last updated: 2026-12-26
 
-The product runs in a Linux virtual machine on the Mac Studio, or in the same form on a rented server.
-**Setting it up, from a new Mac to the first day, is `docs/MAC_STUDIO_SETUP.md`**, which also lists every
+**This is the decided next home, not today's.** Production runs on Vercel and Neon, read 2026-12-26
+(`docs/architecture/infrastructure.md`, "Where production runs today"). Nothing on this page has run on a Mac, and
+no customer data is there. Until that page says the switch happened, use it to prepare and to practise. For
+today's releases use `docs/runbooks/release-rollback.md`, for today's restore
+`docs/runbooks/database-backup-restore.md`, "Today, on Neon".
+
+After the switch the product runs in a Linux virtual machine on the Mac Studio, or in the same form on a rented
+server. **Setting it up, from a new Mac to the first day, is `docs/MAC_STUDIO_SETUP.md`**, which also lists every
 program, port, company and setting. This page is what comes after: updates, backups, going back, moving
 to a server, and the limits. Decision: `docs/decisions/2026-12-25-zero-infrastructure-cost.md`.
 
 Every command is `bash infrastructure/self-host/live.sh <word>`, typed on the Mac; typed alone it lists them.
 **You** means the founder.
 
-## What Vercel did, and what does it here
+## What Vercel does today, and what does it here
 
 | Need                        | Here                                                                                                                                                                                                    |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -39,22 +45,31 @@ Every command is `bash infrastructure/self-host/live.sh <word>`, typed on the Ma
 | The backup alarm rings                      | `live.sh check`. A backup less than half as big as an earlier one stops the clearing of old copies until you say `live.sh accept-small-backup`: `docs/runbooks/database-backup-restore.md`                                                                                                     |
 | The disk or the memory is too small         | `live.sh enlarge 200` gives the virtual machine a disk of 200 GB; the product is away for about five minutes. After switching on `AGI_SCANNER` in `~/.agi-live/live.env`, `live.sh enlarge` gives it the memory the scanner needs, then `prepare` and `update`                                 |
 | Something is wrong                          | `live.sh status`, then `live.sh logs web`. Also `gateway`, `scheduler`, `relay`, `scanner`, `postgres`, `redis`, `tunnel`, `backup`, `watch`                                                                                                                                                   |
-| The machine is lost, or the data is damaged | `docs/runbooks/database-backup-restore.md`, "On the Mac Studio". The product stays shut until everybody who deleted their account since the copy is deleted again                                                                                                                              |
+| The machine is lost, or the data is damaged | `docs/runbooks/database-backup-restore.md`, "On the Mac Studio". The product stays shut until everybody who deleted their account since the copy is deleted again and what was paid since is applied                                                                                           |
 | You must look into the database             | `live.sh open-database`: it asks why, writes it down and only reads. `live.sh access-log` shows who did what                                                                                                                                                                                   |
 
 ## Going back to Vercel
 
 Works at any time while the Vercel project and the Neon project exist.
 
-1. **Claude:** `live.sh move-back`. The product and its scheduled jobs stop, and its data goes to Neon under a new name. If Neon
-   refuses it, for example because a second copy does not fit its plan, the product here opens again by itself.
-2. **You:** in Vercel, Production, set `AGI_DATABASE_URL` to the address with that name. **Resume Project** if it is paused, and deploy the same commit.
+1. **You**, in the AGI Server account: `live.sh move-back`. The product and its scheduled jobs stop, and its data goes to
+   Neon under a new name. If Neon refuses it, for example because a second copy does not fit its plan, the product here opens
+   again by itself. Claude reads what you paste.
+2. **You:** in Vercel, Production, set `AGI_DATABASE_URL` to the address with that name. **Resume Project** if it is paused,
+   and deploy the same commit: `docs/architecture/release-architecture.md`, section 12.
 3. **You:** in Cloudflare delete the routes of the tunnel, and put the DNS records back as written down.
 4. **You:** Vercel, **Cron Jobs**, enable them again.
+5. The same day, change what names our home: the policy pages (`docs/compliance/policy-versions.json`), the first table of
+   `docs/architecture/infrastructure.md`, the table in `docs/runbooks/break-glass-production-access.md`, and the period of
+   the `health-probe` heartbeat (`docs/runbooks/incident-response.md`, "Setup (founder)").
 
-If the machine is dead, put the newest backup into Neon instead: `docs/runbooks/database-backup-restore.md`, "When the Mac is gone
-and there is no other machine". **Never just move the address back to Vercel.** It still reads the Neon database of moving day:
-people would see weeks-old chats and balances, and those who deleted their account since would be back.
+If the machine is dead, there is nothing to run `move-back` on. Put the newest backup on another Mac or on a rented server
+(below) first: `docs/runbooks/database-backup-restore.md`, "On the Mac Studio". Then `move-back` there, if you still want Vercel.
+If there is no other machine, put the backup into Neon from any computer with Docker: the same page, "When the Mac is gone and
+there is no other machine".
+
+**Never just move the address back to Vercel.** It still reads the Neon database of moving day: people would see weeks-old chats
+and balances, and those who deleted their account since would be back.
 
 ## Moving to a rented server
 
@@ -98,7 +113,7 @@ more. `share_memory` in `infrastructure/self-host/host.sh` divides what is there
 - **A sudden power cut can lose more than the last second.** The virtual machine's disk confirms a write before it is on permanent
   storage, so the newest payments and messages can be missing or the database can be damaged. The battery that shuts the Mac
   down in time is what prevents it. After any hard power cut: `live.sh check-data`, as described below.
-- **Up to a day of data** can be lost; Neon could go back 6 hours to the second. Backups are once a night.
+- **Up to a day of data** can be lost; Neon can go back 6 hours to the second. Backups are once a night.
 - **No bot check**, and Cloudflare's free firewall instead of Vercel's.
 - **The passwords of the product lie on the machine's disk**, readable by its administrator only. If the provider does
   not encrypt the disk, its staff could read them and the database. An encrypted disk we open ourselves would wait for a

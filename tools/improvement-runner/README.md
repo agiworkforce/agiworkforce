@@ -1,6 +1,6 @@
 # Improvement runner
 
-Status: In development
+Status: Implemented on main, switched off
 Owner: Repository maintainers
 Last updated: 2026-12-26
 
@@ -75,8 +75,9 @@ branch rule that asks for an approval waits for a person, whatever the engine's 
 
 ## On GitHub Actions
 
-The workflow `improvement-runner.yml` runs `watch-once` and then `once` twice an hour. It does
-nothing until the repository variable `IMPROVEMENT_RUNNER` is `on`, because tasks spend model credit.
+The workflow `improvement-runner.yml` runs `watch-once` and then `once` twice an hour. The timer does
+nothing until the repository variable `IMPROVEMENT_RUNNER` is `on`, because tasks spend model credit. A run
+started by hand works without it.
 
 1. Make an environment named `improvement-runner` that only the main branch may use, with the secrets
    `IMPROVEMENT_RUNNER_TOKEN`, `IMPROVEMENT_GITHUB_TOKEN` and `IMPROVEMENT_ANTHROPIC_API_KEY`.

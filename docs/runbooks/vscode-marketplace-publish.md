@@ -2,7 +2,10 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-12
+Last updated: 2026-12-26
+
+The defect gate was added on 2026-12-26. The rest was last read on
+2026-12-12.
 
 Canonical procedure for creating the `agiworkforce.agi-workforce` listing once
 and releasing every version after it, on the Visual Studio Marketplace and on
@@ -206,6 +209,9 @@ exact-version development dependency of `apps/extension-vscode`.
    `gh variable set OPEN_VSX_PUBLISH --body true`.
 
 ## Each release
+
+Before the tag, `node scripts/check-audit-progress.mjs` must show no release-blocking row for this app
+(`docs/standards/qa-governance.md`, section 16).
 
 1. Update `version`, the README, and listing claims for anything the release
    changed; record the user-facing change in the root `CHANGELOG.md`.

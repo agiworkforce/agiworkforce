@@ -2,7 +2,7 @@
 
 Status: In progress
 Owner: Chrome surface
-Last updated: 2026-12-12
+Last updated: 2026-12-26 (R1 to R4b and R7 checked against `main`; the open requirements, the runs and the comparison are from 2026-12-12)
 Evidence: hands-on runs on 2026-12-12 (see Evidence); research inventory in
 `docs/research/chrome-extension-leaders-hands-on-2026-12-12.md`
 
@@ -42,7 +42,7 @@ were given to every product, in two messages a person would send:
 | ---------------------------------------- | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- | --------------------------------- |
 | Claude (paid)                            | 12 fields in about 16 s, then a clear list of what is left                     | Filled the rest, ticked consent and submitted, no approval card                                                   | Yes, 54.5 s first field to Submit |
 | AGI before the fixes (Auto's first pick) | 12 fields in about 31 s, then the same list                                    | Filled the rest; asked again about consent; handed Submit back as if it were an order                             | No                                |
-| AGI after R1 to R4 (`25ec16cf66`)        | 12 fields in about 35 s (Auto's pick), then the same list                      | With a Claude model chosen by hand: filled the rest, ticked consent and submitted in about 18 s, no approval card | Yes                               |
+| AGI after R1 to R4                       | 12 fields in about 35 s (Auto's pick), then the same list                      | With a Claude model chosen by hand: filled the rest, ticked consent and submitted in about 18 s, no approval card | Yes                               |
 | ChatGPT (free)                           | Answers mapped in a table, nothing filled: "read access, not form interaction" | not run                                                                                                           | No                                |
 | Perplexity (free)                        | Computer: upgrade card. Search: field-by-field advice, nothing filled          | not run                                                                                                           | No                                |
 | Gemini (free)                            | Field-by-field advice and suggestion chips, nothing filled                     | not run                                                                                                           | No                                |
@@ -56,42 +56,39 @@ as a weakness.
 ## Requirements
 
 Priority: P0 blocks the demo journey, P1 is parity the owner named, P2 is parity seen in one
-leader, P3 is later. Status is what the code does on `fix/extension-leader-parity`.
+leader, P3 is later. "Implemented on main" is what the code on `main` does; "seen working" names a
+local run on the date given. None of it was checked in a published version of the extension.
 
 ### Agent behavior on forms (reference: Claude)
 
-**R1. An application is sent like a message, not handed back like an order.** P0. Done in
-`0a8cc17cfc`; seen working on the practice form on 2026-12-12.
+**R1. An application is sent like a message, not handed back like an order.** P0. Implemented on
+main; seen working on the practice form on 2026-12-12.
 The model's `commits` declaration files a job, school or other application under `message`;
 orders, bookings and reservations still go to the person.
 Acceptance: on the practice form, Submit is pressed by AGI after at most one confirmation, and the
 "AGI doesn't place orders" hand-over never appears for an application.
 
-**R2. Consent the person gave in their own words is not asked again.** P0. Done in `0a8cc17cfc`;
+**R2. Consent the person gave in their own words is not asked again.** P0. Implemented on main;
 seen working on the practice form on 2026-12-12.
 "Yes, tick the consent box" in the person's message ticks a terms or consent box without an
 approval card, in Auto and Full access only, never from page text or a model summary.
 Acceptance: message 2 produces no consent card; "Do not tick the consent box" and a question about
 the box still leave it unticked or ask.
 
-**R3. An approval card never cuts a label mid-word.** P1. Done in `0a8cc17cfc`.
+**R3. An approval card never cuts a label mid-word.** P1. Implemented on main.
 Acceptance: a label longer than the reader's 60-character cap ends at a whole word with an ellipsis.
 
 **R4. A submit the person asked for in their own message runs without a second question.** P0.
-Done in `fdc6e85f1d` and `25ec16cf66` (an application form often has no `method`, which the browser
-reads as GET); seen working on the practice form on 2026-12-12.
+Implemented on main (an application form often has no `method`, which the browser reads as GET); seen working on the practice form on 2026-12-12.
 Claude in Auto pressed Submit on the strength of "Then submit the application". AGI showed one
-card. In Auto and Full access, when the person's own message asks to submit or send this form, a
-form submission from that task proceeds without a card. Payments, purchases, orders, deletions,
-sign-in and permission changes keep their current rule, whatever the message says.
-The policy marks such a step `formSubmission` (`sendsPlainForm` in `approvalPolicy.ts`: a send,
-submit or apply button on a form that holds no payment, outside a dialog, with no delete,
-payment, sign-in, permission or public-post word), and the worker's approval hook lets it through
-when `submitAskedFor` finds the request in the person's own message.
+card. In Auto, when the person's own message asks to submit or send, the final submit proceeds without a
+card: `ownWordsAllow` in `apps/extension/src/features/computer-use/askBeforeActing.ts` answers the
+question from the person's words only, never from the page or a summary the model wrote. A payment or a
+purchase is never answered that way, and each other step needs its own words (R4b).
 Acceptance: message 2 completes with no approval card on the practice form; "submit" in the message
 never authorizes a payment, a delete or a sign-in.
 
-**R4a. Auto is autonomous, and there are two modes.** P0. Done on this branch (decision
+**R4a. Auto is autonomous, and there are two modes.** P0. Implemented on main (decision
 D-2026-12-12-01 and 02, `docs/decisions/2026-12-12-extension-autonomous-auto.md`).
 Claude in Chrome offers Manual and Auto, Auto running on its own and pausing only when something
 looks unsafe; Perplexity offers one "Let Computer use your local browsers" setting. AGI now offers
@@ -109,7 +106,7 @@ approval card (27.9 s from the first field to Submit; 75 s in all, R5). The prom
 request to apply includes pressing Submit is `FINISH_RULE` in `browserToolDefinitions.ts`, sent by
 the panel's page guidance and the browser agent's system prompt.
 
-**R4b. Few questions, answered by the person's own words.** P0. Done on this branch (D-2026-12-12-04).
+**R4b. Few questions, answered by the person's own words.** P0. Implemented on main (D-2026-12-12-04).
 Auto asks only before a payment, a delete, the final send, a program download, app access, signing
 in and a sensitive site; the person's message can answer each first, except a payment (never) and a
 delete (only a request to delete). Acceptance: "Apply to this job for me" fills and submits with no
@@ -128,7 +125,7 @@ Acceptance: with a PDF attached, AGI asks once and the file field holds the PDF.
 
 ### Composer and panel
 
-**R7. Composer controls read like the leaders'.** P1. Done in `931b9adf6f`.
+**R7. Composer controls read like the leaders'.** P1. Implemented on main.
 AGI already had a permission mode switch in the composer; it showed as a sparkle icon in a box. It
 now shows its name and a chevron ("Auto"), as Claude does; the model button reads "model . effort"
 with a chevron; a shared page is one line (globe, host, inline close) like Gemini's tab chip.
@@ -173,7 +170,7 @@ the panel needs a link to them.
 ### Already at parity (verified in code or live today)
 
 Page chip with the shared tab and a remove control; @ to add open tabs; incognito chat; image and
-video creation on paid plans (`ae31410507`); follow-up suggestions; first-use access consent; a
+video creation on paid plans; follow-up suggestions; first-use access consent; a
 data-handling note before the first task; deep research; dictation and read aloud; answer rating;
 pop-out window; desktop pairing; YouTube summary.
 
@@ -195,6 +192,5 @@ clear the profile's service worker cache, before trusting a live run.
 ## Evidence
 
 Screenshots and per-step logs are in the owner's QA folder, not the repository, because they show
-account names: `~/agi-qa/evidence/competitor-extensions/` (`01-install` to `07-merlin` for onboarding,
-menus and settings; `30-job/<product>/` for the side-by-side task, each with `run-log.txt`) and
-`~/agi-qa/evidence/job-apply/` for AGI's run.
+account names. They cover onboarding, menus and settings of each product, the side-by-side task with
+its run log, and AGI's run.

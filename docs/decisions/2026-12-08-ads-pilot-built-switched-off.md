@@ -1,8 +1,14 @@
 # Ads pilot: built, switched off
 
-Status: Current; built on the unpushed branch `feat/sponsored-cards-off` (head `654fa37c0c`), security review closed, every switch off
+Status: Current; built and merged by pull request 681 on 2026-12-09, security review closed, every switch off
 Owner: Founder
-Last updated: 2026-12-08
+Last updated: 2026-12-26
+
+**Note, 2026-12-26.** The text below is the decision as recorded on 2026-12-08. Since then the branch
+it calls unpushed was merged (pull request 681, 2026-12-09), migration 0469 was applied to production
+with the rest of the chain (`scripts/config/production-migrations-applied.json`), and the Basic plan
+named under "Not decided" was removed (D-2026-12-24-05). Every switch still defaults to off
+(`apps/web/lib/ads/flags.ts`). Whether and when to show ads is still undecided.
 
 The founder's direction on advertising was given on the evening of 2026-12-07 and recorded on
 2026-12-08: build the whole ads mechanism now and keep every switch off. The behaviour, the
