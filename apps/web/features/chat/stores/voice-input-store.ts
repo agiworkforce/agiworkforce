@@ -5,6 +5,10 @@ import {
   getRoutingSlotModel,
   type ManagedQuotaBlockPresentation,
 } from '@agiworkforce/types';
+import {
+  TRANSCRIPTION_KEYWORDS_FIELD,
+  TRANSCRIPTION_MAX_KEYWORDS,
+} from '@agiworkforce/cloud-contracts';
 import { isSupportedLanguage } from '@agiworkforce/i18n';
 import type { RequestAuthority } from '@/lib/identity/request-authority';
 import { payloadCeilingBytes } from '@/lib/payload-ceiling';
@@ -57,7 +61,8 @@ export interface VoiceInputState {
 }
 
 interface VoiceInputActions {
-  startListening: (owner: RequestAuthority) => Promise<void>;
+  /** `keywords` are names and terms the transcription should expect to hear. */
+  startListening: (owner: RequestAuthority, keywords?: readonly string[]) => Promise<void>;
   stopListening: (owner: RequestAuthority) => Promise<void>;
   cancelListening: (owner?: RequestAuthority) => void;
   clearTranscript: (owner: RequestAuthority) => void;
@@ -77,6 +82,7 @@ interface RuntimeRefs {
   failedRecording: Blob | null;
   owner: RequestAuthority | null;
   language: string;
+  keywords: readonly string[];
 }
 
 const rt: RuntimeRefs = {
@@ -89,6 +95,7 @@ const rt: RuntimeRefs = {
   failedRecording: null,
   owner: null,
   language: DEFAULT_LANGUAGE,
+  keywords: [],
 };
 
 /**
@@ -258,6 +265,9 @@ async function transcribeViaServer(
   form.append('model', CLOUD_TRANSCRIPTION_MODEL);
   const providerLanguage = toProviderLanguage(language);
   if (providerLanguage) form.append('language', providerLanguage);
+  for (const keyword of rt.keywords.slice(0, TRANSCRIPTION_MAX_KEYWORDS)) {
+    form.append(TRANSCRIPTION_KEYWORDS_FIELD, keyword);
+  }
 
   const response = await owner.fetch(TRANSCRIBE_ENDPOINT, {
     method: 'POST',
@@ -289,13 +299,14 @@ export const useVoiceInputStore = create<VoiceInputState & VoiceInputActions>()(
       allowanceRefusal: null,
       recordingLimitReached: false,
 
-      startListening: async (owner) => {
+      startListening: async (owner, keywords = []) => {
         if (!owner.isCurrent()) return;
         if (rt.owner === owner && get().mode !== 'idle') return;
         get().cancelListening();
         rt.owner = owner;
         owner.signal.addEventListener('abort', () => get().cancelListening(owner), { once: true });
         rt.language = get().language;
+        rt.keywords = keywords;
         const generation = ++rt.generation;
         const { microphoneId } = get();
         rt.failedRecording = null;

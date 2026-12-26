@@ -419,7 +419,7 @@ describe('the host preferences channel', () => {
     expect(showMessageBox).not.toHaveBeenCalled();
   });
 
-  it('does not turn dictation into other apps on for a page alone', async () => {
+  it('does not turn Quick Write on for a page alone', async () => {
     showMessageBox.mockResolvedValueOnce({ response: 0, checkboxChecked: false });
     await invoke({ dictateIntoFocusedApp: true });
     expect(storedSettings['dictateIntoFocusedApp']).not.toBe(true);

@@ -16,7 +16,8 @@ import { createRequestAuthority, type RequestAuthority } from '@/lib/identity/re
 import { useSessionSnapshot } from '@/lib/identity/useSessionSnapshot';
 import { toUserMessage } from '@/lib/user-error-message';
 import { useDesktopHost } from '../lib/host';
-import { askQuickWrite, type QuickWriteRequest } from '../lib/quick-write-api';
+import type { QuickWriteRequest } from '@agiworkforce/cloud-contracts';
+import { askQuickWrite } from '../lib/quick-write-api';
 import {
   closeMicrophone,
   openMicrophone,
@@ -336,7 +337,9 @@ export function useQuickWrite() {
         }
         if (onDevice) current.stream = await openMicrophone(microphoneId);
         else {
-          await useVoiceInputStore.getState().startListening(current.authority);
+          await useVoiceInputStore
+            .getState()
+            .startListening(current.authority, current.request.words);
           const store = useVoiceInputStore.getState();
           if (run.current !== current) return false;
           if (store.mode === 'error') {

@@ -293,7 +293,7 @@ const COLLECT_LEDGER: readonly LedgerRow[] = [
         speech for your language installed, and that audio is not sent to us or to OpenAI. When your
         Mac cannot, or when you chose Cloud, the recording goes through our server to OpenAI&rsquo;s
         transcription endpoint, and the words you asked Quick Write to recognize can go with it. If
-        you choose to use this Mac only, the audio is never sent.
+        you choose to use this Mac only, the audio is never sent to us or to OpenAI.
         <br />
         <strong>Clean-up and writing:</strong> cleaning up a dictation is on until you turn it off.
         It sends our server the text of what you said, the words you asked it to recognize, your
@@ -302,8 +302,10 @@ const COLLECT_LEDGER: readonly LedgerRow[] = [
         same details with what you asked for and the text you selected or, if you selected nothing,
         the text Quick Write last put into that app. For these requests our server adds the personal
         instructions saved in your account, such as your name, your work and how you like replies
-        written. The server passes what the model needs to the provider that answers. If clean-up is
-        off and your Mac turns the speech into text, a dictation sends us none of your words.
+        written. The server passes what the model needs to the provider that answers: the provider
+        of the model you chose for Quick Write or, if you chose none, of one AGI chooses. If
+        clean-up is off and your Mac turns the speech into text, a dictation sends us none of your
+        words.
         <br />
         <strong>Reading the window:</strong> when you selected nothing and your request points at
         something on the screen, Quick Write can ask to read the text of the window in front. It
@@ -321,13 +323,13 @@ const COLLECT_LEDGER: readonly LedgerRow[] = [
         read a selection in an app that does not report one, and then puts back what was there.
         <br />
         <strong>What we keep:</strong> our server does not keep the audio, your words, the selected
-        text, the window text or the answer. It keeps the usage record any model request has: the
-        model, the amount used, whether it was clean-up or writing, and when. The text passes the
-        same automatic filter as a chat message. If the filter refuses or flags it, our server logs
-        hold the rule that matched and a one-way fingerprint of the text, not the text, and they are
-        not kept longer for that reason. We do not use this content to train AGI-owned models. How
-        long the provider that answers keeps what it receives is its own published practice. Section
-        05 describes the list of requests kept on your Mac.
+        text, the window text or the answer. It keeps the usage record any model request has, which
+        holds none of that text. The text passes the same automatic filter as a chat message. If the
+        filter refuses or flags it, our server logs hold the rule that matched and a one-way
+        fingerprint of the text, not the text, and they are not kept longer for that reason. We do
+        not use this content to train AGI-owned models. How long the provider that answers keeps
+        what it receives is its own published practice. Section 05 describes the list of requests
+        kept on your Mac.
       </>
     ),
   },
@@ -856,9 +858,9 @@ const RETENTION_LEDGER: readonly LedgerRow[] = [
         encrypted with a key held in your Mac&rsquo;s keychain and is not sent to us, so it is not
         in your account export. You can delete one entry or all of them, export the list to a file,
         which is not encrypted, or stop keeping it, which leaves earlier entries until you delete
-        them. The list belongs to your user account on the Mac, not to your AGI account: signing out
-        or deleting your AGI account does not remove it, and anyone who uses AGI Desktop in that Mac
-        account can open it.
+        them. Each AGI account has a list of its own on that Mac, which the app opens only while
+        that account is signed in. Signing out or deleting your AGI account does not remove it, so
+        delete the list first if you want it gone.
       </>
     ),
   },
@@ -1252,7 +1254,8 @@ export default function PrivacyPage() {
             companies in other countries. Cloud sends nothing to DeepSeek&rsquo;s or
             Moonshot&rsquo;s own services, because their operators are in a country on our exclusion
             list. MiniMax models receive nothing from Cloud and are reachable only with your own
-            key. Which one depends on the model you select, with one exception.{' '}
+            key. Which one depends on the model you select, with two exceptions. In Quick Write, AGI
+            chooses the model unless you choose one.{' '}
             <strong>On the Free plan, a chat on the default model goes to OpenAI</strong>. A Free
             account may also pick a model from Anthropic or Qwen. A chat on the Anthropic model goes
             to Anthropic, and a chat on the Qwen model goes through OpenRouter to Alibaba Cloud,

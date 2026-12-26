@@ -883,7 +883,7 @@ sends and keeps is stated on `/privacy`, sections 01 and 05.
   action that submits, sends or clicks in another app. Text with line breaks is pasted, because a typed
   break is the Return key.
 - **Storage.** The list of requests is encrypted with Electron's `safeStorage`, whose key is in the macOS
-  keychain. The saved words, the excluded apps and the answers about windows are in `settings.json`
+  keychain, in one file for each account that signs in; the app opens only the signed-in account's. The saved words, the excluded apps and the answers about windows are in `settings.json`
   without encryption. The desktop event log takes fixed outcome codes, with no field for text or app names.
 - **Server.** `/api/quick-write` stores usage and a hash of the request's sizes. Its logs hold outcomes,
   the model and, for a refused or flagged request, the rule and a SHA-256 of the text.
@@ -895,8 +895,8 @@ Limits recorded here rather than papered over:
 - **Recognition is by signs.** A private window is known by its title, a terminal by its identifier, by the
   shell it started or by its input's class. An app that reports nothing about its focus is typed into
   without knowing which field has it.
-- **The list belongs to the macOS user.** It survives sign-out and account deletion, and another AGI account
-  used in the same macOS account can open it.
+- **The list stays on the computer.** It survives sign-out and account deletion until it is deleted there. The
+  app opens only the signed-in account's list, but whoever controls the macOS account controls the files.
 - **The logged SHA-256 is unsalted,** so someone who holds the logs can confirm a guess of the exact text.
 
 ---

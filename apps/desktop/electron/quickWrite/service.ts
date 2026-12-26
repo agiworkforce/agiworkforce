@@ -13,7 +13,7 @@ import { recordDesktopEvent } from '../runtime/desktopTelemetryService';
 import { builtInExclusions } from './apps';
 import { createGestures } from './gestures';
 import { createQuickWriteHelper, type QuickWriteHelperError } from './helper';
-import { createQuickWriteHistory } from './history';
+import { createQuickWriteHistory, type HistoryCipher, type QuickWriteHistory } from './history';
 import { createQuickWritePanel, type PanelBridge } from './panel';
 import { createQuickWriteSession } from './session';
 
@@ -35,14 +35,25 @@ export function createQuickWriteService(deps: QuickWriteServiceDeps) {
   let toldAboutLoss = false;
   let account: string | null | undefined;
 
-  const history = createQuickWriteHistory(
-    path.join(app.getPath('userData'), 'quick-write', 'history'),
-    {
-      available: () => safeStorage.isEncryptionAvailable(),
-      encrypt: (text) => safeStorage.encryptString(text),
-      decrypt: (data) => safeStorage.decryptString(data),
-    },
-  );
+  const cipher: HistoryCipher = {
+    available: () => safeStorage.isEncryptionAvailable(),
+    encrypt: (text) => safeStorage.encryptString(text),
+    decrypt: (data) => safeStorage.decryptString(data),
+  };
+  /**
+   * One list for each account that signs in on this computer, so nobody opens
+   * another person's. Null while nobody is known to be signed in.
+   */
+  let history: QuickWriteHistory | null = null;
+  const openHistory = (of: string | null) => {
+    history =
+      of === null
+        ? null
+        : createQuickWriteHistory(
+            path.join(app.getPath('userData'), 'quick-write', `${of}.list`),
+            cipher,
+          );
+  };
 
   const panel = createQuickWritePanel({
     bridge: deps.bridge,
@@ -78,7 +89,7 @@ export function createQuickWriteService(deps: QuickWriteServiceDeps) {
       );
       deps.savePreferences({ ...saved, contextRules: [...others, rule] });
     },
-    history,
+    history: { add: (entry, at) => history?.add(entry, at) },
     copyText: (text) => clipboard.writeText(text),
     notify: deps.notify,
     dictateInOwnApp: deps.dictateInOwnApp,
@@ -168,6 +179,7 @@ export function createQuickWriteService(deps: QuickWriteServiceDeps) {
       if (next === account) return;
       const first = account === undefined;
       account = next;
+      openHistory(next);
       // The page that loaded with the app is this person's, unless it loaded
       // before they signed in.
       if (first && panel.belongsToSomeone()) return;
@@ -196,10 +208,10 @@ export function createQuickWriteService(deps: QuickWriteServiceDeps) {
     installDeviceSpeech: (language: string) => briefly(() => helper.installSpeech(language)),
 
     history(): QuickWriteRecord[] {
-      return history.list();
+      return history?.list() ?? [];
     },
-    deleteRecord: (id: string) => history.remove(id),
-    clearHistory: () => history.clear(),
+    deleteRecord: (id: string) => history?.remove(id),
+    clearHistory: () => history?.clear(),
 
     async exportHistory(): Promise<{ saved: boolean }> {
       const chosen = await dialog.showSaveDialog({
@@ -208,7 +220,7 @@ export function createQuickWriteService(deps: QuickWriteServiceDeps) {
         filters: [{ name: 'JSON', extensions: ['json'] }],
       });
       if (chosen.canceled || !chosen.filePath) return { saved: false };
-      writeFileSync(chosen.filePath, `${JSON.stringify(history.list(), null, 2)}\n`, {
+      writeFileSync(chosen.filePath, `${JSON.stringify(history?.list() ?? [], null, 2)}\n`, {
         mode: 0o600,
       });
       return { saved: true };

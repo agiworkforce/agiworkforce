@@ -1,25 +1,12 @@
-import type { QuickWriteAppKind } from '@agiworkforce/local-runtime-contract';
+import {
+  QUICK_WRITE_PATH,
+  QuickWriteResponseSchema,
+  type QuickWriteRequest,
+  type QuickWriteResponse,
+} from '@agiworkforce/cloud-contracts';
 import type { RequestAuthority } from '@/lib/identity/request-authority';
 
-const ENDPOINT = '/api/quick-write';
 const ANSWER_DEADLINE_MS = 30_000;
-
-export interface QuickWriteRequest {
-  task: 'clean' | 'write';
-  text: string;
-  selection: string;
-  previous: string;
-  windowText: string;
-  mayAskForWindow: boolean;
-  appKind: QuickWriteAppKind;
-  words: string[];
-  language: string;
-  model: string;
-}
-
-export type QuickWriteAnswer =
-  | { outcome: 'text'; use: 'insert' | 'replace' | 'answer'; text: string }
-  | { outcome: 'needs-window' };
 
 export const QUICK_WRITE_OFFLINE = 'AGI could not be reached. Check your connection.';
 const FAILED = 'AGI could not write that just now.';
@@ -29,15 +16,6 @@ export class QuickWriteFailure extends Error {
     super(message);
     this.name = 'QuickWriteFailure';
   }
-}
-
-function readAnswer(body: unknown): QuickWriteAnswer | null {
-  if (typeof body !== 'object' || body === null) return null;
-  const { outcome, use, text } = body as Record<string, unknown>;
-  if (outcome === 'needs-window') return { outcome };
-  if (outcome !== 'text' || typeof text !== 'string' || text.trim() === '') return null;
-  if (use !== 'insert' && use !== 'replace' && use !== 'answer') return null;
-  return { outcome, use, text };
 }
 
 async function failureMessage(response: Response): Promise<string> {
@@ -54,10 +32,10 @@ async function failureMessage(response: Response): Promise<string> {
 export async function askQuickWrite(
   authority: RequestAuthority,
   request: QuickWriteRequest,
-): Promise<QuickWriteAnswer> {
+): Promise<QuickWriteResponse> {
   let response: Response;
   try {
-    response = await authority.fetch(ENDPOINT, {
+    response = await authority.fetch(QUICK_WRITE_PATH, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(request),
@@ -68,7 +46,7 @@ export async function askQuickWrite(
     throw new QuickWriteFailure(QUICK_WRITE_OFFLINE);
   }
   if (!response.ok) throw new QuickWriteFailure(await failureMessage(response));
-  const answer = readAnswer(await response.json().catch(() => null));
-  if (!answer) throw new QuickWriteFailure(FAILED);
-  return answer;
+  const answer = QuickWriteResponseSchema.safeParse(await response.json().catch(() => null));
+  if (!answer.success) throw new QuickWriteFailure(FAILED);
+  return answer.data;
 }

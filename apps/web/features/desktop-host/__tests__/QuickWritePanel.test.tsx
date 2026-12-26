@@ -122,7 +122,9 @@ afterEach(() => {
 
 describe('a dictation', () => {
   it('shows the words as they are spoken and puts the cleaned text in', async () => {
-    fetched.mockResolvedValue(answer({ outcome: 'text', use: 'insert', text: CLEANED }));
+    fetched.mockResolvedValue(
+      answer({ outcome: 'text', use: 'insert', text: CLEANED, model: 'm' }),
+    );
     await open();
     await waitFor(() => expect(audio.tapSpeech).toHaveBeenCalled());
     act(() => ask({ kind: 'heard', id: 1, text: 'um so the launch' }));
@@ -221,7 +223,9 @@ describe('a dictation', () => {
 
 describe('writing on request', () => {
   it('puts a short text straight in', async () => {
-    fetched.mockResolvedValue(answer({ outcome: 'text', use: 'insert', text: 'Thursday works.' }));
+    fetched.mockResolvedValue(
+      answer({ outcome: 'text', use: 'insert', text: 'Thursday works.', model: 'm' }),
+    );
     await speak('speak');
     await waitFor(() =>
       expect(panel.insert).toHaveBeenCalledWith(
@@ -239,7 +243,9 @@ describe('writing on request', () => {
       previous: '',
       model: 'catalog-model',
     });
-    fetched.mockResolvedValue(answer({ outcome: 'text', use: 'replace', text: 'short' }));
+    fetched.mockResolvedValue(
+      answer({ outcome: 'text', use: 'replace', text: 'short', model: 'm' }),
+    );
     await speak('speak');
     await waitFor(() =>
       expect(panel.insert).toHaveBeenCalledWith(
@@ -265,14 +271,16 @@ describe('writing on request', () => {
     panel.readWindow.mockResolvedValueOnce(reading);
     fetched
       .mockResolvedValueOnce(answer({ outcome: 'needs-window' }))
-      .mockResolvedValueOnce(answer({ outcome: 'text', use: 'insert', text: 'Yes.' }));
+      .mockResolvedValueOnce(answer({ outcome: 'text', use: 'insert', text: 'Yes.', model: 'm' }));
     await speak('speak');
     await waitFor(() => expect(panel.insert).toHaveBeenCalled());
     expect(sent(1)).toMatchObject({ mayAskForWindow: false, windowText });
   });
 
   it('shows an answer to be read, and types nothing by itself', async () => {
-    fetched.mockResolvedValue(answer({ outcome: 'text', use: 'answer', text: 'It means later.' }));
+    fetched.mockResolvedValue(
+      answer({ outcome: 'text', use: 'answer', text: 'It means later.', model: 'm' }),
+    );
     await speak('speak');
     expect(await screen.findByRole('region', { name: QUICK_WRITE_COPY.answer })).toHaveTextContent(
       'It means later.',
@@ -287,7 +295,7 @@ describe('writing on request', () => {
 
   it('shows a long text first and puts it in when told to', async () => {
     const long = 'A line.\n'.repeat(20).trim();
-    fetched.mockResolvedValue(answer({ outcome: 'text', use: 'insert', text: long }));
+    fetched.mockResolvedValue(answer({ outcome: 'text', use: 'insert', text: long, model: 'm' }));
     await speak('speak');
     await userEvent.click(await screen.findByRole('button', { name: QUICK_WRITE_COPY.insert }));
     expect(panel.insert).toHaveBeenCalledWith(1, expect.objectContaining({ text: long }));
@@ -296,7 +304,7 @@ describe('writing on request', () => {
   it('keeps the request and tries again after a failure', async () => {
     fetched
       .mockRejectedValueOnce(new TypeError('offline'))
-      .mockResolvedValueOnce(answer({ outcome: 'text', use: 'insert', text: 'Yes.' }));
+      .mockResolvedValueOnce(answer({ outcome: 'text', use: 'insert', text: 'Yes.', model: 'm' }));
     await speak('speak');
     expect(await screen.findByRole('alert')).toHaveTextContent(/could not be reached/);
     await userEvent.click(screen.getByRole('button', { name: QUICK_WRITE_COPY.retry }));
@@ -305,7 +313,7 @@ describe('writing on request', () => {
   });
 
   it('writes from a typed request', async () => {
-    fetched.mockResolvedValue(answer({ outcome: 'text', use: 'insert', text: 'Yes.' }));
+    fetched.mockResolvedValue(answer({ outcome: 'text', use: 'insert', text: 'Yes.', model: 'm' }));
     await open('type');
     act(() => ask({ kind: 'about', id: 1, appKind: 'mail', hasSelection: true, typesHere: true }));
     const field = screen.getByRole('textbox', { name: QUICK_WRITE_COPY.placeholderSelection });
@@ -317,7 +325,7 @@ describe('writing on request', () => {
 
   it('keeps several lines for a code editor in the panel', async () => {
     panel.insert.mockResolvedValueOnce({ where: 'refused', reason: 'code-lines' });
-    fetched.mockResolvedValue(answer({ outcome: 'text', use: 'insert', text: 'a\nb' }));
+    fetched.mockResolvedValue(answer({ outcome: 'text', use: 'insert', text: 'a\nb', model: 'm' }));
     await speak('speak');
     expect(await screen.findByText(/copy them instead/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: QUICK_WRITE_COPY.insert })).toBeNull();

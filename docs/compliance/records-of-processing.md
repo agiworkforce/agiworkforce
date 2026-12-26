@@ -133,8 +133,7 @@ facts to know before you quote either:
   14 days its text is removed the next time the app is opened there (`agi.feedback-report` on `/cookies`).
 - The list of Quick Write requests is on the person's Mac, encrypted, at most 500 entries
   (`apps/desktop/electron/quickWrite/history.ts`). We do not hold it, so the matrix has no row for it, and no
-  account deletion, export or legal hold on our side reaches it. It belongs to the Mac user, not to the AGI
-  account. The feature is not released.
+  account deletion, export or legal hold on our side reaches it. Each AGI account has its own list on that Mac, and the app opens only the signed-in account's. The feature is not released.
 - A legal hold stops deletion ([`legal-hold-and-ediscovery.md`](legal-hold-and-ediscovery.md)).
 
 `release_downloads` has no row in the matrix, because it names no account. The database has a function that

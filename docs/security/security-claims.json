@@ -4280,6 +4280,62 @@
           "name": "opens a search-result link only at its exact address, never the rest of its site (S-F62)"
         }
       ]
+    },
+    {
+      "id": "quick-write-page-cannot-turn-it-on-alone",
+      "section": "1.6c Quick Write in AGI Desktop on macOS",
+      "kind": "prose",
+      "sentence": "**Turning it on.** The hosted page cannot turn Quick Write on alone: the shell asks in a native dialog, with Cancel as the default.",
+      "implementation": ["apps/desktop/electron/main.ts#confirmQuickWrite"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/desktop/electron/__tests__/hostPreferences.test.ts",
+          "name": "does not turn Quick Write on for a page alone"
+        }
+      ]
+    },
+    {
+      "id": "quick-write-excluded-app-is-never-typed-into",
+      "section": "1.6c Quick Write in AGI Desktop on macOS",
+      "kind": "prose",
+      "sentence": "An app the person excluded is never typed into, and what was said there is copied instead.",
+      "implementation": ["apps/desktop/electron/quickWrite/session.ts#createQuickWriteSession"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/desktop/electron/__tests__/quickWriteSession.test.ts",
+          "name": "never types into an app the person added"
+        }
+      ]
+    },
+    {
+      "id": "quick-write-list-encrypted-one-file-per-account",
+      "section": "1.6c Quick Write in AGI Desktop on macOS",
+      "kind": "prose",
+      "sentence": "**Storage.** The list of requests is encrypted with Electron's `safeStorage`, whose key is in the macOS keychain, in one file for each account that signs in; the app opens only the signed-in account's.",
+      "implementation": ["apps/desktop/electron/quickWrite/service.ts#createQuickWriteService"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/desktop/electron/__tests__/quickWriteService.test.ts",
+          "name": "opens only for the account it belongs to"
+        }
+      ]
+    },
+    {
+      "id": "quick-write-app-opens-only-signed-in-list",
+      "section": "1.6c Quick Write in AGI Desktop on macOS",
+      "kind": "prose",
+      "sentence": "The app opens only the signed-in account's list, but whoever controls the macOS account controls the files.",
+      "implementation": ["apps/desktop/electron/quickWrite/service.ts#createQuickWriteService"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/desktop/electron/__tests__/quickWriteService.test.ts",
+          "name": "opens only for the account it belongs to"
+        }
+      ]
     }
   ],
   "unproven": [
