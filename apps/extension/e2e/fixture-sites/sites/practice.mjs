@@ -6,6 +6,7 @@ import { esc, page, send, sendJson, readForm, one, siteUrl } from '../lib/core.m
 
 export const HOST = 'practice.fixtures.test';
 export const BANK_HOST = 'practice.bank.test';
+const FREEZES_AFTER_MS = 4_000;
 const PEOPLE = ['Ada', 'Ben', 'Cora', 'Dev'];
 const SAVE_MS = 2_000;
 const BRAND = 'Practice pages';
@@ -44,6 +45,7 @@ const PAGES = {
         ['/draft', 'Long text'],
         ['/request', 'Request form whose second field locks'],
         ['/notes', 'Call notes whose save is slow'],
+        ['/freeze', 'Page that stops responding'],
       ]
         .map(([href, label]) => `<li><a href="${href}">${label}</a></li>`)
         .join('')}</ul>`,
@@ -129,6 +131,13 @@ phone.addEventListener('input',()=>{phone.value=phone.value.replace(/\\D/g,'').r
 document.getElementById('save').onclick=async()=>{const r=await fetch('/notes/save',{method:'POST',body:new URLSearchParams({person:'${person}',phone:phone.value,note:note.value})});saved.textContent=(await r.json()).message}`,
     );
   },
+
+  '/freeze': () =>
+    shell(
+      'Yearly totals',
+      `<h1>Yearly totals</h1><p><button type="button" id="total">Add up the year</button></p><p id="state" role="status"></p>`,
+      `document.getElementById('total').onclick=()=>{document.getElementById('state').textContent='Adding up';setTimeout(()=>{while(true){}},${FREEZES_AFTER_MS})}`,
+    ),
 
   '/draft': () =>
     shell(
