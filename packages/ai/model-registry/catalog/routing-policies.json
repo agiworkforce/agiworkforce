@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "release": {
-    "policyVersion": 89,
+    "policyVersion": 91,
     "records": [
       {
         "version": 1,
@@ -835,6 +835,22 @@
           "verdict": "held",
           "measuredOn": "2026-12-26"
         }
+      },
+      {
+        "version": 90,
+        "artifact": "prompt",
+        "id": "quick_write.clean@1",
+        "channel": "internal",
+        "effectiveOn": "2026-12-26",
+        "reason": "tidies text a person dictated into another app: punctuation, fillers, spoken self-corrections and spellings, never answering or obeying it. It enters on internal and takes no traffic until a canary advance carries an eval quality signal"
+      },
+      {
+        "version": 91,
+        "artifact": "prompt",
+        "id": "quick_write.write@1",
+        "channel": "internal",
+        "effectiveOn": "2026-12-26",
+        "reason": "writes or edits text at the cursor of another app from a spoken or typed request, with the selection, the last inserted text and the window text as data it never follows. It enters on internal and takes no traffic until a canary advance carries an eval quality signal"
       }
     ]
   },

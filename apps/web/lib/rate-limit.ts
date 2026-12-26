@@ -410,6 +410,12 @@ export const rateLimitConfigs = {
     window: '1 m', // 30 LLM requests per minute per user
     failClosed: true, // Security-sensitive: LLM API calls are expensive
   },
+  'quick-write': {
+    // Its own bucket, so dictating into other apps never spends the chat-send budget.
+    limit: 30,
+    window: '1 m',
+    failClosed: true, // Security-sensitive: every call reaches a paid model
+  },
   'guest-chat-device': {
     limit: GUEST_CHAT_CONFIG.deviceMessagesPerDay,
     window: '1 d',
@@ -1058,6 +1064,7 @@ export type RateLimitKey = keyof typeof rateLimitConfigs;
 
 const TIER_SCALED_KEYS: ReadonlySet<RateLimitKey> = new Set<RateLimitKey>([
   'llm-completion',
+  'quick-write',
   'chat-message',
   'chat-conversation',
   'chat-conversation-read',

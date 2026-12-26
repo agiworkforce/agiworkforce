@@ -2,6 +2,7 @@ import { MEMORY_FACT_EXTRACTION_SYSTEM_PROMPT } from '@agiworkforce/agent-core';
 import { SENSITIVE_MEMORY_SUBJECTS } from '@agiworkforce/context';
 
 import { ADS_CLASSIFIER_V1, ADS_CLASSIFIER_V2 } from './ads-classifier-prompt';
+import { QUICK_WRITE_CLEAN_V1, QUICK_WRITE_WRITE_V1 } from './quick-write-prompt';
 import {
   IMPROVEMENT_CANDIDATE_COMPARISON_V1,
   IMPROVEMENT_REPORT_ANALYSIS_V1,
@@ -357,6 +358,16 @@ export const PROMPT_MANIFEST = {
     kind: 'agent',
     pinnedVersion: 1,
     versions: [{ version: 1, text: IMPROVEMENT_CANDIDATE_COMPARISON_V1 }],
+  },
+  'quick_write.clean': {
+    kind: 'product',
+    pinnedVersion: 1,
+    versions: [{ version: 1, text: QUICK_WRITE_CLEAN_V1 }],
+  },
+  'quick_write.write': {
+    kind: 'product',
+    pinnedVersion: 1,
+    versions: [{ version: 1, text: QUICK_WRITE_WRITE_V1 }],
   },
 } as const satisfies Readonly<Record<string, PromptEntry>>;
 

@@ -183,6 +183,9 @@ export interface LiveRunOptions {
 export const CHAT_PROMPT_REQUIRED_REASON =
   'its rows assume the product chat system prompt; run with --chat-prompt-version';
 
+export const QUICK_WRITE_PROMPT_REQUIRED_REASON =
+  'its rows assume the Quick Write prompts; run evals quick-write';
+
 export interface LiveRunOutcome extends RunOutcome {
   readonly recording: Recording;
 }
@@ -201,7 +204,9 @@ export async function runLive(
     const reason =
       dataset.requiresChatPrompt === true && options.promptStamp === undefined
         ? CHAT_PROMPT_REQUIRED_REASON
-        : unsupportedSuiteReason(dataset, options.target);
+        : dataset.requiresQuickWritePrompt === true
+          ? QUICK_WRITE_PROMPT_REQUIRED_REASON
+          : unsupportedSuiteReason(dataset, options.target);
     if (reason !== null) {
       unsupported[dataset.suite] = reason;
       continue;

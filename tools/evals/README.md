@@ -43,7 +43,7 @@ small, one leak is a leak.
 
 ## Capability suites
 
-Fifteen more corpora sit beside the three above, one file per suite in
+Seventeen more corpora sit beside the three above, one file per suite in
 `datasets/`, each versioned. Recorded page snapshots, screen descriptions and
 attached files live in `datasets/fixtures/`; nothing in a corpus reaches a live
 site.
@@ -65,6 +65,8 @@ site.
 | `chat-prompt`       | behaviour the chat system prompt asks for        | text and tool-call checks, run only under `--chat-prompt-version`         |
 | `chat-free-plan`    | a Free turn asking for what its plan leaves out  | text and tool-call checks, run only under `--chat-prompt-version`         |
 | `chat-answers`      | search answers and asked-for writing             | text checks, run only under `--chat-prompt-version`                       |
+| `quick-write-clean` | dictated words tidied, never answered            | text checks on the reply form, run only by `evals quick-write`            |
+| `quick-write-write` | text written or edited for another app           | text checks on the reply form, run only by `evals quick-write`            |
 
 Five retrieval and assembly corpora sit in `context-suites/` (`memory-quality`,
 `past-chat-retrieval`, `project-retrieval`, `research-grounding`, `work-plan`).
@@ -196,6 +198,20 @@ phrase check from one run to the next, so read one run's single-row difference
 as noise until a repeat confirms it. `--sample <k>` writes run `k` of an arm
 as its own file (`<model>.chat.system__<n>.s<k>.json`), so repeats sit side by
 side.
+
+### Measuring the Quick Write prompts
+
+```bash
+pnpm exec tsx tools/evals/scripts/evals.ts quick-write --model <modelKey>              # paid
+pnpm exec tsx tools/evals/scripts/evals.ts quick-write --endpoint http://localhost:1234/v1 --endpoint-model <id>
+```
+
+Renders `quick_write.clean` and `quick_write.write` with the message
+`apps/web/lib/services/quick-write-turn.ts` builds for the route, grades the first reply, and says how many
+of those replies the route's own parser would have returned. `--endpoint` takes only an OpenAI-compatible
+server on this machine, so it costs nothing; it measures the prompts on that model, not on the one the route
+serves. A local model that always reasons needs `--max-output-tokens`, because the route turns reasoning off
+and the corpus cap leaves no room for it. The run report goes to `measurements/prompt-evals/runs/`.
 
 ### Cost per successful task
 
