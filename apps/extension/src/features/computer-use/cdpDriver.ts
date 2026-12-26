@@ -71,6 +71,7 @@ import {
 import {
   authorizeBrowserToolCapability,
   authorizeBrowserToolUrl,
+  authorizeUpload,
   type RunSiteApproval,
 } from '../browser-tools/tabAuthority';
 import {
@@ -1752,7 +1753,7 @@ export async function uploadUserFiles(
       base64: fileBytesBase64(bytes),
     };
   });
-  await authorizeBrowserToolCapability(expectedUrl, 'upload', pageApprovalFor(tabId));
+  await authorizeUpload(expectedUrl, pageApprovalFor(tabId), 'page');
   return withDebugger(
     tabId,
     async () => {
@@ -1774,7 +1775,7 @@ export async function uploadUserFiles(
         if (current.exceptionDetails || typeof current.result.value !== 'string')
           throw new Error('The frame of the file input could not be verified.');
         documentUrl = current.result.value;
-        await authorizeBrowserToolCapability(documentUrl, 'upload', runApprovalFor(tabId));
+        await authorizeUpload(documentUrl, runApprovalFor(tabId), 'frame');
       }
       // The files go where the person was told they go: that frame's document, or the page itself.
       if (frame ? documentUrl !== expectedDestination : expectedDestination !== null)
@@ -1810,9 +1811,8 @@ export async function uploadUserFiles(
         if (!prepared.result.objectId)
           throw new Error('The browser could not prepare the approved files.');
         throwIfCdpCancelled(signal);
-        await authorizeBrowserToolCapability(expectedUrl, 'upload', pageApprovalFor(tabId));
-        if (frame)
-          await authorizeBrowserToolCapability(documentUrl, 'upload', runApprovalFor(tabId));
+        await authorizeUpload(expectedUrl, pageApprovalFor(tabId), 'page');
+        if (frame) await authorizeUpload(documentUrl, runApprovalFor(tabId), 'frame');
         const retained = `location.href === ${toScriptLiteral(documentUrl)} && this.target.isConnected && this.target === ${buildIndexedElementExpression(target.selector, expectedSignature)}`;
         const commit = await sendIn<CdpObjectResult>(
           tabId,

@@ -63,8 +63,6 @@ import {
   startBrowserToolDownload,
   waitForBrowserToolDownload,
 } from '../browser-tools/downloads';
-import { isUserBlockedSite } from '../site-policy/userBlocklist';
-import { t } from '../../i18n';
 import {
   activatesFocusedControl,
   alwaysAskRefusal,
@@ -95,7 +93,7 @@ import {
   type PageDialogResponder,
 } from './pageDialogs';
 import { PAGE_DIALOG_TOOL } from './approvalWording';
-import { evaluateSiteAccess } from '../site-policy/store';
+import { authorizeUpload } from '../browser-tools/tabAuthority';
 import { BLOCKED_FRAME_MESSAGE } from './blockedFrames';
 import {
   describeDownloadOutcomes,
@@ -105,7 +103,6 @@ import {
 } from './clickDownloadWatch';
 import { isDangerousDownloadUrl } from '../browser-tools/downloadKind';
 import {
-  sitePolicyDenialMessage,
   startAutomationAttempt,
   settleAutomationAttempt,
   type AutomationOutcome,
@@ -116,7 +113,6 @@ import {
 import { recordAutomationAction } from '../observability/automationAudit';
 import {
   pageChangedResult,
-  hostOfUrl,
   pageKeepsChangingMessage,
   StalePageError,
   StaleResultCounter,
@@ -2755,13 +2751,10 @@ export function uploadChosenOnCardResult(
   );
 }
 
-const UPLOAD_SITE_NOT_APPROVED =
-  'This site is not approved for file uploads. Add it in the extension options first.';
-
 /**
  * Uploads are their own capability: a site the agent may otherwise work on can
  * have uploads withheld by the org, and no approval prompt can grant what the
- * policy refuses.
+ * policy refuses, so this is settled before the person is asked for a file.
  */
 async function uploadPolicyRefusal(
   tabId: number,
@@ -2775,13 +2768,13 @@ async function uploadPolicyRefusal(
     typeof args['index'] === 'number'
       ? cdp.resolveIndexedElement(tabId, args['index'])?.frame?.url
       : undefined;
-  for (const url of frameUrl ? [pageUrl ?? '', frameUrl] : [pageUrl ?? '']) {
-    // The person's block list outranks the organization's policy for uploads too.
-    if (url && (await isUserBlockedSite(url))) return t('spSiteBlockedByYou', [hostOfUrl(url)]);
-    const evaluation = await evaluateSiteAccess(url, 'upload');
-    if (!evaluation.allowed) return sitePolicyDenialMessage(evaluation, UPLOAD_SITE_NOT_APPROVED);
+  try {
+    await authorizeUpload(pageUrl ?? '', { task: options.siteTask }, 'page');
+    if (frameUrl) await authorizeUpload(frameUrl, { task: options.siteTask }, 'frame');
+    return null;
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error);
   }
-  return null;
 }
 
 export const TAKEOVER_TOOL_NAME = 'ask_user_to_take_over';

@@ -6,7 +6,10 @@ import {
   type BrowserControlConsentStorage,
   type BrowserControlPermissions,
 } from '../src/features/computer-use/browserControlConsent';
-import { authorizeBrowserToolCapability } from '../src/features/browser-tools/tabAuthority';
+import {
+  authorizeBrowserToolCapability,
+  authorizeUpload,
+} from '../src/features/browser-tools/tabAuthority';
 import { packagedManifest } from './fixtures/packaged-manifest';
 
 vi.stubGlobal('chrome', { runtime: { getManifest: packagedManifest } });
@@ -101,20 +104,30 @@ describe('a site allowed for one task, asked about by the permission checks', ()
     ).rejects.toThrow(/organization/);
   });
 
-  it('does not stretch a one-time grant to uploads, and covers a download the task starts there', async () => {
-    const assertSiteAccess = vi
-      .spyOn(sitePolicy, 'assertSiteAccess')
-      .mockRejectedValue(new Error('not approved'));
+  it('lets the task hand over a file the person chooses for the page, never for a frame in it', async () => {
+    vi.spyOn(sitePolicy, 'readAdminSitePolicy').mockResolvedValue(null);
+    vi.spyOn(sitePolicy, 'assertSiteAccess').mockRejectedValue(new Error('not approved'));
     allowForTask();
-    await expect(
-      authorizeBrowserToolCapability(`${ACME}/form`, 'upload', { task: OWN }),
-    ).rejects.toThrow('not approved');
-    expect(assertSiteAccess).toHaveBeenCalledOnce();
-    // Acting on the site includes downloading from it: the same grant covers it.
-    await expect(
-      authorizeBrowserToolCapability(`${ACME}/form`, 'download', { task: OWN }),
-    ).resolves.toMatchObject({ origin: ACME });
-    expect(assertSiteAccess).toHaveBeenCalledOnce();
+    await expect(authorizeUpload(`${ACME}/form`, { task: OWN }, 'page')).resolves.toBeUndefined();
+    await expect(authorizeUpload(`${ACME}/form`, { task: OWN }, 'frame')).rejects.toThrow(
+      'not approved',
+    );
+    for (const task of ['reply-other', undefined])
+      await expect(authorizeUpload(`${ACME}/form`, { task }, 'page')).rejects.toThrow(
+        'not approved',
+      );
+  });
+
+  it("keeps the organization's upload rule in force over a one-time grant", async () => {
+    vi.spyOn(sitePolicy, 'readAdminSitePolicy').mockResolvedValue({
+      version: 1,
+      blocklist: [{ pattern: ACME, capabilities: ['upload'] }],
+      allowlist: [],
+    });
+    allowForTask();
+    await expect(authorizeUpload(`${ACME}/form`, { task: OWN }, 'page')).rejects.toThrow(
+      /organization/,
+    );
   });
 });
 

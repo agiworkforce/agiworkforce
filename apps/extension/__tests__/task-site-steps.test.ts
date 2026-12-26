@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 
+import { File as NodeFile } from 'node:buffer';
+import { createHash, webcrypto } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const run = await vi.hoisted(async () =>
@@ -7,6 +9,7 @@ const run = await vi.hoisted(async () =>
 );
 
 import { runAgentLoop } from '../src/features/computer-use/agentLoop';
+import { resolveIndexedElement } from '../src/features/computer-use/cdpDriver';
 import { dropDebuggerHolds } from '../src/features/computer-use/debuggerSession';
 import { taskSiteGrants } from '../src/features/computer-use/taskSiteGrants';
 import {
@@ -108,6 +111,48 @@ describe('a task on a site allowed only for it', () => {
     expect(results).toHaveLength(1);
     expect(results[0]).toContain(done);
     expect(results[0]).not.toMatch(/Tool error|approved-sites/);
+  });
+
+  it('hands over the file the person chose on the card', async () => {
+    const win = run.page('<title>Apply</title><input type="file" aria-label="Resume">');
+    // What a browser has and the page double does not: files that can be put into a file input.
+    let chosen: File[] = [];
+    Object.defineProperty(win.HTMLInputElement.prototype, 'files', {
+      get: () => chosen,
+      set: (files: File[]) => (chosen = files),
+    });
+    class DataTransfer {
+      files: unknown[] = [];
+      items = { add: (file: unknown) => this.files.push(file) };
+    }
+    for (const [name, value] of Object.entries({ File: NodeFile, crypto: webcrypto, DataTransfer }))
+      Object.defineProperty(win, name, { value });
+    const bytes = new TextEncoder().encode('my resume');
+    const reference = {
+      owner: { userId: 'person' },
+      origin: 'upload',
+      name: 'resume.txt',
+      mediaType: 'text/plain',
+      byteCount: bytes.length,
+      checksumSha256: createHash('sha256').update(bytes).digest('hex'),
+    };
+    const upload = { index: 1 };
+    let targetSignature = '';
+    const options = {
+      runId: 'cu_run_upload',
+      onBeforeAction: async () => {
+        targetSignature = resolveIndexedElement(TAB, upload.index)!.signature;
+        return true;
+      },
+      resolveUploadFile: async () => ({
+        binding: { runId: 'cu_run_upload', tabId: TAB, tabUrl: `${SITE}/page`, targetSignature },
+        files: [{ reference, bytes }],
+      }),
+    } as unknown as Parameters<typeof runAgentLoop>[2];
+    allow(REPLY);
+    const [result] = await take([['upload_file', upload]], options);
+    expect(result).toContain('The person chose 1 file(s) on the upload card');
+    expect(chosen.map((file) => file.name)).toEqual(['resume.txt']);
   });
 
   it('is stopped by the check after a click when the permission belongs to another task', async () => {

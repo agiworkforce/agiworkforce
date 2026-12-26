@@ -32,6 +32,7 @@ vi.mock('../src/features/browser-tools/tabAuthority', async (importOriginal) => 
   ...(await importOriginal<TabAuthorityModule>()),
   authorizeBrowserToolUrl: vi.fn(async () => undefined),
   authorizeBrowserToolCapability: vi.fn(async () => undefined),
+  authorizeUpload: vi.fn(async () => undefined),
 }));
 
 // EXT-CROSS-ORIGIN-IFRAME-FORM-01: a form served by another origin inside the page (an embedded

@@ -159,14 +159,13 @@ export async function authorizeBrowserToolCapability(
   // approval would otherwise cover the site.
   if (await isUserBlockedSite(origin)) throw new Error(t('spSiteBlockedByYou', [parsed.host]));
   const notApproved = `"${origin}" ${SITE_NOT_APPROVED_FOR_BROWSER_TOOLS}`;
-  // Acting runs on every ordinary site the person gave AGI; a download the task starts is part of
-  // acting there, so the same approvals cover it (the organisation's policy still decides).
+  // Acting runs on every ordinary site the person gave AGI; a download the task starts and a file the
+  // person chooses for it are part of acting there, so the same approvals cover them (the
+  // organisation's policy still decides). Uploads never take a frame card's approval.
   if (
-    (capability === 'automation' || capability === 'download') &&
-    (taskSiteGrants.covers(run.task, origin) ||
-      // Uploads never: only acting and the downloads acting starts take a task's own approval.
-      approvedByRun(run, origin) ||
-      (await allSitesApprovalCovers(origin)))
+    taskSiteGrants.covers(run.task, origin) ||
+    (capability !== 'upload' && approvedByRun(run, origin)) ||
+    (await allSitesApprovalCovers(origin))
   ) {
     const evaluation = evaluateSitePolicy(
       { admin: await readAdminSitePolicy(), userAllowlist: [origin] },
@@ -179,6 +178,22 @@ export async function authorizeBrowserToolCapability(
   }
 
   return { origin, url };
+}
+
+/**
+ * Whether a file may go to this address; the person still chooses every file on its own card, which
+ * names who gets it. A page the task may act on is enough. A frame from another site inside the page
+ * must have its own site on the approved-sites list (D-2026-12-13-10): a card for the frame, or the
+ * one approval for websites, does not send it files.
+ */
+export async function authorizeUpload(
+  url: string,
+  run: RunSiteApproval,
+  recipient: 'page' | 'frame',
+): Promise<void> {
+  const { origin } = await authorizeBrowserToolCapability(url, 'upload', run);
+  if (recipient === 'frame')
+    await assertSiteAccess(url, 'upload', `"${origin}" ${SITE_NOT_APPROVED_FOR_BROWSER_TOOLS}`);
 }
 
 /**

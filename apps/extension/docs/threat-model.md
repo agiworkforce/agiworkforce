@@ -529,7 +529,15 @@ pending delete.
   goes. A date of birth is redacted when a page is read or shared, and typed when the user's
   request supplies it. Routine steps (read, click, type, scroll, navigate, tabs, fields) run
   without asking in Auto and YOLO; Ask first confirms every step that acts. On an approved sensitive-class page the
-  site's always-ask rule is satisfied by that approval, and the rules per action still apply.
+  site's always-ask rule is satisfied by that approval, and the rules per action still apply. The same
+  holds for where a step leads: going to a sensitive-class or local site the person already allowed, for
+  the task or for good, is not asked about as a site again (`approvedDestinations`), while an
+  authorization request there still is.
+- A file goes to a page only after the person chooses it on the upload card, which names who gets it, in
+  every mode. That card is reached on any site the task may act on: one allowed for the task, one on the
+  approved-sites list, or an ordinary site under the one approval (`authorizeUpload`). The person's block
+  list and the organization's upload rule refuse first, with no card. A frame from another site gets a
+  file only when its own site is on the approved-sites list (D-2026-12-13-10).
 - A call that only reads the page (`browser_read_page`) is held to the read bar,
   `authorizeBrowserReadTab`: an ordinary http(s) page, not an account origin,
   not blocked by the user, allowed by the organization's policy, and Chrome

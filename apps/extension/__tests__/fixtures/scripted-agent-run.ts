@@ -73,9 +73,9 @@ function createScriptedPage(html: string) {
   });
   const objectOf = (params: Record<string, unknown>) => objects.get(String(params['objectId']))!;
   const answered = (value: unknown, byValue: boolean): unknown => {
-    if (byValue || !(value instanceof win.Element))
+    if (byValue || typeof value !== 'object' || value === null)
       return { result: { type: typeof value, value } };
-    const objectId = `element-${objects.size + 1}`;
+    const objectId = `object-${objects.size + 1}`;
     objects.set(objectId, value);
     return { result: { type: 'object', objectId } };
   };
@@ -101,7 +101,7 @@ function createScriptedPage(html: string) {
         return answered(value, params['returnByValue'] !== false);
       }
       case 'DOM.getBoxModel': {
-        const { left, top, right, bottom } = boxOf(objectOf(params));
+        const { left, top, right, bottom } = boxOf(objectOf(params) as Element);
         return { model: { content: [left, top, right, top, right, bottom, left, bottom] } };
       }
       case 'DOM.focus':
