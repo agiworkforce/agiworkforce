@@ -474,7 +474,7 @@
     },
     "study": {
       "objective": "free",
-      "requirements": [],
+      "requirements": ["docs/product/requirements.md#172-study"],
       "architecture": [],
       "contracts": [
         "packages/contracts/types/src/study.ts",
@@ -1148,7 +1148,7 @@
     },
     "event-triggers": {
       "objective": "paid",
-      "requirements": [],
+      "requirements": ["docs/product/requirements.md#20-scheduled-tasks-dispatch-and-automations"],
       "architecture": [
         "docs/architecture/background-work-and-events.md#events",
         "docs/architecture/agent-runtime.md#background-and-scheduled-work"

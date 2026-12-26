@@ -2890,10 +2890,11 @@
       ],
       "cells": {
         "web": {
-          "state": "present",
+          "state": "partial",
           "via": "import",
           "entry": "apps/web/features/chat/components/Composer/ComposerFooter.tsx",
           "mount": "apps/web/features/chat/components/Composer/ChatComposerNew.tsx",
+          "missing": "a model that offers it: no catalog row has fastTier, so the control never shows (D-2026-12-23-02)",
           "ledger": {
             "items": 3,
             "done": 2,
@@ -2905,10 +2906,11 @@
           "verification": null
         },
         "desktop": {
-          "state": "present",
+          "state": "partial",
           "via": "import",
           "entry": "apps/web/features/chat/components/Composer/ComposerFooter.tsx",
           "mount": "apps/web/features/chat/components/Composer/ChatComposerNew.tsx",
+          "missing": "a model that offers it: no catalog row has fastTier, so the control never shows (D-2026-12-23-02)",
           "ledger": {
             "items": 3,
             "done": 2,
@@ -2920,10 +2922,11 @@
           "verification": null
         },
         "mobile": {
-          "state": "present",
+          "state": "partial",
           "via": "import",
           "entry": "apps/mobile/src/features/model-picker/fastMode.ts",
           "mount": "apps/mobile/src/features/chat/components/ModelSelectorButton.tsx",
+          "missing": "a model that offers it: no catalog row has fastTier, so the control never shows (D-2026-12-23-02)",
           "ledger": {
             "items": 3,
             "done": 0,
@@ -2974,10 +2977,11 @@
           "verification": null
         },
         "api": {
-          "state": "present",
+          "state": "partial",
           "via": "import",
           "entry": "apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts",
           "mount": "apps/web/app/api/llm/v1/chat/completions/route.ts",
+          "missing": "a model that offers it: no catalog row has fastTier, so the control never shows (D-2026-12-23-02)",
           "ledger": {
             "items": 3,
             "done": 1,
@@ -5087,10 +5091,12 @@
       ],
       "cells": {
         "web": {
-          "state": "present",
+          "state": "switched_off",
           "via": "route",
           "entry": "apps/web/app/shared-artifact/[token]/page.tsx",
           "mount": "apps/web/app/layout.tsx",
+          "switch": "packages/contracts/types/src/connector-release.ts",
+          "offAs": "CONNECTOR_RELEASE_STATE: ConnectorReleaseState = 'coming_soon'",
           "ledger": {
             "items": 1,
             "done": 0,
@@ -5167,10 +5173,12 @@
           "verification": null
         },
         "api": {
-          "state": "present",
+          "state": "switched_off",
           "via": "route",
           "entry": "apps/web/app/api/artifacts/runtime/[token]/connectors/route.ts",
           "mount": "apps/web/app/layout.tsx",
+          "switch": "packages/contracts/types/src/connector-release.ts",
+          "offAs": "CONNECTOR_RELEASE_STATE: ConnectorReleaseState = 'coming_soon'",
           "ledger": {
             "items": 1,
             "done": 0,
@@ -7522,8 +7530,10 @@
           "verification": null
         },
         "mobile": {
-          "state": "absent",
-          "why": "Nothing under apps/mobile declares or fires a trigger.",
+          "state": "present",
+          "via": "import",
+          "entry": "apps/mobile/src/features/schedules/ScheduleTriggersScreen.tsx",
+          "mount": "apps/mobile/app/(app)/schedules/triggers/[id].tsx",
           "ledger": {
             "items": 4,
             "done": 0,
@@ -7603,10 +7613,12 @@
       ],
       "cells": {
         "web": {
-          "state": "present",
+          "state": "switched_off",
           "via": "import",
           "entry": "apps/web/lib/server/sso/sso-access.ts",
           "mount": "apps/web/lib/server/sso/sso-route-guard.ts",
+          "switch": "packages/contracts/types/src/sso-release.ts",
+          "offAs": "ENTERPRISE_SSO_RELEASE_STATE: EnterpriseSsoReleaseState = 'coming_soon'",
           "ledger": {
             "items": 2,
             "done": 2,
@@ -7618,10 +7630,12 @@
           "verification": null
         },
         "desktop": {
-          "state": "present",
+          "state": "switched_off",
           "via": "import",
           "entry": "apps/desktop/electron/browserSignIn.ts",
           "mount": "apps/desktop/electron/main.ts",
+          "switch": "packages/contracts/types/src/sso-release.ts",
+          "offAs": "ENTERPRISE_SSO_RELEASE_STATE: EnterpriseSsoReleaseState = 'coming_soon'",
           "ledger": {
             "items": 2,
             "done": 2,
@@ -7633,10 +7647,12 @@
           "verification": null
         },
         "mobile": {
-          "state": "present",
+          "state": "switched_off",
           "via": "import",
           "entry": "apps/mobile/src/features/auth/components/MobileSignIn.tsx",
           "mount": "apps/mobile/app/(auth)/login.tsx",
+          "switch": "packages/contracts/types/src/sso-release.ts",
+          "offAs": "ENTERPRISE_SSO_RELEASE_STATE: EnterpriseSsoReleaseState = 'coming_soon'",
           "ledger": {
             "items": 2,
             "done": 0,
@@ -7648,10 +7664,12 @@
           "verification": null
         },
         "cli": {
-          "state": "present",
+          "state": "switched_off",
           "via": "module",
           "entry": "apps/cli/src/oauth.rs",
           "mount": "apps/cli/src/lib.rs",
+          "switch": "packages/contracts/types/src/sso-release.ts",
+          "offAs": "ENTERPRISE_SSO_RELEASE_STATE: EnterpriseSsoReleaseState = 'coming_soon'",
           "ledger": {
             "items": 2,
             "done": 0,
@@ -7689,10 +7707,12 @@
           "verification": null
         },
         "api": {
-          "state": "present",
+          "state": "switched_off",
           "via": "import",
           "entry": "apps/web/lib/server/sso/sso-route-guard.ts",
           "mount": "apps/web/app/api/admin/sso/route.ts",
+          "switch": "packages/contracts/types/src/sso-release.ts",
+          "offAs": "ENTERPRISE_SSO_RELEASE_STATE: EnterpriseSsoReleaseState = 'coming_soon'",
           "ledger": {
             "items": 2,
             "done": 1,

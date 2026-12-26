@@ -19,8 +19,16 @@ const DO_NOT_EDIT = [
 
 const MARK = { implemented: '✅', partial: '◐', unwired: '-', planned: '·' };
 
+// A feature the catalog says nothing about is not the same as one it calls unwired.
+const NOT_DECLARED = '?';
+
 function mark(value) {
-  return MARK[value] ?? String(value ?? ', ');
+  return MARK[value] ?? String(value ?? NOT_DECLARED);
+}
+
+function legend() {
+  const states = Object.entries(MARK).map(([state, symbol]) => `${symbol} ${state}`);
+  return `Legend: ${[...states, `${NOT_DECLARED} not declared in the catalog`].join(' · ')}`;
 }
 
 function readSource() {
@@ -42,7 +50,7 @@ export function renderTrustModeMatrix(harnesses) {
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([key, profile]) => {
       const cells = featureKeys.map((f) => mark(profile.features?.[f]?.implementation));
-      return `| \`${key}\` | ${profile.trustMode ?? ', '} | ${mark(profile.status)} | ${cells.join(' | ')} |`;
+      return `| \`${key}\` | ${profile.trustMode ?? NOT_DECLARED} | ${mark(profile.status)} | ${cells.join(' | ')} |`;
     });
 
   return [
@@ -59,9 +67,7 @@ export function renderTrustModeMatrix(harnesses) {
     'here disagrees with it, one of the two is a bug; decide which before changing',
     'either.',
     '',
-    `Legend: ${Object.entries(MARK)
-      .map(([k, v]) => `${v} ${k}`)
-      .join(' · ')}`,
+    legend(),
     '',
     header,
     divider,
@@ -88,7 +94,7 @@ export function renderProviderCapabilityMatrix(harnesses) {
 
   const rows = entries.map(([id, h]) => {
     const cells = featureKeys.map((f) => mark(h.features?.[f]?.implementation));
-    return `| \`${id}\` | ${h.provider ?? ', '} | ${h.apiFamily ?? ', '} | ${(h.trustModes ?? []).join(', ') || ', '} | ${groupOf.get(id) ?? ', '} | ${cells.join(' | ')} |`;
+    return `| \`${id}\` | ${h.provider ?? NOT_DECLARED} | ${h.apiFamily ?? NOT_DECLARED} | ${(h.trustModes ?? []).join(', ') || NOT_DECLARED} | ${groupOf.get(id) ?? NOT_DECLARED} | ${cells.join(' | ')} |`;
   });
 
   const header = `| Harness | Provider | API family | Trust modes | Group | ${featureKeys.join(' | ')} |`;
@@ -107,9 +113,7 @@ export function renderProviderCapabilityMatrix(harnesses) {
     'Routing policy, privacy claims and the ZDR position are prose in',
     '`docs/architecture/provider-routing.md`. This table only reports the wiring.',
     '',
-    `Legend: ${Object.entries(MARK)
-      .map(([k, v]) => `${v} ${k}`)
-      .join(' · ')}`,
+    legend(),
     '',
     header,
     divider,

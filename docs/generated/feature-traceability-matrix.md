@@ -56,7 +56,7 @@ state of each surface is in `docs/product/surface-feature-matrix.md`, open defec
 | Sponsored cards | Kept off or not settled | yes | yes | yes | yes | yes | **no** | yes | yes | yes | yes | **no** | n/a |
 | Fast mode | Kept off or not settled | **no** | yes | yes | yes | yes | n/a | yes | yes | **no** | n/a | yes | **no** |
 | Deep Research | Paid plans | yes | yes | yes | yes | yes | yes | yes | yes | **no** | yes | yes | yes |
-| Study | Public Free launch | **no** | yes | **no** | yes | yes | **no** | yes | yes | **no** | n/a | **no** | **no** |
+| Study | Public Free launch | yes | yes | **no** | yes | yes | **no** | yes | yes | **no** | n/a | **no** | **no** |
 | Analyze | Kept off or not settled | **no** | yes | **no** | **no** | yes | **no** | **no** | yes | yes | **no** | **no** | **no** |
 | Image generation | Paid plans | yes | yes | yes | yes | yes | yes | yes | yes | **no** | yes | yes | **no** |
 | Video generation | Paid plans | yes | yes | yes | yes | yes | **no** | yes | yes | **no** | yes | yes | **no** |
@@ -88,7 +88,7 @@ state of each surface is in `docs/product/surface-feature-matrix.md`, open defec
 | Agents | Paid plans | yes | yes | yes | yes | yes | yes | yes | yes | **no** | **no** | yes | **no** |
 | Hooks | Developer products | yes | yes | yes | yes | yes | yes | yes | yes | **no** | n/a | **no** | **no** |
 | Remote control | Kept off or not settled | yes | yes | yes | yes | yes | yes | yes | yes | **no** | **no** | **no** | yes |
-| Event triggers | Paid plans | **no** | yes | yes | yes | yes | yes | yes | yes | **no** | yes | yes | **no** |
+| Event triggers | Paid plans | yes | yes | yes | yes | yes | yes | yes | yes | **no** | yes | yes | **no** |
 | SSO | Kept off or not settled | yes | yes | yes | yes | yes | **no** | yes | yes | **no** | yes | yes | n/a |
 | Policy effects | Team and Enterprise | yes | yes | yes | yes | yes | yes | yes | yes | **no** | yes | yes | n/a |
 | Model restrictions | Team and Enterprise | yes | yes | yes | yes | yes | yes | yes | yes | **no** | n/a | yes | n/a |
@@ -103,7 +103,7 @@ state of each surface is in `docs/product/surface-feature-matrix.md`, open defec
 
 | Link | Features without it | Which |
 | --- | --- | --- |
-| Requirement | 10 | Media model preference; Routing choice under Auto; Suspended or locked account notice; Fast mode; Study; Analyze; Screen sharing; Google account limit before verification; Connected apps in artifacts; Event triggers |
+| Requirement | 8 | Media model preference; Routing choice under Auto; Suspended or locked account notice; Fast mode; Analyze; Screen sharing; Google account limit before verification; Connected apps in artifacts |
 | Criteria | 1 | AGI Code window |
 | Architecture | 11 | Library; Settings; Media model preference; Help; Study; Analyze; Camera; Screen sharing; Connected apps in artifacts; Diffs; Sharing restrictions |
 | Contract | 5 | Help; Analyze; Camera; Google account limit before verification; Updater |
@@ -382,7 +382,7 @@ Matrix id `deep-research`, 34 requirement items in 10 catalog features.
 
 Matrix id `study`, 35 requirement items in 12 catalog features.
 
-- Product requirement: **gap**
+- Product requirement: `docs/product/requirements.md#172-study`
 - Architecture: **gap**
 - Contract: `packages/contracts/types/src/study.ts`, `apps/web/db/neon/0247_study_sessions.sql`
 - Security: **gap**
@@ -798,7 +798,7 @@ Matrix id `remote-control`, 4 requirement items in 2 catalog features.
 
 Matrix id `event-triggers`, 4 requirement items in 1 catalog features.
 
-- Product requirement: **gap**
+- Product requirement: `docs/product/requirements.md#20-scheduled-tasks-dispatch-and-automations`
 - Architecture: `docs/architecture/background-work-and-events.md#events`, `docs/architecture/agent-runtime.md#background-and-scheduled-work`
 - Contract: `packages/contracts/cloud-contracts/src/triggers.ts`, `apps/web/db/neon/0210_event_triggers.sql`
 - Security: `docs/security/security.md#11-managed-cloud-default-tool-authority`, `docs/security/threat-model.md#ways-in`

@@ -55,13 +55,13 @@ and this matrix holds more, so there is no declared maturity to show for the res
 
 | State | web | desktop | mobile | cli | vscode | chrome | api | All |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Present | 46 | 51 | 32 | 36 | 31 | 19 | 44 | 259 |
-| Partial | 4 | 4 | 3 | 2 | 1 | 3 | 0 | 17 |
-| Switched off | 2 | 3 | 2 | 1 | 1 | 0 | 1 | 10 |
+| Present | 43 | 49 | 31 | 35 | 31 | 19 | 41 | 249 |
+| Partial | 5 | 5 | 4 | 2 | 1 | 3 | 1 | 21 |
+| Switched off | 4 | 4 | 3 | 2 | 1 | 0 | 3 | 17 |
 | Internal only | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | Planned | 1 | 0 | 1 | 2 | 2 | 2 | 0 | 8 |
 | Not applicable | 5 | 1 | 7 | 8 | 15 | 16 | 14 | 66 |
-| Absent | 3 | 2 | 11 | 10 | 9 | 19 | 0 | 54 |
+| Absent | 3 | 2 | 10 | 10 | 9 | 19 | 0 | 53 |
 | Unverified | 1 | 1 | 6 | 3 | 3 | 3 | 3 | 20 |
 
 ## Core consumer
@@ -91,7 +91,7 @@ and this matrix holds more, so there is no declared maturity to show for the res
 
 | Feature | Declared maturity | web | desktop | mobile | cli | vscode | chrome | api |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Fast mode | beta | Present | Present | Present | Absent | Absent | Absent | Present |
+| Fast mode | beta | Partial | Partial | Partial | Absent | Absent | Absent | Partial |
 | Deep Research | general_availability | Present | Present | Present | Absent | Absent | Partial | Present |
 | Study | general_availability | Present | Present | Present | Absent | Absent | Absent | Present |
 | Analyze | not in the feature registry | Unverified | Unverified | Unverified | Unverified | Unverified | Unverified | Unverified |
@@ -112,7 +112,7 @@ and this matrix holds more, so there is no declared maturity to show for the res
 | Plugins | beta | Present | Present | Present | Present | Present | Absent | Present |
 | MCP | beta | Present | Present | Partial | Present | Present | Partial | Present |
 | Tool approvals | general_availability | Present | Present | Present | Present | Present | Present | Present |
-| Connected apps in artifacts | general_availability | Present | Absent | Absent | Not applicable | Not applicable | Absent | Present |
+| Connected apps in artifacts | general_availability | Switched off | Absent | Absent | Not applicable | Not applicable | Absent | Switched off |
 
 ## Developer
 
@@ -141,13 +141,13 @@ and this matrix holds more, so there is no declared maturity to show for the res
 | Agents | not in the feature registry | Present | Present | Present | Planned | Planned | Planned | Present |
 | Hooks | beta | Not applicable | Partial | Not applicable | Present | Present | Not applicable | Not applicable |
 | Remote control | experimental | Switched off | Switched off | Switched off | Switched off | Switched off | Not applicable | Switched off |
-| Event triggers | beta | Present | Present | Absent | Present | Not applicable | Absent | Present |
+| Event triggers | beta | Present | Present | Present | Present | Not applicable | Absent | Present |
 
 ## Enterprise
 
 | Feature | Declared maturity | web | desktop | mobile | cli | vscode | chrome | api |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| SSO | not in the feature registry | Present | Present | Present | Present | Not applicable | Not applicable | Present |
+| SSO | not in the feature registry | Switched off | Switched off | Switched off | Switched off | Not applicable | Not applicable | Switched off |
 | Policy effects | not in the feature registry | Present | Present | Unverified | Present | Unverified | Present | Present |
 | Model restrictions | not in the feature registry | Present | Present | Unverified | Present | Present | Unverified | Present |
 | Connector restrictions | not in the feature registry | Present | Present | Present | Unverified | Present | Not applicable | Present |
@@ -378,13 +378,13 @@ this document.
 
 ### Fast mode
 
-- **web**: present. `apps/web/features/chat/components/Composer/ComposerFooter.tsx`, reached by `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` (import). Ledger: 3 mapped (2 done, 1 partial). Verified: no record.
-- **desktop**: present. `apps/web/features/chat/components/Composer/ComposerFooter.tsx`, reached by `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` (import). Ledger: 3 mapped (2 done, 1 partial). Verified: no record.
-- **mobile**: present. `apps/mobile/src/features/model-picker/fastMode.ts`, reached by `apps/mobile/src/features/chat/components/ModelSelectorButton.tsx` (import). Ledger: 3 mapped (1 partial, 2 missing). Verified: no record.
+- **web**: partial. `apps/web/features/chat/components/Composer/ComposerFooter.tsx`, reached by `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` (import). Missing: a model that offers it: no catalog row has fastTier, so the control never shows (D-2026-12-23-02) Ledger: 3 mapped (2 done, 1 partial). Verified: no record.
+- **desktop**: partial. `apps/web/features/chat/components/Composer/ComposerFooter.tsx`, reached by `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` (import). Missing: a model that offers it: no catalog row has fastTier, so the control never shows (D-2026-12-23-02) Ledger: 3 mapped (2 done, 1 partial). Verified: no record.
+- **mobile**: partial. `apps/mobile/src/features/model-picker/fastMode.ts`, reached by `apps/mobile/src/features/chat/components/ModelSelectorButton.tsx` (import). Missing: a model that offers it: no catalog row has fastTier, so the control never shows (D-2026-12-23-02) Ledger: 3 mapped (1 partial, 2 missing). Verified: no record.
 - **cli**: absent. The CLI /fast command in apps/cli/src/repl/slash_commands.rs reaches AgentSession::toggle_fast_mode in apps/cli/src/agent/mod.rs and switches to a faster model within the current session authority. That is a different control from the registered same-model provider tier: managed_cloud_spec_for_base in apps/cli/src/models/streaming.rs sends no provider speed field. Ledger: 3 mapped (1 done, 1 partial, 1 missing). Verified: no record.
 - **vscode**: absent. The VS Code extension has no provider Fast mode control. buildCloudUtilityChatCompletionRequest in apps/extension-vscode/src/utils/api.ts sends thinking and effort but no provider speed field; the auto-speed model picker selects a routing profile instead. Ledger: 3 mapped (1 done, 2 missing). Verified: no record.
 - **chrome**: absent. The Chrome composer has no provider Fast mode control. The managed request body in apps/extension/src/features/cloud-bridge/freeTrialClient.ts sends thinking and effort but no provider speed field; model speed labels describe catalog metadata. Ledger: 3 mapped (1 missing, 2 n/a). Verified: no record.
-- **api**: present. `apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts`, reached by `apps/web/app/api/llm/v1/chat/completions/route.ts` (import). Ledger: 3 mapped (1 done, 2 missing). Verified: no record.
+- **api**: partial. `apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts`, reached by `apps/web/app/api/llm/v1/chat/completions/route.ts` (import). Missing: a model that offers it: no catalog row has fastTier, so the control never shows (D-2026-12-23-02) Ledger: 3 mapped (1 done, 2 missing). Verified: no record.
 
 ### Deep Research
 
@@ -528,13 +528,13 @@ this document.
 
 ### Connected apps in artifacts
 
-- **web**: present. `apps/web/app/shared-artifact/[token]/page.tsx`, reached by `apps/web/app/layout.tsx` (route). Ledger: 1 mapped (1 missing). Verified: no record.
+- **web**: switched off. `apps/web/app/shared-artifact/[token]/page.tsx`, reached by `apps/web/app/layout.tsx` (route). Off in `packages/contracts/types/src/connector-release.ts`: `CONNECTOR_RELEASE_STATE: ConnectorReleaseState = 'coming_soon'`. Ledger: 1 mapped (1 missing). Verified: no record.
 - **desktop**: absent. The desktop window keeps only product and sign-in paths; a published app opens in the system browser, where the web page serves it. Ledger: 1 mapped (1 missing). Verified: no record.
 - **mobile**: absent. Nothing under apps/mobile hosts a published app's runtime; a published link opens in the browser. Ledger: 1 mapped (1 missing). Verified: no record.
 - **cli**: not applicable. The CLI does not render published apps. Ledger: 1 mapped (1 n/a). Verified: no record.
 - **vscode**: not applicable. The VS Code extension does not render published apps. Ledger: 1 mapped (1 n/a). Verified: no record.
 - **chrome**: absent. The extension does not render published apps. Ledger: 1 mapped (1 missing). Verified: no record.
-- **api**: present. `apps/web/app/api/artifacts/runtime/[token]/connectors/route.ts`, reached by `apps/web/app/layout.tsx` (route). Ledger: 1 mapped (1 n/a). Verified: no record.
+- **api**: switched off. `apps/web/app/api/artifacts/runtime/[token]/connectors/route.ts`, reached by `apps/web/app/layout.tsx` (route). Off in `packages/contracts/types/src/connector-release.ts`: `CONNECTOR_RELEASE_STATE: ConnectorReleaseState = 'coming_soon'`. Ledger: 1 mapped (1 n/a). Verified: no record.
 
 ### Code sessions
 
@@ -722,7 +722,7 @@ No ledger criterion describes this window. The coding criteria (sections 66 to 6
 
 - **web**: present. `apps/web/lib/triggers/trigger-fire.ts`, reached by `apps/web/lib/jobs/job-handlers.ts` (import). Ledger: 4 mapped (3 done, 1 n/a). Verified: no record.
 - **desktop**: present. `apps/web/features/schedules/components/ScheduleTriggersPanel.tsx`, reached by `apps/web/features/schedules/components/ScheduleCard.tsx` (import). Ledger: 4 mapped (3 done, 1 n/a). Verified: no record.
-- **mobile**: absent. Nothing under apps/mobile declares or fires a trigger. Ledger: 4 mapped (3 missing, 1 n/a). Verified: no record.
+- **mobile**: present. `apps/mobile/src/features/schedules/ScheduleTriggersScreen.tsx`, reached by `apps/mobile/app/(app)/schedules/triggers/[id].tsx` (import). Ledger: 4 mapped (3 missing, 1 n/a). Verified: no record.
 - **cli**: present. `apps/cli/src/schedules.rs`, reached by `apps/cli/src/lib.rs` (module). Ledger: 4 mapped (2 done, 2 n/a). Verified: no record.
 - **vscode**: not applicable. Nothing under apps/extension-vscode/src declares or fires a trigger. Ledger: 4 mapped (4 n/a). Verified: no record.
 - **chrome**: absent. Nothing under apps/extension/src declares or fires a trigger. Ledger: 4 mapped (3 missing, 1 n/a). Verified: no record.
@@ -730,13 +730,13 @@ No ledger criterion describes this window. The coding criteria (sections 66 to 6
 
 ### SSO
 
-- **web**: present. `apps/web/lib/server/sso/sso-access.ts`, reached by `apps/web/lib/server/sso/sso-route-guard.ts` (import). Ledger: 2 mapped (2 done). Verified: no record.
-- **desktop**: present. `apps/desktop/electron/browserSignIn.ts`, reached by `apps/desktop/electron/main.ts` (import). Ledger: 2 mapped (2 done). Verified: no record.
-- **mobile**: present. `apps/mobile/src/features/auth/components/MobileSignIn.tsx`, reached by `apps/mobile/app/(auth)/login.tsx` (import). Ledger: 2 mapped (2 n/a). Verified: no record.
-- **cli**: present. `apps/cli/src/oauth.rs`, reached by `apps/cli/src/lib.rs` (module). Ledger: 2 mapped (2 missing). Verified: no record.
+- **web**: switched off. `apps/web/lib/server/sso/sso-access.ts`, reached by `apps/web/lib/server/sso/sso-route-guard.ts` (import). Off in `packages/contracts/types/src/sso-release.ts`: `ENTERPRISE_SSO_RELEASE_STATE: EnterpriseSsoReleaseState = 'coming_soon'`. Ledger: 2 mapped (2 done). Verified: no record.
+- **desktop**: switched off. `apps/desktop/electron/browserSignIn.ts`, reached by `apps/desktop/electron/main.ts` (import). Off in `packages/contracts/types/src/sso-release.ts`: `ENTERPRISE_SSO_RELEASE_STATE: EnterpriseSsoReleaseState = 'coming_soon'`. Ledger: 2 mapped (2 done). Verified: no record.
+- **mobile**: switched off. `apps/mobile/src/features/auth/components/MobileSignIn.tsx`, reached by `apps/mobile/app/(auth)/login.tsx` (import). Off in `packages/contracts/types/src/sso-release.ts`: `ENTERPRISE_SSO_RELEASE_STATE: EnterpriseSsoReleaseState = 'coming_soon'`. Ledger: 2 mapped (2 n/a). Verified: no record.
+- **cli**: switched off. `apps/cli/src/oauth.rs`, reached by `apps/cli/src/lib.rs` (module). Off in `packages/contracts/types/src/sso-release.ts`: `ENTERPRISE_SSO_RELEASE_STATE: EnterpriseSsoReleaseState = 'coming_soon'`. Ledger: 2 mapped (2 missing). Verified: no record.
 - **vscode**: not applicable. The extension has no sign-in form: it opens the website's sign-in in the browser (apps/extension-vscode/src/features/account-auth/deviceAuth.ts), where an organization's identity provider is offered. Ledger: 2 mapped (2 n/a). Verified: no record.
 - **chrome**: not applicable. The extension has no sign-in form: a person signs in on the website, where an organization's identity provider is offered. Ledger: 2 mapped (2 n/a). Verified: no record.
-- **api**: present. `apps/web/lib/server/sso/sso-route-guard.ts`, reached by `apps/web/app/api/admin/sso/route.ts` (import). Ledger: 2 mapped (1 done, 1 n/a). Verified: no record.
+- **api**: switched off. `apps/web/lib/server/sso/sso-route-guard.ts`, reached by `apps/web/app/api/admin/sso/route.ts` (import). Off in `packages/contracts/types/src/sso-release.ts`: `ENTERPRISE_SSO_RELEASE_STATE: EnterpriseSsoReleaseState = 'coming_soon'`. Ledger: 2 mapped (1 done, 1 n/a). Verified: no record.
 
 ### Policy effects
 

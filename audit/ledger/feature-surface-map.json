@@ -1766,21 +1766,24 @@
           "reach": {
             "via": "import",
             "entry": "apps/web/features/chat/components/Composer/ComposerFooter.tsx",
-            "mount": "apps/web/features/chat/components/Composer/ChatComposerNew.tsx"
+            "mount": "apps/web/features/chat/components/Composer/ChatComposerNew.tsx",
+            "missing": "a model that offers it: no catalog row has fastTier, so the control never shows (D-2026-12-23-02)"
           }
         },
         "desktop": {
           "reach": {
             "via": "import",
             "entry": "apps/web/features/chat/components/Composer/ComposerFooter.tsx",
-            "mount": "apps/web/features/chat/components/Composer/ChatComposerNew.tsx"
+            "mount": "apps/web/features/chat/components/Composer/ChatComposerNew.tsx",
+            "missing": "a model that offers it: no catalog row has fastTier, so the control never shows (D-2026-12-23-02)"
           }
         },
         "mobile": {
           "reach": {
             "via": "import",
             "entry": "apps/mobile/src/features/model-picker/fastMode.ts",
-            "mount": "apps/mobile/src/features/chat/components/ModelSelectorButton.tsx"
+            "mount": "apps/mobile/src/features/chat/components/ModelSelectorButton.tsx",
+            "missing": "a model that offers it: no catalog row has fastTier, so the control never shows (D-2026-12-23-02)"
           }
         },
         "cli": {
@@ -1796,7 +1799,8 @@
           "reach": {
             "via": "import",
             "entry": "apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts",
-            "mount": "apps/web/app/api/llm/v1/chat/completions/route.ts"
+            "mount": "apps/web/app/api/llm/v1/chat/completions/route.ts",
+            "missing": "a model that offers it: no catalog row has fastTier, so the control never shows (D-2026-12-23-02)"
           }
         }
       },
@@ -3061,7 +3065,9 @@
           "reach": {
             "via": "route",
             "entry": "apps/web/app/shared-artifact/[token]/page.tsx",
-            "mount": "apps/web/app/layout.tsx"
+            "mount": "apps/web/app/layout.tsx",
+            "switch": "packages/contracts/types/src/connector-release.ts",
+            "offAs": "CONNECTOR_RELEASE_STATE: ConnectorReleaseState = 'coming_soon'"
           }
         },
         "desktop": {
@@ -3083,7 +3089,9 @@
           "reach": {
             "via": "route",
             "entry": "apps/web/app/api/artifacts/runtime/[token]/connectors/route.ts",
-            "mount": "apps/web/app/layout.tsx"
+            "mount": "apps/web/app/layout.tsx",
+            "switch": "packages/contracts/types/src/connector-release.ts",
+            "offAs": "CONNECTOR_RELEASE_STATE: ConnectorReleaseState = 'coming_soon'"
           }
         }
       },
@@ -4375,7 +4383,11 @@
           }
         },
         "mobile": {
-          "absent": "Nothing under apps/mobile declares or fires a trigger."
+          "reach": {
+            "via": "import",
+            "entry": "apps/mobile/src/features/schedules/ScheduleTriggersScreen.tsx",
+            "mount": "apps/mobile/app/(app)/schedules/triggers/[id].tsx"
+          }
         },
         "cli": {
           "reach": {
@@ -4397,6 +4409,12 @@
             "mount": "apps/web/app/api/github/webhook/route.ts"
           }
         }
+      },
+      "ledgerDisagreements": {
+        "mobile": {
+          "kind": "ledger-has-no-support",
+          "reason": "The phone lists, creates, switches and deletes the triggers of a scheduled task (triggersService.ts, read 2026-12-26). The mapped ledger criteria have no support on mobile yet; a capability-ledger pass has to grade them."
+        }
       }
     },
     {
@@ -4410,28 +4428,36 @@
           "reach": {
             "via": "import",
             "entry": "apps/web/lib/server/sso/sso-access.ts",
-            "mount": "apps/web/lib/server/sso/sso-route-guard.ts"
+            "mount": "apps/web/lib/server/sso/sso-route-guard.ts",
+            "switch": "packages/contracts/types/src/sso-release.ts",
+            "offAs": "ENTERPRISE_SSO_RELEASE_STATE: EnterpriseSsoReleaseState = 'coming_soon'"
           }
         },
         "desktop": {
           "reach": {
             "via": "import",
             "entry": "apps/desktop/electron/browserSignIn.ts",
-            "mount": "apps/desktop/electron/main.ts"
+            "mount": "apps/desktop/electron/main.ts",
+            "switch": "packages/contracts/types/src/sso-release.ts",
+            "offAs": "ENTERPRISE_SSO_RELEASE_STATE: EnterpriseSsoReleaseState = 'coming_soon'"
           }
         },
         "mobile": {
           "reach": {
             "via": "import",
             "entry": "apps/mobile/src/features/auth/components/MobileSignIn.tsx",
-            "mount": "apps/mobile/app/(auth)/login.tsx"
+            "mount": "apps/mobile/app/(auth)/login.tsx",
+            "switch": "packages/contracts/types/src/sso-release.ts",
+            "offAs": "ENTERPRISE_SSO_RELEASE_STATE: EnterpriseSsoReleaseState = 'coming_soon'"
           }
         },
         "cli": {
           "reach": {
             "via": "module",
             "entry": "apps/cli/src/oauth.rs",
-            "mount": "apps/cli/src/lib.rs"
+            "mount": "apps/cli/src/lib.rs",
+            "switch": "packages/contracts/types/src/sso-release.ts",
+            "offAs": "ENTERPRISE_SSO_RELEASE_STATE: EnterpriseSsoReleaseState = 'coming_soon'"
           }
         },
         "vscode": {
@@ -4444,7 +4470,9 @@
           "reach": {
             "via": "import",
             "entry": "apps/web/lib/server/sso/sso-route-guard.ts",
-            "mount": "apps/web/app/api/admin/sso/route.ts"
+            "mount": "apps/web/app/api/admin/sso/route.ts",
+            "switch": "packages/contracts/types/src/sso-release.ts",
+            "offAs": "ENTERPRISE_SSO_RELEASE_STATE: EnterpriseSsoReleaseState = 'coming_soon'"
           }
         }
       },
