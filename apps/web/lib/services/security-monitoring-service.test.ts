@@ -10,7 +10,10 @@ vi.mock('@/lib/logger', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }));
 
+import vercelConfig from '../../../../vercel.json';
 import { SecurityMonitoringService, storedSeveritiesFor } from './security-monitoring-service';
+
+const ANOMALY_CRON_PATH = '/api/cron/page-security-anomalies';
 
 describe('SecurityMonitoringService severity contract', () => {
   beforeEach(() => vi.clearAllMocks());
@@ -76,6 +79,52 @@ describe('SecurityMonitoringService severity contract', () => {
       expect.objectContaining({ id: 'legacy-error', severity: 'high', details: {} }),
       expect.objectContaining({ id: 'current-medium', severity: 'medium' }),
     ]);
+  });
+});
+
+describe('SecurityMonitoringService alert evaluation', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('names every threshold it could not read instead of reporting an all clear', async () => {
+    mocks.query.mockRejectedValue(new Error('database unavailable'));
+
+    const { alerts, unevaluated } = await SecurityMonitoringService.evaluateAlerts();
+
+    expect(alerts).toEqual([]);
+    expect(unevaluated).toContain('High Auth Failures');
+    expect(unevaluated).toContain('Suspicious Activity');
+  });
+
+  it('keeps the thresholds it could read when one of them fails', async () => {
+    mocks.query.mockImplementation(async (_sql: string, params: unknown[]) => {
+      if (params.includes('auth_failed')) throw new Error('statement timeout');
+      return [{ count: 1_000 }];
+    });
+
+    const { alerts, unevaluated } = await SecurityMonitoringService.evaluateAlerts();
+
+    expect(unevaluated).toEqual(['High Auth Failures']);
+    expect(alerts.length).toBeGreaterThan(0);
+    expect(alerts.every((alert) => alert.triggered)).toBe(true);
+  });
+
+  it('refuses to answer a console read that is missing a threshold', async () => {
+    mocks.query.mockRejectedValue(new Error('database unavailable'));
+
+    await expect(SecurityMonitoringService.checkAlerts()).rejects.toThrow('could not be read');
+  });
+
+  it('looks back at least as far as the time between two scheduled runs', async () => {
+    const cron = vercelConfig.crons.find(({ path }) => path === ANOMALY_CRON_PATH);
+    const everyMinutes = Number(/^\*\/(\d+) \* \* \* \*$/.exec(cron?.schedule ?? '')?.[1]);
+    expect(everyMinutes).toBeGreaterThan(0);
+    mocks.query.mockResolvedValue([{ count: 0 }]);
+
+    const { alerts } = await SecurityMonitoringService.evaluateAlerts();
+
+    for (const alert of alerts) {
+      expect(alert.window_minutes, alert.alert_name).toBeGreaterThanOrEqual(everyMinutes);
+    }
   });
 });
 
