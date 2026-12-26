@@ -83,9 +83,9 @@ describe('assessChangeRisk', () => {
     'tools/improvement-runner/src/index.mjs',
     'apps/web/lib/prompts/improvement-analyst-prompt.ts',
     'apps/web/features/improvement/lib/labels.ts',
-    'docs/specs/product-improvement-engine/README.md',
-    'docs/standards/working-method.md',
-    'docs/agent-context/lanes.json',
+    'docs/specs/product-improvement-engine/a.md',
+    'docs/standards/a.md',
+    'docs/agent-context/a.json',
     '.npmrc',
     'packages/contracts/cloud-contracts/src/improvement-risk.ts',
   ])('stops an agent that edits %s', (file) => {

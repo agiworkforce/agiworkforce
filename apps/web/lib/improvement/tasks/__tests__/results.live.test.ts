@@ -102,13 +102,13 @@ describe.skipIf(!sourceUrl)(
           leaseToken: task.leaseToken,
           spentMicrousd: 10,
           result: fixResult(task.branch, {
-            changedFiles: ['apps/web/app/page.tsx', 'packages/x/../../.claude/settings.json'].map(
-              (file) => file.replace('packages/x/../../', './'),
+            changedFiles: ['apps/web/app/page.tsx', 'packages/x/../../.claude/a.json'].map((file) =>
+              file.replace('packages/x/../../', './'),
             ),
           }),
         });
         expect(outcome).toEqual({ accepted: true, state: 'blocked' });
-        expect((await taskRow(db, task.id)).failure_reason).toContain('.claude/settings.json');
+        expect((await taskRow(db, task.id)).failure_reason).toContain('.claude/a.json');
         expect(await db.query('select 1 from public.improvement_fixes')).toHaveLength(0);
         expect(await issueStatus(db, issueId)).toBe('ready_for_engineering');
         // A policy stop is a person's to look at, not a try to repeat.

@@ -369,34 +369,34 @@ mod tests {
     #[test]
     fn a_location_starts_at_the_home_or_project_folder_or_is_cut_to_its_last_part() {
         let folders = [
-            ("/home/ada/work/acme".to_string(), "<project>"),
-            ("/home/ada".to_string(), "~"),
+            ("/home/foo/work/acme".to_string(), "<project>"),
+            ("/home/foo".to_string(), "~"),
         ];
         for (written, sent) in [
             (
-                "not writable at /home/ada/.agiworkforce/cache: denied",
+                "not writable at /home/foo/.agiworkforce/cache: denied",
                 "not writable at ~/.agiworkforce/cache: denied",
             ),
-            ("in /home/ada: denied", "in ~: denied"),
-            ("see /home/ada.", "see ~."),
+            ("in /home/foo: denied", "in ~: denied"),
+            ("see /home/foo.", "see ~."),
             (
-                "nested inside /home/ada/work/acme, no remotes",
+                "nested inside /home/foo/work/acme, no remotes",
                 "nested inside <project>, no remotes",
             ),
             (
-                "`/home/ada/work/acme/a b/c.toml` and '/home/ada/x'",
+                "`/home/foo/work/acme/a b/c.toml` and '/home/foo/x'",
                 "`<project>/a b/c.toml` and '~/x'",
             ),
-            ("in /home/adam/notes/plan.md", "in plan.md"),
-            ("in /home/ada-old/plan.md", "in plan.md"),
+            ("in /home/foobar/notes/plan.md", "in plan.md"),
+            ("in /home/foo-evil/plan.md", "in plan.md"),
             ("copy /srv/acme/a to /mnt/b/c/", "copy a to c/"),
             ("at /Volumes/Ada's Disk (2)/cache: no", "at cache: no"),
             ("path:/opt/acme/bin", "path:bin"),
             ("home=/opt/acme/bin", "home=bin"),
             ("file:///opt/acme/bin", "file://bin"),
-            ("file:///home/ada/bin", "file://~/bin"),
-            (r"at C:\Users\ada b\x.toml: no", "at x.toml: no"),
-            ("at C:/Users/ada/x.toml", "at x.toml"),
+            ("file:///home/foo/bin", "file://~/bin"),
+            (r"at C:\Users\foo b\x.toml: no", "at x.toml: no"),
+            ("at C:/Users/foo/x.toml", "at x.toml"),
             (r"at \\host\share\x.toml", "at x.toml"),
             (
                 "at /srv/acme/x: https://a.test/b/c",

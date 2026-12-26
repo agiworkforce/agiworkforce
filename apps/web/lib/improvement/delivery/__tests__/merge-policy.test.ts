@@ -133,7 +133,7 @@ describe('the apps a fix must reach', () => {
   });
 
   it('reads the files when no report named one', () => {
-    expect(affectedSurfaces(['other'], ['crates/agiworkforce-llm/src/lib.rs'])).toEqual(['cli']);
+    expect(affectedSurfaces(['other'], ['crates/agiworkforce-llm/src/a.rs'])).toEqual(['cli']);
     expect(affectedSurfaces([], ['packages/ui/unified-chat/src/a.tsx'])).toContain('mobile');
     expect(affectedSurfaces([], ['packages/platform/utils/src/a.ts'])).toEqual(['web']);
   });

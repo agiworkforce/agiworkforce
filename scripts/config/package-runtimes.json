@@ -202,6 +202,7 @@
       "./crypto": "universal",
       "./deployment-environment": "universal",
       "./display-name": "universal",
+      "./draft-identity": "universal",
       "./fence": "universal",
       "./format": "universal",
       "./greeting": "universal",

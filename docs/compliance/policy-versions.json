@@ -664,6 +664,11 @@
           "date": "2026-12-25",
           "digest": "6b8f25a3edbb9fe9",
           "note": "Substantive, Device storage table, recorded 2026-12-26. New row agi.feedback-report (apps/web/lib/feedback/unsent-reports.ts): feedback that has not reached us waits in local storage for up to 14 days, for its author only. Changed row agi.unsent-work-kept:v1: unsent feedback moves there too when a session ends by itself (shared/stores/kept-unsent-work.ts). The 2026-12-25 version has not been published yet (publications), so this change belongs to it and the date moves to the day it ships. Not legal advice; no counsel is retained (D-2026-12-02-24)."
+        },
+        {
+          "date": "2026-12-25",
+          "digest": "efca82da226290a0",
+          "note": "Substantive, one cell of the Device storage table, recorded 2026-12-26. The row agi.feedback-report now says that a report we refused stays for fourteen days from the refusal, and that a note with the date, the id of the report and the id of the account, and none of the words, stays until its author has read it (apps/web/lib/feedback/unsent-reports.ts). The 2026-12-25 version has not been published yet (publications), so this change belongs to it. Not legal advice; no counsel is retained (D-2026-12-02-24)."
         }
       ]
     },

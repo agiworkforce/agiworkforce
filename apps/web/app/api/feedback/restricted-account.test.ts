@@ -4,8 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 type NextServerModule = typeof import('next/server');
 type KeyValueModule = typeof import('@/lib/server/key-value');
-type ClerkServerModule = typeof import('@clerk/nextjs/server');
-type ClerkBackendModule = typeof import('@clerk/backend');
 type SightingsModule = typeof import('@/lib/server/session-sightings');
 type CsrfModule = typeof import('@/lib/csrf');
 type RateLimitModule = typeof import('@/lib/rate-limit');
@@ -30,12 +28,12 @@ vi.mock('next/server', async (importOriginal) => ({
   after: () => undefined,
 }));
 vi.mock('@clerk/nextjs/server', async (importOriginal) => ({
-  ...(await importOriginal<ClerkServerModule>()),
+  ...(await importOriginal<Record<string, unknown>>()),
   auth: async () => ({ userId: state.subject, sessionId: null, getToken: async () => null }),
   clerkClient: async () => ({ users: { getUser: async () => null }, sessions: {} }),
 }));
 vi.mock('@clerk/backend', async (importOriginal) => ({
-  ...(await importOriginal<ClerkBackendModule>()),
+  ...(await importOriginal<Record<string, unknown>>()),
   verifyToken: async (token: string) => {
     if (token !== 'a-real-token') throw new Error('bad token');
     return { sub: 'user-suspended', sid: 'session-1' };
