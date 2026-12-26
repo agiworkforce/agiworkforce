@@ -529,6 +529,13 @@ pub fn builtin_slash_registry_commands() -> Vec<RegistryCommand> {
             vec![],
         ),
         RegistryCommand::builtin_slash(
+            "workflow",
+            "Plan a goal into steps and run them as subagents (/workflow <goal>)",
+            false,
+            true,
+            vec!["workflows"],
+        ),
+        RegistryCommand::builtin_slash(
             "schedule",
             "Create, change, run or trigger routines that run in AGI cloud",
             false,

@@ -576,7 +576,7 @@ struct TuiApp {
     chat_scroll: ChatScroll,
     is_loading: bool,
     spinner_tick: u8,
-    should_quit: bool,
+    quit: Option<QuitReason>,
     /// When the last exit-intent keypress landed on an already-empty composer.
     /// A second press inside `EXIT_CONFIRM_WINDOW` exits; otherwise the intent
     /// lapses, so a stray keystroke minutes later cannot end the session.
@@ -715,21 +715,7 @@ impl TuiApp {
         let mut chat_messages: Vec<ChatMessage> = session
             .messages
             .iter()
-            .filter_map(|m| {
-                let role = match m.role.as_str() {
-                    "user" => ChatRole::User,
-                    "assistant" => ChatRole::Assistant,
-                    // System/tool-result messages aren't rendered as
-                    // transcript bubbles elsewhere in the TUI either; skip
-                    // them here rather than showing raw tool-call JSON.
-                    _ => return None,
-                };
-                let text = m.text_content();
-                if text.trim().is_empty() {
-                    return None;
-                }
-                Some(ChatMessage { role, text })
-            })
+            .filter_map(chat_message_from_session)
             .collect();
         if let Some(origin) = imported_from.filter(|_| !chat_messages.is_empty()) {
             chat_messages.insert(
@@ -807,7 +793,7 @@ impl TuiApp {
             chat_scroll: ChatScroll::default(),
             is_loading: false,
             spinner_tick: 0,
-            should_quit: false,
+            quit: None,
             exit_armed_at: None,
             rewind_armed_at: None,
             status_notice: None,
@@ -4137,7 +4123,7 @@ fn render_overlay(
 // Event handling
 // ---------------------------------------------------------------------------
 
-/// What ended the session, as the Stop hook reports it.
+/// What ended the session, as the SessionEnd hook reports it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum QuitReason {
     QuitKey,
@@ -4662,7 +4648,7 @@ fn resume_session(reference: &str, app: &mut TuiApp) {
                             .session
                             .messages
                             .iter()
-                            .filter(|message| message.role == "user")
+                            .filter(|message| crate::agent::is_prompt(message))
                             .count() as u32;
                         show_session_mode(app);
                         app.sync_stats();
@@ -4791,7 +4777,7 @@ fn chat_message_from_session(message: &crate::models::Message) -> Option<ChatMes
         "assistant" => ChatRole::Assistant,
         _ => return None,
     };
-    let text = message.text_content();
+    let text = crate::agent::shown_text(message);
     (!text.trim().is_empty()).then_some(ChatMessage { role, text })
 }
 
@@ -4861,11 +4847,6 @@ const TUI_ONLY_COMMANDS: &[ShellCommand] = &[
         name: "find",
         aliases: &[],
         description: "Search this conversation's messages",
-    },
-    ShellCommand {
-        name: "workflow",
-        aliases: &["workflows"],
-        description: "Plan a goal into steps and run them as subagents",
     },
     ShellCommand {
         name: "artifacts",
@@ -6155,10 +6136,9 @@ fn handle_slash(input: &str, app: &mut TuiApp) -> SlashResult {
         ),
 
         "/plan" if arg == "todos" => {
-            let workspace = app.workspace_root();
             SlashResult::SystemMessage(
                 sanitize_terminal_text(
-                    &crate::plan_mode::TodoList::load_for_workspace(&workspace).render(),
+                    &crate::plan_mode::TodoList::load(&app.session.runtime_session_id).render(),
                 )
                 .into_owned(),
             )
@@ -7486,7 +7466,7 @@ pub async fn run(
             session.turn_count = session
                 .messages
                 .iter()
-                .filter(|message| message.role == "user")
+                .filter(|message| crate::agent::is_prompt(message))
                 .count() as u32;
         }
         (Some(messages), None) => {
@@ -7496,7 +7476,7 @@ pub async fn run(
             session.turn_count = session
                 .messages
                 .iter()
-                .filter(|message| message.role == "user")
+                .filter(|message| crate::agent::is_prompt(message))
                 .count() as u32;
             session.enable_managed_session()?;
         }
@@ -7506,7 +7486,7 @@ pub async fn run(
             session.turn_count = session
                 .messages
                 .iter()
-                .filter(|message| message.role == "user")
+                .filter(|message| crate::agent::is_prompt(message))
                 .count() as u32;
         }
         (None, None) => {
@@ -7690,7 +7670,7 @@ pub async fn run(
             tool_name: None,
             tool_args: None,
             tool_output: None,
-            message: None,
+            message: app.quit.map(|reason| reason.label().to_string()),
             tool_execution: None,
         },
     )
@@ -7840,10 +7820,7 @@ async fn run_event_loop(
                         }
                     }
                 }
-                InputAction::Quit(reason) => {
-                    run_stop_hook(app, reason).await;
-                    app.should_quit = true;
-                }
+                InputAction::Quit(reason) => app.quit = Some(reason),
 
                 InputAction::CycleMode => {
                     let new_mode = app.mode.next_available(&app.session);
@@ -7987,8 +7964,7 @@ async fn run_event_loop(
                         let mode_before_slash = app.mode;
                         match handle_slash(&text, app) {
                             SlashResult::Quit => {
-                                run_stop_hook(app, QuitReason::ExitCommand).await;
-                                app.should_quit = true;
+                                app.quit = Some(QuitReason::ExitCommand);
                             }
                             SlashResult::SystemMessage(msg) => {
                                 if !msg.is_empty() {
@@ -8422,7 +8398,7 @@ async fn run_event_loop(
             app.spinner_tick = app.spinner_tick.wrapping_add(1);
         }
 
-        if app.should_quit {
+        if app.quit.is_some() {
             break;
         }
 
@@ -8430,24 +8406,6 @@ async fn run_event_loop(
     }
 
     Ok(())
-}
-
-async fn run_stop_hook(app: &TuiApp, reason: QuitReason) {
-    crate::hooks::run_hooks(
-        app.session.hooks_config(),
-        crate::hooks::HookEvent::Stop,
-        &crate::hooks::HookInput {
-            event: "Stop".to_string(),
-            session_id: Some(app.session.runtime_session_id.clone()),
-            model: Some(app.session.model.clone()),
-            tool_name: None,
-            tool_args: None,
-            tool_output: None,
-            message: Some(reason.label().to_string()),
-            tool_execution: None,
-        },
-    )
-    .await;
 }
 
 /// Settle every cell the turn left mid-flight. A cancelled turn, or a tool
@@ -9390,6 +9348,45 @@ mod tests {
     use super::*;
     use crate::command_registry::builtin_slash_registry_commands;
     use crate::tui::widgets::interactive::{InteractiveView, KeyAction, ViewAction};
+
+    #[test]
+    fn a_resumed_chat_shows_only_what_the_person_wrote() {
+        let shown = |message: crate::models::Message| {
+            chat_message_from_session(&message).map(|shown| shown.text)
+        };
+        let sent = crate::agent::with_turn_context("Today is Friday", "fix the bug");
+        assert_eq!(
+            shown(crate::models::Message::text("user", sent)).as_deref(),
+            Some("fix the bug")
+        );
+        assert_eq!(shown(crate::agent::host_note("run the tests")), None);
+        assert_eq!(
+            shown(crate::models::Message::text("assistant", "Fixed.")).as_deref(),
+            Some("Fixed.")
+        );
+    }
+
+    #[test]
+    fn a_chat_opened_from_the_command_line_shows_only_what_the_person_wrote() {
+        let mut session = minimal_app().session;
+        session.messages.extend([
+            crate::models::Message::text(
+                "user",
+                crate::agent::with_turn_context("Today is Friday", "fix the bug"),
+            ),
+            crate::models::Message::text("assistant", "Fixed."),
+            crate::agent::host_note("run the tests"),
+            crate::models::Message::text("assistant", "Green."),
+        ]);
+        let app = TuiApp::new(session, crate::config::CliConfig::default());
+        assert_eq!(
+            app.chat_messages
+                .iter()
+                .map(|shown| shown.text.as_str())
+                .collect::<Vec<_>>(),
+            ["fix the bug", "Fixed.", "Green."]
+        );
+    }
 
     #[test]
     fn resuming_an_empty_managed_path_clears_transcript_but_keeps_tui_tokens() {

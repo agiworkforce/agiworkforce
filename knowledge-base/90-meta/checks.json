@@ -1,6 +1,6 @@
 {
  "built_on": "2026-12-26",
- "built_at_commit": "8df5fae16b",
+ "built_at_commit": "db1cde970e",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "pages": 2088,
@@ -12,15 +12,15 @@
  "code_references_checked": 37851,
  "code_references_not_found": {
   "00-start": 11,
-  "20-features": 120,
+  "20-features": 103,
   "30-surfaces": 7,
   "40-systems": 41,
   "50-competitors": 19,
   "60-engineering": 1,
   "70-qa": 7
  },
- "graph_nodes": 25176,
- "graph_edges": 88189,
+ "graph_nodes": 25177,
+ "graph_edges": 88196,
  "gaps": 10644,
  "codebase_folders": 79,
  "codebase_folders_not_covered": [],

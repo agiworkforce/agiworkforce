@@ -273,6 +273,7 @@ export const DEVELOPER_SESSION_TABLE = {
     'cloudProjectDownloads',
     'cloudProjectFileReindex',
     'cloudProjectFiles',
+    'cloudProjectInstructions',
     'cloudProjectUploads',
     'cloudProjects',
     'cloudTurnResume',

@@ -83,6 +83,8 @@ pub enum IncompleteTurnCause {
     OutputLimitReached,
     /// The stream closed before the provider said the answer was finished.
     StreamEndedEarly,
+    /// The turn used every tool round it may take with work still to do.
+    StepLimitReached,
 }
 
 impl IncompleteTurnCause {
@@ -95,6 +97,7 @@ impl IncompleteTurnCause {
                 "The answer reached this model's maximum length and stopped there."
             }
             Self::StreamEndedEarly => "The connection closed before the answer finished.",
+            Self::StepLimitReached => "This turn reached its step limit before the work was done.",
         }
     }
 
@@ -105,6 +108,7 @@ impl IncompleteTurnCause {
             Self::RefusedBySafety => "Rephrase the request and send it again.",
             Self::OutputLimitReached => "Ask for a shorter answer, or split the request.",
             Self::StreamEndedEarly => "Send it again to get the whole answer.",
+            Self::StepLimitReached => "Say \"continue\" to go on from here.",
         }
     }
 
@@ -121,6 +125,7 @@ impl IncompleteTurnCause {
             Self::RefusedBySafety => "refused_by_safety",
             Self::OutputLimitReached => "output_limit_reached",
             Self::StreamEndedEarly => "stream_ended_early",
+            Self::StepLimitReached => "step_limit_reached",
         }
     }
 
@@ -141,6 +146,7 @@ impl IncompleteTurnCause {
             Self::RefusedBySafety => TurnFailureCode::RefusedBySafety,
             Self::OutputLimitReached => TurnFailureCode::OutputLimitReached,
             Self::StreamEndedEarly => TurnFailureCode::StreamInterrupted,
+            Self::StepLimitReached => TurnFailureCode::Interrupted,
         }
     }
 }
@@ -2730,6 +2736,10 @@ mod tests {
             (
                 IncompleteTurnCause::StreamEndedEarly,
                 TurnFailureCode::StreamInterrupted,
+            ),
+            (
+                IncompleteTurnCause::StepLimitReached,
+                TurnFailureCode::Interrupted,
             ),
         ] {
             assert_eq!(cause.code(), code);

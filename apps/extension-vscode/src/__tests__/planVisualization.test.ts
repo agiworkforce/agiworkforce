@@ -3,7 +3,9 @@ import {
   parsePlanVisualization,
   planDocumentMarkdown,
   planDocumentNotes,
+  planFromThread,
   renderPlanMarkdown,
+  todosFromThread,
 } from '../integrations/planVisualization';
 
 describe('plan visualization boundary', () => {
@@ -51,6 +53,20 @@ describe('plan visualization boundary', () => {
     expect(markdown).not.toContain('<script>');
     expect(markdown).toContain('\\[Run\\]\\(command:workbench');
     expect(markdown).toContain('&lt;script&gt; \\*\\*danger\\*\\*');
+  });
+});
+
+describe('the plan and the to-dos a stored chat carries', () => {
+  it('reads each on its own', () => {
+    expect(planFromThread([{ description: 'Read math.ts', status: 'done' }])).toEqual({
+      plan: [{ step: 'Read math.ts', status: 'completed' }],
+    });
+    expect(planFromThread([])).toBeUndefined();
+    expect(planFromThread(undefined)).toBeUndefined();
+    expect(todosFromThread([{ content: 'Fix  the bound', status: 'in_progress' }])).toEqual([
+      { step: 'Fix the bound', status: 'in_progress' },
+    ]);
+    expect(todosFromThread(undefined)).toEqual([]);
   });
 });
 

@@ -269,6 +269,7 @@ const capabilitiesSchema = z.object({
   requireShellApproval: z.boolean().optional(),
   reasoningEffortLadder: z.boolean().optional(),
   mcpSetEnabled: z.boolean().optional(),
+  cloudProjectInstructions: z.boolean().optional(),
 });
 
 const worktreeSummarySchema = z.object({
@@ -353,6 +354,15 @@ const threadSummarySchema = z.object({
   worktreeRoot: z.string().min(1).max(16_384).optional(),
   client: z.string().min(1).max(200).optional(),
   writer: threadWriterSchema.optional().catch(undefined),
+  accountStanding: z
+    .discriminatedUnion('kind', [
+      z.object({ kind: z.literal('not_shown') }),
+      z.object({ kind: z.literal('not_in_project'), projectId: z.string().min(1) }),
+      z.object({ kind: z.literal('not_saved'), projectId: z.string().min(1) }),
+      z.object({ kind: z.literal('project_unavailable'), projectId: z.string().min(1) }),
+    ])
+    .optional()
+    .catch(undefined),
 });
 
 const threadStartResponseSchema = z.object({ thread: threadSummarySchema });
@@ -418,6 +428,21 @@ const turnChildTaskSchema = z.object({
   canStop: z.boolean().optional().catch(undefined),
 });
 
+const threadTodosSchema = z
+  .array(
+    z.object({
+      content: z.string().max(4_000),
+      status: developerStepStatusSchema,
+      priority: z.string().max(40),
+    }),
+  )
+  .max(500);
+
+const threadTodosEventSchema = z.object({
+  threadId: z.string().min(1),
+  todos: threadTodosSchema,
+});
+
 const threadReadResponseSchema = z.object({
   thread: threadSummarySchema,
   plan: z
@@ -431,17 +456,7 @@ const threadReadResponseSchema = z.object({
     .max(200)
     .optional()
     .catch(undefined),
-  todos: z
-    .array(
-      z.object({
-        content: z.string().max(4_000),
-        status: developerStepStatusSchema,
-        priority: z.string().max(40),
-      }),
-    )
-    .max(500)
-    .optional()
-    .catch(undefined),
+  todos: threadTodosSchema.optional().catch(undefined),
   messages: z
     .array(
       z.object({
@@ -1403,12 +1418,19 @@ export type LocalRuntimeEvent =
       status: 'loading' | 'ready' | 'unavailable';
     } & z.infer<typeof mcpStatusEventSchema>)
   | { type: 'agent_event'; threadId: string; turnId: string; envelope: AgentEventEnvelope }
+  | ({ type: 'thread_todos' } & z.infer<typeof threadTodosEventSchema>)
   | { type: 'runtime_disconnected'; error: string };
+
+export type LocalTurnEvent = Extract<LocalRuntimeEvent, { turnId: string }>;
 
 function parseRuntimeEvent(notification: AppServerNotification): LocalRuntimeEvent | undefined {
   if (notification.method === 'turn/childTask') {
     const parsed = turnChildTaskSchema.safeParse(notification.params);
     return parsed.success ? { type: 'child_task', ...parsed.data } : undefined;
+  }
+  if (notification.method === 'thread/plan') {
+    const parsed = threadTodosEventSchema.safeParse(notification.params);
+    return parsed.success ? { type: 'thread_todos', ...parsed.data } : undefined;
   }
   if (notification.method === 'turn/output_delta') {
     const parsed = outputDeltaEventSchema.safeParse(notification.params);
