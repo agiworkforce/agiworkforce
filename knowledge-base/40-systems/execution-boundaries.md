@@ -295,6 +295,7 @@ plan:local-only and plan:byok are in the catalog as free tiers with unlimited pr
 8. Transitions: tightening a mode needs no approval; loosening always does. This rule is written as `refuseTrustTransition`. No product code calls it (see Gaps). [code] (trust-mode-contract.ts:123-137)
 9. Own-key and Local conversations never fall into managed routing silently on the server: `fallback-leaves-trust-boundary` and `platform-key-not-permitted` refusals exist. [code] (trust-boundary-crossing.ts:24-29, 120-134)
 10. The declared tier policy lists which provider surfaces a tier may use, and Free lists only managed cloud. No code reads that field. So the rule "own key is a paid feature" is not enforced from it. [code] (model-catalog.ts:1088, 1245, 1401; grep found no reader)
+11. The coding agent's automatic check in Edit and run is a second model request on the session's own provider and trust boundary. A Local session makes none and asks the person. [code] (apps/cli/src/safety/auto_review.rs; docs/security/security.md section 1.6c)
 
 ## Differences between apps
 

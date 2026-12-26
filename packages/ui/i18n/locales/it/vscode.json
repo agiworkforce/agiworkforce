@@ -588,7 +588,7 @@
   "webview.attachments.overflow_other": "Altri {count} elementi non allegati: massimo {max} alla volta",
   "webview.mode.hint.plan": "Prima pianifica; nessuna modifica finché non approvi",
   "webview.mode.hint.ask": "Chiede prima di modifiche e comandi",
-  "webview.mode.hint.auto": "Modifica ed esegue comandi sicuri; chiede per il resto",
+  "webview.mode.hint.auto": "Modifica ed esegue comandi sicuri; un secondo modello controlla il resto",
   "webview.mode.hint.bypass": "Non chiede mai; solo per aree di lavoro in sandbox",
   "webview.modelSheet.showMore_one": "Mostra {count} altro modello di {provider}",
   "webview.modelSheet.showMore_many": "Mostra altri {count} di modelli di {provider}",

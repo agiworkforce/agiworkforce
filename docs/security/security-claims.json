@@ -4214,6 +4214,143 @@
       ]
     },
     {
+      "id": "automatic-check-answers-one-asked-step",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "The check only answers a question that would have been asked, and its answer covers that one step.",
+      "implementation": ["apps/cli/src/features/exec/tools/mod.rs#request_approval"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/auto_review.rs",
+          "name": "an_ordinary_step_is_allowed_or_stopped_without_the_person"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-may-allow-list",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "**What it may allow.** Commands, network requests, tools of a connected server the person approved, and ordinary git work, and only when the mode itself is why the person would be asked.",
+      "implementation": ["apps/cli/src/safety/auto_review.rs#reach"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/auto_review.rs",
+          "name": "what_may_be_checked_is_settled_for_every_kind_and_every_reason"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-may-only-stop-list",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "It may stop, and never allow, a high-risk step, a push, a step that always asks, a command whose real text it cannot see (an alias, a shell function, a PowerShell line, a git hook bypass) and a request to this machine or its network.",
+      "implementation": ["apps/cli/src/safety/auto_review.rs#reach"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/auto_review.rs",
+          "name": "a_high_risk_step_or_a_push_can_be_stopped_but_never_allowed"
+        },
+        {
+          "kind": "test",
+          "file": "apps/cli/src/features/exec/tools/mod.rs",
+          "name": "a_step_whose_text_hides_what_it_reaches_is_marked_for_the_person"
+        },
+        {
+          "kind": "test",
+          "file": "apps/cli/src/features/exec/tools/bash/mod.rs",
+          "name": "a_command_prompt_names_the_check_that_stopped_it"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-fails-closed",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "**It fails closed.** An error, no answer within 20 seconds, an answer that is not exactly the expected object, or a mode that changed meanwhile leaves the step to the person.",
+      "implementation": ["apps/cli/src/safety/auto_review.rs#review"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/auto_review.rs",
+          "name": "an_answer_that_is_no_verdict_leaves_the_step_to_the_person"
+        },
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/auto_review.rs",
+          "name": "a_check_that_never_answers_is_given_up"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-nobody-to-ask",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "With nobody to ask, the step does not run.",
+      "implementation": ["apps/cli/src/safety/auto_review.rs#review"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/agent/chat.rs",
+          "name": "a_run_with_nobody_to_ask_runs_only_what_the_check_allows"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-reads-no-tool-result",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "It never reads a tool result, a file or a web page, because that text is written by others and could claim an approval.",
+      "implementation": ["apps/cli/src/safety/auto_review.rs#said_in"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/auto_review.rs",
+          "name": "the_check_is_given_the_persons_words_and_no_strangers"
+        },
+        {
+          "kind": "test",
+          "file": "apps/cli/src/app_server/developer_host.rs",
+          "name": "an_automatic_turn_checks_its_steps_and_its_helpers_without_asking_the_person"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-drops-quoted-text",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "Text quoted into a message, such as an attached file, is removed, and text rebuilt from a saved chat can only add limits.",
+      "implementation": ["apps/cli/src/safety/auto_review.rs#without_quoted_text"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/auto_review.rs",
+          "name": "text_a_client_quoted_is_not_the_persons_word"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-shared-with-helpers",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "Subagents and teammates share the person's words and the counts of the session that started them, and what the agent writes to them is never taken as the person's words.",
+      "implementation": ["apps/cli/src/safety/auto_review.rs#for_helper"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/app_server/developer_host.rs",
+          "name": "an_automatic_turn_checks_its_steps_and_its_helpers_without_asking_the_person"
+        },
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/auto_review.rs",
+          "name": "a_paused_check_asks_until_the_person_allows_a_step"
+        }
+      ]
+    },
+    {
       "id": "named-sites-clear-search-links-clear-only-their-address",
       "section": "1.1 Managed Cloud, default tool authority",
       "kind": "prose",

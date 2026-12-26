@@ -5,6 +5,7 @@ import * as vscode from 'vscode';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 import {
   DEVELOPER_AGENT_MODE_LABELS,
+  DEVELOPER_AUTO_MODE_DESCRIPTION,
   type DeveloperAgentMode,
 } from '@agiworkforce/local-runtime-contract';
 import {
@@ -181,12 +182,13 @@ describe('Config DEFAULTS ↔ package.json parity', () => {
 
     // E44: the posture is named "Edit and run"; "Auto" is the model picker's word.
     expect(description).toContain(
-      'Edit and run also applies ordinary workspace edits and runs commands classified as safe without prompting',
+      'Edit and run applies ordinary workspace edits and runs commands known to be safe, and a second model checks other commands',
     );
     expect(setting?.enumItemLabels).toEqual(
       (setting?.enum ?? []).map((mode) => DEVELOPER_AGENT_MODE_LABELS[mode as DeveloperAgentMode]),
     );
-    expect(autoDescription).toContain('run commands classified as safe without prompting');
+    expect(autoDescription).toBe(DEVELOPER_AUTO_MODE_DESCRIPTION);
+    expect(autoDescription).toContain('It can be wrong');
     expect(pkgSettings['agiWorkforce.agent.requireShellApproval']?.description).toContain(
       'including commands classified as safe',
     );

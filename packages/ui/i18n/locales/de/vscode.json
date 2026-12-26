@@ -530,7 +530,7 @@
   "webview.attachments.overflow_other": "{count} weitere Elemente nicht angehängt: bis zu {max} gleichzeitig",
   "webview.mode.hint.plan": "Plant zuerst; keine Änderungen, bis Sie zustimmen",
   "webview.mode.hint.ask": "Fragt vor Änderungen und Befehlen",
-  "webview.mode.hint.auto": "Ändert und führt sichere Befehle aus; fragt beim Rest",
+  "webview.mode.hint.auto": "Ändert und führt sichere Befehle aus; ein zweites Modell prüft den Rest",
   "webview.mode.hint.bypass": "Fragt nie; nur für Sandbox-Arbeitsbereiche",
   "webview.modelSheet.showMore_one": "{count} weiteres {provider}-Modell anzeigen",
   "webview.modelSheet.showMore_other": "{count} weitere {provider}-Modelle anzeigen",

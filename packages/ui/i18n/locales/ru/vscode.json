@@ -646,7 +646,7 @@
   "webview.attachments.overflow_other": "Еще {count} вложения не прикреплено: не более {max} за раз",
   "webview.mode.hint.plan": "Сначала план; никаких правок без вашего одобрения",
   "webview.mode.hint.ask": "Спрашивает перед правками и командами",
-  "webview.mode.hint.auto": "Вносит правки и выполняет безопасные команды; об остальном спрашивает",
+  "webview.mode.hint.auto": "Вносит правки и выполняет безопасные команды; остальное проверяет вторая модель",
   "webview.mode.hint.bypass": "Никогда не спрашивает; только для изолированных рабочих областей",
   "webview.modelSheet.showMore_one": "Показать еще {count} модель {provider}",
   "webview.modelSheet.showMore_few": "Показать еще {count} модели {provider}",

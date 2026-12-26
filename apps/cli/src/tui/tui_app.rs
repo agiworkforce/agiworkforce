@@ -66,7 +66,7 @@ enum InteractionMode {
     Chat,
     /// Plan mode, read-only tools, no file edits.
     Plan,
-    /// Auto (`PermissionMode::AcceptEdits`): edits run, commands go through the safety classifier.
+    /// Auto (`PermissionMode::AcceptEdits`): edits and known-safe commands run, a second model checks other commands.
     AcceptEdits,
     /// Bypass all tool permission prompts.
     BypassPermissions,
@@ -5911,7 +5911,7 @@ fn mode_description(mode: InteractionMode) -> &'static str {
             "read-only tools only, no file edits. The model plans before acting."
         }
         InteractionMode::AcceptEdits => {
-            "file edits, read-only tools and commands the safety classifier clears run; everything else asks. /auto-mode-setup reviews this repository."
+            "file edits, read-only tools and commands known to be safe run. A second model checks other commands and lets them run, stops them or asks you. It can be wrong. /auto-mode-setup reviews this repository."
         }
         InteractionMode::BypassPermissions => "all tool prompts skipped. Use with caution!",
         InteractionMode::FullAuto => "no prompts, no confirmations. Extreme caution required!",
@@ -10070,7 +10070,7 @@ mod tests {
     }
 
     #[test]
-    fn auto_description_matches_the_classifier_gated_approval_behavior() {
+    fn auto_description_says_what_runs_and_who_checks_the_rest() {
         assert_eq!(InteractionMode::AcceptEdits.label(), "Auto");
         assert_eq!(
             InteractionMode::AcceptEdits.permission_mode().name(),
@@ -10082,7 +10082,7 @@ mod tests {
                 InteractionMode::AcceptEdits.label(),
                 mode_description(InteractionMode::AcceptEdits)
             ),
-            "Auto, file edits, read-only tools and commands the safety classifier clears run; everything else asks. /auto-mode-setup reviews this repository."
+            "Auto, file edits, read-only tools and commands known to be safe run. A second model checks other commands and lets them run, stops them or asks you. It can be wrong. /auto-mode-setup reviews this repository."
         );
     }
 

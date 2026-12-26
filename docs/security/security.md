@@ -841,6 +841,42 @@ person approves it unsandboxed.
   `.git` in each nested checkout folder, because a case-insensitive volume opens `.GIT` as
   `.git` (`seatbelt_git_denials`).
 
+#### 1.6c The automatic check in Edit and run
+
+In Edit and run (`PermissionMode::AcceptEdits`) a second model looks at the steps the person
+would be asked about, in the terminal, one-shot runs, VS Code and Desktop. The owner is
+`apps/cli/src/safety/auto_review.rs`, called from `request_approval`. It can be wrong. It
+lowers the number of prompts; the sandbox and the rules still apply.
+
+- **It comes last.** Hooks, workspace policy, saved rules and the command classifier settle a
+  request first. The check only answers a question that would have been asked, and its answer
+  covers that one step.
+- **What it may allow.** Commands, network requests, tools of a connected server the person
+  approved, and ordinary git work, and only when the mode itself is why the person would be
+  asked. It may stop, and never allow, a high-risk step, a push, a step that always asks, a
+  command whose real text it cannot see (an alias, a shell function, a PowerShell line, a git
+  hook bypass) and a request to this machine or its network. Everything else goes to the person
+  with no model call: a saved Ask rule, a protected or outside path, a credential file, an
+  untrusted folder, a repeated action, computer use, questions and trust grants.
+- **It fails closed.** An error, no answer within 20 seconds, an answer that is not exactly the
+  expected object, or a mode that changed meanwhile leaves the step to the person. With nobody
+  to ask, the step does not run.
+- **What it reads.** The person's own messages in this chat, the project's instruction file, the
+  steps checked so far in the turn and the pending step, each bounded. It never reads a tool
+  result, a file or a web page, because that text is written by others and could claim an
+  approval. Text quoted into a message, such as an attached file, is removed, and text rebuilt
+  from a saved chat can only add limits. A step longer than the bound goes to the person whole.
+- **Where it runs.** The session's own provider and trust boundary, with the configured fast
+  model when that provider serves it. A Local session has no check and asks as before. The
+  request is counted in the turn's cost.
+- **It stops itself.** After 3 stops in a row or 20 in a session it pauses and the person is
+  asked, until they allow a step. Subagents and teammates share the person's words and the
+  counts of the session that started them, and what the agent writes to them is never taken as
+  the person's words.
+- **It is recorded.** The approval log (`agi approvals`) says whether a person, a rule or the
+  automatic check settled each request. A stop is shown to the person and explained to the
+  agent, which is told not to reach the same result another way.
+
 ---
 
 ### 1.7 Revocation paths, the complete set

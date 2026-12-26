@@ -51,7 +51,7 @@ export function remoteTurnAgentMode(
 
 // E44 (docs/decisions/2026-12-04-engineering-decisions.md): the composer keeps "Auto" for the
 // model picker only, so no approval mode is named Auto. "Edit and run" says this mode also runs
-// commands classified safe; VS Code's edit-only posture is the separate "Edit automatically".
+// commands: known-safe ones, and others a second model lets through. VS Code's edit-only posture is the separate "Edit automatically".
 export const DEVELOPER_AGENT_MODE_LABELS: Record<DeveloperAgentMode, string> = {
   plan: 'Plan',
   ask: 'Ask first',
@@ -60,7 +60,7 @@ export const DEVELOPER_AGENT_MODE_LABELS: Record<DeveloperAgentMode, string> = {
 };
 
 export const DEVELOPER_AUTO_MODE_DESCRIPTION =
-  'Automatically applies ordinary workspace edits and runs commands classified as safe. Other commands and protected changes require approval or are blocked.';
+  'Applies ordinary edits and runs commands known to be safe. A second model checks other commands and either lets them run, stops them with a reason, or asks you. It can be wrong, so use Ask first for changes you want to see first.';
 export const DEVELOPER_ASK_MODE_DESCRIPTION =
   'Asks before file edits and commands that need approval. Read-only actions and allowed commands can run without prompting.';
 
