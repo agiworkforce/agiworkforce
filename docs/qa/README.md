@@ -153,6 +153,7 @@ The test model answers by what you type, on this machine, free. It listens where
 | `QA cut` | half a sentence, then the connection breaks |
 | `QA empty` | an answer with no words in it |
 | `QA refuse` | a polite refusal |
+| `QA blocked`, in the words for a picture | the picture safety check says no, so none is made |
 | `QA error` | the provider fails with status 500 |
 | `QA limit` | the provider refuses with status 429, retry after 30 seconds |
 | `QA search` | an answer with two sources, example.com and example.org (with a Google model) |
