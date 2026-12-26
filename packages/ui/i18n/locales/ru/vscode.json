@@ -746,7 +746,7 @@
   "webview.approval.askAlwaysAsks": "AGI спрашивает об этом в любом режиме.",
   "webview.question.preview": "Предпросмотр",
   "webview.question.skip": "Пропустить",
-  "webview.question.skipHint": "AGI продолжит по своему усмотрению.",
+  "webview.question.skipHint": "AGI продолжит по своему усмотрению. (Esc)",
   "webview.question.answered": "Ответ: {answer}",
   "webview.question.answeredPlain": "Ответ дан",
   "webview.question.skipped": "Пропущено",

@@ -686,7 +686,7 @@
   "webview.approval.askAlwaysAsks": "O AGI pergunta isso em todos os modos.",
   "webview.question.preview": "Prévia",
   "webview.question.skip": "Pular",
-  "webview.question.skipHint": "O AGI continua usando o melhor julgamento.",
+  "webview.question.skipHint": "O AGI continua usando o melhor julgamento. (Esc)",
   "webview.question.answered": "Respondido: {answer}",
   "webview.question.answeredPlain": "Respondido",
   "webview.question.skipped": "Pulado",

@@ -1217,6 +1217,11 @@ describe('answering from the message box', () => {
     it('skips a question of its own with Escape', () => {
       const postMessage = waitForTurn();
       deliver(QUESTION);
+      const skip = choice('deny');
+      expect(skip.title).toBe('AGI carries on with its best judgment. (Esc)');
+      expect(document.getElementById('approvalAnnouncer')!.textContent).toBe(
+        'Which name? Skip: AGI carries on with its best judgment. (Esc)',
+      );
       press('Escape');
       expect(answers(postMessage)).toEqual([{ requestId: 'question-1', decision: 'deny' }]);
     });
@@ -1233,6 +1238,19 @@ describe('answering from the message box', () => {
       press('Enter', { ctrlKey: true });
       expect(answers(postMessage)).toEqual([]);
       expect(stopped(postMessage)).toBe(false);
+    });
+
+    it('closes an open side question first and leaves the question', () => {
+      const postMessage = waitForTurn();
+      requestApproval();
+      type('/btw why this command?');
+      const side = document.getElementById('sideQuestion')!;
+      expect(side.hidden).toBe(false);
+      press('Escape');
+      expect(side.hidden).toBe(true);
+      expect(answers(postMessage)).toEqual([]);
+      press('Escape');
+      expect(answers(postMessage)).toEqual([{ requestId: 'req-1', decision: 'deny' }]);
     });
 
     it('closes the command menu first and leaves the question', () => {

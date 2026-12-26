@@ -866,7 +866,7 @@
   "webview.approval.askAlwaysAsks": "يسأل AGI عن هذا في كل الأوضاع.",
   "webview.question.preview": "معاينة",
   "webview.question.skip": "تخطٍّ",
-  "webview.question.skipHint": "يتابع AGI وفق أفضل تقدير لديه.",
+  "webview.question.skipHint": "يتابع AGI وفق أفضل تقدير لديه. (Esc)",
   "webview.question.answered": "الإجابة: {answer}",
   "webview.question.answeredPlain": "تمت الإجابة",
   "webview.question.skipped": "تم التخطي",

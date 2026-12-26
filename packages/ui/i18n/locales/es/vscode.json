@@ -686,7 +686,7 @@
   "webview.approval.askAlwaysAsks": "AGI pregunta por esto en todos los modos.",
   "webview.question.preview": "Vista previa",
   "webview.question.skip": "Omitir",
-  "webview.question.skipHint": "AGI continúa según su mejor criterio.",
+  "webview.question.skipHint": "AGI continúa según su mejor criterio. (Esc)",
   "webview.question.answered": "Respondido: {answer}",
   "webview.question.answeredPlain": "Respondido",
   "webview.question.skipped": "Omitido",

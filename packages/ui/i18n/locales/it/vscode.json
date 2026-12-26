@@ -686,7 +686,7 @@
   "webview.approval.askAlwaysAsks": "AGI lo chiede in ogni modalità.",
   "webview.question.preview": "Anteprima",
   "webview.question.skip": "Salta",
-  "webview.question.skipHint": "AGI prosegue secondo il suo miglior giudizio.",
+  "webview.question.skipHint": "AGI prosegue secondo il suo miglior giudizio. (Esc)",
   "webview.question.answered": "Risposta: {answer}",
   "webview.question.answeredPlain": "Risposto",
   "webview.question.skipped": "Saltato",

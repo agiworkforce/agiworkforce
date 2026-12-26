@@ -626,7 +626,7 @@
   "webview.approval.askAlwaysAsks": "AGI हर मोड में इसके लिए पूछता है।",
   "webview.question.preview": "पूर्वावलोकन",
   "webview.question.skip": "छोड़ें",
-  "webview.question.skipHint": "AGI अपनी समझ से आगे बढ़ेगा।",
+  "webview.question.skipHint": "AGI अपनी समझ से आगे बढ़ेगा। (Esc)",
   "webview.question.answered": "जवाब दिया: {answer}",
   "webview.question.answeredPlain": "जवाब दिया गया",
   "webview.question.skipped": "छोड़ा गया",

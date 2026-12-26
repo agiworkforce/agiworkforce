@@ -626,7 +626,7 @@
   "webview.approval.askAlwaysAsks": "AGI asks for this in every mode.",
   "webview.question.preview": "Preview",
   "webview.question.skip": "Skip",
-  "webview.question.skipHint": "AGI carries on with its best judgment.",
+  "webview.question.skipHint": "AGI carries on with its best judgment. (Esc)",
   "webview.question.answered": "Answered: {answer}",
   "webview.question.answeredPlain": "Answered",
   "webview.question.skipped": "Skipped",

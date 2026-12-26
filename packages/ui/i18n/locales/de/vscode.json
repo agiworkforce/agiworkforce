@@ -626,7 +626,7 @@
   "webview.approval.askAlwaysAsks": "AGI fragt danach in jedem Modus.",
   "webview.question.preview": "Vorschau",
   "webview.question.skip": "Überspringen",
-  "webview.question.skipHint": "AGI macht nach bestem Ermessen weiter.",
+  "webview.question.skipHint": "AGI macht nach bestem Ermessen weiter. (Esc)",
   "webview.question.answered": "Beantwortet: {answer}",
   "webview.question.answeredPlain": "Beantwortet",
   "webview.question.skipped": "Übersprungen",

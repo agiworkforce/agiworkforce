@@ -7340,7 +7340,14 @@ export function getWebviewContent(
         cancelDictation();
         return;
       }
-      if (userInput.value.trim() === '' && answerByKey(frontApproval(), e)) return;
+      if (userInput.value.trim() === '' && frontApproval()) {
+        if (isPlainEscape(e) && sideQuestionEl && !sideQuestionEl.hidden) {
+          e.preventDefault();
+          closeSideQuestion();
+          return;
+        }
+        if (answerByKey(frontApproval(), e)) return;
+      }
       if (isPlainEscape(e) && escapeStops && streaming && stopBtn) {
         e.preventDefault();
         stopBtn.click();
@@ -8557,7 +8564,6 @@ export function getWebviewContent(
     // The keys the buttons name work on the question and in the empty message box, where the
     // keyboard is put. A yes needs the modifier: a plain key would answer for a person who types.
     function answerByKey(entry, event) {
-      if (!entry) return false;
       var allows = entry.allowKey && event.key === 'Enter' && (event.metaKey || event.ctrlKey) &&
         !event.shiftKey && !event.altKey && pendingAttachmentCount === 0;
       if (!allows && !isPlainEscape(event)) return false;
@@ -9099,6 +9105,7 @@ export function getWebviewContent(
       var skip = approvalButton(L10N.skipQuestion, 'deny', false);
       skip.classList.add('approval-card__action--quiet');
       skip.title = L10N.skipQuestionHint;
+      entry.keys = [L10N.skipQuestion + ': ' + skip.title];
       skip.addEventListener('click', function() { sendApprovalAnswer(entry, { decision: 'deny' }); });
       entry.actions.appendChild(skip);
       showApprovalEntry(entry);

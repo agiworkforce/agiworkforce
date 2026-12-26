@@ -566,7 +566,7 @@
   "webview.approval.askAlwaysAsks": "AGI 在每种模式下都会询问此操作。",
   "webview.question.preview": "预览",
   "webview.question.skip": "跳过",
-  "webview.question.skipHint": "AGI 会按最佳判断继续。",
+  "webview.question.skipHint": "AGI 会按最佳判断继续。 (Esc)",
   "webview.question.answered": "已回答：{answer}",
   "webview.question.answeredPlain": "已回答",
   "webview.question.skipped": "已跳过",

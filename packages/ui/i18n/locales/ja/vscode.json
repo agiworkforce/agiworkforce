@@ -566,7 +566,7 @@
   "webview.approval.askAlwaysAsks": "AGI はどのモードでもこれを確認します。",
   "webview.question.preview": "プレビュー",
   "webview.question.skip": "スキップ",
-  "webview.question.skipHint": "AGI は最善の判断で続行します。",
+  "webview.question.skipHint": "AGI は最善の判断で続行します。 (Esc)",
   "webview.question.answered": "回答: {answer}",
   "webview.question.answeredPlain": "回答済み",
   "webview.question.skipped": "スキップしました",
