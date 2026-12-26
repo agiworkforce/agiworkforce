@@ -376,6 +376,7 @@
   "webview.archivedSessions": "संग्रहीत सत्र",
   "messageActions.resendTitle": "यह संदेश फिर से भेजें?",
   "messageActions.resendDetail": "इसका जवाब और इसके बाद का सब कुछ इस सत्र से हटा दिया जाता है, फिर संदेश दोबारा भेजा जाता है। फ़ाइलें नहीं बदलतीं।",
+  "messageActions.resendDetailCloud": "इसका जवाब और इसके बाद का सब कुछ इस सत्र से और आपके खाते से हटा दिया जाता है, फिर संदेश दोबारा भेजा जाता है। फ़ाइलें नहीं बदलतीं।",
   "messageActions.resend": "फिर से भेजें",
   "messageActions.stopFirst": "AGI Code: पहले चल रही प्रतिक्रिया रोकें।",
   "messageActions.notFound": "AGI Code: वह संदेश अब इस सत्र में नहीं है। सत्र फिर से खोलें और दोबारा कोशिश करें।",

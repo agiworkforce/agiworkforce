@@ -600,6 +600,7 @@
   "webview.archivedSessions": "الجلسات المؤرشفة",
   "messageActions.resendTitle": "هل تريد إعادة إرسال هذه الرسالة؟",
   "messageActions.resendDetail": "يُزال الرد عليها وكل ما يليه من هذه الجلسة، ثم تُرسل الرسالة مرة أخرى. لا تتغير الملفات.",
+  "messageActions.resendDetailCloud": "يُزال الرد عليها وكل ما يليه من هذه الجلسة ومن حسابك، ثم تُرسل الرسالة مرة أخرى. لا تتغير الملفات.",
   "messageActions.resend": "إعادة الإرسال",
   "messageActions.stopFirst": "AGI Code: أوقف الرد الجاري أولًا.",
   "messageActions.notFound": "AGI Code: لم تعد هذه الرسالة في هذه الجلسة. أعد فتح الجلسة وحاول مرة أخرى.",

@@ -432,6 +432,7 @@
   "webview.archivedSessions": "Sesiones archivadas",
   "messageActions.resendTitle": "¿Reenviar este mensaje?",
   "messageActions.resendDetail": "La respuesta a este mensaje y todo lo que sigue se eliminan de esta sesión, y después el mensaje se envía de nuevo. Los archivos no cambian.",
+  "messageActions.resendDetailCloud": "La respuesta a este mensaje y todo lo que sigue se eliminan de esta sesión y de su cuenta, y después el mensaje se envía de nuevo. Los archivos no cambian.",
   "messageActions.resend": "Reenviar",
   "messageActions.stopFirst": "AGI Code: detenga primero la respuesta en curso.",
   "messageActions.notFound": "AGI Code: ese mensaje ya no está en esta sesión. Vuelva a abrir la sesión e inténtelo de nuevo.",

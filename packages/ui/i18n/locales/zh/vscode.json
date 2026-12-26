@@ -320,6 +320,7 @@
   "webview.archivedSessions": "已归档的会话",
   "messageActions.resendTitle": "要重新发送这条消息吗？",
   "messageActions.resendDetail": "对这条消息的回复以及之后的所有内容都会从此会话中删除，然后重新发送这条消息。文件不会更改。",
+  "messageActions.resendDetailCloud": "对这条消息的回复以及之后的所有内容都会从此会话和你的账户中删除，然后重新发送这条消息。文件不会更改。",
   "messageActions.resend": "重新发送",
   "messageActions.stopFirst": "Code：请先停止当前回复。",
   "messageActions.notFound": "Code：该消息已不在此会话中。请重新打开会话后再试。",
