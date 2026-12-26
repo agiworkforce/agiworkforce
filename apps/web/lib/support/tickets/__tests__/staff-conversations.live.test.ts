@@ -50,7 +50,10 @@ async function listMine(state: SupportConversationListState): Promise<string[]> 
 // llm-guardrail-allow: needs AGI_TEST_LIVE_SUPPORT=1 and AGI_LIVE_DATABASE_URL at a local disposable Postgres whose name ends in _test and holds the migration chain through 0489.
 describe.skipIf(!connectionString)('all support conversations against PostgreSQL', () => {
   beforeAll(async () => {
-    db = createDatabaseClient({ connectionString: connectionString! });
+    db = createDatabaseClient({
+      provider: 'postgres',
+      connectionString: connectionString!,
+    });
     const { createConversation } = await import('@/lib/support/conversation');
     await db.execute('insert into public.profiles (id, email) values ($1, $2)', [
       CUSTOMER,

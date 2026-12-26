@@ -63,7 +63,10 @@ async function setCaseStatus(ticketId: string, status: 'resolved' | 'open'): Pro
 // llm-guardrail-allow: needs AGI_TEST_LIVE_SUPPORT=1 and AGI_LIVE_DATABASE_URL at a local disposable Postgres whose name ends in _test and holds the migration chain through 0489.
 describe.skipIf(!connectionString)('feedback inbox against PostgreSQL', () => {
   beforeAll(async () => {
-    db = createDatabaseClient({ connectionString: connectionString! });
+    db = createDatabaseClient({
+      provider: 'postgres',
+      connectionString: connectionString!,
+    });
     await db.execute(
       `insert into public.profiles (id, email, display_name) values ($1, $2, 'Ada')`,
       [CUSTOMER, `${CUSTOMER}@example.test`],
