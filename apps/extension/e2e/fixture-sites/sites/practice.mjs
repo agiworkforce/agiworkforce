@@ -67,7 +67,7 @@ const PAGES = {
       'Links that open a new tab',
       `<h1>Statements</h1>
 <p><a href="/statement/link" target="_blank" id="blank-link">Open the March statement</a></p>
-<p><a href="${siteUrl(BANK_HOST, '/statement/link')}" target="_blank">Open the bank statement</a></p>
+<p><a href="/statement/bank" target="_blank">Open the bank statement</a></p>
 <p><button type="button" id="script-tab">Prepare the April statement</button></p>
 <p><button type="button" id="popup" class="secondary">Preview in a small window</button></p>`,
       `document.getElementById('script-tab').onclick=()=>window.open('/statement/script');
@@ -221,6 +221,10 @@ export async function handle(req, res, url, store) {
   if (url.pathname === '/checkboxes/count') {
     await wait(LATE_RENDER_MS);
     return sendJson(res, 200, { message: `${Number(url.searchParams.get('n')) || 0} chosen` });
+  }
+  if (url.pathname === '/statement/bank') {
+    res.writeHead(302, { Location: siteUrl(BANK_HOST, '/statement/link') });
+    return res.end();
   }
   const render = PAGES[url.pathname];
   if (render) return send(res, 200, render(url));
