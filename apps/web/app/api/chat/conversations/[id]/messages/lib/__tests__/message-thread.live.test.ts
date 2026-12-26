@@ -1445,6 +1445,25 @@ describe.skipIf(!live)('two connections writing one chat', () => {
 });
 
 // llm-guardrail-allow: needs a loopback AGI_LIVE_DATABASE_URL at a migrated Postgres, which ci.yml js-verify sets for its test step; every case rolls its transaction back.
+describe.skipIf(!live)('a spoken answer saved after a message typed meanwhile', () => {
+  it.each([
+    ['before', ['spokenA', 'typedA']],
+    ['after', ['typedA', 'spokenA']],
+  ])('hides nothing when it is saved %s the typed answer', async (_when, answers) => {
+    await withChat(TWO_ANSWERS, 'a1b', async (chat) => {
+      await chat.send('spokenQ', 'user', { parentId: chat.id('a1b') });
+      await chat.send('typed', 'user', { parentId: chat.id('spokenQ') });
+      for (const name of answers) {
+        const question = name === 'typedA' ? 'typed' : 'spokenQ';
+        await chat.send(name, 'assistant', { parentId: chat.id(question) });
+      }
+      const whole = ['q1', 'a1b', 'spokenQ', 'spokenA', 'typed', 'typedA'];
+      expect(await chat.shown()).toEqual({ page: whole, pull: whole });
+    });
+  });
+});
+
+// llm-guardrail-allow: needs a loopback AGI_LIVE_DATABASE_URL at a migrated Postgres, which ci.yml js-verify sets for its test step; every case rolls its transaction back.
 describe.skipIf(!live)('messages saved right after a bulk save', () => {
   // One transaction has one now(), so here every save comes before the times of the last are over.
   const batch = (from: number) =>

@@ -868,8 +868,11 @@ async function saveMessageToDb(
      * group. Omitted, the server chains it onto whatever the conversation's
      * active leaf is, which is the right answer for a normal turn and the wrong
      * one for a variant, so every sibling write states its parent explicitly.
+     *
+     * A function is asked when the save starts, so a message that waits to learn its
+     * parent already counts as being saved.
      */
-    parentId?: string | null;
+    parentId?: string | null | (() => Promise<string | null | undefined>);
   },
   getAuthToken: AuthTokenProvider,
   options: SaveRetryOptions = {},
@@ -887,7 +890,9 @@ async function saveMessageToDb(
     decorateMutationHeaders: addCsrfHeaders,
     fetchImpl: receiptAuthority?.fetch ?? ownerFetch(getAuthToken),
   });
-  const send = () => {
+  const send = async () => {
+    const parentId =
+      typeof message.parentId === 'function' ? await message.parentId() : message.parentId;
     if (assertWriter) assertWriter();
     else assertTokenOwner(getAuthToken);
     return client.saveMessage(
@@ -900,7 +905,7 @@ async function saveMessageToDb(
         metadata: message.metadata ? { ...message.metadata } : undefined,
         // Null is a value the route reads, not an omission: it is the only way
         // to say "root sibling" rather than "continue from the leaf".
-        ...(message.parentId === undefined ? {} : { parentId: message.parentId }),
+        ...(parentId === undefined ? {} : { parentId }),
       },
       options,
     );
@@ -1060,22 +1065,54 @@ async function clearSavedAnswerDeletedMark(
  * limit that refused a turn: the server refuses a message whose parent it cannot find.
  * A row whose save is still on its way is waited for. Undefined leaves the place to
  * the server.
+ *
+ * An `answer` that passes over another answer still being written passes over the
+ * question of that one too: below it the two would be versions of each other, and the
+ * one saved last would hide the other.
  */
 async function sentParentId(
   conversationId: string,
   parentId: string | null,
+  role: 'question' | 'answer' = 'question',
 ): Promise<string | null | undefined> {
   if (parentId === null) return null;
   const byId = new Map(readConversationRows(conversationId).map((row) => [row.id, row]));
   const seen = new Set<string>();
   let id: string | null | undefined = parentId;
+  let passedAnswer = false;
+  let awaitsAnswer: string | undefined;
   while (id && !seen.has(id)) {
     seen.add(id);
+    const row = byId.get(id);
     if (!isMessageHeld(id)) await messageSavesInFlight.get(id)?.catch(() => undefined);
-    if (!isMessageUnsent(id)) return id;
-    id = byId.get(id)?.parentId;
+    if (isMessageUnsent(id)) {
+      passedAnswer = role === 'answer' && row?.role === 'assistant' && row.isStreaming === true;
+    } else if (passedAnswer && row?.role === 'user') {
+      awaitsAnswer ??= id;
+      passedAnswer = false;
+    } else {
+      return row?.role === 'user' ? id : (awaitsAnswer ?? id);
+    }
+    id = row?.parentId;
   }
-  return undefined;
+  return awaitsAnswer;
+}
+
+/**
+ * The parent to name when a row this page already shows is saved, such as a spoken turn:
+ * the one it stands under here. Undefined in a chat that names no parents.
+ */
+export async function shownParentId(
+  conversationId: string,
+  messageId: string,
+): Promise<string | null | undefined> {
+  const row = readConversationRows(conversationId).find(({ id }) => id === messageId);
+  if (row?.parentId === undefined) return undefined;
+  return sentParentId(
+    conversationId,
+    row.parentId,
+    row.role === 'assistant' ? 'answer' : 'question',
+  );
 }
 
 /** An answer always hangs off the question it answers, once there is a tree. */
