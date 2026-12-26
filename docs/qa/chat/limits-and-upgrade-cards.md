@@ -163,7 +163,7 @@ First run: to confirm
 ### Preconditions and visual anchors
 
 - Start: `http://localhost:3000/chat`, signed in as `window-nearly-full`, gate on Normal.
-- State: run `pnpm dev:accounts reset window-nearly-full`. No browser push keys are set. Each card needs its own state; write BLOCKED for the ones you cannot reach. Choose the newest Claude Sonnet in the model menu first: one `QA short` then uses about 0.26 percent of the window. A limit on the whole account shows as one notice above the message box, not as a card in the chat.
+- State: run `pnpm dev:accounts reset window-nearly-full`. No browser push keys are set. Each card needs its own state; write BLOCKED for the ones you cannot reach. Choose the newest model with "Sonnet" in its name in the model menu first: one `QA short` then uses about 0.26 percent of the window. A limit on the whole account shows as one notice above the message box, not as a card in the chat.
 - Anchors: the message box.
 
 ### Steps
