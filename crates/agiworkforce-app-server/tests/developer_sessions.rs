@@ -2129,6 +2129,7 @@ async fn a_bypass_turn_cannot_be_started_from_a_query_token_connection() {
                 cwd: None,
                 agent_mode,
                 require_shell_approval: false,
+                unattended: false,
                 reasoning_effort: None,
                 context_files: None,
                 client_turn_id: None,

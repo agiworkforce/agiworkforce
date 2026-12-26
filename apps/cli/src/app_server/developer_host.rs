@@ -4735,6 +4735,9 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
             };
             agent.hooks_config = hooks_config;
             self.apply_subagent_boundary_policy(&mut agent);
+            if params.unattended {
+                agent.auto_review.remember_a_no();
+            }
             workflow_blocker
         };
 
@@ -7100,9 +7103,8 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
             };
             let mut session = session.lock().await;
             session.cancel_turn(&partial).await;
-            // Nobody saw how this turn ended, and an editor goes on with it by
-            // itself after a reload. A chat cut off like this opens as one in
-            // which the person may have refused a step.
+            // Nobody saw how this turn ended. A chat cut off like this opens as
+            // one in which the person may have refused a step.
             session.auto_review.remember_a_no();
             if let Some(managed) = session.managed_session.as_mut() {
                 managed.developer_turn_writer = None;
@@ -11998,6 +12000,7 @@ mod tests {
                 cwd: None,
                 agent_mode: None,
                 require_shell_approval: false,
+                unattended: false,
                 reasoning_effort: None,
                 context_files: None,
                 client_turn_id: None,
@@ -13244,6 +13247,7 @@ mod tests {
                 cwd: Some(workspace.path().display().to_string()),
                 agent_mode: None,
                 require_shell_approval: false,
+                unattended: false,
                 reasoning_effort: None,
                 context_files: None,
                 client_turn_id: None,
@@ -13416,6 +13420,7 @@ mod tests {
                 cwd: Some(workspace.path().display().to_string()),
                 agent_mode: None,
                 require_shell_approval: false,
+                unattended: false,
                 reasoning_effort: None,
                 context_files: None,
                 client_turn_id: None,
@@ -15680,6 +15685,123 @@ mod tests {
             .any(|request| request.contains("Reason: it would leave a file behind.")));
     }
 
+    /// A chat view can close, which stops its turn as a Stop does, before the
+    /// window that reloads is known to close. So the message that goes on says
+    /// that nobody sent it, whatever ended the turn before it.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_reply_that_goes_on_by_itself_is_never_checked_for_the_person() {
+        use crate::safety::auto_review::test_support::{
+            calls, decides, is_check, says, scripted_provider,
+        };
+        const KEY_ENV: &str = "AGI_TEST_UNATTENDED_HOST_KEY";
+        std::env::set_var(KEY_ENV, "fixture-key");
+        let _serial = crate::process_tree::CHILD_SPAWNING_TESTS.lock().await;
+
+        for unattended in [true, false] {
+            let hanging = Arc::new(tokio::sync::Notify::new());
+            let reached = Arc::clone(&hanging);
+            let (base, server, _asked) = scripted_local_model(move |_| {
+                let reached = Arc::clone(&reached);
+                async move {
+                    reached.notify_one();
+                    std::future::pending().await
+                }
+            })
+            .await;
+            let (host, store, workspace, _store_dir) = local_thread_host(&base);
+            let root = workspace.path().canonicalize().expect("root");
+            assert!(crate::trust::grant(&root)
+                .expect("trust")
+                .state
+                .is_trusted());
+            let thread = host
+                .start_thread(local_thread_params(&workspace, None), vscode_client())
+                .await
+                .expect("a local thread");
+            let turn = host
+                .start_turn(turn_params(&thread.id, "tidy the harbour"))
+                .await
+                .expect("the turn starts");
+            tokio::time::timeout(std::time::Duration::from_secs(20), hanging.notified())
+                .await
+                .expect("the turn runs");
+            let config = CliConfig::clone(&host.config);
+            host.interrupt_turn(TurnInterruptParams {
+                thread_id: thread.id.clone(),
+                turn_id: turn.id,
+            })
+            .await
+            .expect("the chat view closes");
+            host.shutdown().await.expect("the window reloads");
+
+            let reopened =
+                CliDeveloperSessionHost::new_with_store(config, root.clone(), store, false)
+                    .expect("host");
+            let mut steps = vec![calls(
+                "first",
+                "run_command",
+                serde_json::json!({ "command": "touch made.txt" }),
+            )];
+            if !unattended {
+                steps.push(decides("allow", "It makes a file in the folder."));
+            }
+            steps.push(says("Done."));
+            let (base_url, requests) = scripted_provider(steps).await;
+            {
+                let session = reopened
+                    .load_execution_agent(&thread.id)
+                    .await
+                    .expect("session");
+                let mut agent = session.lock().await;
+                assert!(!agent.auto_review.person_refused_a_step());
+                agent.provider = models::Provider::Custom {
+                    name: "fixture-recorded-route".to_string(),
+                    base_url: format!("{base_url}/chat/completions"),
+                    api_key_env: Some(KEY_ENV.to_string()),
+                };
+                agent.set_privacy_mode(crate::agent::PrivacyMode::Byok);
+            }
+            let mut notifications = reopened.subscribe();
+            reopened
+                .start_turn(TurnStartParams {
+                    agent_mode: Some(DeveloperAgentMode::Auto),
+                    unattended,
+                    ..turn_params(&thread.id, "The window reloaded. Go on.")
+                })
+                .await
+                .expect("the turn goes on");
+            let settled = tokio::time::timeout(std::time::Duration::from_secs(60), async {
+                loop {
+                    let method = notifications.recv().await.expect("notification").method;
+                    if matches!(method.as_str(), "approval/requested" | "turn/completed") {
+                        break method;
+                    }
+                }
+            })
+            .await
+            .expect("the step is asked about or the turn ends");
+            let checks = requests
+                .lock()
+                .unwrap()
+                .iter()
+                .filter(|request| is_check(request))
+                .count();
+            let expected = if unattended {
+                ("approval/requested", 0, false)
+            } else {
+                ("turn/completed", 1, true)
+            };
+            assert_eq!(
+                (settled.as_str(), checks, root.join("made.txt").exists()),
+                expected,
+                "unattended: {unattended}"
+            );
+            reopened.shutdown().await.expect("shutdown");
+            server.abort();
+        }
+    }
+
     #[tokio::test]
     async fn a_workspace_policy_deny_withholds_the_subagent_tools_in_every_mode() {
         let workspace = tempdir().expect("workspace");
@@ -15805,6 +15927,7 @@ mod tests {
             cwd: Some(cwd.display().to_string()),
             agent_mode: Some(DeveloperAgentMode::Plan),
             require_shell_approval: false,
+            unattended: false,
             reasoning_effort: None,
             context_files: None,
             client_turn_id: None,
@@ -16001,6 +16124,7 @@ mod tests {
                 cwd: Some(workspace.path().display().to_string()),
                 agent_mode: None,
                 require_shell_approval: false,
+                unattended: false,
                 reasoning_effort: None,
                 context_files: None,
                 client_turn_id: None,
@@ -16674,6 +16798,7 @@ mod tests {
                 cwd: None,
                 agent_mode: None,
                 require_shell_approval: false,
+                unattended: false,
                 reasoning_effort: None,
                 context_files: None,
                 client_turn_id: None,
@@ -16838,6 +16963,7 @@ mod tests {
             cwd: None,
             agent_mode: None,
             require_shell_approval: false,
+            unattended: false,
             reasoning_effort: None,
             context_files: None,
             client_turn_id: client_turn_id.map(str::to_string),
@@ -17175,6 +17301,7 @@ mod tests {
             cwd: None,
             agent_mode: None,
             require_shell_approval: false,
+            unattended: false,
             reasoning_effort: None,
             context_files: None,
             client_turn_id: None,
@@ -17203,6 +17330,7 @@ mod tests {
                 cwd: None,
                 agent_mode: None,
                 require_shell_approval: false,
+                unattended: false,
                 reasoning_effort: None,
                 context_files: None,
                 client_turn_id: None,

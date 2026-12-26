@@ -901,6 +901,9 @@ lowers the number of prompts; the sandbox and the rules still apply.
   and run. Closing a question the agent asked them is not a refusal. The saved chat always keeps
   this, and so does a copy of it. When it is not known, as after a turn that was cut off, in a chat from
   another computer or one saved before this was kept, the chat opens with every step the person's.
+  A reply that an editor goes on with by itself after a reload is marked `unattended` on
+  `turn/start`, and from then on every step in that chat is the person's too, whatever ended the
+  turn before it.
 - **What it cannot see.** This judges text. A build or a test does whatever the project's files
   say, and in this mode the agent can write those files without a question. The check is given the
   command and not the files. So a command it allows can delete or change files in the project,

@@ -6904,6 +6904,7 @@ export class ChatStateManager {
             ...attachmentInputs,
           ],
           agentMode,
+          ...(request.unattended ? { unattended: true } : {}),
           ...(this._editAutomatically ? { requireShellApproval: true } : {}),
           reasoningEffort,
           ...(contextFiles.length === 0 ? {} : { contextFiles }),

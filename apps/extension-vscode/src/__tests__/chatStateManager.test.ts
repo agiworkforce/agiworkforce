@@ -1137,6 +1137,11 @@ describe('ChatStateManager local turn lifecycle', () => {
       expect(JSON.stringify(harness.runtime.startTurn.mock.calls.at(1))).toContain(
         'CONTROLLED_SELECTION_CONTENT',
       );
+      expect(
+        harness.runtime.startTurn.mock.calls.map(
+          ([params]) => (params as { unattended?: boolean }).unattended,
+        ),
+      ).toEqual([true, undefined]);
       await vi.waitFor(() => expect(savedIn(harness)).toMatchObject({ continued: false }));
       harness.emit(complete('cut-1'));
       await own;
@@ -1168,6 +1173,7 @@ describe('ChatStateManager local turn lifecycle', () => {
       expect(harness.runtime.startTurn.mock.calls.at(0)?.at(0)).toMatchObject({
         threadId: 'cut-1',
         agentMode: 'plan',
+        unattended: true,
         input: expect.arrayContaining([
           expect.objectContaining({
             text: expect.stringContaining('do not repeat finished edits'),

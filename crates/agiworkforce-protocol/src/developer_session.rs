@@ -2376,6 +2376,11 @@ pub struct TurnStartParams {
     /// Require a fresh approval for shell execution, even for a safe command.
     #[serde(default, skip_serializing_if = "is_false")]
     pub require_shell_approval: bool,
+    /// The client starts this turn by itself, as an editor does to go on with a
+    /// reply that a reload cut off. Nobody is known to watch it, so from here on
+    /// no automatic check answers for the person in this thread.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub unattended: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub reasoning_effort: Option<DeveloperReasoningEffort>,
