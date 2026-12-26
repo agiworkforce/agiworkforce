@@ -691,8 +691,8 @@ export async function wasLaunched(db: DatabaseAdapter, key: CouncilKey): Promise
                         where task.run_id = run.id and task.user_id = run.user_id
                           and task.reused_from is null and task.started_at is not null) as launched
        from public.cloud_agent_runs run
-      where run.id = $1 and run.user_id = $2`,
-    [key.runId, key.userId],
+      where run.id = $1 and run.user_id = $2 and run.organization_id is not distinct from $3::uuid`,
+    [key.runId, key.userId, key.organizationId],
   );
   return row?.launched === true;
 }
