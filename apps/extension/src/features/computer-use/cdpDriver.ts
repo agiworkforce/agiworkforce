@@ -2847,11 +2847,11 @@ export async function typeIntoSelector(
         await sendCommand(tabId, 'Input.insertText', { text }, signal);
       }
       await waitForPollInterval(50, signal);
-      const after = await readState();
-      if (
-        after.value !== expected &&
-        !(formattingIsKept && holdsFormatted(after.value as string, expected, true))
-      )
+      const kept = async (): Promise<boolean> => {
+        const held = (await readState()).value as string;
+        return held === expected || (formattingIsKept && holdsFormatted(held, expected, true));
+      };
+      if (!(await kept()))
         throw new Error(
           'The page did not retain the requested text; it may have received a partial change.',
         );
@@ -2865,7 +2865,7 @@ export async function typeIntoSelector(
           initiallyEmpty,
           frame,
         );
-        if ((await readState()).value !== expected)
+        if (!(await kept()))
           throw new Error('The autocomplete changed or cleared the query while loading.');
         onAutocomplete?.(state);
       }
@@ -3359,6 +3359,7 @@ export async function type(
           expectedSignature,
           onAutocomplete,
           focused,
+          true,
         );
         return point;
       }

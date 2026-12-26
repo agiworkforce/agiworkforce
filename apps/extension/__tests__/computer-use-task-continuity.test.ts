@@ -312,6 +312,27 @@ describe('a turn of several actions in which one fails', () => {
     });
   });
 
+  it.each([{ index: 2, replace: true }, {}])(
+    'goes on when a field with suggestions only formats the text, typed with %o',
+    async (where) => {
+      const { document } = run.page(
+        '<button type="button">Start</button><input name="plate" role="combobox" aria-autocomplete="list" aria-controls="plates"><ul id="plates" role="listbox"><li role="option">AB12</li></ul>',
+      );
+      const plate = document.querySelector('input')!;
+      plate.addEventListener('input', () => (plate.value = plate.value.toUpperCase()));
+      plate.focus();
+      run.model([
+        { calls: [['type', { text: 'ab12', commits: 'none', ...where }]] },
+        { text: 'Done.' },
+      ]);
+      await runAgentLoop('Look the plate up', TAB);
+      expect(plate.value).toBe('AB12');
+      expect(run.toolResults(run.requests.at(-1)!)[0]).not.toMatch(
+        /error|did not retain|could not/iu,
+      );
+    },
+  );
+
   it('goes on after a key whose effect the page does not show', async () => {
     const { note } = form();
     run.model([

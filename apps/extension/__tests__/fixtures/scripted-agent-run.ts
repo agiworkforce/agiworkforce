@@ -115,6 +115,8 @@ function createScriptedPage(html: string) {
       case 'Input.dispatchKeyEvent':
         if (params['key'] === 'a' && params['modifiers'])
           (win.document.activeElement as HTMLInputElement).select();
+        else if (params['type'] === 'keyDown' && params['text'] !== undefined)
+          return reply('Input.insertText', params);
         return {};
       case 'Input.insertText': {
         const field = win.document.activeElement as HTMLInputElement;
