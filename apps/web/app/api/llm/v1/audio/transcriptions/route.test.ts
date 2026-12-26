@@ -169,14 +169,18 @@ vi.mock('@/lib/services/managed-usage-request-service', async (importOriginal) =
 });
 
 import { getClerkAuthUser } from '@/lib/api-auth';
+import { logger } from '@/lib/logger';
 
 const {
   POST,
+  appendTranscriptionKeywords,
   audioMimeEssence,
   audioMinuteCostMicrousd,
   estimateAudioSeconds,
   estimateTranscriptionCostCents,
   estimateTranscriptionCostMicrousd,
+  readTranscriptionKeywords,
+  reserveTranscriptionCostMicrousd,
   settleTranscription,
   settleTranscriptionTokens,
 } = await import('./route');
@@ -1068,5 +1072,126 @@ describe('POST /api/llm/v1/audio/transcriptions, outside the proxy', () => {
       transcriptionRequest({ 'x-vercel-ip-country': 'UA', 'x-vercel-ip-country-region': '30' }),
     );
     expect(served.status).toBe(200);
+  });
+});
+
+describe('words to expect in a recording', () => {
+  const WORDS = ['Siobhan', 'useEffect'];
+
+  afterEach(() => {
+    TRANSCRIPTION_MODEL.transcriptionKeywordsField = 'prompt';
+  });
+
+  function withWords(words: readonly string[]): NextRequest {
+    const body = new FormData();
+    const content = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, ...new Uint8Array(32)]);
+    body.append('file', new Blob([content.slice().buffer], { type: 'audio/webm' }), 'a.webm');
+    for (const word of words) body.append('keywords[]', word);
+    return new NextRequest('http://localhost/api/llm/v1/audio/transcriptions', {
+      method: 'POST',
+      body,
+      headers: { authorization: 'Bearer session-token' },
+    });
+  }
+
+  const forwarded = () => (mocks.fetch.mock.calls[0]![1] as { body: FormData }).body;
+  const reserved = (call = 0) =>
+    mocks.reserve.mock.calls[call]![0] as { requestHash: string; estimatedCostMicrousd: number };
+
+  it('go as the prompt on the current model, which documents no keyword list', async () => {
+    providerReturns({ text: 'hello' });
+
+    expect((await POST(withWords(WORDS))).status).toBe(200);
+
+    expect(forwarded().get('prompt')).toBe('Siobhan, useEffect');
+    expect(forwarded().getAll('keywords[]')).toEqual([]);
+  });
+
+  it('go as one keyword each on a model that takes a list', async () => {
+    TRANSCRIPTION_MODEL.transcriptionKeywordsField = 'keywords';
+    providerReturns({ text: 'hello' });
+
+    await POST(withWords(WORDS));
+
+    expect(forwarded().getAll('keywords[]')).toEqual(WORDS);
+    expect(forwarded().has('prompt')).toBe(false);
+  });
+
+  it('are not sent to a model that takes neither', async () => {
+    delete TRANSCRIPTION_MODEL.transcriptionKeywordsField;
+    providerReturns({ text: 'hello' });
+
+    expect((await POST(withWords(WORDS))).status).toBe(200);
+
+    expect(forwarded().has('prompt')).toBe(false);
+    expect(forwarded().has('keywords[]')).toBe(false);
+  });
+
+  it('change the request fingerprint and the reserved cost', async () => {
+    providerReturns({ text: 'hello' });
+    const many = Array.from({ length: 60 }, (_, index) => `Terminology ${index}`);
+
+    await POST(withWords([]));
+    await POST(withWords(WORDS));
+    await POST(withWords(many));
+
+    const hashes = [reserved(0), reserved(1), reserved(2)].map((entry) => entry.requestHash);
+    expect(new Set(hashes).size).toBe(3);
+    expect(reserved(2).estimatedCostMicrousd).toBeGreaterThan(reserved(0).estimatedCostMicrousd);
+  });
+
+  it('cost nothing extra on a model billed by the minute, and count when no usage comes back', () => {
+    const perMinute = { inputCost: 0, outputCost: 0, audioPerMinuteCost: 0.6 };
+    expect(reserveTranscriptionCostMicrousd(perMinute, 60, 500)).toBe(600_000);
+    expect(settleTranscriptionTokens(undefined, 10, 500).inputTokens).toBe(
+      settleTranscriptionTokens(undefined, 10).inputTokens + 500,
+    );
+    expect(settleTranscriptionTokens({ usage: { input_tokens: 9 } }, 10, 500).inputTokens).toBe(9);
+  });
+
+  it('refuses too many or too long, and leaves out what the provider would reject', async () => {
+    const words = (values: readonly string[]) => {
+      const form = new FormData();
+      for (const value of values) form.append('keywords[]', value);
+      return readTranscriptionKeywords(form);
+    };
+    expect(words(Array(61).fill('word'))).toBeNull();
+    expect(words(['x'.repeat(61)])).toBeNull();
+    expect(words([' New\nYork ', '', 'Array<string>', 'New York'])).toEqual(['New York']);
+
+    const response = await POST(withWords(Array(61).fill('word')));
+    expect(response.status).toBe(400);
+    expect(mocks.fetch).not.toHaveBeenCalled();
+  });
+
+  it('are never logged, even when the provider quotes them back', async () => {
+    mocks.fetch.mockResolvedValue({
+      ok: false,
+      status: 400,
+      text: async () =>
+        JSON.stringify({ error: { code: 'invalid_prompt', message: 'Siobhan is not allowed' } }),
+      headers: new Headers({ 'content-type': 'application/json' }),
+    });
+
+    await POST(withWords(WORDS));
+
+    const logged = JSON.stringify(
+      Object.values(logger as unknown as Record<string, { mock?: { calls: unknown[] } }>).flatMap(
+        (entry) => entry.mock?.calls ?? [],
+      ),
+    );
+    expect(logged).toContain('invalid_prompt');
+    expect(logged).not.toContain('Siobhan');
+    expect(JSON.stringify([mocks.reserve.mock.calls, mocks.finalize.mock.calls])).not.toContain(
+      'Siobhan',
+    );
+  });
+
+  it('adds nothing to the form when there are none', () => {
+    const form = new FormData();
+    expect(appendTranscriptionKeywords(form, { transcriptionKeywordsField: 'prompt' }, [])).toBe(
+      '',
+    );
+    expect([...form.keys()]).toEqual([]);
   });
 });

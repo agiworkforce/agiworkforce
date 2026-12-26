@@ -3122,6 +3122,12 @@
                   },
                   "language": {
                     "type": "string"
+                  },
+                  "keywords[]": {
+                    "type": "array",
+                    "maxItems": 60,
+                    "items": { "type": "string", "maxLength": 60 },
+                    "description": "Words or names to expect in the recording, one form entry each. A hint, not required output, and sent only to a model that takes one."
                   }
                 }
               }

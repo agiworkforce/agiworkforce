@@ -21,6 +21,7 @@ export const TENANT_LOCKDOWN_FLAG_KEY = 'tenant.lockdown';
 // Surfaces a release can break that no platform capability names.
 export const EXTRA_KILL_SWITCH_CAPABILITIES = [
   'dictation',
+  'quick_write',
   'screen_share',
   'in_app_purchase',
   'desktop_update',
@@ -35,6 +36,7 @@ export const BROWSER_CAPABILITY: KillSwitchCapability = 'canUseBrowserAutomation
 export const WORK_CAPABILITY: KillSwitchCapability = 'canUseAgiWork';
 export const FAST_MODE_CAPABILITY: KillSwitchCapability = 'fast_mode';
 export const DICTATION_CAPABILITY: KillSwitchCapability = 'dictation';
+export const QUICK_WRITE_CAPABILITY: KillSwitchCapability = 'quick_write';
 export const SCREEN_SHARE_CAPABILITY: KillSwitchCapability = 'screen_share';
 export const DESKTOP_UPDATE_CAPABILITY: KillSwitchCapability = 'desktop_update';
 

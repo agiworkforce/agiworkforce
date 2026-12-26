@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { modelRegistry } from '@agiworkforce/model-registry';
-import type { Provider } from '@agiworkforce/types';
+import { getRoutingSlotDefinition, type Provider } from '@agiworkforce/types';
 import type { ModelAccessPolicy } from '@/lib/services/model-policy-evaluator';
 
 import { admitManagedCloudRoute } from '../admission';
@@ -31,6 +31,10 @@ const TRANSCRIPTION = routeOf(
   modelRegistry.policies.auto.slots['voice_transcription']!.modelKey,
   'openai',
 );
+const VOICE_REWRITE = routeOf(
+  modelRegistry.policies.auto.slots['voice_rewrite']!.modelKey,
+  getRoutingSlotDefinition('voice_rewrite').provider,
+);
 const EMBEDDING = routeOf(
   modelRegistry.policies.auto.slots['embedding_default']!.modelKey,
   'google',
@@ -54,7 +58,7 @@ function call(route: { modelKey: string; provider: string }) {
 
 describe('a fixed-model call', () => {
   it('is admitted on exactly its own route when nothing forbids it', async () => {
-    for (const route of [IMAGE, TRANSCRIPTION, EMBEDDING]) {
+    for (const route of [IMAGE, TRANSCRIPTION, VOICE_REWRITE, EMBEDDING]) {
       const admission = await admitManagedCloudRoute(call(route), source());
       expect(admission).toMatchObject({
         status: 'admitted',
