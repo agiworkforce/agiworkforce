@@ -5,6 +5,7 @@ const SERVICE_WORKER_PATH = '/sw.js';
 const SUBSCRIPTION_ENDPOINT = '/api/web-push';
 const BASE64_GROUP_CHARS = 4;
 const CLAIMED_BY_ANOTHER_ACCOUNT_STATUS = 403;
+const SERVER_ANSWER_LIMIT_MS = 10_000;
 const DISABLED_STORAGE_KEY = 'agi.web-push.disabled';
 
 function markDisabled(disabled: boolean): void {
@@ -77,9 +78,9 @@ export async function registerNotificationWorker(): Promise<ServiceWorkerRegistr
 
 type PushKey = { kind: 'key'; publicKey: string } | { kind: 'not_offered' } | { kind: 'failed' };
 
-async function readPushKey(): Promise<PushKey> {
+async function readPushKey(signal?: AbortSignal): Promise<PushKey> {
   try {
-    const response = await fetch(SUBSCRIPTION_ENDPOINT);
+    const response = await fetch(SUBSCRIPTION_ENDPOINT, signal ? { signal } : undefined);
     if (!response.ok) return { kind: 'failed' };
     const { publicKey } = (await response.json()) as { publicKey?: unknown };
     return typeof publicKey === 'string' && publicKey.length > 0
@@ -111,12 +112,18 @@ function decodeVapidKey(value: string): Uint8Array<ArrayBuffer> {
 
 type StoreOutcome = 'stored' | 'claimed' | 'failed';
 
-async function storeSubscription(subscription: PushSubscription): Promise<StoreOutcome> {
+async function storeSubscription(
+  subscription: PushSubscription,
+  signal?: AbortSignal,
+): Promise<StoreOutcome> {
   try {
+    const headers = await addCsrfHeaders({ 'Content-Type': 'application/json' });
+    signal?.throwIfAborted();
     const response = await fetch(SUBSCRIPTION_ENDPOINT, {
       method: 'POST',
-      headers: await addCsrfHeaders({ 'Content-Type': 'application/json' }),
+      headers,
       body: JSON.stringify(subscription.toJSON()),
+      ...(signal ? { signal } : {}),
     });
     if (response.ok) return 'stored';
     return response.status === CLAIMED_BY_ANOTHER_ACCOUNT_STATUS ? 'claimed' : 'failed';
@@ -146,14 +153,20 @@ function subscribe(
 async function registerSubscription(
   registration: ServiceWorkerRegistration,
   publicKey: string,
+  signal?: AbortSignal,
 ): Promise<boolean> {
   const held = await registration.pushManager.getSubscription();
-  const outcome = await storeSubscription(held ?? (await subscribe(registration, publicKey)));
+  signal?.throwIfAborted();
+  const outcome = await storeSubscription(
+    held ?? (await subscribe(registration, publicKey)),
+    signal,
+  );
   if (outcome === 'stored') return true;
   if (outcome === 'failed' || !held) return false;
 
   await held.unsubscribe();
-  return (await storeSubscription(await subscribe(registration, publicKey))) === 'stored';
+  signal?.throwIfAborted();
+  return (await storeSubscription(await subscribe(registration, publicKey), signal)) === 'stored';
 }
 
 /**
@@ -184,46 +197,80 @@ export async function enableWebPush(): Promise<WebPushEnableResult> {
 
   const permission = await Notification.requestPermission();
   if (permission !== 'granted') return permission === 'denied' ? 'denied' : 'dismissed';
+  return subscribeThisBrowser();
+}
+
+async function subscribeThisBrowser(signal?: AbortSignal): Promise<WebPushEnableResult> {
   markDisabled(false);
 
-  const [registration, key] = await Promise.all([registerNotificationWorker(), readPushKey()]);
+  const [registration, key] = await Promise.all([
+    registerNotificationWorker(),
+    readPushKey(signal),
+  ]);
   if (key.kind !== 'key') return key.kind;
   if (!registration) return 'unavailable';
 
   try {
-    return (await registerSubscription(registration, key.publicKey)) ? 'enabled' : 'failed';
+    return (await registerSubscription(registration, key.publicKey, signal)) ? 'enabled' : 'failed';
   } catch {
     return 'unavailable';
   }
 }
 
-export async function disableWebPush(): Promise<boolean> {
-  if (!isWebPushSupported()) return false;
-  const registration = await registerNotificationWorker();
-  const subscription = await registration?.pushManager.getSubscription();
-  if (!subscription) return true;
-  markDisabled(true);
+/** Whether this browser takes notifications for the account that is signed in. */
+export async function holdsWebPushSubscription(): Promise<boolean> {
+  const registration = await readNotificationWorker();
+  return ((await registration?.pushManager.getSubscription()) ?? null) !== null;
+}
 
-  let removedOnServer = false;
-  try {
+/** Puts back what `disableWebPush` took away. It asks nothing: the permission was given before. */
+export async function resumeWebPush(signal?: AbortSignal): Promise<void> {
+  if (readNotificationPermission() === 'granted') await subscribeThisBrowser(signal);
+}
+
+async function removeOnServer(endpoint: string, limitMs: number): Promise<boolean> {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const unanswered = new Promise<boolean>((resolve) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      resolve(false);
+    }, limitMs);
+  });
+  const answered = (async () => {
     const response = await fetch(SUBSCRIPTION_ENDPOINT, {
       method: 'DELETE',
       headers: await addCsrfHeaders({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify({ endpoint: subscription.endpoint }),
+      body: JSON.stringify({ endpoint }),
+      signal: controller.signal,
     });
-    removedOnServer = response.ok;
-  } catch {
-    removedOnServer = false;
-  }
-
-  // The endpoint belongs to the browser profile, not to the session, so it is
-  // dropped whatever the server said: a kept one delivers the signed-out
-  // account's notifications to whoever signs in next. A row left behind is
-  // pruned on its first failed delivery.
+    return response.ok;
+  })().catch(() => false);
   try {
-    await subscription.unsubscribe();
-  } catch {
-    return false;
+    return await Promise.race([answered, unanswered]);
+  } finally {
+    clearTimeout(timer);
   }
-  return removedOnServer;
+}
+
+/**
+ * The endpoint belongs to the browser profile, not to the session, so it is dropped whatever our
+ * server says and without waiting for it: a kept one delivers the signed-out account's
+ * notifications to whoever signs in next, and the page may be gone before the server answers. A row
+ * left behind is pruned on its first failed delivery.
+ */
+export async function disableWebPush(serverLimitMs = SERVER_ANSWER_LIMIT_MS): Promise<boolean> {
+  const registration = await readNotificationWorker();
+  const subscription = await registration?.pushManager.getSubscription();
+  if (!subscription) return isWebPushSupported();
+  markDisabled(true);
+
+  const [removedOnServer, dropped] = await Promise.all([
+    removeOnServer(subscription.endpoint, serverLimitMs),
+    subscription.unsubscribe().then(
+      () => true,
+      () => false,
+    ),
+  ]);
+  return dropped && removedOnServer;
 }

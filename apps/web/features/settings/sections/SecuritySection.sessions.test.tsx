@@ -1,11 +1,12 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
-  routerReplace: vi.fn(),
-  signOut: vi.fn(),
+  noticeError: vi.fn(),
+  noticeWarning: vi.fn(),
   logout: vi.fn(),
+  sessionHasEnded: vi.fn(),
   addCsrfHeaders: vi.fn(async () => ({ 'x-csrf-token': 'csrf' })),
   get2FAStatus: vi.fn(),
   settings: { two_factor_enabled: false, session_timeout: 60 },
@@ -16,27 +17,28 @@ const mocks = vi.hoisted(() => ({
   requestStepUpGrant: vi.fn(),
 }));
 
-vi.mock('next/navigation', () => ({
-  useRouter: () => ({ replace: mocks.routerReplace }),
-}));
-
 vi.mock('@clerk/nextjs', async () => {
   const { createClerkSessionFixture } =
     await import('@/lib/identity/__tests__/clerk-session-fixture');
   return {
-    ...createClerkSessionFixture(
-      () => ({
-        isLoaded: true,
-        isSignedIn: true,
-        userId: mocks.user.id,
-        sessionId: 'session-1',
-        getToken: async () => 'token',
-      }),
-      { signOut: mocks.signOut },
-    ),
+    ...createClerkSessionFixture(() => ({
+      isLoaded: true,
+      isSignedIn: true,
+      userId: mocks.user.id,
+      sessionId: 'session-1',
+      getToken: async () => 'token',
+    })),
     useUser: () => ({ isLoaded: true, isSignedIn: true, user: mocks.user }),
   };
 });
+
+vi.mock('sonner', () => ({
+  toast: { error: mocks.noticeError, warning: mocks.noticeWarning, dismiss: vi.fn() },
+}));
+vi.mock('@/lib/identity/client', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  useSessionEndCheck: () => mocks.sessionHasEnded,
+}));
 
 vi.mock('@/lib/identity/useSessionSnapshot', async (original) => {
   return {
@@ -146,7 +148,6 @@ describe('SecuritySection sessions', () => {
     mocks.watching = false;
     mocks.watched = [];
     mocks.logout.mockResolvedValue(undefined);
-    mocks.signOut.mockResolvedValue(undefined);
   });
 
   it('renders a Sessions block that links to the session list in Account', () => {
@@ -172,7 +173,7 @@ describe('SecuritySection sessions', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Log out everywhere' }));
 
     await waitFor(() =>
-      expect(mocks.signOut).toHaveBeenCalledWith(expect.any(Function), { redirectUrl: '/login' }),
+      expect(mocks.logout).toHaveBeenCalledWith({ alreadyEnded: true, redirectUrl: '/login' }),
     );
     expect(requests).toContainEqual({ url: '/api/settings/sessions', method: 'DELETE' });
     expect(mocks.addCsrfHeaders).toHaveBeenCalled();
@@ -191,7 +192,6 @@ describe('SecuritySection sessions', () => {
 
     await waitFor(() => expect(screen.queryByText('Log out of all devices?')).toBeNull());
     expect(requests).toEqual([]);
-    expect(mocks.signOut).not.toHaveBeenCalled();
     expect(mocks.logout).not.toHaveBeenCalled();
   });
 
@@ -214,7 +214,7 @@ describe('SecuritySection sessions', () => {
 
     const failure = await screen.findByText('Ended 120 of 1647 sessions, try again to finish.');
     expect(failure).toHaveAttribute('role', 'alert');
-    expect(mocks.signOut).not.toHaveBeenCalled();
+    expect(mocks.logout).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Log out of all devices' })).toBeEnabled();
   });
 
@@ -247,7 +247,6 @@ describe('SecuritySection sessions', () => {
     );
     expect(requests.filter((request) => request.method === 'DELETE')).toHaveLength(1);
     expect(mocks.logout).not.toHaveBeenCalled();
-    expect(mocks.signOut).not.toHaveBeenCalled();
   });
 
   it('still signs out when ending every session also ends the confirming session', async () => {
@@ -279,11 +278,57 @@ describe('SecuritySection sessions', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Log out everywhere' }));
 
     await waitFor(() =>
-      expect(mocks.signOut).toHaveBeenCalledWith(expect.any(Function), { redirectUrl: '/login' }),
+      expect(mocks.logout).toHaveBeenCalledWith({ alreadyEnded: true, redirectUrl: '/login' }),
     );
     expect(sent).toBe(2);
     expect(mocks.logout).toHaveBeenCalledOnce();
     expect(mocks.watched.length).toBeGreaterThan(0);
+  });
+
+  it.each([
+    ['was sent but not answered', true, /could not confirm/],
+    ['never left', false, /were not logged out/],
+  ])(
+    'says what is left to check when this session is over and the request %s',
+    async (_, sent, said) => {
+      const requests = stubSessionsDelete(() => {
+        throw new TypeError('Failed to fetch');
+      });
+      if (!sent) mocks.addCsrfHeaders.mockRejectedValueOnce(new Error('503'));
+      mocks.sessionHasEnded.mockResolvedValue(true);
+
+      renderSecurity();
+      fireEvent.click(screen.getByRole('button', { name: 'Log out of all devices' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Log out everywhere' }));
+
+      await waitFor(() => expect(mocks.noticeWarning).toHaveBeenCalledOnce());
+      expect(mocks.noticeWarning).toHaveBeenCalledWith(expect.stringMatching(said), {
+        duration: Infinity,
+      });
+      expect(mocks.logout).toHaveBeenCalledWith({ alreadyEnded: true, redirectUrl: '/login' });
+      expect(requests).toHaveLength(sent ? 1 : 0);
+      expect(mocks.noticeError).not.toHaveBeenCalled();
+    },
+  );
+
+  it('changes nothing and offers it again when our server was not reached', async () => {
+    const requests = stubSessionsDelete(() => {
+      throw new TypeError('Failed to fetch');
+    });
+    mocks.sessionHasEnded.mockResolvedValue(false);
+
+    renderSecurity();
+    fireEvent.click(screen.getByRole('button', { name: 'Log out of all devices' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Log out everywhere' }));
+
+    await waitFor(() => expect(mocks.noticeError).toHaveBeenCalledOnce());
+    expect(mocks.logout).not.toHaveBeenCalled();
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Log out of all devices' })).toBeEnabled(),
+    );
+
+    act(() => mocks.noticeError.mock.calls[0]![1].action.onClick());
+    await waitFor(() => expect(requests).toHaveLength(2));
   });
 
   it('sends nothing when no confirming session can be captured', async () => {

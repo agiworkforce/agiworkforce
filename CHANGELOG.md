@@ -46,7 +46,13 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 
 ### Fixed
 
-- Logging out says so when it did not work, for example because the connection dropped, and lets you try again. Before, the sign-in page could open while you were still signed in.
+- Logging out either ends your session or changes nothing. When the sign-in service cannot be reached you stay where you are with your words, and a notice offers to try again. It works when only our own server is down, no longer hangs offline, and says "Logging you out…" when it takes longer than a second.
+- Logging out leaves no notifications switched on for the account you left, also when the answer is slow, our server hangs or you press twice. A slow log out no longer touches the account that signed in after it.
+- Once your inactivity limit is up, your account is hidden until you are logged out, even when the connection is down, and moving the mouse no longer brings it back. "Signed out due to inactivity" stays until you have read it.
+- "Log out everywhere" says when your other devices could not be confirmed as logged out.
+- Connecting Google or GitHub, and adding or removing a passkey, asks you to confirm it is you when you signed in a while ago, and then goes on.
+- "Change password" works on the first click, and the code field of "Confirm it is you" is ready for typing.
+- Logging out from Settings takes you to the sign-in page, as Settings says.
 - "Log out everywhere" and other account changes that ask you to confirm it is you no longer close that question on their own.
 - Signing in without a connection says that the server could not be reached, and no longer says that a code was sent. A wrong authenticator, text message or backup code is described as such.
 - "Sign in again" on the session-expired page goes straight to sign-in, and opening AGI Desktop from the browser after signing out no longer shows a technical error.

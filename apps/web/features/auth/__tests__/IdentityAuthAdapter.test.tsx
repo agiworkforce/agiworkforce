@@ -58,8 +58,17 @@ const clerkState = vi.hoisted(() => ({
   listeners: new Set<() => void>(),
   on: vi.fn(),
   off: vi.fn(),
-  signOut: vi.fn(),
-  client: { sessions: [] as { id: string; remove: () => Promise<unknown> }[] },
+  session: null as { id: string } | null,
+  redirectWithAuth: vi.fn(),
+  addListener: () => () => undefined,
+  client: {
+    sessions: [] as { id: string; remove: () => Promise<unknown> }[],
+    get signedInSessions() {
+      return this.sessions;
+    },
+    removeSessions: vi.fn(),
+    reload: vi.fn(async () => undefined),
+  },
 }));
 
 const redirectCallback = vi.hoisted(() => vi.fn());
@@ -119,7 +128,7 @@ beforeEach(() => {
   clerkState.loaded = true;
   clerkState.listeners.clear();
   clerkState.client.sessions = [];
-  clerkState.signOut.mockReset().mockImplementation(async () => {
+  clerkState.client.removeSessions.mockReset().mockImplementation(async () => {
     clerkState.client.sessions = [];
   });
   clerkState.on.mockReset().mockImplementation((_event, listener) => {
@@ -1096,8 +1105,8 @@ describe('sign-up when the identity provider needs no password and does not veri
 
     const result = await client().current.startWithEmail(EMAIL);
 
-    expect(clerkState.signOut).toHaveBeenCalledTimes(1);
-    expect(clerkState.signOut).toHaveBeenCalledWith(expect.any(Function), {});
+    expect(clerkState.client.removeSessions).toHaveBeenCalledTimes(1);
+    expect(clerkState.redirectWithAuth).not.toHaveBeenCalled();
     expect(clerkState.client.sessions).toEqual([]);
     expect(result).toMatchObject({ status: 'failed', message: UNCONFIRMED });
     expect(signInState.create).toHaveBeenCalledTimes(1);
@@ -1112,10 +1121,10 @@ describe('sign-up when the identity provider needs no password and does not veri
     const result = await client().current.startWithEmail(EMAIL);
 
     expect(removeOther).not.toHaveBeenCalled();
-    expect(clerkState.signOut).toHaveBeenCalledTimes(1);
-    expect(clerkState.signOut).toHaveBeenCalledWith(expect.any(Function), {});
+    expect(clerkState.client.removeSessions).toHaveBeenCalledTimes(1);
+    expect(clerkState.redirectWithAuth).not.toHaveBeenCalled();
     expect(clerkState.client.sessions).toEqual([]);
-    expect(clerkState.signOut.mock.invocationCallOrder[0]).toBeLessThan(
+    expect(clerkState.client.removeSessions.mock.invocationCallOrder[0]).toBeLessThan(
       signInState.create.mock.invocationCallOrder[1]!,
     );
     expect(result).toMatchObject({ status: 'next', step: { kind: 'code', purpose: 'sign_in' } });
@@ -1124,12 +1133,12 @@ describe('sign-up when the identity provider needs no password and does not veri
   });
 
   it('starts no confirming sign-in when that sign-out fails', async () => {
-    clerkState.client.sessions = [];
-    clerkState.signOut.mockRejectedValueOnce(new Error('sign-out failed'));
+    clerkState.client.sessions = [{ id: 'sess_someone_else', remove: vi.fn() }];
+    clerkState.client.removeSessions.mockRejectedValueOnce(new Error('sign-out failed'));
 
     const result = await client().current.startWithEmail(EMAIL);
 
-    expect(clerkState.signOut).toHaveBeenCalledTimes(1);
+    expect(clerkState.client.removeSessions).toHaveBeenCalledTimes(1);
     expect(result).toMatchObject({ status: 'failed', message: UNCONFIRMED });
     expect(signInState.create).toHaveBeenCalledTimes(1);
     expect(signUpState.finalize).not.toHaveBeenCalled();
@@ -1148,7 +1157,7 @@ describe('sign-up when the identity provider needs no password and does not veri
       status: 'failed',
       message: `Your account for ${EMAIL} was created, but we could not send the code that confirms the address, so we did not sign you in. Contact support to finish setting it up.`,
     });
-    expect(clerkState.signOut).not.toHaveBeenCalled();
+    expect(clerkState.client.removeSessions).not.toHaveBeenCalled();
     expect(signUpState.finalize).not.toHaveBeenCalled();
     expect(signInState.finalize).not.toHaveBeenCalled();
   });

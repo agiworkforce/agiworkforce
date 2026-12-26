@@ -4,9 +4,9 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
-The pieces every screen shares: the page that does not exist, the crash pages, the question asked before an action that cannot be undone, a success panel and the field that turns words into chips.
+The pieces every screen shares: the page that does not exist, the crash pages, the question asked before an action that cannot be undone, the cover over an account whose inactivity limit is up, a success panel and the field that turns words into chips.
 
 ## Covers
 
@@ -15,6 +15,7 @@ The pieces every screen shares: the page that does not exist, the crash pages, t
 - `panel:web/section-error-boundary`
 - `panel:web/on-demand`
 - `dialog:web/confirm-action`
+- `dialog:web/idle-account-cover`
 - `panel:web/success-state`
 - `panel:web/chip-input`
 
@@ -152,6 +153,67 @@ Take a screenshot of the whole window, and write the step number, what you saw w
 ### Reset
 
 1. Delete the chats you made, set up GATE-NORMAL and BROWSER-ONLINE, `pnpm dev:accounts reset free`.
+
+## Flow MSG-IDLE-01: The cover after the inactivity limit
+
+Covers: `dialog:web/idle-account-cover`
+
+First run: to confirm
+
+### Preconditions and visual anchors
+
+- Start: `http://localhost:3000/chat`, signed in as `free` (Set up SIGN-IN free), window 1280 by 800, gate on Normal.
+- State: one chat you made with `QA short`, open on the screen, and "Sign out after inactivity" at 15 minutes (SESSION-IDLE names the clicks).
+- Anchors: the chat's words; later a plain page with one box, a title and one button, and nothing of the account behind it.
+
+### Steps
+
+| Step | Do | See | Wait |
+| --- | --- | --- | --- |
+| 1 | Type `keep these words` in the message box without sending | The words are in the box | 2 s |
+| 2 | Set up BROWSER-OFFLINE | Chrome's Network panel says "Offline" | 5 s |
+| 3 | Wait 960 seconds without touching the mouse or the keyboard | After 13 minutes a warning; after 15 the whole page is covered: "We could not log you out yet", "your account is hidden until you are logged out" and "Retry". No chat, name or word of yours shows | 965 s |
+| 4 | Hover over the middle of the page | The cover stays | 5 s |
+| 5 | Press Escape | The cover stays | 3 s |
+| 6 | Press Command K | The cover stays and no search opens | 3 s |
+| 7 | Click beside the box | The cover stays | 3 s |
+| 8 | Click "Retry" | The cover stays and says the same again | 15 s |
+| 9 | Set up BROWSER-ONLINE | The panel says "No throttling" | 5 s |
+| 10 | Wait 45 seconds without pressing anything | The page leaves by itself, and "Signed out due to inactivity" stays until you close it | 50 s |
+| 11 | Open `http://localhost:3000/chat` | The sign-in page, or the chat for visitors without your name and chats | 20 s |
+
+### Edge cases
+
+Each case starts signed in, with the chat open and the limit at 15 minutes.
+
+| Step | Case | Do | See | Wait |
+| --- | --- | --- | --- | --- |
+| 12 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 3 s |
+| 13 | Loading | Wait 960 seconds without touching anything | "Logging you out" may cover the page for a moment, then the page leaves | 965 s |
+| 14 | Empty | Look | The cover holds nothing of the account, so it has no empty state | 3 s |
+| 15 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 3 s |
+| 16 | Error | Wait 960 seconds without touching anything | The log out works without our server: the page leaves and "Signed out due to inactivity" shows | 965 s |
+| 17 | Offline | Set up BROWSER-OFFLINE | Chrome's Network panel says "Offline" | 5 s |
+| 18 | Offline | Wait 960 seconds without touching anything | The cover with "Retry" | 965 s |
+| 19 | Repeated press | Rapid-click "Retry" | One cover, no second message | 15 s |
+| 20 | Input limits | Press Tab ten times | The focus stays on "Retry" | 5 s |
+| 21 | Refresh | Reload the page | Chrome's own page for no connection | 10 s |
+| 22 | Refresh | Set up BROWSER-ONLINE | The panel says "No throttling" | 5 s |
+| 23 | Refresh | Reload the page | You are signed out; your chats do not show at any moment | 45 s |
+| 24 | Session ends while idle | Set up SESSION-REVOKED while the cover shows | The cover stays, or the page leaves; the account never shows again | 100 s |
+| 25 | Session ends mid-action | Click "Retry" | The page leaves; the account never shows again | 45 s |
+
+### Pass
+
+From the moment the limit was up nothing of the account could be read or used, and it was signed out as soon as the connection allowed.
+
+### Fail
+
+Take a screenshot of the whole window, and write the step number, what you saw word for word, the account, the window size and how long you waited. Say whether any chat text could be read.
+
+### Reset
+
+1. Set up GATE-NORMAL and BROWSER-ONLINE, sign in as `free`, set "Sign out after inactivity" back to "Never", then `pnpm dev:accounts reset free`.
 
 ## Flow MSG-SHARED-01: The success panel and the chip field
 

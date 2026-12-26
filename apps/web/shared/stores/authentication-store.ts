@@ -4,6 +4,11 @@ import { devtools } from 'zustand/middleware';
 import { immer } from 'zustand/middleware/immer';
 import { authService, AuthUser, type AuthResponse } from '@shared/services/authentication-manager';
 import { logger } from '@shared/lib/logger';
+import {
+  isBrowserOffline,
+  SessionNotEndedError,
+  stopWaitingForLateAnswer,
+} from '@/lib/identity/end-session';
 import { useMediaStore } from './media-store';
 import { DRAFT_DOCUMENT_OWNER_KEY, notePageAccount, pageAuthorId } from './page-account';
 import {
@@ -31,6 +36,7 @@ import {
 import {
   clerkSessionCookieValue,
   clerkSessionEnded,
+  clerkSessionId,
   clerkSessionSubject,
   hasClerkSessionCookie,
   subscribeToClerkSessionChange,
@@ -939,6 +945,17 @@ export async function applyCacheScope(
   return true;
 }
 
+export interface LogoutScope {
+  sessionId?: string;
+  endedByItself?: boolean;
+  /** This product's server has ended the session already, so the account goes from here either way. */
+  alreadyEnded?: boolean;
+  /** Where the page goes; the home page when it is left out. */
+  redirectUrl?: string;
+  /** Runs once the session is over, before the page moves. */
+  onEnded?: () => void;
+}
+
 export interface AuthState {
   user: AuthUser | null;
   isLoading: boolean;
@@ -948,7 +965,11 @@ export interface AuthState {
   /** Set while a session cookie is present and no lookup could say whose it is. */
   unconfirmedSession: UnconfirmedSession | null;
   /** `endedByItself` is the inactivity limit: nobody was there to be asked about unsent work. */
-  logout: (scope?: { sessionId?: string; endedByItself?: boolean }) => Promise<void>;
+  /**
+   * Rejects, with nothing changed, when the session is still alive: only a session that is over
+   * takes what this browser holds of the account with it.
+   */
+  logout: (scope?: LogoutScope) => Promise<void>;
   fetchUser: () => Promise<void>;
   initialize: () => Promise<void>;
   resyncSession: () => Promise<void>;
@@ -1038,6 +1059,8 @@ function takeUnfinishedCleanup(resolvedAccountId: string | null): boolean {
  * never lands on the next.
  */
 let _accountEpoch = 0;
+/** The log out under way. True once the session is over, false when another one took its place. */
+let _logOut: Promise<boolean> | null = null;
 let _seenSubject: string | null = null;
 /**
  * The account cache work of this tab (dropping the previous account on a
@@ -1150,6 +1173,7 @@ function adoptSessionSubject(): boolean {
   const previous = _seenSubject;
   _seenSubject = subject;
   if (previous === null) return false;
+  stopWaitingForLateAnswer();
   const leavingAccountId = useAuthStore.getState().user?.id ?? null;
   _accountEpoch += 1;
   const epoch = _accountEpoch;
@@ -1309,6 +1333,7 @@ async function applyResolution(
     logger.auth('Restored user session:', user?.email);
     const shownUserId = get().user?.id;
     if (shownUserId !== undefined && shownUserId !== user?.id) {
+      stopWaitingForLateAnswer();
       set(SWITCHING_ACCOUNT_STATE);
     }
     if (takeUnfinishedCleanup(user?.id ?? null)) await cleanupAllStores();
@@ -1338,6 +1363,109 @@ async function applyResolution(
 
   _sessionSettled = settled;
   _resolvedFromSessionToken = settled ? token : null;
+}
+
+/** Ends the session and clears what this browser holds of its account. False when another took over. */
+async function endAccountSession(scope: LogoutScope | undefined): Promise<boolean> {
+  const { getState: get, setState: set } = useAuthStore;
+  const sessionId = scope?.sessionId;
+  // Named at the start: whoever is signed in once this one is over is somebody else.
+  const endingId = sessionId ?? clerkSessionId();
+  const superseded = () => endingId !== null && authService.isSessionSuperseded(endingId);
+  if (sessionId !== undefined && superseded()) return false;
+  const previousAccountId = get().user?.id ?? null;
+  const keepsWork = scope?.endedByItself === true;
+  const subject = clerkSessionSubject();
+  if (keepsWork && previousAccountId && subject && subject !== previousAccountId) {
+    // This tab is behind: the session that would end is another account's.
+    await get().resyncSession();
+    return false;
+  }
+  const alreadyEnded = scope?.alreadyEnded === true;
+  if (!alreadyEnded && isBrowserOffline()) throw new SessionNotEndedError();
+  // A replacement session leaves this account's data to its own resolution.
+  const abandon = () => {
+    markUnfinishedCleanup(previousAccountId);
+    set({ isLoading: false });
+  };
+  let keptFor: string | null = null;
+  let over = false;
+  // Not before the session is over: another tab believes the note, and unsent work moves.
+  const sessionIsOver = () => {
+    if (over) return;
+    over = true;
+    if (!keepsWork) noteLoggingOut(previousAccountId ?? recordedAccountId());
+    else if (previousAccountId && keepUnsentWork(previousAccountId, 'inactivity'))
+      keptFor = previousAccountId;
+    scope?.onEnded?.();
+  };
+
+  const forgetAccount = async () => {
+    await retireAccountMutationsNow();
+    await cleanupAllStores({
+      ...(endingId !== null ? { isCurrent: () => !superseded() } : {}),
+      sparesUnsentWorkOf: keptFor,
+    });
+
+    if (superseded()) {
+      abandon();
+      return;
+    }
+
+    await forgetQueryCache();
+
+    if (superseded()) {
+      abandon();
+      return;
+    }
+
+    _unfinishedCleanup = null;
+    _endedSessionSweepOwed = false;
+    _endedUserWasShown = false;
+    takeSessionEndedWhileShown();
+    // The session change that follows finds no account left to clean up.
+    _seenSubject = null;
+    clearSessionResolution();
+    retireAccountEpoch();
+
+    set({
+      user: null,
+      isAuthenticated: false,
+      isLoading: false,
+      initialized: false,
+      unconfirmedSession: null,
+    });
+
+    logger.auth('User logged out, all stores reset');
+  };
+
+  const { error, cause, end, goOn } = await authService.logout({
+    ...(sessionId === undefined ? {} : { sessionId }),
+    ...(scope?.redirectUrl === undefined ? {} : { redirectUrl: scope.redirectUrl }),
+    ...(alreadyEnded ? { alreadyEnded } : {}),
+    onEnded: sessionIsOver,
+  });
+  if (error !== null && !alreadyEnded) {
+    void cause?.laterAnswer.then((late) => {
+      const shownId = get().user?.id ?? previousAccountId;
+      return late === 'ended' && shownId === previousAccountId ? forgetAccount() : undefined;
+    });
+    throw cause ?? new SessionNotEndedError();
+  }
+  if (end === 'taken-over') {
+    // Nothing was cleared, so nothing is owed: seeing the next account drops this one's data, and a
+    // debt would take what that account has saved since.
+    set({ isLoading: false });
+    return false;
+  }
+  if (superseded()) {
+    abandon();
+    return false;
+  }
+  sessionIsOver();
+  await forgetAccount();
+  goOn?.();
+  return true;
 }
 
 export const useAuthStore = create<AuthState>()(
@@ -1437,104 +1565,21 @@ export const useAuthStore = create<AuthState>()(
       },
 
       logout: async (scope) => {
-        const sessionId = scope?.sessionId;
-        const superseded = () =>
-          sessionId !== undefined && authService.isSessionSuperseded(sessionId);
-        if (superseded()) return;
-        const previousAccountId = get().user?.id ?? null;
-        const keepsWork = scope?.endedByItself === true;
-        const subject = clerkSessionSubject();
-        if (keepsWork && previousAccountId && subject && subject !== previousAccountId) {
-          // This tab is behind: the session that would end is another account's.
-          await get().resyncSession();
+        while (_logOut) {
+          // One at a time: a second press gets the answer of the first.
+          const ended = await _logOut.catch((error: unknown) => {
+            if (scope?.alreadyEnded) return null;
+            throw error;
+          });
+          if (ended === null) continue;
+          if (ended) scope?.onEnded?.();
           return;
         }
-        const keptFor =
-          keepsWork && previousAccountId && keepUnsentWork(previousAccountId, 'inactivity')
-            ? previousAccountId
-            : null;
-        if (!keepsWork) noteLoggingOut(previousAccountId ?? recordedAccountId());
-        // A replacement session leaves this account's data to its own resolution.
-        const abandon = () => {
-          markUnfinishedCleanup(previousAccountId);
-          set({ isLoading: false });
-        };
-        set({ isLoading: true });
-
-        // Before the session goes: the push subscription is bound to this
-        // browser, not to the tab, so leaving it registered keeps delivering the
-        // signed-out account's notifications to whoever uses this machine next.
-        // The DELETE needs the session cookie, so it has to run first.
-        try {
-          const { disableWebPush } = await import('@/features/notifications/lib/web-push-client');
-          if (superseded()) {
-            abandon();
-            return;
-          }
-          await disableWebPush();
-        } catch (err) {
-          console.warn('[Auth] Web Push revocation failed, proceeding with cleanup:', err);
-        }
-
-        if (superseded()) {
-          abandon();
-          return;
-        }
-
-        // The steps before this may have taken longer than the note lasts.
-        if (!keepsWork) noteLoggingOut(previousAccountId ?? recordedAccountId());
-        try {
-          const result = await (sessionId !== undefined
-            ? authService.logout({ sessionId })
-            : authService.logout());
-          if (result?.error) {
-            console.warn('[Auth] Clerk sign-out failed, proceeding with cleanup:', result.error);
-          }
-        } catch (err) {
-          console.warn('[Auth] authService.logout() failed, proceeding with cleanup:', err);
-        }
-
-        if (superseded()) {
-          abandon();
-          return;
-        }
-
-        await retireAccountMutationsNow();
-        await cleanupAllStores({
-          ...(sessionId !== undefined ? { isCurrent: () => !superseded() } : {}),
-          sparesUnsentWorkOf: keptFor,
+        const attempt = endAccountSession(scope).finally(() => {
+          _logOut = null;
         });
-
-        if (superseded()) {
-          abandon();
-          return;
-        }
-
-        await forgetQueryCache();
-
-        if (superseded()) {
-          abandon();
-          return;
-        }
-
-        _unfinishedCleanup = null;
-        _endedSessionSweepOwed = false;
-        _endedUserWasShown = false;
-        takeSessionEndedWhileShown();
-        // The session change that follows finds no account left to clean up.
-        _seenSubject = null;
-        clearSessionResolution();
-        retireAccountEpoch();
-
-        set({
-          user: null,
-          isAuthenticated: false,
-          isLoading: false,
-          initialized: false,
-          unconfirmedSession: null,
-        });
-
-        logger.auth('User logged out, all stores reset');
+        _logOut = attempt;
+        await attempt;
       },
 
       fetchUser: async () => {

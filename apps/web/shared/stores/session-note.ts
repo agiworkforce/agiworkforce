@@ -6,7 +6,7 @@ import { logger } from '@shared/lib/logger';
  * to its own end or was ended by somebody. `agi.` matches APP_STORAGE_KEY_PATTERNS, so a sign-out
  * and an account change remove it: whatever is noted here was noted since the browser was last clean.
  */
-const SESSION_NOTE_KEY = 'agi.session-note';
+export const SESSION_NOTE_KEY = 'agi.session-note';
 export const ACTIVITY_STORAGE_KEY = 'agi_last_activity';
 const MINUTE_MS = 60_000;
 /** The clocks of the browser and of the sign-in service, and the moment of noticing, differ a little. */
@@ -108,10 +108,36 @@ export function noteSessionEnd(): void {
   writeNote({ ...note, endsAt: Math.max(Math.min(...ends), timeOf(note.endsAt) ?? 0) });
 }
 
-/** The end this product sets itself, as the server names it with the account. */
+/**
+ * The end this product sets itself, as the server names it with the account. It never moves back:
+ * the inactivity limit can have ended the session's use before that.
+ */
 export function noteSessionLifetime(accountId: string, session: { id: string; endsAt: number }) {
   const note = noteOfSession(accountId, session.id);
-  if (note !== null) writeNote({ ...note, lifetimeEndsAt: session.endsAt });
+  if (note === null) return;
+  const endsAt = Math.min(session.endsAt, timeOf(note.lifetimeEndsAt) ?? session.endsAt);
+  writeNote({ ...note, lifetimeEndsAt: endsAt });
+}
+
+/** The inactivity limit is up, so this product's use of the session ends now, in every tab. */
+export function noteInactivityLimitPassed(accountId: string): void {
+  const sessionId = clerkSessionId() ?? readNote()?.sessionId;
+  if (sessionId !== undefined)
+    noteSessionLifetime(accountId, { id: sessionId, endsAt: Date.now() });
+}
+
+/**
+ * Whether this product already ended the use of the session that is signed in: a page loaded again,
+ * or another tab, must not open an account that is only waiting for its log out to go through.
+ */
+export function sessionUseHasEnded(accountId: string): boolean {
+  const note = readNote();
+  if (note === null || note.accountId !== accountId || note.sessionId === undefined) return false;
+  const current = clerkSessionId();
+  if (current !== null && current !== note.sessionId) return false;
+  if (note.idleLimitMs === undefined) return false;
+  const endsAt = timeOf(note.lifetimeEndsAt);
+  return endsAt !== null && Date.now() >= endsAt;
 }
 
 /** This page was showing an account when its session was found to be over, and the person did not end it here. */

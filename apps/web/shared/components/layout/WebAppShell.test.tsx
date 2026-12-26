@@ -35,6 +35,7 @@ const routerState = vi.hoisted(() => ({
   pathname: '/chat/projects',
 }));
 
+const shellLogout = vi.hoisted(() => vi.fn());
 const shellState = vi.hoisted(() => ({
   auth: {
     user: { id: 'user-1', name: 'Sid', email: 'sid@example.com' } as {
@@ -142,7 +143,6 @@ vi.mock('next/navigation', () => ({
 
 vi.mock('@/lib/identity/client', async (importOriginal) => ({
   ...(await importOriginal<ClientModule>()),
-  useSignOut: () => signOutState.signOut,
   useCurrentUser: () => ({ user: providerState.user }),
   useSession: () => ({ isLoaded: true, isSignedIn: true, userId: 'user-1' }),
 }));
@@ -476,7 +476,7 @@ vi.mock('@shared/stores/authentication-store', async (importOriginal) => ({
   ...(await importOriginal<AuthenticationStoreModule>()),
   useAuthStore: () => ({
     ...shellState.auth,
-    logout: vi.fn(),
+    logout: shellLogout,
   }),
 }));
 
@@ -512,7 +512,6 @@ vi.mock('@shared/components/agi/SidebarWordmark', () => ({
   SidebarWordmark: () => <div data-testid="wordmark" />,
 }));
 
-const signOutState = vi.hoisted(() => ({ signOut: vi.fn() }));
 const toastState = vi.hoisted(() =>
   Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn(), dismiss: vi.fn() }),
 );
@@ -1085,7 +1084,7 @@ describe('WebAppShell responsive navigation', () => {
    * so renaming a menu item is allowed and dropping the route is not.
    */
   it('says so when a log out from the account menu left the session alive', async () => {
-    signOutState.signOut.mockRejectedValueOnce(new Error('still active'));
+    shellLogout.mockRejectedValueOnce(new Error('still active'));
     render(
       <WebAppShell>
         <main>content</main>
