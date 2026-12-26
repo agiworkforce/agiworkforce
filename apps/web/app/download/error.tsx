@@ -9,10 +9,10 @@ import { logger } from '@shared/lib/logger';
 
 export default function DownloadError({
   error,
-  reset,
+  retry,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
+  retry: () => void;
 }) {
   useEffect(() => {
     logger.error('Download page error boundary caught', {
@@ -39,7 +39,7 @@ export default function DownloadError({
       <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
         <button
           type="button"
-          onClick={reset}
+          onClick={retry}
           className="inline-flex h-10 items-center justify-center rounded-full bg-primary px-6 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
         >
           <RefreshCw aria-hidden="true" className="me-2 h-4 w-4" />

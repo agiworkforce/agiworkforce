@@ -7,10 +7,10 @@ import { Trouble } from '@/features/site/entry/Trouble';
 
 export default function FeaturesError({
   error,
-  reset,
+  retry,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
+  retry: () => void;
 }) {
   useEffect(() => {
     logger.error('Features page error boundary caught', {
@@ -26,7 +26,7 @@ export default function FeaturesError({
       reference={error.digest ? `Error ID: ${error.digest}` : undefined}
       actions={
         <>
-          <button type="button" onClick={reset} className="s-btn">
+          <button type="button" onClick={retry} className="s-btn">
             Try again
           </button>
           <Link href="/" className="s-btn" data-kind="line">

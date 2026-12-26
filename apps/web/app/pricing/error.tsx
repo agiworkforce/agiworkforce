@@ -8,10 +8,10 @@ import { logger } from '@shared/lib/logger';
 
 export default function PricingError({
   error,
-  reset,
+  retry,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
+  retry: () => void;
 }) {
   useEffect(() => {
     logger.error('Pricing page error boundary caught', {
@@ -28,7 +28,7 @@ export default function PricingError({
           We could not load the pricing information. Please try again or check back shortly.
         </p>
         <div className="s-actions">
-          <button type="button" className="s-btn" onClick={reset}>
+          <button type="button" className="s-btn" onClick={retry}>
             Try again
           </button>
           <Link href="/" className="s-btn" data-kind="line">

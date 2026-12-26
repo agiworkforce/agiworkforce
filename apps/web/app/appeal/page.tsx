@@ -3,11 +3,13 @@ import { AuthLegalFooter } from '@/features/auth/AuthLegalFooter';
 import { AuthStepFrame } from '@/features/auth/AuthStepFrame';
 import { SuspensionAppeal } from '@/features/auth/SuspensionAppeal';
 import { buildMetadata } from '@/lib/seo/metadata';
+import { supportEmailDeliverable } from '@/lib/support/notifications/recipient';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata = buildMetadata({
   title: 'Appeal a suspension',
-  description:
-    'Appeal the suspension of your AGI account. A person reviews every appeal and replies to the account email address.',
+  description: 'Appeal the suspension of your AGI account. A person reviews every appeal.',
   path: '/appeal',
 });
 
@@ -24,7 +26,7 @@ export default function AppealPage() {
         }
         footer={<AuthLegalFooter />}
       >
-        <SuspensionAppeal signedIn={false} />
+        <SuspensionAppeal signedIn={false} emailDeliverable={supportEmailDeliverable()} />
       </AuthStepFrame>
     </AuthLayout>
   );

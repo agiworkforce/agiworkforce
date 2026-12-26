@@ -23,7 +23,7 @@ describe('chat error boundary', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     setOnline(false);
 
-    render(<ChatError error={new Error('Failed to fetch')} reset={vi.fn()} />);
+    render(<ChatError error={new Error('Failed to fetch')} retry={vi.fn()} />);
 
     expect(screen.getByText('You are offline')).toBeInTheDocument();
     expect(screen.getByRole('alert').textContent).toContain("you're offline");
@@ -33,7 +33,7 @@ describe('chat error boundary', () => {
   it('names the server when the request failed while online', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
-    render(<ChatError error={new TypeError('Failed to fetch')} reset={vi.fn()} />);
+    render(<ChatError error={new TypeError('Failed to fetch')} retry={vi.fn()} />);
 
     expect(screen.getByRole('alert').textContent).toContain('Could not reach the server.');
   });
@@ -41,7 +41,7 @@ describe('chat error boundary', () => {
   it('keeps the render wording for a genuine render failure', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
-    render(<ChatError error={new Error('Cannot read properties of undefined')} reset={vi.fn()} />);
+    render(<ChatError error={new Error('Cannot read properties of undefined')} retry={vi.fn()} />);
 
     expect(screen.getByText('Chat could not be displayed')).toBeInTheDocument();
     expect(screen.getByRole('alert').textContent).toContain("didn't display");
@@ -49,13 +49,13 @@ describe('chat error boundary', () => {
 
   it('offers a retry and a route back to chat in every case', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const reset = vi.fn();
+    const retry = vi.fn();
     setOnline(false);
 
-    render(<ChatError error={new Error('boom')} reset={reset} />);
+    render(<ChatError error={new Error('boom')} retry={retry} />);
 
     screen.getByRole('button', { name: 'Try again' }).click();
-    expect(reset).toHaveBeenCalledTimes(1);
+    expect(retry).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('link', { name: 'Back to chat' })).toHaveAttribute('href', '/chat');
   });
 });

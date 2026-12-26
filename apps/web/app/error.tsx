@@ -15,10 +15,10 @@ const SIGN_IN_HREF = '/login';
 
 export default function Error({
   error,
-  reset,
+  retry,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
+  retry: () => void;
 }) {
   useEffect(() => {
     logger.error('Unhandled Next.js error boundary caught', {
@@ -47,7 +47,7 @@ export default function Error({
       }
       actions={
         <>
-          <button type="button" onClick={reset} className="s-btn">
+          <button type="button" onClick={retry} className="s-btn">
             {t('boundary.tryAgain', 'Try again')}
           </button>
           <PageLink href={homeHref} omitWhenEmbedded className="s-btn" data-kind="line">

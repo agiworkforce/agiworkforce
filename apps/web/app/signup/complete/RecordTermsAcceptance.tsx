@@ -8,14 +8,20 @@ import { ADULT_ELIGIBILITY_ERROR_CODES } from '@agiworkforce/cloud-contracts';
 
 import { addCsrfHeaders } from '@/lib/client/csrf';
 import { SIGN_UP_AGREEMENT_NOT_APPLICABLE_STATUS } from '@/lib/auth/new-account';
-import { POLICY_LAST_UPDATED } from '@/lib/legal-constants';
+import { useProductIncidentOpen } from '@/lib/client/product-incident';
+import { CONTACT_EMAIL, POLICY_LAST_UPDATED, contactMailto } from '@/lib/legal-constants';
 import { beginChatHandoff } from '@/features/auth/chatHandoff';
 import { WELCOME_PATH } from '@/features/auth/postAuthDestination';
 import { NEW_CHAT_PATH } from '@/features/chat/lib/new-chat-entry';
 import { AuthProgress } from '@/features/auth/AuthProgress';
 import { AuthStepFrame } from '@/features/auth/AuthStepFrame';
 import { buildLoginCompleteUrl } from '@/features/auth/authRoutes';
-import { AUTH_MUTED_LINE_CLASS, AUTH_PRIMARY_BUTTON_CLASS } from '@/features/auth/authStyles';
+import {
+  AUTH_LINK_CLASS,
+  AUTH_MUTED_LINE_CLASS,
+  AUTH_PRIMARY_BUTTON_CLASS,
+} from '@/features/auth/authStyles';
+import { PageLink } from '@shared/components/layout/EmbeddedPage';
 import { useMarketingEmailGrant } from '@/features/auth/marketingEmailChoice';
 import { clearSignupAttemptMarkers, hasCurrentTermsGateMarker } from '../signupAttemptMarkers';
 
@@ -72,6 +78,32 @@ export function ContinueWithCurrentTerms({ redirectTo }: { redirectTo: string })
     <AuthStepFrame heading="Finishing signing in">
       <AuthProgress label="Taking you to your workspace" />
     </AuthStepFrame>
+  );
+}
+
+function TermsNotRecorded({ surface }: { surface: 'web-signup' | 'web-login' }) {
+  const incident = useProductIncidentOpen();
+  return (
+    <p className={AUTH_MUTED_LINE_CLASS} role="alert">
+      We could not record your agreement to the terms.{' '}
+      {incident ? (
+        <>
+          We are having a problem right now. You are signed in
+          {surface === 'web-signup' ? ' and do not need to sign up again' : ''}. See the{' '}
+          <PageLink href="/status" className={AUTH_LINK_CLASS}>
+            status page
+          </PageLink>{' '}
+          for updates.
+        </>
+      ) : (
+        'Try again to continue.'
+      )}{' '}
+      If this keeps happening, write to{' '}
+      <a href={contactMailto()} className={AUTH_LINK_CLASS}>
+        {CONTACT_EMAIL}
+      </a>
+      .
+    </p>
   );
 }
 
@@ -172,9 +204,7 @@ export function RecordTermsAcceptance({
   if (failure === 'retryable') {
     return (
       <div className="flex flex-col" data-testid="terms-record-failed">
-        <p className={AUTH_MUTED_LINE_CLASS} role="alert">
-          We could not record your agreement to the terms. Try again to continue.
-        </p>
+        <TermsNotRecorded surface={surface} />
         <button type="button" onClick={() => void record()} className={AUTH_PRIMARY_BUTTON_CLASS}>
           Try again
         </button>
