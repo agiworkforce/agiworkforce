@@ -81,8 +81,9 @@ function readCommand(name: string, value: string | undefined, problems: string[]
   if (!value?.trim()) return null;
   try {
     const words = splitCommand(value);
-    if (words.length > 0) return words;
-    problems.push(`${name} names no program`);
+    if (words[0]?.includes('{sha}')) problems.push(`${name} takes {sha} in its arguments only`);
+    else if (words.length > 0) return words;
+    else problems.push(`${name} names no program`);
   } catch (error) {
     problems.push(`${name}: ${error instanceof Error ? error.message : String(error)}`);
   }

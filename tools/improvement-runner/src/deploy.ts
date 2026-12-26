@@ -29,9 +29,10 @@ const TIMES: DeployTimes = {
 
 type Outcome = Omit<RunnerDeploymentResult, 'leaseToken'>;
 
+/** The program is the operator's own word. The commit comes over the network, so it is only an argument. */
 function commandFor(words: readonly string[], sha: string): { file: string; args: string[] } {
-  const [file = '', ...args] = words.map((word) => word.replaceAll('{sha}', sha));
-  return { file, args };
+  const [file = '', ...args] = words;
+  return { file, args: args.map((word) => word.replaceAll('{sha}', sha)) };
 }
 
 /** Reads production until it reports the commit twice in a row, and says what it reported last. */

@@ -89,6 +89,24 @@ describe('a deployment', () => {
     expect(JSON.stringify(call?.env)).not.toContain(GITHUB_TOKEN);
   });
 
+  it('starts the program the operator named, and none a commit names', async () => {
+    tool('named.mjs', { moves: true });
+    writeFileSync(
+      join(world.folder, commit),
+      `#!/bin/sh\nexec node ${join(world.folder, 'named.mjs')} ${commit}\n`,
+      { mode: 0o755 },
+    );
+    const runner = await world.runner(undefined, settings(tool('go.mjs', { moves: false })));
+    const config = { ...runner.config, deployCommand: [join(world.folder, '{sha}')] };
+    const outcome = await deploy(
+      { ...runner, config },
+      { ...DEPLOYMENT, commitSha: commit },
+      QUICK,
+    );
+    expect(outcome.state).toBe('failed');
+    expect(calls('named.mjs')).toEqual([]);
+  });
+
   it('is rolled back when production does not change, whatever the command printed', async () => {
     const runner = await world.runner(
       undefined,

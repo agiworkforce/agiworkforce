@@ -30,19 +30,19 @@ it, or when it comes from a branch of the repository itself, because a model rea
 
 All of them come from the environment.
 
-| Name                            | Needed | What it is                                                                |
-| ------------------------------- | ------ | ------------------------------------------------------------------------- |
-| `IMPROVEMENT_API_URL`           | yes    | the web app, such as the production address                               |
-| `IMPROVEMENT_RUNNER_TOKEN`      | yes    | the value the web app has under the same name, 32 characters or more      |
-| `IMPROVEMENT_RUNNER_ID`         | yes    | a name of its own for each runner: small letters, digits, dots and dashes |
-| `IMPROVEMENT_REPOSITORY`        | yes    | full path of a clone with its whole history                               |
-| `IMPROVEMENT_GITHUB_REPOSITORY` | yes    | `owner/name`, the same as the web app has under this name                 |
-| `IMPROVEMENT_GITHUB_TOKEN`      | yes    | see below                                                                 |
-| `IMPROVEMENT_ENGINE`            | yes    | `claude`                                                                  |
-| `IMPROVEMENT_PRODUCTION_URL`    | no     | read at `/api/version`; without it no web release is ever seen            |
-| `IMPROVEMENT_DEPLOY_COMMAND`    | no     | program and arguments; `{sha}` becomes the commit. Not a shell line       |
-| `IMPROVEMENT_ROLLBACK_COMMAND`  | no     | the same, with the commit production served before                        |
-| `IMPROVEMENT_ALLOW_UNSANDBOXED` | no     | `1` runs checks without a sandbox where there is none                     |
+| Name                            | Needed | What it is                                                                 |
+| ------------------------------- | ------ | -------------------------------------------------------------------------- |
+| `IMPROVEMENT_API_URL`           | yes    | the web app, such as the production address                                |
+| `IMPROVEMENT_RUNNER_TOKEN`      | yes    | the value the web app has under the same name, 32 characters or more       |
+| `IMPROVEMENT_RUNNER_ID`         | yes    | a name of its own for each runner: small letters, digits, dots and dashes  |
+| `IMPROVEMENT_REPOSITORY`        | yes    | full path of a clone with its whole history                                |
+| `IMPROVEMENT_GITHUB_REPOSITORY` | yes    | `owner/name`, the same as the web app has under this name                  |
+| `IMPROVEMENT_GITHUB_TOKEN`      | yes    | see below                                                                  |
+| `IMPROVEMENT_ENGINE`            | yes    | `claude`                                                                   |
+| `IMPROVEMENT_PRODUCTION_URL`    | no     | read at `/api/version`; without it no web release is ever seen             |
+| `IMPROVEMENT_DEPLOY_COMMAND`    | no     | program and arguments; `{sha}` in an argument becomes the commit. No shell |
+| `IMPROVEMENT_ROLLBACK_COMMAND`  | no     | the same, with the commit production served before                         |
+| `IMPROVEMENT_ALLOW_UNSANDBOXED` | no     | `1` runs checks without a sandbox where there is none                      |
 
 `GITHUB_API_URL`, `GITHUB_GRAPHQL_URL` and `GITHUB_SERVER_URL` are read when they are set, as GitHub
 Actions sets them.

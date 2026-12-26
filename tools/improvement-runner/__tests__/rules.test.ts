@@ -167,6 +167,7 @@ describe('settings', () => {
     [{ IMPROVEMENT_DEPLOY_COMMAND: 'deploy {sha}' }, /PRODUCTION_URL is needed/],
     [{ IMPROVEMENT_ENGINE: 'agi' }, /agi is refused: .*settings, hooks and instructions/],
     [{ IMPROVEMENT_DEPLOY_COMMAND: `deploy "x` }, /quote is not closed/],
+    [{ IMPROVEMENT_ROLLBACK_COMMAND: './{sha} now' }, /in its arguments only/],
   ])('refuses %j', (change, expected) => {
     expect(readConfig({ ...complete, ...change }).problems.join(' ')).toMatch(expected);
   });
