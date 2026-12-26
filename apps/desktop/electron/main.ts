@@ -1856,7 +1856,15 @@ const agentNotifier = createAgentNotifier({
   },
 });
 
-const hostedTurns = createHostedTurns(() => syncTray());
+const STOP_RUNNING_TURNS: HostCommand = 'stop-running-turns';
+
+const hostedTurns = createHostedTurns({
+  onChanged: () => syncTray(),
+  stopPage: (pageId) => {
+    const page = hostedPages().find(({ id }) => id === pageId);
+    page?.send(ELECTRON_IPC_CHANNELS.hostCommand, STOP_RUNNING_TURNS);
+  },
+});
 
 /** What a page said it has working is true only while that page is there. */
 function forgetTurnsWhenPageGoes(page: WebContents): void {
@@ -1971,20 +1979,24 @@ function hostedPages(): WebContents[] {
 /**
  * Asks each page to press its own Stop, which ends the work on our servers too,
  * and says what became of it. The command goes to pages that report nothing as
- * well: a turn may have started since.
+ * well: a turn may have started since. A page that is being replaced cannot act
+ * on it any more, so the page that takes its turns over is told again.
  */
 async function stopHostedTurns(): Promise<
   Pick<StopOutcome, 'hostedTurns' | 'unconfirmedTurns' | 'uncheckedWindows'>
 > {
   const pages = hostedPages();
-  const running = hostedTurns.running();
-  const command: HostCommand = 'stop-running-turns';
-  for (const page of pages) page.send(ELECTRON_IPC_CHANNELS.hostCommand, command);
-  const uncheckedWindows = pages.filter(
-    (page) =>
-      !hostedTurns.heardFrom(page.id) && isSignedInProductPage(page.getURL(), CLOUD_APP_ORIGIN),
-  ).length;
+  const running = hostedTurns.beginStop();
+  for (const page of pages) page.send(ELECTRON_IPC_CHANNELS.hostCommand, STOP_RUNNING_TURNS);
+  const silent = pages
+    .filter(
+      (page) =>
+        !hostedTurns.heardFrom(page.id) && isSignedInProductPage(page.getURL(), CLOUD_APP_ORIGIN),
+    )
+    .map((page) => page.id);
   const left = await hostedTurns.settled(running, HOSTED_STOP_WAIT_MS);
+  // A page that was still loading has often reported by now.
+  const uncheckedWindows = silent.filter((pageId) => !hostedTurns.heardFrom(pageId)).length;
   return {
     hostedTurns: running.length - left.length,
     unconfirmedTurns: left.length,

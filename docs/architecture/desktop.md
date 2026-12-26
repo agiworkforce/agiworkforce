@@ -215,7 +215,9 @@ it opens and on every change. Stop Agents sends the host command `stop-running-t
 and Quick Ask without bringing one to the front; the page presses its own Stop for each and holds its
 queued messages. The shell waits up to four seconds for the reports to clear, then says what ended,
 what was not confirmed, and whether a page never reported (`electron/hostedTurns.ts`,
-`electron/stopReport.ts`). A page from before the command ignores it, and an older shell has no
+`electron/stopReport.ts`). A page that is being replaced cannot act on the command, and its turns go on
+without it, so for half a minute the shell tells a page that takes over a stopped turn again, and it
+claims no end for a turn whose page went before it said so. A page from before the command ignores it, and an older shell has no
 `setRunningTurns` for the page to call.
 
 A chat run or a coding turn goes on when the page that showed it is replaced (New Chat, a reload) or

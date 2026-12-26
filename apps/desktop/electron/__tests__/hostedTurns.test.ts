@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createHostedTurns } from '../hostedTurns';
+import { STOP_REMEMBERED_MS, createHostedTurns } from '../hostedTurns';
 import { stopReport, type StopOutcome } from '../stopReport';
 
 const nothing = { running: [], onThisComputer: [] };
@@ -14,7 +14,7 @@ describe('the turns the hosted pages have working', () => {
 
   it('counts a chat open in two windows once, and drops what a page had when it goes', () => {
     const changed = vi.fn();
-    const turns = createHostedTurns(changed);
+    const turns = createHostedTurns({ onChanged: changed, stopPage: vi.fn() });
     turns.report(1, { running: ['a', 'b'], onThisComputer: ['b'] });
     turns.report(2, { running: ['b', 'c'], onThisComputer: [] });
 
@@ -26,14 +26,14 @@ describe('the turns the hosted pages have working', () => {
   });
 
   it('tells a page with nothing working from one that never said', () => {
-    const turns = createHostedTurns(vi.fn());
+    const turns = createHostedTurns({ onChanged: vi.fn(), stopPage: vi.fn() });
     expect(turns.heardFrom(1)).toBe(false);
     turns.report(1, nothing);
     expect(turns.heardFrom(1)).toBe(true);
   });
 
   it('waits for the pages to say the work ended, and no longer than it was told', async () => {
-    const turns = createHostedTurns(vi.fn());
+    const turns = createHostedTurns({ onChanged: vi.fn(), stopPage: vi.fn() });
     turns.report(1, { running: ['a', 'b'], onThisComputer: [] });
     const ended = turns.settled(['a', 'b'], 1_000);
     turns.report(1, { running: ['new'], onThisComputer: [] });
@@ -44,6 +44,63 @@ describe('the turns the hosted pages have working', () => {
     turns.report(1, { running: ['b'], onThisComputer: [] });
     await vi.advanceTimersByTimeAsync(1_000);
     await expect(cutOff).resolves.toEqual(['b']);
+  });
+
+  it('tells a page that takes the place of a stopped one, once it says the turn still runs', async () => {
+    const stopPage = vi.fn();
+    const turns = createHostedTurns({ onChanged: vi.fn(), stopPage });
+    turns.report(1, { running: ['a'], onThisComputer: [] });
+    const ended = turns.settled(turns.beginStop(), 4_000);
+    turns.forget(1);
+    turns.report(1, { running: ['a'], onThisComputer: [] });
+    expect(stopPage).toHaveBeenCalledExactlyOnceWith(1);
+
+    turns.report(1, { running: ['a'], onThisComputer: ['a'] });
+    expect(stopPage).toHaveBeenCalledTimes(1);
+    turns.report(1, nothing);
+    await expect(ended).resolves.toEqual([]);
+  });
+
+  it('claims no end for a turn whose page went before it could say so', async () => {
+    const stopPage = vi.fn();
+    const turns = createHostedTurns({ onChanged: vi.fn(), stopPage });
+    turns.report(1, { running: ['a'], onThisComputer: [] });
+    turns.forget(1);
+    expect(turns.running()).toEqual([]);
+    const cutOff = turns.settled(turns.beginStop(), 4_000);
+    await vi.advanceTimersByTimeAsync(4_000);
+    await expect(cutOff).resolves.toEqual(['a']);
+
+    turns.report(1, { running: ['a'], onThisComputer: [] });
+    expect(stopPage).toHaveBeenCalledExactlyOnceWith(1);
+  });
+
+  it('tells the window that takes over a stopped turn, and none that starts another', () => {
+    const stopPage = vi.fn();
+    const turns = createHostedTurns({ onChanged: vi.fn(), stopPage });
+    turns.report(1, { running: ['a'], onThisComputer: [] });
+    turns.report(2, nothing);
+    turns.beginStop();
+    turns.forget(1);
+    turns.report(2, { running: ['new'], onThisComputer: [] });
+    expect(stopPage).not.toHaveBeenCalled();
+    turns.report(2, { running: ['a', 'new'], onThisComputer: [] });
+    expect(stopPage).toHaveBeenCalledExactlyOnceWith(2);
+  });
+
+  it('leaves alone a chat that is asked again once it stopped, and one long after the stop', () => {
+    const stopPage = vi.fn();
+    const turns = createHostedTurns({ onChanged: vi.fn(), stopPage });
+    turns.report(1, { running: ['a', 'b'], onThisComputer: [] });
+    turns.beginStop();
+    turns.report(1, { running: ['b'], onThisComputer: [] });
+    turns.report(1, { running: ['a', 'b'], onThisComputer: [] });
+    expect(stopPage).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(STOP_REMEMBERED_MS);
+    turns.forget(1);
+    turns.report(1, { running: ['b'], onThisComputer: [] });
+    expect(stopPage).not.toHaveBeenCalled();
   });
 });
 
