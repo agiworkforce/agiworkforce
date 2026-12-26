@@ -83,6 +83,7 @@
   "chatNotice.cancellationFailed": "取消失败。",
   "chatNotice.runtimeFailed": "AGI 本地运行时出现故障。",
   "chatNotice.storedTurnStopped": "上一轮提前停止了。你可以在这里继续。",
+  "chatNotice.continueAfterReload": "你工作时窗口重新加载了。请从停下的地方继续。先检查已经完成的内容，不要重复已完成的编辑或命令。",
   "chatNotice.turnFailed": "本地开发者轮次失败。",
   "chatNotice.sessionRunningElsewhere": "此开发者会话仍在其他客户端中运行。请在该客户端中停止它，或等待其变为空闲状态。",
   "chatNotice.sessionAwaitingApprovalElsewhere": "此开发者会话正在其他客户端中等待审批。请先在该客户端中处理，然后再在此处恢复。",

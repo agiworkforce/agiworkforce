@@ -51,6 +51,7 @@ import { setupCommands } from './core/commandSetup';
 import { announceExtensionUpdate, announceMissingNativeChat } from './core/hostNotices';
 import { markInUse, whenInUse } from './core/startupWork';
 import { registerSessionAutoArchive } from './features/trees/sessionAutoArchive';
+import { hasTurnToContinue, setWindowClosing } from './features/sidebar-webview/interruptedTurn';
 import { trackLastTextEditor } from './platform/lastTextEditor';
 import { answerEditorQuery } from './data/editorAnswers';
 import { activateProductAnalytics } from './features/analytics/productAnalytics';
@@ -83,6 +84,7 @@ function reportBootFailure(subsystem: string, err: unknown, impact: string): voi
 }
 
 export function activate(context: vscode.ExtensionContext): void {
+  setWindowClosing(false);
   initializeAgentModeConsent(context);
   keepAccountComparisonsIn(context.globalState);
 
@@ -398,6 +400,9 @@ export function activate(context: vscode.ExtensionContext): void {
         diagnosticsProvider: providers.diagnosticsProvider,
       });
       void resumePendingDeveloperSession(context.globalState);
+      if (vscode.workspace.isTrusted && hasTurnToContinue(context.workspaceState, 'sidebar')) {
+        void vscode.commands.executeCommand('agi-workforce.sidebar.focus', { preserveFocus: true });
+      }
     } catch (err) {
       reportBootFailure(
         'commands',
@@ -532,6 +537,7 @@ export function activate(context: vscode.ExtensionContext): void {
 }
 
 export async function deactivate(): Promise<void> {
+  setWindowClosing(true);
   const localRuntimes = activeLocalRuntimes;
   activeLocalRuntimes = undefined;
   await localRuntimes?.shutdownAll();

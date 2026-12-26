@@ -1488,6 +1488,16 @@ ${LOCAL_CAPABILITY_TABS.map(
             </div>
             <div class="setting-row">
               <div>
+                <label class="setting-name" for="setting-continue-after-reload">Continue after a reload</label>
+                <span class="setting-description">Go on with a response that a window reload cut off, if it was less than an hour ago. It never goes on by itself after you stopped it, while it waited for your approval, or in Bypass mode.</span>
+              </div>
+              <label class="toggle">
+                <input id="setting-continue-after-reload" data-setting="continueAfterReload" data-kind="boolean" type="checkbox" />
+                <span class="toggle-track" aria-hidden="true"></span>
+              </label>
+            </div>
+            <div class="setting-row">
+              <div>
                 <label class="setting-name" for="setting-context-lines">Context lines</label>
                 <span class="setting-description">
                   Surrounding editor lines included with cloud-backed utility requests.
@@ -2346,6 +2356,7 @@ ${capabilityTabs}
           'composer.enterBehavior': 'Send key',
           'composer.escapeStops': 'Escape stops response',
           'chat.focusView': 'Focus view',
+          continueAfterReload: 'Continue after a reload',
           contextLines: 'Context lines',
           'editorContext.autoAttach': 'Editor context',
           'editorContext.attachOpenFile': 'Open file context',

@@ -86,6 +86,7 @@
   "chatNotice.cancellationFailed": "Cancellation failed.",
   "chatNotice.runtimeFailed": "The AGI local runtime failed.",
   "chatNotice.storedTurnStopped": "The previous turn stopped early. You can continue here.",
+  "chatNotice.continueAfterReload": "The window reloaded while you were working. Continue from where you stopped. Check first what is already done, and do not repeat finished edits or commands.",
   "chatNotice.turnFailed": "The local developer turn failed.",
   "chatNotice.sessionRunningElsewhere": "This developer session is still running in another client. Stop it there or wait until it becomes idle.",
   "chatNotice.sessionAwaitingApprovalElsewhere": "This developer session is awaiting approval in another client. Resolve it there before resuming here.",

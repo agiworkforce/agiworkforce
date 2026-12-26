@@ -69,6 +69,7 @@
         "agiWorkforce.chat.lockEditorGroups",
         "agiWorkforce.terminal.usePythonEnvironment",
         "agiWorkforce.chat.focusView",
+        "agiWorkforce.continueAfterReload",
         "agiWorkforce.context.warningPercent",
         "agiWorkforce.editorContext.saveOpenFileBeforeSend",
         "agiWorkforce.archiveInactiveSessionsDays",
@@ -1304,6 +1305,12 @@
           "scope": "application",
           "default": false,
           "description": "Keep tool activity collapsed until you open it. Plans, approvals, and questions stay visible."
+        },
+        "agiWorkforce.continueAfterReload": {
+          "type": "boolean",
+          "scope": "application",
+          "default": true,
+          "description": "Go on with a response that a window reload cut off, if it was less than an hour ago. It never goes on by itself after you stopped it, while it waited for your approval, or in Bypass mode."
         },
         "agiWorkforce.contextLines": {
           "type": "number",

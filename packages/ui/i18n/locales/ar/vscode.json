@@ -98,6 +98,7 @@
   "chatNotice.cancellationFailed": "فشل الإلغاء.",
   "chatNotice.runtimeFailed": "فشل وقت التشغيل المحلي في AGI.",
   "chatNotice.storedTurnStopped": "توقفت الجولة السابقة قبل اكتمالها. يمكنك المتابعة هنا.",
+  "chatNotice.continueAfterReload": "أُعيد تحميل النافذة أثناء عملك. تابع من حيث توقفت. تحقق أولًا مما اكتمل، ولا تكرر التعديلات أو الأوامر المنتهية.",
   "chatNotice.turnFailed": "فشلت جولة التطوير المحلية.",
   "chatNotice.sessionRunningElsewhere": "لا تزال جلسة التطوير هذه قيد التشغيل في عميل آخر. أوقفها هناك أو انتظر حتى تصبح خاملة.",
   "chatNotice.sessionAwaitingApprovalElsewhere": "جلسة التطوير هذه بانتظار موافقة في عميل آخر. عالج الأمر هناك قبل استئنافها هنا.",

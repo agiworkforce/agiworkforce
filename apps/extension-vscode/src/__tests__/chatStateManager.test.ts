@@ -58,6 +58,7 @@ import {
   currentAccountStanding,
   reportAccountStanding,
 } from '../features/account-notice/accountStanding';
+import { setWindowClosing } from '../features/sidebar-webview/interruptedTurn';
 import { Config } from '../platform/config';
 import * as accountAccess from '../features/surfaces/accountAccess';
 import * as memoryCommands from '../memory/memoryCommands';
@@ -798,6 +799,176 @@ describe('ChatStateManager local turn lifecycle', () => {
     await vi.waitFor(() =>
       expect(harness.context.workspaceState.get('agiWorkforce.openThread.sidebar')).toBeUndefined(),
     );
+  });
+
+  describe('a turn that a window reload cut off', () => {
+    const RECORD = 'agiWorkforce.interruptedTurn.sidebar';
+    const cutOff = (over: Partial<ThreadReadResponse> = {}): ThreadReadResponse => ({
+      thread: threadSummary({ id: 'cut-1' }),
+      messages: [
+        { role: 'user', text: 'Rename the module' },
+        { role: 'assistant', text: 'I renamed two files.\n\n[stopped]' },
+      ],
+      transcriptTruncated: false,
+      ...over,
+    });
+    const record = (over: Record<string, unknown> = {}) => ({
+      threadId: 'cut-1',
+      at: Date.now() - 60_000,
+      agentMode: 'plan',
+      approvalOpen: false,
+      continued: false,
+      disallowedTools: ['run_command'],
+      ...over,
+    });
+    const reopen = async (
+      saved: Record<string, unknown>,
+      conversation = cutOff(),
+    ): Promise<ReturnType<typeof makeHarness>> => {
+      const harness = makeHarness({ resolvedConversation: conversation });
+      await harness.context.workspaceState.update('agiWorkforce.openThread.sidebar', 'cut-1');
+      await harness.context.workspaceState.update(RECORD, saved);
+      harness.manager.bindRestoreKey('sidebar', true);
+      await harness.manager.handleMessage({ type: 'ready' });
+      return harness;
+    };
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+    const complete = (threadId: string): LocalRuntimeEvent => ({
+      type: 'turn_completed',
+      threadId,
+      turnId: 'turn-1',
+      status: 'completed',
+      response: 'done',
+      inputTokens: 1,
+      outputTokens: 1,
+    });
+
+    afterEach(() => setWindowClosing(false));
+
+    it('is recorded while it runs, without what was written, and forgotten when it ends', async () => {
+      const harness = makeHarness();
+      harness.manager.bindRestoreKey('sidebar', true);
+      const send = harness.manager.handleMessage({
+        type: 'sendMessage',
+        payload: { text: 'A private request' },
+      });
+      const saved = () => harness.context.workspaceState.get<Record<string, unknown>>(RECORD);
+      await vi.waitFor(() => expect(saved()).toMatchObject({ threadId: 'thread-1' }));
+      expect(saved()).toMatchObject({ approvalOpen: false, continued: false });
+      expect(JSON.stringify(saved())).not.toContain('private');
+
+      harness.emit({
+        type: 'approval_requested',
+        threadId: 'thread-1',
+        turnId: 'turn-1',
+        requestId: 'approval-1',
+        kind: 'Exec { command: "pnpm test" }',
+        summary: 'Allow this command?',
+        detail: 'pnpm test',
+      });
+      await vi.waitFor(() => expect(saved()).toMatchObject({ approvalOpen: true }));
+      await harness.manager.handleMessage({
+        type: 'respondToApproval',
+        payload: { requestId: 'approval-1', decision: 'once' },
+      });
+      await vi.waitFor(() => expect(saved()).toMatchObject({ approvalOpen: false }));
+
+      harness.emit(complete('thread-1'));
+      await send;
+      expect(saved()).toBeUndefined();
+    });
+
+    it('is forgotten by Stop but kept when the closing window stops it', async () => {
+      const harness = makeHarness();
+      harness.manager.bindRestoreKey('sidebar', true);
+      const saved = () => harness.context.workspaceState.get<Record<string, unknown>>(RECORD);
+      let send = harness.manager.handleMessage({ type: 'sendMessage', payload: { text: 'One' } });
+      await vi.waitFor(() => expect(saved()).toBeDefined());
+      await harness.manager.handleMessage({ type: 'cancel' });
+      expect(saved()).toBeUndefined();
+      await send;
+
+      send = harness.manager.handleMessage({ type: 'sendMessage', payload: { text: 'Two' } });
+      await vi.waitFor(() => expect(saved()).toBeDefined());
+      setWindowClosing(true);
+      harness.manager.cancelInFlight();
+      await send;
+      expect(saved()).toMatchObject({ threadId: 'thread-1' });
+    });
+
+    it('goes on once, with the mode and the tools the chat had', async () => {
+      const harness = await reopen(record());
+      await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+      expect(harness.runtime.startTurn.mock.calls.at(0)?.at(0)).toMatchObject({
+        threadId: 'cut-1',
+        agentMode: 'plan',
+        input: expect.arrayContaining([
+          expect.objectContaining({
+            text: expect.stringContaining('do not repeat finished edits'),
+          }),
+        ]),
+      });
+      expect(harness.manager.sessionDisallowedTools()).toEqual(['run_command']);
+      expect(harness.posted).toContainEqual({
+        type: 'addUserMessage',
+        payload: { text: expect.stringContaining('Continue from where you stopped') },
+      });
+      await vi.waitFor(() =>
+        expect(harness.context.workspaceState.get(RECORD)).toMatchObject({ continued: true }),
+      );
+
+      const again = await reopen(harness.context.workspaceState.get(RECORD)!);
+      await settle();
+      expect(again.runtime.startTurn).not.toHaveBeenCalled();
+      harness.emit(complete('cut-1'));
+    });
+
+    it.each<[string, Record<string, unknown>, ThreadReadResponse?]>([
+      ['it was over an hour ago', { at: Date.now() - 61 * 60_000 }],
+      ['an approval was open', { approvalOpen: true }],
+      ['it ran in Bypass mode', { agentMode: 'bypass' }],
+      ['the record is of another chat', { threadId: 'other-1' }],
+      ['the record cannot be read', { agentMode: 'anything' }],
+      [
+        'the reply had finished',
+        {},
+        cutOff({
+          messages: [
+            { role: 'user', text: 'Rename the module' },
+            { role: 'assistant', text: 'All done.' },
+          ],
+        }),
+      ],
+      [
+        'another window holds the chat',
+        {},
+        cutOff({
+          thread: threadSummary({
+            id: 'cut-1',
+            writer: { holderLabel: 'another window', heldByThisHost: false, stale: false },
+          } as never),
+        }),
+      ],
+    ])('shows the chat and waits when %s', async (_why, over, conversation) => {
+      const harness = await reopen(record(over), conversation);
+      await settle();
+      expect(harness.manager.activeThreadId()).toBe('cut-1');
+      expect(harness.runtime.startTurn).not.toHaveBeenCalled();
+      expect(harness.posted.some((message) => message.type === 'addUserMessage')).toBe(false);
+      expect(harness.context.workspaceState.get(RECORD)).toBeUndefined();
+    });
+
+    it('waits when the setting is off', async () => {
+      const off = vi.spyOn(Config, 'continueAfterReload').mockReturnValue(false);
+      try {
+        const harness = await reopen(record());
+        await settle();
+        expect(harness.manager.activeThreadId()).toBe('cut-1');
+        expect(harness.runtime.startTurn).not.toHaveBeenCalled();
+      } finally {
+        off.mockRestore();
+      }
+    });
   });
 
   it('applies a code block to the text editor the user left when the chat panel has focus', async () => {

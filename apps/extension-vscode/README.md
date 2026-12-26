@@ -149,6 +149,7 @@ the Start menu.
 | `agiWorkforce.composer.followUpBehavior`     | `queue`                               | Whether a message sent mid-turn queues or steers. `Ctrl/Cmd+Enter` uses the other behavior once. |
 | `agiWorkforce.composer.escapeStops`          | `false`                               | Allow Escape in the composer to stop the active response.                                        |
 | `agiWorkforce.chat.focusView`                | `false`                               | Keep running tool activity collapsed. Toggle it from More actions or the Command Palette.        |
+| `agiWorkforce.continueAfterReload`           | `true`                                | Go on with a response a window reload cut off, if that was less than an hour ago.                |
 | `agiWorkforce.contextLines`                  | `50`                                  | Surrounding lines included as context.                                                           |
 | `agiWorkforce.context.warningPercent`        | `90`                                  | Warn at this percentage of the context window. Use `0` to turn off the warning.                  |
 | `agiWorkforce.editorContext.attachOpenFile`  | `true`                                | Include the open file when automatic editor context is enabled.                                  |

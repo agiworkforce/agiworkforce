@@ -36,6 +36,7 @@ export interface MutableConfigValues {
   'composer.enterBehavior': ComposerEnterBehavior;
   'composer.escapeStops': boolean;
   'chat.focusView': boolean;
+  continueAfterReload: boolean;
   contextLines: number;
   'editorContext.autoAttach': boolean;
   'editorContext.attachOpenFile': boolean;
@@ -94,6 +95,7 @@ export const SETTINGS_PANEL_SETTING_KEYS = [
   'composer.enterBehavior',
   'composer.escapeStops',
   'chat.focusView',
+  'continueAfterReload',
   'editorContext.autoAttach',
   'editorContext.attachOpenFile',
   'editorContext.saveOpenFileBeforeSend',
@@ -294,6 +296,9 @@ export const Config = {
   focusView(): boolean {
     return getUserScoped<boolean>('chat.focusView', false) === true;
   },
+  continueAfterReload(): boolean {
+    return getUserScoped<boolean>('continueAfterReload', true) === true;
+  },
   contextLines(): number {
     return get<number>('contextLines', DEFAULTS.contextLines);
   },
@@ -359,6 +364,7 @@ export const Config = {
       'composer.enterBehavior': this.composerEnterBehavior(),
       'composer.escapeStops': this.composerEscapeStops(),
       'chat.focusView': this.focusView(),
+      continueAfterReload: this.continueAfterReload(),
       contextLines: this.contextLines(),
       'editorContext.autoAttach': this.editorContextAutoAttach(),
       'editorContext.attachOpenFile': this.editorContextAttachOpenFile(),

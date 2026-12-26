@@ -89,6 +89,7 @@
   "chatNotice.cancellationFailed": "Annullamento non riuscito.",
   "chatNotice.runtimeFailed": "Errore del runtime locale di AGI.",
   "chatNotice.storedTurnStopped": "Il turno precedente si è interrotto prima di concludersi. Puoi continuare qui.",
+  "chatNotice.continueAfterReload": "La finestra è stata ricaricata mentre lavoravi. Continua da dove ti sei fermato. Controlla prima che cosa è già fatto e non ripetere modifiche o comandi già completati.",
   "chatNotice.turnFailed": "Il turno locale della sessione di sviluppo non è riuscito.",
   "chatNotice.sessionRunningElsewhere": "Questa sessione di sviluppo è ancora in esecuzione in un altro client. Interrompila lì o attendi che diventi inattiva.",
   "chatNotice.sessionAwaitingApprovalElsewhere": "Questa sessione di sviluppo è in attesa di approvazione in un altro client. Gestisci l'approvazione lì prima di riprenderla qui.",

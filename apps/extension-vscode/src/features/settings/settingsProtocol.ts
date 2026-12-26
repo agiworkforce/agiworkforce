@@ -117,6 +117,7 @@ const settingValueSchemas = {
   'composer.enterBehavior': z.enum(['enter', 'modifierIfMultiline', 'modifier']),
   'composer.escapeStops': z.boolean(),
   'chat.focusView': z.boolean(),
+  continueAfterReload: z.boolean(),
   contextLines: z.number().int().min(0).max(500),
   'editorContext.autoAttach': z.boolean(),
   'editorContext.attachOpenFile': z.boolean(),

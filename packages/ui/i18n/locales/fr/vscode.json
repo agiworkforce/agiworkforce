@@ -89,6 +89,7 @@
   "chatNotice.cancellationFailed": "Échec de l'annulation.",
   "chatNotice.runtimeFailed": "Le runtime local d'AGI a échoué.",
   "chatNotice.storedTurnStopped": "Le tour précédent s’est arrêté en cours de route. Vous pouvez continuer ici.",
+  "chatNotice.continueAfterReload": "La fenêtre a été rechargée pendant que tu travaillais. Reprends là où tu t’es arrêté. Vérifie d’abord ce qui est déjà fait et ne répète pas les modifications ni les commandes terminées.",
   "chatNotice.turnFailed": "Le tour local de la session de développement a échoué.",
   "chatNotice.sessionRunningElsewhere": "Cette session de développement est toujours en cours dans un autre client. Arrêtez-la depuis ce client ou attendez qu'elle soit inactive.",
   "chatNotice.sessionAwaitingApprovalElsewhere": "Cette session de développement attend une approbation dans un autre client. Traitez-la depuis ce client avant de reprendre la session ici.",

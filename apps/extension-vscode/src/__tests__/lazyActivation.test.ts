@@ -124,6 +124,31 @@ describe('background work waits for the user to reach for AGI', () => {
     expect(memoryRefresh).toHaveBeenCalledTimes(1);
   });
 
+  it('shows the chat view again when a reload cut off a turn in it, and not otherwise', async () => {
+    const shown = () =>
+      vi
+        .mocked(vscode.commands.executeCommand)
+        .mock.calls.filter(([command]) => command === 'agi-workforce.sidebar.focus');
+    const context = new vscode.ExtensionContext();
+    const record = {
+      threadId: 'cut-1',
+      at: Date.now(),
+      agentMode: 'auto',
+      approvalOpen: true,
+      continued: false,
+    };
+    await context.workspaceState.update('agiWorkforce.interruptedTurn.sidebar', record);
+    activate(context);
+    expect(shown()).toEqual([]);
+
+    await context.workspaceState.update('agiWorkforce.interruptedTurn.sidebar', {
+      ...record,
+      approvalOpen: false,
+    });
+    activate(context);
+    expect(shown()).toEqual([['agi-workforce.sidebar.focus', { preserveFocus: true }]]);
+  });
+
   it('starts them when the activity-bar view is opened', () => {
     activate(new vscode.ExtensionContext());
     expect(heartbeat).not.toHaveBeenCalled();

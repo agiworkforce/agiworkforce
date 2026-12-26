@@ -83,6 +83,7 @@
   "chatNotice.cancellationFailed": "취소하지 못했습니다.",
   "chatNotice.runtimeFailed": "AGI 로컬 런타임이 실패했습니다.",
   "chatNotice.storedTurnStopped": "이전 턴이 완료되기 전에 중단되었습니다. 여기에서 계속할 수 있습니다.",
+  "chatNotice.continueAfterReload": "작업하는 동안 창이 다시 로드되었습니다. 멈춘 곳부터 계속하세요. 먼저 이미 끝난 작업을 확인하고, 완료된 편집이나 명령은 반복하지 마세요.",
   "chatNotice.turnFailed": "로컬 개발자 턴이 실패했습니다.",
   "chatNotice.sessionRunningElsewhere": "이 개발자 세션은 다른 클라이언트에서 아직 실행 중입니다. 해당 클라이언트에서 중지하거나 유휴 상태가 될 때까지 기다리세요.",
   "chatNotice.sessionAwaitingApprovalElsewhere": "이 개발자 세션은 다른 클라이언트에서 승인을 기다리고 있습니다. 여기서 재개하기 전에 해당 클라이언트에서 처리하세요.",

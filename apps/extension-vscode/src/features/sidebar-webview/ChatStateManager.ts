@@ -301,6 +301,7 @@ import { clearActiveCloudProject } from '../projects/activeProject';
 import { OPEN_PROJECT_COMMAND } from '../projects/projectsTree';
 import { resolveStartSuggestions, type StartSuggestions } from './startSuggestions';
 import type { SessionReceipt } from './sessionReceipt';
+import { InterruptedTurnRecord, mayContinue, type InterruptedTurn } from './interruptedTurn';
 import type {
   SlashCommandListResponse,
   SlashCommandRunResponse,
@@ -1299,6 +1300,7 @@ export class ChatStateManager {
     private readonly _localRuntimes?: LocalRuntimePool,
     private readonly _diffDecorationProvider?: DiffDecorationProvider,
   ) {
+    this._runningTurnRecord = new InterruptedTurnRecord(_workspaceState, () => this._restoreKey);
     this._activeModel = Config.model();
     this._cliCapabilities = new CliCapabilityAdapter(this._localRuntimes);
     this._editorContextListeners.push(
@@ -3086,6 +3088,8 @@ export class ChatStateManager {
   }
 
   private _restoreKey: string | undefined;
+  private _continuingAfterReload = false;
+  private readonly _runningTurnRecord: InterruptedTurnRecord;
 
   /** Posts the model sheet's groups; `'starting'` while the local runtime is still coming up. */
   private async _postModelPicker(
@@ -3320,7 +3324,9 @@ export class ChatStateManager {
 
   bindRestoreKey(key: string, restore: boolean): void {
     this._restoreKey = key;
-    if (!restore) this._rememberOpenThread();
+    if (restore) return;
+    this._rememberOpenThread();
+    void this._runningTurnRecord.take();
   }
 
   private _restoreStorageKey(): string | undefined {
@@ -3377,12 +3383,69 @@ export class ChatStateManager {
     if (this._thread !== undefined || !vscode.workspace.isTrusted) return;
     const threadId = this._workspaceState.get<string>(key);
     if (threadId === undefined || threadId === '') return;
-    if (
-      !(await this._resumeConversation(threadId, ++this._resumeAttemptSeq)) &&
-      this._thread === undefined
-    ) {
-      await this._workspaceState.update(key, undefined);
+    const interrupted = await this._runningTurnRecord.take();
+    if (!(await this._resumeConversation(threadId, ++this._resumeAttemptSeq))) {
+      if (this._thread === undefined) await this._workspaceState.update(key, undefined);
+      return;
     }
+    if (interrupted?.threadId === threadId) void this._continueInterruptedTurn(interrupted);
+  }
+
+  private async _continueInterruptedTurn(turn: InterruptedTurn): Promise<void> {
+    const thread = this._thread;
+    const last = this._loadedConversation?.messages.at(-1);
+    const answered =
+      this._loadedConversation?.stoppedTurnNotice === undefined &&
+      last?.role === 'assistant' &&
+      last.stopped !== true;
+    if (thread?.id !== turn.threadId || answered || !mayContinue(turn)) return;
+    const epoch = this._conversationEpoch;
+    const attempt = this._resumeAttemptSeq;
+    let writer: ThreadReadResponse['thread']['writer'];
+    try {
+      writer = (await thread.runtime.readThread(thread.id)).thread.writer;
+    } catch {
+      return;
+    }
+    if (writer !== undefined && !writer.heldByThisHost && !writer.stale) return;
+    if (
+      this._thread !== thread ||
+      this._conversationEpoch !== epoch ||
+      this._resumeAttemptSeq !== attempt ||
+      this.turnInFlight()
+    ) {
+      return;
+    }
+    // The chat's own limits lived in the window that closed. Going on without them
+    // would let the agent do more than the person allowed.
+    this._mode = turn.agentMode;
+    if (turn.disallowedTools !== undefined) {
+      this._disallowedTools.set(thread.id, turn.disallowedTools);
+    }
+    this._postAgentMode();
+    const text = t('chatNotice.continueAfterReload');
+    this._post({ type: 'addUserMessage', payload: { text } });
+    this._continuingAfterReload = true;
+    try {
+      await this._handleSendMessage(text);
+    } finally {
+      this._continuingAfterReload = false;
+    }
+  }
+
+  private _recordRunningTurn(threadId: string): void {
+    const continued = this._continuingAfterReload;
+    this._continuingAfterReload = false;
+    this._runningTurnRecord.begin(() => {
+      const disallowedTools = this._disallowedTools.get(threadId);
+      return {
+        threadId,
+        agentMode: this.sessionAgentMode(),
+        approvalOpen: this._pendingApprovals.size > 0,
+        continued,
+        ...(disallowedTools === undefined ? {} : { disallowedTools: [...disallowedTools] }),
+      };
+    });
   }
 
   public async resumeConversation(threadId: string): Promise<boolean> {
@@ -4162,6 +4225,7 @@ export class ChatStateManager {
     } finally {
       if (!stillAsking && this._pendingApprovals.get(requestId) === pending) {
         this._pendingApprovals.delete(requestId);
+        this._runningTurnRecord.refresh();
       }
     }
   }
@@ -4174,6 +4238,7 @@ export class ChatStateManager {
       return;
     }
     this._pendingApprovals.delete(requestId);
+    this._runningTurnRecord.refresh();
     if (pending.proposed !== undefined) void discardProposedChange(requestId);
     this._post({
       type: 'approvalResolved',
@@ -4195,6 +4260,7 @@ export class ChatStateManager {
     const pending = this._pendingApprovals.get(answer.requestId);
     if (pending === undefined || pending.threadId !== answer.threadId) return;
     this._pendingApprovals.delete(answer.requestId);
+    this._runningTurnRecord.refresh();
     if (pending.proposed !== undefined) void discardProposedChange(answer.requestId);
     this._post({
       type: 'approvalResolved',
@@ -6314,6 +6380,7 @@ export class ChatStateManager {
           await completion;
           return false;
         }
+        this._recordRunningTurn(thread.id);
         if (queued) {
           this._post({
             type: 'turnStarted',
@@ -6346,6 +6413,7 @@ export class ChatStateManager {
         notificationSubscription.dispose();
         eventSubscription.dispose();
         if (this._activeTurn?.turnId === activeTurnId) delete this._activeTurn;
+        this._runningTurnRecord.end();
       }
       if (this._thread === thread) this._tellChatStanding(thread);
       return true;
@@ -7812,6 +7880,7 @@ export class ChatStateManager {
         ...(proposed === undefined ? {} : { proposed }),
         ...(notebookFile === undefined ? {} : { notebookFile }),
       });
+      this._runningTurnRecord.refresh();
       const sessionApproval = sessionScope ? this._sessionApprovals.get(identity) : undefined;
       if (
         question === undefined &&
@@ -8003,6 +8072,7 @@ export class ChatStateManager {
   }
 
   private async _interruptActiveTurn(): Promise<void> {
+    this._runningTurnRecord.end();
     this._holdQueuedSendsAfterStop();
     const active = this._activeTurn;
     if (active === undefined) {

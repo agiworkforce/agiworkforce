@@ -86,6 +86,7 @@
   "chatNotice.cancellationFailed": "Abbruch fehlgeschlagen.",
   "chatNotice.runtimeFailed": "Die lokale AGI-Laufzeit ist fehlgeschlagen.",
   "chatNotice.storedTurnStopped": "Der vorherige Durchgang wurde vorzeitig beendet. Du kannst hier weitermachen.",
+  "chatNotice.continueAfterReload": "Das Fenster wurde neu geladen, während du gearbeitet hast. Mach dort weiter, wo du aufgehört hast. Prüfe zuerst, was schon erledigt ist, und wiederhole keine fertigen Änderungen oder Befehle.",
   "chatNotice.turnFailed": "Der lokale Durchgang der Entwicklersitzung ist fehlgeschlagen.",
   "chatNotice.sessionRunningElsewhere": "Diese Entwicklersitzung wird noch in einem anderen Client ausgeführt. Beenden Sie sie dort, oder warten Sie, bis sie inaktiv ist.",
   "chatNotice.sessionAwaitingApprovalElsewhere": "Diese Entwicklersitzung wartet in einem anderen Client auf eine Genehmigung. Klären Sie das dort, bevor Sie sie hier fortsetzen.",

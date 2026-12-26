@@ -83,6 +83,7 @@
   "chatNotice.cancellationFailed": "キャンセルに失敗しました。",
   "chatNotice.runtimeFailed": "AGI のローカル ランタイムでエラーが発生しました。",
   "chatNotice.storedTurnStopped": "前のターンは途中で停止しました。ここから続けられます。",
+  "chatNotice.continueAfterReload": "作業中にウィンドウが再読み込みされました。止まったところから続けてください。まず完了している作業を確認し、終わった編集やコマンドは繰り返さないでください。",
   "chatNotice.turnFailed": "ローカルの開発者ターンが失敗しました。",
   "chatNotice.sessionRunningElsewhere": "この開発者セッションは別のクライアントでまだ実行中です。そちらで停止するか、アイドル状態になるまでお待ちください。",
   "chatNotice.sessionAwaitingApprovalElsewhere": "この開発者セッションは別のクライアントで承認待ちです。ここで再開する前に、そちらで対応してください。",
