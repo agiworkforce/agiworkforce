@@ -21,6 +21,12 @@ import {
 } from '@/lib/managed-compute-gate';
 import { buildManagedRouteGateResponse } from '@/lib/server/managed-cloud-routing/route-gate';
 import {
+  TRANSCRIPTION_KEYWORDS_FIELD,
+  TRANSCRIPTION_MAX_KEYWORDS,
+  TRANSCRIPTION_MAX_KEYWORD_CHARS,
+} from '@agiworkforce/cloud-contracts';
+import { estimateTokens } from '@agiworkforce/routing';
+import {
   managedCloudSurfaceRefusal,
   resolveAuthenticatedSurface,
 } from '../../chat/completions/lib/request-surface';
@@ -207,17 +213,63 @@ export function audioMinuteCostMicrousd(usdPerMinute: number, seconds: number): 
 
 type TranscriptionPricedModel = PricedModel & Pick<ModelMetadata, 'audioPerMinuteCost'>;
 
+/**
+ * The words a caller expects to hear, or null when the field is not usable.
+ * A word with an angle bracket is left out: the provider's keyword list refuses
+ * the whole request over one, and it is not something a person says.
+ */
+export function readTranscriptionKeywords(formData: Pick<FormData, 'getAll'>): string[] | null {
+  const entries = formData.getAll(TRANSCRIPTION_KEYWORDS_FIELD);
+  if (entries.length > TRANSCRIPTION_MAX_KEYWORDS) return null;
+  const keywords: string[] = [];
+  for (const entry of entries) {
+    if (typeof entry !== 'string') return null;
+    const keyword = entry.replace(/\s+/gu, ' ').trim();
+    if (keyword.length > TRANSCRIPTION_MAX_KEYWORD_CHARS) return null;
+    if (keyword === '' || /[<>]/u.test(keyword) || keywords.includes(keyword)) continue;
+    keywords.push(keyword);
+  }
+  return keywords;
+}
+
+/** Adds the words under the field the model documents; returns the prompt text it is billed for. */
+export function appendTranscriptionKeywords(
+  form: Pick<FormData, 'append'>,
+  model: Pick<ModelMetadata, 'transcriptionKeywordsField'>,
+  keywords: readonly string[],
+): string {
+  if (keywords.length === 0) return '';
+  if (model.transcriptionKeywordsField === 'keywords') {
+    for (const keyword of keywords) form.append('keywords[]', keyword);
+    return '';
+  }
+  if (model.transcriptionKeywordsField !== 'prompt') return '';
+  const prompt = keywords.join(', ');
+  form.append('prompt', prompt);
+  return prompt;
+}
+
+function providerErrorCode(body: string): string | null {
+  try {
+    const code = (JSON.parse(body) as { error?: { code?: unknown } } | null)?.error?.code;
+    return typeof code === 'string' && /^[a-z0-9_]{1,64}$/u.test(code) ? code : null;
+  } catch {
+    return null;
+  }
+}
+
 /** What a recording of at most this length can cost, whichever unit its model is billed in. */
 export function reserveTranscriptionCostMicrousd(
   model: TranscriptionPricedModel,
   estimatedSeconds: number,
+  promptTokens = 0,
 ): number {
   if (model.audioPerMinuteCost !== undefined) {
     return audioMinuteCostMicrousd(model.audioPerMinuteCost, estimatedSeconds);
   }
   return estimateTranscriptionCostMicrousd(
     model,
-    estimatedSeconds * INPUT_TOKENS_PER_AUDIO_SECOND,
+    estimatedSeconds * INPUT_TOKENS_PER_AUDIO_SECOND + promptTokens,
     estimatedSeconds * OUTPUT_TOKENS_PER_AUDIO_SECOND,
   );
 }
@@ -239,6 +291,7 @@ function isNonNegativeNumber(value: unknown): value is number {
 export function settleTranscriptionTokens(
   payload: unknown,
   estimatedSeconds: number,
+  promptTokens = 0,
 ): SettledTokens {
   const usage =
     payload && typeof payload === 'object'
@@ -258,14 +311,14 @@ export function settleTranscriptionTokens(
   if (usage && isPositiveNumber(usage['seconds'])) {
     const seconds = Math.max(1, Math.ceil(usage['seconds']));
     return {
-      inputTokens: seconds * INPUT_TOKENS_PER_AUDIO_SECOND,
+      inputTokens: seconds * INPUT_TOKENS_PER_AUDIO_SECOND + promptTokens,
       outputTokens: seconds * OUTPUT_TOKENS_PER_AUDIO_SECOND,
       source: 'provider_duration',
     };
   }
 
   return {
-    inputTokens: estimatedSeconds * INPUT_TOKENS_PER_AUDIO_SECOND,
+    inputTokens: estimatedSeconds * INPUT_TOKENS_PER_AUDIO_SECOND + promptTokens,
     outputTokens: estimatedSeconds * OUTPUT_TOKENS_PER_AUDIO_SECOND,
     source: 'estimated_duration',
   };
@@ -285,10 +338,14 @@ interface SettledTranscription {
 export function settleTranscription(
   model: TranscriptionPricedModel,
   payload: unknown,
-  audio: { estimatedSeconds: number; measuredSeconds: number | null },
+  audio: { estimatedSeconds: number; measuredSeconds: number | null; promptTokens?: number },
 ): SettledTranscription {
   if (model.audioPerMinuteCost === undefined) {
-    const { source, ...tokens } = settleTranscriptionTokens(payload, audio.estimatedSeconds);
+    const { source, ...tokens } = settleTranscriptionTokens(
+      payload,
+      audio.estimatedSeconds,
+      audio.promptTokens,
+    );
     return {
       costMicrousd: estimateTranscriptionCostMicrousd(
         model,
@@ -669,8 +726,28 @@ async function handleTranscriptions(request: NextRequest, admit?: TranscriptionA
     }
   }
 
+  const keywords = readTranscriptionKeywords(formData);
+  if (keywords === null) {
+    return NextResponse.json(
+      {
+        error: {
+          message: `Send at most ${TRANSCRIPTION_MAX_KEYWORDS} keywords of ${TRANSCRIPTION_MAX_KEYWORD_CHARS} characters or fewer.`,
+          type: 'invalid_request_error',
+          param: 'keywords',
+        },
+      },
+      { status: 400, headers: { ...getCorsHeaders(request), ...getSecurityHeaders() } },
+    );
+  }
+  const keywordsPrompt = appendTranscriptionKeywords(forwardForm, selectedModel, keywords);
+  const promptTokens = estimateTokens(keywordsPrompt, selectedModel.id);
+
   const estimatedSeconds = estimateAudioSeconds(file.size, mimeEssence, headBytes);
-  const estimatedCostMicrousd = reserveTranscriptionCostMicrousd(selectedModel, estimatedSeconds);
+  const estimatedCostMicrousd = reserveTranscriptionCostMicrousd(
+    selectedModel,
+    estimatedSeconds,
+    promptTokens,
+  );
 
   const scoped = await getUserScopedDb(request, { apiKeyScope: 'inference:write' });
   if (scoped.userId !== userId) {
@@ -725,6 +802,7 @@ async function handleTranscriptions(request: NextRequest, admit?: TranscriptionA
         requestHash: fingerprintManagedUsageRequest({
           model: selectedModel.id,
           language: typeof language === 'string' ? language : null,
+          ...(keywords.length > 0 ? { keywords } : {}),
           byteSize: file.size,
           mimeType: mimeEssence,
         }),
@@ -858,7 +936,15 @@ async function handleTranscriptions(request: NextRequest, admit?: TranscriptionA
   }
 
   if (!response.ok) {
-    logger.warn({ status: response.status, body: responseText }, 'Transcription proxy failed');
+    // Never the body: it can quote the audio's words or the keywords sent with it.
+    logger.warn(
+      {
+        status: response.status,
+        bodyBytes: responseText.length,
+        providerErrorCode: providerErrorCode(responseText),
+      },
+      'Transcription proxy failed',
+    );
     await releaseReservation('provider_failed');
     return NextResponse.json(
       {
@@ -887,6 +973,7 @@ async function handleTranscriptions(request: NextRequest, admit?: TranscriptionA
 
   const settled = settleTranscription(selectedModel, parsedJson ? json : undefined, {
     estimatedSeconds,
+    promptTokens,
     measuredSeconds:
       selectedModel.audioPerMinuteCost === undefined ? null : measureAudioSeconds(audioBytes),
   });
