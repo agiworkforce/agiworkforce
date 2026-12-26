@@ -2771,95 +2771,118 @@ describe('useChatStream', () => {
       expect(assistant?.metadata?.reasoningRequested).toBe(false);
     });
 
-    it('shows a research run again after a reload, and asks for the saved reply when it ends', async () => {
-      const assistantId = '66666666-6666-4666-8666-666666666666';
-      const startedAtMs = Date.parse('2026-07-17T19:00:00.000Z');
-      const event = (sequence: number, agentEvent: Record<string, unknown>) => ({
-        schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
-        sessionId: RECOVERED_CONVERSATION_ID,
-        turnId: assistantId,
-        sequence,
-        emittedAtMs: startedAtMs + sequence * 1_000,
-        event: agentEvent,
-      });
-      const step = { id: 'plan-1', type: 'search' } as const;
-      const events = [
-        event(0, { type: 'lifecycle', phase: 'started' }),
-        event(1, {
-          type: 'progress-update',
-          progressId: researchStepProgressId(step),
-          summary: 'Compare both pages',
-          status: 'completed',
-        }),
-        event(2, {
-          type: 'progress-update',
-          progressId: RESEARCH_STATUS_PROGRESS_ID,
-          summary: 'Searching the web',
-          status: 'running',
-        }),
-        event(3, { type: 'text-delta', delta: 'The report.' }),
-        event(4, {
-          type: 'progress-update',
-          progressId: RESEARCH_STATUS_PROGRESS_ID,
-          summary: 'Research complete',
-          status: 'completed',
-        }),
-        event(5, { type: 'stop', reason: 'end-turn' }),
-      ];
-      const running = recoveredRunSnapshot();
-      const run = { ...running.run, requestId: `agi.chat.web.send.${assistantId}` };
-      const finish = deferredResponse();
-      const owned = (snapshot: ReturnType<typeof managedRunSnapshot>) =>
-        new Response(
-          JSON.stringify({
-            ...snapshot,
-            run: { ...snapshot.run, requestId: run.requestId, conversationId: run.conversationId },
+    const OTHER_CHAT = '99999999-9999-4999-8999-999999999999';
+    it.each<[string, string[], boolean]>([
+      ['', [], true],
+      [
+        ' although the person looked at another chat meanwhile',
+        [OTHER_CHAT, RECOVERED_CONVERSATION_ID],
+        true,
+      ],
+      [', which waits while the person is in another chat', [OTHER_CHAT], false],
+    ])(
+      'shows a research run again after a reload, and asks for the saved reply when it ends%s',
+      async (_when, visits, asks) => {
+        const assistantId = '66666666-6666-4666-8666-666666666666';
+        const startedAtMs = Date.parse('2026-07-17T19:00:00.000Z');
+        const event = (sequence: number, agentEvent: Record<string, unknown>) => ({
+          schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
+          sessionId: RECOVERED_CONVERSATION_ID,
+          turnId: assistantId,
+          sequence,
+          emittedAtMs: startedAtMs + sequence * 1_000,
+          event: agentEvent,
+        });
+        const step = { id: 'plan-1', type: 'search' } as const;
+        const events = [
+          event(0, { type: 'lifecycle', phase: 'started' }),
+          event(1, {
+            type: 'progress-update',
+            progressId: researchStepProgressId(step),
+            summary: 'Compare both pages',
+            status: 'completed',
+          }),
+          event(2, {
+            type: 'progress-update',
+            progressId: RESEARCH_STATUS_PROGRESS_ID,
+            summary: 'Searching the web',
+            status: 'running',
+          }),
+          event(3, { type: 'text-delta', delta: 'The report.' }),
+          event(4, {
+            type: 'progress-update',
+            progressId: RESEARCH_STATUS_PROGRESS_ID,
+            summary: 'Research complete',
+            status: 'completed',
+          }),
+          event(5, { type: 'stop', reason: 'end-turn' }),
+        ];
+        const running = recoveredRunSnapshot();
+        const run = { ...running.run, requestId: `agi.chat.web.send.${assistantId}` };
+        const finish = deferredResponse();
+        const owned = (snapshot: ReturnType<typeof managedRunSnapshot>) =>
+          new Response(
+            JSON.stringify({
+              ...snapshot,
+              run: {
+                ...snapshot.run,
+                requestId: run.requestId,
+                conversationId: run.conversationId,
+              },
+            }),
+          );
+        const saves: Array<{ metadata?: Record<string, unknown> }> = [];
+        let pages = 0;
+        vi.mocked(fetch).mockImplementation(async (input, init) => {
+          const url = String(input);
+          if (url === RECOVERY_PATH) return new Response(JSON.stringify({ runs: [run] }));
+          if (url.startsWith(MANAGED_RUN_PATH)) {
+            if (url.includes('limit=1&') || url.endsWith('limit=1')) return owned(running);
+            pages += 1;
+            return pages === 1
+              ? owned(managedRunSnapshot('running', events.slice(0, 3), 2))
+              : finish.promise;
+          }
+          if (url.startsWith('/api/chat/conversations')) {
+            if (init?.method === 'POST') saves.push(JSON.parse(String(init.body)));
+            return new Response('{}');
+          }
+          throw new Error(`Unexpected request: ${url}`);
+        });
+        const settled = vi.fn();
+        window.addEventListener(IN_FLIGHT_TURN_SETTLED_EVENT, settled);
+
+        renderHook(() => useChatStream());
+        const reply = () =>
+          useChatStore
+            .getState()
+            .messagesByConversation[RECOVERED_CONVERSATION_ID]?.find((m) => m.id === assistantId);
+        await vi.waitFor(() =>
+          expect(reply()?.metadata?.research).toMatchObject({
+            phase: 'searching',
+            label: 'Searching the web',
+            steps: [{ id: 'plan-1', description: 'Compare both pages', status: 'completed' }],
           }),
         );
-      const saves: Array<{ metadata?: Record<string, unknown> }> = [];
-      let pages = 0;
-      vi.mocked(fetch).mockImplementation(async (input, init) => {
-        const url = String(input);
-        if (url === RECOVERY_PATH) return new Response(JSON.stringify({ runs: [run] }));
-        if (url.startsWith(MANAGED_RUN_PATH)) {
-          if (url.includes('limit=1&') || url.endsWith('limit=1')) return owned(running);
-          pages += 1;
-          return pages === 1
-            ? owned(managedRunSnapshot('running', events.slice(0, 3), 2))
-            : finish.promise;
+        expect(reply()?.isStreaming).toBe(true);
+        for (const id of visits) {
+          await act(async () => useChatStore.getState().setActiveConversation(id));
         }
-        if (url.startsWith('/api/chat/conversations')) {
-          if (init?.method === 'POST') saves.push(JSON.parse(String(init.body)));
-          return new Response('{}');
-        }
-        throw new Error(`Unexpected request: ${url}`);
-      });
-      const settled = vi.fn();
-      window.addEventListener(IN_FLIGHT_TURN_SETTLED_EVENT, settled);
 
-      renderHook(() => useChatStream());
-      const reply = () => useChatStore.getState().messages.find((m) => m.id === assistantId);
-      await vi.waitFor(() =>
-        expect(reply()?.metadata?.research).toMatchObject({
-          phase: 'searching',
-          label: 'Searching the web',
-          steps: [{ id: 'plan-1', description: 'Compare both pages', status: 'completed' }],
-        }),
-      );
-      expect(reply()?.isStreaming).toBe(true);
-
-      await act(async () => {
-        finish.resolve(owned(managedRunSnapshot('ready_for_review', events.slice(3), 5)));
-      });
-      await vi.waitFor(() => expect(reply()?.metadata?.research?.phase).toBe('complete'), {
-        timeout: 4_000,
-      });
-      await vi.waitFor(() => expect(settled).toHaveBeenCalled());
-      expect(reply()?.followedAfterReload).toBe(true);
-      await vi.waitFor(() => expect(saves.length).toBeGreaterThan(0));
-      expect(saves.every((save) => !save.metadata || !('research' in save.metadata))).toBe(true);
-      window.removeEventListener(IN_FLIGHT_TURN_SETTLED_EVENT, settled);
-    });
+        await act(async () => {
+          finish.resolve(owned(managedRunSnapshot('ready_for_review', events.slice(3), 5)));
+        });
+        await vi.waitFor(() => expect(reply()?.metadata?.research?.phase).toBe('complete'), {
+          timeout: 4_000,
+        });
+        if (asks) await vi.waitFor(() => expect(settled).toHaveBeenCalled());
+        expect(reply()?.followedAfterReload).toBe(true);
+        await vi.waitFor(() => expect(saves.length).toBeGreaterThan(0));
+        expect(saves.every((save) => !save.metadata || !('research' in save.metadata))).toBe(true);
+        expect(settled.mock.calls.length > 0).toBe(asks);
+        window.removeEventListener(IN_FLIGHT_TURN_SETTLED_EVENT, settled);
+      },
+    );
 
     it('shows research as stopped when the reload ended its run while the plan was being written', async () => {
       const assistantId = '77777777-7777-4777-8777-777777777777';

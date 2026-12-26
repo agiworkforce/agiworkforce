@@ -4737,7 +4737,6 @@ export function useChatStream(
     let adopted = false;
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
-    let savedReplyTimer: ReturnType<typeof setTimeout> | undefined;
     let stopped = false;
     let announcedSettled = false;
 
@@ -4859,8 +4858,17 @@ export function useChatStream(
             }
             // The saved reply holds what the journal does not (sources, the whole plan). The server
             // writes it just after the run's last event, so it is read again if that was too soon.
+            // The follow outlives a visit to another chat, so what is open now decides, and not
+            // whether this is still the effect that started it.
             const readSavedReply = () => {
-              if (stopped) return;
+              const session = captureSessionSnapshot();
+              if (
+                session?.userId !== authority.session.userId ||
+                session.sessionId !== authority.session.sessionId ||
+                useChatStore.getState().activeConversationId !== reattachedConversationId
+              ) {
+                return;
+              }
               const reply = findConversationMessage(
                 reattachedConversationId,
                 recovery.assistantMessageId as string,
@@ -4868,7 +4876,7 @@ export function useChatStream(
               if (reply?.followedAfterReload) announceInFlightTurnSettled(reattachedConversationId);
             };
             readSavedReply();
-            savedReplyTimer = setTimeout(readSavedReply, IN_FLIGHT_TURN_RECHECK_MS);
+            setTimeout(readSavedReply, IN_FLIGHT_TURN_RECHECK_MS);
           });
         }
         timer = setTimeout(() => void ask(), IN_FLIGHT_TURN_RECHECK_MS);
@@ -4899,7 +4907,6 @@ export function useChatStream(
       controller.abort();
       if (!adopted) authority.retire();
       if (timer) clearTimeout(timer);
-      if (savedReplyTimer) clearTimeout(savedReplyTimer);
     };
   }, [
     activeConversationId,
