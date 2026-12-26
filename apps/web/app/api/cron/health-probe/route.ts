@@ -120,7 +120,14 @@ async function dispatchAlert(
   const { subject, text } = buildAlert(severity, result, failed);
   const earlySignal = heartbeatSignalBeforeAlert(severity);
   const [dispatched] = await Promise.all([
-    notifyIncident({ key: INCIDENT_KEY, severity, subject, text }),
+    notifyIncident({
+      key: INCIDENT_KEY,
+      severity,
+      subject,
+      text,
+      conditions: Object.fromEntries(failed.map((name) => [name, 1])),
+      publishStatus: true,
+    }),
     earlySignal ? sendUptimeHeartbeat(earlySignal) : null,
   ]);
 

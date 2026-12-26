@@ -20,7 +20,7 @@ import { AUDIT_DETAIL_ARRAY_LIMIT } from './audit-detail-limits';
 export const SECURITY_EVENT_ACTIVITY_REDIS_KEY = 'agi-security-audit:pending-anomaly-check';
 const SECURITY_EVENT_ACTIVITY_TTL_SECONDS = 3_600;
 
-async function markSecurityEventActivity(): Promise<void> {
+export async function markSecurityEventActivity(): Promise<void> {
   try {
     const store = getKeyValueStore();
     if (!store) return;
@@ -33,9 +33,10 @@ async function markSecurityEventActivity(): Promise<void> {
 
 /**
  * `true`: events landed since the last check, consumed by resetting the
- * counter, so the anomaly cron should run `checkAlerts`. `false`: nothing new,
- * safe to skip Postgres. `null`: redis could not answer, so the caller should
- * fall through to running `checkAlerts` as it always has.
+ * counter, so the anomaly cron should evaluate the alerts, and mark the
+ * activity again if that run could not finish. `false`: nothing new, safe to
+ * skip Postgres. `null`: redis could not answer, so the caller should fall
+ * through to evaluating the alerts as it always has.
  */
 export async function consumePendingSecurityAnomalyCheck(): Promise<boolean | null> {
   try {

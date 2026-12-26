@@ -1,3 +1,4 @@
+import { getProviderPurchaseRates, modelRegistry } from '@agiworkforce/model-registry';
 import {
   getPlanPriceUsd,
   type BillingInterval,
@@ -142,6 +143,22 @@ export function includedUsageCostUsd(
   return (limit.monthlyCredits * MICROUSD_PER_CREDIT) / MICROUSD_PER_USD;
 }
 
+/**
+ * What paying the dearest provider adds to its list price, as a multiple: the
+ * fee on prepaid credits and the sales tax AGI pays, both owned by the
+ * registry's provider governance. The dearest, because the check costs an
+ * allowance before anyone knows which provider will serve it.
+ */
+function dearestPurchaseMultiple(): number {
+  return Math.max(
+    1,
+    ...Object.keys(modelRegistry.governance).map((providerId) => {
+      const { fee, salesTax } = getProviderPurchaseRates(providerId);
+      return (1 + fee) * (1 + salesTax);
+    }),
+  );
+}
+
 export interface ChannelSellabilityVerdict {
   plan: BillingPlanTier;
   channel: RevenueChannel;
@@ -157,8 +174,8 @@ export interface ChannelSellabilityVerdict {
 /**
  * Whether a plan may be sold on a channel at its planned price: what AGI keeps
  * of a month's charge, less the refund share, must pay for the customer using
- * the whole advertised allowance plus the provider-failure buffer, in the
- * store's dearest (first) year. It is a check before a plan goes on sale. It
+ * the whole advertised allowance, what buying it from a provider adds, and the
+ * provider-failure buffer, in the store's dearest (first) year. It is a check before a plan goes on sale. It
  * never changes what a customer already bought receives; a failing plan is
  * repriced or its allowance decided again, then sold.
  */
@@ -192,7 +209,8 @@ export function channelSellability(
     };
   }
   const available = monthlyNet * (1 - PAYMENT_COST_POLICY.refundShare);
-  const requiredUsd = usage * (1 + PAYMENT_COST_POLICY.providerFailureBufferShare);
+  const requiredUsd =
+    usage * dearestPurchaseMultiple() * (1 + PAYMENT_COST_POLICY.providerFailureBufferShare);
   const sellable = available >= requiredUsd;
   return {
     ...base,

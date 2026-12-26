@@ -118,6 +118,7 @@ const PAID_PLANS: readonly SelfServePaidPlanTier[] = ['premium', 'max', 'ultra',
 const LOCALIZED_PRICING = {
   country: 'US',
   requestedCurrency: 'usd',
+  checkoutOpen: true,
   plans: Object.fromEntries(
     PAID_PLANS.map((plan) => [
       plan,

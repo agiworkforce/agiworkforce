@@ -368,6 +368,7 @@ function mockPricingFetch(
         json: async () => ({
           country: 'US',
           requestedCurrency: 'usd',
+          checkoutOpen: true,
           plans: { premium: {}, max: {}, ultra: {}, team },
         }),
       } as Response;
@@ -565,6 +566,7 @@ describe('PricingPage', () => {
       json: async () => ({
         country: 'US',
         requestedCurrency: 'usd',
+        checkoutOpen: true,
         plans: {
           premium: {},
           max: {},
@@ -756,6 +758,112 @@ describe('PricingPage', () => {
     for (const link of billingLinks) expect(link).toHaveAttribute('href', '/settings/billing');
   });
 
+  describe('with the checkout state the server reports', () => {
+    const CLOSED_NOTICE = /Checkout is temporarily unavailable/;
+    const PLAN = {
+      monthly: { amountMinor: 2_000, currency: 'usd', localized: false, checkoutReady: true },
+    };
+
+    function serveCheckout(state: { checkoutOpen?: boolean }) {
+      vi.mocked(global.fetch).mockImplementation(async (input) => {
+        if (!String(input).includes('/api/pricing/localized')) {
+          return new Promise<Response>(() => undefined);
+        }
+        return {
+          ok: true,
+          json: async () => ({
+            country: 'US',
+            requestedCurrency: 'usd',
+            ...state,
+            plans: { premium: PLAN, max: PLAN, ultra: PLAN, team: PLAN },
+          }),
+        } as Response;
+      });
+    }
+
+    function signIn(plan: 'free' | 'premium', accessGranted: boolean) {
+      testState.auth.user = { id: 'user-1', email: 'user@example.com' };
+      testState.billing = { plan, status: 'active' };
+      const status = { joinedPlans: [], upgradeGateEnabled: true, accessGranted };
+      waitlistMocks.status = status;
+      waitlistMocks.resolveStatus.mockResolvedValue(status);
+      if (plan === 'premium') {
+        testState.account.subscription = {
+          plan_tier: 'premium',
+          status: 'active',
+          subscription_source: 'stripe',
+        } as never;
+      }
+    }
+
+    it.each([
+      ['closed', { checkoutOpen: false }],
+      ['open', { checkoutOpen: true }],
+    ])('sends a signed-out visitor to sign-in while checkout is %s', async (_label, state) => {
+      serveCheckout(state);
+      render(<PricingPage />);
+      if (state.checkoutOpen) await waitFor(() => expect(global.fetch).toHaveBeenCalled());
+      else await screen.findByText(CLOSED_NOTICE);
+
+      const premium = within(planCard('Premium')).getByRole('button', { name: 'premiumCta' });
+      expect(premium).toBeEnabled();
+      fireEvent.click(premium);
+      expect(routerMocks.push).toHaveBeenCalledWith('/signup?redirectTo=%2Fpricing');
+    });
+
+    it.each([
+      ['closed', { checkoutOpen: false }],
+      ['open', { checkoutOpen: true }],
+    ])('offers a waiting Free user the waitlist while checkout is %s', async (_label, state) => {
+      signIn('free', false);
+      serveCheckout(state);
+      render(<PricingPage />);
+
+      const join = await within(planCard('Premium')).findByRole('button', {
+        name: 'Join the Premium waitlist',
+      });
+      await waitFor(() => expect(join).toBeEnabled());
+    });
+
+    it('stops a Free user who may upgrade while checkout is closed, and lets them pay once it opens', async () => {
+      signIn('free', true);
+      serveCheckout({ checkoutOpen: false });
+      const closed = render(<PricingPage />);
+      await screen.findByText(CLOSED_NOTICE);
+      expect(
+        within(planCard('Premium')).getByRole('button', { name: 'premiumCta' }),
+      ).toBeDisabled();
+      closed.unmount();
+
+      serveCheckout({ checkoutOpen: true });
+      render(<PricingPage />);
+      const open = within(planCard('Premium')).getByRole('button', { name: 'premiumCta' });
+      await waitFor(() => expect(open).toBeEnabled());
+      expect(screen.queryByText(CLOSED_NOTICE)).toBeNull();
+    });
+
+    it('stops a paying user from changing plan while checkout is closed, and lets them once it opens', async () => {
+      signIn('premium', true);
+      serveCheckout({ checkoutOpen: false });
+      const closed = render(<PricingPage />);
+      await screen.findByText(CLOSED_NOTICE);
+      expect(within(planCard('Max')).getByRole('button', { name: 'maxCta' })).toBeDisabled();
+      closed.unmount();
+
+      serveCheckout({ checkoutOpen: true });
+      render(<PricingPage />);
+      const open = within(planCard('Max')).getByRole('button', { name: 'maxCta' });
+      await waitFor(() => expect(open).toBeEnabled());
+    });
+
+    it('takes an answer that does not say as closed', async () => {
+      serveCheckout({});
+      render(<PricingPage />);
+
+      expect(await screen.findByText(CLOSED_NOTICE)).toBeVisible();
+    });
+  });
+
   it('keeps Start free for a signed-out visitor', () => {
     render(<PricingPage />);
 
@@ -780,6 +888,7 @@ describe('PricingPage', () => {
           json: async () => ({
             country: 'US',
             requestedCurrency: 'usd',
+            checkoutOpen: true,
             plans: {
               premium: {
                 monthly: {
@@ -961,6 +1070,7 @@ describe('PricingPage', () => {
       json: async () => ({
         country: 'IN',
         requestedCurrency: 'usd',
+        checkoutOpen: true,
         plans: {
           premium: {
             monthly: {
@@ -1207,6 +1317,7 @@ describe('PricingPage', () => {
       json: async () => ({
         country: 'US',
         requestedCurrency: 'usd',
+        checkoutOpen: true,
         plans: {
           premium: {},
           max: {},
@@ -1739,6 +1850,7 @@ describe('PricingPage', () => {
       json: async () => ({
         country: 'IN',
         requestedCurrency: 'usd',
+        checkoutOpen: true,
         plans: {
           premium: entry('premium'),
           max: entry('max'),
@@ -1954,6 +2066,7 @@ describe('PricingPage', () => {
       json: async () => ({
         country: 'US',
         requestedCurrency: 'usd',
+        checkoutOpen: true,
         plans: {
           premium: {
             monthly: {
@@ -2079,6 +2192,7 @@ describe('PricingPage', () => {
           json: async () => ({
             country: 'US',
             requestedCurrency: 'usd',
+            checkoutOpen: true,
             plans: {
               premium: {},
               max: {},

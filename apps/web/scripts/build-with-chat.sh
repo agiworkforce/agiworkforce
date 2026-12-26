@@ -13,6 +13,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/../../.." && pwd)"
 cd "${REPO_ROOT}"
 
+node apps/web/scripts/check-hosting-disclosure.mjs
+
 echo "Building Next.js..."
 NODE_OPTIONS="${NODE_OPTIONS:-} --max-old-space-size=8192" pnpm --filter @agiworkforce/web build:next-only
 node apps/web/scripts/verify-built-css.mjs

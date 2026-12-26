@@ -1,22 +1,27 @@
 'use client';
 
 import { Trouble } from '@/features/site/entry/Trouble';
-import { UnlessEmbedded } from '@shared/components/layout/EmbeddedPage';
+import { PageLink, UnlessEmbedded } from '@shared/components/layout/EmbeddedPage';
+import { useProductIncidentOpen } from '@/lib/client/product-incident';
+import { CONTACT_EMAIL, contactMailto } from '@/lib/legal-constants';
+
 export default function Error({
   error,
-  reset,
+  retry,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
+  retry: () => void;
 }) {
+  const incident = useProductIncidentOpen();
+
   return (
     <Trouble
       heading="h2"
-      title="Something went wrong"
+      title={incident ? 'We are having a problem right now' : 'Something went wrong'}
       reference={error.digest ? `Error ID: ${error.digest}` : undefined}
       actions={
         <>
-          <button type="button" onClick={reset} className="s-btn">
+          <button type="button" onClick={retry} className="s-btn">
             Try Again
           </button>
           <UnlessEmbedded>
@@ -26,8 +31,33 @@ export default function Error({
           </UnlessEmbedded>
         </>
       }
+      foot={
+        <UnlessEmbedded>
+          <p>
+            If this keeps happening, write to{' '}
+            <a href={contactMailto()} className="s-link">
+              {CONTACT_EMAIL}
+            </a>
+            .
+          </p>
+        </UnlessEmbedded>
+      }
     >
-      <p>This page didn't load. Try again.</p>
+      {incident ? (
+        <>
+          <p role="status">We cannot open accounts right now. We are working on it.</p>
+          <p>If you have already signed up, you do not need to do it again.</p>
+          <p>
+            See the{' '}
+            <PageLink href="/status" className="s-link">
+              status page
+            </PageLink>{' '}
+            for updates.
+          </p>
+        </>
+      ) : (
+        <p>This page didn't load. Try again.</p>
+      )}
     </Trouble>
   );
 }

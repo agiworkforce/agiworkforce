@@ -93,8 +93,8 @@ export const PLATFORM_LEVERS: readonly PlatformLever[] = [
     envVar: 'STRIPE_CHECKOUT_ENABLED',
     envValue: () => process.env['STRIPE_CHECKOUT_ENABLED'],
     readEnv: readBooleanish,
-    unsetDefault: 'on',
-    storeUnavailable: 'bootstrap',
+    unsetDefault: 'off',
+    storeUnavailable: 'off',
     onEffect: 'Accounts can start a paid checkout, buy a top-up and be auto-reloaded.',
     offEffect:
       'Every new checkout, top-up and auto-reload is refused for every account. Existing subscriptions keep renewing.',

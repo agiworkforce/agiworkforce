@@ -9,6 +9,7 @@ import {
   isFreeBillingPlanTier,
   chargeMicrousdForProviderCost,
   getModelMetadataById,
+  FREE_ALLOWANCE_CHANGES_AT,
   freeManagedUsageLimit,
   MANAGED_USAGE_LIMITS,
   microusdFromCredits,
@@ -49,6 +50,7 @@ import { isFreeFundingClass, type FreeFundingClass } from '@/lib/billing/funding
 import { getKeyValueStore } from '@/lib/server/key-value';
 import {
   admitFreeUsage,
+  readStoredFreeWindows,
   recordFreeBudgetStop,
   reserveFreeNetworkSpend,
   type FreeRouteClass,
@@ -74,33 +76,61 @@ export const FREE_TRIAL_INTERNAL_USAGE_POLICY = Object.freeze({
 });
 
 /**
- * A month that began under the earlier allowance keeps every limit of it to its
- * end, the day's and the week's too, so the change of 2027-01-01 never shuts out
- * someone for use they were promised.
+ * The windows one Free account has now, for admission and for everything that
+ * shows its usage. The plan table is the ceiling: windows stored on the Free
+ * controls row (`stored`) may only tighten it. A month that began under the
+ * earlier allowance keeps every limit of it to its end, the day's and the
+ * week's too, so the change of 2027-01-01 never shuts out someone for use they
+ * were promised.
  */
 function freeWindowsFor(
   snapshot: Pick<FreeTrialUsageSnapshotRow, 'account_period_end'>,
-  windows: FreeUsageWindows = FREE_TRIAL_INTERNAL_USAGE_POLICY,
+  stored: FreeUsageWindows | null,
 ): FreeUsageWindows {
-  if (windows !== FREE_TRIAL_INTERNAL_USAGE_POLICY) return windows;
+  const plan = planFreeWindows(snapshot);
+  if (stored === null) return plan;
+  return {
+    fiveHourBudgetMicrousd: Math.min(plan.fiveHourBudgetMicrousd, stored.fiveHourBudgetMicrousd),
+    weeklyBudgetMicrousd: Math.min(plan.weeklyBudgetMicrousd, stored.weeklyBudgetMicrousd),
+    monthlyBudgetMicrousd: Math.min(plan.monthlyBudgetMicrousd, stored.monthlyBudgetMicrousd),
+  };
+}
+
+function planFreeWindows(
+  snapshot: Pick<FreeTrialUsageSnapshotRow, 'account_period_end'>,
+): FreeUsageWindows {
+  const current = FREE_TRIAL_INTERNAL_USAGE_POLICY;
   const periodStart = new Date(snapshot.account_period_end);
-  if (Number.isNaN(periodStart.getTime())) return windows;
+  if (Number.isNaN(periodStart.getTime())) return current;
   periodStart.setUTCMonth(periodStart.getUTCMonth() - 1);
   const promised = freeManagedUsageLimit(periodStart);
   return {
     fiveHourBudgetMicrousd: Math.max(
-      windows.fiveHourBudgetMicrousd,
+      current.fiveHourBudgetMicrousd,
       microusdFromCredits(promised.fiveHourCredits ?? 0),
     ),
     weeklyBudgetMicrousd: Math.max(
-      windows.weeklyBudgetMicrousd,
+      current.weeklyBudgetMicrousd,
       microusdFromCredits(promised.weeklyCredits),
     ),
     monthlyBudgetMicrousd: Math.max(
-      windows.monthlyBudgetMicrousd,
+      current.monthlyBudgetMicrousd,
       microusdFromCredits(promised.monthlyCredits),
     ),
   };
+}
+
+/** The stored windows for a reader that only shows usage: unreadable ones leave the plan table. */
+async function storedWindowsToShow(userId: string): Promise<FreeUsageWindows | null> {
+  try {
+    return await readStoredFreeWindows(getNeonDb(), userId);
+  } catch (error) {
+    logger.warn(
+      { error, userId },
+      'Stored Free windows could not be read; the plan table is shown',
+    );
+    return null;
+  }
 }
 
 export type FreeTrialReservation = {
@@ -219,6 +249,13 @@ export type FreeTrialPublicUsage = {
   fiveHourUsedMicrousd: number;
 };
 
+/**
+ * What an account used in its trailing day and week and in its month.
+ * `rolling_floor` starts the day and the week with the month in one case only:
+ * the first month under the allowance of `FREE_ALLOWANCE_CHANGES_AT`, for an
+ * account whose month before it began earlier. What that month was allowed to
+ * use would otherwise fill the smaller day and week before the new month began.
+ */
 const FREE_USAGE_SNAPSHOT_SQL = `
   with account_anchor as (
     select created_at,
@@ -244,7 +281,16 @@ const FREE_USAGE_SNAPSHOT_SQL = `
   ),
   account_period as (
     select created_at + make_interval(months => elapsed_months) as period_start,
-           created_at + make_interval(months => elapsed_months + 1) as period_end
+           created_at + make_interval(months => elapsed_months + 1) as period_end,
+           case
+             when elapsed_months > 0
+               and created_at + make_interval(months => elapsed_months)
+                 >= '${FREE_ALLOWANCE_CHANGES_AT}'::timestamptz
+               and created_at + make_interval(months => elapsed_months - 1)
+                 < '${FREE_ALLOWANCE_CHANGES_AT}'::timestamptz
+               then created_at + make_interval(months => elapsed_months)
+             else '-infinity'::timestamptz
+           end as rolling_floor
     from account_month
   ),
   relevant_usage as (
@@ -262,24 +308,30 @@ const FREE_USAGE_SNAPSHOT_SQL = `
       )
   )
   select coalesce(sum(used_microusd) filter (
-           where created_at >= now() - $2 * interval '1 hour'
+           where created_at >= greatest(
+             now() - $2 * interval '1 hour', account_period.rolling_floor)
          ), 0)::bigint as five_hour_used_microusd,
          coalesce(sum(used_microusd) filter (
-           where created_at >= now() - $3 * interval '1 hour'
+           where created_at >= greatest(
+             now() - $3 * interval '1 hour', account_period.rolling_floor)
          ), 0)::bigint as weekly_used_microusd,
          coalesce(sum(used_microusd) filter (
            where created_at >= account_period.period_start
          ), 0)::bigint as monthly_used_microusd,
          min(created_at) filter (
-           where created_at >= now() - $2 * interval '1 hour' and used_microusd > 0
+           where created_at >= greatest(
+             now() - $2 * interval '1 hour', account_period.rolling_floor)
+             and used_microusd > 0
          ) as five_hour_oldest_at,
          min(created_at) filter (
-           where created_at >= now() - $3 * interval '1 hour' and used_microusd > 0
+           where created_at >= greatest(
+             now() - $3 * interval '1 hour', account_period.rolling_floor)
+             and used_microusd > 0
          ) as weekly_oldest_at,
          account_period.period_end as account_period_end
   from account_period
   left join relevant_usage on true
-  group by account_period.period_start, account_period.period_end`;
+  group by account_period.period_start, account_period.period_end, account_period.rolling_floor`;
 
 /**
  * The admission snapshot of a turn a budget line meters: the account's
@@ -522,6 +574,23 @@ export function applyFreeTrialProviderBudget(input: {
   return result;
 }
 
+/**
+ * Fits a call on another model inside the hold a turn already has, or null when that hold cannot
+ * cover the call: a prompt past the model's price step, say. The hold is never raised for it, so
+ * the turn keeps one reservation and settles once at what the serving model cost.
+ */
+export function fitFreeTrialFallback<
+  Request extends Parameters<typeof applyFreeTrialProviderBudget>[0]['request'],
+>(input: {
+  reservation: FreeTrialReservation;
+  provider: string;
+  request: Request;
+  priorCostMicrousd?: number;
+}): Request | null {
+  const request = { ...input.request };
+  return applyFreeTrialProviderBudget({ ...input, request }).ok ? request : null;
+}
+
 export function freeTrialSpendMicrousd(
   reservation: FreeTrialReservation,
   cost: FreeTrialCost,
@@ -678,12 +747,9 @@ function usageFromSnapshot(snapshot: FreeTrialUsageSnapshotRow): {
 
 function remainingFromSnapshot(
   snapshot: FreeTrialUsageSnapshotRow,
-  windows: FreeUsageWindows = FREE_TRIAL_INTERNAL_USAGE_POLICY,
+  windows: FreeUsageWindows,
 ): number {
-  const { fiveHourBudgetMicrousd, weeklyBudgetMicrousd, monthlyBudgetMicrousd } = freeWindowsFor(
-    snapshot,
-    windows,
-  );
+  const { fiveHourBudgetMicrousd, weeklyBudgetMicrousd, monthlyBudgetMicrousd } = windows;
   const { fiveHourUsed, weeklyUsed, monthlyUsed } = usageFromSnapshot(snapshot);
   return Math.max(
     0,
@@ -697,13 +763,10 @@ function remainingFromSnapshot(
 
 function bindingResetAt(
   snapshot: FreeTrialUsageSnapshotRow,
-  budgets: FreeUsageWindows = FREE_TRIAL_INTERNAL_USAGE_POLICY,
+  budgets: FreeUsageWindows,
 ): string | null {
   const { fiveHourWindowHours, weeklyWindowHours } = FREE_TRIAL_INTERNAL_USAGE_POLICY;
-  const { fiveHourBudgetMicrousd, weeklyBudgetMicrousd, monthlyBudgetMicrousd } = freeWindowsFor(
-    snapshot,
-    budgets,
-  );
+  const { fiveHourBudgetMicrousd, weeklyBudgetMicrousd, monthlyBudgetMicrousd } = budgets;
   const { fiveHourUsed, weeklyUsed, monthlyUsed } = usageFromSnapshot(snapshot);
   const windows = [
     {
@@ -771,8 +834,8 @@ export async function getFreeTrialPublicUsage(
   }
 
   const { fiveHourUsed, weeklyUsed, monthlyUsed } = usageFromSnapshot(snapshot);
-  const { fiveHourBudgetMicrousd, weeklyBudgetMicrousd, monthlyBudgetMicrousd } =
-    freeWindowsFor(snapshot);
+  const windows = freeWindowsFor(snapshot, await storedWindowsToShow(userId));
+  const { fiveHourBudgetMicrousd, weeklyBudgetMicrousd, monthlyBudgetMicrousd } = windows;
 
   return {
     usagePercentage: toPublicUsagePercentage(monthlyUsed, monthlyBudgetMicrousd),
@@ -781,7 +844,7 @@ export async function getFreeTrialPublicUsage(
     sessionResetAt: getRollingResetAt(snapshot.five_hour_oldest_at, fiveHourWindowHours),
     weeklyUsagePercentage: toPublicUsagePercentage(weeklyUsed, weeklyBudgetMicrousd),
     weeklyResetAt: getRollingResetAt(snapshot.weekly_oldest_at, weeklyWindowHours),
-    hasUsageRemaining: remainingFromSnapshot(snapshot) > 0,
+    hasUsageRemaining: remainingFromSnapshot(snapshot, windows) > 0,
     monthlyUsedMicrousd: monthlyUsed,
     weeklyUsedMicrousd: weeklyUsed,
     fiveHourUsedMicrousd: fiveHourUsed,
@@ -792,7 +855,8 @@ export async function freeTrialResetAt(userId: string): Promise<string | null> {
   const db = createClaimedUserScopedDb(getNeonDb(), { userId, organizationId: null });
   try {
     const snapshot = await readFreeUsageSnapshot(db, userId, true);
-    return snapshot ? bindingResetAt(snapshot) : null;
+    if (!snapshot) return null;
+    return bindingResetAt(snapshot, freeWindowsFor(snapshot, await storedWindowsToShow(userId)));
   } catch (error) {
     logger.warn({ error, userId }, 'Free-tier reset time could not be read');
     return null;
@@ -962,7 +1026,6 @@ export async function beginFreeTrialRequest(params: {
     }
     const fundingClass = admission.fundingClass;
     networkCapMicrousd = admission.networkDailyMicrousd;
-    const windows = admission.windows ?? FREE_TRIAL_INTERNAL_USAGE_POLICY;
     const reservationParams = { ...params, fundingClass, feature };
     const funded = {
       fundingClass,
@@ -982,6 +1045,7 @@ export async function beginFreeTrialRequest(params: {
           });
     if (!snapshot) throw new Error('Free-tier usage snapshot unavailable');
 
+    const windows = freeWindowsFor(snapshot, admission.windows);
     const accountRemaining = remainingFromSnapshot(snapshot, windows);
     const roomMicrousd = Math.min(
       accountRemaining,

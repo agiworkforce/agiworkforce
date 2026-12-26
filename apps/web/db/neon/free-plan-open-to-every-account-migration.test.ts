@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { MANAGED_USAGE_LIMITS } from '@agiworkforce/types';
+import { FREE_ALLOWANCE_CHANGES_AT, freeManagedUsageLimit } from '@agiworkforce/types';
 
 const MICROUSD_PER_CREDIT = 5_000;
 
@@ -14,8 +14,8 @@ function setValue(column: string): number {
 }
 
 describe('0462 free plan open to every account', () => {
-  it('gives every Free account exactly the Free plan windows the plan table owns', () => {
-    const free = MANAGED_USAGE_LIMITS.free;
+  it('seeds the Free windows the plan table had until its allowance changed', () => {
+    const free = freeManagedUsageLimit(new Date(Date.parse(FREE_ALLOWANCE_CHANGES_AT) - 1));
     expect(setValue('provisional_five_hour_microusd')).toBe(
       (free.fiveHourCredits ?? 0) * MICROUSD_PER_CREDIT,
     );

@@ -3,6 +3,9 @@ import { AuthLayout } from '@/features/auth/AuthLayout';
 import { AuthLegalFooter } from '@/features/auth/AuthLegalFooter';
 import { AuthStepFrame } from '@/features/auth/AuthStepFrame';
 import { buildMetadata } from '@/lib/seo/metadata';
+import { supportEmailDeliverable } from '@/lib/support/notifications/recipient';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata = buildMetadata({
   title: 'Recover your account',
@@ -34,7 +37,10 @@ export default async function RecoverPage({
         }
         footer={<AuthLegalFooter />}
       >
-        <AccountRecoveryForm initialLoss={lossFrom(lost)} />
+        <AccountRecoveryForm
+          initialLoss={lossFrom(lost)}
+          emailDeliverable={supportEmailDeliverable()}
+        />
       </AuthStepFrame>
     </AuthLayout>
   );

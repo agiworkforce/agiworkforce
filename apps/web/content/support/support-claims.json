@@ -9003,7 +9003,7 @@
         {
           "kind": "test",
           "file": "apps/web/db/neon/free-plan-open-to-every-account-migration.test.ts",
-          "name": "gives every Free account exactly the Free plan windows the plan table owns"
+          "name": "opens the outside-cohort path and turns the cohort off"
         }
       ]
     },

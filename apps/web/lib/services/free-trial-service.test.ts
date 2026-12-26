@@ -372,6 +372,160 @@ describe('the Free usage windows', () => {
     });
   });
 
+  describe('the windows stored on the Free controls row', () => {
+    const NEW = freeManagedUsageLimit(new Date(FREE_ALLOWANCE_CHANGES_AT));
+    const TESTING: WindowUse = {
+      fiveHour: FIVE_HOUR_BUDGET,
+      weekly: WEEKLY_BUDGET,
+      monthly: MONTHLY_BUDGET,
+    };
+    const NEW_WINDOWS: WindowUse = {
+      fiveHour: NEW.fiveHourCredits! * MICROUSD_PER_CREDIT,
+      weekly: NEW.weeklyCredits * MICROUSD_PER_CREDIT,
+      monthly: NEW.monthlyCredits * MICROUSD_PER_CREDIT,
+    };
+    const STARTED_AFTER = '2027-02-05T00:00:00.000Z';
+    const STARTED_BEFORE = '2027-01-20T00:00:00.000Z';
+
+    function storeWindows(stored: WindowUse): void {
+      vi.mocked(admitFreeUsage).mockResolvedValue({
+        admitted: true,
+        fundingClass: 'public_free',
+        ceilingMicrousd: 10_000_000,
+        windows: {
+          fiveHourBudgetMicrousd: stored.fiveHour,
+          weeklyBudgetMicrousd: stored.weekly,
+          monthlyBudgetMicrousd: stored.monthly,
+        },
+        exitReason: null,
+        resetAt: null,
+        disabledFeatures: [],
+        networkDailyMicrousd: null,
+      });
+      const base = tx.query.getMockImplementation();
+      tx.query.mockImplementation(async (sql: string, params: unknown[] = []) =>
+        sql.includes('from public.free_usage_controls')
+          ? [
+              {
+                five_hour_microusd: String(stored.fiveHour),
+                weekly_microusd: String(stored.weekly),
+                monthly_microusd: String(stored.monthly),
+              },
+            ]
+          : base?.(sql, params),
+      );
+    }
+
+    async function meterAndAdmission(estimatedMicrousd = 5_000) {
+      const { hasUsageRemaining } = await getFreeTrialPublicUsage(scopedRead, 'user-1');
+      const { ok } = await beginFreeTrialRequest({ ...BEGIN, estimatedMicrousd });
+      return { hasUsageRemaining, admitted: ok };
+    }
+
+    beforeEach(() => vi.setSystemTime(new Date('2027-01-10T00:00:00.000Z')));
+
+    it.each([
+      ['day', { fiveHour: NEW_WINDOWS.fiveHour }],
+      ['week', { weekly: NEW_WINDOWS.weekly }],
+      ['month', { monthly: NEW_WINDOWS.monthly }],
+    ] as const)(
+      'refuses a turn once the smaller %s is used, though the row still stores the testing windows',
+      async (_window, used) => {
+        periodEnd = STARTED_AFTER;
+        useWindows(used);
+        storeWindows(TESTING);
+
+        await expect(meterAndAdmission()).resolves.toEqual({
+          hasUsageRemaining: false,
+          admitted: false,
+        });
+        expect(executed('insert into public.free_daily_usage_reservations')).toHaveLength(0);
+      },
+    );
+
+    it('admits up to the last of the smaller allowance and no further', async () => {
+      periodEnd = STARTED_AFTER;
+      useWindows({ monthly: NEW_WINDOWS.monthly - 10_000 });
+      storeWindows(TESTING);
+
+      await expect(meterAndAdmission(15_000)).resolves.toMatchObject({ admitted: false });
+      await expect(meterAndAdmission(10_000)).resolves.toEqual({
+        hasUsageRemaining: true,
+        admitted: true,
+      });
+    });
+
+    it('keeps the promised allowance of a month that began before the change', async () => {
+      periodEnd = STARTED_BEFORE;
+      useWindows({ monthly: MONTHLY_BUDGET - 10_000 });
+      storeWindows(TESTING);
+      await expect(meterAndAdmission(10_000)).resolves.toEqual({
+        hasUsageRemaining: true,
+        admitted: true,
+      });
+
+      stored.clear();
+      useWindows({ monthly: MONTHLY_BUDGET });
+      await expect(meterAndAdmission()).resolves.toEqual({
+        hasUsageRemaining: false,
+        admitted: false,
+      });
+    });
+
+    it('never honours a stored window above the plan table', async () => {
+      periodEnd = STARTED_AFTER;
+      useWindows({ monthly: NEW_WINDOWS.monthly });
+      storeWindows({
+        fiveHour: MONTHLY_BUDGET * 10,
+        weekly: MONTHLY_BUDGET * 10,
+        monthly: MONTHLY_BUDGET * 10,
+      });
+
+      await expect(meterAndAdmission()).resolves.toEqual({
+        hasUsageRemaining: false,
+        admitted: false,
+      });
+    });
+
+    it.each([
+      ['a month under the new allowance', STARTED_AFTER],
+      ['a month that began before the change', STARTED_BEFORE],
+    ])(
+      'lets the row tighten %s, on the meter, the reset and admission alike',
+      async (_name, end) => {
+        periodEnd = end;
+        const tightened = NEW_WINDOWS.monthly / 2;
+        useWindows({ monthly: tightened });
+        storeWindows({ ...NEW_WINDOWS, monthly: tightened });
+
+        await expect(getFreeTrialPublicUsage(scopedRead, 'user-1')).resolves.toMatchObject({
+          usagePercentage: 100,
+          hasUsageRemaining: false,
+        });
+        await expect(
+          beginFreeTrialRequest({ ...BEGIN, estimatedMicrousd: 5_000 }),
+        ).resolves.toMatchObject({ ok: false, code: 'budget_reached', resetAt: end });
+        await expect(freeTrialResetAt('user-1')).resolves.toBe(end);
+      },
+    );
+
+    it('shows the plan table when the row cannot be read, and only warns', async () => {
+      periodEnd = STARTED_AFTER;
+      useWindows({ monthly: NEW_WINDOWS.monthly / 2 });
+      const base = tx.query.getMockImplementation();
+      tx.query.mockImplementation(async (sql: string, params: unknown[] = []) => {
+        if (sql.includes('from public.free_usage_controls')) throw new Error('unreadable');
+        return base?.(sql, params);
+      });
+
+      await expect(getFreeTrialPublicUsage(scopedRead, 'user-1')).resolves.toMatchObject({
+        usagePercentage: 50,
+        hasUsageRemaining: true,
+      });
+      expect(logger.warn).toHaveBeenCalled();
+    });
+  });
+
   it('reports what each window used, how full it is and when it resets', async () => {
     useWindows({ fiveHour: 5_000, weekly: 15_000, monthly: 20_000 });
 

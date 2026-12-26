@@ -3,16 +3,23 @@ import 'server-only';
 import { NextRequest, NextResponse } from 'next/server';
 import { deploymentEnvironment } from '@/lib/config/runtime-environment';
 import { logger } from '@/lib/logger';
-import { consumePendingSecurityAnomalyCheck } from '@/lib/security-audit';
+import {
+  consumePendingSecurityAnomalyCheck,
+  markSecurityEventActivity,
+} from '@/lib/security-audit';
 import { verifyCronRequest } from '@/lib/server/cron-auth';
 import {
   SecurityMonitoringService,
+  type AlertEvaluation,
   type AlertStatus,
 } from '@/lib/services/security-monitoring-service';
-import { pageOnCall, type AlertSeverity } from '@/lib/server/incident/pager';
+import { clearIncident, notifyIncident } from '@/lib/server/incident/dispatch';
+import type { AlertSeverity } from '@/lib/server/incident/pager';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
+
+const INCIDENT_KEY = 'security-anomaly';
 
 function worstSeverity(triggered: AlertStatus[]): AlertSeverity {
   return triggered.some((alert) => alert.severity === 'critical') ? 'critical' : 'warning';
@@ -45,47 +52,65 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
   const pendingActivity = await consumePendingSecurityAnomalyCheck();
   if (pendingActivity === false) {
-    return NextResponse.json({ triggered: 0, paged: 'not_needed' });
+    return NextResponse.json({ triggered: 0, delivery: 'not_needed' });
   }
 
-  let alerts: AlertStatus[];
+  let evaluation: AlertEvaluation;
   try {
-    alerts = await SecurityMonitoringService.checkAlerts();
+    evaluation = await SecurityMonitoringService.evaluateAlerts();
   } catch (error) {
     logger.error(
       { error: error instanceof Error ? error.message : String(error) },
       'Security anomaly cron could not evaluate alert thresholds',
     );
+    await markSecurityEventActivity();
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 
-  const triggered = alerts.filter((alert) => alert.triggered);
+  const { unevaluated } = evaluation;
+  const triggered = evaluation.alerts.filter((alert) => alert.triggered);
   if (triggered.length === 0) {
-    return NextResponse.json({ triggered: 0, paged: 'not_needed' });
+    if (unevaluated.length > 0) {
+      await markSecurityEventActivity();
+      return NextResponse.json(
+        { triggered: 0, delivery: 'not_needed', unevaluated },
+        { status: 500 },
+      );
+    }
+    await clearIncident(INCIDENT_KEY);
+    return NextResponse.json({ triggered: 0, delivery: 'not_needed' });
   }
 
   const severity = worstSeverity(triggered);
   const { subject, text } = buildPage(severity, triggered);
-  const paged = await pageOnCall(severity, subject, text);
-
-  if (paged === 'unconfigured') {
-    logger.warn(
-      { severity, triggered: triggered.length },
-      'PAGER_WEBHOOK_URL is unset · a triggered security alert reached no one',
-    );
-  } else if (paged === 'failed') {
-    logger.error(
-      { severity, triggered: triggered.length },
-      'Security anomaly page could not be delivered',
-    );
-  } else {
-    logger.warn({ severity, triggered: triggered.length }, 'Security anomaly page dispatched');
-  }
-
-  return NextResponse.json({
-    triggered: triggered.length,
+  const { delivery, paged, level, notified } = await notifyIncident({
+    key: INCIDENT_KEY,
     severity,
-    paged,
-    alerts: triggered,
+    subject,
+    text,
+    conditions: Object.fromEntries(
+      triggered.map((alert) => [alert.alert_name, alert.current_count / alert.threshold]),
+    ),
+    publishStatus: false,
   });
+
+  logger.warn(
+    { severity, triggered: triggered.length, delivery, paged, level, notified },
+    'Security anomaly alert dispatched',
+  );
+
+  const finished = delivery === 'delivered' && unevaluated.length === 0;
+  if (!finished) await markSecurityEventActivity();
+
+  return NextResponse.json(
+    {
+      triggered: triggered.length,
+      severity,
+      delivery,
+      paged,
+      alerts: triggered,
+      ...(unevaluated.length > 0 ? { unevaluated } : {}),
+    },
+    { status: finished ? 200 : 500 },
+  );
 }

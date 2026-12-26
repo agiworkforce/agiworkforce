@@ -1,3 +1,5 @@
+import { TOOL_AUDIT_EVENT_TYPES } from './tool-audit-events';
+
 export type SloIndicatorKind = 'availability' | 'latency';
 
 /** Dimensions an objective can be read along, not only in aggregate. */
@@ -43,6 +45,11 @@ export interface SloDefinition {
   /** Latency indicators only: the deadline a good event must land inside. */
   thresholdMs?: number;
   statement: string;
+  /**
+   * One bad event pages while there are too few samples for a burn rate: each
+   * is a customer's money rather than a ratio.
+   */
+  everyFailureMatters?: true;
   source: SloIndicatorSource | null;
   /** Why no indicator exists yet, for every definition whose source is null. */
   missingInstrument?: string;
@@ -87,16 +94,9 @@ export const SLO_CATALOGUE: readonly SloDefinition[] = [
     objective: 0.999,
     windowDays: MONTHLY_WINDOW_DAYS,
     statement: 'Sign-in and session verification succeed when the identity provider is reachable.',
-    source: {
-      table: 'authentication_attempts',
-      occurredAt: 'occurred_at',
-      eligible: `outcome = any (array['succeeded', 'failed'])`,
-      good: `outcome = 'succeeded'`,
-      latencyMs: 'duration_ms',
-      segments: { region: 'region', provider: 'provider' },
-      coverage:
-        "Verification attempts the product made against the identity provider. A rejected credential is recorded as 'rejected' and is not a sample: refusing a wrong password is the product working, not an outage.",
-    },
+    source: null,
+    missingInstrument:
+      'No sign-in or session check is recorded with its outcome. The live check on /status asks the identity provider directly instead.',
   },
   {
     id: 'chat',
@@ -159,12 +159,13 @@ export const SLO_CATALOGUE: readonly SloDefinition[] = [
     windowDays: MONTHLY_WINDOW_DAYS,
     statement: 'A tool call the assistant makes returns a result rather than an error.',
     source: {
-      table: 'agent_tool_executions',
+      table: 'security_audit_logs',
       occurredAt: 'created_at',
-      eligible: 'true',
-      good: 'success',
-      latencyMs: 'duration_ms',
-      coverage: 'Tool calls executed by the hosted agent runtime.',
+      eligible: `event_type = any (array[${TOOL_AUDIT_EVENT_TYPES.map((type) => `'${type}'`).join(', ')}]) and details->>'status' = any (array['completed', 'failed'])`,
+      good: `details->>'status' = 'completed'`,
+      latencyMs: `(case when jsonb_typeof(details->'durationMs') = 'number' then (details->>'durationMs')::numeric end)`,
+      coverage:
+        'Tool calls that ran and ended. One the product blocked, handed to the person or sent to a device is not a sample: it has no result yet, or was meant not to run.',
     },
   },
   {
@@ -193,10 +194,11 @@ export const SLO_CATALOGUE: readonly SloDefinition[] = [
     source: {
       table: 'research_reports',
       occurredAt: 'created_at',
-      eligible: `status = any (array['completed', 'failed', 'interrupted'])`,
+      eligible: `status = any (array['completed', 'failed'])`,
       good: `status = 'completed'`,
       latencyMs: 'duration_ms',
-      coverage: 'Research runs that reached a terminal status in the window.',
+      coverage:
+        'Research runs that finished or failed in the window. A run the person stopped, paused or left, or that met a usage limit, is not a sample.',
     },
   },
   {
@@ -224,16 +226,9 @@ export const SLO_CATALOGUE: readonly SloDefinition[] = [
     objective: 0.99,
     windowDays: MONTHLY_WINDOW_DAYS,
     statement: 'A search returns results rather than an error.',
-    source: {
-      table: 'search_history',
-      occurredAt: 'created_at',
-      eligible: 'outcome is not null',
-      good: `outcome = 'succeeded'`,
-      latencyMs: 'duration_ms',
-      segments: { region: 'region', provider: 'provider' },
-      coverage:
-        'Searches that recorded an outcome. A search that matched nothing is a successful search; only a search that failed to run is a bad sample.',
-    },
+    source: null,
+    missingInstrument:
+      'Search history records what was searched and how many results came back, not whether the search failed.',
   },
   {
     id: 'remote-control',
@@ -271,13 +266,15 @@ export const SLO_CATALOGUE: readonly SloDefinition[] = [
     objective: 0.999,
     windowDays: MONTHLY_WINDOW_DAYS,
     statement: 'A billing event from the payment provider is processed without error.',
+    everyFailureMatters: true,
     source: {
       table: 'processed_stripe_events',
       occurredAt: 'processed_at',
-      eligible: 'true',
+      // A lock older than this is one process_stripe_event_idempotent would take over.
+      eligible: `(status = any (array['succeeded', 'failed']) or (status = 'processing' and locked_at < now() - interval '10 minutes'))`,
       good: `status = 'succeeded'`,
       coverage:
-        'Webhook events the billing provider delivered. An event the provider never delivered cannot appear here.',
+        'Webhook events the billing provider delivered. An event the provider never delivered cannot appear here, and one the product refused on purpose is not a sample: it is reported when it is refused.',
     },
   },
   {
@@ -288,13 +285,14 @@ export const SLO_CATALOGUE: readonly SloDefinition[] = [
     objective: 0.999,
     windowDays: MONTHLY_WINDOW_DAYS,
     statement: 'Usage a request consumed is settled against the account that consumed it.',
+    everyFailureMatters: true,
     source: {
       table: 'managed_usage_requests',
       occurredAt: 'created_at',
-      eligible: 'final_settlement_status is not null',
+      eligible: `final_settlement_status = any (array['succeeded', 'terminal'])`,
       good: `final_settlement_status = 'succeeded'`,
       coverage:
-        'Metered requests whose settlement reached a decision. A request still holding a reservation is not yet a sample; a settlement that gave up is a failed one.',
+        'Metered requests whose settlement reached a decision. A request still holding a reservation is not yet a sample; a settlement refused at once is a failed one. A settlement that gives up after it was queued is counted under entitlement activation, by its job.',
     },
   },
   {
@@ -305,13 +303,15 @@ export const SLO_CATALOGUE: readonly SloDefinition[] = [
     objective: 0.999,
     windowDays: MONTHLY_WINDOW_DAYS,
     statement: 'What an account paid for is granted to it.',
+    everyFailureMatters: true,
     source: {
       table: 'credit_settlement_jobs',
-      occurredAt: 'created_at',
+      // When it was decided: a job retries for hours, past the window it was created in.
+      occurredAt: 'completed_at',
       eligible: `status = any (array['succeeded', 'terminal'])`,
       good: `status = 'succeeded'`,
       coverage:
-        'Grants that reached a terminal state. A grant still retrying is not yet a sample, and a terminal one is money taken without the entitlement it bought.',
+        'Grants and queued usage charges that reached a terminal state. A grant still retrying is not yet a sample, and a terminal one is money taken without the entitlement it bought.',
     },
   },
 ];

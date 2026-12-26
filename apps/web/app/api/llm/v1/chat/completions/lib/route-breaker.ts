@@ -14,6 +14,7 @@ import {
 } from '@agiworkforce/routing';
 
 import { logger } from '@/lib/logger';
+import { reportProviderAccountFault } from '@/lib/server/incident/provider-account';
 import { registryTransportForDispatchProvider } from '@/lib/services/aggregator-routing';
 import { resolveProviderFromModel } from '@/lib/services/provider-adapter-service';
 import {
@@ -31,6 +32,7 @@ import { buildServingRouteId } from './tool-loop-anthropic';
 import type { ProcessedRequest } from './request-processor';
 
 const CREDENTIAL_REJECTED_OUTCOME = { class: 'credential_rejected' } as const;
+const BILLING_EXHAUSTED_CATEGORY = 'billing_exhausted';
 
 export interface FailoverBreakerView {
   openCredentialProviders: readonly string[];
@@ -70,6 +72,7 @@ function candidateRouteIds(processed: ProcessedRequest): readonly string[] {
 }
 
 export function recordCredentialRejection(provider: string): void {
+  reportProviderAccountFault(provider, 'rejected');
   void recordCredentialOutcome(provider, CREDENTIAL_REJECTED_OUTCOME).catch((error: unknown) => {
     logger.warn({ error, provider }, '[route-breaker] credential rejection was not recorded');
   });
@@ -88,6 +91,9 @@ export function recordResilienceObservation(observation: {
   routeId: string | null;
   category: string;
 }): void {
+  if (observation.category === BILLING_EXHAUSTED_CATEGORY) {
+    reportProviderAccountFault(observation.provider, 'unfunded');
+  }
   const outcomeClass = routeOutcomeClassForCategory(observation.category);
   if (!outcomeClass) return;
   const outcome = { class: outcomeClass };

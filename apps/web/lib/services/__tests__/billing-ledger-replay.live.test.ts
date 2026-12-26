@@ -327,7 +327,7 @@ interface Replayed {
   ledger: Ledger;
 }
 
-async function replay(scenario: LedgerScenario, deliveries: number): Promise<Replayed> {
+async function replay(scenario: LedgerScenario, deliveries: number, passes = 1): Promise<Replayed> {
   let result: Replayed | null = null;
   await database!
     .transaction(async (tx) => {
@@ -357,6 +357,9 @@ async function replay(scenario: LedgerScenario, deliveries: number): Promise<Rep
       scope.stripe = stripe;
 
       const outcomes = await deliverAll(db, stripe, steps, deliveries);
+      // Stripe keeps the state it reached: only the events come again.
+      const again = steps.map((step): ReplayStep => ({ ...step, stripe: undefined }));
+      for (let pass = 1; pass < passes; pass += 1) await deliverAll(db, stripe, again, deliveries);
       result = normalise({ outcomes, ledger: await readLedger(db) }, anchorSeconds);
       throw new RollBack();
     })
@@ -391,6 +394,12 @@ describe.skipIf(!live)('ledger writes of today’s payment entry points', () => 
         )}\n`,
       ).toMatchFileSnapshot(goldenPath(scenario));
       expect(twice.ledger).toEqual(once.ledger);
+    });
+
+    it(`${scenario.name} ends the same when its whole sequence is delivered again`, async () => {
+      const once = await replay(scenario, 1);
+      const again = await replay(scenario, 1, 2);
+      expect(again.ledger).toEqual(once.ledger);
     });
   }
 });

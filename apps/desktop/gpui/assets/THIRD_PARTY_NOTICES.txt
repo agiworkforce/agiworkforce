@@ -3,7 +3,7 @@ AGI Desktop native host open-source notices
 
 The native host includes the Rust crates below. Each retains its own copyright and license.
 
-Packages (982)
+Packages (984)
 --------------
 
 accesskit 0.24.1 (MIT OR Apache-2.0)
@@ -32,7 +32,7 @@ addr2line 0.27.1 (Apache-2.0 OR MIT)
 adler2 2.0.1 (0BSD OR MIT OR Apache-2.0)
   https://github.com/oyvindln/adler2
   Copyright (C) Jonas Schievink <jonasschievink@gmail.com>
-  License text: 1, 19, 67
+  License text: 1, 19, 69
 
 aes 0.8.4 (MIT OR Apache-2.0)
   https://github.com/RustCrypto/block-ciphers
@@ -268,7 +268,7 @@ avif-serialize 0.8.9 (BSD-3-Clause)
 
 aws-lc-rs 1.20.0 (ISC AND (Apache-2.0 OR ISC))
   https://github.com/aws/aws-lc-rs
-  License text: 77
+  License text: 79
 
 aws-lc-sys 0.48.0 (ISC AND (Apache-2.0 OR ISC) AND Apache-2.0 AND MIT AND BSD-3-Clause AND (Apache-2.0 OR ISC OR MIT) AND (Apache-2.0 OR ISC OR MIT-0))
   https://github.com/aws/aws-lc-rs
@@ -407,7 +407,7 @@ bs58 0.5.1 (MIT/Apache-2.0)
 bstr 1.14.0 (MIT OR Apache-2.0)
   https://github.com/BurntSushi/bstr
   Copyright (c) 2018-2019 Andrew Gallant
-  License text: 2, 5, 86
+  License text: 2, 5, 88
 
 bumpalo 3.20.4 (MIT OR Apache-2.0)
   https://github.com/fitzgen/bumpalo
@@ -480,7 +480,7 @@ chardetng 1.0.0 (Apache-2.0 OR MIT)
 chrono 0.4.46 (MIT OR Apache-2.0)
   https://github.com/chronotope/chrono
   Copyright (c) 2014, Kang Seonghoon.
-  License text: 70
+  License text: 72
 
 cipher 0.4.4 (MIT OR Apache-2.0)
   https://github.com/RustCrypto/traits
@@ -675,7 +675,7 @@ crossbeam-channel 0.5.17 (MIT OR Apache-2.0)
   https://github.com/crossbeam-rs/crossbeam
   Copyright (c) 2019 The Crossbeam Project Developers
   Copyright (c) 2009 The Go Authors. All rights reserved.
-  License text: 2, 5, 59
+  License text: 2, 5, 60
 
 crossbeam-deque 0.8.8 (MIT OR Apache-2.0)
   https://github.com/crossbeam-rs/crossbeam
@@ -854,7 +854,7 @@ dpi 0.1.2 (Apache-2.0 AND MIT)
   Copyright © 2003-2009 Bruce D. Evans or
   Copyright © 2008 Stephen L. Moshier or
   Copyright © 2017-2018 Arm Limited
-  License text: 8, 71
+  License text: 8, 73
 
 dunce 1.0.5 (CC0-1.0 OR MIT-0 OR Apache-2.0)
   https://lib.rs/crates/dunce
@@ -890,7 +890,7 @@ encoding_rs 0.8.44 ((Apache-2.0 OR MIT) AND BSD-3-Clause)
 encoding_rs_io 0.1.8 (MIT OR Apache-2.0)
   https://github.com/BurntSushi/encoding_rs_io
   Copyright (c) 2015 Andrew Gallant
-  License text: 2, 5, 85
+  License text: 2, 5, 87
 
 endi 1.1.1 (MIT)
   https://github.com/zeenix/endi
@@ -978,12 +978,12 @@ exr 1.74.3 (BSD-3-Clause)
   https://github.com/johannesvollmer/exrs
   Copyright (c) Contributors to the OpenEXR Project. All rights reserved.
   Copyright (c) Contributors to the exrs Project. All rights reserved.
-  License text: 58
+  License text: 59
 
 fancy-regex 0.16.2 (MIT)
   https://github.com/fancy-regex/fancy-regex
   Copyright 2015 The Fancy Regex Authors.
-  License text: 82
+  License text: 84
 
 fastrand 2.5.0 (Apache-2.0 OR MIT)
   https://github.com/smol-rs/fastrand
@@ -1027,7 +1027,7 @@ flate2 1.1.11 (MIT OR Apache-2.0)
 float_next_after 1.0.0 (MIT)
   https://gitlab.com/bronsonbdevost/next_afterf
   Copyright (c) 2020 Scripta Qumranica Electronica
-  License text: 60
+  License text: 61
 
 float-cmp 0.9.0 (MIT)
   https://github.com/mikedilger/float-cmp
@@ -1259,7 +1259,7 @@ glob 0.3.4 (MIT OR Apache-2.0)
 global-hotkey 0.8.0 (Apache-2.0 OR MIT)
   https://github.com/tauri-apps/global-hotkey
   Copyright (c) 2022-2022 Tauri Programme within The Commons Conservancy
-  License text: 2, 4, 80
+  License text: 2, 4, 82
 
 globset 0.4.22 (Unlicense OR MIT)
   https://github.com/BurntSushi/ripgrep
@@ -1308,7 +1308,7 @@ gpui-kit-assets 0.9.0 (Apache-2.0)
   https://gpui-kit.com
   Copyright (c) 2026 Lucide Icons and Contributors
   Copyright (c) 2013-present Cole Bemis
-  License text: 55
+  License text: 56
 
 gpui-pre 0.3.11 (Apache-2.0)
   https://gpui.rs
@@ -1418,7 +1418,7 @@ gpui-pre-ztracing-macro 0.3.11 (Apache-2.0)
 
 granit-parser 1.3.0 (MIT OR Apache-2.0)
   https://github.com/bourumir-wyngs/granit-parser
-  License text: 54
+  License text: 55
 
 gtk 0.18.2 (MIT)
   https://gtk-rs.org/
@@ -1938,7 +1938,7 @@ libm 0.2.16 (MIT)
   Copyright © 2003-2009 Bruce D. Evans or
   Copyright © 2008 Stephen L. Moshier or
   Copyright © 2017-2018 Arm Limited
-  License text: 72
+  License text: 74
 
 libredox 0.1.25 (MIT)
   https://gitlab.redox-os.org/redox-os/libredox
@@ -2158,7 +2158,7 @@ moxcms 0.8.2 (BSD-3-Clause OR Apache-2.0)
 muda 0.20.0 (Apache-2.0 OR MIT)
   https://github.com/tauri-apps/muda
   Copyright (c) 2022-2022 Tauri Programme within The Commons Conservancy
-  License text: 2, 4, 78
+  License text: 2, 4, 80
 
 multimap 0.10.1 (MIT OR Apache-2.0)
   https://github.com/havarnov/multimap
@@ -2236,7 +2236,7 @@ normpath 1.5.2 (MIT OR Apache-2.0)
   https://github.com/dylni/normpath
   Copyright (c) 2020 dylni (https://github.com/dylni)
   Copyright (c) 2020 Nikolai Vazquez
-  License text: 4, 6, 84
+  License text: 4, 6, 86
 
 notify 8.2.2 (CC0-1.0)
   https://github.com/notify-rs/notify
@@ -2255,7 +2255,7 @@ notify-types 2.3.1 (MIT OR Apache-2.0)
 
 ntapi 0.4.3 (Apache-2.0 OR MIT)
   https://github.com/MSxDOS/ntapi
-  License text: 2, 66
+  License text: 2, 68
 
 num 0.4.3 (MIT OR Apache-2.0)
   https://github.com/rust-num/num
@@ -2438,11 +2438,11 @@ once_cell_polyfill 1.70.2 (MIT OR Apache-2.0)
 
 onig 6.5.3 (MIT)
   https://github.com/iwillspeak/rust-onig
-  License text: 73
+  License text: 75
 
 onig_sys 69.9.3 (MIT)
   https://github.com/rust-onig/rust-onig
-  License text: 74
+  License text: 76
 
 oo7 0.6.0 (MIT)
   https://github.com/linux-credentials/oo7
@@ -2452,7 +2452,12 @@ oo7 0.6.0 (MIT)
 open 5.4.5 (MIT)
   https://github.com/Byron/open-rs
   Copyright © `2015` `Sebastian Thiel`
-  License text: 83
+  License text: 85
+
+OpenAI Codex c37f7434badb (Apache-2.0)
+  https://github.com/openai/codex
+  Copyright 2025 OpenAI
+  License text: 3, 53, 66
 
 openssl-probe 0.2.2 (MIT OR Apache-2.0)
   https://github.com/rustls/openssl-probe
@@ -2461,7 +2466,7 @@ openssl-probe 0.2.2 (MIT OR Apache-2.0)
 
 option-ext 0.2.0 (MPL-2.0)
   https://github.com/soc/option-ext
-  License text: 64
+  License text: 65
 
 ordered-float 5.5.1 (MIT)
   https://github.com/reem/rust-ordered-float
@@ -2488,7 +2493,7 @@ pango-sys 0.18.0 (MIT)
 parking 2.2.1 (Apache-2.0 OR MIT)
   https://github.com/smol-rs/parking
   Copyright 2014-2020 The Rust Project Developers
-  License text: 1, 2, 56
+  License text: 1, 2, 57
 
 parking_lot 0.12.5 (MIT OR Apache-2.0)
   https://github.com/Amanieu/parking_lot
@@ -2512,6 +2517,11 @@ paste 1.0.15 (MIT OR Apache-2.0)
 pastey 0.1.1 (MIT OR Apache-2.0)
   https://github.com/as1100k/pastey
   License text: 1, 6
+
+path-absolutize 0882f98f7864 (MIT)
+  https://github.com/magiclen/path-absolutize
+  Copyright (c) 2018 magiclen.org (Ron Li)
+  License text: 4
 
 pathfinder_geometry 0.5.1 (MIT/Apache-2.0)
   https://github.com/servo/pathfinder
@@ -2940,7 +2950,7 @@ ring 0.17.14 (Apache-2.0 AND ISC)
   Copyright (c) 2009 The Go Authors. All rights reserved.
   Copyright 2015 The Chromium Authors. All rights reserved.
   Copyright 2015-2025 Brian Smith.
-  License text: 22, 45, 69
+  License text: 22, 45, 71
 
 ropey 2.0.0-beta.1 (MIT OR Apache-2.0)
   https://github.com/cessen/ropey
@@ -3010,13 +3020,13 @@ rustls-native-certs 0.8.5 (Apache-2.0 OR ISC OR MIT)
   https://github.com/rustls/rustls-native-certs
   Copyright (c) 2016, Joseph Birr-Pixton <jpixton@gmail.com>
   Copyright (c) 2016 Joseph Birr-Pixton <jpixton@gmail.com>
-  License text: 1, 2, 25, 75
+  License text: 1, 2, 25, 77
 
 rustls-pemfile 2.2.0 (Apache-2.0 OR ISC OR MIT)
   https://github.com/rustls/pemfile
   Copyright (c) 2016, Joseph Birr-Pixton <jpixton@gmail.com>
   Copyright (c) 2016 Joseph Birr-Pixton <jpixton@gmail.com>
-  License text: 1, 2, 25, 76
+  License text: 1, 2, 25, 78
 
 rustls-pki-types 1.16.0 (MIT OR Apache-2.0)
   https://github.com/rustls/pki-types
@@ -3064,7 +3074,7 @@ same-file 1.0.6 (Unlicense/MIT)
 schannel 0.1.31 (MIT)
   https://github.com/steffengy/schannel-rs
   Copyright (c) 2015 steffengy
-  License text: 68
+  License text: 70
 
 schemafy 0.5.2 (MIT)
   https://github.com/Marwes/schemafy
@@ -3140,7 +3150,7 @@ self_cell 1.3.0 (Apache-2.0 OR GPL-2.0-only)
   https://github.com/Voultapher/self_cell
   Copyright (C) 1989, 1991 Free Software Foundation, Inc.,
   Copyright (C) <year>  <name of author>
-  License text: 2, 53
+  License text: 2, 54
 
 semver 1.0.28 (MIT OR Apache-2.0)
   https://github.com/dtolnay/semver
@@ -3266,7 +3276,7 @@ simd_cesu8 1.2.1 (Apache-2.0 OR MIT)
 simd_helpers 0.1.1 (MIT)
   https://github.com/lu-zero/simd_helpers
   Copyright (c) 2019 Luca Barbato
-  License text: 61
+  License text: 62
 
 simd-adler32 0.3.10 (MIT)
   https://github.com/mcountryman/simd-adler32
@@ -3290,7 +3300,7 @@ siphasher 1.0.5 (MIT OR Apache-2.0)
   https://github.com/jedisct1/rust-siphash
   Copyright 2012-2016 The Rust Project Developers.
   Copyright 2016-2026 Frank Denis.
-  License text: 1, 2, 57
+  License text: 1, 2, 58
 
 skrifa 0.40.0 (MIT OR Apache-2.0)
   https://github.com/googlefonts/fontations
@@ -3502,7 +3512,7 @@ target-features 0.1.6 (MIT OR Apache-2.0)
 tauri-winrt-notification 0.8.1 (MIT OR Apache-2.0)
   https://github.com/tauri-apps/winrt-notification
   Copyright (c) 2017 - Present Tauri Apps Contributors
-  License text: 4, 6, 81
+  License text: 4, 6, 83
 
 tempfile 3.27.0 (MIT OR Apache-2.0)
   https://stebalien.com/projects/tempfile-rs/
@@ -3702,7 +3712,7 @@ tracing-core 0.1.37 (MIT)
 tray-icon 0.25.1 (MIT OR Apache-2.0)
   https://github.com/tauri-apps/tray-icon
   Copyright (c) 2022-2022 Tauri Programme within The Commons Conservancy
-  License text: 2, 4, 79
+  License text: 2, 4, 81
 
 triomphe 0.1.17 (MIT OR Apache-2.0)
   https://github.com/Manishearth/triomphe
@@ -3741,7 +3751,7 @@ typenum 1.20.1 (MIT OR Apache-2.0)
   https://github.com/paholg/typenum
   Copyright 2014 Paho Lurie-Gregg
   Copyright (c) 2014 Paho Lurie-Gregg
-  License text: 3, 5, 63
+  License text: 3, 5, 64
 
 uds_windows 1.2.1 (MIT)
   https://github.com/haraldh/rust_uds_windows
@@ -4611,7 +4621,7 @@ zed-font-kit 0.14.1-zed (MIT OR Apache-2.0)
 zed-scap 0.0.8-zed (MIT)
   https://github.com/helmerapp/scap
   Copyright (c) 2024 Siddharth Jha
-  License text: 62
+  License text: 63
 
 zed-xim 0.4.0-zed (MIT)
   https://github.com/Riey/xim-rs
@@ -4688,7 +4698,7 @@ zruntime 0.2.5 (MIT)
   https://github.com/z-galaxy/zruntime
   Copyright (c) 2026 Zeeshan Ali Khan & zruntime contributors
   Copyright (c) 2020 Yoshua Wuyts, Stjepan Glavina & Zeeshan Ali Khan
-  License text: 65
+  License text: 67
 
 zune-core 0.4.12 (MIT OR Apache-2.0 OR Zlib)
   https://github.com/etemesi254/zune-image
@@ -9389,7 +9399,46 @@ The files under third-party/chromium are licensed as described in
 third-party/chromium/LICENSE.
 
 
-[53] GNU GENERAL PUBLIC LICENSE
+[53] Files changed from OpenAI Codex
+
+Files changed from OpenAI Codex
+
+These files come from https://github.com/openai/codex at commit c37f7434badbc50a4bee80148952a98f4dca36b4 and differ from the original:
+
+- crates/agiworkforce-execpolicy/src/amend.rs
+- crates/agiworkforce-execpolicy/src/lib.rs
+- crates/agiworkforce-execpolicy/src/parser.rs
+- crates/agiworkforce-execpolicy/src/policy.rs
+- crates/agiworkforce-execpolicy/src/rule.rs
+- crates/agiworkforce-protocol/src/account.rs
+- crates/agiworkforce-protocol/src/approvals.rs
+- crates/agiworkforce-protocol/src/base_instructions_default.txt
+- crates/agiworkforce-protocol/src/config_types.rs
+- crates/agiworkforce-protocol/src/custom_prompts.rs
+- crates/agiworkforce-protocol/src/error.rs
+- crates/agiworkforce-protocol/src/error_tests.rs
+- crates/agiworkforce-protocol/src/exec_output.rs
+- crates/agiworkforce-protocol/src/exec_output_tests.rs
+- crates/agiworkforce-protocol/src/items.rs
+- crates/agiworkforce-protocol/src/lib.rs
+- crates/agiworkforce-protocol/src/mcp.rs
+- crates/agiworkforce-protocol/src/models.rs
+- crates/agiworkforce-protocol/src/num_format.rs
+- crates/agiworkforce-protocol/src/openai_models.rs
+- crates/agiworkforce-protocol/src/permissions.rs
+- crates/agiworkforce-protocol/src/plan_tool.rs
+- crates/agiworkforce-protocol/src/protocol.rs
+- crates/agiworkforce-protocol/src/request_permissions.rs
+- crates/agiworkforce-protocol/src/string_utils.rs
+- crates/agiworkforce-protocol/src/string_utils/truncate.rs
+- crates/agiworkforce-protocol/src/tool_name.rs
+- crates/agiworkforce-protocol/src/user_input.rs
+- crates/agiworkforce-utils-absolute-path/src/lib.rs
+- crates/agiworkforce-utils-image/src/cache.rs
+- crates/agiworkforce-utils-image/src/lib.rs
+
+
+[54] GNU GENERAL PUBLIC LICENSE
 
 GNU GENERAL PUBLIC LICENSE
                        Version 2, June 1991
@@ -9730,7 +9779,7 @@ library.  If this is what you want to do, use the GNU Lesser General
 Public License instead of this License.
 
 
-[54] Inherited license notices:
+[55] Inherited license notices:
 
 Inherited license notices:
 
@@ -9749,7 +9798,7 @@ Modifications after commit `825edf857426d034954523fed19599635cbb5043` are Copyri
 Redistributions of this Work must include all inherited and new license notices, including the notices for Chen Yuheng, Ethiraric, and Bourumir Wyngs.
 
 
-[55] ISC License
+[56] ISC License
 
 ISC License
 
@@ -9792,7 +9841,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-[56] Licensed under the Apache License, Version 2.0 <LICENSE-APACHE or
+[57] Licensed under the Apache License, Version 2.0 <LICENSE-APACHE or
 
 ===============================================================================
 
@@ -9803,7 +9852,7 @@ option. All files in the project carrying such notice may not be
 copied, modified, or distributed except according to those terms.
 
 
-[57] Licensed under the Apache License, Version 2.0 <LICENSE-APACHE or
+[58] Licensed under the Apache License, Version 2.0 <LICENSE-APACHE or
 
 Licensed under the Apache License, Version 2.0 <LICENSE-APACHE or
 http://www.apache.org/licenses/LICENSE-2.0> or the MIT license
@@ -9811,7 +9860,7 @@ http://www.apache.org/licenses/LICENSE-2.0> or the MIT license
 option.
 
 
-[58] Licenses
+[59] Licenses
 
 # Licenses
 
@@ -9845,7 +9894,7 @@ Redistribution and use in source and binary forms, with or without modification,
 THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-[59] matching.go
+[60] matching.go
 
 ===============================================================================
 
@@ -10439,7 +10488,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 
 
-[60] MIT License
+[61] MIT License
 
 MIT License
 
@@ -10464,7 +10513,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-[61] MIT License
+[62] MIT License
 
 MIT License
 
@@ -10502,7 +10551,7 @@ with no additional terms or restrictions, including for commercial use and
 redistribution in downstream crates and applications.
 
 
-[62] MIT License
+[63] MIT License
 
 MIT License
 
@@ -10526,12 +10575,12 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-[63] MIT OR Apache-2.0
+[64] MIT OR Apache-2.0
 
 MIT OR Apache-2.0
 
 
-[64] Mozilla Public License Version 2.0
+[65] Mozilla Public License Version 2.0
 
 Mozilla Public License Version 2.0
 ==================================
@@ -10908,7 +10957,17 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
   defined by the Mozilla Public License, v. 2.0.
 
 
-[65] Permission is hereby granted, free of charge, to any
+[66] OpenAI Codex
+
+OpenAI Codex
+Copyright 2025 OpenAI
+
+This project includes code derived from [Ratatui](https://github.com/ratatui/ratatui), licensed under the MIT license.
+Copyright (c) 2016-2022 Florian Dehau
+Copyright (c) 2023-2025 The Ratatui Developers
+
+
+[67] Permission is hereby granted, free of charge, to any
 
 Permission is hereby granted, free of charge, to any
 person obtaining a copy of this software and associated
@@ -10939,7 +10998,7 @@ benchmark (`benches/broadcast.rs`) come from the async-broadcast crate
 (https://github.com/smol-rs/async-broadcast), under the license above and this notice:
 
 
-[66] Permission is hereby granted, free of charge, to any person obtaining a...
+[68] Permission is hereby granted, free of charge, to any person obtaining a...
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"),to deal
@@ -10960,7 +11019,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-[67] Permission to use, copy, modify, and/or distribute this software for
+[69] Permission to use, copy, modify, and/or distribute this software for
 
 Permission to use, copy, modify, and/or distribute this software for
 any purpose with or without fee is hereby granted.
@@ -10974,7 +11033,7 @@ AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT
 OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 
-[68] Portions of `src/link.rs` copyright (c) Microsoft Corporation.
+[70] Portions of `src/link.rs` copyright (c) Microsoft Corporation.
 
 Portions of `src/link.rs` copyright (c) Microsoft Corporation.
 
@@ -10985,7 +11044,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-[69] ring* uses an "ISC" license, like BoringSSL used to use, for new code
+[71] ring* uses an "ISC" license, like BoringSSL used to use, for new code
 
 *ring* uses an "ISC" license, like BoringSSL used to use, for new code
 files. See LICENSE-other-bits for the text of that license.
@@ -10998,7 +11057,7 @@ See src/polyfill/once_cell/LICENSE-APACHE and src/polyfill/once_cell/LICENSE-MIT
 for the license to code that was sourced from the once_cell project.
 
 
-[70] Rust-chrono is dual-licensed under The MIT License [1] and
+[72] Rust-chrono is dual-licensed under The MIT License [1] and
 
 Rust-chrono is dual-licensed under The MIT License [1] and
 Apache 2.0 License [2]. Copyright (c) 2014--2026, Kang Seonghoon and
@@ -11237,7 +11296,7 @@ limitations under the License.
 ~~~~
 
 
-[71] rust-lang/libm as a whole is available for use under the MIT license:
+[73] rust-lang/libm as a whole is available for use under the MIT license:
 
 rust-lang/libm as a whole is available for use under the MIT license:
 
@@ -11282,7 +11341,7 @@ have been licensed under extremely permissive terms.
 ------------------------------------------------------------------------------
 
 
-[72] rust-lang/libm as a whole is available for use under the MIT license:
+[74] rust-lang/libm as a whole is available for use under the MIT license:
 
 rust-lang/libm as a whole is available for use under the MIT license:
 
@@ -11534,7 +11593,7 @@ have been licensed under extremely permissive terms.
 Copyright notices are retained in src/* files where relevant.
 
 
-[73] Rust-Onig is Open Source!
+[75] Rust-Onig is Open Source!
 
 # Rust-Onig is Open Source!
 
@@ -11567,7 +11626,7 @@ under the original license.
 > SOFTWARE.
 
 
-[74] Rust-Onig is Open Source!
+[76] Rust-Onig is Open Source!
 
 # Rust-Onig is Open Source!
 
@@ -11601,7 +11660,7 @@ information.
 > SOFTWARE.
 
 
-[75] Rustls is distributed under the following three licenses:
+[77] Rustls is distributed under the following three licenses:
 
 Rustls is distributed under the following three licenses:
 
@@ -11614,7 +11673,7 @@ respectively.  You may use this software under the terms of any
 of these licenses, at your option.
 
 
-[76] rustls-pemfile is distributed under the following three licenses:
+[78] rustls-pemfile is distributed under the following three licenses:
 
 rustls-pemfile is distributed under the following three licenses:
 
@@ -11627,7 +11686,7 @@ respectively.  You may use this software under the terms of any
 of these licenses, at your option.
 
 
-[77] SPDX-License-Identifier: ISC AND (Apache-2.0 OR ISC)
+[79] SPDX-License-Identifier: ISC AND (Apache-2.0 OR ISC)
 
 SPDX-License-Identifier: ISC AND (Apache-2.0 OR ISC)
 
@@ -11829,7 +11888,7 @@ ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 
-[78] SPDXVersion: SPDX-2.1
+[80] SPDXVersion: SPDX-2.1
 
 SPDXVersion: SPDX-2.1
 DataLicense: CC0-1.0
@@ -11852,7 +11911,7 @@ PackageDownloadLocation: git+ssh://github.com/tauri-apps/muda.git
 Creator: Person: Daniel Thompson-Yvetot
 
 
-[79] SPDXVersion: SPDX-2.1
+[81] SPDXVersion: SPDX-2.1
 
 SPDXVersion: SPDX-2.1
 DataLicense: CC0-1.0
@@ -11875,7 +11934,7 @@ PackageDownloadLocation: git+ssh://github.com/tauri-apps/tray-icon.git
 Creator: Person: Daniel Thompson-Yvetot
 
 
-[80] SPDXVersion: SPDX-2.1
+[82] SPDXVersion: SPDX-2.1
 
 SPDXVersion: SPDX-2.1
 DataLicense: CC0-1.0
@@ -11898,7 +11957,7 @@ PackageDownloadLocation: git+ssh://github.com/tauri-apps/global-hotkey.git
 Creator: Person: Daniel Thompson-Yvetot
 
 
-[81] SPDXVersion: SPDX-2.1
+[83] SPDXVersion: SPDX-2.1
 
 SPDXVersion: SPDX-2.1
 DataLicense: CC0-1.0
@@ -11921,7 +11980,7 @@ PackageDownloadLocation: git+ssh://github.com/tauri-apps/winrt-notification.git
 Creator: Person: Daniel Thompson-Yvetot
 
 
-[82] The MIT License
+[84] The MIT License
 
 The MIT License
 
@@ -11944,7 +12003,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-[83] The MIT License (MIT)
+[85] The MIT License (MIT)
 
 The MIT License (MIT)
 =====================
@@ -11971,7 +12030,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
 
 
-[84] The Rust Programming Language
+[86] The Rust Programming Language
 
 ===============================================================================
 
@@ -12417,7 +12476,7 @@ https://github.com/nvzqz/fruity/blob/320efcf715c2c5fbd2f3084f671f2be2e03a6f2b/LI
    limitations under the License.
 
 
-[85] This project is licensed under either of
+[87] This project is licensed under either of
 
 This project is licensed under either of
 
@@ -12429,7 +12488,7 @@ This project is licensed under either of
 at your option.
 
 
-[86] This project is licensed under either of
+[88] This project is licensed under either of
 
 This project is licensed under either of
 

@@ -1,3 +1,4 @@
+// Derived from OpenAI Codex (Apache-2.0) and changed from the original. See NOTICE in this crate.
 //! Shared model metadata types exchanged between Agiworkforce services and clients.
 //!
 //! These types are serialized across core, TUI, app-server, and SDK boundaries, so field defaults

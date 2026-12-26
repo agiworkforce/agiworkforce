@@ -111,6 +111,7 @@ function stripeFor(subscription: Stripe.Subscription): Stripe {
     customers: {
       retrieve: vi.fn().mockResolvedValue({ id: 'cus_1', email: 'u@example.com', deleted: false }),
     },
+    invoices: { list: async () => ({ has_more: false, data: [] }) },
     subscriptions: { retrieve: vi.fn().mockResolvedValue(subscription) },
   } as unknown as Stripe;
 }

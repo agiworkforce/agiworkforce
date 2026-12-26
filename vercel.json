@@ -27,6 +27,10 @@
       "schedule": "0 3 * * *"
     },
     {
+      "path": "/api/cron/replay-stripe-events",
+      "schedule": "5 23 * * *"
+    },
+    {
       "path": "/api/cron/reconcile-credits",
       "schedule": "7 0 * * *"
     },

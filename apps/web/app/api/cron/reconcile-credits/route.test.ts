@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+type RecoveryModule = typeof import('@/lib/services/paid-subscription-recovery-service');
+type IncidentDispatchModule = typeof import('@/lib/server/incident/dispatch');
 type ScanModule0 = typeof import('@/lib/server/payments/stripe-provider');
 
 vi.mock('server-only', () => ({}));
@@ -83,6 +85,15 @@ vi.mock('@/lib/services/stripe-settlement-reconciliation-service', () => ({
   STRIPE_RECONCILIATION_ALERT_RATIO: 0.05,
   STRIPE_RECONCILIATION_MIN_SAMPLE: 20,
 }));
+vi.mock('@/lib/services/paid-subscription-recovery-service', async (importOriginal) => ({
+  ...(await importOriginal<RecoveryModule>()),
+  recoverUnheldPaidSubscriptions: vi.fn(),
+}));
+vi.mock('@/lib/server/incident/dispatch', async (importOriginal) => ({
+  ...(await importOriginal<IncidentDispatchModule>()),
+  notifyIncident: vi.fn(),
+  clearIncident: vi.fn(),
+}));
 vi.mock('@/lib/services/cogs-ledger-service', () => ({
   importStripeCogsAdjustments: vi.fn(),
 }));
@@ -97,12 +108,36 @@ import { reconcileStripeSettlement } from '@/lib/services/stripe-settlement-reco
 import { importStripeCogsAdjustments } from '@/lib/services/cogs-ledger-service';
 import { readStripeCostActivity } from '@/lib/server/payments/stripe-provider';
 import { sendSupportEmail } from '@/lib/support/handoff/resend-client';
+import {
+  recoverUnheldPaidSubscriptions,
+  type PaidSubscriptionRecoverySummary,
+} from '@/lib/services/paid-subscription-recovery-service';
+import { notifyIncident } from '@/lib/server/incident/dispatch';
 import { GET } from './route';
 
 const reconcileStripe = vi.mocked(reconcileStripeSettlement);
 const importCogs = vi.mocked(importStripeCogsAdjustments);
 const readCostActivity = vi.mocked(readStripeCostActivity);
 const COST_ACTIVITY = { balanceEntries: [], invoiceDiscounts: [] };
+
+const recoverSubscriptions = vi.mocked(recoverUnheldPaidSubscriptions);
+const notify = vi.mocked(notifyIncident);
+const NOTHING_TO_RECOVER = {
+  listed: 0,
+  unheld: 0,
+  applied: [],
+  unresolved: [],
+  deferred: 0,
+  listingTruncated: false,
+};
+const DISPATCHED = {
+  level: 1 as const,
+  notified: ['support mailbox'],
+  delivery: 'delivered' as const,
+  paged: 'unconfigured' as const,
+  channel: 'unconfigured' as const,
+  outOfBand: 'unconfigured' as const,
+};
 
 const processPending = vi.mocked(CreditService.processPendingSettlements);
 const sendEmail = vi.mocked(sendSupportEmail);
@@ -116,6 +151,8 @@ function cronRequest(secret?: string): Request {
 
 beforeEach(() => {
   coverage.row = null;
+  recoverSubscriptions.mockResolvedValue(NOTHING_TO_RECOVER);
+  notify.mockResolvedValue(DISPATCHED);
 });
 
 afterEach(() => {
@@ -396,6 +433,102 @@ describe('GET /api/cron/reconcile-credits · Stripe settlement reconciliation', 
     expect(response.status).toBe(500);
     await expect(response.json()).resolves.toMatchObject({
       reason: 'stripe_reconciliation_failed',
+    });
+  });
+});
+
+describe('GET /api/cron/reconcile-credits · paid subscriptions no row holds', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.stubEnv('CRON_SECRET', 'cron-secret');
+    vi.stubEnv('STRIPE_SECRET_KEY', 'sk_test_recovery');
+    recoverSubscriptions.mockResolvedValue(NOTHING_TO_RECOVER);
+    notify.mockResolvedValue(DISPATCHED);
+    processPending.mockResolvedValue({ processed: 0, succeeded: 0, pending: 0, terminal: 0 });
+    deliverVideoAlerts.mockResolvedValue({ found: 0, delivered: 0, pending: 0, exhausted: 0 });
+    reconcileStripe.mockResolvedValue({
+      examined: 0,
+      diverged: 0,
+      repaired: 0,
+      unrepaired: 0,
+      missingInStripe: 0,
+      divergenceRatio: 0,
+      alert: false,
+      drifts: [],
+    });
+    readCostActivity.mockResolvedValue(null);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('looks for them on every run, even when the comparison of known ones failed', async () => {
+    reconcileStripe.mockRejectedValue(new Error('stripe unreachable'));
+    await GET(cronRequest('cron-secret') as never);
+    expect(recoverSubscriptions).toHaveBeenCalledOnce();
+  });
+
+  it('says what it applied and alerts nobody when nothing is left over', async () => {
+    recoverSubscriptions.mockResolvedValue({
+      ...NOTHING_TO_RECOVER,
+      listed: 3,
+      unheld: 1,
+      applied: [{ stripeSubscriptionId: 'sub_lost', userId: 'user-1', plan: 'premium' }],
+    });
+    const response = await GET(cronRequest('cron-secret') as never);
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({
+      paidSubscriptions: { listed: 3, unheld: 1, applied: 1, unresolved: 0, deferred: 0 },
+    });
+    expect(notify).not.toHaveBeenCalled();
+  });
+
+  it.each<[string, Partial<PaidSubscriptionRecoverySummary>, string]>([
+    [
+      'one it could not apply',
+      {
+        unheld: 1,
+        unresolved: [
+          {
+            stripeSubscriptionId: 'sub_stuck',
+            userId: 'user-9',
+            code: 'customer_mismatch',
+            message: 'not theirs',
+          },
+        ],
+      },
+      'sub_stuck · user user-9 · customer_mismatch',
+    ],
+    ['more than one run applies', { unheld: 30, deferred: 5 }, 'Left for the next run: 5'],
+    ['more than it reads', { listed: 1_000, listingTruncated: true }, 'only the newest'],
+  ])('tells a person, never the public status page, about %s', async (_name, over, line) => {
+    recoverSubscriptions.mockResolvedValue({ ...NOTHING_TO_RECOVER, ...over });
+    const response = await GET(cronRequest('cron-secret') as never);
+    expect(response.status).toBe(200);
+    expect(notify).toHaveBeenCalledOnce();
+    expect(notify.mock.calls[0]?.[0]).toMatchObject({
+      publishStatus: false,
+      text: expect.stringContaining(line),
+    });
+  });
+
+  it('fails the run when nobody could be told', async () => {
+    recoverSubscriptions.mockResolvedValue({ ...NOTHING_TO_RECOVER, unheld: 1, deferred: 1 });
+    notify.mockResolvedValue({ ...DISPATCHED, delivery: 'undeliverable' });
+    const response = await GET(cronRequest('cron-secret') as never);
+    expect(response.status).toBe(500);
+    await expect(response.json()).resolves.toMatchObject({
+      reason: 'paid_subscription_report_undeliverable',
+    });
+  });
+
+  it('fails the run when the search itself failed', async () => {
+    recoverSubscriptions.mockRejectedValue(new Error('stripe unreachable'));
+    const response = await GET(cronRequest('cron-secret') as never);
+    expect(response.status).toBe(500);
+    await expect(response.json()).resolves.toMatchObject({
+      reason: 'paid_subscription_recovery_failed',
     });
   });
 });

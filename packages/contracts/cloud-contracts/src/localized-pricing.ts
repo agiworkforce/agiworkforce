@@ -20,6 +20,8 @@ const localizedPlanPricesSchema = z.object({
 export const localizedPricingCatalogSchema = z.object({
   country: z.string().min(2).max(2),
   requestedCurrency: z.string().regex(/^[a-z]{3}$/i),
+  /** Whether the server takes a checkout now. Absent reads as closed. */
+  checkoutOpen: z.boolean().optional(),
   plans: z.object({
     premium: localizedPlanPricesSchema,
     max: localizedPlanPricesSchema,

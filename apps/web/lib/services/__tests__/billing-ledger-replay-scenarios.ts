@@ -24,6 +24,7 @@ const CUSTOMER = 'cus_ledgerReplay';
 const SUBSCRIPTION = 'sub_ledgerReplay';
 const PLAN_PAYMENT_INTENT = 'pi_ledgerReplayPlan';
 const PLAN_CHARGE = 'ch_ledgerReplayPlan';
+const PLAN_INVOICE = 'in_ledgerReplay';
 const PLAN_CHARGE_CENTS = 2_000;
 const CARD_FINGERPRINT = 'ledgerReplayCard';
 const DAY_SECONDS = 86_400;
@@ -144,7 +145,11 @@ export class ReplayStripe {
         return copy(next);
       },
       cancel: async (id: string) => {
-        const next = { ...found(this.subscriptions, id), status: 'canceled' as const };
+        const next = {
+          ...found(this.subscriptions, id),
+          status: 'canceled' as const,
+          canceled_at: Math.floor(Date.now() / 1000),
+        };
         this.subscriptions.set(id, next);
         return copy(next);
       },
@@ -152,6 +157,9 @@ export class ReplayStripe {
     checkout: { sessions: { retrieve: async (id: string) => found(this.sessions, id) } },
     paymentIntents: {
       retrieve: async (id: string, params?: Stripe.PaymentIntentRetrieveParams) => {
+        if (id === PLAN_PAYMENT_INTENT) {
+          return { id, latest_charge: found(this.charges, PLAN_CHARGE) };
+        }
         const intent = found(this.paymentIntents, id);
         return params?.expand?.includes('latest_charge') && typeof intent.latest_charge === 'string'
           ? { ...intent, latest_charge: found(this.charges, intent.latest_charge) }
@@ -174,11 +182,21 @@ export class ReplayStripe {
     customers: {
       retrieve: async (id: string) => ({ id, object: 'customer', email: REPLAY_EMAIL }),
     },
-    invoicePayments: {
-      list: async (params: { payment: { payment_intent: string } }) => ({
+    invoices: {
+      list: async () => ({
         object: 'list',
         has_more: false,
-        data: copy(this.invoicePayments.get(params.payment.payment_intent) ?? []),
+        data: this.charges.has(PLAN_CHARGE) ? [{ id: PLAN_INVOICE, status: 'paid' }] : [],
+      }),
+    },
+    invoicePayments: {
+      list: async (params: { invoice?: string; payment?: { payment_intent: string } }) => ({
+        object: 'list',
+        has_more: false,
+        data:
+          params.invoice === PLAN_INVOICE
+            ? [{ payment: { type: 'payment_intent', payment_intent: PLAN_PAYMENT_INTENT } }]
+            : copy(this.invoicePayments.get(params.payment?.payment_intent ?? '') ?? []),
       }),
     },
     // A replayed refund is one made outside the app (the Stripe dashboard): the
@@ -404,7 +422,7 @@ function planInvoicePayments(periodEnd: number): StripeEdge['invoicePayments'] {
           amount_paid: PLAN_CHARGE_CENTS,
           payment: { type: 'payment_intent', payment_intent: PLAN_PAYMENT_INTENT },
           invoice: {
-            id: 'in_ledgerReplay',
+            id: PLAN_INVOICE,
             object: 'invoice',
             customer: CUSTOMER,
             status: 'paid',
@@ -530,11 +548,15 @@ const STRIPE_SCENARIOS: LedgerScenario[] = [
         stripeSubscription({ plan: 'premium', ...midPeriod(clock), cancelAtPeriodEnd: true }),
         clock.unix(0, 120),
       ),
-      subscriptionChange(
-        'customer.subscription.updated (renewing, older)',
-        stripeSubscription({ plan: 'premium', ...midPeriod(clock) }),
-        clock.unix(0, 60),
-      ),
+      {
+        ...subscriptionChange(
+          'customer.subscription.updated (renewing, older)',
+          stripeSubscription({ plan: 'premium', ...midPeriod(clock) }),
+          clock.unix(0, 60),
+        ),
+        // The event is old; Stripe itself still holds the cancellation.
+        stripe: undefined,
+      },
     ],
   },
   {

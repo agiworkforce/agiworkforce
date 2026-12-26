@@ -106,6 +106,7 @@ const PERIOD_END = PERIOD_START + 30 * 24 * 60 * 60;
 let observedTolerance: number | undefined;
 const stripeWrites: { kind: string; id: string; params: unknown }[] = [];
 let checkoutDefaultPaymentMethod: string | null = null;
+let soldPriceId = 'price_pro';
 
 class MockStripe {
   webhooks = {
@@ -133,6 +134,7 @@ class MockStripe {
       retrieve: async () => ({ id: 'cs_test', line_items: { data: [] }, total_details: {} }),
     },
   };
+  invoices = { list: async () => ({ has_more: false, data: [] }) };
   subscriptions = {
     retrieve: async () => ({
       id: 'sub_stripe_1',
@@ -142,7 +144,7 @@ class MockStripe {
       default_payment_method: checkoutDefaultPaymentMethod,
       current_period_start: PERIOD_START,
       current_period_end: PERIOD_END,
-      items: { data: [{ price: { id: 'price_pro' }, quantity: 1 }] },
+      items: { data: [{ price: { id: soldPriceId }, quantity: 1 }] },
     }),
     update: async (id: string, params: unknown) => {
       stripeWrites.push({ kind: 'subscription', id, params });
@@ -173,6 +175,7 @@ function checkoutCompleted(overrides: {
   createdSecondsAgo?: number;
   livemode?: boolean;
 }): string {
+  soldPriceId = overrides.priceId ?? 'price_pro';
   return JSON.stringify({
     id: overrides.eventId ?? 'evt_checkout_1',
     created: Math.floor(Date.now() / 1000) - (overrides.createdSecondsAgo ?? 0),
@@ -186,7 +189,7 @@ function checkoutCompleted(overrides: {
         subscription: 'sub_stripe_1',
         metadata: overrides.metadata ?? { user_id: 'user_new', plan_tier: 'premium' },
         line_items: {
-          data: [{ price: { id: overrides.priceId ?? 'price_pro' }, quantity: 1 }],
+          data: [{ price: { id: soldPriceId }, quantity: 1 }],
         },
       },
     },

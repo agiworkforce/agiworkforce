@@ -1,3 +1,4 @@
+// Derived from OpenAI Codex (Apache-2.0) and changed from the original. See NOTICE in this crate.
 use crate::decision::Decision;
 use crate::error::Error;
 use crate::error::Result;

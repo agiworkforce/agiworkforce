@@ -47,15 +47,21 @@ Every email the web product sends, what makes it go out, its subject and what it
 - `email:web/cron-evaluate-slo-burn-page`
 - `email:web/cron-evaluate-slo-burn-anomaly-page`
 - `email:web/cron-evaluate-slo-burn-report-anomalies`
+- `email:web/cron-evaluate-slo-burn-report-unread`
 - `email:web/cron-evaluate-slo-burn`
 - `email:web/cron-health-probe-alert`
 - `email:web/cron-health-probe-dispatch-alert`
 - `email:web/cron-page-security-anomalies-page`
+- `email:web/cron-page-security-anomalies`
 - `email:web/cron-reconcile-billed-plans-report`
 - `email:web/cron-reconcile-billed-plans`
 - `email:web/cron-reconcile-credits-drift-alert`
 - `email:web/cron-reconcile-credits-stripe-divergence-alert`
 - `email:web/cron-reconcile-credits`
+- `email:web/cron-reconcile-credits-unapplied-subscriptions-alert`
+- `email:web/cron-replay-stripe-events-report`
+- `email:web/cron-replay-stripe-events`
+- `email:web/provider-account-tell-a-person`
 - `email:web/partners-apply-handle-apply`
 - `email:web/privacy-requests-alert-operators`
 - `email:web/invitation-email-invitation-email`
@@ -316,7 +322,7 @@ Take a screenshot of the whole window, and write the step number, what you saw w
 
 ## Flow MSG-EMAIL-05: Operator alerts, form notices, billing notices and invitations that need more than this Mac
 
-Covers: `email:web/api-copyright-notice-alert-operators`, `email:web/cron-enforce-billing-collection-owner-notice-content`, `email:web/cron-enforce-billing-collection-internal-notice-content`, `email:web/cron-evaluate-model-rollout`, `email:web/cron-evaluate-slo-burn-page`, `email:web/cron-evaluate-slo-burn-anomaly-page`, `email:web/cron-evaluate-slo-burn-report-anomalies`, `email:web/cron-evaluate-slo-burn`, `email:web/cron-health-probe-alert`, `email:web/cron-health-probe-dispatch-alert`, `email:web/cron-page-security-anomalies-page`, `email:web/cron-reconcile-billed-plans-report`, `email:web/cron-reconcile-billed-plans`, `email:web/cron-reconcile-credits-drift-alert`, `email:web/cron-reconcile-credits-stripe-divergence-alert`, `email:web/cron-reconcile-credits`, `email:web/partners-apply-handle-apply`, `email:web/privacy-requests-alert-operators`, `email:web/invitation-email-invitation-email`
+Covers: `email:web/api-copyright-notice-alert-operators`, `email:web/cron-enforce-billing-collection-owner-notice-content`, `email:web/cron-enforce-billing-collection-internal-notice-content`, `email:web/cron-evaluate-model-rollout`, `email:web/cron-evaluate-slo-burn-page`, `email:web/cron-evaluate-slo-burn-anomaly-page`, `email:web/cron-evaluate-slo-burn-report-anomalies`, `email:web/cron-evaluate-slo-burn-report-unread`, `email:web/cron-evaluate-slo-burn`, `email:web/cron-health-probe-alert`, `email:web/cron-health-probe-dispatch-alert`, `email:web/cron-page-security-anomalies-page`, `email:web/cron-page-security-anomalies`, `email:web/cron-reconcile-billed-plans-report`, `email:web/cron-reconcile-billed-plans`, `email:web/cron-reconcile-credits-drift-alert`, `email:web/cron-reconcile-credits-stripe-divergence-alert`, `email:web/cron-reconcile-credits`, `email:web/cron-reconcile-credits-unapplied-subscriptions-alert`, `email:web/cron-replay-stripe-events-report`, `email:web/cron-replay-stripe-events`, `email:web/provider-account-tell-a-person`, `email:web/partners-apply-handle-apply`, `email:web/privacy-requests-alert-operators`, `email:web/invitation-email-invitation-email`
 
 First run: to confirm
 
@@ -333,8 +339,8 @@ First run: to confirm
 | 1 | Look | BLOCKED. A workspace invitation has the subject "You have been invited to " and the workspace's name | 60 s |
 | 2 | Look | BLOCKED. A billing notice to an owner: "Billing action needed: workspace is " and a state | 60 s |
 | 3 | Look | BLOCKED. The internal copy: "[billing] organization " a name " is " a state | 60 s |
-| 4 | Look | BLOCKED. Operator alerts: "[AGI WARNING] (place) model rollout regression", "[AGI WARNING] (place) billed plan divergence · (count) / (total)", "[AGI WARNING] (place) credit settlement drift · (count) terminal", "[AGI WARNING] (place) Stripe subscription divergence · (count) / (total)" | 60 s |
-| 5 | Look | BLOCKED. Service alerts: "[AGI (level)] (place) error budget burning · (name)", "[AGI (level)] (place) cost or latency left its baseline · (name)", "[AGI (level)] (place) health (state) · (name)", "[AGI (level)] (place) security anomaly · (name)" | 60 s |
+| 4 | Look | BLOCKED. Operator alerts: "[AGI WARNING] (place) model rollout regression", "[AGI WARNING] (place) billed plan divergence · (count) / (total)", "[AGI WARNING] (place) credit settlement drift · (count) terminal", "[AGI WARNING] (place) Stripe subscription divergence · (count) / (total)", "[AGI WARNING] (place) paid plans not applied · (count) · (latest)", "[AGI CRITICAL] (place) Stripe events not applied · (count)", "[AGI CRITICAL] (place) undelivered Stripe events could not be read" | 60 s |
+| 5 | Look | BLOCKED. Service alerts: "[AGI (level)] (place) error budget burning · (name)", "[AGI (level)] (place) cost or latency left its baseline · (name)", "[AGI (level)] (place) health (state) · (name)", "[AGI (level)] (place) security anomaly · (name)", "[AGI WARNING] (place) service levels could not be read · (names)", "[AGI WARNING] (place) Our (provider) account " and what is wrong with it | 60 s |
 | 6 | Look | BLOCKED. Form alerts: "[AGI IP] " notice words, "[AGI partners] " an application, "[AGI DPDP] " a level " data-rights request " and a number | 60 s |
 
 ### Edge cases

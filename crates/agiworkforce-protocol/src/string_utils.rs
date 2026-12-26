@@ -1,3 +1,4 @@
+// Derived from OpenAI Codex (Apache-2.0) and changed from the original. See NOTICE in this crate.
 mod truncate;
 
 /// Serialize a value to a JSON string, replacing any non-ASCII characters with

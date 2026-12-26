@@ -82,6 +82,7 @@ import { createUsageAccumulator, ingestUsageChunk, type UsageAccumulator } from 
 import { compactionUsageFields } from './context-window';
 import { SSE_RESPONSE_HEADERS, withSseHeartbeat } from './sse-heartbeat';
 import { servedOnIsolatedPromotionCredential } from '@/lib/server/free-model-promotion';
+import { reportProviderAccountWorks } from '@/lib/server/incident/provider-account';
 import { sseDataFrames } from './sse-frames';
 import { persistRoutingDecisionOutcome } from '@/lib/services/model-rollout/routing-decision-trace-service';
 import {
@@ -563,6 +564,9 @@ function recordDirectRouteSuccess(input: {
       },
       Date.now(),
     );
+    if (!servedOnIsolatedPromotionCredential(input.processed)) {
+      reportProviderAccountWorks(input.provider);
+    }
     persistRoutingDecisionOutcome({
       requestId: input.processed.requestId,
       kind: 'served',

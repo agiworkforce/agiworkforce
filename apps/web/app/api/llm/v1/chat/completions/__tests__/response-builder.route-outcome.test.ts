@@ -66,6 +66,12 @@ vi.mock('@/lib/services/free-trial-service', () => ({
   scopeFreeTrialToolSpend: vi.fn(),
 }));
 
+const reportProviderAccountWorks = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/server/incident/provider-account', () => ({
+  reportProviderAccountWorks,
+  reportProviderAccountFault: vi.fn(),
+}));
+
 const mockRecordRouteOutcome = vi.fn(async (..._args: unknown[]) => undefined);
 const mockRecordServedRouteAffinity = vi.fn(async (..._args: unknown[]) => undefined);
 vi.mock('@/lib/services/free-lane/runtime-state-service', () => ({
@@ -171,6 +177,28 @@ describe('buildNonStreamResponse, route outcome recording', () => {
       { class: 'success', outputTokens: 20 },
       expect.any(Number),
     );
+  });
+
+  it('says the account works, unless another credential on the same provider paid', async () => {
+    const reply = {
+      model: MODEL,
+      content: 'Hello there',
+      finishReason: 'stop',
+      promptTokens: 100,
+      completionTokens: 20,
+      totalTokens: 120,
+    };
+    reportProviderAccountWorks.mockClear();
+
+    const promoted = {
+      ...makeProcessed(),
+      freeTrial: { promotion: { isolated: true } },
+    } as unknown as ProcessedRequest;
+    await buildNonStreamResponse(makeRequest() as any, reply, promoted, 'user-non-stream');
+    expect(reportProviderAccountWorks).not.toHaveBeenCalled();
+
+    await buildNonStreamResponse(makeRequest() as any, reply, makeProcessed(), 'user-non-stream');
+    expect(reportProviderAccountWorks).toHaveBeenCalledExactlyOnceWith(makeProcessed().provider);
   });
 
   it('records served-route affinity when the turn has a conversation', async () => {

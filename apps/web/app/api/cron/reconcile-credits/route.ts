@@ -5,6 +5,7 @@ import { deploymentEnvironment } from '@/lib/config/runtime-environment';
 import { escapeHtml } from '@/lib/html-escape';
 import { logger } from '@/lib/logger';
 import { verifyCronRequest } from '@/lib/server/cron-auth';
+import { clearIncident, notifyIncident } from '@/lib/server/incident/dispatch';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { readStripeCostActivity } from '@/lib/server/payments/stripe-provider';
 import { getStripeClientOrNull } from '@/lib/server/stripe-client';
@@ -15,6 +16,10 @@ import {
   STRIPE_RECONCILIATION_ALERT_RATIO,
   type StripeReconciliationSummary,
 } from '@/lib/services/stripe-settlement-reconciliation-service';
+import {
+  recoverUnheldPaidSubscriptions,
+  type PaidSubscriptionRecoverySummary,
+} from '@/lib/services/paid-subscription-recovery-service';
 import {
   importStripeCogsAdjustments,
   type StripeCogsImportSummary,
@@ -51,6 +56,12 @@ export const maxDuration = 300;
  */
 const SETTLEMENT_DRAIN_BATCH = 500;
 
+const MAX_RECOVERED_SUBSCRIPTIONS_PER_RUN = 25;
+/** Its share of maxDuration; the cost import after it needs the rest. */
+const SUBSCRIPTION_RECOVERY_BUDGET_MS = 90_000;
+const MAX_REPORTED_SUBSCRIPTIONS = 25;
+const PAID_SUBSCRIPTION_INCIDENT_KEY = 'paid-plans-not-applied';
+
 interface ReconcileSummary {
   processed: number;
   succeeded: number;
@@ -67,6 +78,14 @@ interface ReconcileSummary {
     unrepaired: number;
     missingInStripe: number;
     alert: boolean;
+  };
+  paidSubscriptions?: {
+    listed: number;
+    unheld: number;
+    applied: number;
+    unresolved: number;
+    deferred: number;
+    listingTruncated: boolean;
   };
   cogs?: {
     examined: number;
@@ -161,6 +180,81 @@ async function runStripeReconciliation(): Promise<StripeReconciliationSummary | 
     db: getNeonDb(),
     stripe,
   });
+}
+
+function buildUnappliedSubscriptionsAlert(summary: PaidSubscriptionRecoverySummary): {
+  subject: string;
+  text: string;
+} {
+  const environment = deploymentEnvironment();
+  const listed = summary.unresolved.slice(0, MAX_REPORTED_SUBSCRIPTIONS);
+  const rest = summary.unresolved.length - listed.length;
+  const open = summary.unresolved.length + summary.deferred;
+  // A repeated subject is held back for a day, so it names the latest case and a new one is always sent.
+  const latest = summary.unresolved.at(-1)?.stripeSubscriptionId ?? 'left for the next run';
+  return {
+    subject: `[AGI WARNING] ${environment} paid plans not applied · ${open} · ${latest}`,
+    text: [
+      `Environment: ${environment}`,
+      `Paid plans read from Stripe: ${summary.listed} · held by no account here: ${summary.unheld}`,
+      `Applied: ${summary.applied.length} · not applied: ${summary.unresolved.length}`,
+      `Left for the next run: ${summary.deferred}`,
+      ...(summary.listingTruncated
+        ? ['Stripe holds more paid plans than one run reads; only the newest were checked.']
+        : []),
+      '',
+      'Each of these customers pays and may be without their plan. Nothing was',
+      'changed for them: the reason says what a person has to settle.',
+      '',
+      'NOT APPLIED',
+      ...listed.map(
+        (entry) =>
+          `${entry.stripeSubscriptionId} · user ${entry.userId ?? 'unknown'} · ${entry.code} · ${entry.message}`,
+      ),
+      ...(rest > 0 ? [`and ${rest} more`] : []),
+      '',
+      'NEXT STEP',
+      'Open the subscription in the Stripe Dashboard and compare its customer with the account.',
+    ].join('\n'),
+  };
+}
+
+async function runPaidSubscriptionRecovery(): Promise<{
+  summary: PaidSubscriptionRecoverySummary;
+  failure: ReconciliationFailure | null;
+} | null> {
+  const stripe = getStripeClientOrNull();
+  if (!stripe) return null;
+  const summary = await recoverUnheldPaidSubscriptions({
+    db: getNeonDb(),
+    stripe,
+    maxApplied: MAX_RECOVERED_SUBSCRIPTIONS_PER_RUN,
+    deadlineMs: Date.now() + SUBSCRIPTION_RECOVERY_BUDGET_MS,
+  });
+  if (summary.unresolved.length === 0 && summary.deferred === 0 && !summary.listingTruncated) {
+    await clearIncident(PAID_SUBSCRIPTION_INCIDENT_KEY);
+    return { summary, failure: null };
+  }
+  const dispatched = await notifyIncident({
+    key: PAID_SUBSCRIPTION_INCIDENT_KEY,
+    severity: 'warning',
+    ...buildUnappliedSubscriptionsAlert(summary),
+    publishStatus: false,
+  });
+  logger.error(
+    {
+      event: 'paid_plans_not_applied',
+      unresolved: summary.unresolved,
+      deferred: summary.deferred,
+      listingTruncated: summary.listingTruncated,
+      delivery: dispatched.delivery,
+    },
+    'Plans paid for in Stripe could not be applied to an account',
+  );
+  return {
+    summary,
+    failure: dispatched.delivery === 'delivered' ? null : 'paid_subscription_report_undeliverable',
+  };
 }
 
 interface CogsImportRun {
@@ -277,6 +371,22 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     stripeFailure = 'stripe_reconciliation_failed';
   }
 
+  let recovery: Awaited<ReturnType<typeof runPaidSubscriptionRecovery>> = null;
+  let paidSubscriptionFailure: ReconciliationFailure | null = null;
+  try {
+    recovery = await runPaidSubscriptionRecovery();
+    paidSubscriptionFailure = recovery?.failure ?? null;
+  } catch (error) {
+    logger.error(
+      {
+        event: 'paid_subscription_recovery_failed',
+        error: error instanceof Error ? error.message : String(error),
+      },
+      'Stripe could not be searched for paid plans no account holds',
+    );
+    paidSubscriptionFailure = 'paid_subscription_recovery_failed';
+  }
+
   let cogsRun: CogsImportRun | null = null;
   let cogsCoverageBehind: ReconciliationFailure | null = null;
   try {
@@ -359,6 +469,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     videoAlertFailure,
     stripeFailure,
     stripeDivergenceAlertDelivered,
+    paidSubscriptionFailure,
   });
 
   if (outcome.settlement === null) {
@@ -387,6 +498,18 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       unrepaired: stripeSummary.unrepaired,
       missingInStripe: stripeSummary.missingInStripe,
       alert: stripeSummary.alert,
+    };
+  }
+
+  if (recovery) {
+    const { summary: found } = recovery;
+    responseBody.paidSubscriptions = {
+      listed: found.listed,
+      unheld: found.unheld,
+      applied: found.applied.length,
+      unresolved: found.unresolved.length,
+      deferred: found.deferred,
+      listingTruncated: found.listingTruncated,
     };
   }
 

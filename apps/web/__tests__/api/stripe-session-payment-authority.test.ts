@@ -64,6 +64,7 @@ describe('entitlement is provisioned only from a confirmed Stripe subscription',
           .fn()
           .mockResolvedValue({ id: 'cus_1', email: 'b@example.com', deleted: false }),
       },
+      invoices: { list: async () => ({ has_more: false, data: [] }) },
       subscriptions: {
         retrieve: vi.fn().mockRejectedValue(new Error('Stripe API unavailable')),
       },
@@ -97,6 +98,7 @@ describe('entitlement is provisioned only from a confirmed Stripe subscription',
           .fn()
           .mockResolvedValue({ id: 'cus_1', email: 'b@example.com', deleted: false }),
       },
+      invoices: { list: async () => ({ has_more: false, data: [] }) },
       subscriptions: { retrieve: vi.fn() },
     } as never;
     const session = {
@@ -129,6 +131,7 @@ describe('entitlement is provisioned only from a confirmed Stripe subscription',
           .fn()
           .mockResolvedValue({ id: 'cus_1', email: 'b@example.com', deleted: false }),
       },
+      invoices: { list: async () => ({ has_more: false, data: [] }) },
       subscriptions: {
         retrieve: vi.fn().mockResolvedValue({
           id: 'sub_live_3',

@@ -312,6 +312,27 @@ test('the settings of the old platform stay behind and the rest is named, never 
   assert.match(address, /^PGPASSWORD='p@'$/m);
 });
 
+test('the settings are refused until they say whether people can pay', (t) => {
+  const file = path.join(scratch(t), 'production.env');
+  const take = (checkout) => {
+    writeFileSync(file, `CLERK_SECRET_KEY="sk-hidden"\n${checkout}`);
+    return spawnSync(process.execPath, [path.join(HERE, 'settings.mjs'), 'web', file], {
+      encoding: 'utf8',
+    });
+  };
+
+  for (const missing of ['', 'STRIPE_CHECKOUT_ENABLED=""\n', 'STRIPE_CHECKOUT_ENABLED="  "\n']) {
+    const refused = take(missing);
+    assert.equal(refused.status, 1);
+    assert.equal(refused.stdout, '');
+    assert.match(refused.stderr, /STRIPE_CHECKOUT_ENABLED/);
+    assert.doesNotMatch(refused.stderr, /sk-hidden/);
+  }
+  const taken = take('STRIPE_CHECKOUT_ENABLED="false"\n');
+  assert.equal(taken.status, 0);
+  assert.match(taken.stdout, /^STRIPE_CHECKOUT_ENABLED='false'$/m);
+});
+
 test('backups keep a week of days and a month of weeks inside the limit', () => {
   const day = (index, size = 10) => ({
     name: `d${index}`,

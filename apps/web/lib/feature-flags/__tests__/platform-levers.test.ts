@@ -44,16 +44,12 @@ describe('resolveLever precedence', () => {
     ['the stored value can switch off what env turned on', purge, 'true', 'off', 'off', false],
     ['env is the bootstrap when nothing is stored', purge, 'true', 'absent', 'on', false],
     ['the lever default applies with neither', purge, undefined, 'absent', 'off', false],
-    ['checkout defaults on with neither', checkout, undefined, 'absent', 'on', false],
+    ['checkout stays closed when nobody set it', checkout, undefined, 'absent', 'off', false],
+    ['checkout stays closed when the setting is empty', checkout, '', 'absent', 'off', false],
+    ['the environment can open checkout', checkout, 'true', 'absent', 'on', false],
+    ['the console can open checkout', checkout, undefined, 'on', 'on', false],
     ['an unreadable store keeps the purge off', purge, 'true', 'unavailable', 'off', false],
-    [
-      'an unreadable store keeps checkout on its env value',
-      checkout,
-      undefined,
-      'unavailable',
-      'on',
-      false,
-    ],
+    ['an unreadable store closes checkout', checkout, 'true', 'unavailable', 'off', false],
     ['a purge value other than true is not an on', purge, '1', 'absent', 'off', false],
   ];
 

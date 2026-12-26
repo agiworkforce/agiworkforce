@@ -64,17 +64,16 @@ describe('Auto and a per-model input budget', () => {
     expect(selectedModel({ ...request, inputBudgetTokensByModel: BUDGETS })).toBe(LARGER);
   });
 
-  it('keeps Free Auto on its workhorse through an outage of it, with or without the budget', () => {
-    // The policy gives Free Auto one workhorse; the alternate is reached only by a chat already
-    // on it. So an outage never moves a long chat to the smaller budget, and the budget does not
-    // change that.
+  it('moves Free Auto to the alternate through an outage only while the chat fits its budget', () => {
+    // The alternate ends Free's ladder (`tierFallbackSlots`), so an outage of the workhorse moves
+    // a chat there, but never a chat longer than the plan lets the alternate hold.
     const request: AutoRoutingRequest = {
       ...FREE_AUTO,
       currentModelKey: LARGER,
       estimatedInputTokens: 90_000,
       runtimeState: parkedProviders(providersServing(LARGER)),
     };
-    expect(selectedModel(request)).toBe(LARGER);
+    expect(selectedModel(request)).toBe(SMALLER);
     expect(selectedModel({ ...request, inputBudgetTokensByModel: BUDGETS })).toBe(LARGER);
   });
 

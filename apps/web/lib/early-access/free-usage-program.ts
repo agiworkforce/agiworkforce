@@ -68,7 +68,7 @@ export type FreeUsageAdmission =
       fundingClass: FreeFundingClass;
       /** Largest hold the global budget lines allow; null for a route they do not meter. */
       ceilingMicrousd: number | null;
-      /** Windows for this class; null means the plan's own Free windows. */
+      /** Windows stored for this class, which only tighten the plan's own; null means the plan's own. */
       windows: FreeUsageWindows | null;
       /** Why the account left the cohort, when it is admitted on the outside mode. */
       exitReason: FreeUsageRefusalReason | null;
@@ -80,14 +80,17 @@ export type FreeUsageAdmission =
     }
   | { admitted: false; reason: FreeUsageRefusalReason; resetAt: string | null };
 
-interface AdmissionRow {
+interface StoredWindowsRow {
+  five_hour_microusd: number | string | null;
+  weekly_microusd: number | string | null;
+  monthly_microusd: number | string | null;
+}
+
+interface AdmissionRow extends StoredWindowsRow {
   decision: string | null;
   reason: string | null;
   funding_class: string | null;
   ceiling_microusd: number | string | null;
-  five_hour_microusd: number | string | null;
-  weekly_microusd: number | string | null;
-  monthly_microusd: number | string | null;
   reset_at: string | Date | null;
   disabled_features?: string[] | null;
   network_daily_microusd?: number | string | null;
@@ -188,6 +191,74 @@ export async function previewFreeUsageStop(
   }
 }
 
+function storedWindowsOf(row: StoredWindowsRow): FreeUsageWindows | null {
+  const fiveHour = asMicrousd(row.five_hour_microusd);
+  const weekly = asMicrousd(row.weekly_microusd);
+  const monthly = asMicrousd(row.monthly_microusd);
+  return fiveHour === null || weekly === null || monthly === null
+    ? null
+    : {
+        fiveHourBudgetMicrousd: fiveHour,
+        weeklyBudgetMicrousd: weekly,
+        monthlyBudgetMicrousd: monthly,
+      };
+}
+
+/**
+ * The windows `free_usage_admit` hands this account, for the readers that show
+ * its usage without admitting a turn. Null when none apply: none are stored, or
+ * the account is a current member of an open cohort. `db` is the unscoped
+ * handle, because app_rls cannot read the controls row.
+ */
+export async function readStoredFreeWindows(
+  db: DatabaseAdapter,
+  userId: string,
+): Promise<FreeUsageWindows | null> {
+  const [row] = await db.query<StoredWindowsRow>(
+    `select controls.provisional_five_hour_microusd as five_hour_microusd,
+            controls.provisional_weekly_microusd as weekly_microusd,
+            controls.provisional_monthly_microusd as monthly_microusd
+       from public.free_usage_controls controls
+      where controls.id
+        and not (controls.cohort_enabled and now() < controls.cohort_ends_at and exists (
+          select 1 from public.early_access_cohort_members member
+           where member.user_id = $1 and member.revoked_at is null and now() < member.expires_at
+        ))`,
+    [userId],
+  );
+  return row ? storedWindowsOf(row) : null;
+}
+
+/**
+ * Which of these providers an operator has paused for Free, asked for the ones a Free turn may
+ * fail over to: the reservation was admitted on the turn's first provider only. Read through the
+ * same preview, on a connection claimed for the account. Fails closed: an answer that cannot be
+ * read counts every provider as paused, so the turn stays where it was admitted.
+ */
+export async function providersPausedForFree(
+  db: Pick<DatabaseAdapter, 'query'>,
+  input: { userId: string; providers: readonly string[] },
+): Promise<ReadonlySet<string>> {
+  if (input.providers.length === 0) return new Set();
+  try {
+    const rows = await db.query<{ decision: string; reason: string | null }>(
+      FREE_USAGE_PREVIEW_STATEMENT,
+      [input.userId, [...input.providers], 'chat', OUTSIDE_COHORT_DEFAULT_MODE],
+    );
+    if (rows.length !== input.providers.length) return new Set(input.providers);
+    return new Set(
+      input.providers.filter(
+        (_, index) =>
+          rows[index]?.decision !== 'admit' &&
+          asReason(rows[index]?.reason ?? null) === 'provider_paused',
+      ),
+    );
+  } catch (error) {
+    logger.warn({ error, userId: input.userId }, 'Free fallback providers could not be checked');
+    return new Set(input.providers);
+  }
+}
+
 export function parseAdmissionRow(row: AdmissionRow | undefined): FreeUsageAdmission {
   if (!row || row.decision !== 'admit') {
     return {
@@ -199,21 +270,11 @@ export function parseAdmissionRow(row: AdmissionRow | undefined): FreeUsageAdmis
   if (!isFreeFundingClass(row.funding_class)) {
     return { admitted: false, reason: 'controls_unavailable', resetAt: null };
   }
-  const fiveHour = asMicrousd(row.five_hour_microusd);
-  const weekly = asMicrousd(row.weekly_microusd);
-  const monthly = asMicrousd(row.monthly_microusd);
   return {
     admitted: true,
     fundingClass: row.funding_class,
     ceilingMicrousd: asMicrousd(row.ceiling_microusd),
-    windows:
-      fiveHour === null || weekly === null || monthly === null
-        ? null
-        : {
-            fiveHourBudgetMicrousd: fiveHour,
-            weeklyBudgetMicrousd: weekly,
-            monthlyBudgetMicrousd: monthly,
-          },
+    windows: storedWindowsOf(row),
     exitReason: row.reason === null ? null : asReason(row.reason),
     resetAt: asIso(row.reset_at),
     disabledFeatures: (row.disabled_features ?? []).filter((value): value is FreeUsageFeature =>

@@ -16,12 +16,16 @@ const mocks = vi.hoisted(() => ({
   record: vi.fn(),
   emailConfigured: vi.fn(),
   upgradesOpen: vi.fn(),
+  checkoutOpen: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/server/billing-waitlist-access', async (importOriginal) => ({
   ...(await importOriginal<BillingWaitlistAccessModule>()),
   billingUpgradesOpenFor: (...args: unknown[]) => mocks.upgradesOpen(...args),
+}));
+vi.mock('@/lib/billing/checkout-switch', () => ({
+  checkoutChargesEnabled: () => mocks.checkoutOpen(),
 }));
 vi.mock('@/lib/logger', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -91,6 +95,7 @@ beforeEach(() => {
   vi.stubEnv('AGI_BILLING_WAITLIST_OPEN', '1');
   mocks.emailConfigured.mockReturnValue(true);
   mocks.upgradesOpen.mockResolvedValue(true);
+  mocks.checkoutOpen.mockResolvedValue(true);
   mocks.email.mockResolvedValue({ delivered: true, providerMessageId: 'msg-1' });
   mocks.record.mockResolvedValue({ recorded: true });
   mocks.execute.mockResolvedValue(1);
@@ -110,6 +115,23 @@ describe('notifyUpgradeWaitlist', () => {
     expect(mocks.upgradesOpen).toHaveBeenCalledWith('user-1');
     expect(mocks.record).not.toHaveBeenCalled();
     expect(mocks.email).not.toHaveBeenCalled();
+  });
+
+  it('tells nobody, and marks nobody, while checkout is closed, and tells them once it opens', async () => {
+    mocks.checkoutOpen.mockResolvedValue(false);
+
+    await expect(notifyUpgradeWaitlist(db, 10)).resolves.toMatchObject({
+      notified: 0,
+      emailed: 0,
+      remaining: false,
+      skipped: 'checkout_closed',
+    });
+    expect(mocks.record).not.toHaveBeenCalled();
+    expect(mocks.email).not.toHaveBeenCalled();
+    expect(mocks.execute).not.toHaveBeenCalled();
+
+    mocks.checkoutOpen.mockResolvedValue(true);
+    await expect(notifyUpgradeWaitlist(db, 10)).resolves.toMatchObject({ notified: 1, emailed: 1 });
   });
 
   it('notifies only the account whose current upgrade switch is open', async () => {

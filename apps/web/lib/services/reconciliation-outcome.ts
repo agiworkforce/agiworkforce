@@ -8,6 +8,8 @@ export type ReconciliationFailure =
   | 'video_incident_alert_recovery_failed'
   | 'stripe_reconciliation_failed'
   | 'stripe_divergence_undeliverable'
+  | 'paid_subscription_recovery_failed'
+  | 'paid_subscription_report_undeliverable'
   | 'cogs_import_failed'
   | 'cogs_import_coverage_behind';
 
@@ -27,6 +29,7 @@ export interface ReconciliationInput {
   videoAlertFailure: ReconciliationFailure | null;
   stripeFailure: ReconciliationFailure | null;
   stripeDivergenceAlertDelivered: boolean | null;
+  paidSubscriptionFailure: ReconciliationFailure | null;
 }
 
 export interface ReconciliationOutcome {
@@ -41,11 +44,14 @@ export interface ReconciliationOutcome {
  * The order failures are reported in, worst first. A run can fail several ways
  * at once and the response carries one reason, so the order decides which
  * problem a human is told about. Money that was served and will never be
- * debited outranks a comparison that did not run.
+ * debited comes first, then a buyer left without the plan they paid for, and
+ * both outrank a comparison that did not run.
  */
 const FAILURE_PRECEDENCE: readonly ReconciliationFailure[] = [
   'credit_settlement_failed',
   'credit_settlement_drift_undeliverable',
+  'paid_subscription_report_undeliverable',
+  'paid_subscription_recovery_failed',
   'video_incident_alert_exhausted',
   'video_incident_alert_pending',
   'video_incident_alert_recovery_failed',
@@ -77,7 +83,12 @@ export function resolveReconciliationOutcome(input: ReconciliationInput): Reconc
       status: 500,
       alerted: false,
       delivery: 'not_needed',
-      reason: worst(['credit_settlement_failed', input.videoAlertFailure, input.stripeFailure]),
+      reason: worst([
+        'credit_settlement_failed',
+        input.paidSubscriptionFailure,
+        input.videoAlertFailure,
+        input.stripeFailure,
+      ]),
       settlement: null,
     };
   }
@@ -94,6 +105,7 @@ export function resolveReconciliationOutcome(input: ReconciliationInput): Reconc
 
   const reason = worst([
     delivery === 'undeliverable' ? 'credit_settlement_drift_undeliverable' : null,
+    input.paidSubscriptionFailure,
     input.videoAlertFailure,
     divergenceUndeliverable,
     input.stripeFailure,

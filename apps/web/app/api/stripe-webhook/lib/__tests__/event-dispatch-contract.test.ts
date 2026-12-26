@@ -213,6 +213,7 @@ function makeStatefulDb(seed: StoredSubscription | null) {
 }
 
 const stripeStub = {
+  invoices: { list: async () => ({ has_more: false, data: [] }) },
   subscriptions: {
     retrieve: async () => ({
       id: 'sub_1',

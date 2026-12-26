@@ -152,6 +152,14 @@ export const RAW_SUBSCRIPTION_READERS = Object.freeze([
     why: 'settlement reconciliation compares rows with Stripe',
   },
   {
+    path: 'apps/web/lib/services/paid-subscription-recovery-service.ts',
+    why: 'asks only which of the subscription ids Stripe lists are stored here',
+  },
+  {
+    path: 'apps/web/lib/support/actions/resync-subscription.ts',
+    why: 'asks only whether another account already holds this Stripe customer',
+  },
+  {
     path: 'apps/web/lib/services/enterprise-billing-service.ts',
     why: 'enterprise billing maps a Stripe subscription to the user who owns it',
   },

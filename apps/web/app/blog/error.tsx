@@ -7,10 +7,10 @@ import { logger } from '@shared/lib/logger';
 
 export default function BlogError({
   error,
-  reset,
+  retry,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
+  retry: () => void;
 }) {
   useEffect(() => {
     logger.error('Blog page error boundary caught', {
@@ -36,7 +36,7 @@ export default function BlogError({
 
       <div className="flex flex-col sm:flex-row gap-3 justify-center mt-6">
         <button
-          onClick={reset}
+          onClick={retry}
           className="inline-flex h-10 items-center justify-center rounded-full bg-primary px-6 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
         >
           <RefreshCw className="h-4 w-4 me-2" />

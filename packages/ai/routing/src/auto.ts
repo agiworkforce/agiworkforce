@@ -198,6 +198,7 @@ interface AutoPolicy {
   slots: Record<string, AutoSlotPolicy>;
   slotBackups?: Record<string, readonly string[]>;
   jurisdictionFallbackSlots?: Record<string, readonly string[]>;
+  tierFallbackSlots?: Record<string, readonly string[]>;
   taskFamilies?: Record<string, TaskFamilyPolicyEntry>;
   managedRouteCostGuard: ManagedRouteCostGuardPolicy;
   residencyAdmission?: ResidencyAdmissionPolicyView;
@@ -1640,6 +1641,7 @@ interface RoutingLane {
   effectiveProfile: RoutingProfile;
   tierSlotOrder: readonly string[];
   fallbackSlot: string;
+  tierFallbackSlots: readonly string[];
   allowedSlots: ReadonlySet<string>;
   preferredSlots: readonly string[];
   taskFamilyDecision: TaskFamilyStageDecision;
@@ -1662,6 +1664,7 @@ function resolveRoutingLane(
   const tierSlotOrder = policy.tierAllowedSlots[tier] ?? [policy.fallbackSlot];
   const allowedSlots = new Set(tierSlotOrder);
   const fallbackSlot = resolveFallbackSlot(policy, tierSlotOrder);
+  const tierFallbackSlots = policy.tierFallbackSlots?.[tier] ?? [];
   const preferredSlots = task.preferredSlots[effectiveProfile] ?? [];
 
   const taskFamilyDecision = resolveTaskFamilyOrdering({
@@ -1688,6 +1691,7 @@ function resolveRoutingLane(
     effectiveProfile,
     tierSlotOrder,
     fallbackSlot,
+    tierFallbackSlots,
     allowedSlots,
     preferredSlots,
     taskFamilyDecision,
@@ -2095,8 +2099,10 @@ function sameModelFallbackPlan(
  * policy declares for it, then the task's slots at every other
  * profile in the policy's profile order, then the tier's fallback slot, then
  * the tier's allowed slots in their authored order, restricted to slots some
- * task policy already names. A slot no task lists is reachable only through a
- * caller preference (the free lane), and a failover must not open that door.
+ * task policy already names, then the slots the policy keeps as that tier's own
+ * last resort (`tierFallbackSlots`). Any other slot no task lists is reachable
+ * only through a caller preference (the free lane), and a failover must not open
+ * that door.
  * Admission is unchanged: each slot still has to be allowed for the tier and
  * its model still has to pass eligibility, so this only decides how far a
  * failover may walk before the request gives up, not what it may reach.
@@ -2111,6 +2117,7 @@ function fallbackCandidateSlots(
   orderedSlots: readonly string[],
   tierSlotOrder: readonly string[],
   fallbackSlot: string,
+  tierFallbackSlots: readonly string[],
 ): readonly string[] {
   return [
     ...new Set([
@@ -2118,6 +2125,7 @@ function fallbackCandidateSlots(
       ...policy.profileOrder.flatMap((profile) => task.preferredSlots[profile] ?? []),
       fallbackSlot,
       ...tierSlotOrder.filter((slotId) => policyReachableSlots.has(slotId)),
+      ...tierFallbackSlots,
     ]),
   ];
 }
@@ -2138,13 +2146,14 @@ function buildProviderFallbacks(
   orderedSlots: readonly string[],
   tierSlotOrder: readonly string[],
   fallbackSlot: string,
+  tierFallbackSlots: readonly string[],
   selectedModelKey: string,
   selectedProvider: string,
   selectedModelRoutes: readonly RankedRoute[] = [],
 ): AutoFallbackRoute[] {
   const seenModels = new Set([selectedModelKey]);
   const seenProviders = new Set([selectedProvider]);
-  const backupSlots = new Set(backupSlotsOf(policy, orderedSlots));
+  const backupSlots = new Set([...backupSlotsOf(policy, orderedSlots), ...tierFallbackSlots]);
   const plan = sameModelFallbackPlan(
     selectedModelKey,
     selectedModelRoutes,
@@ -2158,6 +2167,7 @@ function buildProviderFallbacks(
     orderedSlots,
     tierSlotOrder,
     fallbackSlot,
+    tierFallbackSlots,
   )) {
     if (!allowedSlots.has(slotId)) continue;
     const modelKey = policy.slots[slotId]?.modelKey;
@@ -2438,6 +2448,7 @@ function resolveAutoRouteWithin(request: AutoRoutingRequest): AutoRouteDecision 
     effectiveProfile,
     tierSlotOrder,
     fallbackSlot,
+    tierFallbackSlots,
     allowedSlots,
     preferredSlots,
     taskFamilyDecision,
@@ -2491,6 +2502,7 @@ function resolveAutoRouteWithin(request: AutoRoutingRequest): AutoRouteDecision 
         orderedSlots,
         tierSlotOrder,
         fallbackSlot,
+        tierFallbackSlots,
         request.currentModelKey,
         eligibility.route.provider,
         eligibility.rankedRoutes,
@@ -2552,6 +2564,7 @@ function resolveAutoRouteWithin(request: AutoRoutingRequest): AutoRouteDecision 
       orderedSlots,
       tierSlotOrder,
       fallbackSlot,
+      tierFallbackSlots,
       modelKey,
       route.provider,
       eligibility.rankedRoutes,
@@ -2696,13 +2709,14 @@ function resolveAutoRouteWithin(request: AutoRoutingRequest): AutoRouteDecision 
         .map((slotId) => policy.slots[slotId]?.modelKey)
         .filter((modelKey): modelKey is string => Boolean(modelKey)),
     );
-    const backupSlots = new Set(backupSlotsOf(policy, orderedSlots));
+    const backupSlots = new Set([...backupSlotsOf(policy, orderedSlots), ...tierFallbackSlots]);
     for (const slotId of fallbackCandidateSlots(
       policy,
       task,
       orderedSlots,
       tierSlotOrder,
       fallbackSlot,
+      tierFallbackSlots,
     )) {
       if (!allowedSlots.has(slotId) || isPickOnlySlot(slotId)) continue;
       const modelKey = policy.slots[slotId]?.modelKey;
@@ -2733,13 +2747,14 @@ function resolveAutoRouteWithin(request: AutoRoutingRequest): AutoRouteDecision 
   const parkedPick = parked[0];
   if (parkedPick) {
     const considered = new Set(parked.map((entry) => entry.modelKey));
-    const backupSlots = new Set(backupSlotsOf(policy, orderedSlots));
+    const backupSlots = new Set([...backupSlotsOf(policy, orderedSlots), ...tierFallbackSlots]);
     for (const slotId of fallbackCandidateSlots(
       policy,
       task,
       orderedSlots,
       tierSlotOrder,
       fallbackSlot,
+      tierFallbackSlots,
     )) {
       if (!allowedSlots.has(slotId)) continue;
       const modelKey = policy.slots[slotId]?.modelKey;
@@ -3021,7 +3036,15 @@ export function previewAutoRoute(request: AutoRoutingRequest): AutoRoutePreview 
   }
 
   const lane = resolveRoutingLane(effectiveRequest, task, alias);
-  const { effectiveProfile, allowedSlots, tierSlotOrder, fallbackSlot, orderedSlots, tier } = lane;
+  const {
+    effectiveProfile,
+    allowedSlots,
+    tierSlotOrder,
+    fallbackSlot,
+    tierFallbackSlots,
+    orderedSlots,
+    tier,
+  } = lane;
 
   if (effectiveRequest.currentModelKey) {
     record(effectiveRequest.currentModelKey, effectiveProfile, PREVIEW_PRIMARY_TASK_FIT);
@@ -3059,6 +3082,7 @@ export function previewAutoRoute(request: AutoRoutingRequest): AutoRoutePreview 
     orderedSlots,
     tierSlotOrder,
     fallbackSlot,
+    tierFallbackSlots,
   )) {
     if (!allowedSlots.has(slotId)) continue;
     const modelKey = policy.slots[slotId]?.modelKey;
