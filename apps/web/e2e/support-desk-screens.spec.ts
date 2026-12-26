@@ -80,6 +80,32 @@ test.describe('captured as the CEO', () => {
         ).toBeVisible({ timeout: 60_000 });
         await captureEveryWidth(staff.page, 'desk-case', scheme);
 
+        const reported = staff.page
+          .getByRole('region', { name: /cases$/ })
+          .getByRole('listitem')
+          .getByRole('button', { name: /Feedback: / })
+          .first();
+        await reported.click();
+        const report = staff.page.getByRole('region', { name: 'Report', exact: true });
+        await expect(report).toHaveCount(1, { timeout: 60_000 });
+        for (const size of WIDTHS) {
+          await staff.page.setViewportSize({ width: size.width, height: size.height });
+          const send = staff.page.getByRole('button', { name: 'Send reply' });
+          await send.scrollIntoViewIfNeeded();
+          await expect(send, `the reply can be sent at ${size.name}`).toBeInViewport({ ratio: 1 });
+          const details = staff.page.getByRole('button', { name: 'Details', exact: true });
+          const tabbed = await details.isVisible();
+          if (tabbed) await details.click();
+          await report.scrollIntoViewIfNeeded();
+          await expect(report).toBeInViewport();
+          await staff.page.screenshot({
+            path: join(SHOTS, `desk-case-report-${size.name}-${scheme}.png`),
+          });
+          if (tabbed)
+            await staff.page.getByRole('button', { name: 'Conversation', exact: true }).click();
+        }
+        await staff.page.setViewportSize({ width: WIDTHS[0].width, height: WIDTHS[0].height });
+
         await staff.page.goto('/admin/support?pane=feedback', { waitUntil: 'domcontentloaded' });
         const reports = staff.page.getByRole('region', { name: 'Reports and feedback' });
         await expect(reports.getByTestId('feedback-item').first()).toBeVisible({
