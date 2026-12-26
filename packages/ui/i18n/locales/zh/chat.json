@@ -733,6 +733,7 @@
       "seeAgents": "查看智能体",
       "starting": "正在开始…",
       "stop": "停止",
+      "stopFailed": "停止请求没有送达 Council，因此它正在运行。请再次停止。",
       "stopping": "正在停止…"
     },
     "activity": {
@@ -799,6 +800,12 @@
       "files": "Council 读取此对话的文字，不读取附件。",
       "refused": "无法启动 Council。请重试。",
       "setUp": "设置 Council"
+    },
+    "continue": {
+      "cancel": "保留此答案",
+      "confirm": "继续 Council",
+      "description": "Council 会使用更多用量。如果得出新答案，它会替换此聊天中的答案，而现在的答案无法恢复。",
+      "title": "继续这个 Council？"
     },
     "count": {
       "agents_one": "{{count}} 个智能体",
@@ -869,6 +876,14 @@
       "open": "详情",
       "plan": "审阅计划",
       "title": "Council 已暂停"
+    },
+    "hold": {
+      "agentPaused": "Council 正在等待你暂停的智能体。",
+      "agentShare": "一个智能体用完了它在上限中的份额。请提高上限以继续，或用现有内容收尾。",
+      "notStarted": "Council 暂时无法继续。请让它继续以重试。",
+      "person": "你已暂停 Council。",
+      "planApproval": "计划已准备好。批准后即可开始工作。",
+      "spendLimit": "Council 已达到上限。请提高上限以继续，或用现有内容收尾。"
     },
     "limit": {
       "newCredits": "新上限（积分）",

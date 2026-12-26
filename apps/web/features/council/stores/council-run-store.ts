@@ -2,7 +2,9 @@
 
 import { create } from 'zustand';
 import {
+  councilAnswerIn,
   isCouncilSettled,
+  keepsEarlierAnswer,
   type CouncilRun,
   type CouncilRunPollReply,
 } from '@agiworkforce/cloud-contracts';
@@ -12,7 +14,7 @@ import { announceInFlightTurnSettled } from '@/lib/hooks/inFlightTurnRecovery';
 import { notifyJobComplete } from '@/features/desktop-host/lib/notify';
 import { completionNotificationBody } from '@features/chat/lib/completion-notification';
 import { translateUi } from '@agiworkforce/ui';
-import { useChatStore } from '@shared/stores/web-chat-store';
+import { useChatStore, type Message } from '@shared/stores/web-chat-store';
 
 import { councilApi, CouncilRequestError, type CouncilApi } from '../lib/council-client';
 import {
@@ -34,7 +36,6 @@ const GONE_STATUSES: ReadonlySet<number> = new Set([403, 404, 410]);
 
 interface CouncilRunState {
   runs: Record<string, CouncilRun>;
-  /** Set while the council's state could not be read; the last state read stays on screen. */
   /** Runs whose last read failed: for now, or for good where the account may not read them. */
   unreachable: Record<string, 'retrying' | 'gone'>;
 }
@@ -49,9 +50,10 @@ export const selectCouncilRun =
   (state: CouncilRunState): CouncilRun | null =>
     runId === null ? null : (state.runs[runId] ?? null);
 
-interface CouncilMessageAddress {
-  conversationId: string;
-  messageId: string;
+/** Whether the council goes on by itself, as far as this account may still see it. */
+export function selectCouncilWorks({ runs, unreachable }: CouncilRunState, runId: string): boolean {
+  const run = runs[runId];
+  return run !== undefined && isCouncilMoving(run) && unreachable[runId] !== 'gone';
 }
 
 interface Follower {
@@ -61,7 +63,6 @@ interface Follower {
 }
 
 const followers = new Map<string, Follower>();
-const addresses = new Map<string, CouncilMessageAddress>();
 
 function pollDelay(failures: number): number {
   const base =
@@ -71,40 +72,55 @@ function pollDelay(failures: number): number {
   return Math.min(base * 2 ** failures, Math.max(base, RETRY_CEILING_MS));
 }
 
+/** The message the council writes into, when its chat is loaded. A branched chat's copy is not it. */
+export function councilMessage(run: CouncilRun): Message | undefined {
+  if (run.conversationId === null) return undefined;
+  const rows = useChatStore.getState().messagesByConversation[run.conversationId] ?? [];
+  return rows.find((message) => message.id === run.messageId);
+}
+
+/** What the message says now, as far as the council has written it. */
+function messageText(run: CouncilRun, shown: string): string {
+  if (keepsEarlierAnswer(run)) return isCouncilSettled(run) ? shown : councilAnswerIn(shown);
+  // Until it ends, the row holds only a sentence for apps without this view.
+  return run.answer ?? (isCouncilSettled(run) ? shown : '');
+}
+
 /**
  * Copies the council's state onto its answer's message: the text as it is
  * written, and what the message keeps about the council. The conversation
  * counts as busy only while the council moves by itself, so a paused council
  * leaves the composer to the person.
  */
-export function syncCouncilMessage(run: CouncilRun): void {
-  const address = addresses.get(run.id);
-  if (!address) return;
+function syncCouncilMessage(runId: string): void {
+  const run = useCouncilRunStore.getState().runs[runId];
+  const message = run && councilMessage(run);
+  if (!run || !message || run.conversationId === null) return;
+  const { conversationId } = run;
   const chat = useChatStore.getState();
-  const { conversationId, messageId } = address;
-  const message = (chat.messagesByConversation[conversationId] ?? []).find(
-    (row) => row.id === messageId,
-  );
-  if (!message) return;
 
   const reference = councilReferenceFrom(run);
-  // Until it ends, the row holds only a sentence for apps without this view.
-  const content = run.answer ?? (isCouncilSettled(run) ? message.content : '');
+  const content = messageText(run, message.content);
   if (message.content !== content || !sameCouncilReference(message.metadata?.council, reference)) {
     chat.updateMessage(
-      messageId,
+      message.id,
       { content, metadata: { ...message.metadata, council: reference } },
       conversationId,
     );
   }
 
-  if (isCouncilMoving(run)) {
+  if (selectCouncilWorks(useCouncilRunStore.getState(), run.id)) {
     if (!message.isStreaming || !chat.streamingConversationIds.includes(conversationId)) {
-      chat.startStreaming(messageId, conversationId);
+      chat.startStreaming(message.id, conversationId);
     }
     return;
   }
-  if (message.isStreaming) chat.stopStreaming(conversationId);
+  if (!message.isStreaming) return;
+  const replyBeside = (chat.messagesByConversation[conversationId] ?? []).some(
+    (row) => row.isStreaming && row.id !== message.id,
+  );
+  if (replyBeside) chat.updateMessage(message.id, { isStreaming: false }, conversationId);
+  else chat.stopStreaming(conversationId);
 }
 
 /** The desktop app says so when a council finishes behind another window. */
@@ -127,9 +143,9 @@ function store(run: CouncilRun): void {
     const { [run.id]: _reached, ...unreachable } = state.unreachable;
     return { runs: { ...state.runs, [run.id]: run }, unreachable };
   });
-  syncCouncilMessage(run);
+  syncCouncilMessage(run.id);
   if (isCouncilSettled(run) && known && !isCouncilSettled(known)) {
-    const conversationId = addresses.get(run.id)?.conversationId ?? run.conversationId;
+    const { conversationId } = run;
     if (conversationId) {
       announceInFlightTurnSettled(conversationId);
       for (const delay of LATER_ANSWER_READS_MS) {
@@ -173,6 +189,7 @@ async function read(runId: string, follower: Follower, api: CouncilApi): Promise
         const { [runId]: _reached, ...unreachable } = state.unreachable;
         return { unreachable };
       });
+      syncCouncilMessage(runId);
     }
   } catch (error) {
     if (followers.get(runId) !== follower) return;
@@ -183,7 +200,8 @@ async function read(runId: string, follower: Follower, api: CouncilApi): Promise
     }));
     if (gone) {
       stop(runId);
-      releaseConversation(runId);
+      // Its chat must not go on looking busy.
+      syncCouncilMessage(runId);
       return;
     }
   }
@@ -194,16 +212,6 @@ async function read(runId: string, follower: Follower, api: CouncilApi): Promise
     return;
   }
   schedule(runId, follower, api);
-}
-
-/** A council that can no longer be read must not leave its chat looking busy. */
-function releaseConversation(runId: string): void {
-  const address = addresses.get(runId);
-  if (!address) return;
-  const chat = useChatStore.getState();
-  if (chat.streamingConversationIds.includes(address.conversationId)) {
-    chat.stopStreaming(address.conversationId);
-  }
 }
 
 /**
@@ -230,26 +238,21 @@ export function receiveCouncilRun(run: CouncilRun, api: CouncilApi = councilApi)
   schedule(run.id, follower, api);
 }
 
-/** Says which message the council writes into, so its text and state reach the transcript. */
-export function attachCouncilMessage(runId: string, address: CouncilMessageAddress): void {
-  addresses.set(runId, address);
-  const run = useCouncilRunStore.getState().runs[runId];
-  if (run) {
-    syncCouncilMessage(run);
+/** Shows a council that has not ended in its message, and reads it first when it is not known. */
+export function openCouncilMessage(runId: string, message: Message, conversationId: string): void {
+  if (useCouncilRunStore.getState().runs[runId]) {
+    syncCouncilMessage(runId);
     return;
   }
-  const chat = useChatStore.getState();
-  const message = (chat.messagesByConversation[address.conversationId] ?? []).find(
-    (row) => row.id === address.messageId,
-  );
-  if (message?.content) {
-    chat.updateMessage(address.messageId, { content: '' }, address.conversationId);
+  const content = councilAnswerIn(message.content);
+  if (message.content !== content) {
+    useChatStore.getState().updateMessage(message.id, { content }, conversationId);
   }
+  if (useCouncilRunStore.getState().unreachable[runId] !== 'gone') followCouncil(runId);
 }
 
 export function resetCouncilRuns(): void {
   for (const runId of [...followers.keys()]) stop(runId);
-  addresses.clear();
   useCouncilRunStore.setState({ runs: {}, unreachable: {} });
 }
 

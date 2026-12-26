@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import type { CouncilRun } from '@agiworkforce/cloud-contracts';
+import { keepsEarlierAnswer, type CouncilRun } from '@agiworkforce/cloud-contracts';
+
+import { useChatStore } from '@shared/stores/web-chat-store';
 
 import { isCouncilMoving } from '../lib/council-reference';
 import { followCouncil, selectCouncilRun, useCouncilRunStore } from '../stores/council-run-store';
@@ -28,6 +30,23 @@ export function useCouncilRun(runId: string | null, read = true): CouncilRunView
     if (read && runId !== null && !known) followCouncil(runId);
   }, [known, read, runId]);
   return { run, unreachable: lost !== undefined, gone: lost === 'gone' };
+}
+
+/**
+ * Whether the open chat is the one the council answers. A branched chat keeps
+ * the council's report, and what is done to the council belongs to the chat it
+ * was asked in.
+ */
+export function useCouncilIsHere(run: CouncilRun): boolean {
+  return useChatStore((state) => state.activeConversationId === run.conversationId);
+}
+
+/** Whether the text of a council's message is still the answer an earlier council gave. */
+export function useCouncilKeepsEarlierAnswer(runId: string | null): boolean {
+  return useCouncilRunStore((state) => {
+    const run = selectCouncilRun(runId)(state);
+    return run !== null && keepsEarlierAnswer(run);
+  });
 }
 
 /** Seconds the council has worked, counted on between two reads while it moves. */

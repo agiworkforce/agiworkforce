@@ -334,7 +334,7 @@ import {
 } from '@agiworkforce/unified-chat/message-sources';
 import { rendersResearchPlan, researchTranscriptSummary } from '../../utils/research-plan';
 import { ResearchOfferCard } from '../research/ResearchOfferCard';
-import { CouncilActivity } from '@/features/council';
+import { CouncilActivity, useCouncilKeepsEarlierAnswer } from '@/features/council';
 import { SponsoredSlot } from '@/features/ads/SponsoredSlot';
 import { ImageGenerationCard } from '../ImageGenerationCard';
 import { ImageLightbox } from '../ImageLightbox';
@@ -2302,6 +2302,7 @@ const MessageBubbleComponent = function MessageBubble({
   const proseContent = turnFailed ? splitAssistantErrorContent(storedProse).answer : storedProse;
   const toolTextOffsets = message.metadata?.toolTextOffsets;
   const providerToolTextOffsets = message.metadata?.providerToolTextOffsets;
+  const showsEarlierAnswer = useCouncilKeepsEarlierAnswer(message.metadata?.council?.runId ?? null);
   const toolStepSplit = useMemo(
     () =>
       isUser
@@ -3425,7 +3426,8 @@ const MessageBubbleComponent = function MessageBubble({
                   );
                   return (
                     <StreamAnnouncer
-                      text={cleanedContent}
+                      // An answer that was read before the council went on is not read again.
+                      text={showsEarlierAnswer ? '' : cleanedContent}
                       isStreaming={proseIsStreaming}
                       flushTail={!stopAnnouncedByList}
                     >

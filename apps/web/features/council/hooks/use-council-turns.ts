@@ -4,10 +4,11 @@ import { useCallback, useEffect, useMemo } from 'react';
 import type { Message } from '@shared/stores/web-chat-store';
 import type { ConfirmActionRequest } from '@agiworkforce/ui';
 
-import { isCouncilMoving, isOpenCouncilReference } from '../lib/council-reference';
+import { isOpenCouncilReference } from '../lib/council-reference';
 import {
-  attachCouncilMessage,
   followCouncil,
+  openCouncilMessage,
+  selectCouncilWorks,
   useCouncilRunStore,
 } from '../stores/council-run-store';
 import { useCouncilActions, useCouncilStopRequest } from './use-council-actions';
@@ -27,7 +28,7 @@ export function useCouncilTurns(
       messages.flatMap((message) => {
         const council = message.metadata?.council;
         return council && isOpenCouncilReference(council)
-          ? [{ messageId: message.id, runId: council.runId }]
+          ? [{ message, runId: council.runId }]
           : [];
       }),
     [messages],
@@ -35,10 +36,7 @@ export function useCouncilTurns(
 
   useEffect(() => {
     if (!conversationId) return;
-    for (const { messageId, runId } of open) {
-      attachCouncilMessage(runId, { conversationId, messageId });
-      if (!useCouncilRunStore.getState().runs[runId]) followCouncil(runId);
-    }
+    for (const { message, runId } of open) openCouncilMessage(runId, message, conversationId);
   }, [conversationId, open]);
 
   useEffect(() => {
@@ -55,13 +53,18 @@ export function useCouncilTurns(
     };
   }, [open]);
 
-  // One that is held leaves the composer, its Stop included, to the chat's own replies.
-  const runningId = useCouncilRunStore(
-    ({ runs }) =>
-      open.find(({ runId }) => {
-        const run = runs[runId];
-        return run !== undefined && isCouncilMoving(run);
-      })?.runId ?? null,
+  // One that is held leaves the composer, its Stop included, to the chat's own replies, and a
+  // reply that is written beside one is what Stop means first.
+  const replying = messages.some(
+    (message) => message.isStreaming && !isOpenCouncilReference(message.metadata?.council),
+  );
+  const runningId = useCouncilRunStore((state) =>
+    replying
+      ? null
+      : (open.find(({ message, runId }) => {
+          const run = state.runs[runId];
+          return run?.messageId === message.id && selectCouncilWorks(state, runId);
+        })?.runId ?? null),
   );
   const { act } = useCouncilActions(runningId ?? '');
   const stopRequest = useCouncilStopRequest();

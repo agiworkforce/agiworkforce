@@ -1,7 +1,11 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import type { CouncilConfig, CouncilOverviewReply } from '@agiworkforce/cloud-contracts';
+import type {
+  CouncilConfig,
+  CouncilOverviewReply,
+  CouncilSpendLimit,
+} from '@agiworkforce/cloud-contracts';
 import { interactionMode } from '@agiworkforce/types';
 import {
   Button,
@@ -66,10 +70,11 @@ function focusDialog(event: Event): void {
 export interface CouncilSetupProps {
   /** Null for the Default Council. */
   config: CouncilConfig | null;
-  objectiveChars: number;
+  objective: string;
   conversationId: string | null;
-  /** Called once as the setup closes, with what the next message should use. */
-  onClose: (config: CouncilConfig | null) => void;
+  projectId: string | null;
+  /** Called once as the setup closes, with what the next message should use and where it was said to stop. */
+  onClose: (config: CouncilConfig | null, limit: CouncilSpendLimit | null) => void;
   onTurnOff: () => void;
   onUpgradeRequest?: () => void;
 }
@@ -81,8 +86,9 @@ export interface CouncilSetupProps {
  */
 export function CouncilSetup({
   config,
-  objectiveChars,
+  objective,
   conversationId,
+  projectId,
   onClose,
   onTurnOff,
   onUpgradeRequest,
@@ -106,8 +112,9 @@ export function CouncilSetup({
   const estimate = useCouncilEstimate({
     enabled: overview?.available === true,
     config: mode === 'custom' ? custom : null,
-    objectiveChars,
+    objective,
     conversationId,
+    projectId,
   });
   const unnamed = useMemo(
     () => (mode === 'custom' && custom ? unnamedSeatIds(custom) : NONE_FLAGGED),
@@ -124,7 +131,7 @@ export function CouncilSetup({
     if (!isUsableConfig(named)) return config;
     return sameConfig(named, sourceConfigOf({ kind: 'default' }, overview)) ? null : named;
   };
-  const close = () => onClose(choice());
+  const close = () => onClose(choice(), estimate.limit);
   const done = () => {
     if (unnamed.size > 0) {
       setFlagging(true);

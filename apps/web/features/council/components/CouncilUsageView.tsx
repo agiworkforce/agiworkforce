@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import type { CouncilRun } from '@agiworkforce/cloud-contracts';
 import { Progress, useUiTranslation } from '@agiworkforce/ui';
 
+import { useCouncilIsHere } from '../hooks/use-council-run';
 import { memberName } from '../lib/council-copy';
 import { formatAmount, formatPercent, formatShare, formatTokens } from '../lib/council-format';
 import { CouncilModelMark } from './CouncilModelMark';
@@ -49,6 +50,7 @@ function ShareRow({
 export function CouncilUsageView({ run }: { run: CouncilRun }) {
   const copy = useUiTranslation('chat');
   const { t, plural } = copy;
+  const here = useCouncilIsHere(run);
   const used = formatAmount(copy, run.spent);
   const limit = formatAmount(copy, run.limit);
   const agents = run.agents
@@ -75,7 +77,7 @@ export function CouncilUsageView({ run }: { run: CouncilRun }) {
           />
           <p className="mt-1.5 text-xs text-[var(--chat-text-secondary)]">{usedOfLimit}</p>
         </div>
-        {run.outcome === null ? <CouncilRaiseLimit run={run} quiet /> : null}
+        {run.outcome === null && here ? <CouncilRaiseLimit run={run} quiet /> : null}
       </div>
       <CouncilSection title={t('council.usage.tokens', 'Tokens')}>
         <dl className="space-y-1 text-sm">

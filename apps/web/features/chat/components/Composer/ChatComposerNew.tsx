@@ -49,7 +49,7 @@ import type {
   UpgradeContext,
   UpgradeTarget,
 } from '@/features/chat/components/dialogs/UpgradePlanDialog';
-import type { CouncilConfig } from '@agiworkforce/cloud-contracts';
+import type { CouncilConfig, CouncilSpendLimit } from '@agiworkforce/cloud-contracts';
 import { SendButton } from './SendButton';
 import { ComposerInput } from './ComposerInput';
 import { composerFocusEvents } from '@agiworkforce/unified-chat/composer-focus';
@@ -412,6 +412,13 @@ const MEDIA_MODEL_NAME_CLASS = 'block break-words';
 // useSyncExternalStore (mirrors EMPTY_MESSAGES in the chat store).
 const EMPTY_DISABLED_CONNECTOR_IDS: string[] = [];
 
+export interface ComposerCouncil {
+  /** Null for the Default Council. */
+  config: CouncilConfig | null;
+  /** Where the figures the person was shown say it stops. Absent when none were shown. */
+  limit?: CouncilSpendLimit;
+}
+
 export interface ComposerSendMeta {
   /** 'auto' lets the server decide; 'agiwork' only when the draft runs a past task again. */
   workMode: CloudWorkModeRequest;
@@ -428,8 +435,8 @@ export interface ComposerSendMeta {
   officeOutputFormat?: ChatOutputFormat;
   /** Deep Research mode: server injects research system prompt and forces web search. */
   researchEnabled?: boolean;
-  /** Set when a council answers this message. The Default Council has no configuration. */
-  council?: { config: CouncilConfig | null };
+  /** Set when a council answers this message. */
+  council?: ComposerCouncil;
   /** Resolved Response-Style instruction (preset or custom) from StyleMenu. */
   styleInstruction?: string;
   /** Hidden output contract for an explicitly requested structured artifact. */
@@ -500,6 +507,12 @@ interface ChatComposerProps {
    * typed follow-ups queue until the stream finishes.
    */
   isGenerating?: boolean;
+  /**
+   * True while the latest answer still waits for something of its own, such as a
+   * council that is held: the composer is free, and what was queued behind that
+   * answer is not sent before there is one.
+   */
+  holdQueue?: boolean;
   placeholder?: string;
   disabled?: boolean;
   /** Pre-fill the textarea with this text (e.g. from empty-state pills). */
@@ -937,6 +950,7 @@ const ChatComposerNewComponent = ({
   toggleScope,
   isLoading = false,
   isGenerating = false,
+  holdQueue = false,
   placeholder = 'Ask anything. Type / for commands',
   disabled = false,
   prefillText,
@@ -1912,6 +1926,23 @@ const ChatComposerNewComponent = ({
   const councilArmed = councilEnabled && councilAllowed;
   const councilAttachmentConflict = councilArmed && attachments.length > 0;
   const [councilSetupOpen, setCouncilSetupOpen] = useState(false);
+  // Where the figures shown last say the council stops, and what they were for.
+  const councilShownRef = useRef<{
+    config: CouncilConfig | null;
+    conversationId: string | null;
+    limit: CouncilSpendLimit | null;
+  } | null>(null);
+  const keepCouncilLimit = useCallback(
+    (limit: CouncilSpendLimit) => {
+      councilShownRef.current = { config: councilConfig, conversationId, limit };
+    },
+    [conversationId, councilConfig],
+  );
+  const councilToSend = useCallback((): ComposerCouncil => {
+    const shown = councilShownRef.current;
+    const known = shown?.config === councilConfig && shown.conversationId === conversationId;
+    return { config: councilConfig, ...(known && shown.limit ? { limit: shown.limit } : {}) };
+  }, [conversationId, councilConfig]);
   const modelSupportsThinkingCap = selectedModelCaps?.thinking ?? false;
   const canUseCloudExecution = useCapability('canUseCloudExecution');
   const deploymentCodeExecution = billingPolicyReady && canUseCloudExecution;
@@ -4354,7 +4385,7 @@ const ChatComposerNewComponent = ({
           officeCreationEnabled,
           ...(officeCreationEnabled && officeOutputFormat ? { officeOutputFormat } : {}),
           researchEnabled,
-          ...(councilArmed ? { council: { config: councilConfig } } : {}),
+          ...(councilArmed ? { council: councilToSend() } : {}),
           styleInstruction: getStyleInstruction(responseStyle, activeCustomStyleId, responseLength),
           artifactInstruction,
           ...(refusalNotes.length > 0 ? { attachmentRefusalNote: refusalNotes.join('\n') } : {}),
@@ -4478,7 +4509,7 @@ const ChatComposerNewComponent = ({
       researchEnabled,
       councilArmed,
       councilAttachmentConflict,
-      councilConfig,
+      councilToSend,
       tChat,
       setComposerToggles,
       responseStyle,
@@ -4958,11 +4989,12 @@ const ChatComposerNewComponent = ({
   // keeps those behind it waiting too.
   useEffect(() => {
     const seen = turnSeenRef.current;
-    turnSeenRef.current = { owner: queueOwner, active: isTurnActive };
-    if (seen.owner !== queueOwner || !seen.active || isTurnActive) return;
+    const active = isTurnActive || holdQueue;
+    turnSeenRef.current = { owner: queueOwner, active };
+    if (seen.owner !== queueOwner || !seen.active || active) return;
     const next = queuedFollowUpsRef.current[0];
     if (next && !next.held) deliverQueued(next);
-  }, [deliverQueued, isTurnActive, queueOwner]);
+  }, [deliverQueued, holdQueue, isTurnActive, queueOwner]);
 
   const sendQueuedNow = useCallback(
     (id: string) => {
@@ -5352,6 +5384,7 @@ const ChatComposerNewComponent = ({
   });
   const turnProjectId =
     savedConversationProjectId === undefined ? newChatProjectId : savedConversationProjectId;
+  const unsavedChatProjectId = savedConversationProjectId === undefined ? newChatProjectId : null;
   const earlierAttachments = useChatStore(
     (s) =>
       handsOverToAuto &&
@@ -5482,10 +5515,12 @@ const ChatComposerNewComponent = ({
       {councilSetupOpen ? (
         <CouncilSetup
           config={councilConfig}
-          objectiveChars={message.length}
+          objective={message}
           conversationId={conversationId ?? null}
-          onClose={(config) => {
+          projectId={unsavedChatProjectId}
+          onClose={(config, limit) => {
             setCouncilSetupOpen(false);
+            councilShownRef.current = { config, conversationId, limit };
             setComposerToggles({ councilConfig: config });
           }}
           onTurnOff={() => {
@@ -5499,8 +5534,10 @@ const ChatComposerNewComponent = ({
       {councilArmed && !councilSetupOpen ? (
         <CouncilComposerCost
           config={councilConfig}
-          objectiveChars={message.length}
+          objective={message}
           conversationId={conversationId ?? null}
+          projectId={unsavedChatProjectId}
+          onLimit={keepCouncilLimit}
         />
       ) : null}
 
@@ -8049,6 +8086,7 @@ export const ChatComposerNew = memo(ChatComposerNewComponent, (prev, next) => {
     prev.isLoading === next.isLoading &&
     prev.awaitingApproval === next.awaitingApproval &&
     prev.isGenerating === next.isGenerating &&
+    prev.holdQueue === next.holdQueue &&
     prev.placeholder === next.placeholder &&
     prev.disabled === next.disabled &&
     prev.prefillText === next.prefillText &&

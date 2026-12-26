@@ -6,9 +6,11 @@ import { Button, useConfirmAction, useUiTranslation } from '@agiworkforce/ui';
 
 import {
   useCouncilActions,
+  useCouncilContinue,
   useCouncilFinishRequest,
   useCouncilStopRequest,
 } from '../hooks/use-council-actions';
+import { useCouncilIsHere } from '../hooks/use-council-run';
 import { CouncilMessageBox } from './CouncilMessageBox';
 
 const BUTTON_CLASS = 'pointer-coarse:min-h-11';
@@ -21,7 +23,10 @@ export function CouncilControls({ run }: { run: CouncilRun }) {
   const finishRequest = useCouncilFinishRequest();
   const stopRequest = useCouncilStopRequest();
   const [writing, setWriting] = useState(false);
+  const { continuing, goOn, dialog: continueDialog } = useCouncilContinue(run);
+  const here = useCouncilIsHere(run);
   const waiting = busy !== null || run.asked === 'stop';
+  if (!here) return null;
 
   if (run.outcome !== null) {
     if (!run.canContinue) return null;
@@ -30,14 +35,15 @@ export function CouncilControls({ run }: { run: CouncilRun }) {
         <Button
           size="sm"
           variant="outline"
-          disabled={waiting}
-          onClick={() => void act({ action: 'continue' })}
+          disabled={continuing}
+          onClick={goOn}
           className={BUTTON_CLASS}
         >
-          {busy === 'continue'
+          {continuing
             ? t('council.actions.continuing', 'Continuing…')
             : t('council.actions.continue', 'Continue from here')}
         </Button>
+        {continueDialog}
       </div>
     );
   }

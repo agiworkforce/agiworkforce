@@ -735,6 +735,7 @@
       "seeAgents": "Ver agentes",
       "starting": "Iniciando…",
       "stop": "Parar",
+      "stopFailed": "Seu pedido para parar não chegou ao Council, então ele está em andamento. Pare-o de novo.",
       "stopping": "Parando…"
     },
     "activity": {
@@ -801,6 +802,12 @@
       "files": "O Council lê o texto deste chat, não os arquivos anexados.",
       "refused": "Não foi possível iniciar o Council. Tente novamente.",
       "setUp": "Configurar Council"
+    },
+    "continue": {
+      "cancel": "Manter esta resposta",
+      "confirm": "Continuar Council",
+      "description": "O Council vai consumir mais. Se chegar a uma nova resposta, ela substituirá a deste chat, e a atual não poderá ser recuperada.",
+      "title": "Continuar este Council?"
     },
     "count": {
       "agents_one": "{{count}} agente",
@@ -871,6 +878,14 @@
       "open": "Detalhes",
       "plan": "Revise o plano",
       "title": "Council pausado"
+    },
+    "hold": {
+      "agentPaused": "O Council está esperando um agente que você pausou.",
+      "agentShare": "Um agente usou a parte dele do limite. Aumente o limite para continuar ou conclua com o que existe.",
+      "notStarted": "O Council não conseguiu continuar agora. Retome-o para tentar de novo.",
+      "person": "Você pausou o Council.",
+      "planApproval": "O plano está pronto. Aprove-o para começar o trabalho.",
+      "spendLimit": "O Council atingiu o limite. Aumente-o para continuar ou conclua com o que existe."
     },
     "limit": {
       "newCredits": "Novo limite em créditos",

@@ -59,8 +59,8 @@ import {
   routeFreeModelTurn,
 } from '../lib/free-model-handoff';
 import type { NamedProviderNotice } from '@agiworkforce/compliance';
-import type { CouncilConfig } from '@agiworkforce/cloud-contracts';
 import { startCouncilTurn, useCouncilPanelStore, useCouncilTurns } from '@/features/council';
+import { isOpenCouncilReference } from '@/features/council/lib/council-reference';
 import { NamedProviderNoticeDialog } from '@/features/models/components/NamedProviderNoticeDialog';
 import { useNamedProviderConsents } from '@/features/models/hooks/use-named-provider-consent';
 import {
@@ -328,6 +328,7 @@ import {
   ChatComposerNew,
   SEND_GUARD_BLOCKED,
   type ComposerAttachmentUploadAttempt,
+  type ComposerCouncil,
   type ComposerSendResult,
   type ComposerStarterRequest,
 } from '../components/Composer/ChatComposerNew';
@@ -577,8 +578,8 @@ type SendMeta = {
   officeOutputFormat?: ChatOutputFormat;
   /** Deep Research mode: server injects research system prompt and forces web search. */
   researchEnabled?: boolean;
-  /** Set when a council answers this turn; null is the Default Council. */
-  council?: { config: CouncilConfig | null };
+  /** Set when a council answers this turn. */
+  council?: ComposerCouncil;
   /** Output style hint (concise / formal / explanatory / normal). Omitted = normal. */
   styleMode?: string;
   /** Resolved Response-Style instruction (preset or custom) from StyleMenu. */
@@ -2311,6 +2312,9 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
   );
   const activeLeafId = useChatStore(selectActiveLeafId(displayedConversationId));
   const allConversationRows = useChatStore(selectConversationAllRows(displayedConversationId));
+  const latestReplyIsOpenCouncil = isOpenCouncilReference(
+    allConversationRows.findLast((message) => message.role === 'assistant')?.metadata?.council,
+  );
   useStreamStallReport({
     streaming: isStreaming,
     rows: allConversationRows,
@@ -3093,12 +3097,13 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         // A council saves both messages itself and answers outside the chat
         // stream. A start it refuses gives the text and the armed Council back.
         const startCouncil = async (
-          config: CouncilConfig | null,
+          { config, limit }: ComposerCouncil,
           replacing?: ReplacingTurn,
         ): Promise<boolean> => {
           const outcome = await startCouncilTurn({
             content,
             config,
+            limit: limit ?? null,
             conversationId: convId,
             ...(ensureConversationId ? { ensureConversationId } : {}),
             userMessageId: resolvedUserMessageId!,
@@ -3135,7 +3140,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
           handedOff = true;
           if (authority) prestreamAuthoritiesRef.current.delete(authority);
           if (options.meta?.council) {
-            return startCouncil(options.meta.council.config, replacing);
+            return startCouncil(options.meta.council, replacing);
           }
           return sendMessage(content, {
             authority,
@@ -8679,6 +8684,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                         isLoading={isLoading}
                         awaitingApproval={Boolean(awaitingYouConversationId)}
                         isGenerating={isStreaming || imageTurnActive}
+                        holdQueue={latestReplyIsOpenCouncil}
                         placeholder={
                           studyPlaceholder ??
                           (threadAgent

@@ -121,16 +121,19 @@ vi.mock('../../components/Composer/ChatComposerNew', async (importOriginal) => (
     onSend,
     onStop,
     isGenerating,
+    holdQueue,
     councilBlockedReason,
   }: {
     onSend: (content: string, files: undefined, skill: undefined, meta: object) => unknown;
     onStop: () => void;
     isGenerating: boolean;
+    holdQueue: boolean;
     councilBlockedReason?: string | null;
   }) => (
     <div
       data-testid="chat-composer"
       data-generating={String(isGenerating)}
+      data-hold-queue={String(holdQueue)}
       data-council={String(councilBlockedReason)}
     >
       <button
@@ -451,6 +454,17 @@ describe('WebChatPage council', () => {
     expect(screen.getByTestId('message-list')).toHaveTextContent(settledRun().answer!);
     expect(screen.getByTestId('chat-composer')).toHaveAttribute('data-generating', 'false');
     expect(councilMocks.refreshOpenConversation).toHaveBeenCalledWith(CONVERSATION_ID);
+  });
+
+  it('holds the queue while the council waits, though the composer is free', async () => {
+    const hold = { reason: 'plan_approval', message: '', detail: null } as const;
+    pollReply = () => ({ status: 200, body: { changed: true, run: runFixture({ hold }) } });
+    openRunningChat();
+    render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+    await waitFor(() => expect(screen.getByTestId('message-list')).toHaveTextContent('[paused]'));
+    const composer = screen.getByTestId('chat-composer');
+    expect(composer).toHaveAttribute('data-generating', 'false');
+    expect(composer).toHaveAttribute('data-hold-queue', 'true');
   });
 
   it('asks before the composer stops a council, then stops it', async () => {

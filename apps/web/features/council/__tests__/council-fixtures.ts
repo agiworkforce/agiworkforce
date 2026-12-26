@@ -175,6 +175,7 @@ export function runFixture(
       parentId: null,
       depth: 0,
       responsibility: `Does the ${roleLabel(seat.role).toLowerCase()}'s part.`,
+      pausing: false,
       status: index < 2 ? 'done' : index < 5 ? 'working' : 'waiting',
       tokens: tokens(12_000 + index * 1_000, 1_500, 4_000),
       sharePercent: index < 5 ? 20 : 0,

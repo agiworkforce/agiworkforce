@@ -3,13 +3,27 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import type { CouncilRun } from '@agiworkforce/cloud-contracts';
 
+import { useChatStore } from '@shared/stores/web-chat-store';
+
 import { CouncilActivity } from '../components/CouncilActivity';
 import { CouncilPanel } from '../components/CouncilPanel';
 import { councilApi, type CouncilApi } from '../lib/council-client';
 import { councilReferenceFrom } from '../lib/council-reference';
 import { useCouncilPanelStore } from '../stores/council-panel-store';
-import { receiveCouncilRun, resetCouncilRuns } from '../stores/council-run-store';
-import { agentId, RUN_ID, runFixture, settledRun, taskId } from './council-fixtures';
+import {
+  receiveCouncilRun,
+  resetCouncilRuns,
+  useCouncilRunStore,
+} from '../stores/council-run-store';
+import {
+  agentId,
+  CONVERSATION_ID,
+  MESSAGE_ID,
+  RUN_ID,
+  runFixture,
+  settledRun,
+  taskId,
+} from './council-fixtures';
 
 let actSpy: MockInstance<CouncilApi['act']>;
 
@@ -20,9 +34,11 @@ beforeEach(() => {
   }));
   actSpy = vi.spyOn(councilApi, 'act').mockImplementation(async () => runFixture({ revision: 50 }));
   useCouncilPanelStore.getState().setAvailable(true);
+  useChatStore.getState().setActiveConversation(CONVERSATION_ID);
 });
 afterEach(() => {
   resetCouncilRuns();
+  useChatStore.getState().reset();
   useCouncilPanelStore.setState({ panelOpen: false, runId: null, view: 'progress', agentId: null });
   vi.restoreAllMocks();
 });
@@ -63,7 +79,7 @@ describe('the council in its message', () => {
 
   it('shows the plan it waits on and starts on approval', async () => {
     const block = showActivity(
-      runFixture({ hold: { reason: 'plan_approval', message: 'Waiting for you.' } }),
+      runFixture({ hold: { reason: 'plan_approval', message: 'Waiting for you.', detail: null } }),
     );
     expect(block).toHaveTextContent('Compare one ledger with two');
     await userEvent.click(within(block).getByRole('button', { name: 'Approve and start' }));
@@ -72,7 +88,9 @@ describe('the council in its message', () => {
 
   it('raises a limit in the unit the limit is stated in', async () => {
     const block = showActivity(
-      runFixture({ hold: { reason: 'spend_limit', message: 'The limit is reached.' } }),
+      runFixture({
+        hold: { reason: 'spend_limit', message: 'The limit is reached.', detail: null },
+      }),
     );
     expect(within(block).getByRole('spinbutton')).toHaveValue(18);
     await userEvent.click(within(block).getByRole('button', { name: 'Raise limit' }));
@@ -85,7 +103,7 @@ describe('the council in its message', () => {
   it('can finish at its limit, and offers no higher one than the whole week', async () => {
     const block = showActivity(
       runFixture({
-        hold: { reason: 'spend_limit', message: 'The limit is reached.' },
+        hold: { reason: 'spend_limit', message: 'The limit is reached.', detail: null },
         limit: { planPercent: 100, credits: null },
       }),
     );
@@ -111,6 +129,45 @@ describe('the council in its message', () => {
     expect(block).toHaveTextContent('Too few answers.');
     await userEvent.click(within(block).getByRole('button', { name: 'Continue from here' }));
     expect(actSpy).toHaveBeenCalledWith(RUN_ID, { action: 'continue' });
+  });
+
+  it('asks before it goes on where the chat has an answer that would be replaced', async () => {
+    const run = settledRun({ outcome: 'partial', canContinue: true });
+    useChatStore
+      .getState()
+      .setMessages(
+        [{ id: MESSAGE_ID, role: 'assistant', content: run.answer!, createdAt: run.createdAt }],
+        CONVERSATION_ID,
+      );
+    const block = showActivity(run);
+    await userEvent.click(within(block).getByRole('button', { name: 'Continue from here' }));
+    expect(actSpy).not.toHaveBeenCalled();
+    const question = await screen.findByRole('alertdialog');
+    expect(question).toHaveTextContent('this one cannot be brought back');
+    await userEvent.click(within(question).getByRole('button', { name: 'Continue council' }));
+    await waitFor(() => expect(actSpy).toHaveBeenCalledWith(RUN_ID, { action: 'continue' }));
+  });
+
+  it('shows no work in progress once it can no longer be opened', () => {
+    const block = showActivity(runFixture());
+    act(() => useCouncilRunStore.setState({ unreachable: { [RUN_ID]: 'gone' } }));
+    expect(screen.getByText('This council can no longer be opened.')).toBeInTheDocument();
+    expect(block).not.toHaveTextContent('Answering independently');
+  });
+
+  it('offers nothing in a branched chat, where the council answers another message', () => {
+    useChatStore.getState().setActiveConversation('a-branch');
+    showActivity(settledRun({ outcome: 'partial', canContinue: true }));
+    expect(screen.queryByRole('button', { name: 'Continue from here' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Open report' })).toBeInTheDocument();
+
+    const held = { reason: 'person', message: '', detail: null } as const;
+    const panel = showPanel(runFixture({ revision: 60, hold: held }));
+    act(() => useCouncilPanelStore.getState().openAgent(agentId(2)));
+    for (const name of ['Resume', 'Pause', 'Stop', 'Finish now', 'Message', 'Send']) {
+      expect(within(panel).queryByRole('button', { name })).not.toBeInTheDocument();
+    }
+    expect(within(panel).getByRole('button', { name: 'All agents' })).toBeInTheDocument();
   });
 });
 
@@ -219,6 +276,29 @@ describe('the council panel', () => {
     expect(actSpy).toHaveBeenCalledWith(RUN_ID, { action: 'pause_agent', agentId: agentId(2) });
     await userEvent.click(within(agent).getByRole('button', { name: 'All agents' }));
     expect(screen.queryByTestId('council-agent')).not.toBeInTheDocument();
+  });
+
+  it('says that a working agent will pause, and lets that be taken back', async () => {
+    vi.spyOn(councilApi, 'agent').mockReturnValue(new Promise(() => {}));
+    const run = runFixture();
+    showPanel(run);
+    act(() => useCouncilPanelStore.getState().openAgent(agentId(2)));
+    const agent = screen.getByTestId('council-agent');
+    const said = within(agent).getByRole('status');
+    expect(said).toBeEmptyDOMElement();
+
+    act(() =>
+      receiveCouncilRun({
+        ...run,
+        revision: run.revision + 1,
+        agents: run.agents.map((entry, index) =>
+          index === 2 ? { ...entry, pausing: true } : entry,
+        ),
+      }),
+    );
+    expect(said).toHaveTextContent('Pauses once the running work is done.');
+    await userEvent.click(within(agent).getByRole('button', { name: 'Keep going' }));
+    expect(actSpy).toHaveBeenCalledWith(RUN_ID, { action: 'resume_agent', agentId: agentId(2) });
   });
 
   it('offers no Stop for the adjudicator, because the council cannot decide without it', () => {

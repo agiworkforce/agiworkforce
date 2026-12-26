@@ -1,10 +1,16 @@
-import type { CouncilConfig } from '@agiworkforce/cloud-contracts';
+import { toast } from 'sonner';
+import type { CouncilConfig, CouncilRun, CouncilSpendLimit } from '@agiworkforce/cloud-contracts';
+import { translateUi } from '@agiworkforce/ui';
 
 import { linearTail } from '@/features/chat/lib/messageThread';
 import { isDesktopHost } from '@/features/desktop-host/lib/host';
-import { selectConversationMessages, useChatStore } from '@shared/stores/web-chat-store';
+import {
+  selectConversationAllRows,
+  selectConversationMessages,
+  useChatStore,
+} from '@shared/stores/web-chat-store';
 
-import { attachCouncilMessage, receiveCouncilRun } from '../stores/council-run-store';
+import { receiveCouncilRun } from '../stores/council-run-store';
 import { councilApi, CouncilRequestError, type CouncilApi } from './council-client';
 import { councilReferenceFrom } from './council-reference';
 
@@ -12,6 +18,8 @@ export interface CouncilTurnInput {
   content: string;
   /** Null for the Default Council. */
   config: CouncilConfig | null;
+  /** Where the person was told it stops, when the configuration itself sets no limit. */
+  limit: CouncilSpendLimit | null;
   /** Where the turn is shown at once; a new chat's own placeholder id until it is saved. */
   conversationId: string;
   /** Saves a new chat and returns its real id. Absent for a chat that already exists. */
@@ -33,6 +41,22 @@ async function startOnce(
   } catch (error) {
     if (error instanceof CouncilRequestError && error.status < 500) throw error;
     return api.start(request);
+  }
+}
+
+/** Passes on a Stop that was pressed before there was a council to stop. */
+async function stopAtOnce(api: CouncilApi, run: CouncilRun): Promise<CouncilRun> {
+  try {
+    return await api.act(run.id, { action: 'cancel' });
+  } catch {
+    toast.error(
+      translateUi(
+        'chat',
+        'council.actions.stopFailed',
+        'Your stop did not reach the council, so it is running. Stop it again.',
+      ),
+    );
+    return run;
   }
 }
 
@@ -74,6 +98,8 @@ export async function startCouncilTurn(
       content: '',
       createdAt: new Date(askedAt + 1).toISOString(),
       isStreaming: true,
+      // Counts once it no longer streams: a Stop pressed before there is a council ends it here.
+      metadata: { finishReason: 'stopped' },
       ...(threaded ? { parentId: input.userMessageId } : {}),
     },
     input.conversationId,
@@ -108,18 +134,23 @@ export async function startCouncilTurn(
       ...(threaded ? { parentMessageId: parentId } : {}),
       objective,
       ...(input.config ? { config: input.config } : {}),
+      ...(input.limit && !input.config?.limits.spend ? { limit: input.limit } : {}),
       surface: isDesktopHost() ? 'desktop' : 'web',
     });
+    if (!stillCurrent()) return { started: true };
+    const waiting = selectConversationAllRows(conversationId)(useChatStore.getState()).find(
+      (message) => message.id === assistantMessageId,
+    );
+    const run = waiting?.isStreaming === false ? await stopAtOnce(api, reply.run) : reply.run;
     if (!stillCurrent()) return { started: true };
     useChatStore
       .getState()
       .updateMessage(
         assistantMessageId,
-        { metadata: { council: councilReferenceFrom(reply.run) } },
+        { metadata: { council: councilReferenceFrom(run) } },
         conversationId,
       );
-    attachCouncilMessage(reply.run.id, { conversationId, messageId: assistantMessageId });
-    receiveCouncilRun(reply.run, api);
+    receiveCouncilRun(run, api);
     return { started: true };
   } catch (error) {
     if (stillCurrent()) withdraw();

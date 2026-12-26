@@ -2,6 +2,7 @@ import type {
   CouncilAgentStatus,
   CouncilCheck,
   CouncilFunction,
+  CouncilHold,
   CouncilMessageKind,
   CouncilPriority,
   CouncilStage,
@@ -87,6 +88,26 @@ const STARTER_NAME: Readonly<Record<string, string>> = {
   'low-cost': 'council.starter.lowCost',
 };
 
+const HOLD_SENTENCE: Readonly<
+  Record<Exclude<CouncilHold['reason'], 'usage_limit'> | NonNullable<CouncilHold['detail']>, Copy>
+> = {
+  person: ['council.hold.person', 'You paused the council.'],
+  not_started: [
+    'council.hold.notStarted',
+    'The council could not go on just now. Resume it to try again.',
+  ],
+  plan_approval: ['council.hold.planApproval', 'The plan is ready. Approve it to start the work.'],
+  spend_limit: [
+    'council.hold.spendLimit',
+    'The council reached its limit. Raise it to go on, or finish with what is there.',
+  ],
+  agent_share: [
+    'council.hold.agentShare',
+    'An agent used its share of the limit. Raise the limit to go on, or finish with what is there.',
+  ],
+  agent_paused: ['council.hold.agentPaused', 'The council is waiting for an agent you paused.'],
+};
+
 export const AGENT_STATUS_NAME: Readonly<Record<CouncilAgentStatus, Copy>> = {
   waiting: ['council.agentStatus.waiting', 'Waiting'],
   working: ['council.agentStatus.working', 'Working'],
@@ -146,6 +167,12 @@ export const CHECK_RESULT_NAME: Readonly<Record<CouncilCheck['result'], Copy>> =
 
 export function say(t: UiTranslate, copy: Copy): string {
   return t(copy[0], copy[1]);
+}
+
+/** What a held council waits for. Only the server can say what the account's own usage limit is. */
+export function holdSentence(t: UiTranslate, hold: CouncilHold): string {
+  if (hold.reason === 'usage_limit') return hold.message;
+  return say(t, HOLD_SENTENCE[hold.detail ?? hold.reason]);
 }
 
 /** The role's name in the reader's language when this app knows the role, and the server's otherwise. */

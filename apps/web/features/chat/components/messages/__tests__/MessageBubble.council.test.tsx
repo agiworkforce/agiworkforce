@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 
 vi.mock('@/lib/client/csrf', async (importOriginal) => ({
   ...(await importOriginal()),
@@ -60,6 +60,32 @@ describe('an answer a council writes', () => {
       block.compareDocumentPosition(screen.getByText(done.answer!)) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+  });
+
+  it('reads a new answer out from its first word, and never the earlier one again', () => {
+    vi.useFakeTimers();
+    const earlier = settledRun({ outcome: 'partial', answer: 'Keep two ledgers until March.' });
+    receiveCouncilRun(earlier);
+    const { rerender } = render(bubble(earlier, earlier.answer!, false));
+
+    const next = runFixture({
+      id: '99999999-9999-4999-8999-999999999999',
+      continuedFromRunId: earlier.id,
+    });
+    act(() => receiveCouncilRun(next));
+    rerender(bubble(next, earlier.answer!, true));
+    act(() => vi.advanceTimersByTime(5_000));
+    expect(screen.getByTestId('stream-announcer')).toBeEmptyDOMElement();
+
+    const decided = settledRun({ id: next.id, continuedFromRunId: earlier.id });
+    const done = {
+      ...decided,
+      tasks: decided.tasks.map((task) => ({ ...task, kind: 'decide' as const })),
+    };
+    act(() => receiveCouncilRun(done));
+    rerender(bubble(done, done.answer!, false));
+    expect(screen.getByTestId('stream-announcer')).toHaveTextContent(done.answer!);
+    vi.useRealTimers();
   });
 
   it('draws again when only the council changed', () => {

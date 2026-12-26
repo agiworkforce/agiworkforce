@@ -8,6 +8,7 @@ import { CircleCheck, CircleDashed, CirclePause, CircleSlash } from 'lucide-reac
 import { cn } from '@shared/lib/utils';
 
 import {
+  holdSentence,
   memberName,
   MESSAGE_KIND_NAME,
   say,
@@ -201,7 +202,7 @@ export function CouncilProgressView({ run }: { run: CouncilRun }) {
     <div className="space-y-6">
       {run.hold ? (
         <div className="space-y-3">
-          <p className="text-sm text-[var(--chat-text-primary)]">{run.hold.message}</p>
+          <p className="text-sm text-[var(--chat-text-primary)]">{holdSentence(t, run.hold)}</p>
           {run.hold.reason === 'plan_approval' && run.plan ? (
             <CouncilPlanOutline plan={run.plan} />
           ) : null}

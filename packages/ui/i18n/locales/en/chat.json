@@ -735,6 +735,7 @@
       "seeAgents": "See agents",
       "starting": "Starting…",
       "stop": "Stop",
+      "stopFailed": "Your stop did not reach the council, so it is running. Stop it again.",
       "stopping": "Stopping…"
     },
     "activity": {
@@ -801,6 +802,12 @@
       "files": "Council reads the text of this chat, not attached files.",
       "refused": "The council could not start. Try again.",
       "setUp": "Set up Council"
+    },
+    "continue": {
+      "cancel": "Keep this answer",
+      "confirm": "Continue council",
+      "description": "The council uses more. If it reaches a new answer, that replaces the one in this chat, and this one cannot be brought back.",
+      "title": "Continue this council?"
     },
     "count": {
       "agents_one": "{{count}} agent",
@@ -871,6 +878,14 @@
       "open": "Details",
       "plan": "Review the plan",
       "title": "Council paused"
+    },
+    "hold": {
+      "agentPaused": "The council is waiting for an agent you paused.",
+      "agentShare": "An agent used its share of the limit. Raise the limit to go on, or finish with what is there.",
+      "notStarted": "The council could not go on just now. Resume it to try again.",
+      "person": "You paused the council.",
+      "planApproval": "The plan is ready. Approve it to start the work.",
+      "spendLimit": "The council reached its limit. Raise it to go on, or finish with what is there."
     },
     "limit": {
       "newCredits": "New limit in credits",

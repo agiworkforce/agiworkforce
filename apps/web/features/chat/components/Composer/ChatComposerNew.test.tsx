@@ -28,6 +28,12 @@ import {
 import { providerSupportsWebSearch } from '@/lib/web-search-support';
 import { useModelStore } from '@shared/stores/model-store';
 import { getStyleInstruction, useStyleStore } from '@features/chat/stores/style-store';
+import {
+  estimate,
+  estimateReply,
+  starterConfig,
+} from '@features/council/__tests__/council-fixtures';
+import { councilApi } from '@features/council/lib/council-client';
 import { useBillingStore, type SubscriptionPlan } from '@shared/stores/web-auth-store';
 import { PENDING_CONVERSATION_KEY, useChatStore } from '@shared/stores/web-chat-store';
 import { CapabilityProvider, LARGE_PASTE_THRESHOLD } from '@agiworkforce/unified-chat';
@@ -1721,6 +1727,30 @@ describe('ChatComposerNew', () => {
       );
     });
 
+    it('sends the limit that was shown, and none that was shown for another council', async () => {
+      const { suggestedLimit } = estimate();
+      const ask = vi
+        .spyOn(councilApi, 'estimate')
+        .mockResolvedValue(estimateReply(starterConfig()));
+      const onSend = vi.fn<Parameters<typeof ChatComposerNew>[0]['onSend']>(() => false);
+      const sent = () => onSend.mock.calls.at(-1)![3]?.council;
+      act(() => useChatStore.getState().setComposerToggles({ councilEnabled: true }, CHAT));
+      render(composer({ onSend }));
+      await screen.findByText(/at most 12% of your week/);
+      write('Merge the ledgers?');
+      const send = () => fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+      send();
+      expect(sent()).toEqual({ config: null, limit: suggestedLimit });
+
+      ask.mockReturnValue(new Promise(() => {}));
+      const other = starterConfig('deep-reasoning');
+      act(() => useChatStore.getState().setComposerToggles({ councilConfig: other }, CHAT));
+      write('Merge the ledgers?');
+      send();
+      expect(sent()).toEqual({ config: other });
+      ask.mockRestore();
+    });
+
     it('keeps each phone hit area on its own control', () => {
       // The enlarged area is an absolute layer: unpositioned, the one of "Turn
       // off" spread over the chip and the + button and took their taps.
@@ -1774,6 +1804,21 @@ describe('ChatComposerNew', () => {
       ).toBeVisible();
       expect(useChatStore.getState().queuedFollowUpsByConversation[CHAT] ?? []).toHaveLength(0);
       expect(onSend).not.toHaveBeenCalled();
+    });
+
+    it('keeps what was queued behind a council until the council has ended', async () => {
+      const onSend = vi.fn();
+      const { rerender } = render(composer({ onSend, isGenerating: true, holdQueue: true }));
+      write('Now turn that answer into an email');
+      fireEvent.keyDown(screen.getByRole('textbox', { name: /message input/i }), { key: 'Enter' });
+
+      rerender(composer({ onSend, isGenerating: false, holdQueue: true }));
+      expect(screen.getByTestId('queued-followup')).toBeInTheDocument();
+      expect(onSend).not.toHaveBeenCalled();
+
+      rerender(composer({ onSend, isGenerating: false, holdQueue: false }));
+      await waitFor(() => expect(onSend).toHaveBeenCalledTimes(1));
+      expect(onSend.mock.calls[0]![0]).toBe('Now turn that answer into an email');
     });
 
     it('offers the upgrade on Free and stays absent where the page cannot start one', async () => {

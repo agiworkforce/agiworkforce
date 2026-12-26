@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
-import type { CouncilConfig, CouncilEstimateRequest } from '@agiworkforce/cloud-contracts';
+import type { CouncilEstimateRequest } from '@agiworkforce/cloud-contracts';
 
 import { councilApi, type CouncilApi } from '../lib/council-client';
 import { CouncilSetup } from '../components/CouncilSetup';
@@ -22,17 +22,19 @@ vi.mock('@features/chat/lib/use-model-favourites', () => ({
   useModelFavourites: () => ({ favouriteModelIds: [], toggleFavourite: vi.fn() }),
 }));
 
+const SHOWN_LIMIT = estimateReply(starterConfig()).estimate.suggestedLimit;
 const defaultConfig = overviewReply().defaultCouncil.config;
 let estimateSpy: MockInstance<CouncilApi['estimate']>;
 
 function open(props: Partial<Parameters<typeof CouncilSetup>[0]> = {}) {
-  const onClose = vi.fn<(config: CouncilConfig | null) => void>();
+  const onClose = vi.fn<Parameters<typeof CouncilSetup>[0]['onClose']>();
   const onTurnOff = vi.fn();
   render(
     <CouncilSetup
       config={null}
-      objectiveChars={120}
+      objective={'a'.repeat(120)}
       conversationId={null}
+      projectId={null}
       onClose={onClose}
       onTurnOff={onTurnOff}
       {...props}
@@ -69,7 +71,7 @@ describe('CouncilSetup', () => {
     expect(estimateSpy.mock.calls[0]![0]).not.toHaveProperty('config');
 
     await userEvent.click(screen.getByRole('button', { name: 'Use this council' }));
-    expect(onClose).toHaveBeenCalledWith(null);
+    expect(onClose).toHaveBeenCalledWith(null, SHOWN_LIMIT);
   });
 
   it('says so when a model has no price, and states no figure', async () => {
@@ -178,7 +180,7 @@ describe('CouncilSetup', () => {
     expect(seats()).toBe(changed);
     await userEvent.click(within(await reset()).getByRole('button', { name: 'Replace' }));
     await userEvent.click(screen.getByRole('button', { name: 'Use this council' }));
-    expect(onClose).toHaveBeenCalledWith(null);
+    expect(onClose.mock.calls[0]![0]).toBeNull();
   });
 
   it('holds a typed limit to what the account may set', async () => {

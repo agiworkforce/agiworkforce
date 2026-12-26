@@ -295,12 +295,13 @@ export default function ProjectDetailPage() {
       }
       // The chat opens on the home composer's page, which starts from the
       // shared new-chat choices: hand it the choices made here instead. A
-      // skill and Deep Research belong to this one send, travel in the
+      // skill, Deep Research and Council belong to this one send, travel in the
       // handoff, and are cleared after it, as the composer clears its own.
       handOverComposerScope(projectComposerScope(project.id), {
         taskRerun: null,
         selectedSkillName: null,
         researchEnabled: false,
+        councilEnabled: false,
       });
       setActiveProject(project.id);
       router.push(projectChatHandoffHref(project.id, handoffId));

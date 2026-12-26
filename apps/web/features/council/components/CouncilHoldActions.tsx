@@ -13,6 +13,7 @@ import {
   useCouncilFinishRequest,
   useCouncilStopRequest,
 } from '../hooks/use-council-actions';
+import { useCouncilIsHere } from '../hooks/use-council-run';
 import { agentsAtWork } from '../lib/council-progress';
 import { useCouncilPanelStore } from '../stores/council-panel-store';
 import { CouncilRaiseLimit } from './CouncilRaiseLimit';
@@ -82,7 +83,8 @@ export function CouncilHoldActions({
   const stopRequest = useCouncilStopRequest();
   const panelAvailable = useCouncilPanelStore((state) => state.available);
   const openPanel = useCouncilPanelStore((state) => state.open);
-  if (!run.hold) return null;
+  const here = useCouncilIsHere(run);
+  if (!run.hold || !here) return null;
   const waiting = busy !== null;
   const { reason } = run.hold;
 

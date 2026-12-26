@@ -7,7 +7,6 @@ import { useChatStore } from '@shared/stores/web-chat-store';
 import { CouncilRequestError, type CouncilApi } from '../lib/council-client';
 import { councilReferenceFrom } from '../lib/council-reference';
 import {
-  attachCouncilMessage,
   COUNCIL_POLL_MS,
   followCouncil,
   receiveCouncilRun,
@@ -43,7 +42,6 @@ function seedChat(run: CouncilRun) {
     ],
     CONVERSATION_ID,
   );
-  attachCouncilMessage(run.id, { conversationId: CONVERSATION_ID, messageId: MESSAGE_ID });
 }
 
 const message = () => useChatStore.getState().messagesByConversation[CONVERSATION_ID]![0]!;
@@ -104,7 +102,7 @@ describe('following a council', () => {
     const held = runFixture({
       revision: 8,
       state: 'paused',
-      hold: { reason: 'person', message: 'You paused this council.' },
+      hold: { reason: 'person', message: 'You paused this council.', detail: null },
     });
     seedChat(run);
     const { api, poll } = apiAnswering(changed(held));

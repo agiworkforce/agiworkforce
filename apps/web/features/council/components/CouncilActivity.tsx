@@ -10,9 +10,9 @@ import {
 } from '@features/chat/components/research/ResearchAskingCard';
 import { cn } from '@shared/lib/utils';
 
-import { useCouncilActions } from '../hooks/use-council-actions';
-import { useCouncilClock, useCouncilRun } from '../hooks/use-council-run';
-import { memberName, say, STAGE_ACTIVITY, type Copy } from '../lib/council-copy';
+import { useCouncilContinue } from '../hooks/use-council-actions';
+import { useCouncilClock, useCouncilIsHere, useCouncilRun } from '../hooks/use-council-run';
+import { holdSentence, memberName, say, STAGE_ACTIVITY, type Copy } from '../lib/council-copy';
 import { formatAmount, formatClock, formatDuration } from '../lib/council-format';
 import { agentsAtWork } from '../lib/council-progress';
 import { isOpenCouncilReference } from '../lib/council-reference';
@@ -112,7 +112,7 @@ function HeldBlock({ run }: { run: CouncilRun }) {
               ? t('council.held.plan', 'Review the plan')
               : t('council.held.title', 'Council paused')}
           </p>
-          <p className="text-[var(--chat-text-secondary)]">{run.hold.message}</p>
+          <p className="text-[var(--chat-text-secondary)]">{holdSentence(t, run.hold)}</p>
         </div>
         <OpenButton runId={run.id} view="progress" label={t('council.held.open', 'Details')} />
       </div>
@@ -124,19 +124,23 @@ function HeldBlock({ run }: { run: CouncilRun }) {
 
 function ContinueButton({ run }: { run: CouncilRun }) {
   const { t } = useUiTranslation('chat');
-  const { busy, act } = useCouncilActions(run.id);
-  if (!run.canContinue) return null;
+  const here = useCouncilIsHere(run);
+  const { continuing, goOn, dialog } = useCouncilContinue(run);
+  if (!run.canContinue || !here) return null;
   return (
-    <button
-      type="button"
-      disabled={busy !== null}
-      onClick={() => void act({ action: 'continue' })}
-      className={RESEARCH_OUTLINE_PILL_CLASS}
-    >
-      {busy === 'continue'
-        ? t('council.actions.continuing', 'Continuing…')
-        : t('council.actions.continue', 'Continue from here')}
-    </button>
+    <>
+      <button
+        type="button"
+        disabled={continuing}
+        onClick={goOn}
+        className={RESEARCH_OUTLINE_PILL_CLASS}
+      >
+        {continuing
+          ? t('council.actions.continuing', 'Continuing…')
+          : t('council.actions.continue', 'Continue from here')}
+      </button>
+      {dialog}
+    </>
   );
 }
 
@@ -245,13 +249,15 @@ export function CouncilActivity({
     <div className="mb-3 space-y-1.5" data-testid="council-activity" data-status={reference.status}>
       {!live ? (
         <SettledLine reference={reference} run={run} hasText={hasText} />
-      ) : !run ? (
+      ) : !run || gone ? (
         <div className={LINE_CLASS} role="status">
           {unreachable ? null : <AgiMark size={16} spinning aria-hidden="true" />}
           <span>
-            {unreachable
-              ? t('council.live.unknown', 'The council’s progress could not be read.')
-              : t('council.live.opening', 'Opening the council…')}
+            {gone
+              ? t('council.live.gone', 'This council can no longer be opened.')
+              : unreachable
+                ? t('council.live.unknown', 'The council’s progress could not be read.')
+                : t('council.live.opening', 'Opening the council…')}
           </span>
         </div>
       ) : run.hold ? (
@@ -259,16 +265,14 @@ export function CouncilActivity({
       ) : (
         <LiveLine run={run} />
       )}
-      {live && run && unreachable ? (
+      {live && run && unreachable && !gone ? (
         <p role="status" className="text-xs text-[var(--chat-text-muted)]">
-          {gone
-            ? t('council.live.gone', 'This council can no longer be opened.')
-            : t('council.live.reconnecting', 'Connection lost. The council keeps running.')}
+          {t('council.live.reconnecting', 'Connection lost. The council keeps running.')}
         </p>
       ) : null}
-      {live && run ? (
+      {live && run && !gone ? (
         <p role="status" className="sr-only">
-          {run.hold ? run.hold.message : say(t, STAGE_ACTIVITY[run.stage])}
+          {run.hold ? holdSentence(t, run.hold) : say(t, STAGE_ACTIVITY[run.stage])}
         </p>
       ) : null}
     </div>

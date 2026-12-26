@@ -2,31 +2,25 @@
 
 import { useCallback, useState } from 'react';
 import { toast } from 'sonner';
-import type { CouncilAction, CouncilRun } from '@agiworkforce/cloud-contracts';
-import { useUiTranslation, type ConfirmActionRequest } from '@agiworkforce/ui';
+import {
+  councilAnswerIn,
+  type CouncilAction,
+  type CouncilRun,
+} from '@agiworkforce/cloud-contracts';
+import { useConfirmAction, useUiTranslation, type ConfirmActionRequest } from '@agiworkforce/ui';
 
 import { announceInFlightTurnSettled } from '@/lib/hooks/inFlightTurnRecovery';
 import { toUserMessage } from '@/lib/user-error-message';
-import { useChatStore } from '@shared/stores/web-chat-store';
 
 import { councilApi, type CouncilApi } from '../lib/council-client';
 import { useCouncilPanelStore } from '../stores/council-panel-store';
-import { attachCouncilMessage, receiveCouncilRun } from '../stores/council-run-store';
+import { councilMessage, receiveCouncilRun } from '../stores/council-run-store';
 
-/**
- * A council continued under a new id takes over its message and the panel. An
- * answer this tab has not loaded is read with the chat.
- */
+/** The panel follows a council continued under a new id. A chat this tab has not loaded is read. */
 function moveToCouncil(run: CouncilRun): void {
   const panel = useCouncilPanelStore.getState();
   if (panel.panelOpen) panel.open(run.id, panel.view);
-  const { conversationId, messageId } = run;
-  if (!conversationId || !messageId) return;
-  attachCouncilMessage(run.id, { conversationId, messageId });
-  const rows = useChatStore.getState().messagesByConversation[conversationId] ?? [];
-  if (!rows.some((message) => message.id === messageId)) {
-    announceInFlightTurnSettled(conversationId);
-  }
+  if (run.conversationId && !councilMessage(run)) announceInFlightTurnSettled(run.conversationId);
 }
 
 export interface CouncilActions {
@@ -61,6 +55,32 @@ export function useCouncilActions(runId: string, api: CouncilApi = councilApi): 
     [api, runId, t],
   );
   return { busy, act };
+}
+
+/** Goes on from a council that ended early, and asks first where an answer would be replaced. */
+export function useCouncilContinue(run: CouncilRun) {
+  const { t } = useUiTranslation('chat');
+  const { busy, act } = useCouncilActions(run.id);
+  const { confirm, dialog } = useConfirmAction();
+  const goOn = () => {
+    const onConfirm = () => act({ action: 'continue' });
+    if (!councilAnswerIn(councilMessage(run)?.content ?? '')) {
+      void onConfirm();
+      return;
+    }
+    confirm({
+      title: t('council.continue.title', 'Continue this council?'),
+      description: t(
+        'council.continue.description',
+        'The council uses more. If it reaches a new answer, that replaces the one in this chat, and this one cannot be brought back.',
+      ),
+      confirmLabel: t('council.continue.confirm', 'Continue council'),
+      cancelLabel: t('council.continue.cancel', 'Keep this answer'),
+      destructive: false,
+      onConfirm,
+    });
+  };
+  return { continuing: busy === 'continue', goOn, dialog };
 }
 
 /** The question before a council decides with what it has. */

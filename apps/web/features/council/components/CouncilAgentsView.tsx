@@ -24,6 +24,7 @@ import { cn } from '@shared/lib/utils';
 
 import { useCouncilActions } from '../hooks/use-council-actions';
 import { useCouncilAgent } from '../hooks/use-council-agent';
+import { useCouncilIsHere } from '../hooks/use-council-run';
 import { AGENT_STATUS_NAME, memberName, say, TASK_STATUS_NAME } from '../lib/council-copy';
 import { formatShare, formatTokens } from '../lib/council-format';
 import { useCouncilPanelStore } from '../stores/council-panel-store';
@@ -100,29 +101,33 @@ function AgentControls({ run, agent }: { run: CouncilRun; agent: CouncilAgent })
   const over = agent.status === 'done' || agent.status === 'failed' || agent.status === 'cancelled';
   if (run.outcome !== null || over) return null;
   const name = memberName(t, agent);
+  const held = agent.pausing || agent.status === 'paused';
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {agent.status === 'paused' ? (
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={busy !== null}
-          onClick={() => void act({ action: 'resume_agent', agentId: agent.id })}
-          className="pointer-coarse:min-h-11"
-        >
-          {t('council.actions.resume', 'Resume')}
-        </Button>
-      ) : (
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={busy !== null}
-          onClick={() => void act({ action: 'pause_agent', agentId: agent.id })}
-          className="pointer-coarse:min-h-11"
-        >
-          {t('council.actions.pause', 'Pause')}
-        </Button>
-      )}
+      <p
+        role="status"
+        className={cn(
+          'basis-full text-sm text-[var(--chat-text-secondary)]',
+          !agent.pausing && 'sr-only',
+        )}
+      >
+        {agent.pausing ? t('council.asked.pause', 'Pauses once the running work is done.') : null}
+      </p>
+      <Button
+        size="sm"
+        variant="outline"
+        disabled={busy !== null}
+        onClick={() =>
+          void act({ action: held ? 'resume_agent' : 'pause_agent', agentId: agent.id })
+        }
+        className="pointer-coarse:min-h-11"
+      >
+        {agent.pausing
+          ? t('council.actions.keepWorking', 'Keep going')
+          : held
+            ? t('council.actions.resume', 'Resume')
+            : t('council.actions.pause', 'Pause')}
+      </Button>
       {/* No council can decide without its adjudicator, so only the whole council stops. */}
       {agent.function === 'adjudicator' ? null : (
         <Button
@@ -265,6 +270,7 @@ function AgentConversation({ run, agent }: { run: CouncilRun; agent: CouncilAgen
 function AgentDetail({ run, agent }: { run: CouncilRun; agent: CouncilAgent }) {
   const { t } = useUiTranslation('chat');
   const openAgent = useCouncilPanelStore((state) => state.openAgent);
+  const here = useCouncilIsHere(run);
   const facts = [
     t('council.agent.tokens', '{{input}} input tokens, {{output}} output', {
       input: formatTokens(agent.tokens.input),
@@ -312,10 +318,13 @@ function AgentDetail({ run, agent }: { run: CouncilRun; agent: CouncilAgent }) {
           <p className="text-sm text-[var(--chat-text-primary)]">{agent.responsibility}</p>
         ) : null}
         <p className="text-xs text-[var(--chat-text-secondary)]">{facts.join(' · ')}</p>
-        <AgentControls run={run} agent={agent} />
+        {here ? <AgentControls run={run} agent={agent} /> : null}
       </div>
       <AgentConversation run={run} agent={agent} />
-      {canMessageCouncil(run) && agent.status !== 'failed' && agent.status !== 'cancelled' ? (
+      {here &&
+      canMessageCouncil(run) &&
+      agent.status !== 'failed' &&
+      agent.status !== 'cancelled' ? (
         <CouncilSection
           title={t('council.agent.messageTitle', 'Message {{agent}}', {
             agent: memberName(t, agent),
