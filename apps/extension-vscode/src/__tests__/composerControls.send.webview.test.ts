@@ -302,6 +302,17 @@ describe('composer send state and controls', () => {
     type('more');
     expect(send().disabled).toBe(false);
   });
+  it('takes the keyboard for a draft the person asked for, not for one it brings back by itself', () => {
+    boot();
+    vi.spyOn(document, 'hasFocus').mockReturnValue(false);
+    input().blur();
+    const draft = { text: 'Not sent before the window closed', references: [] };
+    deliver({ type: 'composerDraft', payload: { ...draft, restored: true } });
+    expect(input().value).toBe(draft.text);
+    expect(document.activeElement).not.toBe(input());
+    deliver({ type: 'composerDraft', payload: draft });
+    expect(document.activeElement).toBe(input());
+  });
   it('applies an unchanged action draft with the exact composer and session binding', () => {
     const post = boot();
     const expectedComposer = { ...composer(post), epoch: 0 };

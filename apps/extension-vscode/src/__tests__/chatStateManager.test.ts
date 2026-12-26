@@ -7071,7 +7071,7 @@ describe('ChatStateManager local turn lifecycle', () => {
 
     expect(reopened.posted).toContainEqual({
       type: 'composerDraft',
-      payload: { text: 'Refactor the cart totals', references: [] },
+      payload: { text: 'Refactor the cart totals', references: [], restored: true },
     });
     expect(reopened.posted).toContainEqual(expect.objectContaining({ type: 'sessionNotice' }));
     const again = makeHarness({ context });

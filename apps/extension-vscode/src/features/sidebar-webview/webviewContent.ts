@@ -10124,7 +10124,8 @@ export function getWebviewContent(
           return { token: '@' + reference.path + suffix, reference: reference };
         });
         autoResize();
-        userInput.focus();
+        if (msg.payload.restored) focusUnasked(userInput);
+        else userInput.focus();
         if (msg.payload.submit && (!expectedComposer || (
           pendingAttachmentCount === 0 && Object.keys(pendingAttachmentChips).length === 0
         ))) sendMessage();

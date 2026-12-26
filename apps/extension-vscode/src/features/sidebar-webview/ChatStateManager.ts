@@ -746,6 +746,7 @@ export type ExtToWebviewMessage =
         text: string;
         references: WorkspaceFileReference[];
         submit?: boolean;
+        restored?: true;
         expectedComposer?: ComposerBinding & { epoch: number };
       };
     }
@@ -3370,7 +3371,10 @@ export class ChatStateManager {
     if (typeof saved?.text !== 'string' || saved.text.trim() === '') return;
     await this._workspaceState.update(this._unsentMessageKey(), undefined);
     if (typeof saved.at === 'number' && Date.now() - saved.at > UNSENT_MESSAGE_MAX_AGE_MS) return;
-    this._post({ type: 'composerDraft', payload: { text: saved.text, references: [] } });
+    this._post({
+      type: 'composerDraft',
+      payload: { text: saved.text, references: [], restored: true },
+    });
     this._post({
       type: 'sessionNotice',
       payload: {
