@@ -2059,7 +2059,7 @@ pub(crate) async fn request_approval_in(
                 crate::approval_audit::ApprovalDecision::Denied,
                 &reason,
             );
-            let note = auto_review::note_to_agent(&request, &reason);
+            let note = auto_review::note_to_agent(&reason);
             let _ = APPROVAL_REPLIES.try_with(|replies| replies.borrow_mut().stopped.push(note));
             return Some(ApprovalDecision::Deny);
         }
@@ -3372,8 +3372,15 @@ mod tests {
             let seen = seen.lock().unwrap();
             assert_eq!(seen.len(), 1, "{call:?}");
             assert_eq!(seen[0].full_step.as_deref(), full_step, "{call:?}");
+            let chat = crate::safety::auto_review::AutoReview::default();
+            chat.person_said(
+                &full_step
+                    .map(str::to_string)
+                    .into_iter()
+                    .collect::<Vec<_>>(),
+            );
             assert_eq!(
-                crate::safety::auto_review::may_be_checked(&seen[0]),
+                crate::safety::auto_review::may_be_checked(&seen[0], &chat, true),
                 checked,
                 "{call:?}"
             );

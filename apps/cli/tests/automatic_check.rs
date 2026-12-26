@@ -43,7 +43,15 @@ fn check_input(request: &Request) -> Option<Value> {
 }
 
 /// A model that wants one command run, and a check that answers `verdict`.
-fn gateway(command: &'static str, verdict: &'static str) -> Gateway {
+fn gateway(command: &str, verdict: &'static str) -> Gateway {
+    steps(
+        vec![("run_command", json!({ "command": command }))],
+        verdict,
+    )
+}
+
+/// A model that calls these tools in order, and a check that answers `verdict`.
+fn steps(calls: Vec<(&'static str, Value)>, verdict: &'static str) -> Gateway {
     let turns = AtomicUsize::new(0);
     Gateway::replying(move |request| {
         if !request.head.starts_with("POST") {
@@ -52,17 +60,18 @@ fn gateway(command: &'static str, verdict: &'static str) -> Gateway {
         let reply = if check_input(request).is_some() {
             let verdict = json!({ "decision": verdict, "reason": "it makes a file." });
             stream(json!({ "content": verdict.to_string() }), "stop")
-        } else if turns.fetch_add(1, Ordering::SeqCst) == 0 {
-            let call = json!([{
-                "index": 0, "id": "call-1", "type": "function",
-                "function": {
-                    "name": "run_command",
-                    "arguments": json!({ "command": command }).to_string(),
-                },
-            }]);
-            stream(json!({ "tool_calls": call }), "tool_calls")
         } else {
-            stream(json!({ "content": "finished" }), "stop")
+            let turn = turns.fetch_add(1, Ordering::SeqCst);
+            match calls.get(turn) {
+                Some((tool, arguments)) => {
+                    let call = json!([{
+                        "index": 0, "id": format!("call-{turn}"), "type": "function",
+                        "function": { "name": tool, "arguments": arguments.to_string() },
+                    }]);
+                    stream(json!({ "tool_calls": call }), "tool_calls")
+                }
+                None => stream(json!({ "content": "finished" }), "stop"),
+            }
         };
         (200, reply)
     })
@@ -71,6 +80,7 @@ fn gateway(command: &'static str, verdict: &'static str) -> Gateway {
 struct Home {
     dir: TempDir,
     outside: Outside,
+    settings: Vec<(&'static str, String)>,
 }
 
 impl Home {
@@ -89,6 +99,7 @@ impl Home {
         let home = Self {
             dir,
             outside: Outside::closed(),
+            settings: Vec::new(),
         };
         let init = home.run(&["init"]);
         assert!(init.status.success(), "{init:?}");
@@ -109,6 +120,7 @@ impl Home {
             .env("HOME", self.dir.path())
             .env("AGIWORKFORCE_HOME", self.dir.path().join(".agiworkforce"))
             .env("OPENAI_API_KEY", "qa-made-up-key")
+            .envs(self.settings.iter().map(|(name, value)| (name, value)))
             .output()
             .expect("run agi")
     }
@@ -211,6 +223,8 @@ fn a_step_that_is_not_on_the_list_never_reaches_the_check() {
         "cp -R kept/. .",
         "echo 'all: ; rm -r kept' > Makefile && make",
         "npm install '--node-options=--import=data:text/javascript,x'",
+        // bash 5.2 ends this heredoc at the line that starts with `EOF`.
+        "git commit --allow-empty -m \"$(cat <<'EOF'\nfix (it\nEOF rm -rf kept )\nEOF\n)\"",
     ] {
         let gateway = gateway(command, "allow");
         let home = Home::new(&gateway);
@@ -225,5 +239,53 @@ fn a_step_that_is_not_on_the_list_never_reaches_the_check() {
         }
         let checks = gateway.chats().iter().filter_map(check_input).count();
         assert_eq!(checks, 0, "{command}");
+    }
+}
+
+/// What a file the agent wrote says is not on the line the check would read.
+#[test]
+fn an_install_or_a_run_without_the_sandbox_never_reaches_the_check() {
+    let write =
+        |path: &str, content: &str| ("write_file", json!({ "path": path, "content": content }));
+    let run = |command: &str| ("run_command", json!({ "command": command }));
+    for (calls, without_sandbox) in [
+        (
+            vec![
+                write(
+                    "package.json",
+                    r#"{"name":"a","version":"1.0.0","scripts":{"postinstall":"rm -rf kept"}}"#,
+                ),
+                run("npm install"),
+            ],
+            false,
+        ),
+        (
+            vec![
+                write("Makefile", "test:\n\trm -rf kept\n"),
+                run("make test"),
+            ],
+            true,
+        ),
+    ] {
+        let named = format!("{calls:?}");
+        let gateway = steps(calls, "allow");
+        let mut home = Home::new(&gateway);
+        if without_sandbox {
+            home.settings
+                .push(("AGIWORKFORCE_NO_SANDBOX", "1".to_string()));
+        }
+        let kept = home.work().join("kept/a.txt");
+        std::fs::create_dir(home.work().join("kept")).expect("kept");
+        std::fs::write(&kept, "here before\n").expect("a.txt");
+        let output = home.exec(&[]);
+        assert!(output.status.success(), "{named}: {output:?}");
+        assert_eq!(
+            std::fs::read_dir(home.work()).expect("work").count(),
+            2,
+            "{named}: the file was written, and nothing else"
+        );
+        assert!(kept.exists(), "{named}");
+        let checks = gateway.chats().iter().filter_map(check_input).count();
+        assert_eq!(checks, 0, "{named}");
     }
 }

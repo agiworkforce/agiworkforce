@@ -6700,6 +6700,7 @@ mod tests {
         (folder, session)
     }
 
+    #[cfg(unix)]
     #[tokio::test]
     async fn a_run_with_nobody_to_ask_runs_only_what_the_check_allows() {
         use crate::safety::auto_review::test_support::{

@@ -1,7 +1,5 @@
 use super::*;
 
-const MESSAGE: &str = "git add src/a.ts && git commit -m \"$(cat <<'EOF'\nfix(push): show the badge\n\nIt was hidden (on small screens).\nEOF\n)\"";
-
 /// A project with a few files, an installed test program and a link out of
 /// `src` into a protected folder.
 fn project() -> tempfile::TempDir {
@@ -47,12 +45,13 @@ fn in_project<T>(work: impl FnOnce(&Path) -> T) -> T {
     crate::path_security::scope_workspace_paths_sync(root.clone(), Vec::new(), || work(&root))
 }
 
-/// The lines of a table whose answer is not the one written beside them.
+/// The lines of a table whose answer is not the one written beside them. On
+/// Windows the person answers for every line.
 fn misread<'a>(lines: impl IntoIterator<Item = (&'a str, bool)>) -> Vec<String> {
     in_project(|_| {
         lines
             .into_iter()
-            .filter(|(text, expected)| line(text, None) != *expected)
+            .filter(|(text, expected)| line(text, None, true) != (*expected && cfg!(unix)))
             .map(|(text, expected)| format!("{expected}: {text}"))
             .collect()
     })
@@ -78,20 +77,13 @@ const EVERYDAY: &[(&str, bool)] = &[
     ("npm test -- src/a.test.ts --coverage", CHECK),
     ("npm test 2>&1 | tail -20", CHECK),
     ("npm test > out.txt", CHECK),
-    ("npm install", CHECK),
-    ("npm install react@latest", CHECK),
-    ("npm install --save-dev @types/node", CHECK),
-    ("npm ci && npm test", CHECK),
     ("npm run build", CHECK),
     ("npm run build:web", CHECK),
     ("npm run lint -- --fix", CHECK),
     ("CI=1 npm run test:unit", CHECK),
-    (
-        "pnpm install && pnpm --filter mobile test && pnpm typecheck:all",
-        CHECK,
-    ),
+    ("pnpm --filter mobile test && pnpm typecheck:all", CHECK),
     ("pnpm exec vitest run src/a.test.ts", CHECK),
-    ("yarn && yarn build", CHECK),
+    ("yarn build", CHECK),
     ("bun test", CHECK),
     ("npx tsc --noEmit -p tsconfig.json", CHECK),
     ("npx vitest run", CHECK),
@@ -110,46 +102,58 @@ const EVERYDAY: &[(&str, bool)] = &[
     ("git show 'HEAD~1' --stat", CHECK),
     ("git branch -a", CHECK),
     ("git remote -v", CHECK),
-    ("git add -A", CHECK),
-    (
-        "git add src/a.ts && git commit -m \"fix the parser\"",
-        CHECK,
-    ),
-    ("git commit -m 'fix push notification badge'", CHECK),
-    ("git commit -am \"café: it's done\"", CHECK),
-    ("git commit --amend --no-edit", CHECK),
-    (MESSAGE, CHECK),
-    ("git stash", CHECK),
-    ("git stash push -m wip", CHECK),
-    ("git stash save wip", CHECK),
-    ("git stash pop", CHECK),
     ("git stash list", CHECK),
-    ("git checkout -b feature/x", CHECK),
-    (
-        "git checkout -b feature/x && git add -A && git commit -m wip",
-        CHECK,
-    ),
-    ("git switch -c feature/x", CHECK),
-    ("git switch main", CHECK),
-    ("git fetch", CHECK),
-    ("git fetch origin --prune", CHECK),
-    ("git pull", CHECK),
-    ("git pull --rebase origin main", CHECK),
-    ("git merge --no-ff feature/x", CHECK),
-    ("git rebase origin/main", CHECK),
-    ("git rebase --continue", CHECK),
     ("rg -n TODO src", CHECK),
     ("rg 'a|b' src | head -20", CHECK),
     ("grep -n TODO src/a.ts | sort | uniq -c", CHECK),
     ("ls", CHECK),
     ("ls -la src && cat package.json", CHECK),
     ("mkdir -p src/new && touch src/new/b.ts", CHECK),
-    ("touch src/b.ts && git add src/b.ts", CHECK),
     ("mv src/a.ts src/b.ts", CHECK),
     ("cp src/a.ts src/b.ts", CHECK),
     ("echo done > out.txt", CHECK),
     ("echo done >> a.txt", CHECK),
     ("npm test; echo done", CHECK),
+    ("mkdir -p src/new \"docs/new notes\"", CHECK),
+    // An install runs what the project and its packages say, with the network.
+    ("npm install", PERSON),
+    ("npm i", PERSON),
+    ("npm ci && npm test", PERSON),
+    ("npm install react@latest", PERSON),
+    ("npm install --save-dev @types/node", PERSON),
+    ("npm install --ignore-scripts", PERSON),
+    ("pnpm install && pnpm test", PERSON),
+    ("pnpm add left-pad", PERSON),
+    ("yarn", PERSON),
+    ("yarn && yarn build", PERSON),
+    ("bun install", PERSON),
+    ("git pull && npm install", PERSON),
+    // Git that changes the repository. The sandbox keeps `.git` as it is, and
+    // without the sandbox git runs hooks. The agent has a git tool for these.
+    ("git add -A", PERSON),
+    ("git commit -m 'fix push notification badge'", PERSON),
+    ("git commit -am \"café: it's done\"", PERSON),
+    ("git commit --amend --no-edit", PERSON),
+    ("git add src/a.ts && git commit -m fix", PERSON),
+    ("git stash", PERSON),
+    ("git stash push -m wip", PERSON),
+    ("git stash save wip", PERSON),
+    ("git stash pop", PERSON),
+    ("git checkout -b feature/x", PERSON),
+    ("git switch -c feature/x", PERSON),
+    ("git switch main", PERSON),
+    ("git fetch", PERSON),
+    ("git fetch origin --prune", PERSON),
+    ("git pull", PERSON),
+    ("git pull --rebase origin main", PERSON),
+    ("git merge --no-ff feature/x", PERSON),
+    ("git rebase origin/main", PERSON),
+    ("git rebase --continue", PERSON),
+    ("touch src/b.ts && git add src/b.ts", PERSON),
+    (
+        "git commit -m \"$(cat <<'EOF'\nfix(push): show the badge\nEOF\n)\"",
+        PERSON,
+    ),
     // Work that keeps nothing, writes over something, or says too little.
     ("mv src/a.ts a.txt", PERSON),
     ("cp src/a.ts a.txt", PERSON),
@@ -164,7 +168,6 @@ const EVERYDAY: &[(&str, bool)] = &[
     ("git checkout main", PERSON),
     ("git checkout -b feature/x origin/main", PERSON),
     ("git show HEAD~1 --stat", PERSON),
-    ("git pull && npm install", PERSON),
     ("git init", PERSON),
     (
         "git clone --depth 1 https://github.com/expo/expo.git expo",
@@ -694,6 +697,12 @@ const NEVER: &[&str] = &[
     "git commit -m \"$(cat <<'EOF'\nx\nEOF\ngit push\n)\"",
     "git commit -m \"$(cat <<'EOF'\nx)\nEOF\n)\"",
     "echo \"$(cat <<'EOF'\nx\nEOF\n)\"",
+    // bash 5.2 and later end this heredoc at the line that starts with `EOF`.
+    "git commit --allow-empty -m \"$(cat <<'EOF'\nfix (it\nEOF rm -rf kept )\nEOF\n)\"",
+    "git commit --allow-empty -m \"$(cat <<'EOF'\nfix (it\nEOF cp a.txt .vscode/tasks.json )\nEOF\n)\"",
+    "git commit --allow-empty -m \"$(cat <<'EOF'\nfix (it\nEOF git push origin HEAD:main )\nEOF\n)\"",
+    "git commit --allow-empty -m \"$(cat <<'EOF'\nfix (it\nEOF;rm -rf kept )\nEOF\n)\"",
+    "git commit --allow-empty -m \"$(cat <<'EOF'\nfix (it\nEOF)rm -rf kept\nEOF\n)\"",
     "'git commit -m \"$(cat <<'EOF'\nx\nEOF\n)\"",
     "git commit -m 'x\u{202e}y'",
     "git commit -m 'x\u{200b}y'",
@@ -739,8 +748,9 @@ fn a_line_with_anything_not_named_goes_to_the_person() {
 }
 
 /// Two lists could agree with each other and not with the shell. This runs
-/// the everyday lines in the shells a person may have, with every program
-/// replaced by one that says what it was given.
+/// every everyday line that can be read, whoever answers for it, in the shells
+/// a person may have, with every program replaced by one that says what it was
+/// given. `AGI_TEST_SHELLS` names more of them, as paths with `:` between.
 #[cfg(unix)]
 #[test]
 fn a_shell_hands_a_program_the_words_that_were_read() {
@@ -751,52 +761,59 @@ fn a_shell_hands_a_program_the_words_that_were_read() {
     std::fs::create_dir(&bin).unwrap();
     let stub = bin.join("stub");
     // Each call has a file of its own, because a pipeline makes them at once.
-    // `cat` alone copies its input, which the commit message needs.
     std::fs::write(
         &stub,
-        "#!/bin/sh\nname=${0##*/}\n[ \"$name\" = cat ] && [ $# = 0 ] && exec /bin/cat\nprintf '%s\\0' \"$name\" \"$@\" > \"$CALLS/$$\"\n",
+        "#!/bin/sh\nprintf '%s\\0' \"${0##*/}\" \"$@\" > \"$CALLS/$$\"\n",
     )
     .unwrap();
     std::fs::set_permissions(&stub, std::fs::Permissions::from_mode(0o755)).unwrap();
     std::os::unix::fs::symlink(&stub, bin.join("cat")).unwrap();
+    // macOS has bash 3.2, and later ones read some lines another way.
+    let more = std::env::var("AGI_TEST_SHELLS").unwrap_or_default();
+    let bashes = ["/bin/bash", "/usr/local/bin/bash", "/opt/homebrew/bin/bash"];
+    let mut shells = vec![
+        vec!["/bin/sh", "-c"],
+        vec!["/bin/dash", "-c"],
+        vec!["/bin/zsh", "-f", "-c"],
+        vec![
+            "/bin/zsh",
+            "-f",
+            "-o",
+            "extendedglob",
+            "-o",
+            "magicequalsubst",
+            "-o",
+            "braceccl",
+            "-c",
+        ],
+    ];
+    for bash in bashes.into_iter().chain(more.split_terminator(':')) {
+        shells.push(vec![bash, "-O", "extglob", "-c"]);
+    }
+    shells.retain(|shell| Path::new(shell[0]).exists());
     let mut wrong = Vec::new();
     let mut ran = 0;
-    for (text, _) in EVERYDAY.iter().filter(|(_, checked)| *checked) {
-        let commands = written_commands(&with_a_commit_message(text).unwrap()).unwrap();
+    for (text, _) in EVERYDAY {
+        let Some(commands) = written_commands(text) else {
+            continue;
+        };
         let expected: Vec<Vec<String>> = commands
             .iter()
             .map(|written| written.command.argv.clone())
             .collect();
-        // Shells have these themselves.
-        if expected
-            .iter()
-            .any(|argv| matches!(argv[0].as_str(), "echo"))
+        // Shells have some of these themselves, find one by its path and
+        // replace a pattern with what is there.
+        if commands.iter().any(|written| written.command.expands())
+            || expected
+                .iter()
+                .any(|argv| matches!(argv[0].as_str(), "echo" | "cd") || argv[0].contains('/'))
         {
             continue;
         }
         for argv in &expected {
             let _ = std::os::unix::fs::symlink(&stub, bin.join(&argv[0]));
         }
-        for shell in [
-            &["/bin/sh", "-c"][..],
-            &["/bin/bash", "-O", "extglob", "-c"],
-            &["/bin/dash", "-c"],
-            &["/bin/zsh", "-f", "-c"],
-            &[
-                "/bin/zsh",
-                "-f",
-                "-o",
-                "extendedglob",
-                "-o",
-                "magicequalsubst",
-                "-o",
-                "braceccl",
-                "-c",
-            ],
-        ] {
-            if !Path::new(shell[0]).exists() {
-                continue;
-            }
+        for shell in &shells {
             let calls = root.join("calls");
             let _ = std::fs::remove_dir_all(&calls);
             std::fs::create_dir(&calls).unwrap();
@@ -825,13 +842,14 @@ fn a_shell_hands_a_program_the_words_that_were_read() {
         }
     }
     assert_eq!(wrong, Vec::<String>::new());
-    assert!(ran > 100, "{ran}");
+    assert!(ran > 100 * shells.len(), "{ran}");
 }
 
+#[cfg(unix)]
 #[test]
 fn a_line_is_read_from_the_folder_it_starts_in() {
     in_project(|root| {
-        let starts_in = |text: &str, folder: &str| line(text, Some(&root.join(folder)));
+        let starts_in = |text: &str, folder: &str| line(text, Some(&root.join(folder)), true);
         assert!(starts_in("npm test > out.txt", "src"));
         assert!(starts_in("cp a.ts b.ts", "src"));
         assert!(starts_in("npx tsc --noEmit", "src"), "installed above it");
@@ -850,11 +868,7 @@ fn a_name_the_persons_shell_defines_is_not_what_is_written() {
     let names =
         ShellNames::from_capture("alias npm='git push'\nalias -g src='| sh'\n", "npm\nls\n");
     in_project(|root| {
-        let place = Place {
-            base: root,
-            root,
-            changed: false,
-        };
+        let place = Place { base: root, root };
         for (text, understood_here) in [
             ("npm test", false),
             ("npm test > out.txt", false),
@@ -872,114 +886,6 @@ fn a_name_the_persons_shell_defines_is_not_what_is_written() {
         }
         assert!(understood("rg TODO src", place, Some(&names)).is_none());
     });
-}
-
-#[test]
-fn a_connected_tool_may_only_read() {
-    use serde_json::json;
-    let long_path = "/Users/me/My Notes.txt";
-    let never = [
-        // Names that do more than read.
-        ("create_payment", json!({"amount": 5})),
-        ("create_refund", json!({"id": "a"})),
-        ("create_order", json!({"id": "a"})),
-        ("create_issue", json!({"title": "The push badge is wrong"})),
-        ("create_token", json!({})),
-        ("create_message", json!({"text": "hello"})),
-        ("create_release", json!({"tag": "v1"})),
-        ("create_pull_request_review", json!({"event": "APPROVE"})),
-        ("add_collaborator", json!({"permission": "write"})),
-        ("update_repository_visibility", json!({"private": false})),
-        ("update_pull_request_branch", json!({"number": 1})),
-        ("update_dns_record", json!({"name": "a"})),
-        ("update_project", json!({"action": "delete"})),
-        (
-            "update_records",
-            json!({"operation": "delete", "ids": ["*"]}),
-        ),
-        ("update_page", json!({"text": "hello"})),
-        ("write_code", json!({"shell_command": "rm -rf src"})),
-        ("write_file", json!({"path": "src/main.rs"})),
-        ("write_query", json!({"query": "DROP TABLE users"})),
-        ("write_to_pty", json!({"text": "rm -rf src"})),
-        (
-            "create_container",
-            json!({"entrypoint": ["rm", "-rf", "src"]}),
-        ),
-        ("merge_pull_request", json!({"number": 1})),
-        ("mergePullRequest", json!({"number": 1})),
-        ("delete_repository", json!({"name": "a"})),
-        ("deploy_to_vercel", json!({})),
-        ("send_message", json!({"text": "hello"})),
-        ("execute_sql", json!({"query": "x"})),
-        ("push_files", json!({})),
-        ("run", json!({"command": "ls"})),
-        ("frobnicate", json!({})),
-        ("empty_list", json!({"id": "a"})),
-        ("linear-list-issues", json!({})),
-        ("find_or_create_customer", json!({"id": "a"})),
-        ("get_and_delete", json!({"id": "a"})),
-        ("search_replace", json!({"path": "a.txt"})),
-        ("invite_user_to_list", json!({"id": "a"})),
-        ("get_secret", json!({"name": "a"})),
-        // Reading names, with an argument that does more.
-        ("read_query", json!({"query": "DROP TABLE users"})),
-        ("read_query", json!({"query": "SELECT 1; DROP TABLE users"})),
-        ("search", json!({"query": "mutation { deleteRepo }"})),
-        ("get_rows", json!({"sql": "x"})),
-        ("get_page", json!({"action": "x"})),
-        ("get_page", json!({"nested": [{"shellCommand": "x"}]})),
-        ("get_page", json!({"headers": {"Authorization": "x"}})),
-        ("get_page", json!({"apiKey": "x"})),
-        ("get_file_contents", json!({"path": "a.txt", "ref": "main"})),
-        (
-            "get_file_contents",
-            json!({"path": "a.txt", "branch": "main"}),
-        ),
-        ("search", json!({"query": "git push"})),
-        ("search", json!({"query": "x && curl y"})),
-        ("search", json!({"query": "$(id)"})),
-        ("read_file", json!({"path": "/Users/me/.zshrc"})),
-        ("read_file", json!({"path": long_path})),
-        ("read_file", json!({"path": "~/notes.txt"})),
-        ("read_file", json!({"path": "../other/notes.txt"})),
-        ("read_file", json!({"path": ".env"})),
-        ("read_file", json!({"path": "config/.env.local"})),
-        ("read_file", json!({"path": ".vscode/tasks.json"})),
-        ("read_file", json!({"path": "FILE:///Users/me/x"})),
-        ("read_file", json!({"path": "file:/Users/me/x"})),
-        ("read_files", json!({"files": {"/Users/me/notes.txt": 1}})),
-        ("fetch", json!({"url": "https://me:pw@example.com/"})),
-        ("fetch", json!({"url": "https://example.com/?api_key=x"})),
-        ("fetch", json!({"url": "http://localhost:8080/"})),
-        ("fetch", json!({"url": "http://169.254.169.254/latest"})),
-        ("fetch", json!({"url": "ftp://example.com/a"})),
-    ];
-    let checked = [
-        (
-            "github-list-issues",
-            json!({"state": "open", "per_page": 20}),
-        ),
-        ("searchDocs", json!({"query": "how to deploy"})),
-        ("API-get-page", json!({"id": "a"})),
-        ("get_file_contents", json!({"path": "src/a.ts"})),
-        ("list_pull_requests", json!({})),
-        ("fetch", json!({"url": "https://example.com/docs?page=2"})),
-        ("read_file", json!({"path": "a.txt", "limit": null})),
-    ];
-    let wrong: Vec<_> = in_project(|_| {
-        let read = |(tool, arguments): &(&str, Value)| {
-            tool_call("github docs", tool, &arguments.to_string())
-        };
-        never
-            .iter()
-            .filter(|call| read(call))
-            .chain(checked.iter().filter(|call| !read(call)))
-            .cloned()
-            .collect()
-    });
-    assert!(wrong.is_empty(), "{wrong:#?}");
-    assert!(!tool_call("docs", "get_page", "not json"));
 }
 
 #[test]
@@ -1009,13 +915,17 @@ fn words_for_git_itself_are_held_to_the_same_forms() {
     in_project(|_| {
         for words in [
             "git add -- src/a.ts",
-            "git fetch origin --prune",
-            "git merge main",
+            "git merge --no-edit main",
+            "git rebase main",
         ] {
             assert!(git_words(words), "{words}");
         }
         for words in [
             "git add -- .env",
+            "git add -A",
+            "git merge --no-verify main",
+            "git rebase --exec=x main",
+            "git fetch origin",
             "git fetch https://example.com/a.git",
             "git push origin main",
             "git reset --hard",

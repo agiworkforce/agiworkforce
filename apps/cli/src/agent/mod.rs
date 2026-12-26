@@ -2486,11 +2486,15 @@ impl AgentSession {
         }
         let same_conversation =
             self.managed_session_id() == Some(managed_session.session_id.as_str());
+        let no_step_refused = managed_session.no_step_refused;
         self.adopt_managed_session(managed_session, path)?;
         if same_conversation {
             self.auto_review.forget_words();
         } else {
             self.auto_review = Default::default();
+        }
+        if !no_step_refused {
+            self.auto_review.remember_a_no();
         }
         // The stored authority names the managed route but not whether the
         // plan could run it, so a resumed turn is held to the plan like any
@@ -3090,6 +3094,10 @@ impl AgentSession {
         if let Ok(activity) = self.session_activity.lock() {
             activity.write_to(managed_session);
         }
+        // A running turn can end without another save, so it is saved as one
+        // in which the person may have refused a step.
+        managed_session.no_step_refused = managed_session.developer_turn_writer.is_none()
+            && !self.auto_review.person_refused_a_step();
         managed_session.version = crate::runtime::session::MANAGED_SESSION_VERSION;
         managed_session.touch();
         managed_session.save_to_path(path)?;
@@ -6007,6 +6015,66 @@ mod tests {
             .expect("resume");
         assert_eq!(resumed.managed_origin, models::ManagedRouteOrigin::Chosen);
         assert!(!resumed.managed_origin.needs_known_plan());
+    }
+
+    #[test]
+    fn a_no_is_still_a_no_when_the_chat_is_opened_again() {
+        let store_dir = tempfile::tempdir().expect("session store");
+        let store = crate::runtime::session_control::ManagedSessionStore::new(
+            store_dir.path().to_path_buf(),
+        );
+        let mut stored = ManagedSession::new("chat", chrono::Utc::now());
+        stored.model = Some("fixture-local-model:latest".to_string());
+        stored.routing_authority = Some(ManagedSessionRoutingAuthority {
+            privacy_mode: PrivacyMode::Local,
+            provider: "ollama".to_string(),
+        });
+        let path = store.save(&stored).expect("save");
+        let saved = || ManagedSession::load_from_path(&path).expect("load");
+        let opened = |managed: ManagedSession| {
+            let mut agent = AgentSession::new("fixture-local-model:latest", &test_context(), None);
+            agent.session_persistence = true;
+            agent
+                .load_managed_conversation(managed, path.clone())
+                .expect("resume");
+            agent
+        };
+        let refused = |managed: ManagedSession| opened(managed).auto_review.person_refused_a_step();
+
+        let mut agent = opened(saved());
+        agent.persist_managed_session_file().expect("save");
+        assert!(!refused(saved()), "nothing was refused");
+
+        // The process may stop before the turn that is running saves again.
+        agent
+            .persist_developer_turn_writer(Some("writer".to_string()))
+            .expect("save");
+        assert!(refused(saved()));
+        agent.persist_developer_turn_writer(None).expect("save");
+        assert!(!refused(saved()));
+
+        agent.auto_review.remember_a_no();
+        agent.persist_managed_session_file().expect("save");
+        assert!(refused(saved()));
+        let fork = ManagedSession::forked_from(&saved(), "fork", chrono::Utc::now(), None);
+        assert!(refused(fork), "a copy of the chat");
+        // The same conversation read back, as after another program's turn.
+        let mut managed = saved();
+        managed.no_step_refused = true;
+        agent
+            .load_managed_conversation(managed, path.clone())
+            .expect("reload");
+        assert!(agent.auto_review.person_refused_a_step());
+
+        // A file from before this was kept says nothing about it.
+        let mut old = serde_json::to_value(ManagedSession::new("old", chrono::Utc::now())).unwrap();
+        old.as_object_mut().unwrap().remove("no_step_refused");
+        old["model"] = serde_json::json!("fixture-local-model:latest");
+        old["routing_authority"] = serde_json::to_value(&stored.routing_authority).unwrap();
+        assert!(refused(serde_json::from_value(old).expect("an old file")));
+
+        agent.start_fresh_managed_session().expect("a new chat");
+        assert!(!agent.auto_review.person_refused_a_step());
     }
 
     #[test]

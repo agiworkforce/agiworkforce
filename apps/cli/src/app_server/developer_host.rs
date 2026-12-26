@@ -14328,6 +14328,7 @@ mod tests {
         ])));
     }
 
+    #[cfg(unix)]
     #[tokio::test]
     async fn an_automatic_turn_checks_its_steps_and_its_helpers_without_asking_the_person() {
         use crate::safety::auto_review::test_support::{

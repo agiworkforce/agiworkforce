@@ -693,6 +693,11 @@ pub struct ManagedSession {
     /// written before tags carried one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub memory_nonce: Option<String>,
+    /// It is known that the person refused no step in this chat. Absent while
+    /// a turn runs, on files written before it existed and on a chat brought
+    /// from elsewhere, so not knowing reads as a refusal.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub no_step_refused: bool,
 }
 
 /// Every message shown up to the latest compaction, in its original wording.
@@ -1022,6 +1027,8 @@ struct ManagedSessionJsonlHeader {
     account_copy: AccountCopy,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     memory_nonce: Option<String>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    no_step_refused: bool,
 }
 
 /// A reader that predates `TranscriptMessage` skips it as unreadable and
@@ -1100,6 +1107,7 @@ impl ManagedSession {
             hosted_message_ids: Vec::new(),
             account_copy: AccountCopy::default(),
             memory_nonce: None,
+            no_step_refused: true,
             persistence: Default::default(),
         }
     }
@@ -1208,6 +1216,7 @@ impl ManagedSession {
             hosted_message_ids: Vec::new(),
             account_copy: AccountCopy::default(),
             memory_nonce: None,
+            no_step_refused: source.no_step_refused,
             persistence: Default::default(),
         }
     }
@@ -2163,6 +2172,7 @@ impl ManagedSession {
                         hosted_message_ids: record.hosted_message_ids,
                         account_copy: record.account_copy,
                         memory_nonce: record.memory_nonce,
+                        no_step_refused: record.no_step_refused,
                         persistence: Default::default(),
                     });
                 }
@@ -2419,6 +2429,7 @@ impl ManagedSession {
             hosted_message_ids: self.ids_for_first_release(),
             account_copy: self.account_copy.clone(),
             memory_nonce: self.memory_nonce.clone(),
+            no_step_refused: self.no_step_refused,
         }));
         serde_json::to_writer(&mut *writer, &header)
             .context("Failed to serialize managed session header")?;
@@ -2669,6 +2680,7 @@ mod tests {
             hosted_message_ids: Vec::new(),
             account_copy: Default::default(),
             memory_nonce: None,
+            no_step_refused: true,
             persistence: Default::default(),
         };
 
@@ -2731,6 +2743,7 @@ mod tests {
             hosted_message_ids: Vec::new(),
             account_copy: Default::default(),
             memory_nonce: None,
+            no_step_refused: true,
             persistence: Default::default(),
         };
 

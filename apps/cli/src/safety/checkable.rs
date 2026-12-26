@@ -8,22 +8,22 @@
 //! A line is one or more simple commands joined by `&&`, `||`, `;` or `|`. A
 //! command is plain words, `'...'` and `"..."` holding nothing the shell
 //! expands, with `>` or `>>` to a file in the folder, `2>&1`, `/dev/null` and
-//! the settings in [`SETTINGS`]. A commit message may be written as
-//! `-m "$(cat <<'EOF' ... EOF)"`. The words are read by
-//! [`written_commands`], which takes only what bash, zsh and dash read alike.
-//! So there is no reserved word, glob, brace, variable, substitution, input
-//! redirection, `&`, comment, unquoted newline or backslash.
+//! the settings in [`SETTINGS`]. The words are read by [`written_commands`],
+//! which takes only what bash, zsh and dash read alike. So there is no reserved
+//! word, glob, brace, variable, substitution, heredoc, input redirection, `&`,
+//! comment, unquoted newline or backslash.
 //!
 //! Each command is a [`Form`]: a program with its subcommand, its whole
 //! options, and what its operands may be. This judges text and not programs: a
-//! test, a build, an install or a git hook does whatever the project says.
+//! build or a test does whatever the project's files say, and the agent may
+//! have written them. So one may be allowed only in the sandbox, which keeps it
+//! off the network and out of `.git`, and what cannot work there is not a form:
+//! an install, and git that changes the repository.
 
-use std::borrow::Cow;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 use agiworkforce_sandbox_policy::shell_line::{written_commands, OpenedFile};
-use serde_json::Value;
 
 use crate::features::exec::tools::{is_internal_fetch_target, place_named_by};
 use crate::path_security::{
@@ -41,14 +41,10 @@ enum Kind {
     Name,
     /// The name of a test, as `module::case`.
     Test,
-    /// `origin` or `upstream`: any other word may be an address or a folder.
-    Remote,
     /// A path in the folder, or a commit, that is only read.
     Read,
     /// A path in the folder to make.
     Make,
-    /// A package of the registry, with its version.
-    Package,
     /// A script of the project whose name is made of [`SCRIPT_VERBS`] and
     /// [`SCRIPT_PARTS`].
     Script,
@@ -71,19 +67,9 @@ enum Operands {
 enum Does {
     /// Only reads and prints, so it may take another command's output.
     Look,
-    /// Changes what git keeps, and neither a file nor what runs.
-    Keep,
     Write,
-    /// Runs the project's own code, git hooks included.
+    /// Runs the project's own code.
     Run,
-    /// Puts files of a commit or a stash in the tree, and may run git hooks.
-    WriteAndRun,
-}
-
-impl Does {
-    fn runs(self) -> bool {
-        matches!(self, Self::Run | Self::WriteAndRun)
-    }
 }
 
 struct Form {
@@ -123,8 +109,8 @@ const fn passing(form: Form, then: &'static Form) -> Form {
     }
 }
 
-use Does::{Keep, Look, Run, Write, WriteAndRun};
-use Kind::{Count, Make, Name, Package, Read, Remote, Script, Test, Text};
+use Does::{Look, Run, Write};
+use Kind::{Count, Make, Name, Read, Script, Test, Text};
 use Operands::{Each, FileToNewName, Then, UpTo};
 
 const NOTHING: &[&str] = &[];
@@ -205,29 +191,6 @@ const CARGO_VALUES: &[(&str, Kind)] = &[
     ("-j", Count),
     ("-p", Name),
 ];
-const INSTALL_FLAGS: &[&str] = &[
-    "--frozen-lockfile",
-    "--ignore-scripts",
-    "--no-audit",
-    "--no-fund",
-    "--prefer-offline",
-    "--save-dev",
-    "--save-exact",
-    "--silent",
-    "-D",
-    "-E",
-];
-const PULL_FLAGS: &[&str] = &[
-    "--autostash",
-    "--ff",
-    "--ff-only",
-    "--no-edit",
-    "--no-rebase",
-    "--prune",
-    "--quiet",
-    "--rebase",
-    "-q",
-];
 const LOG_FLAGS: &[&str] = &[
     "--all",
     "--decorate",
@@ -251,15 +214,6 @@ const LOG_VALUES: &[(&str, Kind)] = &[
     ("--since", Text),
     ("-n", Count),
 ];
-const STASH_FLAGS: &[&str] = &[
-    "--include-untracked",
-    "--keep-index",
-    "--quiet",
-    "-k",
-    "-q",
-    "-u",
-];
-const MESSAGE: &[(&str, Kind)] = &[("--message", Text), ("-m", Text)];
 const PYTEST_FLAGS: &[&str] = &["--lf", "--quiet", "--verbose", "-q", "-s", "-v", "-x"];
 const PYTEST_VALUES: &[(&str, Kind)] = &[
     ("--maxfail", Count),
@@ -349,7 +303,7 @@ const FORMS: &[Form] = &[
     form(&["mkdir"], Write, &["-p"], NO_VALUES, Each(Make)),
     form(&["mv"], Write, NOTHING, NO_VALUES, FileToNewName),
     form(&["touch"], Write, NOTHING, NO_VALUES, Each(Make)),
-    // Git that sends nothing and keeps what is there.
+    // Git that only reads.
     form(
         &["git", "status"],
         Look,
@@ -390,131 +344,6 @@ const FORMS: &[Form] = &[
         &["--abbrev-ref", "--short", "--show-toplevel"],
         NO_VALUES,
         UpTo(1, Read),
-    ),
-    form(
-        &["git", "add"],
-        Keep,
-        &[
-            "--all",
-            "--intent-to-add",
-            "--update",
-            "-A",
-            "-N",
-            "-u",
-            "-v",
-        ],
-        NO_VALUES,
-        Each(Read),
-    ),
-    form(
-        &["git", "commit"],
-        Run,
-        &[
-            "--all",
-            "--allow-empty",
-            "--amend",
-            "--no-edit",
-            "--quiet",
-            "--signoff",
-            "-a",
-            "-q",
-            "-s",
-        ],
-        MESSAGE,
-        Operands::None,
-    ),
-    form(
-        &["git", "fetch"],
-        Keep,
-        &["--all", "--prune", "--quiet", "--tags", "-p", "-q"],
-        &[("--depth", Count)],
-        Then(Remote, Name),
-    ),
-    form(
-        &["git", "pull"],
-        WriteAndRun,
-        PULL_FLAGS,
-        NO_VALUES,
-        Then(Remote, Name),
-    ),
-    form(
-        &["git", "merge"],
-        WriteAndRun,
-        &[
-            "--continue",
-            "--ff",
-            "--ff-only",
-            "--no-edit",
-            "--no-ff",
-            "--quiet",
-            "-q",
-        ],
-        NO_VALUES,
-        UpTo(1, Name),
-    ),
-    form(
-        &["git", "rebase"],
-        WriteAndRun,
-        &["--autostash", "--continue", "--quiet", "-q"],
-        NO_VALUES,
-        UpTo(1, Name),
-    ),
-    // A new branch where the work is, so no file changes.
-    form(
-        &["git", "checkout", "-b"],
-        Run,
-        NOTHING,
-        NO_VALUES,
-        UpTo(1, Name),
-    ),
-    form(
-        &["git", "switch", "-c"],
-        Run,
-        NOTHING,
-        NO_VALUES,
-        UpTo(1, Name),
-    ),
-    form(
-        &["git", "switch"],
-        WriteAndRun,
-        &["--quiet", "-q"],
-        NO_VALUES,
-        UpTo(1, Name),
-    ),
-    form(
-        &["git", "stash"],
-        WriteAndRun,
-        STASH_FLAGS,
-        NO_VALUES,
-        Operands::None,
-    ),
-    form(
-        &["git", "stash", "push"],
-        WriteAndRun,
-        STASH_FLAGS,
-        MESSAGE,
-        Each(Read),
-    ),
-    form(
-        &["git", "stash", "save"],
-        WriteAndRun,
-        STASH_FLAGS,
-        NO_VALUES,
-        UpTo(1, Text),
-    ),
-    form(
-        &["git", "stash", "pop"],
-        WriteAndRun,
-        &["--index", "--quiet", "-q"],
-        NO_VALUES,
-        Operands::None,
-    ),
-    form(
-        &["git", "stash", "apply"],
-        WriteAndRun,
-        &["--index", "--quiet", "-q"],
-        NO_VALUES,
-        Operands::None,
     ),
     form(
         &["git", "stash", "list"],
@@ -639,14 +468,25 @@ const FORMS: &[Form] = &[
     ),
 ];
 
+/// What the agent's git tools do that the check may allow. They run git itself,
+/// without a shell or the sandbox, and one that would run a hook asks for an
+/// explicit decision.
+const GIT_TOOLS: &[Form] = &[
+    form(&["git", "add"], Run, NOTHING, NO_VALUES, Each(Read)),
+    form(
+        &["git", "merge"],
+        Run,
+        &["--no-edit"],
+        NO_VALUES,
+        UpTo(1, Name),
+    ),
+    form(&["git", "rebase"], Run, NOTHING, NO_VALUES, UpTo(1, Name)),
+];
+
 const PACKAGE_MANAGERS: &[&str] = &["bun", "npm", "pnpm", "yarn"];
 
 /// The forms every package manager has, without its name.
 const PACKAGE_FORMS: &[Form] = &[
-    form(&["add"], Run, INSTALL_FLAGS, NO_VALUES, Each(Package)),
-    form(&["ci"], Run, INSTALL_FLAGS, NO_VALUES, Operands::None),
-    form(&["i"], Run, INSTALL_FLAGS, NO_VALUES, Each(Package)),
-    form(&["install"], Run, INSTALL_FLAGS, NO_VALUES, Each(Package)),
     passing(
         form(
             &["run"],
@@ -726,24 +566,25 @@ const SETTINGS: &[&str] = &[
 ];
 
 /// Whether the check may allow `line`, started in `runs_in` or the project.
-pub(crate) fn line(line: &str, runs_in: Option<&Path>) -> bool {
+/// `sandboxed` is whether commands run in the sandbox.
+pub(crate) fn line(line: &str, runs_in: Option<&Path>, sandboxed: bool) -> bool {
     let root = validation_workspace();
     let place = Place {
         base: runs_in.unwrap_or(&root),
         root: &root,
-        changed: false,
     };
     // Every shell this runs a line with is a POSIX one, except on Windows.
     cfg!(unix)
         && (runs_in.is_none() || !is_protected_path_with_cwd(place.base, &root))
-        && understood(line, place, crate::shell_snapshot::shell_names().as_ref()).is_some()
+        && understood(line, place, crate::shell_snapshot::shell_names().as_ref())
+            .is_some_and(|runs_code| sandboxed || !runs_code)
 }
 
-fn understood(line: &str, place: Place, names: Option<&ShellNames>) -> Option<()> {
-    let line = with_a_commit_message(line)?;
-    let commands = written_commands(&line)?;
+/// `None` for a line that is not understood, and otherwise whether it runs the
+/// project's own code.
+fn understood(line: &str, place: Place, names: Option<&ShellNames>) -> Option<bool> {
+    let commands = written_commands(line)?;
     let mut made = HashSet::new();
-    let mut place = place;
     let mut wrote = false;
     let mut ran = false;
     if commands.is_empty() {
@@ -772,29 +613,25 @@ fn understood(line: &str, place: Place, names: Option<&ShellNames>) -> Option<()
         // What a line writes may be what it runs, and what runs may move the
         // place a path leads to. Commands of one pipeline run at the same
         // time, so there it does not matter which comes first.
-        let names_a_file = does == Write || !written.opens.is_empty();
-        if (does.runs() && wrote) || (names_a_file && ran) || (command.reads_a_pipe && does != Look)
-        {
+        let writes = does == Write || !written.opens.is_empty();
+        if (does == Run && wrote) || (writes && ran) || (command.reads_a_pipe && does != Look) {
             return None;
         }
-        wrote |= names_a_file || does == WriteAndRun;
-        ran |= does.runs();
-        place.changed |= does == WriteAndRun;
+        wrote |= writes;
+        ran |= does == Run;
     }
-    Some(())
+    Some(ran)
 }
 
-/// Whether the check may allow words git is run with, without a shell.
+/// Whether the check may allow words a git tool runs git with, without a shell.
 pub(crate) fn git_words(words: &str) -> bool {
     let root = validation_workspace();
-    let words: Vec<String> = words.split_whitespace().map(str::to_string).collect();
+    let words: Vec<&str> = words.split_whitespace().collect();
     let place = Place {
         base: &root,
         root: &root,
-        changed: false,
     };
-    words.first().is_some_and(|program| program == "git")
-        && what_it_does(&words, place, &mut HashSet::new()).is_some()
+    one_of(GIT_TOOLS, &words, place, &mut HashSet::new()).is_some()
 }
 
 fn is_harmless((name, value): &(String, String)) -> bool {
@@ -857,8 +694,7 @@ fn package_manager(
         words = rest;
     }
     match words {
-        // Yarn alone installs.
-        [] => (program == "yarn").then_some(Run),
+        [] => None,
         ["exec", rest @ ..] if program == "pnpm" => project_tool(rest, place, made),
         [verb, ..] if PACKAGE_FORMS.iter().any(|form| form.words == [*verb]) => {
             one_of(PACKAGE_FORMS, words, place, made)
@@ -997,9 +833,6 @@ fn opens(file: &OpenedFile, place: Place, made: &mut HashSet<String>) -> Option<
 struct Place<'a> {
     base: &'a Path,
     root: &'a Path,
-    /// A command before this one put other files in the tree, so nothing says
-    /// where a path will lead.
-    changed: bool,
 }
 
 impl Place<'_> {
@@ -1009,7 +842,7 @@ impl Place<'_> {
         let is_plain = path
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || "._-/@+=,^~() ".contains(c));
-        if self.changed || path.is_empty() || !is_plain || path.starts_with(['-', '~']) {
+        if path.is_empty() || !is_plain || path.starts_with(['-', '~']) {
             return None;
         }
         let landing = place_named_by(path, self.base)?;
@@ -1047,11 +880,8 @@ fn is_a(kind: Kind, word: &str, place: Place) -> Option<()> {
         Count => !word.is_empty() && word.len() < 10 && word.chars().all(|c| c.is_ascii_digit()),
         Name => is_made_of("@._-/") && !word.contains(".."),
         Test => is_made_of("_-:.,/"),
-        // Git takes a folder of that name for a repository.
-        Remote => matches!(word, "origin" | "upstream") && place.is_new(word),
         Read => place.of(word).is_some(),
         Make => place.writable(word).is_some(),
-        Package => is_a_package(word),
         Script => {
             let mut parts = word.split([':', '-', '_']);
             parts
@@ -1061,29 +891,6 @@ fn is_a(kind: Kind, word: &str, place: Place) -> Option<()> {
         }
     };
     fits.then_some(())
-}
-
-/// `react`, `react@19.1.0` or `@scope/name`. A path, an address, `owner/name`
-/// and a name that ends as an archive does come from somewhere else.
-fn is_a_package(word: &str) -> bool {
-    let (scope, name) = match word.strip_prefix('@') {
-        Some(scoped) => match scoped.split_once('/') {
-            Some((scope, name)) => (scope, name),
-            None => return false,
-        },
-        None => ("a", word),
-    };
-    let (name, version) = name.split_once('@').unwrap_or((name, "latest"));
-    let is_plain = |part: &str| {
-        part.starts_with(|c: char| c.is_ascii_alphanumeric())
-            && part
-                .chars()
-                .all(|c| c.is_ascii_alphanumeric() || "._-".contains(c))
-    };
-    [scope, name, version].into_iter().all(is_plain)
-        && ![".tgz", ".tar", ".gz"]
-            .iter()
-            .any(|end| word.ends_with(end))
 }
 
 /// A character the person would not see in the line they are shown, or would
@@ -1098,217 +905,8 @@ fn is_unseen(c: char) -> bool {
         )
 }
 
-/// The line with its one commit message, `-m "$(cat <<'EOF' ... EOF)"`, as the
-/// quoted word it stands for. Only text every shell reads one way is taken:
-/// older ones look for quotes and parentheses inside a quoted heredoc.
-fn with_a_commit_message(line: &str) -> Option<Cow<'_, str>> {
-    const OPENS: &str = "\"$(cat <<'EOF'\n";
-    const CLOSES: &str = "\nEOF\n)\"";
-    let Some((before, rest)) = line.split_once(OPENS) else {
-        return Some(Cow::Borrowed(line));
-    };
-    let (message, after) = rest.split_once(CLOSES)?;
-    // Nothing is open before it, or its lines would be commands.
-    let sets_a_message = [" -m ", " -am "].iter().any(|end| before.ends_with(end))
-        && written_commands(before).is_some();
-    let mut depth = 0_i32;
-    let is_plain = message.chars().all(|c| {
-        depth += i32::from(c == '(') - i32::from(c == ')');
-        depth >= 0 && !matches!(c, '\'' | '"' | '`' | '$' | '\\')
-    });
-    let is_whole = depth == 0 && !message.split('\n').any(|line| line == "EOF");
-    let ends = after.is_empty() || after.starts_with([' ', ';', '&', '|']);
-    (sets_a_message && is_plain && is_whole && ends).then(|| {
-        Cow::Owned(format!(
-            "{before}'{}'{after}",
-            message.trim_end_matches('\n')
-        ))
-    })
-}
-
-/// Words that say a connected tool reads, one of which has to open its name.
-const READING: &[&str] = &[
-    "compare", "count", "describe", "fetch", "find", "get", "list", "lookup", "read", "search",
-    "show", "view",
-];
-
-/// Words in the name of a tool, or of one of its arguments, that say it does
-/// more than read, or is given a command, a query, a branch or a key.
-const ACTING: &[&str] = &[
-    "action",
-    "add",
-    "admin",
-    "and",
-    "append",
-    "apply",
-    "approve",
-    "archive",
-    "args",
-    "argv",
-    "assign",
-    "auth",
-    "body",
-    "branch",
-    "buy",
-    "call",
-    "cancel",
-    "charge",
-    "clear",
-    "cmd",
-    "code",
-    "command",
-    "commands",
-    "create",
-    "credential",
-    "credentials",
-    "delete",
-    "deploy",
-    "destroy",
-    "disable",
-    "drop",
-    "edit",
-    "enable",
-    "entrypoint",
-    "eval",
-    "event",
-    "exec",
-    "execute",
-    "expression",
-    "fork",
-    "function",
-    "grant",
-    "headers",
-    "import",
-    "input",
-    "insert",
-    "install",
-    "invite",
-    "invoke",
-    "key",
-    "kill",
-    "merge",
-    "method",
-    "migrate",
-    "modify",
-    "mutation",
-    "operation",
-    "or",
-    "password",
-    "patch",
-    "pay",
-    "payment",
-    "program",
-    "promote",
-    "provision",
-    "publish",
-    "purchase",
-    "purge",
-    "push",
-    "put",
-    "ref",
-    "refund",
-    "remove",
-    "rename",
-    "replace",
-    "reply",
-    "reset",
-    "restore",
-    "revoke",
-    "rotate",
-    "run",
-    "save",
-    "script",
-    "secret",
-    "secrets",
-    "send",
-    "set",
-    "shell",
-    "sql",
-    "start",
-    "statement",
-    "stop",
-    "store",
-    "submit",
-    "subscribe",
-    "sync",
-    "terminal",
-    "then",
-    "token",
-    "transfer",
-    "trash",
-    "trigger",
-    "unarchive",
-    "update",
-    "upload",
-    "upsert",
-    "write",
-];
-
-/// Words of a value that make it a query which may change what it reads.
-const SQL: &[&str] = &[
-    "alter", "attach", "copy", "create", "delete", "drop", "grant", "insert", "into", "merge",
-    "mutation", "pragma", "replace", "revoke", "select", "truncate", "update", "vacuum",
-];
-
-/// Whether the check may allow a call to a connected tool: its name says it
-/// reads, and no argument holds a command, a query, a branch, a key, a place
-/// outside the project or an address with a sign-in. A server names its tools
-/// as it likes, so this is what it says and not what it does.
-pub(crate) fn tool_call(server: &str, tool_name: &str, arguments: &str) -> bool {
-    let name = parts_of(tool_name);
-    // `github-list-issues`: servers put their own name in front.
-    let server = parts_of(server);
-    let opens_with = name
-        .iter()
-        .find(|part| !server.contains(part) && !matches!(part.as_str(), "api" | "mcp"));
-    opens_with.is_some_and(|part| READING.contains(&part.as_str()))
-        && !name.iter().any(|part| ACTING.contains(&part.as_str()))
-        && serde_json::from_str(arguments).is_ok_and(|arguments| only_says_what_to_read(&arguments))
-}
-
-fn only_says_what_to_read(value: &Value) -> bool {
-    match value {
-        Value::Null | Value::Bool(_) | Value::Number(_) => true,
-        Value::String(text) => is_only_text(text),
-        Value::Array(items) => items.iter().all(only_says_what_to_read),
-        Value::Object(fields) => fields.iter().all(|(name, value)| {
-            is_only_text(name)
-                && !parts_of(name)
-                    .iter()
-                    .any(|part| ACTING.contains(&part.as_str()))
-                && only_says_what_to_read(value)
-        }),
-    }
-}
-
-fn is_only_text(text: &str) -> bool {
-    let root = validation_workspace();
-    let place = Place {
-        base: &root,
-        root: &root,
-        changed: false,
-    };
-    !text.chars().any(|c| is_unseen(c) || "$`\\;|<>".contains(c))
-        && !text.contains("&&")
-        && !parts_of(text)
-            .iter()
-            .any(|part| SQL.contains(&part.as_str()) || matches!(part.as_str(), "git" | "sudo"))
-        && text
-            .split(|c: char| c.is_whitespace() || "\"'()[]{},".contains(c))
-            .filter(|piece| !piece.is_empty())
-            .all(|piece| {
-                if piece.contains("://") {
-                    return address(piece);
-                }
-                let names_a_place = piece.contains('/') || piece.starts_with(['.', '~']);
-                !names_a_credential_file(Path::new(piece))
-                    && !piece.to_lowercase().starts_with("file:")
-                    && (!names_a_place || place.writable(piece).is_some())
-            })
-}
-
-/// Whether the check may allow reading `address`: a public one that names no
-/// sign-in, no key and no credential file.
+/// Whether `address` is a public one that names no sign-in, no key and no
+/// credential file.
 pub(crate) fn address(address: &str) -> bool {
     let Ok(parsed) = reqwest::Url::parse(address) else {
         return false;
