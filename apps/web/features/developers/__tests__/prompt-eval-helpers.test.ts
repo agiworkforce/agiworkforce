@@ -6,7 +6,7 @@ import {
 } from '@agiworkforce/cloud-contracts';
 
 import { parseCasesCsv } from '../lib/cases-csv';
-import { diffLines } from '../lib/text-diff';
+import { diffLines } from '@agiworkforce/utils';
 
 describe('prompt templates', () => {
   it('finds each variable once and fills only the ones given', () => {

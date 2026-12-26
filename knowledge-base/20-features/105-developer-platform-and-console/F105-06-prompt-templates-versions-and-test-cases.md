@@ -96,7 +96,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Verdict per case: Pass, Fail, Error, Not checked (PromptEvaluations.tsx:174 region).
 - Count '<n> passed' summary line.
-- Line diff with '+ ' and '- ' prefixes for added and removed lines (PromptsPanel.tsx:128-133; text-diff.ts).
+- Line diff with '+ ' and '- ' prefixes for added and removed lines (PromptsPanel.tsx:128-133; lineDiff.ts).
 - Errors as text with role alert; 'Try again' on load failure (PromptsPanel.tsx:489-498).
 
 **Settings**
@@ -181,7 +181,7 @@ From reading the code. Not a test result.
 | service | prompts-client | `apps/web/features/developers/lib/prompts-client.ts` | Browser API client for prompts, versions, cases, runs, results. |
 | service | run-completion | `apps/web/features/developers/lib/run-completion.ts` | Sends one non-streaming completion per case to the gateway. |
 | service | cases-csv | `apps/web/features/developers/lib/cases-csv.ts` | CSV parser and validation. |
-| service | text-diff | `apps/web/features/developers/lib/text-diff.ts` | Line diff used for versions and expected text. |
+| service | lineDiff | `packages/platform/utils/src/lineDiff.ts` | Line diff used for versions and expected text. |
 | config | developer console contracts | `packages/contracts/cloud-contracts/src/developer-console.ts` | Schemas, limits, promptTemplateVariables (line 164), renderPromptTemplate (172), evalCheckPasses (181). |
 | endpoint | GET/POST /api/developers/prompts | `apps/web/app/api/developers/prompts/route.ts` | List and create prompts. |
 | endpoint | /api/developers/prompts/[promptId] | `apps/web/app/api/developers/prompts/[promptId]/route.ts` | Read, rename, delete a prompt. |

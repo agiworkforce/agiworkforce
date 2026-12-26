@@ -112130,7 +112130,7 @@
               "feedback_and_outputs": [
                 "Verdict per case: Pass, Fail, Error, Not checked (PromptEvaluations.tsx:174 region).",
                 "Count '<n> passed' summary line.",
-                "Line diff with '+ ' and '- ' prefixes for added and removed lines (PromptsPanel.tsx:128-133; text-diff.ts).",
+                "Line diff with '+ ' and '- ' prefixes for added and removed lines (PromptsPanel.tsx:128-133; lineDiff.ts).",
                 "Errors as text with role alert; 'Try again' on load failure (PromptsPanel.tsx:489-498)."
               ],
               "settings": [
@@ -112250,8 +112250,8 @@
               },
               {
                 "kind": "service",
-                "name": "text-diff",
-                "path": "apps/web/features/developers/lib/text-diff.ts",
+                "name": "lineDiff",
+                "path": "packages/platform/utils/src/lineDiff.ts",
                 "role": "Line diff used for versions and expected text."
               },
               {

@@ -8,6 +8,8 @@
 
 export * from './signaling';
 
+export { diffLineBlocks, diffLines, diffStat } from './lineDiff';
+export type { DiffBlock, DiffLine, DiffStat } from './lineDiff';
 export { uuidv7, isUuidV7, uuidV7TimestampMs, setUuidV7RandomSource } from './uuidv7';
 export type { RandomBytesSource } from './uuidv7';
 

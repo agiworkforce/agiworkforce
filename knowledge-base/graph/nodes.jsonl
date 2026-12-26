@@ -14703,7 +14703,7 @@
 {"id": "file:apps/web/features/developers/lib/prompts-client.ts", "type": "file", "title": "apps/web/features/developers/lib/prompts-client.ts", "path": "apps/web/features/developers/lib/prompts-client.ts"}
 {"id": "file:apps/web/features/developers/lib/run-completion.ts", "type": "file", "title": "apps/web/features/developers/lib/run-completion.ts", "path": "apps/web/features/developers/lib/run-completion.ts"}
 {"id": "file:apps/web/features/developers/lib/cases-csv.ts", "type": "file", "title": "apps/web/features/developers/lib/cases-csv.ts", "path": "apps/web/features/developers/lib/cases-csv.ts"}
-{"id": "file:apps/web/features/developers/lib/text-diff.ts", "type": "file", "title": "apps/web/features/developers/lib/text-diff.ts", "path": "apps/web/features/developers/lib/text-diff.ts"}
+{"id": "file:packages/platform/utils/src/lineDiff.ts", "type": "file", "title": "packages/platform/utils/src/lineDiff.ts", "path": "packages/platform/utils/src/lineDiff.ts"}
 {"id": "file:packages/contracts/cloud-contracts/src/developer-console.ts", "type": "file", "title": "packages/contracts/cloud-contracts/src/developer-console.ts", "path": "packages/contracts/cloud-contracts/src/developer-console.ts"}
 {"id": "file:apps/web/app/api/developers/prompts/route.ts", "type": "file", "title": "apps/web/app/api/developers/prompts/route.ts", "path": "apps/web/app/api/developers/prompts/route.ts"}
 {"id": "file:apps/web/app/api/developers/prompts/[promptId]/route.ts", "type": "file", "title": "apps/web/app/api/developers/prompts/[promptId]/route.ts", "path": "apps/web/app/api/developers/prompts/[promptId]/route.ts"}
