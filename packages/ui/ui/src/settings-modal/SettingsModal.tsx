@@ -2473,7 +2473,7 @@ export function SettingsModal({
 
         {/* Right pane */}
         <section
-          className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-gutter-compact pb-5 pt-10 [scrollbar-gutter:stable] sm:px-gutter-regular sm:pb-6 roomy:mt-14 roomy:px-gutter-wide roomy:pb-8 roomy:pt-0"
+          className="relative min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-gutter-compact pb-5 pt-10 [scrollbar-gutter:stable] sm:px-gutter-regular sm:pb-6 roomy:mt-14 roomy:px-gutter-wide roomy:pb-8 roomy:pt-0"
           id="settings-pane"
           tabIndex={-1}
         >
