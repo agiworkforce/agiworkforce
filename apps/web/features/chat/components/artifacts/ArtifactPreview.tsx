@@ -121,6 +121,7 @@ import {
   WORKBOOK_PREVIEW_TOO_LARGE,
 } from '../../lib/office-file-preview';
 import { storedOfficeArchive } from '../../lib/office-archive';
+import { toastCopied } from '../../lib/copied-toast';
 import { StudyDocument } from './study/StudyDocument';
 import { replaceImageInHtml } from './design/design-edits';
 import { ArtifactChangesReview } from './review/ArtifactChangesReview';
