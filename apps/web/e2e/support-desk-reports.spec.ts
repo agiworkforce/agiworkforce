@@ -82,7 +82,11 @@ async function call(
 
 async function declineOptionalCookies(page: Page): Promise<void> {
   const necessaryOnly = page.getByRole('button', { name: 'Necessary only' });
-  if (await necessaryOnly.isVisible().catch(() => false)) await necessaryOnly.click();
+  const asked = await necessaryOnly.waitFor({ timeout: 2_000 }).then(
+    () => true,
+    () => false,
+  );
+  if (asked) await necessaryOnly.click();
 }
 
 async function shot(page: Page, name: string): Promise<void> {
@@ -230,13 +234,15 @@ test.describe('every report and conversation in one desk', () => {
       );
       await item.getByRole('link', { name: 'Open account' }).click();
       await expect(staff.page).toHaveURL(/account=/);
-      await expect(staff.page.getByText(customer.userId).first()).toBeVisible({ timeout: 60_000 });
+      const [profile] = await db.query<{ email: string }>(
+        `select email from public.profiles where id = $1`,
+        [customer.userId],
+      );
+      await expect(staff.page.getByText(profile!.email).first()).toBeVisible({ timeout: 60_000 });
       await shot(staff.page, '4-account-opened-from-the-report');
 
-      // One case, whatever is pressed afterwards.
-      await staff.page.goto(`/admin/support?pane=feedback&report=${report.id}`, {
-        waitUntil: 'domcontentloaded',
-      });
+      // One case, whatever is pressed afterwards, and its link stays under New.
+      await staff.page.goto('/admin/support?pane=feedback', { waitUntil: 'domcontentloaded' });
       await item.getByRole('button', { name: 'Reply with a ticket' }).click({ timeout: 60_000 });
       const confirm = staff.page.getByRole('alertdialog');
       await expect(confirm).not.toContainText(/email/i);
@@ -244,6 +250,10 @@ test.describe('every report and conversation in one desk', () => {
       await expect(item.getByRole('link', { name: 'Open the case' })).toBeVisible({
         timeout: 60_000,
       });
+      await expect(
+        pane.getByRole('button', { name: `New (${Number(totals!.fresh) - 1})` }),
+      ).toHaveAttribute('aria-pressed', 'true');
+      await shot(staff.page, '4b-ticket-opened-under-new');
       const ticketId = (await stored()).support_ticket_id;
       expect(ticketId).toBeTruthy();
       const again = await call(staff.page, 'POST', '/api/operator', {
@@ -324,19 +334,46 @@ test.describe('every report and conversation in one desk', () => {
       });
       expect(refused.status).toBe(409);
 
-      // The customer reads the reply, closes the ticket, and replying reopens it.
+      // The customer reads the reply; closing leaves a resolved ticket as it is.
       const thread = await call(customer.page, 'GET', `/api/support/tickets/${ticketId}`);
       expect(JSON.stringify(thread.json)).toContain(reply);
       const closed = await call(customer.page, 'PATCH', `/api/support/tickets/${ticketId}`, {
         status: 'closed',
       });
       expect(closed.status).toBe(200);
-      expect((await statusOfCase())['status']).toBe('closed');
+      expect((await statusOfCase())['status']).toBe('resolved');
+
+      // Given back to the assistant and closed by the customer, it still reopens for a person.
+      const [{ version } = { version: 0 }] = await db.query<{ version: number }>(
+        `select version from public.support_tickets where id = $1`,
+        [ticketId],
+      );
+      const returned = await call(
+        staff.page,
+        'POST',
+        `/api/support/staff/tickets/${ticketId}/return-to-assistant`,
+        { expectedVersion: version },
+      );
+      expect(returned.status).toBeLessThan(300);
+      const reply2 = `Reports journey ${RUN}: it is back.`;
       const reopened = await call(customer.page, 'PATCH', `/api/support/tickets/${ticketId}`, {
-        reply: `Reports journey ${RUN}: it is back.`,
+        reply: reply2,
       });
       expect(reopened.status).toBe(200);
-      expect((await statusOfCase())['status']).toBe('in_progress');
+      expect(JSON.stringify(reopened.json)).toContain(reply2);
+      const [after] = await db.query<Record<string, unknown>>(
+        `select t.status, t.waiting_on, t.reopened_count, s.handler
+           from public.support_tickets t
+           join public.support_handoff_sessions s on s.id = t.handoff_session_id
+          where t.id = $1`,
+        [ticketId],
+      );
+      expect(after).toEqual({
+        status: 'in_progress',
+        waiting_on: 'support',
+        reopened_count: 1,
+        handler: 'human_requested',
+      });
       await staff.page.reload({ waitUntil: 'domcontentloaded' });
       await expect(item).toContainText('Read', { timeout: 60_000 });
     } finally {
@@ -435,7 +472,7 @@ test.describe('every report and conversation in one desk', () => {
         customer.page,
         'POST',
         `/api/support/conversations/${conversation.id}/close`,
-        {},
+        { outcome: 'resolved' },
       );
       expect(closed.status).toBeLessThan(300);
 

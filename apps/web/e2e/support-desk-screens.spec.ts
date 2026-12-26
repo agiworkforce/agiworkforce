@@ -7,10 +7,10 @@ import { openPersonaContext } from './support-harness';
 import { revokeHarnessSessions } from './qa-capability-harness';
 
 /**
- * Read-only captures of every desk pane (inbox, an open case, review with a
- * conversation preview, metrics, live conversations) at desktop and phone width, in
- * light and dark, each in a fresh context whose colour scheme is set before the page
- * loads. Clicks only navigation and the read-only conversation preview; writes
+ * Read-only captures of every desk pane (inbox, an open case, reports and feedback, all
+ * conversations and review with a conversation preview, metrics, live conversations) from
+ * desktop to phone width, in light and dark, each in a fresh context whose colour scheme is
+ * set before the page loads. No pane may be wider than the window. Clicks only navigation and the read-only conversation preview; writes
  * nothing and starts no assistant turn.
  */
 
@@ -19,13 +19,25 @@ const SHOTS = process.env['SUPPORT_DESK_EVIDENCE_DIR'] ?? 'test-results/support-
 const SCHEMES = ['light', 'dark'] as const;
 const WIDTHS = [
   { name: '1440', width: 1440, height: 900 },
+  { name: '1024', width: 1024, height: 768 },
   { name: '390', width: 390, height: 844 },
+  { name: '320', width: 320, height: 640 },
 ] as const;
 
-async function capture(page: Page, name: string): Promise<void> {
+/** One page load per pane, resized through every width: a reload per width meets the read limits. */
+async function captureEveryWidth(page: Page, name: string, scheme: string): Promise<void> {
   const necessaryOnly = page.getByRole('button', { name: 'Necessary only' });
   if (await necessaryOnly.isVisible().catch(() => false)) await necessaryOnly.click();
-  await page.screenshot({ path: join(SHOTS, `${name}.png`) });
+  for (const size of WIDTHS) {
+    await page.setViewportSize({ width: size.width, height: size.height });
+    const shot = `${name}-${size.name}-${scheme}`;
+    await page.screenshot({ path: join(SHOTS, `${shot}.png`) });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+      `${shot} fits the window`,
+    ).toBeLessThanOrEqual(0);
+  }
+  await page.setViewportSize({ width: WIDTHS[0].width, height: WIDTHS[0].height });
 }
 
 test('the desk screens refuse a signed-out caller', async ({ request }) => {
@@ -52,63 +64,79 @@ test.describe('captured as the CEO', () => {
       const staff = await openPersonaContext(browser, 'ceo', BASE_URL);
       try {
         await staff.page.emulateMedia({ colorScheme: scheme });
-        for (const size of WIDTHS) {
-          await staff.page.setViewportSize({ width: size.width, height: size.height });
-          const suffix = `${size.name}-${scheme}`;
+        await staff.page.setViewportSize({ width: WIDTHS[0].width, height: WIDTHS[0].height });
 
-          await staff.page.goto('/admin/support', { waitUntil: 'domcontentloaded' });
-          const firstCase = staff.page
-            .getByRole('region', { name: /cases$/ })
-            .getByRole('listitem')
-            .getByRole('button')
-            .first();
-          await expect(firstCase).toBeVisible({ timeout: 60_000 });
-          await capture(staff.page, `desk-inbox-${suffix}`);
-          await firstCase.click();
-          await expect(
-            staff.page.getByRole('log', { name: 'Conversation with the customer' }),
-          ).toBeVisible({ timeout: 60_000 });
-          await capture(staff.page, `desk-case-${suffix}`);
+        await staff.page.goto('/admin/support', { waitUntil: 'domcontentloaded' });
+        const firstCase = staff.page
+          .getByRole('region', { name: /cases$/ })
+          .getByRole('listitem')
+          .getByRole('button')
+          .first();
+        await expect(firstCase).toBeVisible({ timeout: 60_000 });
+        await captureEveryWidth(staff.page, 'desk-inbox', scheme);
+        await firstCase.click();
+        await expect(
+          staff.page.getByRole('log', { name: 'Conversation with the customer' }),
+        ).toBeVisible({ timeout: 60_000 });
+        await captureEveryWidth(staff.page, 'desk-case', scheme);
 
-          await staff.page.goto('/admin/support?pane=review', { waitUntil: 'domcontentloaded' });
-          const read = staff.page.getByRole('button', { name: 'Read the conversation' }).first();
-          await expect(read).toBeVisible({ timeout: 60_000 });
-          await capture(staff.page, `desk-review-${suffix}`);
-          await read.click();
-          await expect(
-            staff.page.getByRole('region', { name: 'Conversation, read only' }),
-          ).toBeVisible();
-          await expect(staff.page.getByText('Loading the conversation')).toHaveCount(0, {
-            timeout: 30_000,
-          });
-          await capture(staff.page, `desk-review-preview-${suffix}`);
+        await staff.page.goto('/admin/support?pane=feedback', { waitUntil: 'domcontentloaded' });
+        const reports = staff.page.getByRole('region', { name: 'Reports and feedback' });
+        await expect(reports.getByTestId('feedback-item').first()).toBeVisible({
+          timeout: 60_000,
+        });
+        await captureEveryWidth(staff.page, 'desk-feedback', scheme);
 
-          await staff.page.goto('/admin/support?pane=metrics', { waitUntil: 'domcontentloaded' });
-          await expect(
-            staff.page.getByRole('region', { name: 'Support metrics' }).getByText('Conversations', {
-              exact: true,
-            }),
-          ).toBeVisible({ timeout: 60_000 });
-          // The metrics journey reads the values by these test ids.
-          await expect(
-            staff.page
-              .getByRole('region', { name: 'Support metrics' })
-              .getByTestId('desk-metric-conversations'),
-          ).toHaveText(/^\d+$/);
-          await capture(staff.page, `desk-metrics-${suffix}`);
+        await staff.page.goto('/admin/support?pane=conversations', {
+          waitUntil: 'domcontentloaded',
+        });
+        const thread = staff.page.getByRole('button', { name: 'Read the conversation' }).first();
+        await expect(thread).toBeVisible({ timeout: 60_000 });
+        await captureEveryWidth(staff.page, 'desk-conversations', scheme);
+        await thread.click();
+        await expect(
+          staff.page.getByRole('region', { name: 'Conversation, read only' }).getByRole('log'),
+        ).toBeVisible({ timeout: 30_000 });
+        await captureEveryWidth(staff.page, 'desk-conversation-read', scheme);
 
-          await staff.page.goto('/admin/support/refunds', { waitUntil: 'domcontentloaded' });
-          await expect(staff.page.getByText('Loading refund reviews')).toHaveCount(0, {
-            timeout: 60_000,
-          });
-          await capture(staff.page, `desk-refunds-${suffix}`);
+        await staff.page.goto('/admin/support?pane=review', { waitUntil: 'domcontentloaded' });
+        const read = staff.page.getByRole('button', { name: 'Read the conversation' }).first();
+        await expect(read).toBeVisible({ timeout: 60_000 });
+        await captureEveryWidth(staff.page, 'desk-review', scheme);
+        await read.click();
+        await expect(
+          staff.page.getByRole('region', { name: 'Conversation, read only' }),
+        ).toBeVisible();
+        await expect(staff.page.getByText('Loading the conversation')).toHaveCount(0, {
+          timeout: 30_000,
+        });
+        await captureEveryWidth(staff.page, 'desk-review-preview', scheme);
 
-          await staff.page.goto('/admin/support?pane=live', { waitUntil: 'domcontentloaded' });
-          await expect(staff.page.getByText('Loading conversations')).toHaveCount(0, {
-            timeout: 60_000,
-          });
-          await capture(staff.page, `desk-live-${suffix}`);
-        }
+        await staff.page.goto('/admin/support?pane=metrics', { waitUntil: 'domcontentloaded' });
+        await expect(
+          staff.page.getByRole('region', { name: 'Support metrics' }).getByText('Conversations', {
+            exact: true,
+          }),
+        ).toBeVisible({ timeout: 60_000 });
+        // The metrics journey reads the values by these test ids.
+        await expect(
+          staff.page
+            .getByRole('region', { name: 'Support metrics' })
+            .getByTestId('desk-metric-conversations'),
+        ).toHaveText(/^\d+$/);
+        await captureEveryWidth(staff.page, 'desk-metrics', scheme);
+
+        await staff.page.goto('/admin/support/refunds', { waitUntil: 'domcontentloaded' });
+        await expect(staff.page.getByText('Loading refund reviews')).toHaveCount(0, {
+          timeout: 60_000,
+        });
+        await captureEveryWidth(staff.page, 'desk-refunds', scheme);
+
+        await staff.page.goto('/admin/support?pane=live', { waitUntil: 'domcontentloaded' });
+        await expect(staff.page.getByText('Loading conversations')).toHaveCount(0, {
+          timeout: 60_000,
+        });
+        await captureEveryWidth(staff.page, 'desk-live', scheme);
       } finally {
         await staff.context.close();
       }
