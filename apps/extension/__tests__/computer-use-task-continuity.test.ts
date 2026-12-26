@@ -544,3 +544,72 @@ describe('a step that keeps failing', () => {
     expect(result.finalMessage).toBe('Done.');
   });
 });
+
+describe('a task that goes back and forth between pages it knows', () => {
+  /** A list and a form at two addresses; the form clears itself and says the same after every save. */
+  function listAndForm() {
+    const win = run.page('<main></main>');
+    const { document } = win;
+    const main = document.querySelector('main')!;
+    const saved: string[] = [];
+    const show = (path: string, html: string) => {
+      win.history.pushState(null, '', path);
+      main.innerHTML = html;
+    };
+    const list = () => {
+      show(
+        '/list',
+        '<p>Ada, Ben, Cleo, Dev and Eva are to be entered</p><button>Open form</button>',
+      );
+      main.querySelector('button')!.addEventListener('click', form);
+    };
+    const form = () => {
+      show(
+        '/form',
+        '<p>New person</p><input name="person"><button>Save</button><button>Back to list</button>',
+      );
+      const [field] = main.getElementsByTagName('input');
+      const [save, back] = main.querySelectorAll('button');
+      save!.addEventListener('click', () => {
+        saved.push(field!.value);
+        field!.value = '';
+      });
+      back!.addEventListener('click', list);
+    };
+    list();
+    return saved;
+  }
+  const press = (index: number) => ['click', { index, commits: 'none' }] as const;
+  const PEOPLE = ['Ada', 'Ben', 'Cleo', 'Dev', 'Eva'];
+
+  it('goes on while each round enters something', async () => {
+    const saved = listAndForm();
+    run.model([
+      ...PEOPLE.flatMap((text) => [
+        { calls: [press(1)] },
+        { calls: [['type', { index: 1, text, commits: 'none' }] as const, press(2)] },
+        { calls: [press(3)] },
+      ]),
+      { text: 'All five are in.' },
+    ]);
+    const result = await runAgentLoop('Enter everyone on the list', TAB);
+    expect(saved).toEqual(PEOPLE);
+    expect(result.finalMessage).toBe('All five are in.');
+    expect(JSON.stringify(run.requests.at(-1)!.messages)).not.toContain('READING RECORD');
+  }, 30_000);
+
+  it('still stops one that only looks, also after it has entered something', async () => {
+    const saved = listAndForm();
+    const look = [{ calls: [press(1)] }, { calls: [press(3)] }];
+    run.model([
+      { calls: [press(1)] },
+      { calls: [['type', { index: 1, text: 'Ada', commits: 'none' }], press(2)] },
+      { calls: [press(3)] },
+      ...Array.from({ length: 10 }, () => look).flat(),
+    ]);
+    const result = await runAgentLoop('Enter everyone on the list', TAB, { maxSteps: 23 });
+    expect(saved).toEqual(['Ada']);
+    expect(result.finalMessage).toContain('added nothing I had not already read');
+    expect(result.stepsUsed).toBeLessThanOrEqual(8);
+  }, 30_000);
+});

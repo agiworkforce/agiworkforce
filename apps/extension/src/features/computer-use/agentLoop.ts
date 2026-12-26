@@ -1568,6 +1568,15 @@ const EFFECT_MAY_NOT_SHOW: ReadonlySet<string> = new Set([
   'call_site_tool',
 ]);
 
+const FILLS_PAGE: ReadonlySet<string> = new Set(['type', 'select_option', 'upload_file']);
+
+interface ExecutedCall {
+  readonly choice: boolean;
+  readonly activates: boolean;
+  /** It changed something, where reading on and going from page to page do not. */
+  readonly changes: boolean;
+}
+
 /** Whether a call did not do what it was asked: refused, failed, or seen not to have taken effect. */
 function leavesStepUnfinished(call: ToolCall, outcome: AutomationOutcome): boolean {
   if (outcome.status === 'succeeded') return false;
@@ -1929,13 +1938,15 @@ export async function runAgentLoop(
         }
         readyToRead.delete(options);
         const calledAt = Date.now();
+        let changes = false;
         const result = await dispatchToolCall(
           drivenTabId,
           toolCall,
           stepNumber,
           options,
           runId,
-          ({ choice, activates }) => {
+          ({ choice, activates, ...executed }) => {
+            changes = executed.changes;
             const name = toolCall.function.name;
             if (!readsWithoutActing(name)) {
               lastActed = name;
@@ -1964,6 +1975,7 @@ export async function runAgentLoop(
           },
           (outcome) => {
             if (leavesStepUnfinished(toolCall, outcome)) unfinished = called;
+            else if (changes) memory.noteChange();
           },
         );
         await assertRunOwnership(options);
@@ -3082,7 +3094,7 @@ async function dispatchToolCall(
   stepNumber: number,
   options: AgentLoopOptions,
   runId: string,
-  onExecuted?: (done: { choice: boolean; activates: boolean }) => void,
+  onExecuted?: (call: ExecutedCall) => void,
   onSettled?: (outcome: AutomationOutcome) => void,
 ): Promise<AgentMessage> {
   const toolName = toolCall.function.name;
@@ -3484,7 +3496,18 @@ async function dispatchToolCall(
       const opened = await openedTabsReport(tabId, startedAt, options);
       if (opened) execution = { ...execution, result: `${execution.result}\n${opened}` };
     }
-    onExecuted?.({ choice: execution.choice === true, activates: pressesControl(toolName, args) });
+    const activates = pressesControl(toolName, args);
+    const { activation, documentUrl } = approvedTargets;
+    onExecuted?.({
+      choice: execution.choice === true,
+      activates,
+      changes:
+        FILLS_PAGE.has(toolName) ||
+        (activates &&
+          (execution.choice === true ||
+            (activation?.submitsForm === true && activation.method !== 'get') ||
+            (documentUrl === execution.target && sentSince(tabId, startedAt).sent))),
+    });
   } catch (err) {
     throwIfCancelled(options.signal);
     const dialogsDuringFailure = stepDialogReport(options, toolName, tabId);
