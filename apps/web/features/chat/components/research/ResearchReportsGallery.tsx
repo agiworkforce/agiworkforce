@@ -22,9 +22,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ChevronLeft, Telescope, TriangleAlert } from 'lucide-react';
 import { isPausedResearchReport, type ResearchReport } from '@agiworkforce/types';
-import { translateUiPlural } from '@agiworkforce/ui';
+import { Button, translateUiPlural } from '@agiworkforce/ui';
 import { cn } from '@shared/lib/utils';
-import { ResearchReportView } from './ResearchReportView';
+import { saveTextFileToLibrary } from '../../services/library-save';
+import { ResearchReportView, type ResearchFollowUpHandler } from './ResearchReportView';
 import { toUserMessage } from '@/lib/user-error-message';
 import { translateDaysAgoLabel } from '@agiworkforce/ui';
 
@@ -86,9 +87,30 @@ function ReportRow({ report, onOpen }: { report: GalleryReport; onOpen: () => vo
   );
 }
 
+export function saveReportToLibrary(file: File): Promise<void> {
+  return saveTextFileToLibrary(file, 'That report could not be saved to your library');
+}
+
+export function ReportsLoadFailed({
+  message,
+  onRetry,
+}: {
+  message: string | null;
+  onRetry: () => void;
+}) {
+  return (
+    <div role="alert" className="flex flex-col items-center gap-3 px-4 py-6 text-center">
+      <p className="text-xs text-danger">{message}</p>
+      <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+        Retry
+      </Button>
+    </div>
+  );
+}
+
 interface ResearchReportsGalleryProps {
   /** Host-injected follow-up send, forwarded to whichever report is open. */
-  onAskFollowUp?: (prompt: string) => void;
+  onAskFollowUp?: ResearchFollowUpHandler;
 }
 
 export function ResearchReportsGallery({ onAskFollowUp }: ResearchReportsGalleryProps) {
@@ -99,6 +121,7 @@ export function ResearchReportsGallery({ onAskFollowUp }: ResearchReportsGallery
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [moreError, setMoreError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   const loadMore = useCallback(async () => {
     if (!nextCursor) return;
@@ -148,7 +171,7 @@ export function ResearchReportsGallery({ onAskFollowUp }: ResearchReportsGallery
     const controller = new AbortController();
     void load(controller.signal);
     return () => controller.abort();
-  }, [load]);
+  }, [attempt, load]);
 
   if (openReport) {
     return (
@@ -162,7 +185,11 @@ export function ResearchReportsGallery({ onAskFollowUp }: ResearchReportsGallery
           All reports
         </button>
         <div className="min-h-0 flex-1">
-          <ResearchReportView report={openReport} {...(onAskFollowUp ? { onAskFollowUp } : {})} />
+          <ResearchReportView
+            report={openReport}
+            onSaveToLibrary={saveReportToLibrary}
+            {...(onAskFollowUp ? { onAskFollowUp } : {})}
+          />
         </div>
       </div>
     );
@@ -172,11 +199,7 @@ export function ResearchReportsGallery({ onAskFollowUp }: ResearchReportsGallery
     return <p className="px-4 py-6 text-center text-xs text-muted-foreground">Loading reports…</p>;
   }
   if (state === 'error') {
-    return (
-      <p role="alert" className="px-4 py-6 text-center text-xs text-danger">
-        {error}
-      </p>
-    );
+    return <ReportsLoadFailed message={error} onRetry={() => setAttempt((count) => count + 1)} />;
   }
   if (reports.length === 0) {
     return (

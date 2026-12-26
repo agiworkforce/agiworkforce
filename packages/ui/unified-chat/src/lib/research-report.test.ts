@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  FOLLOW_UP_GROUNDING_CHARS,
   researchReportFilename,
-  researchReportFollowUpPrompt,
   researchReportToArtifact,
   researchReportToMarkdown,
   type ResearchReportDocument,
@@ -98,24 +96,5 @@ describe('researchReportToArtifact', () => {
       content: researchReportToMarkdown(makeReport()),
     });
     expect(researchReportToArtifact(makeReport({ title: '' })).title).toBe('Research report');
-  });
-});
-
-describe('researchReportFollowUpPrompt', () => {
-  it('grounds the question in the whole report when it fits', () => {
-    const prompt = researchReportFollowUpPrompt(makeReport(), '  and then?  ');
-    expect(prompt).toContain(`<research_report>\n\n${researchReportToMarkdown(makeReport())}`);
-    expect(prompt.endsWith('</research_report>\n\nand then?')).toBe(true);
-    expect(prompt).not.toContain('[report truncated');
-  });
-
-  it('declares the cut when the report is too long to carry whole', () => {
-    const prompt = researchReportFollowUpPrompt(
-      makeReport({ content: 'x'.repeat(9_000) }),
-      'and then?',
-    );
-    expect(FOLLOW_UP_GROUNDING_CHARS).toBe(8_000);
-    expect(prompt).toContain('[report truncated after 8000 characters]');
-    expect(prompt).toContain('and then?');
   });
 });

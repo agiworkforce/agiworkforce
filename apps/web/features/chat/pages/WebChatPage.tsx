@@ -415,6 +415,7 @@ import { hasWorkSession, taskDockRunKey } from '../components/work-session/taskD
 import { ArtifactsPanel, ArtifactsToggleButton } from '../components/artifacts/ArtifactsPanel';
 import { ArtifactPanelMemory } from '../components/artifacts/ArtifactPanelMemory';
 import { ResearchPanel, ResearchToggleButton } from '../components/research/ResearchPanel';
+import type { ResearchFollowUpHandler } from '../components/research/ResearchReportView';
 import { useResearchPanelStore } from '../stores/research-panel-store';
 import {
   CLOSED_SECONDARY_PANELS,
@@ -465,6 +466,7 @@ import {
   researchReplayConfirmation,
   researchResumeSources,
 } from '../utils/research-plan';
+import { researchFollowUpAttachments } from '../utils/research-follow-up';
 import {
   notifyJobComplete,
   PanelWindowPortal,
@@ -6790,14 +6792,15 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
 
   /**
    * Send a follow-up question about a saved research report as an ordinary
-   * turn: same send path, same metering, with the report carried in the
-   * question so the answer is grounded in the run the user is reading.
+   * turn: same send path, same metering. The question alone is the person's
+   * message; a report from another chat travels with it as a file.
    */
-  const handleResearchFollowUp = useCallback(
-    (prompt: string) => {
-      handleSend(prompt);
+  const handleResearchFollowUp = useCallback<ResearchFollowUpHandler>(
+    (question, report) => {
+      const outcome = handleSend(question, researchFollowUpAttachments(report, displayedMessages));
+      if (outcome === false || outcome === SEND_GUARD_BLOCKED) setComposerPrefill(question);
     },
-    [handleSend],
+    [displayedMessages, handleSend],
   );
 
   const handleResearchRunAgain = useCallback(

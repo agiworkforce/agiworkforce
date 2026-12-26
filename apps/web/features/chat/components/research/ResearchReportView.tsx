@@ -54,12 +54,14 @@ import { toUserMessage } from '@/lib/user-error-message';
 import { extractMarkdownHeadings } from '@agiworkforce/unified-chat/markdown-headings';
 import {
   researchReportFilename,
-  researchReportFollowUpPrompt,
   researchReportToArtifact,
   researchReportBodyMarkdown,
   researchReportToMarkdown,
   type ReportArtifactInput,
+  type ResearchReportDocument,
 } from '@agiworkforce/unified-chat/research-report';
+
+export type ResearchFollowUpHandler = (question: string, report: ResearchReportDocument) => void;
 
 function citationDateLabel(citation: Citation): string | null {
   const published = formatSourceDate(citation.publishedDate);
@@ -171,11 +173,12 @@ interface ResearchReportViewProps {
    */
   onCreateArtifact?: (artifact: ReportArtifactInput) => void;
   /**
-   * Host-injected send for a grounded follow-up question. Supplied by hosts
-   * that can start a chat turn; absent elsewhere, where a composer would
-   * collect a question nothing could answer.
+   * Host-injected send for a follow-up question, with the report it is about:
+   * the question is the person's message and nothing else is put in it.
+   * Supplied by hosts that can start a chat turn; absent elsewhere, where a
+   * composer would collect a question nothing could answer.
    */
-  onAskFollowUp?: (prompt: string) => void;
+  onAskFollowUp?: ResearchFollowUpHandler;
   /**
    * Host-injected start of a new Deep Research run on the same question, so a
    * finished report can be refreshed. Supplied only by hosts that can start a
@@ -344,7 +347,7 @@ export function ResearchReportView({
   const askFollowUp = useCallback(() => {
     const question = followUp.trim();
     if (!question || !onAskFollowUp) return;
-    onAskFollowUp(researchReportFollowUpPrompt(report, question));
+    onAskFollowUp(question, report);
     setFollowUp('');
   }, [followUp, onAskFollowUp, report]);
 
