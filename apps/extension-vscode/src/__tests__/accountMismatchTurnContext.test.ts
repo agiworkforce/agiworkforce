@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as vscode from 'vscode';
+import { idleRuntimePool } from './idleRuntimePool';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import type { ManagedCloudProject } from '@agiworkforce/cloud-contracts';
@@ -46,6 +47,7 @@ type CliStatus = { signedIn: boolean; email?: string; tier?: string } | Error | 
 function cli(initial: CliStatus) {
   const state = { status: initial, asked: 0 };
   const adapter = new CliCapabilityAdapter({
+    ...idleRuntimePool(),
     forWorkspace: () => ({
       accountStatus: async () => {
         state.asked += 1;
@@ -240,6 +242,7 @@ describe('the account mismatch a turn has to respect', () => {
 
   it('does not wait for an agent too old to report its account', async () => {
     const adapter = new CliCapabilityAdapter({
+      ...idleRuntimePool(),
       forWorkspace: () => ({}),
     } as unknown as LocalRuntimePool);
 

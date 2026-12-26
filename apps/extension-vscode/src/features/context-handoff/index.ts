@@ -13,6 +13,15 @@ import {
 } from '@agiworkforce/types';
 
 import { t, tPlural } from '../../l10n';
+import {
+  checkOutCloudBranch,
+  compareWithCloud,
+  fastForward,
+  fetchFromCloud,
+  gitFailureReason,
+  type BranchComparison,
+  type FetchedBranch,
+} from './cloudBranch';
 
 export { openDeveloperSessionLink, resumePendingDeveloperSession } from './developerSessionLink';
 export {
@@ -48,7 +57,10 @@ export interface LocalCheckoutRepository {
   rootPath: string;
   /** Paths the working tree or index has changed and no commit holds yet. */
   dirtyPaths: string[];
-  fetch: () => Promise<void>;
+  currentBranch: string | undefined;
+  fetch: (branch: string) => Promise<FetchedBranch>;
+  compareWithCloud: (branch: string) => Promise<BranchComparison>;
+  fastForward: (branch: string) => Promise<void>;
   checkout: (branch: string) => Promise<void>;
 }
 
@@ -69,7 +81,9 @@ export interface CloudResultPullHost {
 }
 
 export type CloudResultPullOutcome =
-  | { status: 'pulled'; branch: string }
+  | { status: 'pulled'; branch: string; newCommits?: number }
+  | { status: 'own-commits'; branch: string }
+  | { status: 'not-in-cloud'; branch: string }
   | { status: 'cancelled' }
   | { status: 'no-repository' }
   | { status: 'unknown-repository' }
@@ -83,6 +97,7 @@ export type CloudResultPullOutcome =
  * A checkout with uncommitted work is the failure this guard exists for: the
  * branch switch would take that work with it or refuse halfway, so nothing
  * runs until the reader has seen the exact files at stake and said yes.
+ * A branch that is already here only ever moves forward to the cloud's commit.
  */
 export async function pullCloudResultIntoCheckout(
   handoff: CloudTaskHandoff,
@@ -112,24 +127,48 @@ export async function pullCloudResultIntoCheckout(
     return { status: 'ambiguous-repository' };
   }
   const repository = lookup.repository;
-  if (repository.dirtyPaths.length > 0) {
+  const { branch } = handoff;
+  const switches = repository.currentBranch !== branch;
+  if (switches && repository.dirtyPaths.length > 0) {
     const confirmed = await host.confirmOverwrite(
       repository.dirtyPaths,
-      handoff.branch,
+      branch,
       repository.rootPath,
     );
     if (!confirmed) return { status: 'cancelled' };
   }
+  let comparison: BranchComparison;
   try {
-    await repository.fetch();
-    await repository.checkout(handoff.branch);
+    if ((await repository.fetch(branch)) === 'not-in-cloud') {
+      host.report(t('handoff.notInCloud', { branch }));
+      return { status: 'not-in-cloud', branch };
+    }
+    comparison = await repository.compareWithCloud(branch);
+    if (comparison.status === 'here' && comparison.ownCommits > 0) {
+      host.report(tPlural('handoff.ownCommits', comparison.ownCommits, { branch }));
+      return { status: 'own-commits', branch };
+    }
+    if (comparison.status === 'here' && comparison.newCommits > 0) {
+      await repository.fastForward(branch);
+    }
+    if (switches) await repository.checkout(branch);
   } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
+    const reason = gitFailureReason(error);
     host.report(`The cloud branch could not be checked out, ${reason}`);
     return { status: 'failed', reason };
   }
-  host.report(`${repository.rootPath} (${repository.repository}) is now on ${handoff.branch}.`);
-  return { status: 'pulled', branch: handoff.branch };
+  if (comparison.status === 'absent') {
+    host.report(`${repository.rootPath} (${repository.repository}) is now on ${branch}.`);
+    return { status: 'pulled', branch };
+  }
+  const { newCommits } = comparison;
+  const place = { folder: repository.rootPath, branch };
+  host.report(
+    newCommits > 0
+      ? tPlural('handoff.newCommits', newCommits, place)
+      : t('handoff.upToDate', place),
+  );
+  return { status: 'pulled', branch, newCommits };
 }
 
 export function describeDirtyOverwrite(
@@ -157,24 +196,27 @@ interface GitRepositoryApi {
     remotes: Array<{ name: string; fetchUrl?: string }>;
     HEAD?: { name?: string; upstream?: { remote: string; name: string }; ahead?: number };
   };
-  fetch: () => Promise<void>;
+  fetch: (remote: string, ref: string) => Promise<void>;
   checkout: (branch: string) => Promise<void>;
 }
 
-async function openGitRepositories(): Promise<GitRepositoryApi[] | null> {
+interface GitApi {
+  git?: { path?: string };
+  repositories: GitRepositoryApi[];
+}
+
+async function openGitApi(): Promise<GitApi | null> {
   if (vscode.workspace.workspaceFolders?.[0] === undefined) return null;
   const extension = vscode.extensions.getExtension('vscode.git');
   if (extension === undefined) return null;
   if (!extension.isActive) await extension.activate();
-  return (
-    extension.exports as { getAPI: (version: number) => { repositories: GitRepositoryApi[] } }
-  ).getAPI(1).repositories;
+  return (extension.exports as { getAPI: (version: number) => GitApi }).getAPI(1);
 }
 
 async function workspaceGitRepository(): Promise<GitRepositoryApi | null> {
-  const repositories = await openGitRepositories();
+  const repositories = (await openGitApi())?.repositories;
   const folder = vscode.workspace.workspaceFolders?.[0];
-  if (repositories === null || folder === undefined) return null;
+  if (repositories === undefined || folder === undefined) return null;
   return (
     repositories.find((candidate) => candidate.rootUri.fsPath === folder.uri.fsPath) ??
     repositories[0] ??
@@ -188,21 +230,35 @@ function repositoryRemoteNames(repository: GitRepositoryApi): string[] {
     .filter((name): name is string => name !== null);
 }
 
-function checkoutRepository(repository: string, git: GitRepositoryApi): LocalCheckoutRepository {
+function checkoutRepository(
+  repository: string,
+  git: GitRepositoryApi,
+  gitPath: string,
+): LocalCheckoutRepository {
+  const remote =
+    git.state.remotes.find(
+      ({ fetchUrl }) => fetchUrl !== undefined && githubRepositoryName(fetchUrl) === repository,
+    )?.name ?? 'origin';
+  const cloudGit = { gitPath, rootPath: git.rootUri.fsPath, remote };
   return {
     repository,
     rootPath: git.rootUri.fsPath,
     dirtyPaths: [...git.state.workingTreeChanges, ...git.state.indexChanges].map((change) =>
       vscode.workspace.asRelativePath(change.uri),
     ),
-    fetch: () => git.fetch(),
-    checkout: (branch: string) => git.checkout(branch),
+    currentBranch: git.state.HEAD?.name,
+    fetch: (branch: string) =>
+      fetchFromCloud(cloudGit, (from, refspec) => git.fetch(from, refspec), branch),
+    compareWithCloud: (branch: string) => compareWithCloud(cloudGit, branch),
+    fastForward: (branch: string) => fastForward(cloudGit, branch, git.state.HEAD?.name === branch),
+    checkout: (branch: string) =>
+      checkOutCloudBranch(cloudGit, branch, (name) => git.checkout(name)),
   };
 }
 
 async function findGitRepositoryByName(repository: string): Promise<LocalRepositoryLookup> {
-  const repositories = await openGitRepositories();
-  const matches = (repositories ?? []).filter((candidate) =>
+  const api = await openGitApi();
+  const matches = (api?.repositories ?? []).filter((candidate) =>
     repositoryRemoteNames(candidate).includes(repository),
   );
   const [only, ...others] = matches;
@@ -213,7 +269,10 @@ async function findGitRepositoryByName(repository: string): Promise<LocalReposit
       rootPaths: matches.map((candidate) => candidate.rootUri.fsPath),
     };
   }
-  return { status: 'found', repository: checkoutRepository(repository, only) };
+  return {
+    status: 'found',
+    repository: checkoutRepository(repository, only, api?.git?.path ?? 'git'),
+  };
 }
 
 const GITHUB_REMOTE_RE = /github\.com[:/]([^/\s]+)\/([^/\s]+?)(?:\.git)?\/?$/i;

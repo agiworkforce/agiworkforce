@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 The commands of the Command Palette and their keys that open the chat, choose how it works, and work on code, changes, Git and the terminal. The account and list commands are in `vscode/commands-account-and-lists.md`, sessions and context in `vscode/commands-sessions-and-context.md`.
 

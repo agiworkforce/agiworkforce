@@ -251,7 +251,9 @@ import {
 } from '../features/model-picker/modelConstants';
 import { recordFailure } from './subsystemHealth';
 import { markInUse } from './startupWork';
+import { applyRuntimeChange, restartOnRequest } from './runtimeRestart';
 import { setAgentEffortWithConsent } from '../features/permissions/agentModeConsent';
+import { carryChatMode } from '../features/permissions/chatModes';
 import { SettingsPanel } from '../features/settings';
 import {
   buildReachabilityQuickPickItems,
@@ -1225,7 +1227,8 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
     }),
     register('agi-workforce.restartLocalRuntime', async () => {
       try {
-        const result = await localRuntimes.restartAll();
+        const result = await restartOnRequest(localRuntimes);
+        if (result === undefined) return { ok: false as const, error: 'cancelled' };
         conversationTreeProvider.refresh();
         const message =
           result.restartedWorkspaces === 0
@@ -1263,7 +1266,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
         return { ok: false as const };
       }
       try {
-        await localRuntimes.restartAll();
+        await applyRuntimeChange(localRuntimes, 'wait');
         vscode.window.showInformationMessage(cliProbeMessage(result, environment));
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
@@ -1819,6 +1822,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
         vscode.window.showWarningMessage(`${PRODUCT_NAMES.code}: Developer session not found.`);
         return;
       }
+      await carryChatMode(context, thread.id, forkedId);
       if (requestingChat !== undefined && requestingChat !== sidebarProvider) {
         await requestingChat.resumeConversation(forkedId);
         return;
@@ -2122,7 +2126,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
     register('agi-workforce.openActionSheet', async () => {
       const checkpointChat = focusedChat() ?? ChatEditorPanel.activePanel() ?? sidebarProvider;
       const currentModel = normalizeConfiguredModelId(sidebarProvider.activeModel());
-      const currentMode = Config.agentMode();
+      const currentMode = modeTarget().sessionAgentMode();
       const currentEffort = Config.agentEffort();
 
       type ActionSheetAction =
@@ -2250,7 +2254,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
 
     register('agi-workforce.setAgentMode', async () => {
       const target = modeTarget();
-      const currentMode = Config.agentMode();
+      const currentMode = target.sessionAgentMode();
       const currentlyEditOnly = target.editsAutomatically();
       type ModeItem = vscode.QuickPickItem & {
         mode: 'ask' | 'auto' | 'plan' | 'bypass';
@@ -2311,7 +2315,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
       if (modePick !== undefined) {
         // The chat applies the mode the way its own menu does, consent included.
         await target.chooseAgentMode(modePick.mode, modePick.editAutomatically);
-        const applied = Config.agentMode();
+        const applied = target.sessionAgentMode();
         if (applied === modePick.mode) {
           vscode.window.showInformationMessage(
             `${PRODUCT_NAMES.code} agent mode set to: ${modeLabel(applied, target.editsAutomatically())}`,
@@ -2572,13 +2576,13 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
         'plan',
         'bypass',
       ];
-      const current = Config.agentMode();
+      const target = chatTarget();
+      const current = target.sessionAgentMode();
       const idx = modes.indexOf(current);
       const next: 'ask' | 'auto' | 'plan' | 'bypass' = modes[(idx + 1) % modes.length] ?? 'auto';
       // The chat applies it the way its own menu does, so Bypass still asks for consent.
-      const target = chatTarget();
       await target.chooseAgentMode(next, false);
-      if (Config.agentMode() === next) {
+      if (target.sessionAgentMode() === next) {
         vscode.window.setStatusBarMessage(
           `$(robot) ${PRODUCT_NAMES.code} mode: ${modeLabel(next, target.editsAutomatically())}`,
           2000,
@@ -2667,7 +2671,9 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
         accountToken !== undefined,
         accountIdentity ?? undefined,
       );
-      items.push(...buildTrustReviewItems(Config.agentMode(), accountIdentity ?? undefined));
+      items.push(
+        ...buildTrustReviewItems(modeTarget().sessionAgentMode(), accountIdentity ?? undefined),
+      );
       if (freePlan) {
         items.push(
           { label: 'Usage', kind: vscode.QuickPickItemKind.Separator },

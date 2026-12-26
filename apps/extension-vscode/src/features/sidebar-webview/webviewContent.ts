@@ -5449,6 +5449,7 @@ export function getWebviewContent(
         }
       }
       delete retryPayload.followUpBehavior;
+      retryPayload.retryOf = lastSendPayload.clientMessageId;
       if (model) retryPayload.model = model;
       retryPayload.clientMessageId = 'msg-' + Date.now() + '-' + (++clientMessageSeq);
       lastSendPayload = retryPayload;
@@ -7093,15 +7094,15 @@ export function getWebviewContent(
       });
     }
 
-    function sendMessage(oneTurnBehavior, generatedText) {
-      if (composerBlocked() || awaitingComposerThread) return;
+    function sendMessage(oneTurnBehavior, generatedText, generatedReferences) {
+      if (composerBlocked() || awaitingComposerThread) return false;
       const generated = typeof generatedText === 'string';
       var isFollowUp = streaming;
       const typedText = generated ? generatedText.trim() : userInput.value.trim();
       var sideMatch = generated ? null : typedText.match(/^\\/(?:btw|side)\\s+([\\s\\S]+)$/);
       if (sideMatch) {
         askSideQuestion(sideMatch[1].trim());
-        return;
+        return true;
       }
       if (!generated && /^\\/plan\\s+open$/i.test(typedText)) {
         userInput.value = '';
@@ -7110,19 +7111,19 @@ export function getWebviewContent(
         syncSendState();
         closeSlashMenu();
         vscode.postMessage({ type: 'openPlanDocument' });
-        return;
+        return true;
       }
       const text = generated ? typedText : typedText || (pendingAttachmentCount === 1
         ? 'Please analyze the attached file.'
         : pendingAttachmentCount > 1
           ? 'Please analyze the attached files.'
           : '');
-      if (!text) return;
+      if (!text) return false;
       if (text.length > MAX_SEND_MESSAGE_CHARS) {
         refuseOverLimit('Too long to send', text.length, MAX_SEND_MESSAGE_CHARS, 'characters');
-        return;
+        return false;
       }
-      var activeFileReferences = generated ? [] : pendingFileReferences
+      var activeFileReferences = (generated ? generatedReferences || [] : pendingFileReferences)
         .filter(function(ref) { return text.indexOf(ref.token) !== -1; })
         .map(function(ref) { return ref.reference; });
       if (activeFileReferences.length > MAX_SEND_MESSAGE_REFERENCES) {
@@ -7132,7 +7133,7 @@ export function getWebviewContent(
           MAX_SEND_MESSAGE_REFERENCES,
           'files'
         );
-        return;
+        return false;
       }
       if (!generated) clearComposerLimit();
 
@@ -7183,7 +7184,16 @@ export function getWebviewContent(
       }
       lastSendPayload = sendPayload;
       vscode.postMessage({ type: 'sendMessage', payload: sendPayload });
-      if (generated) return;
+      if (generated) {
+        if (activeFileReferences.length > 0) {
+          sentComposerState = {
+            clientMessageId: clientMessageId,
+            references: generatedReferences,
+            browseWeb: browseWebEnabled
+          };
+        }
+        return true;
+      }
       sentComposerState = {
         clientMessageId: clientMessageId,
         references: pendingFileReferences,
@@ -7191,6 +7201,7 @@ export function getWebviewContent(
       };
       pendingFileReferences = [];
       setBrowseWebEnabled(false);
+      return true;
     }
 
     // ── Event listeners ───────────────────────────────────────────────────────
@@ -10070,10 +10081,8 @@ export function getWebviewContent(
           expectedComposer.revision !== composerBinding.revision ||
           expectedComposer.epoch !== sessionBinding.epoch
         )) return;
-        userInput.value = msg.payload.text || '';
-        saveComposerDraft();
-        syncSendState();
-        pendingFileReferences = (msg.payload.references || []).map(function(reference) {
+        const draftText = msg.payload.text || '';
+        const draftReferences = (msg.payload.references || []).map(function(reference) {
           var range = reference.range;
           var endLine = range && range.endCharacter === 0 && range.endLine > range.startLine
             ? range.endLine
@@ -10081,11 +10090,14 @@ export function getWebviewContent(
           var suffix = range ? '#L' + (range.startLine + 1) + '-L' + endLine : '';
           return { token: '@' + reference.path + suffix, reference: reference };
         });
-        autoResize();
-        userInput.focus();
-        if (msg.payload.submit && (!expectedComposer || (
+        const maySubmit = msg.payload.submit && (!expectedComposer || (
           pendingAttachmentCount === 0 && Object.keys(pendingAttachmentChips).length === 0
-        ))) sendMessage();
+        ));
+        if (!maySubmit || !sendMessage(undefined, draftText, draftReferences)) {
+          if (msg.payload.before === true && /^\\/\\S+ $/.test(draftText)) placeStarter(draftText);
+          else addToComposer(draftText, draftReferences, msg.payload.before === true);
+        }
+        userInput.focus();
       }
 
       else if (msg.type === 'composerThreadStarted') {
@@ -10226,7 +10238,16 @@ export function getWebviewContent(
 
       else if (msg.type === 'addUserMessage') {
         hideEmptyState();
-        addMessage('user', msg.payload.text);
+        const addedMessage = addMessage('user', msg.payload.text);
+        if (msg.payload.clientMessageId) {
+          addedMessage.setAttribute('data-client-message-id', msg.payload.clientMessageId);
+          lastSendPayload = {
+            text: msg.payload.text,
+            browseWeb: false,
+            clientMessageId: msg.payload.clientMessageId,
+            standalone: true
+          };
+        }
       }
 
       else if (msg.type === 'modeChanged') {
@@ -11478,6 +11499,38 @@ export function getWebviewContent(
       userInput.setSelectionRange(text.length, text.length);
     }
 
+    function addToComposer(text, references, before) {
+      const written = userInput.value;
+      if (written.trim() === '') {
+        pendingFileReferences = [];
+        userInput.value = text;
+      } else if (before) {
+        userInput.value = text + (/\\s$/.test(text) ? '' : '\\n\\n') + written;
+      } else {
+        userInput.value = written.replace(/\\s+$/, '') + '\\n\\n' + text;
+      }
+      references.forEach(function(added) {
+        if (!pendingFileReferences.some(function(ref) { return ref.token === added.token; })) {
+          pendingFileReferences.push(added);
+        }
+      });
+      autoResize();
+      saveComposerDraft();
+      syncSendState();
+      userInput.focus();
+      userInput.setSelectionRange(userInput.value.length, userInput.value.length);
+    }
+
+    var placedStarter = '';
+    function placeStarter(starter) {
+      if (placedStarter && userInput.value.indexOf(placedStarter) === 0) {
+        prefillComposer(starter + userInput.value.slice(placedStarter.length));
+      } else {
+        addToComposer(starter, [], true);
+      }
+      placedStarter = starter;
+    }
+
     function buildSuggestionRow(label, detail, onPick) {
       var row = document.createElement('button');
       row.type = 'button';
@@ -11519,12 +11572,12 @@ export function getWebviewContent(
       }));
       appendSuggestionGroup(block, 'Skills', startSuggestions.skills.map(function (skill) {
         return buildSuggestionRow(skill.name, skill.description, function () {
-          prefillComposer('Use the ' + skill.name + ' skill to ');
+          placeStarter('Use the ' + skill.name + ' skill to ');
         });
       }));
       appendSuggestionGroup(block, 'Connected apps', startSuggestions.connectors.map(function (connector) {
         return buildSuggestionRow(connector.name, 'Ask with it', function () {
-          prefillComposer('Using ' + connector.name + ', ');
+          placeStarter('Using ' + connector.name + ', ');
         });
       }));
       emptyStateEl.classList.toggle(
