@@ -71,15 +71,33 @@ function conversationLoadErrorMessage(err: unknown): string {
     : CONVERSATION_LOAD_RETRY_MESSAGE;
 }
 
+function withSavedReply(cached: Message, saved: Message): Message {
+  if (!cached.followedAfterReload) return cached;
+  // The page's own save of the reply can land before the server's, and says nothing of the research.
+  if (cached.metadata?.research && !saved.metadata?.research) return cached;
+  return {
+    ...saved,
+    content: saved.content.length >= cached.content.length ? saved.content : cached.content,
+    metadata: { ...cached.metadata, ...saved.metadata },
+  };
+}
+
 function extendedCachedTranscript(
   cached: readonly Message[],
   loaded: readonly Message[],
 ): Message[] | null {
-  if (loaded.length <= cached.length) return null;
   const loadedIds = new Set(loaded.map((message) => message.id));
   if (!cached.every((message) => loadedIds.has(message.id))) return null;
   const cachedById = new Map(cached.map((message) => [message.id, message]));
-  return loaded.map((message) => cachedById.get(message.id) ?? message);
+  let changed = loaded.length > cached.length;
+  const transcript = loaded.map((message) => {
+    const held = cachedById.get(message.id);
+    if (!held) return message;
+    const shown = withSavedReply(held, message);
+    changed ||= shown !== held;
+    return shown;
+  });
+  return changed ? transcript : null;
 }
 
 function parseRetryAfterMs(header: string | null): number | null {

@@ -599,6 +599,11 @@ export interface Message {
    * owed that correction. Per-turn and not persisted.
    */
   turnDetachable?: boolean;
+  /**
+   * This page picked the reply up from its run after a reload, so the saved reply can hold more
+   * than is shown; the next read of the chat takes it. Never saved.
+   */
+  followedAfterReload?: boolean;
   secretRedactionCount?: number;
   truncatedAttachments?: string[];
   /**

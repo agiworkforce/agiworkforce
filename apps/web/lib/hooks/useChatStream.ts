@@ -234,6 +234,7 @@ import {
   parseResearchPlanEvent,
   parseResearchPlanTitle,
   rendersResearchPlan,
+  researchFromRunEvent,
   stoppedResearchSteps,
 } from '@/features/chat/utils/research-plan';
 import {
@@ -1693,6 +1694,7 @@ export async function reattachRunningTurn(
       store.setActiveLeaf(conversationId, run.assistantMessageId);
     }
   }
+  store.updateMessage(run.assistantMessageId, { followedAfterReload: true }, conversationId);
   onAttached();
   await continueRemotelyAnsweredTurn(
     run.assistantMessageId,
@@ -2359,6 +2361,9 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
   let currentResearch: MessageResearchState | undefined = seedMetadata?.research
     ? { ...seedMetadata.research }
     : undefined;
+  // What a run's journal says of its research is less than the server keeps with the reply, so it
+  // is shown and never saved over that.
+  let researchFromJournal = false;
   let currentAgiWorkPlan: MessageMetadata['agiWorkPlan'] = seedMetadata?.agiWorkPlan;
   let currentAgiWorkPlanReview: AgiWorkPlanReview | undefined = seedMetadata?.agiWorkPlanReview;
   let currentGeneratedFiles: MessageMetadata['generatedFiles'] = seedMetadata?.generatedFiles;
@@ -3202,7 +3207,7 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
             role: 'assistant',
             content: fullContent || EMPTY_KEPT_ASSISTANT_CONTENT,
             model,
-            metadata,
+            metadata: researchFromJournal ? { ...metadata, research: undefined } : metadata,
             ...(ctx.assistantParentId ? { parentId: ctx.assistantParentId } : {}),
           },
           getAuthToken,
@@ -3586,6 +3591,12 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
             sawRealAgentEvent = true;
             applyTurnEvidence(envelope);
             patchMessageMeta({ agentActivity: currentAgentActivity });
+            const followedResearch = researchFromRunEvent(currentResearch, envelope);
+            if (followedResearch && followedResearch !== currentResearch) {
+              researchFromJournal = true;
+              currentResearch = followedResearch;
+              setResearchState(assistantMessageId, followedResearch, conversationId);
+            }
             if (envelope.event.type === 'artifact-produced') {
               currentGeneratedFiles = mergeProducedFile(
                 currentGeneratedFiles,
@@ -4634,6 +4645,7 @@ export function useChatStream(
     let adopted = false;
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let savedReplyTimer: ReturnType<typeof setTimeout> | undefined;
     let stopped = false;
     let announcedSettled = false;
 
@@ -4753,6 +4765,18 @@ export function useChatStream(
             if (current?.runId === runId && !cancellationsRef.current.has(runId)) {
               activeRunsRef.current.delete(reattachedConversationId);
             }
+            // The saved reply holds what the journal does not (sources, the whole plan). The server
+            // writes it just after the run's last event, so it is read again if that was too soon.
+            const readSavedReply = () => {
+              if (stopped) return;
+              const reply = findConversationMessage(
+                reattachedConversationId,
+                recovery.assistantMessageId as string,
+              );
+              if (reply?.followedAfterReload) announceInFlightTurnSettled(reattachedConversationId);
+            };
+            readSavedReply();
+            savedReplyTimer = setTimeout(readSavedReply, IN_FLIGHT_TURN_RECHECK_MS);
           });
         }
         timer = setTimeout(() => void ask(), IN_FLIGHT_TURN_RECHECK_MS);
@@ -4783,6 +4807,7 @@ export function useChatStream(
       controller.abort();
       if (!adopted) authority.retire();
       if (timer) clearTimeout(timer);
+      if (savedReplyTimer) clearTimeout(savedReplyTimer);
     };
   }, [
     activeConversationId,

@@ -59,7 +59,12 @@ import type {
   ResearchStep,
   ReasoningReplayBlock,
 } from '@agiworkforce/types';
-import { DEFAULT_RESEARCH_DELIVERABLE, RESEARCH_PAUSED_REASON } from '@agiworkforce/types';
+import {
+  DEFAULT_RESEARCH_DELIVERABLE,
+  RESEARCH_PAUSED_REASON,
+  RESEARCH_STATUS_PROGRESS_ID,
+  researchStepProgressId,
+} from '@agiworkforce/types';
 import { cloudAgentRunSteerProgressId } from '@agiworkforce/cloud-contracts';
 import { executeClarifyTool } from '@/lib/services/clarify-tool-service';
 import {
@@ -468,9 +473,6 @@ function threadShape(messages: ProcessedRequest['llmRequest']['messages']): unkn
 function contextDigest(value: unknown): string {
   return createHash('sha256').update(JSON.stringify(value)).digest('hex');
 }
-
-export const RESEARCH_STATUS_PROGRESS_ID = 'research';
-export const RESEARCH_STEP_PROGRESS_PREFIX = 'research-step:';
 
 // ─── SSE helpers ──────────────────────────────────────────────────────────────
 
@@ -2112,7 +2114,7 @@ export async function* runResearchLoop(
       emittedStepProgress.set(step.id, signature);
       events += eventStream.emit({
         type: 'progress-update',
-        progressId: `${RESEARCH_STEP_PROGRESS_PREFIX}${step.id}`,
+        progressId: researchStepProgressId(step),
         summary: step.description,
         ...(step.note ? { detail: step.note } : {}),
         status: progress,

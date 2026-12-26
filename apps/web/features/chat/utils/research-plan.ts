@@ -1,10 +1,13 @@
 import {
+  RESEARCH_STATUS_PROGRESS_ID,
   isResearchStep,
+  parseResearchStepProgressId,
+  type AgentEventEnvelope,
   type AgentEventSource,
   type ClarifyQuestion,
   type ResearchStep,
 } from '@agiworkforce/types';
-import type { Message } from '@shared/stores/web-chat-store';
+import type { Message, MessageResearchState } from '@shared/stores/web-chat-store';
 import type { WebSearchResults } from '../types/message-metadata';
 
 export function parseResearchPlanEvent(payload: unknown): ResearchStep[] | null {
@@ -278,4 +281,80 @@ export function rendersResearchPlan(
 ): boolean {
   if (!research) return false;
   return research.phase === 'awaiting_approval' || (research.steps?.length ?? 0) > 0;
+}
+
+const RUNNING_PHASES: ReadonlySet<MessageResearchState['phase']> = new Set([
+  'planning',
+  'searching',
+  'synthesizing',
+]);
+
+function phaseWhileRunning(steps: readonly ResearchStep[]): MessageResearchState['phase'] {
+  if (steps.some((step) => step.type === 'synthesize')) return 'synthesizing';
+  return steps.some((step) => step.status !== 'pending') ? 'searching' : 'planning';
+}
+
+/**
+ * A run followed from its journal, after a reload or a lost connection, sends no research frames:
+ * its progress events are all there is to draw the run from. Returns `current` for any other event.
+ */
+export function researchFromRunEvent(
+  current: MessageResearchState | undefined,
+  { event, emittedAtMs }: Pick<AgentEventEnvelope, 'event' | 'emittedAtMs'>,
+): MessageResearchState | undefined {
+  const startedAt = current?.startedAt ?? new Date(emittedAtMs).toISOString();
+  const elapsedMs = Math.max(0, emittedAtMs - Date.parse(startedAt));
+  const steps = current?.steps ?? [];
+
+  if (event.type === 'progress-update') {
+    if (event.progressId === RESEARCH_STATUS_PROGRESS_ID) {
+      return {
+        ...current,
+        startedAt,
+        elapsedMs,
+        label: event.summary,
+        phase:
+          event.status === 'failed'
+            ? 'error'
+            : event.status === 'completed'
+              ? 'complete'
+              : phaseWhileRunning(steps),
+        ...(event.status === 'failed' ? { error: event.summary } : {}),
+      };
+    }
+    const reference = parseResearchStepProgressId(event.progressId);
+    if (!reference) return current;
+    const step: ResearchStep = {
+      ...steps.find((candidate) => candidate.id === reference.id),
+      ...reference,
+      description: event.summary,
+      status: event.status,
+      ...(event.detail ? { note: event.detail } : {}),
+    };
+    const next = steps.some((candidate) => candidate.id === step.id)
+      ? steps.map((candidate) => (candidate.id === step.id ? step : candidate))
+      : [...steps, step];
+    return {
+      ...current,
+      startedAt,
+      steps: next,
+      phase:
+        current && !RUNNING_PHASES.has(current.phase) ? current.phase : phaseWhileRunning(next),
+    };
+  }
+
+  if (!current || !RUNNING_PHASES.has(current.phase)) return current;
+  if (event.type === 'lifecycle' && event.phase === 'paused' && steps.length > 0) {
+    const started = steps.some((step) => step.status !== 'pending');
+    return { ...current, elapsedMs, phase: started ? 'paused' : 'awaiting_approval' };
+  }
+  if (event.type === 'stop' && event.reason === 'cancelled') {
+    return {
+      ...current,
+      elapsedMs,
+      phase: 'interrupted',
+      steps: stoppedResearchSteps(current.steps, RESEARCH_STOPPED_STEP_NOTE),
+    };
+  }
+  return current;
 }

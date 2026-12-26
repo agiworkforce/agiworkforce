@@ -402,6 +402,23 @@ export const RESEARCH_STEP_TYPES: readonly ResearchStep['type'][] = [
   'verify',
 ] as const;
 
+/** The progress ids a research run journals under, which a page that joins a run late reads it from. */
+export const RESEARCH_STATUS_PROGRESS_ID = 'research';
+const RESEARCH_STEP_PROGRESS_PREFIX = 'research-step:';
+
+export function researchStepProgressId(step: Pick<ResearchStep, 'id' | 'type'>): string {
+  return `${RESEARCH_STEP_PROGRESS_PREFIX}${step.type}:${step.id}`;
+}
+
+export function parseResearchStepProgressId(
+  progressId: string,
+): Pick<ResearchStep, 'id' | 'type'> | null {
+  if (!progressId.startsWith(RESEARCH_STEP_PROGRESS_PREFIX)) return null;
+  const [type, ...id] = progressId.slice(RESEARCH_STEP_PROGRESS_PREFIX.length).split(':');
+  const known = RESEARCH_STEP_TYPES.find((candidate) => candidate === type);
+  return known && id.length > 0 ? { type: known, id: id.join(':') } : null;
+}
+
 export function isResearchStep(value: unknown): value is ResearchStep {
   if (!value || typeof value !== 'object') return false;
   const step = value as Record<string, unknown>;

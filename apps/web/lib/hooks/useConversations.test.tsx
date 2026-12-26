@@ -951,6 +951,50 @@ describe('useConversations.loadConversation pagination races', () => {
       expect(state.activeLeafByConversation[DEEP_LINK_CONVERSATION.id]).toBe(newerId);
     });
 
+    it.each([
+      ['takes the saved reply over one followed after a reload', { phase: 'complete', sources: 4 }],
+      ['keeps a followed reply until the saved one has its research', undefined],
+    ] as const)('%s', async (_name, savedResearch) => {
+      const [cached] = useChatStore.getState().messagesByConversation[DEEP_LINK_CONVERSATION.id]!;
+      useChatStore.getState().setActiveConversation(DEEP_LINK_CONVERSATION.id);
+      useChatStore.getState().updateMessage(
+        cached!.id,
+        {
+          role: 'assistant',
+          followedAfterReload: true,
+          metadata: { thinkingContent: 'kept', research: { phase: 'complete', steps: [] } },
+        },
+        DEEP_LINK_CONVERSATION.id,
+      );
+      const fetchBefore = vi.mocked(fetch).getMockImplementation()!;
+      vi.mocked(fetch).mockImplementation(async (input, init) => {
+        const response = await fetchBefore(input, init);
+        if (!String(input).includes(DEEP_LINK_CONVERSATION.id)) return response;
+        const body = (await response.json()) as {
+          messages: Array<{ id: string; metadata?: unknown }>;
+          total: number;
+        };
+        const messages = body.messages
+          .filter((message) => message.id === cached!.id)
+          .map((message) => ({
+            ...message,
+            role: 'assistant',
+            metadata: savedResearch ? { research: savedResearch } : {},
+          }));
+        return new Response(JSON.stringify({ ...body, messages, total: messages.length }));
+      });
+      const { result } = renderHook(() => useConversations());
+
+      await act(async () => {
+        await result.current.refreshOpenConversation(DEEP_LINK_CONVERSATION.id);
+      });
+
+      const [shown] = useChatStore.getState().messagesByConversation[DEEP_LINK_CONVERSATION.id]!;
+      expect(shown?.metadata?.thinkingContent).toBe('kept');
+      expect(shown?.metadata?.research?.sources).toBe(savedResearch?.sources);
+      expect(shown?.followedAfterReload).toBe(savedResearch ? undefined : true);
+    });
+
     it('keeps the cached transcript while a turn is streaming in it', async () => {
       useChatStore.setState({ streamingConversationIds: [DEEP_LINK_CONVERSATION.id] });
       const { result } = renderHook(() => useConversations());
