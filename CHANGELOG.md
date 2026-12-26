@@ -26,6 +26,13 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - In VS Code you can choose any reasoning effort for the first message of a new chat, not only from the second one.
 - VS Code no longer says that a chat continued in another app after you summarize it, and the line that says what was summarized stays.
 - VS Code says in plain words when a plan limit is reached, and no longer asks for an OpenAI key above models of other providers.
+- A coding chat stays with its project when you switch to another workspace on the website and back, and one you took out of a project stays out.
+- A coding chat follows the project of its folder also after you rename it or reply to it on the website.
+- When a project is deleted, its coding chats say so instead of saying that they were moved.
+- After you restore an archived project, coding chats use its files again when you open the chat again, or within a minute.
+- VS Code follows an account project's instructions as they are now on the website, up to the full length the website allows. If your account cannot be reached, it goes on with the copy it has.
+- With an older AGI CLI, a cloud coding chat in VS Code still gets the instructions of the project you applied.
+- The offer to continue in a copy comes back after the next reply if the copy could not be made.
 
 ## [Unreleased, attaching tabs in Chrome], 2026-12-25
 
