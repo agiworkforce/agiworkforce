@@ -18,6 +18,11 @@ import { resolveNewChatTemporary } from '@/lib/temporary-chat-policy';
 import { readPersistedAttachments } from '@/features/chat/lib/persisted-attachments';
 import { readPersistedRouteLane } from '@agiworkforce/cloud-contracts';
 import { CONVERSATION_NOT_FOUND_MESSAGE } from '@/lib/conversation-load-error';
+import {
+  noteServerRows,
+  reconcileCachedTranscript,
+  transcriptBeforeRead,
+} from '@/features/chat/lib/cached-transcript';
 import { readPersistedSendEffort } from '@/features/chat/lib/persisted-send-effort';
 import { useThinkingStore } from '@shared/stores/thinking-store';
 import { hasPendingDraftClear } from '@/features/chat/lib/pending-draft-clear';
@@ -69,23 +74,6 @@ function conversationLoadErrorMessage(err: unknown): string {
   return typeof status === 'number' && CONVERSATION_NOT_FOUND_STATUSES.has(status)
     ? CONVERSATION_NOT_FOUND_MESSAGE
     : CONVERSATION_LOAD_RETRY_MESSAGE;
-}
-
-function extendedCachedTranscript(
-  cached: readonly Message[],
-  loaded: readonly Message[],
-): Message[] | null {
-  if (loaded.length <= cached.length) return null;
-  const loadedIds = new Set(loaded.map((message) => message.id));
-  if (!cached.every((message) => loadedIds.has(message.id))) return null;
-  const cachedById = new Map(cached.map((message) => [message.id, message]));
-  return loaded.map((message) => {
-    const kept = cachedById.get(message.id);
-    if (!kept) return message;
-    // The server's leaf comes with these rows and is only a path through its own parents.
-    const parentId = message.parentId ?? null;
-    return (kept.parentId ?? null) === parentId ? kept : { ...kept, parentId };
-  });
 }
 
 function parseRetryAfterMs(header: string | null): number | null {
@@ -739,9 +727,15 @@ export function useConversations(): UseConversationsReturn {
 
       try {
         let offset = 0;
+        let firstTotal: number | undefined;
+        let readAgain = true;
+        let missesMessages = false;
         let loadedConversationWire: ManagedCloudConversationWire | undefined;
         const loadedMessageWires: ManagedCloudMessageWire[] = [];
         const loadedMessageIds = new Set<string>();
+        const beforeRead = transcriptBeforeRead(
+          useChatStore.getState().messagesByConversation[id] ?? [],
+        );
 
         for (;;) {
           const response = await authority.fetch(
@@ -770,7 +764,21 @@ export function useConversations(): UseConversationsReturn {
             loadedMessageIds.add(message.id);
           }
           loadedMessageWires.push(...page.messages);
-          if (!page.hasMore) break;
+          firstTotal ??= page.total;
+          if (!page.hasMore) {
+            // Pages are counted from the start, so a message deleted elsewhere between
+            // two of them moves a live one into neither.
+            missesMessages =
+              offset > 0 && (page.total !== firstTotal || loadedMessageWires.length !== page.total);
+            if (!missesMessages || !readAgain) break;
+            readAgain = false;
+            offset = 0;
+            firstTotal = undefined;
+            loadedConversationWire = undefined;
+            loadedMessageWires.length = 0;
+            loadedMessageIds.clear();
+            continue;
+          }
           if (page.messages.length === 0) {
             throw new Error('Conversation pagination did not advance');
           }
@@ -838,30 +846,39 @@ export function useConversations(): UseConversationsReturn {
 
         const state = useChatStore.getState();
         const cachedMessages = state.messagesByConversation[id] ?? [];
-        // A cached transcript keeps its own rows and leaf: the local leaf
-        // reflects a variant the reader picked since this response was issued,
-        // and a live turn here is newer than any snapshot. Only when the server
-        // holds every cached row plus newer ones (a turn finished on another
-        // device or after this tab cached it) does the transcript take them and
-        // the server's leaf, which is the one pointing at those rows. A
-        // conversation still marked streaming with nothing cached (a durable
-        // run whose local reader stalled) has nothing to show from the local
-        // state, so it still takes the fresh fetch below rather than leaving
-        // the route with no transcript to render.
+        // A live turn here is newer than any snapshot. A conversation still marked
+        // streaming with nothing cached (a durable run whose local reader stalled)
+        // has nothing to show from the local state, so it still takes the fresh
+        // read below rather than leaving the route with no transcript to render.
+        const turnInFlight =
+          state.streamingConversationIds.includes(id) || state.loadingConversationIds.includes(id);
+        if (cachedMessages.length > 0 && turnInFlight) {
+          if (!quiet) setActiveConversation(id);
+          return true;
+        }
+        // A second read that also moved cannot say which messages are gone, so the
+        // copy here stays until the next one.
+        if (cachedMessages.length > 0 && missesMessages) {
+          if (!quiet) setActiveConversation(id);
+          return true;
+        }
+        const reconciled =
+          cachedMessages.length > 0
+            ? reconcileCachedTranscript({
+                before: beforeRead,
+                cached: cachedMessages,
+                cachedLeafId: state.activeLeafByConversation[id] ?? null,
+                loaded: messages,
+                serverLeafId: loadedConversationWire.active_leaf_message_id ?? null,
+              })
+            : null;
+        noteServerRows(messages);
         if (cachedMessages.length > 0) {
-          const turnInFlight =
-            state.streamingConversationIds.includes(id) ||
-            state.loadingConversationIds.includes(id);
-          const extended = turnInFlight ? null : extendedCachedTranscript(cachedMessages, messages);
-          if (!extended) {
-            if (!quiet) setActiveConversation(id);
-            return true;
+          if (reconciled) {
+            setActiveConversationWithMessages(id, reconciled.rows, reconciled.leafId);
+          } else if (!quiet) {
+            setActiveConversation(id);
           }
-          setActiveConversationWithMessages(
-            id,
-            extended,
-            loadedConversationWire.active_leaf_message_id ?? null,
-          );
           return true;
         }
 

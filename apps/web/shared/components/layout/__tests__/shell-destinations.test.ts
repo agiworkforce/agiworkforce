@@ -91,12 +91,7 @@ function errorBoundaryFiles(): string[] {
   return out;
 }
 
-const shellSource = [
-  path.join(LAYOUT_DIR, 'WebAppShell.tsx'),
-  path.resolve(LAYOUT_DIR, '../../hooks/useLogOut.ts'),
-]
-  .map((file) => readFileSync(file, 'utf8'))
-  .join('\n');
+const shellSource = readFileSync(path.join(LAYOUT_DIR, 'WebAppShell.tsx'), 'utf8');
 
 function literalDestinations(source: string): string[] {
   const patterns = [/router\.push\(\s*'([^']+)'/g, /redirectUrl:\s*'([^']+)'/g];
@@ -127,7 +122,7 @@ const mintedDestinations: ReadonlyArray<readonly [string, string]> = [
 
 describe('every destination the app shell mints is served by a route', () => {
   it('finds the shell pushes it scrapes, so a silent rename cannot empty this set', () => {
-    expect(literalDestinations(shellSource).length).toBeGreaterThan(2);
+    expect(literalDestinations(shellSource).length).toBeGreaterThan(1);
     expect(mintedDestinations.length).toBeGreaterThan(APP_NAV_DESTINATIONS.length);
   });
 

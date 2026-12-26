@@ -49,8 +49,10 @@ export function CapabilitiesSection() {
     setBoolean,
     setToolAccess,
   } = useCapabilitiesPreferences();
-  const unreadSwitches = policyFailure
-    ? `Some of these settings could not be loaded.${policyFailure === 'reload' ? ' Reload this page to see them.' : ''}`
+  // The memory policy can be the only part unread, and this pane shows none of it.
+  const switchesFailure = availableSwitches.length === 0 ? policyFailure : null;
+  const unreadSwitches = switchesFailure
+    ? `Some of these settings could not be loaded.${switchesFailure === 'reload' ? ' Reload this page to see them.' : ''}`
     : null;
   const switchesLocked = !loaded || loadError !== null;
   const artifactsRequired = settings.cloudCodeExecution;
@@ -87,7 +89,7 @@ export function CapabilitiesSection() {
                 ? `Your saved settings could not be loaded: ${loadError}`
                 : (unreadSwitches ?? (savedAt ? 'Saved' : 'Synced to your account'))}
         </SaveStatusLine>
-        {(loadError || policyFailure === 'unread') && (
+        {(loadError || switchesFailure === 'unread') && (
           <button
             type="button"
             onClick={retry}

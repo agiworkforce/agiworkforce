@@ -2340,7 +2340,7 @@
    ]
   },
   "40-systems/inference-providers.md": {
-   "why": "statements corrected against the code on 2026-12-26",
+   "why": "statements corrected against the code on 2026-12-26; the repeats of a provider call, corrected against the code on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -2353,12 +2353,12 @@
     },
     {
      "from": [
-      "## What it is and why it exists"
+      "The product reaches models through one adapter contract (ProviderAdapter in @agiworkforce/types). Shared helper packages (provider-protocol, provider-runtime) and 17 provider packages plus a factory implement it. Web owns retry, failover and deadlines for managed cloud. The Rust CLI and desktop use their own engine (agiworkforce-llm). Gateways are declared as data in the model registry. Images, speech and search mostly bypass the provider packages. Local mobile inference uses a separate package. Mobile cloud models are gated by a cloud-unlocked flag and plan tier, and mobile also lists provider-funded Free quota chat models that run in the cloud."
      ],
      "to": [
-      "How the registry records a developer, a provider, a host and a route: [model-registry.md](../../docs/architecture/model-registry.md). What to do when a provider fails: [provider-outage.md](../../docs/runbooks/provider-outage.md). This page keeps the adapters and their behaviour.",
+      "The product reaches models through one adapter contract (ProviderAdapter in @agiworkforce/types). Shared helper packages (provider-protocol, provider-runtime) and 17 provider packages plus a factory implement it. Web owns retry, failover and deadlines for managed cloud. The Rust CLI and desktop use their own engine (agiworkforce-llm). Gateways are declared as data in the model registry. Images, speech and search mostly bypass the provider packages. Local mobile inference uses a separate package. Mobile cloud models are gated by a cloud-unlocked flag and plan tier, and mobile also lists provider-funded Free quota chat models that run in the cloud.",
       "",
-      "## What it is and why it exists"
+      "How the registry records a developer, a provider, a host and a route: [model-registry.md](../../docs/architecture/model-registry.md). What to do when a provider fails: [provider-outage.md](../../docs/runbooks/provider-outage.md). This page keeps the adapters and their behaviour."
      ]
     },
     {
@@ -2371,12 +2371,22 @@
     },
     {
      "from": [
+      "- **Same-route retry** happens only before any chunk reaches the client: the first chunk is peeked, and a failure there is retried on the same route. Max attempts are 2 for most retryable classes, `MAX_OVERLOAD_RETRIES` (3) for `server_overload`. Never retried on the same route: `auth`, `context_overflow`. [code] (provider-deadlines.ts:27,184-228,241-250; provider-runtime/src/retry.ts:10-14)",
       "- **Rotation** to another route happens above that, in `managed-failover.ts`. Eligible classes: connection, server_error, server_overload, capacity_off_switch, api_timeout, rate_limit, quota_exhausted, empty_response, unsupported_input; plus credential rejection (`auth`), which blocks that provider's remaining routes. Never rotated: billing_exhausted, safety, content_blocked. [code] (managed-failover.ts:102-150,234-248)",
       "- **Auto vs named model.** Across models only for Auto. A named model may rotate to other routes of the same model; it is never answered by a different model. An unfunded account may rotate once, for Auto only. [code] (managed-failover.ts:1-60,171-180)"
      ],
      "to": [
+      "- **Same-route retry** happens only before any chunk reaches the client: the first chunk is peeked, and a failure there is retried on the same route. Max attempts are 2 for most retryable classes, `MAX_OVERLOAD_RETRIES` (3) for `server_overload`. Never retried on the same route: `auth`, `context_overflow`, and a failure marked `sameRouteSpent`. The non-streaming route starts the same way. Inside a tool turn or a research turn, a step no other route can take is asked again by the same rule; a Free turn has its own single retry. [code] (same-route-retry.ts, provider-deadlines.ts, tool-loop.ts, research-loop.ts)",
       "- **Rotation** to another route happens above that, in `managed-failover.ts`. Eligible classes: connection, server_error, server_overload, capacity_off_switch, api_timeout, rate_limit, quota_exhausted, empty_response, unsupported_input; plus credential rejection (`auth`), which blocks that provider's remaining routes. Never rotated: safety, content_blocked. An unfunded provider account (billing_exhausted) rotates only as the next point says. [code] (`NEVER_ROTATE_CATEGORIES` and `billingRotationScope` in managed-failover.ts)",
       "- **Auto vs named model.** Across models only for Auto. A named model may rotate to other routes of the same model; it is never answered by a different model. When our account at a provider is out of funds, a turn whose provider the person did not pin may move to another route of the same model, and Auto may also cross to another model once. [code] (`billingRotationScope` in managed-failover.ts)"
+     ]
+    },
+    {
+     "from": [
+      "| Deadlines and same-route retry | apps/web/app/api/llm/v1/chat/completions/lib/provider-deadlines.ts; apps/web/lib/deadline-policy.ts | [code] |"
+     ],
+     "to": [
+      "| Deadlines and same-route retry | apps/web/app/api/llm/v1/chat/completions/lib/provider-deadlines.ts, same-route-retry.ts; apps/web/lib/deadline-policy.ts | [code] |"
      ]
     },
     {
@@ -2389,10 +2399,46 @@
     },
     {
      "from": [
+      "- **Plans on web.** Plan-based access to models is checked by `canAccessModel` (`apps/web/lib/model-tiers`) during rotation; a tier-restricted refusal rotates. [code] (managed-failover.ts:60-75, 'model_tier_restricted'). The plan names and quotas live in the subscription system (see SYS-subscription-entitlements, id not verified)."
+     ],
+     "to": [
+      "- **Plans on web.** Plan-based access to models is checked by `canAccessModel` (apps/web/lib/model-tiers (not found)) during rotation; a tier-restricted refusal rotates. [code] (managed-failover.ts:60-75, 'model_tier_restricted'). The plan names and quotas live in the subscription system (see SYS-subscription-entitlements, id not verified)."
+     ]
+    },
+    {
+     "from": [
+      "- **Retry-After.** A provider-requested wait longer than the ceiling, or longer than the turn's remaining first-token room, ends the retry. [code] (provider-deadlines.ts:198-228)"
+     ],
+     "to": [
+      "- **Retry-After.** A provider-requested wait longer than the ceiling, or one that would leave too little of the remaining first-token room for the answer (5 s after a long wait, as much as was waited after a shorter one), ends the retry at once with the provider's own refusal. In a tool step and a research turn the room is what is left of that route's 25 s first-token limit, and a repeat gets the rest of it, not a fresh one. [code] (same-route-retry.ts; tool-loop.ts; research-loop.ts)",
+      "- **One step is one observation.** However often a step asks one route again, it tells the shared route and credential health of each kind of failure once, so one person's repeats cannot open a breaker for everybody. [code] (`countFailuresOncePerStep` in managed-failover.ts)"
+     ]
+    },
+    {
+     "from": [
+      "- **Stream idle.** TS adapters raise `StreamIdleTimeoutError` after the idle window; Rust has `IdleWatchdog` and the CLI sets 300 s. [code] (watchdog.ts; crates/agiworkforce-llm/src/watchdog.rs; apps/cli/src/models/mod.rs:31)"
+     ],
+     "to": [
+      "- **Stream idle.** TS adapters raise `StreamIdleTimeoutError` after the idle window and end the request to the provider (`endableRequest`). The route counts as spent, so no layer sends it there again; Rust has `IdleWatchdog` and the CLI sets 300 s. [code] (watchdog.ts; crates/agiworkforce-llm/src/watchdog.rs; apps/cli/src/models/mod.rs:31)"
+     ]
+    },
+    {
+     "from": [
+      "- **Adapter retries by SDK.** Adapters pass no retry setting to the OpenAI or Anthropic SDK constructors, so any default SDK retry applies underneath web's own retry. Not verified in the SDK source. [inferred]",
       "- **Worked example.** A managed Auto turn gets a 529 on the first route: it retries the same route up to the overload limit within the 40 s first-token budget, then rotates to the next admitted route, even to another model. A pinned model rotates only to another route of the same model. If the error was billing_exhausted it does not rotate (except one Auto exception). [code] (provider-deadlines.ts; managed-failover.ts)"
      ],
      "to": [
+      "- **Adapter retries by SDK.** None. Every OpenAI and Anthropic SDK client is built with `PROVIDER_SDK_MAX_RETRIES` (0), so a 429 or an overload reaches web's rules on the first answer with the wait it named. The shared fetch (`withReconnect`) opens a connection that dropped before any answer once more and never repeats a refusal. When that second try fails too, or the provider took the request and never sent headers or went quiet for the whole idle window, the failure is marked `sameRouteSpent`: another route may serve the request, and no layer sends it to the same route again. Ollama uses a bare fetch and has neither. [code] (provider-runtime/src/retry.ts, provider-runtime/src/reconnect.ts, providers/factory/src/provider-refusal-passthrough.test.ts)",
+      "- **Work with no turn above it.** Coding turns, scheduled completions, code review and the security scan wrap their adapter in `withSameRouteRetry`, the same rule as the chat's same-route retry without a first-token budget. Short calls that something waits on (the image checks, titles, follow-ups, history and memory summaries, memory extraction, scanned pages, support, guest chat, artifact completions, embeddings on both routes) use the same rule and wait 10 s in all, or their own time limit. The ad classifier and shadow measurements are not repeated. [code] (same-route-retry.ts)",
       "- **Worked example.** A managed Auto turn gets a 529 on the first route: it retries the same route up to the overload limit within the 40 s first-token budget, then rotates to the next admitted route, even to another model. A pinned model rotates only to another route of the same model. If the error was billing_exhausted, an unpinned turn moves to another route of the same model, and Auto may change model once. [code] (provider-deadlines.ts; managed-failover.ts)"
+     ]
+    },
+    {
+     "from": [
+      "- Stale docs should be fixed: the code comment pointing at `services/api-gateway` and the provider-runtime header claim about mobile and the Chrome extension (see outdated_documents)."
+     ],
+     "to": [
+      "- Stale docs should be fixed: the code comment pointing at services/api-gateway (not found) and the provider-runtime header claim about mobile and the Chrome extension (see outdated_documents)."
      ]
     },
     {
@@ -2402,6 +2448,12 @@
      "to": [
       "| Rotation categories: connection, server_error, server_overload, capacity_off_switch, api_timeout, rate_limit, quota_exhausted, empty_response, unsupported_input. Never rotated: safety, content_blocked. billing_exhausted moves an unpinned turn to another route of the same model, and Auto to another model once. | read in the code | `apps/web/app/api/llm/v1/chat/completions/lib/managed-failover.ts` |"
      ]
+    },
+    {
+     "from": [
+      "- Do the OpenAI and Anthropic SDK constructors apply their own default retries under web's retry? Not verified in SDK source."
+     ],
+     "to": []
     }
    ]
   },
@@ -2638,6 +2690,40 @@
       "**A component listed without an app of its own.** In the code: built, in the CLI (named agents and subagents) and on the web (the hosted Agents page; a hosted run has no subagents). Seen working by a person: not recorded. \"Does not apply\" in the table does not mean that it is missing.",
       "",
       "Two separate questions: is the code there, and has a person seen it work. \"Seen working\" comes only from results of real runs recorded in the project's ledger."
+     ]
+    }
+   ]
+  },
+  "20-features/017-assistant-message-components/F017-06-regenerate-retry-continue-branch-and-answer-versio.md": {
+   "why": "the page describes the log out and the provider repeats of 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "| Variant siblings (parent message id) and branch conversations | Server message and conversation rows; branch groups read from the branches endpoint (use-conversation-branches.ts). Table names not opened. | Yes for cloud chats | Delete this response and what follows is a menu item with confirmation (MessageBubble.tsx:4096-4103). |"
+     ],
+     "to": [
+      "| Variant siblings (parent message id) and branch conversations | Server message and conversation rows; branch groups read from the branches endpoint (use-conversation-branches.ts). Table names not opened. | Yes for cloud chats | A version of an answer or of a question is deleted with what follows it, after a confirmation that says so; a message with one version is deleted alone (MessageBubble.tsx, variantDeleteConfirm.ts). |"
+     ]
+    },
+    {
+     "from": [
+      "| Variant delete | Confirmation before removing a response and what follows. | MessageBubble.tsx:4096-4103 |"
+     ],
+     "to": [
+      "| Variant delete | Confirmation before removing a version of an answer or a question and what follows. | variantDeleteConfirm.ts |"
+     ]
+    }
+   ]
+  },
+  "40-systems/authentication-and-identity.md": {
+   "why": "the page describes the log out and the provider repeats of 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- User-selectable idle sign-out: Security settings hold a `session_timeout` value (minutes). A browser-side timer, `useSessionTimeout`, signs the person out after that much inactivity, with a warning 2 minutes before. It is a browser timer only; the server never reads it, and the mobile app does not enforce it [code] (apps/web/shared/hooks/useSessionTimeout.ts; apps/web/features/settings/sections/SecuritySection.tsx). The page 70-qa/start-here/where-things-stand.md records the fixed behaviour as off unless the person picks a limit (15 minutes is one choice; one person stayed signed in for 62 minutes). The checked-in hook I read still falls back to 60 minutes when no value is stored, so the shipped default is [unknown] until that fix lands; confirm against the build you test."
+     ],
+     "to": [
+      "- User-selectable idle sign-out: Security settings hold a `session_timeout` value (minutes). A browser-side timer, `useSessionTimeout`, signs the person out after that much inactivity, with a warning 2 minutes before. The server reads the setting as well and refuses a request once its own record of activity is past the limit (`assertSessionWithinPickedIdleLimit`); the mobile app does not enforce it. Speaking in a voice call counts as activity. While the log out has not gone through the account is covered: the page is taken out of sight, a voice call, dictation and read aloud stop, and the page raises no system notification. The cover and its retry are mounted by the product runtime and, for every other page that names or acts for a signed-in account, by `AccountPageProviders`; a test walks the import graph for pages without it [code] (apps/web/shared/hooks/useSessionTimeout.ts; apps/web/shared/lib/account-cover.ts; apps/web/app/AccountPageProviders.tsx; apps/web/app/__tests__/account-pages-are-covered.test.ts; apps/web/lib/api-auth.ts; apps/web/features/settings/sections/SecuritySection.tsx). The page 70-qa/start-here/where-things-stand.md records the fixed behaviour as off unless the person picks a limit (15 minutes is one choice; one person stayed signed in for 62 minutes). The checked-in hook I read still falls back to 60 minutes when no value is stored, so the shipped default is [unknown] until that fix lands; confirm against the build you test."
      ]
     }
    ]

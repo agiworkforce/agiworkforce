@@ -3158,7 +3158,7 @@
    "type": "feature",
    "title": "Regenerate, retry, continue, branch and answer versions",
    "path": "20-features/017-assistant-message-components/F017-06-regenerate-retry-continue-branch-and-answer-versio.md",
-   "words": 2805,
+   "words": 2829,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13908,7 +13908,7 @@
    "type": "system",
    "title": "Authentication and identity",
    "path": "40-systems/authentication-and-identity.md",
-   "words": 5411,
+   "words": 5503,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13978,7 +13978,7 @@
    "type": "system",
    "title": "Inference providers",
    "path": "40-systems/inference-providers.md",
-   "words": 5592,
+   "words": 5907,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"

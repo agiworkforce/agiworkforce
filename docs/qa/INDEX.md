@@ -8,7 +8,7 @@ Last updated: 2026-12-26
 
 Written by `node scripts/qa/write-index.mjs` from `scripts/qa/modules.json` and the code. Change those, not this file. How to run a file is in [README.md](README.md), how to write one in [TEMPLATE.md](TEMPLATE.md).
 
-158 files cover 3060 parts: pages, dialogs, menus, panels, settings, shortcuts, commands and messages. `node scripts/qa/inventory.mjs --module <file>` lists the parts of one, with their words and their source.
+158 files cover 3063 parts: pages, dialogs, menus, panels, settings, shortcuts, commands and messages. `node scripts/qa/inventory.mjs --module <file>` lists the parts of one, with their words and their source.
 
 ## Smoke path, 20 minutes
 
@@ -48,14 +48,14 @@ A new version needs the smoke path, every file whose parts the change touched (`
 
 The first run on the Mac goes through every "to confirm" flow, corrects words and places, and sets the date.
 
-## Writer 1: 12 files, 192 parts, 1027 labels
+## Writer 1: 12 files, 192 parts, 1028 labels
 
 | File | What it covers | Risk | Accounts | Seen | Parts | Labels | Source | State |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [chat/composer-new-chat.md](chat/composer-new-chat.md) | Composer of a new chat: type, send, stop, attach, model, tools, limits | first | `free`, `premium` | needs sign-in | 17 | 185 | `packages/ui/unified-chat/src/lib`, `apps/web/features/chat/components/Composer` and 1 more | 4 flows, 0 confirmed |
 | [chat/composer-drafts-queue-and-files.md](chat/composer-drafts-queue-and-files.md) | Composer: files menu, follow-ups, drafts, dictation, media modes | first | `premium` | needs sign-in | 8 | 98 | `apps/web/features/chat/components/Composer`, `apps/web/features/chat/components` and 1 more | 5 flows, 0 confirmed |
 | [chat/models-and-effort.md](chat/models-and-effort.md) | Model picker, catalogue, free models, styles, effort | first | `free`, `premium`, `ultra` | needs sign-in | 11 | 84 | `apps/web/features/models/components`, `apps/web/features/chat/components/Composer` and 4 more | 5 flows, 2 confirmed |
-| [chat/transcript-and-message-actions.md](chat/transcript-and-message-actions.md) | Transcript: messages, copy, edit, retry, branch, rate, report | first | `free` | needs sign-in | 28 | 90 | `apps/web/features/chat/components/messages`, `packages/ui/unified-chat/src/components` and 3 more | 4 flows, 0 confirmed |
+| [chat/transcript-and-message-actions.md](chat/transcript-and-message-actions.md) | Transcript: messages, copy, edit, retry, branch, rate, report | first | `free` | needs sign-in | 28 | 91 | `apps/web/features/chat/components/messages`, `packages/ui/unified-chat/src/components` and 3 more | 4 flows, 0 confirmed |
 | [chat/tools-approvals-and-tasks.md](chat/tools-approvals-and-tasks.md) | Tool steps, approvals, plans, tasks and research runs | first | `premium` | needs sign-in | 21 | 122 | `apps/web/features/chat/components/research`, `apps/web/features/chat/components/work-session` and 3 more | 4 flows, 0 confirmed |
 | [chat/limits-and-upgrade-cards.md](chat/limits-and-upgrade-cards.md) | Usage limits, extra usage, upgrade cards and notices in a chat | first | `free`, `window-full-extra-usage`, `window-nearly-full` | needs sign-in | 10 | 47 | `packages/ui/unified-chat/src/components`, `apps/web/features/chat/components` and 2 more | 4 flows, 0 confirmed |
 | [chat/sidebar-and-shell.md](chat/sidebar-and-shell.md) | Sidebar, app frame, account menu, plan nudge, offline notice | first | `free`, `premium` | needs sign-in | 18 | 87 | `apps/web/shared/components/layout`, `apps/web/shared/components` and 7 more | 5 flows, 0 confirmed |
@@ -84,7 +84,7 @@ The first run on the Mac goes through every "to confirm" flow, corrects words an
 | [projects/project-sharing.md](projects/project-sharing.md) | Share a project, members and rights | second | `team`, `team-member` | needs sign-in | 3 | 17 | `apps/web/features/projects/components`, `apps/web/shared/components/people` | 1 flows, 0 confirmed |
 | [code/local-code-in-desktop-panes.md](code/local-code-in-desktop-panes.md) | AGI Code in Desktop, web screens: files, terminal, browser, simulator, review | second | `lane-desktop` | Mac | 12 | 97 | `apps/web/features/code/components`, `packages/ui/unified-chat/src/lib` | 6 flows, 0 confirmed |
 
-## Writer 3: 18 files, 209 parts, 1099 labels
+## Writer 3: 18 files, 210 parts, 1099 labels
 
 | File | What it covers | Risk | Accounts | Seen | Parts | Labels | Source | State |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -96,7 +96,7 @@ The first run on the Mac goes through every "to confirm" flow, corrects words an
 | [settings/security-and-second-factor.md](settings/security-and-second-factor.md) | Password, second factor, passkeys, sessions, advanced security | first | `free`, `new` | needs sign-in | 14 | 71 | `apps/web/features/account-security/components`, `apps/web/features/settings/components/Settings` and 5 more | 3 flows, 0 confirmed |
 | [settings/privacy-safety-and-chat-data.md](settings/privacy-safety-and-chat-data.md) | Privacy, safety, archived, deleted and shared chats | first | `free`, `new`, `premium` | needs sign-in | 16 | 43 | `apps/web/features/settings/sections`, `apps/web/features/settings/lib` and 2 more | 4 flows, 0 confirmed |
 | [settings/usage.md](settings/usage.md) | Usage: windows, credits, limits, history | first | `premium`, `window-nearly-full` | needs sign-in | 2 | 26 | `apps/web/features/settings/sections`, `apps/web/features/settings/lib` | 6 flows, 0 confirmed |
-| [billing/plans-and-upgrade.md](billing/plans-and-upgrade.md) | Pricing, upgrade, order, codes, waitlist | first | `free`, `stripe-premium` | needs sign-in | 14 | 60 | `apps/web/app/billing`, `apps/web/app/pricing` and 5 more | 5 flows, 0 confirmed |
+| [billing/plans-and-upgrade.md](billing/plans-and-upgrade.md) | Pricing, upgrade, order, codes, waitlist | first | `free`, `stripe-premium` | needs sign-in | 15 | 60 | `apps/web/app/billing`, `apps/web/features/billing/components` and 5 more | 5 flows, 0 confirmed |
 | [billing/billing-invoices-and-top-ups.md](billing/billing-invoices-and-top-ups.md) | Billing, invoices, top-ups, auto-reload, credits, referrals | first | `stripe-premium`, `lane-credits` | needs sign-in | 10 | 31 | `apps/web/app/billing/invoices`, `apps/web/features/billing/components` and 4 more | 4 flows, 0 confirmed |
 | [billing/auto-reload-and-free-credits.md](billing/auto-reload-and-free-credits.md) | Auto-reload, credit expiry, credits without a plan | first | `free`, `lane-credits` | needs sign-in | 1 | 8 | `apps/web/features/billing/components` | 3 flows, 0 confirmed |
 | [billing/cancel-refunds-and-disputes.md](billing/cancel-refunds-and-disputes.md) | Cancel, resume, switch down, failed renewals, refunds and disputes | first | `lane-credits`, `stripe-premium` | needs sign-in | 7 | 27 | `apps/web/app/refund-policy`, `apps/web/app/trial/cancel` and 2 more | 6 flows, 0 confirmed |
@@ -130,7 +130,7 @@ The first run on the Mac goes through every "to confirm" flow, corrects words an
 | [public/trust-and-security.md](public/trust-and-security.md) | Trust, security, status of claims, accessibility, subprocessors, SLA | last | `none` | here | 7 | 104 | `apps/web/app/accessibility`, `apps/web/app/agent-permissions` and 5 more | 2 flows, 0 confirmed |
 | [public/legal.md](public/legal.md) | Terms, privacy, policies, archive, open source | last | `none` | here | 14 | 103 | `apps/web/app/legal/open-source`, `apps/web/app/acceptable-use` and 11 more | 2 flows, 0 confirmed |
 
-## Writer 5: 19 files, 310 parts, 1060 labels
+## Writer 5: 19 files, 312 parts, 1060 labels
 
 | File | What it covers | Risk | Accounts | Seen | Parts | Labels | Source | State |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -152,7 +152,7 @@ The first run on the Mac goes through every "to confirm" flow, corrects words an
 | [workspace/console-usage-keys-and-billing.md](workspace/console-usage-keys-and-billing.md) | Workspace console: usage, spend, billing and keys | second | `team` | needs sign-in | 10 | 51 | `apps/web/features/workspace-console/components`, `apps/web/app/workspace/billing` and 1 more | 2 flows, 0 confirmed |
 | [workspace/console-data-models-and-spend.md](workspace/console-data-models-and-spend.md) | Workspace console: models, connectors, code, MCP, plugins, retention | second | `team` | needs sign-in | 13 | 72 | `apps/web/features/workspace-console/components`, `apps/web/app/workspace/code` and 5 more | 5 flows, 0 confirmed |
 | [messages/emails.md](messages/emails.md) | Emails a person or the operator receives | second | `free`, `premium`, `team` | needs sign-in | 31 | 21 | `apps/web/lib/services`, `apps/web/lib/support/handoff` and 7 more | 5 flows, 0 confirmed |
-| [messages/error-pages-and-dialogs.md](messages/error-pages-and-dialogs.md) | Error pages, confirm question, not found, shared building blocks | second | `none`, `free` | here | 6 | 12 | `packages/ui/ui/src/primitives`, `apps/web/app` and 1 more | 3 flows, 0 confirmed |
+| [messages/error-pages-and-dialogs.md](messages/error-pages-and-dialogs.md) | Error pages, confirm question, not found, shared building blocks | second | `none`, `free` | here | 8 | 12 | `packages/ui/ui/src/primitives`, `apps/web/shared/components` and 1 more | 4 flows, 0 confirmed |
 
 ## Writer 6: 25 files, 863 parts, 1326 labels
 

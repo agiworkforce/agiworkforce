@@ -427,7 +427,18 @@ export async function wipeAllLocalData(options: WipeAllLocalDataOptions = {}): P
     await import('@/src/features/settings/cloud-privacy/CloudProviderSharingGroup');
   await withdrawSharingWithProviders('this-device');
   const { useAuthStore } = await import('@/src/features/auth/store');
-  await useAuthStore.getState().signOutAllAccounts();
+  const { DeviceAccountError } = await import('@/src/features/accounts/deviceAccounts');
+  // A session the server never heard about ending does not keep this device from being erased.
+  await useAuthStore
+    .getState()
+    .signOutAllAccounts()
+    .catch((error: unknown) => {
+      if (!(error instanceof DeviceAccountError)) throw error;
+      console.warn('[wipe] a session could not be ended on the server:', error);
+    });
+  // Without a server, or before the identity SDK has loaded, the sign-in is still stored here.
+  const { forgetStoredSignIn } = await import('@/src/features/auth/services/storedSignIn');
+  await forgetStoredSignIn();
   // The sign-out release is best effort, and the wipe below erases the record
   // of a release still owed and gives the phone a new device id, so nothing
   // would retry it. Retiring the phone's push token needs no server: whatever

@@ -134,16 +134,19 @@ vi.mock('../../components/HomeStarters/HomeStarters', async (importOriginal) => 
     onPrefill,
     onRequest,
     composerNoticesSettled,
+    held,
   }: {
     layout: string;
     onPrefill: (text: string) => void;
     onRequest: (kind: 'image' | 'attach') => void;
     composerNoticesSettled?: boolean;
+    held?: boolean;
   }) => (
     <div
       data-testid="home-starters"
       data-layout={layout}
       data-notices-settled={String(composerNoticesSettled ?? true)}
+      data-held={String(held ?? false)}
     >
       <button onClick={() => onPrefill('Help me write ')}>write</button>
       <button onClick={() => onRequest('image')}>image</button>
@@ -239,7 +242,7 @@ vi.mock('@agiworkforce/unified-chat', async (importOriginal) => {
   return {
     ...actual,
     LocalByokHandoffDialog: () => null,
-    UsageWarningBanner: () => null,
+    UsageWarningBanner: () => <div data-testid="usage-warning-banner" />,
     useCapability: (name: Parameters<ScanModule4['useCapability']>[0]) =>
       name === 'canUseAgiWork' ? usageFixture.agiWork : actual.useCapability(name),
   };
@@ -406,7 +409,7 @@ describe('WebChatPage empty state on a new account', () => {
   });
 
   it('hides the starters while there is a draft and brings them back when it is cleared', async () => {
-    await renderAt(DESKTOP);
+    await renderAt(PHONE);
     await screen.findByTestId('home-starters');
 
     await act(async () => composerProps.latest.onTypingChange?.(true));
@@ -414,6 +417,30 @@ describe('WebChatPage empty state on a new account', () => {
 
     await act(async () => composerProps.latest.onTypingChange?.(false));
     expect(screen.getByTestId('home-starters')).toBeInTheDocument();
+  });
+
+  it('keeps the place of the pills under a draft, so the first letter does not move the composer', async () => {
+    await renderAt(DESKTOP);
+    expect((await screen.findByTestId('home-starters')).dataset['held']).toBe('false');
+
+    await act(async () => composerProps.latest.onTypingChange?.(true));
+    expect(screen.getByTestId('home-starters').dataset['held']).toBe('true');
+  });
+
+  it('shows the usage line under the centred block without taking room in it, and above the composer on a phone', async () => {
+    await renderAt(DESKTOP);
+    const starters = await screen.findByTestId('home-starters');
+    const line = screen.getByTestId('usage-warning-banner');
+    expect(follows(starters, line)).toBe(true);
+    expect(line.parentElement).toHaveClass('absolute', 'top-full');
+    expect(line.parentElement?.parentElement).toHaveClass('relative');
+    cleanup();
+
+    await renderAt(PHONE);
+    const composer = await screen.findByTestId('chat-composer');
+    const phoneLine = screen.getByTestId('usage-warning-banner');
+    expect(follows(phoneLine, composer)).toBe(true);
+    expect(phoneLine.parentElement).not.toHaveClass('absolute');
   });
 
   it('hides the starters while a past task is loaded to run again', async () => {

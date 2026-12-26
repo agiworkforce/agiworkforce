@@ -18,18 +18,23 @@ import { failUnboundVideoGenerationTranscript } from '@/lib/server/video-generat
 import { handleCorsPreflightRequest, withCorsRoute } from '@/lib/cors';
 import { scheduleArtifactIndexing } from '../lib/index-artifacts';
 import { SAVE_ASSISTANT_CONTENT_EDIT_SQL } from '@/lib/server/assistant-content-edits';
+import { retryLockConflict } from '@/lib/server/lock-conflict-retry';
 import {
   WorkPlanReviewPatchSchema,
   sameWorkPlanContent,
   UPDATE_WORK_PLAN_REVIEW_SQL,
 } from '../lib/work-plan-review';
 import {
+  closeGapsLeftByDeletes,
   collectSubtree,
   deleteMessages,
+  detachMessage,
+  lineNeedsRecording,
   lockConversationThread,
+  markAnswerDeleted,
+  recordLine,
   resolveSurvivingLeaf,
   setActiveLeaf,
-  spliceMessageChildren,
   wantsSubtreeDelete,
 } from '../lib/message-thread';
 import { mergeJsonbObjectSql } from '@/lib/server/jsonb-object-merge';
@@ -161,9 +166,14 @@ async function handlePatchMessage(request: NextRequest, context: RouteContext) {
     if (content.length > MANAGED_CLOUD_CHAT_MAX_STORED_MESSAGE_LENGTH) {
       throw createError.validation('The edited message is too long.');
     }
-    const [saved] = await db.query<{ content: string; edit_revision: string }>(
-      SAVE_ASSISTANT_CONTENT_EDIT_SQL,
-      [content, messageId, conversationId, message.content, crypto.randomUUID()],
+    const [saved] = await retryLockConflict(() =>
+      db.query<{ content: string; edit_revision: string }>(SAVE_ASSISTANT_CONTENT_EDIT_SQL, [
+        content,
+        messageId,
+        conversationId,
+        message.content,
+        crypto.randomUUID(),
+      ]),
     );
     if (!saved) {
       throw createError.conflict('This block changed while saving. Reopen the chat and try again.');
@@ -266,8 +276,9 @@ async function handleDeleteMessage(request: NextRequest, context: RouteContext) 
   // for the caller to re-derive: a client holding one page of a long conversation
   // cannot see the sibling the walk below lands on. A leaf left alone is not
   // returned, because it can be the version another tab or device is reading.
-  const activeLeafMessageId = await db.transaction(async (tx) => {
+  const removeMessage = async (tx: typeof db) => {
     const readerLeafId = await lockConversationThread(tx, threadScope);
+    await closeGapsLeftByDeletes(tx, conversationId);
 
     const [target] = await tx.query<{ id: string; parent_id: string | null }>(
       'select id, parent_id from web_messages where id = $1 and conversation_id = $2 and deleted_at is null limit 1',
@@ -278,26 +289,24 @@ async function handleDeleteMessage(request: NextRequest, context: RouteContext) 
       throw createError.notFound('Message not found');
     }
 
+    const wasInLine = await lineNeedsRecording(tx, conversationId, readerLeafId);
+    let movedLeafId: string | null | undefined;
     if (removeSubtree) {
       const doomed = await collectSubtree(tx, conversationId, messageId);
-      let movedLeafId: string | null | undefined;
       if (readerLeafId !== null && doomed.includes(readerLeafId)) {
         movedLeafId = await resolveSurvivingLeaf(tx, conversationId, messageId, target.parent_id);
         await setActiveLeaf(tx, threadScope, movedLeafId);
       }
+      await markAnswerDeleted(tx, conversationId, messageId);
       await deleteMessages(tx, conversationId, doomed, threadScope);
-      return movedLeafId;
+    } else {
+      movedLeafId = await detachMessage(tx, threadScope, target, readerLeafId);
+      await deleteMessages(tx, conversationId, [messageId], threadScope);
     }
-
-    await spliceMessageChildren(tx, conversationId, messageId, target.parent_id);
-    let movedLeafId: string | null | undefined;
-    if (readerLeafId === messageId) {
-      movedLeafId = await resolveSurvivingLeaf(tx, conversationId, messageId, target.parent_id);
-      await setActiveLeaf(tx, threadScope, movedLeafId);
-    }
-    await deleteMessages(tx, conversationId, [messageId], threadScope);
+    if (wasInLine) await recordLine(tx, threadScope);
     return movedLeafId;
-  });
+  };
+  const activeLeafMessageId = await retryLockConflict(() => db.transaction(removeMessage));
 
   return NextResponse.json({ success: true, activeLeafMessageId });
 }

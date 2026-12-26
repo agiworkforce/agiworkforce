@@ -35,6 +35,7 @@ import {
   buildServerProviderAdapter,
   resolveProviderFromModel,
 } from '@/lib/services/provider-adapter-service';
+import { withShortCallRetry } from '@/app/api/llm/v1/chat/completions/lib/same-route-retry';
 
 import type { GuestChatConfig } from './config';
 import { GUEST_CHAT_ERROR_CODES, type GuestChatRequest } from './contract';
@@ -141,7 +142,7 @@ export function streamGuestChat(input: {
   signal: AbortSignal;
   onSettled: (usage: GuestChatUsage | null) => Promise<void>;
 }): ReadableStream<Uint8Array> {
-  const adapter = buildServerProviderAdapter(input.model.provider);
+  const adapter = withShortCallRetry(buildServerProviderAdapter(input.model.provider));
   const assembler = new OpenAIWireAssembler({
     model: input.model.modelKey,
     wireMode: resolveWireMode(input.model.provider),

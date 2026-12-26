@@ -765,6 +765,7 @@
         "file:apps/web/app/billing/Upgrade*",
         "file:apps/web/features/billing/components/Upgrade*",
         "file:apps/web/features/billing/components/UpgradePromotion*",
+        "file:apps/web/features/billing/components/SeatCount*",
         "file:apps/web/features/site/pricing/*",
         "outside:stripe/checkout"
       ]

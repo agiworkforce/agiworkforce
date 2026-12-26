@@ -18,6 +18,7 @@ import {
   type AccountUsageHistoryResponse,
   type ManagedUsageBucket,
   type ManagedUsagePrepaidCredits,
+  type ManagedUsageProgramStop,
   type ManagedUsageSummaryResponse,
   type UsageLimitPromotionState,
 } from '@agiworkforce/types';
@@ -44,6 +45,8 @@ export interface UsageSnapshot {
   nextRequestInCredits: boolean;
   /** The windows this plan enforces, as the server lists them; null from a server too old to say. */
   usageWindows: readonly ManagedUsageBucket[] | null;
+  /** Free is paused for everyone, not spent by this account; present only while that holds. */
+  programStop?: ManagedUsageProgramStop;
 }
 
 function project(summary: ManagedUsageSummaryResponse): UsageSnapshot {
@@ -66,6 +69,7 @@ function project(summary: ManagedUsageSummaryResponse): UsageSnapshot {
     nextRequestInCredits: nextRequestPaidInCredits(summary),
     usageWindows: usageWindowsOfSummary(summary),
     ...(summary.usage_allocation ? { usageAllocation: summary.usage_allocation } : {}),
+    ...(summary.program_stop ? { programStop: summary.program_stop } : {}),
   };
 }
 

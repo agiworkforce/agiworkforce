@@ -57,6 +57,7 @@ export function UpgradeChooser() {
   const billingPolicyReady = useBillingStore(isBillingPolicyReady);
 
   const accountError = useBillingStore((s) => s.error);
+  const accountReading = useBillingStore((s) => s.isLoading);
   const refreshBillingAccount = useBillingStore((s) => s.refreshUser);
   const session = useAuthStore(sessionStanding);
   const retrySession = useAuthStore((s) => s.retrySession);
@@ -144,7 +145,16 @@ export function UpgradeChooser() {
           <p className="text-danger-text">
             We couldn’t load your billing account. Nothing has been charged.
           </p>
-          <Button variant="outline" size="sm" onClick={checkAgain}>
+          <Button
+            variant="outline"
+            size="sm"
+            aria-busy={accountReading || undefined}
+            aria-disabled={accountReading || undefined}
+            onClick={() => {
+              if (!accountReading) checkAgain();
+            }}
+          >
+            {accountReading && <Spinner size="sm" aria-hidden="true" />}
             Try again
           </Button>
         </div>

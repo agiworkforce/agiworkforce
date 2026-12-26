@@ -1,10 +1,10 @@
 'use client';
 
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import dynamic from 'next/dynamic';
 import { useTranslation } from 'react-i18next';
 import { Dialog, DialogContent, DialogTitle, Spinner } from '@agiworkforce/ui';
 
+import { onDemand } from '@shared/components/OnDemand';
 import {
   buildSettingsHash,
   parseSettingsHash,
@@ -13,9 +13,9 @@ import {
 
 import { canonicalWebSettingsSection } from '../lib/web-settings-sections';
 
-const WebSettingsModal = dynamic(
-  () => import('./WebSettingsModal').then((m) => ({ default: m.WebSettingsModal })),
-  { ssr: false, loading: SettingsModalLoading },
+const WebSettingsModal = onDemand(
+  () => import('./WebSettingsModal').then((m) => m.WebSettingsModal),
+  { Loading: SettingsModalLoading },
 );
 
 const LOADING_WINDOW_DELAY_MS = 200;
@@ -165,6 +165,7 @@ export function SettingsModalProvider({ children }: { children: React.ReactNode 
           initialSection={request.section}
           sectionRequest={request.count}
           onSectionShown={reportShownSection}
+          onPartFailed={closeSettings}
         />
       ) : null}
     </SettingsModalContext.Provider>

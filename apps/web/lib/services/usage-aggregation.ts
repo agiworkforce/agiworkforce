@@ -50,6 +50,26 @@ export const OUT_TOKENS = `
 
 export const COST_MICROUSD = `sum(coalesce(actual_cost_microusd, 0))::bigint`;
 
+/**
+ * The `usage.type` of calls a chat makes on its own beside a message the person
+ * sent. Their cost and tokens are in every sum; they are no request the person made.
+ */
+export const OWN_WORK_TYPES = [
+  'conversation_title',
+  'follow_up_suggestions',
+  'memory_extraction',
+  'context_compaction',
+] as const;
+
+export const OWN_WORK_LIST = `array[${OWN_WORK_TYPES.map((type) => `'${type}'`).join(', ')}]`;
+export const IS_REQUEST = `coalesce(usage->>'type', '') <> all (${OWN_WORK_LIST})`;
+export const REQUESTS = `count(*) filter (where ${IS_REQUEST})::int as requests`;
+
+/** A row left with neither came from the product's own calls, at no cost to anyone. */
+export function holdsUsage(row: { requests: number; credits: number }): boolean {
+  return row.requests > 0 || row.credits > 0;
+}
+
 /** A group-by that returns more rows than this is a report nobody reads. */
 export const BREAKDOWN_LIMIT = 50;
 

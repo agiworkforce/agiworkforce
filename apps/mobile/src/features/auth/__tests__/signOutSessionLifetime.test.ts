@@ -44,6 +44,17 @@ const mockClerk = {
   }),
 };
 
+/**
+ * A log-out whose request never arrives, as clerk-js 6.39.0 behaves with `resourceCache`: for the
+ * last session it swallows the failure and resolves, for one of several it rejects. Either way no
+ * session is active afterwards, and the client still holds every one of them.
+ */
+async function lostSignOut(options?: { sessionId?: string }) {
+  const last = !options?.sessionId || mockClerk.client.signedInSessions.length === 1;
+  mockClerk.session = null;
+  if (!last) throw Object.assign(new Error('Network request failed'), { code: 'network_error' });
+}
+
 const mockGetAuthToken = jest.fn<Promise<string | null>, []>();
 const mockReleasePush = jest.fn<Promise<void>, [string, string?]>();
 const mockRevokeSiri = jest.fn<Promise<void>, [string, unknown]>();
@@ -249,5 +260,54 @@ describe('a log-out keeps to the session it was started for', () => {
 
     expect(mockClerk.signOut).not.toHaveBeenCalled();
     expect(mockClerk.session).toBe(REPLACEMENT);
+  });
+});
+
+describe('a log-out whose request never reaches the server', () => {
+  const UNREACHED = 'Could not reach the server. Check your connection and try again.';
+  const SECOND = session('sess_c1', 'user_c');
+
+  it.each([
+    ['the last session', [ENDING]],
+    ['one of several sessions', [ENDING, SECOND]],
+  ])('is not reported as done for %s, and can be finished later', async (_label, sessions) => {
+    mockClerk.client.signedInSessions = sessions;
+    mockClerk.session = ENDING;
+    for (let call = 0; call < sessions.length + 1; call += 1) {
+      mockClerk.signOut.mockImplementationOnce(lostSignOut);
+    }
+
+    await expect(useAuthStore.getState().signOut()).rejects.toThrow(UNREACHED);
+    expect(mockClerk.client.signedInSessions).toEqual(sessions);
+    await expect(useAuthStore.getState().finishSignOut()).rejects.toThrow(UNREACHED);
+
+    mockClerk.signOut.mockReset().mockImplementation(async (options) => {
+      mockClerk.client.signedInSessions = mockClerk.client.signedInSessions.filter(
+        (entry) => entry.id !== options?.sessionId,
+      );
+    });
+    await useAuthStore.getState().finishSignOut();
+    expect(mockClerk.client.signedInSessions).toEqual([]);
+
+    mockClerk.signOut.mockClear();
+    await useAuthStore.getState().finishSignOut();
+    expect(mockClerk.signOut).not.toHaveBeenCalled();
+  });
+
+  it('is not finished once somebody has signed in on this device', async () => {
+    mockClerk.signOut.mockImplementationOnce(lostSignOut);
+    await expect(useAuthStore.getState().signOut()).rejects.toThrow(UNREACHED);
+
+    mockClerk.signOut.mockClear();
+    useAuthStore.setState({ isClerkSignedIn: true });
+    await useAuthStore.getState().finishSignOut();
+
+    expect(mockClerk.signOut).not.toHaveBeenCalled();
+    useAuthStore.setState({ isClerkSignedIn: false });
+  });
+
+  it('is not reported as done for a whole-phone log-out either', async () => {
+    mockClerk.signOut.mockImplementationOnce(lostSignOut);
+    await expect(useAuthStore.getState().signOutAllAccounts()).rejects.toThrow(UNREACHED);
   });
 });

@@ -3,21 +3,18 @@ import { NO_PENDING_ACCOUNT_DELETION } from '@agiworkforce/cloud-contracts';
 import { queryKeys } from '@shared/stores/query-client';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+vi.mock('sonner', () => ({ toast: { error: mockNoticeError, dismiss: vi.fn() } }));
+
 import { AccountSection } from './AccountSection';
 
-const { mockRouterReplace, mockSignOut, mockLogout, mockAddCsrfHeaders } = vi.hoisted(() => ({
-  mockRouterReplace: vi.fn(),
-  mockSignOut: vi.fn(),
+const { mockNoticeError, mockLogout, mockAddCsrfHeaders } = vi.hoisted(() => ({
+  mockNoticeError: vi.fn(),
   mockLogout: vi.fn(),
   mockAddCsrfHeaders: vi.fn(async () => ({ 'x-csrf-token': 'csrf' })),
 }));
 
-vi.mock('next/navigation', () => ({
-  useRouter: () => ({ replace: mockRouterReplace }),
-}));
-
 vi.mock('@clerk/nextjs', () => ({
-  useClerk: () => ({ signOut: mockSignOut }),
+  useClerk: () => ({}),
 }));
 
 vi.mock('@shared/stores/authentication-store', () => ({
@@ -97,7 +94,6 @@ describe('AccountSection active sessions', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockLogout.mockResolvedValue(undefined);
-    mockSignOut.mockResolvedValue(undefined);
   });
 
   it('says how many sessions it is showing when the account has more than it can list', async () => {
@@ -195,7 +191,65 @@ describe('AccountSection active sessions', () => {
     await waitFor(() => expect(screen.queryByText('Mobile Safari 19')).not.toBeInTheDocument());
     expect(mockAddCsrfHeaders).toHaveBeenCalled();
     expect(mockLogout).not.toHaveBeenCalled();
-    expect(mockSignOut).not.toHaveBeenCalled();
+  });
+
+  describe('logging out the current session', () => {
+    async function logOutHere(answer: () => Response) {
+      vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+        if (String(input) === '/api/settings/sessions' && init?.method === 'GET')
+          return jsonResponse({ sessions, totalCount: sessions.length });
+        if (String(input) === '/api/settings/sessions/sess_current' && init?.method === 'DELETE')
+          return answer();
+        throw new Error(`Unexpected request: ${String(input)} ${init?.method ?? 'GET'}`);
+      });
+      renderAccountSection();
+      const [row] = await screen.findAllByRole('button', { name: /log out/i });
+      fireEvent.click(row!);
+      const buttons = await screen.findAllByRole('button', { name: /log out/i });
+      fireEvent.click(buttons.at(-1)!);
+    }
+
+    it('forgets the account and goes to the sign-in page once our server ended it', async () => {
+      await logOutHere(() => jsonResponse({ message: 'Session revoked', isCurrent: true }));
+      await waitFor(() => expect(mockLogout).toHaveBeenCalled());
+      expect(mockLogout).toHaveBeenCalledExactlyOnceWith({
+        alreadyEnded: true,
+        redirectUrl: '/login',
+      });
+    });
+
+    it('asks the sign-in service when our server does not answer', async () => {
+      await logOutHere(() => {
+        throw new TypeError('Failed to fetch');
+      });
+      await waitFor(() =>
+        expect(mockLogout).toHaveBeenCalledExactlyOnceWith({
+          sessionId: 'sess_current',
+          redirectUrl: '/login',
+        }),
+      );
+      expect(mockNoticeError).not.toHaveBeenCalled();
+    });
+
+    it.each([500, 504, 401])('asks it also when our server answers %i', async (status) => {
+      await logOutHere(() => jsonResponse({}, status));
+      await waitFor(() =>
+        expect(mockLogout).toHaveBeenCalledExactlyOnceWith({
+          sessionId: 'sess_current',
+          redirectUrl: '/login',
+        }),
+      );
+    });
+
+    it('says so and offers it again when nobody can be reached', async () => {
+      mockLogout.mockRejectedValueOnce(new Error('still active'));
+      await logOutHere(() => {
+        throw new TypeError('Failed to fetch');
+      });
+      await waitFor(() => expect(mockNoticeError).toHaveBeenCalledOnce());
+      mockNoticeError.mock.calls[0]![1].action.onClick();
+      await waitFor(() => expect(mockLogout).toHaveBeenCalledTimes(2));
+    });
   });
 
   describe('the device a row names', () => {

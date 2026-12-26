@@ -11,6 +11,7 @@ const billingState = vi.hoisted(() => ({
   usage: null as { usedPercent: number } | null,
   known: true,
   error: null as string | null,
+  reading: false,
   refreshUser: vi.fn(async () => undefined),
 }));
 
@@ -47,6 +48,7 @@ vi.mock('@shared/stores/web-auth-store', () => ({
     select({
       subscription: billingState.subscription,
       error: billingState.error,
+      isLoading: billingState.reading,
       refreshUser: billingState.refreshUser,
     }),
 }));
@@ -271,6 +273,7 @@ describe('UpgradeChooser when the account cannot be read', () => {
   afterEach(() => {
     billingState.known = true;
     billingState.error = null;
+    billingState.reading = false;
     authState.user = { id: 'user-1' };
     authState.unconfirmedSession = null;
   });
@@ -294,6 +297,22 @@ describe('UpgradeChooser when the account cannot be read', () => {
     expect(screen.queryByTestId('upgrade-current-plan')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(authState.retrySession).toHaveBeenCalledTimes(1);
+    expect(billingState.refreshUser).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows that it is asking again, and does not ask twice', () => {
+    billingState.error = '/api/me returned 503';
+    const { rerender } = render(<UpgradeChooser />);
+    const button = screen.getByRole('button', { name: 'Try again' });
+    expect(button).not.toHaveAttribute('aria-busy');
+    fireEvent.click(button);
+    expect(billingState.refreshUser).toHaveBeenCalledTimes(1);
+
+    billingState.reading = true;
+    rerender(<UpgradeChooser />);
+    expect(screen.getByRole('alert')).toBeVisible();
+    expect(button).toHaveAttribute('aria-busy', 'true');
+    fireEvent.click(button);
     expect(billingState.refreshUser).toHaveBeenCalledTimes(1);
   });
 

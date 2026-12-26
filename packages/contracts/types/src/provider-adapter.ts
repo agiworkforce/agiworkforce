@@ -389,6 +389,8 @@ export interface StreamChunkErrorClassification {
   status?: number;
   retryAfterSeconds?: number;
   providerHint?: string;
+  /** This route already got its second try, or took the request; send it nowhere but another route. */
+  sameRouteSpent?: boolean;
 }
 
 export interface StreamChunkError {

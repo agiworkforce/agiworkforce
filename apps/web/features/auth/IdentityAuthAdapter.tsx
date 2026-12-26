@@ -79,8 +79,6 @@ const EMAIL_CODE_STRATEGY = 'email_code';
 // while one is active, whichever address was typed.
 const SESSION_EXISTS_CODE = 'session_exists';
 
-const STAY_ON_PAGE = (): void => undefined;
-
 const NO_ACCOUNT_CODE = 'form_identifier_not_found';
 const ACCOUNT_EXISTS_CODE = 'form_identifier_exists';
 const TRANSFERABLE_STATUS = 'transferable';
@@ -422,9 +420,9 @@ export function useIdentityAuthClient(
       // leaving it would sign in an address nobody has proven.
       try {
         if (unproven) await unproven.remove();
-        else if (unprovenSessionId !== null) await endSession(clerk, { onEnded: STAY_ON_PAGE });
+        else if (unprovenSessionId !== null) await endSession(clerk, { stayOnPage: true });
       } catch (error) {
-        if (unproven) await endSession(clerk, { onEnded: STAY_ON_PAGE });
+        if (unproven) await endSession(clerk, { stayOnPage: true }).catch(() => undefined);
         return unconfirmedAddress(error, email);
       }
       const { error } = await signInRef.current.create({ identifier: email });

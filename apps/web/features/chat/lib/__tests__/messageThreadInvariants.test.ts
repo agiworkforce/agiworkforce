@@ -3,12 +3,12 @@ import { describe, expect, it } from 'vitest';
 import {
   compareThreadOrder,
   deepestDescendant,
-  linearTail,
   resolveSurvivingLeaf,
   resolveVisibleThread,
   siblingGroup,
   stampLinearParents,
   subtreeIds,
+  threadEnd,
   variantInfoByMessage,
   type ThreadedMessage,
 } from '../messageThread';
@@ -84,7 +84,10 @@ function generateConversation(seed: number, steps: number): { rows: Row[]; leaf:
       const row = rows[index];
       if (row && doomed.has(row.id)) rows.splice(index, 1);
     }
-    leaf = surviving && !doomed.has(surviving) ? surviving : (linearTail(rows) ?? null);
+    leaf =
+      surviving && !doomed.has(surviving)
+        ? surviving
+        : (rows.toSorted(compareThreadOrder).at(-1)?.id ?? null);
   }
 
   return { rows: shuffled(rows, random), leaf };
@@ -190,7 +193,7 @@ describe('the message tree holds its shape however it was grown', () => {
       const stamped = stampLinearParents(flat, null);
       expect(stamped.map((row) => row.id).sort()).toEqual(flat.map((row) => row.id).sort());
       expect(stamped.filter((row) => (row.parentId ?? null) === null)).toHaveLength(1);
-      assertPathIsARootedChain(stamped as Row[], linearTail(stamped));
+      assertPathIsARootedChain(stamped as Row[], threadEnd(stamped, null));
     }
   });
 

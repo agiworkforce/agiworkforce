@@ -311,6 +311,19 @@ describe('web settings search reaches the chat font controls', () => {
     expect(matchedFields(searchSettings('invoice'))).toEqual({ Billing: null });
   });
 
+  it('matches where a word starts, so "voice" does not list the invoices in Billing', () => {
+    render(<WebSettingsSearchHarness />);
+
+    expect(resultLabels(searchSettings('voice'))).toEqual(['Capabilities']);
+    expect(resultLabels(searchSettings('invoice'))).toEqual(['Billing']);
+  });
+
+  it('matches inside a word only when no word starts that way', () => {
+    render(<WebSettingsSearchHarness />);
+
+    expect(resultLabels(searchSettings('nvoice'))).toEqual(['Billing']);
+  });
+
   it('lists each section that holds a matching control, one best match per section', () => {
     render(<WebSettingsSearchHarness />);
 

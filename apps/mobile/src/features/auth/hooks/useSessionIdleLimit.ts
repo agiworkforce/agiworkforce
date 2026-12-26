@@ -4,6 +4,7 @@ import {
   SESSION_TIMEOUT_OFF,
   formatSessionTimeout,
 } from '@agiworkforce/cloud-contracts/account-security';
+import { reportLogOutFailure } from '@/src/features/accounts/confirmSignOut';
 import { useAuthStore } from '@/src/features/auth/store';
 import {
   captureCloudAccountEpoch,
@@ -52,6 +53,7 @@ export function useSessionIdleLimit(): () => boolean {
       })
       .catch((error: unknown) => {
         console.warn('[session] idle log out failed:', error);
+        reportLogOutFailure(error);
       })
       .finally(() => {
         endingRef.current = false;

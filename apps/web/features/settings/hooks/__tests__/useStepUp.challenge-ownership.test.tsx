@@ -24,6 +24,7 @@ vi.mock('@/features/auth/step-up-fetch', async (importOriginal) => ({
   requestStepUpGrant: requestGrant,
 }));
 vi.mock('@/lib/identity/client', () => ({
+  IdentityConfirmationRequiredError: class extends Error {},
   useSessionReverification: () => reverification,
   useSignOut: () => vi.fn(),
 }));

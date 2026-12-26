@@ -237,6 +237,7 @@
     "title": "Algo deu errado",
     "message": "Desculpe, algo inesperado aconteceu.",
     "sectionFailed": "Não foi possível carregar {{name}}",
+    "partFailed": "Esta parte não foi carregada. Verifique sua conexão e tente novamente.",
     "tryAgain": "Tentar novamente",
     "goHome": "Ir para o início",
     "goToChat": "Ir para o chat",

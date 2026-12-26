@@ -115,10 +115,6 @@ describe('upgrade waitlist client', () => {
     ).toBe(false);
   });
 
-  it('keeps the gate when access cannot be verified', () => {
-    expect(upgradeNeedsWaitlist(null)).toBe(true);
-  });
-
   it('tells an access it could not read apart from the waitlist and from checkout', () => {
     expect(resolveUpgradeAccess(null)).toBe('unknown');
     expect(

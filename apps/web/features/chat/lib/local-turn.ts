@@ -46,7 +46,8 @@ export { conversationHoldsLocalTurns } from './local-origin';
  * The turns a local model is given.
  *
  * Only plain text crosses: the local servers are addressed tool-free, and an
- * attachment is refused at the composer rather than silently dropped here.
+ * attachment is refused at the composer rather than silently dropped here. A
+ * question about a saved report carries that report's text in its metadata.
  */
 export function toLocalChatMessages(
   messages: readonly Message[],
@@ -62,7 +63,9 @@ export function toLocalChatMessages(
     )
     .map((message) => ({
       role: message.role as LocalChatMessage['role'],
-      content: message.content,
+      content: message.metadata?.localReference
+        ? `${message.metadata.localReference}\n\n${message.content}`
+        : message.content,
     }));
 }
 

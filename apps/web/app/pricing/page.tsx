@@ -86,6 +86,7 @@ import {
   UpgradeConfirmDialog,
   type UpgradeConfirmRequest,
 } from '@features/billing/components/UpgradeConfirmDialog';
+import { SeatCountInput } from '@features/billing/components/SeatCountInput';
 import { UpgradeWaitlistDialog } from '@features/billing/components/UpgradeWaitlistDialog';
 import { DowngradeReviewDialog } from '@features/billing/components/DowngradeReviewDialog';
 import { fetchPlanChangeState } from '@features/billing/services/billing-account';
@@ -1307,28 +1308,13 @@ export default function PricingPage() {
                   <div className={styles['order']}>
                     <div className={styles['count']}>
                       <label htmlFor="team-seat-count">{t('seatCountLabel')}</label>
-                      <input
+                      <SeatCountInput
                         id="team-seat-count"
                         className="s-input"
-                        type="number"
-                        inputMode="numeric"
                         min={MIN_PURCHASABLE_SEATS}
                         max={MAX_PURCHASABLE_SEATS}
-                        step={1}
                         value={teamSeats}
-                        onChange={(event) => {
-                          const parsed = Number.parseInt(event.target.value, 10);
-                          if (!Number.isFinite(parsed)) {
-                            setTeamSeats(MIN_PURCHASABLE_SEATS);
-                            return;
-                          }
-                          setTeamSeats(
-                            Math.min(
-                              Math.max(parsed, MIN_PURCHASABLE_SEATS),
-                              MAX_PURCHASABLE_SEATS,
-                            ),
-                          );
-                        }}
+                        onChange={setTeamSeats}
                       />
                     </div>
                     {premiumSeatsOffered ? (
@@ -1336,23 +1322,13 @@ export default function PricingPage() {
                         <label htmlFor="team-premium-seat-count">
                           {t('premiumSeatCountLabel')}
                         </label>
-                        <input
+                        <SeatCountInput
                           id="team-premium-seat-count"
                           className="s-input"
-                          type="number"
-                          inputMode="numeric"
                           min={0}
                           max={teamSeats}
-                          step={1}
                           value={teamPremiumSeats}
-                          onChange={(event) => {
-                            const parsed = Number.parseInt(event.target.value, 10);
-                            setTeamPremiumSeatsChoice(
-                              Number.isFinite(parsed)
-                                ? Math.min(Math.max(parsed, 0), teamSeats)
-                                : 0,
-                            );
-                          }}
+                          onChange={setTeamPremiumSeatsChoice}
                         />
                       </div>
                     ) : (

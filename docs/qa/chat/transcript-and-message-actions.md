@@ -168,7 +168,7 @@ First run: to confirm
 | 25 | Click "Delete" | "Delete message" is on screen | 2 s |
 | 26 | Click "Delete message" | Only that message is gone | 5 s |
 
-With more than one version of an answer the menu also has "Delete this response and what follows", whose question names what goes. A message may hold 100,000 characters: over that, the field keeps what you wrote, says by how much it is too long, and "Save & Retry" is greyed out until you shorten it. On a chat that was branched, arrows "Previous branch" and "Next branch" move between the branches.
+With more than one version of an answer the menu has "Delete this response and what follows" in place of "Delete", and with more than one version of your message "Delete this version and what follows"; the question names how many messages go and what you see next. A message may hold 100,000 characters: over that, the field keeps what you wrote, says by how much it is too long, and "Save & Retry" is greyed out until you shorten it. On a chat that was branched, arrows "Previous branch" and "Next branch" move between the branches.
 
 ### Edge cases
 
@@ -197,8 +197,8 @@ With more than one version of an answer the menu also has "Delete this response 
 | 47 | Empty | Click "More message actions" under the answer | "Delete" is in the menu | 3 s |
 | 48 | Empty | Click "Delete" | "Delete message?" with "Delete message" | 3 s |
 | 49 | Empty | Click "Delete message" | The answer is gone, with no red line that the model returned no response | 5 s |
-| 50 | Empty | Click "More" under your message | "Delete" is in the menu | 3 s |
-| 51 | Empty | Click "Delete" | "Delete message?" says "The reply it produced stays." | 3 s |
+| 50 | Empty | Click "More" under your message | "Delete" is in the menu, or "Delete this version and what follows" when the message has an earlier version | 3 s |
+| 51 | Empty | Click that line | "Delete message?" says "The reply it produced stays."; for a version the question names what goes with it | 3 s |
 | 52 | Empty | Click "Delete message" | An empty chat that still takes a message. When the message had an earlier version, that version shows with one of its answers and the arrows, also after a reload; two answers one below the other are FAIL | 5 s |
 | 53 | Error | Set up GATE-FAIL-ONCE | The gate's page says "Network gate: One server error" | 30 s |
 | 54 | Error | Click "Regenerate response" | A failure line with "Retry"; the earlier answer is still reachable | 30 s |

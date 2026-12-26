@@ -80,6 +80,9 @@ const CODE_KINDS: Readonly<Record<string, AuthErrorKind>> = {
   passkey_not_registered: 'passkey_unrecognized',
   passkey_identifier_mismatch: 'passkey_unrecognized',
   passkey_authentication_failure: 'passkey_unrecognized',
+  // What the identity SDK throws when a request got no answer; an error of its own, not a TypeError.
+  network_error: 'network_unreachable',
+  clerk_offline: 'network_unreachable',
 };
 
 const FIELD_BY_PARAM: Readonly<Record<string, AuthErrorField>> = {

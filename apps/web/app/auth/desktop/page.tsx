@@ -1,3 +1,4 @@
+import AccountPageProviders from '@/app/AccountPageProviders';
 import { AuthLayout } from '@/features/auth/AuthLayout';
 import { isDesktopSignInChallenge } from '@/lib/server/desktop-sign-in';
 import { DesktopSignInHandoff } from './DesktopSignInHandoff';
@@ -9,8 +10,10 @@ export default async function DesktopSignInPage({
 }) {
   const { challenge } = await searchParams;
   return (
-    <AuthLayout>
-      <DesktopSignInHandoff challenge={isDesktopSignInChallenge(challenge) ? challenge : null} />
-    </AuthLayout>
+    <AccountPageProviders>
+      <AuthLayout>
+        <DesktopSignInHandoff challenge={isDesktopSignInChallenge(challenge) ? challenge : null} />
+      </AuthLayout>
+    </AccountPageProviders>
   );
 }

@@ -169,6 +169,27 @@ describe('Unexecuted cloud MemorySection top-level settings entry', () => {
       expect(screen.queryByText(/could not be checked/)).toBeNull();
     });
 
+    it('says the same when the server answered but could not read the workspace policy', async () => {
+      const answers = transport.getMockImplementation()!;
+      const server = { policy: null as boolean | null };
+      transport.mockImplementation(async (input, init) =>
+        String(input) === CAPABILITIES
+          ? new Response(JSON.stringify({ organizationMemoryAllowed: server.policy }))
+          : answers(input, init),
+      );
+      const user = userEvent.setup();
+      render(<MemorySection />, { wrapper: cloud.wrapper });
+
+      const notice = await screen.findByText(/could not be checked/);
+      expect(screen.queryByText(/workspace has memory off/)).toBeNull();
+      expect(memorySwitch()).toBeDisabled();
+
+      server.policy = true;
+      await user.click(within(notice.parentElement!).getByRole('button', { name: 'Try again' }));
+
+      await waitFor(() => expect(memorySwitch()).toBeEnabled());
+    });
+
     it('comes back on a press after the workspace itself could not be read', async () => {
       cloud.retire();
       cloud = createCloudMemoryFixture({ admitted: false });

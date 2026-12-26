@@ -244,6 +244,20 @@ describe('CapabilitiesSection artifacts and inline visualizations', () => {
     expect(screen.queryByRole('switch', { name: 'Inline visualizations' })).toBeNull();
   });
 
+  it('keeps the switches when only the workspace memory policy could not be read', async () => {
+    transport.mockImplementation(
+      async () =>
+        new Response(
+          JSON.stringify({ organizationMemoryAllowed: null, availableSwitches: ['artifacts'] }),
+        ),
+    );
+    render(<CapabilitiesSection />, { wrapper: cloud.wrapper });
+
+    expect(await screen.findByRole('switch', { name: 'Artifacts' })).toBeInTheDocument();
+    expect(screen.queryByText(/could not be loaded/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+  });
+
   it('says when the server could not be asked which switches there are, and asks again', async () => {
     transport.mockImplementation(async () => new Response('{}', { status: 500 }));
     render(<CapabilitiesSection />, { wrapper: cloud.wrapper });

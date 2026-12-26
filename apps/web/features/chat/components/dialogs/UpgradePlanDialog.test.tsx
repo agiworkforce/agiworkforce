@@ -209,7 +209,12 @@ beforeEach(() => {
   waitlistState.status = { joinedPlans: [], upgradeGateEnabled: false, accessGranted: true };
   waitlistState.checking = false;
   waitlistState.enabled = [];
-  useAuthStore.setState({ user: null, isLoading: false });
+  useAuthStore.setState({
+    user: null,
+    isLoading: false,
+    initialized: true,
+    unconfirmedSession: null,
+  });
   fetchState.pricing = localizedCatalog();
   fetchState.pricingOk = true;
   vi.stubGlobal(
@@ -724,9 +729,9 @@ describe('UpgradePlanDialog while paid upgrades open in stages', () => {
     expect(screen.queryByRole('button', { name: /waitlist/i })).toBeNull();
   });
 
-  it('keeps checking while the account itself is still being read', async () => {
+  it('keeps checking while the account itself is still being read, however long that takes', async () => {
     waitlistState.status = null;
-    useAuthStore.setState({ user: null, isLoading: true });
+    useAuthStore.setState({ user: null, isLoading: true, initialized: false });
     renderDialog({ waitlistApplies: true });
     await pricingSettled();
 
@@ -737,8 +742,17 @@ describe('UpgradePlanDialog while paid upgrades open in stages', () => {
     ).toBeDisabled();
     expect(screen.queryByText(CHECKOUT_AVAILABILITY_ERROR_NOTICE)).toBeNull();
     expect(screen.queryByText(STAGED_UPGRADES)).toBeNull();
-    act(() => useAuthStore.setState({ isLoading: false }));
 
+    act(() =>
+      useAuthStore.setState({
+        isLoading: false,
+        initialized: true,
+        unconfirmedSession: 'checking',
+      }),
+    );
+    expect(screen.queryByText(CHECKOUT_AVAILABILITY_ERROR_NOTICE)).toBeNull();
+
+    act(() => useAuthStore.setState({ unconfirmedSession: 'unavailable' }));
     expect(screen.getByText(CHECKOUT_AVAILABILITY_ERROR_NOTICE)).toBeVisible();
   });
 

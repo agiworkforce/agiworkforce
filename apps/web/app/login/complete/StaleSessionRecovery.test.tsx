@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 
 const mocks = vi.hoisted(() => ({ signOut: vi.fn() }));
 
@@ -48,15 +48,19 @@ describe('finishing sign-in', () => {
     expect(mocks.signOut).toHaveBeenCalledOnce();
   });
 
-  it('shows the cleared-session error at once when sign-out fails', async () => {
+  it('says at once that the sign-out failed, and tries it again when asked', async () => {
     mocks.signOut.mockRejectedValue(new Error('Network unavailable'));
     render(<StaleSessionRecovery loginUrl={loginUrl} alreadyRetried={false} />);
 
     await act(async () => {
       await Promise.resolve();
     });
-    expect(screen.getByText(/Clearing it did not help/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Back to sign-in' })).toBeInTheDocument();
+    expect(screen.getByText(/could not be cleared. Check your connection/)).toBeInTheDocument();
+
+    mocks.signOut.mockReturnValue(new Promise(() => {}));
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(mocks.signOut).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole('heading', { name: 'Finishing signing in' })).toBeInTheDocument();
   });
 
   it('does not sign out again on the second pass', () => {

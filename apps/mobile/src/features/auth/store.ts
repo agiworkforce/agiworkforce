@@ -57,7 +57,10 @@ interface AuthState {
   setClerkLoaded: (value: boolean) => void;
 
   initialize: () => Promise<void>;
+  /** Rejects, with the reason in words, when a session it should have ended is still alive. */
   signOut: (options?: SignOutOptions) => Promise<void>;
+  /** Tries again to end what the last log out could not. This device is already cleared of it. */
+  finishSignOut: () => Promise<void>;
   signOutAllAccounts: () => Promise<void>;
   switchAccount: (sessionId: string) => Promise<void>;
 }
@@ -149,18 +152,43 @@ async function endEveryDeviceSession(
   await endCapturedDeviceSessions(scope);
 }
 
+let unfinishedSignOut: (() => Promise<void>) | null = null;
+
+function signOutNotFinished(cause: unknown, again: () => Promise<void>): DeviceAccountError {
+  unfinishedSignOut = again;
+  return new DeviceAccountError(deviceAccountErrorMessage(cause, 'sign-out'));
+}
+
 async function endCapturedDeviceSessions(scope: SignOutScope): Promise<void> {
   const { clerk, sessionIds } = scope;
   if (!clerk) return;
+  const failures: unknown[] = [];
   for (const sessionId of sessionIds) {
     const activeId = activeDeviceSessionId(clerk);
-    if (activeId && !sessionIds.includes(activeId)) return;
+    if (activeId && !sessionIds.includes(activeId)) break;
     if (!hasCapturedDeviceSession(clerk, sessionId)) continue;
     try {
       await endDeviceSession(clerk, sessionId);
     } catch (error) {
       console.warn('[auth] a captured session could not be ended:', error);
+      failures.push(error);
     }
+  }
+  if (failures.length === 0) return;
+  throw signOutNotFinished(failures[0], async () => {
+    // Somebody signed in meanwhile, so what is on this device now was asked for.
+    if (!useAuthStore.getState().isClerkSignedIn) await endCapturedDeviceSessions(scope);
+  });
+}
+
+async function endHandedOverSession(clerk: DeviceAccountsClerk, sessionId: string): Promise<void> {
+  if (activeDeviceSessionId(clerk) === sessionId || !hasCapturedDeviceSession(clerk, sessionId)) {
+    return;
+  }
+  try {
+    await endDeviceSession(clerk, sessionId);
+  } catch (error) {
+    throw signOutNotFinished(error, () => endHandedOverSession(clerk, sessionId));
   }
 }
 
@@ -245,6 +273,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
   },
 
   signOut: async (options) => {
+    unfinishedSignOut = null;
     const unsentWork = unsentWorkOnSignOut(get().clerkUserId, options);
     const pushEnding = markPushSessionEnding();
     const siriTarget = captureAskIntentForSignOut();
@@ -290,20 +319,18 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
         return;
       }
     }
-    if (
-      activeDeviceSessionId(clerk) !== handover.next.sessionId ||
-      !hasCapturedDeviceSession(clerk, handover.ending.sessionId)
-    ) {
-      return;
-    }
-    try {
-      await endDeviceSession(clerk, handover.ending.sessionId);
-    } catch (err) {
-      throw new DeviceAccountError(deviceAccountErrorMessage(err, 'sign-out'));
-    }
+    if (activeDeviceSessionId(clerk) !== handover.next.sessionId) return;
+    await endHandedOverSession(clerk, handover.ending.sessionId);
+  },
+
+  finishSignOut: async () => {
+    const again = unfinishedSignOut;
+    unfinishedSignOut = null;
+    await again?.();
   },
 
   signOutAllAccounts: async () => {
+    unfinishedSignOut = null;
     const pushEnding = markPushSessionEnding();
     const siriTarget = captureAskIntentForSignOut();
     const scope = captureSignOutScope(getDeviceAccountsClerk());

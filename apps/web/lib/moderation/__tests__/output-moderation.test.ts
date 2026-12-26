@@ -14,6 +14,8 @@ const { streamMock, metadataMock, hasKeyMock, loggerMock, providerAllowedMock, c
     loggerMock: { warn: vi.fn(), error: vi.fn(), info: vi.fn() },
   }));
 
+type TypesModule = typeof import('@agiworkforce/types');
+
 vi.mock('@/lib/logger', () => ({ logger: loggerMock }));
 vi.mock('@/lib/services/provider-adapter-service', () => ({
   buildServerProviderAdapter: () => ({ stream: streamMock }),
@@ -43,7 +45,8 @@ vi.mock('@/lib/services/llm-cost-calculator', () => ({
 vi.mock('@agiworkforce/provider-protocol', () => ({
   toProviderApiModelId: (id: string) => id,
 }));
-vi.mock('@agiworkforce/types', () => ({
+vi.mock('@agiworkforce/types', async (importOriginal) => ({
+  ...(await importOriginal<TypesModule>()),
   getModelMetadataById: (...args: unknown[]) => metadataMock(...args),
 }));
 
@@ -228,6 +231,40 @@ describe('moderateGeneratedMedia', () => {
 
     expect(streamMock).not.toHaveBeenCalled();
     expect(verdict.allowed).toBe(true);
+  });
+
+  it.each([
+    ['refuses the image when a busy classifier answers on the second try', 1, false],
+    ['says in the log that a classifier that stays busy was skipped', 9, true],
+  ])('%s', async (_label, busyAnswers, allowed) => {
+    vi.useFakeTimers();
+    process.env['MEDIA_OUTPUT_MODERATION_MODEL'] = 'vision-classifier';
+    metadataMock.mockReturnValue({
+      id: 'vision-classifier',
+      provider: 'openai',
+      inputModalities: ['image'],
+    });
+    let asked = 0;
+    streamMock.mockImplementation(async function* () {
+      asked += 1;
+      if (asked <= busyAnswers) yield { type: 'error', code: '503', message: 'busy' };
+      else yield* verdictStream('{"verdict":"block","categories":["likeness"]}');
+    });
+
+    const pending = moderateGeneratedMedia({
+      userId: 'user_1',
+      media: 'image',
+      operation: 'generate',
+      bytes: PNG_1X1,
+    });
+    await vi.runAllTimersAsync();
+    vi.useRealTimers();
+
+    expect((await pending).allowed).toBe(allowed);
+    const skipped = loggerMock.warn.mock.calls.filter(([, line]) =>
+      String(line).includes('output classifier was unavailable'),
+    );
+    expect(skipped).toHaveLength(allowed ? 1 : 0);
   });
 
   it('fails open when the classifier transport throws', async () => {

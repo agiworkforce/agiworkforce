@@ -10,6 +10,7 @@ import {
 } from '@agiworkforce/cloud-contracts';
 import { translateUiPlural, useConfirmAction } from '@agiworkforce/ui';
 import { toUserMessage } from '@agiworkforce/unified-chat/network-error';
+import { unarchivedProjects } from '@/features/projects/lib/unarchived-projects';
 import { getAuthToken } from '@shared/lib/get-auth-token';
 import {
   useOrganizationSharedOverview,
@@ -139,6 +140,7 @@ interface OwnProject {
   id: string;
   name: string;
   isOrgShared: boolean;
+  isArchived?: boolean;
 }
 
 const OwnConnectorSchema = CustomConnectorSummarySchema.pick({ id: true, name: true });
@@ -155,7 +157,7 @@ async function fetchOwnProjects(): Promise<OwnProject[]> {
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const json = (await res.json()) as { projects: OwnProject[] };
-  return (json.projects ?? []).filter((project) => !project.isOrgShared);
+  return unarchivedProjects(json.projects ?? []).filter((project) => !project.isOrgShared);
 }
 
 async function fetchOwnConnectors(): Promise<OwnConnector[]> {

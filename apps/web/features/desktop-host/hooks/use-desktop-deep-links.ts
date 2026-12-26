@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { accountIsCovered } from '@shared/lib/account-cover';
 import { useDesktopHost } from '../lib/host';
 import { deepLinkDestination } from '../lib/deep-links';
 
@@ -16,6 +17,7 @@ export function useDesktopDeepLinks(): void {
   useEffect(() => {
     if (!host) return undefined;
     return host.onDeepLink((url) => {
+      if (accountIsCovered()) return;
       const destination = deepLinkDestination(url);
       if (destination) router.push(destination);
     });

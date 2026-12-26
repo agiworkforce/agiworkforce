@@ -37,6 +37,7 @@ import { settleRunningSteps } from './conversationTurnState';
 import { normalizeManagedCloudConversationForMobile } from './managedCloudConversationSummary';
 import { uuidv7 } from '@agiworkforce/utils/uuidv7';
 import {
+  appendToThread,
   CONVERSATION_TITLE_MAX_LENGTH,
   MANAGED_CLOUD_CHAT_MAX_PAGE_SIZE,
   ManagedCloudChatHttpError,
@@ -47,6 +48,7 @@ import {
   RESPONSE_RATING_RATE_LIMITED,
   RESPONSE_RATING_REMOVE_FAILED,
   RESPONSE_RATING_SEND_FAILED,
+  lineAfterRemoval,
   resolveSurvivingLeaf,
   type ManagedCloudConversation,
   type ManagedCloudConversationHistoryStats,
@@ -88,6 +90,7 @@ import {
   invalidateAllCloudHistoryLoads,
   isCloudHistoryLoadCurrent,
   publishCloudHistoryLoading,
+  recordCloudHistoryLeafWrite,
   subscribeCloudHistoryLoading,
 } from './cloudHistoryLoad';
 
@@ -402,6 +405,20 @@ interface MessageState {
     conversationId: string,
     turn: { id: string; role: 'user' | 'assistant'; content: string; model: string },
   ) => void;
+}
+
+/** Rows this phone adds to a chat, and the leaf to record when that chat has versions. */
+function continuedThread(
+  conversations: readonly ConversationSummary[],
+  conversationId: string,
+  rows: readonly ChatMessage[],
+  added: readonly ChatMessage[],
+): { rows: ChatMessage[]; leaf: Pick<ConversationSummary, 'activeLeafMessageId'> } {
+  const leafId = conversations.find((c) => c.id === conversationId)?.activeLeafMessageId;
+  const next = appendToThread(rows, leafId, added);
+  if (next.activeLeafId === (leafId ?? null)) return { rows: next.rows, leaf: {} };
+  recordCloudHistoryLeafWrite(conversationId);
+  return { rows: next.rows, leaf: { activeLeafMessageId: next.activeLeafId } };
 }
 
 function setConversationUnread(id: string, unread: boolean): void {
@@ -830,6 +847,9 @@ export const useChatMessageStore = create<MessageState>()(
           const normalizedMessages: ChatMessage[] = [];
           let loadedConversation: ManagedCloudConversation | undefined;
           let messageOffset = 0;
+          let firstTotal: number | undefined;
+          let readAgain = true;
+          let missesMessages = false;
           let hasMoreMessages = true;
           while (hasMoreMessages) {
             if (!isCurrent()) return;
@@ -852,9 +872,26 @@ export const useChatMessageStore = create<MessageState>()(
             if (hasMoreMessages && nextOffset <= messageOffset) {
               throw new Error('Cloud message pagination did not advance.');
             }
+            firstTotal ??= page.total;
+            // Pages are counted from the start, so a message deleted elsewhere between
+            // two of them moves a live one into neither.
+            missesMessages =
+              !hasMoreMessages &&
+              messageOffset > 0 &&
+              (page.total !== firstTotal || nextOffset !== page.total);
             messageOffset = nextOffset;
+            if (missesMessages && readAgain) {
+              readAgain = false;
+              normalizedMessages.length = 0;
+              firstTotal = undefined;
+              messageOffset = 0;
+              hasMoreMessages = true;
+            }
           }
           if (!isCurrent() || !loadedConversation) return;
+          // A second read that also moved cannot say which messages are gone, so the
+          // copy here stays until the next one.
+          if (missesMessages && cloudStore.getState().messages[conversationId]?.length) return;
           if (!cloudConversation) {
             if (
               cloudStore
@@ -871,9 +908,13 @@ export const useChatMessageStore = create<MessageState>()(
               );
           } else {
             if (!load.leafChanged && loadedConversation.activeLeafMessageId !== undefined) {
-              cloudStore.getState().patchCloudConversation(conversationId, {
-                activeLeafMessageId: loadedConversation.activeLeafMessageId,
-              });
+              cloudStore
+                .getState()
+                .patchCloudConversation(
+                  conversationId,
+                  { activeLeafMessageId: loadedConversation.activeLeafMessageId },
+                  { reported: true },
+                );
             }
             const continuation = continuationPatch(loadedConversation);
             if (continuation) {
@@ -1091,28 +1132,32 @@ export const useChatMessageStore = create<MessageState>()(
         const handedDown = rows.map((m) =>
           m.parentId === messageId ? { ...m, parentId: heir } : m,
         );
-        const remaining = handedDown.filter((m) => m.id !== messageId);
-        const leafWasRemoved =
-          conversations.find((c) => c.id === conversationId)?.activeLeafMessageId === messageId;
-        const survivingLeaf = leafWasRemoved ? resolveSurvivingLeaf(handedDown, messageId) : null;
+        const leaf =
+          conversations.find((c) => c.id === conversationId)?.activeLeafMessageId ?? null;
+        const kept = handedDown.filter((m) => m.id !== messageId);
+        const left = lineAfterRemoval(rows, leaf, kept) ?? {
+          rows: kept,
+          activeLeafId: leaf === messageId ? resolveSurvivingLeaf(handedDown, messageId) : leaf,
+        };
+        const leafMoved = left.activeLeafId !== leaf;
         const cloudStore = getCloudStore();
         if (ownerStore === cloudStore) {
           ownerStore.setState((state) => ({
-            messages: { ...state.messages, [conversationId]: remaining },
+            messages: { ...state.messages, [conversationId]: left.rows },
           }));
-          if (leafWasRemoved) {
+          if (leafMoved) {
             cloudStore
               .getState()
-              .patchCloudConversation(conversationId, { activeLeafMessageId: survivingLeaf });
+              .patchCloudConversation(conversationId, { activeLeafMessageId: left.activeLeafId });
           }
           return;
         }
         ownerStore.setState((state) => ({
-          messages: { ...state.messages, [conversationId]: remaining },
-          ...(leafWasRemoved
+          messages: { ...state.messages, [conversationId]: left.rows },
+          ...(leafMoved
             ? {
                 conversations: state.conversations.map((c) =>
-                  c.id === conversationId ? { ...c, activeLeafMessageId: survivingLeaf } : c,
+                  c.id === conversationId ? { ...c, activeLeafMessageId: left.activeLeafId } : c,
                 ),
               }
             : {}),
@@ -1206,12 +1251,14 @@ export const useChatMessageStore = create<MessageState>()(
         ownerStore.setState((state) => {
           const existing = state.messages[conversationId] ?? [];
           if (existing.some((m) => m.id === turn.id)) return state;
+          const thread = continuedThread(state.conversations, conversationId, existing, [message]);
           return {
-            messages: { ...state.messages, [conversationId]: [...existing, message] },
+            messages: { ...state.messages, [conversationId]: thread.rows },
             conversations: state.conversations.map((conversation) =>
               conversation.id === conversationId
                 ? {
                     ...conversation,
+                    ...thread.leaf,
                     lastMessage: turn.content,
                     messageCount: (conversation.messageCount ?? 0) + 1,
                     updatedAt: now,
@@ -1263,16 +1310,19 @@ export const useChatMessageStore = create<MessageState>()(
         };
 
         ownerStore.setState((state) => {
-          const existingMessages = state.messages[conversationId] ?? [];
+          const thread = continuedThread(
+            state.conversations,
+            conversationId,
+            state.messages[conversationId] ?? [],
+            [userMessage, assistantMessage],
+          );
           return {
-            messages: {
-              ...state.messages,
-              [conversationId]: [...existingMessages, userMessage, assistantMessage],
-            },
+            messages: { ...state.messages, [conversationId]: thread.rows },
             conversations: state.conversations.map((conversation) =>
               conversation.id === conversationId
                 ? {
                     ...conversation,
+                    ...thread.leaf,
                     lastMessage: commandContent,
                     messageCount: (conversation.messageCount ?? 0) + 2,
                     updatedAt: now,
@@ -1497,16 +1547,19 @@ export const useChatMessageStore = create<MessageState>()(
         };
 
         ownerStore.setState((state) => {
-          const existingMessages = state.messages[conversationId] ?? [];
+          const thread = continuedThread(
+            state.conversations,
+            conversationId,
+            state.messages[conversationId] ?? [],
+            [userMessage, assistantMessage],
+          );
           return {
-            messages: {
-              ...state.messages,
-              [conversationId]: [...existingMessages, userMessage, assistantMessage],
-            },
+            messages: { ...state.messages, [conversationId]: thread.rows },
             conversations: state.conversations.map((conversation) =>
               conversation.id === conversationId
                 ? {
                     ...conversation,
+                    ...thread.leaf,
                     lastMessage: commandContent,
                     messageCount: (conversation.messageCount ?? 0) + 2,
                     updatedAt: now,

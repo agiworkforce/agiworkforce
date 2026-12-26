@@ -173,7 +173,11 @@ describe('AccountAccessNoticeHost', () => {
     });
 
     expect(mockSignOut).toHaveBeenCalledTimes(1);
-    expect(alert).toHaveBeenCalledWith('Log out failed', 'Could not log out. Try again.');
+    expect(alert).toHaveBeenCalledWith(
+      'Log out failed',
+      'Could not log out. Try again.',
+      expect.any(Array),
+    );
     alert.mockRestore();
   });
 

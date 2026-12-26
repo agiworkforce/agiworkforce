@@ -302,6 +302,7 @@ describe('Profile mode boundary', () => {
         expect(alertSpy).toHaveBeenCalledWith(
           'Log out failed',
           expect.stringMatching(/try again/i),
+          expect.any(Array),
         ),
       );
       expect(clerk.setActive).toHaveBeenCalledWith({ session: 'sess_b' });

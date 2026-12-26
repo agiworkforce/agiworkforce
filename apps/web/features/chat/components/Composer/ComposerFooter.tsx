@@ -500,15 +500,28 @@ function AutoRow({
   );
 }
 
-function UnresolvedPlanRow({ failed, onRetry }: { failed: boolean; onRetry: () => void }) {
+function UnresolvedPlanRow({
+  failed,
+  reading,
+  onRetry,
+}: {
+  failed: boolean;
+  reading: boolean;
+  onRetry: () => void;
+}) {
   if (failed) {
     return (
       <button
         type="button"
         {...{ [PICKER_ROW_ATTR]: '' }}
         className={`${PICKER_ROW_CLASS} cursor-pointer text-sm text-foreground hover:bg-muted/60 focus-visible:bg-muted/60`}
-        onClick={onRetry}
+        aria-busy={reading || undefined}
+        aria-disabled={reading || undefined}
+        onClick={() => {
+          if (!reading) onRetry();
+        }}
       >
+        {reading && <Spinner size="sm" aria-hidden="true" />}
         {PLAN_RETRY_LABEL}
       </button>
     );
@@ -1157,6 +1170,7 @@ export function ComposerFooter({
     free: freePlan,
   });
   const planRequestFailed = useBillingStore((s) => s.error !== null);
+  const planReading = useBillingStore((s) => s.isLoading);
   const reloadPlan = useBillingStore((s) => s.refreshUser);
 
   useEffect(() => {
@@ -1929,7 +1943,11 @@ export function ComposerFooter({
                             />
                           )}
                           {!planResolved && (
-                            <UnresolvedPlanRow failed={planRequestFailed} onRetry={reloadPlan} />
+                            <UnresolvedPlanRow
+                              failed={planRequestFailed}
+                              reading={planReading}
+                              onRetry={reloadPlan}
+                            />
                           )}
                           {promotedModel && renderModelRow(promotedModel, { compact: true })}
                           {

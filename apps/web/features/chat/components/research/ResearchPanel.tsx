@@ -22,10 +22,14 @@ import {
   type MessageResearchState,
 } from '@shared/stores/web-chat-store';
 import { useArtifactsStore } from '../../stores/artifacts-store';
-import { ResearchReportView } from './ResearchReportView';
+import { ResearchReportView, type ResearchFollowUpHandler } from './ResearchReportView';
 import { ResearchActivityView } from './ResearchActivityView';
 import type { ReportArtifactInput } from '@agiworkforce/unified-chat/research-report';
-import { ResearchReportsGallery } from './ResearchReportsGallery';
+import {
+  ReportsLoadFailed,
+  ResearchReportsGallery,
+  saveReportToLibrary,
+} from './ResearchReportsGallery';
 import { toUserMessage } from '@/lib/user-error-message';
 import { useSettingsModal } from '@features/settings/components/SettingsModalProvider';
 import { useOverlayDialog, useOverlayLayout } from '../../hooks/use-overlay-dialog';
@@ -254,12 +258,13 @@ function ReportTab({
 }: {
   conversationId: string | null;
   requestId?: string;
-  onAskFollowUp?: (prompt: string) => void;
+  onAskFollowUp?: ResearchFollowUpHandler;
   onRunAgain?: (query: string) => void;
 }) {
   const [report, setReport] = useState<ResearchReport | null>(null);
   const [state, setState] = useState<'idle' | 'loading' | 'loaded' | 'error'>('idle');
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const addArtifact = useArtifactsStore((s) => s.addArtifact);
   const setArtifactsPanelOpen = useArtifactsStore((s) => s.setPanelOpen);
   const closePanel = useResearchPanelStore((s) => s.closePanel);
@@ -325,7 +330,7 @@ function ReportTab({
     const controller = new AbortController();
     void load(controller.signal);
     return () => controller.abort();
-  }, [load]);
+  }, [attempt, load]);
 
   if (state === 'loading' || state === 'idle') {
     return (
@@ -333,11 +338,7 @@ function ReportTab({
     );
   }
   if (state === 'error') {
-    return (
-      <p role="alert" className="px-4 py-6 text-center text-xs text-danger">
-        {error}
-      </p>
-    );
+    return <ReportsLoadFailed message={error} onRetry={() => setAttempt((count) => count + 1)} />;
   }
   if (!report) {
     return (
@@ -353,6 +354,7 @@ function ReportTab({
     <ResearchReportView
       report={report}
       onCreateArtifact={createArtifact}
+      onSaveToLibrary={saveReportToLibrary}
       {...(onAskFollowUp ? { onAskFollowUp } : {})}
       {...(onRunAgain ? { onRunAgain } : {})}
     />
@@ -365,7 +367,7 @@ interface ResearchPanelProps {
    * only while the page can actually start a turn, so a report never shows a
    * composer whose question would go nowhere.
    */
-  onAskFollowUp?: (prompt: string) => void;
+  onAskFollowUp?: ResearchFollowUpHandler;
   /** Start a new Deep Research run on a report's question, when a turn can start. */
   onRunAgain?: (query: string) => void;
   onClose?: () => void;
@@ -400,9 +402,9 @@ export function ResearchPanel({
   // The follow-up lands in the transcript behind this panel, so the panel gets
   // out of the way to show it arriving.
   const close = onClose ?? closePanel;
-  const askFollowUpAndClose = onAskFollowUp
-    ? (prompt: string) => {
-        onAskFollowUp(prompt);
+  const askFollowUpAndClose: ResearchFollowUpHandler | undefined = onAskFollowUp
+    ? (question, report) => {
+        onAskFollowUp(question, report);
         if (!detached) closePanel();
       }
     : undefined;

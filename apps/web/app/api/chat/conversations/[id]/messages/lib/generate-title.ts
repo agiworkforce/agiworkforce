@@ -25,6 +25,7 @@ import {
   buildServerProviderAdapter,
   toGenericUpstreamError,
 } from '@/lib/services/provider-adapter-service';
+import { withShortCallRetry } from '@/app/api/llm/v1/chat/completions/lib/same-route-retry';
 import {
   EXACT_RESPONSE_CACHE_MECHANISM,
   lookupExactResponseCache,
@@ -247,7 +248,7 @@ export async function generateTitle(input: TitleGenerationInput): Promise<string
     let providerCompleted = false;
     try {
       await lease.providerStarted();
-      const adapter = buildServerProviderAdapter(dispatchProvider);
+      const adapter = withShortCallRetry(buildServerProviderAdapter(dispatchProvider));
       const response = await drainToLlmResponse(
         adapter.stream(chatRequest, new AbortController().signal),
         route.modelKey,

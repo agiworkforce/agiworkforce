@@ -3,8 +3,6 @@
 import { RemainingCreditsNotice } from '@/features/settings/components/RemainingCreditsNotice';
 import { useCallback, useEffect, useState } from 'react';
 import type { CSSProperties } from 'react';
-import { useRouter } from 'next/navigation';
-import { useSignOut } from '@/lib/identity/client';
 import { artifactWorkLostOnLogOut } from '@/features/chat/lib/unsaved-artifact-work';
 import { ChevronLeft, ChevronRight, RefreshCw, Undo2 } from 'lucide-react';
 import {
@@ -24,6 +22,7 @@ import {
   usePendingRefundRequest,
 } from '@/features/support/hooks/usePendingRefundRequest';
 import { useAuthStore } from '@shared/stores/authentication-store';
+import { logOutOrOfferAgain } from '@shared/hooks/useLogOut';
 import { useBillingStore, type SubscriptionPlan } from '@shared/stores/web-auth-store';
 import {
   getBillingPlanPricing,
@@ -279,8 +278,6 @@ export function AccountSection({
   const { confirm, dialog: confirmDialog } = useConfirmAction();
   const user = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
-  const identitySignOut = useSignOut();
-  const router = useRouter();
   const signedOutPath = useEmbeddedSignInPath() ?? '/login';
 
   const userId = user?.id ?? null;
@@ -343,28 +340,32 @@ export function AccountSection({
     async (session: AccountSession) => {
       setRevokingSessionId(session.id);
       setSessionActionError(null);
-      let sessionRevoked = false;
+      let answered = false;
       try {
         const headers = await addCsrfHeaders();
         const response = await fetch(`/api/settings/sessions/${encodeURIComponent(session.id)}`, {
           method: 'DELETE',
           headers,
+          signal: AbortSignal.timeout(TimeoutPresets.FAST),
         });
+        // An error of the server, or a refusal of this session, can follow the end of it.
+        answered = response.status < 500 && response.status !== 401;
         const data: unknown = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(readApiError(data, 'Unable to revoke this session.'));
-        sessionRevoked = true;
 
         if (session.isCurrent) {
-          await logout();
-          await identitySignOut({ sessionId: session.id, redirectUrl: signedOutPath });
+          await logout({ alreadyEnded: true, redirectUrl: signedOutPath });
           return;
         }
 
         setSessions((current) => current.filter((row) => row.id !== session.id));
         setSessionTotalCount((current) => (current === null ? current : Math.max(0, current - 1)));
       } catch (error) {
-        if (sessionRevoked && session.isCurrent) {
-          router.replace(signedOutPath);
+        if (!answered && session.isCurrent) {
+          // Our server did not say, perhaps after it ended the session: the sign-in service knows.
+          await logOutOrOfferAgain(() =>
+            logout({ sessionId: session.id, redirectUrl: signedOutPath }),
+          );
           return;
         }
         setSessionActionError(toUserMessage(error, 'Unable to revoke this session.'));
@@ -372,7 +373,7 @@ export function AccountSection({
         setRevokingSessionId(null);
       }
     },
-    [identitySignOut, logout, router, signedOutPath],
+    [logout, signedOutPath],
   );
 
   // ── Delete account (canonical, working flow on this surface) ───────────────

@@ -155,6 +155,7 @@ beforeEach(() => {
         JSON.stringify({
           projects: [
             { id: 'own-project', name: 'My notes', isOrgShared: false },
+            { id: 'away-project', name: 'Put away', isOrgShared: false, isArchived: true },
             { id: PROJECT, name: 'Roadmap', isOrgShared: true },
           ],
         }),
@@ -325,6 +326,7 @@ describe('OrganizationSharingSection', () => {
     await waitFor(() =>
       expect(screen.getByRole('option', { name: 'My notes' })).toBeInTheDocument(),
     );
+    expect(screen.queryByRole('option', { name: 'Put away' })).toBeNull();
 
     expect(screen.queryByRole('option', { name: 'Roadmap' })).toBeNull();
     expect(picker).toBeInTheDocument();

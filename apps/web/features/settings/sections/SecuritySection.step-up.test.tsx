@@ -9,7 +9,6 @@ const mocks = vi.hoisted(() => {
     client: { sessions: [{}] },
     user: null as { id: string } | null,
     session: null as Record<string, unknown> | null,
-    signOut: vi.fn(async () => undefined),
     addListener: (listener: () => void) => {
       listeners.add(listener);
       return () => {
@@ -179,9 +178,8 @@ describe('SecuritySection log out everywhere when the sign-in is not fresh', () 
     fireEvent.change(await screen.findByLabelText('Password'), { target: { value: 'secret' } });
     fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
 
-    await waitFor(() => expect(mocks.clerk.signOut).toHaveBeenCalled());
+    await waitFor(() => expect(mocks.logout).toHaveBeenCalledOnce());
     expect(deletes).toEqual([null, 'proof']);
-    expect(mocks.logout).toHaveBeenCalledOnce();
   });
 
   it('ends nothing when the person closes the question', async () => {
@@ -196,7 +194,6 @@ describe('SecuritySection log out everywhere when the sign-in is not fresh', () 
     );
     expect(deletes).toEqual([null]);
     expect(mocks.logout).not.toHaveBeenCalled();
-    expect(mocks.clerk.signOut).not.toHaveBeenCalled();
   });
 
   it('ends nothing when another sign-in takes over while the question is open', async () => {

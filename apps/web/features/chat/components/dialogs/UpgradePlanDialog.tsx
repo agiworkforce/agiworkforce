@@ -28,6 +28,7 @@ import { cn } from '@shared/lib/utils';
 import { ServiceNotices } from '@shared/components/ServiceNotices';
 import { useUpgradeWaitlistStatus } from '@features/billing/hooks/use-upgrade-waitlist';
 import { useAuthStore } from '@shared/stores/authentication-store';
+import { sessionStanding } from '@shared/stores/session-standing';
 import {
   resolveUpgradeAccess,
   type UpgradeAccess,
@@ -388,7 +389,7 @@ export function UpgradePlanDialog({
   const { status: waitlistStatus, checking: checkingAccess } = useUpgradeWaitlistStatus({
     enabled: open && waitlistApplies,
   });
-  const resolvingAccount = useAuthStore((state) => state.isLoading && state.user === null);
+  const resolvingAccount = useAuthStore((state) => sessionStanding(state) === 'checking');
   const upgradeAccess: DialogUpgradeAccess = !waitlistApplies
     ? 'checkout'
     : !waitlistStatus && (checkingAccess || resolvingAccount)

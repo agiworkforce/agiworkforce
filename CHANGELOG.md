@@ -6,6 +6,34 @@ Last updated: 2026-12-26
 
 All notable changes to AGI Workforce. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased, chat history, research and artifacts], 2026-12-26
+
+### Changed
+
+- Deleting one version of a question or an answer also deletes what followed it, after a question that names how much goes and what you see next.
+- Asking about a research report sends only your question, on the web and on the phone. A report from another chat goes along as a file, also to a model on your own device.
+- Research reports can be saved to your library, once each, and the plan's "Save the finished report to my library" does so.
+- When a part of a page cannot be fetched, only that part says so and offers another try. Editing an artifact works without a connection.
+
+### Fixed
+
+- Asking for a new answer no longer hides the old one and everything after it when the connection drops before the new answer arrives. Chats already cut short this way show all of their messages again.
+- In a chat with more than one version, a question you send from one device while another is still being answered stays in the conversation, after that answer.
+- After part of a voice conversation could not be saved, the messages you type next are sent and saved.
+- Editing and deleting messages in the same chat from two devices at once no longer fails, and one damaged chat no longer stops your other chats from syncing.
+- On the phone, an answer being written again stays on screen while the chat syncs.
+- A chat open in two tabs or on two devices takes edits and deletes made in the other one, and keeps messages you have not sent yet. A message sent while you edit the same chat on another device stays in the conversation.
+- No earlier message disappears any more when you delete the last answer of an older chat, save an earlier answer again, retry a question after deleting its answer, or continue a chat that was started through Siri.
+- Chats cut short by a message deleted on another device show all of their remaining messages again, and older chats that showed every version of an edited first message in one line open at the newest version.
+- A message typed without a connection is no longer lost after you retry it, and after a limit on one model your next messages are sent and saved.
+- Picture, video and voice requests appear at once in a chat with more than one version of an answer, with a working Stop.
+- Deleting an answer no longer shows that the model returned no response.
+- A Deep Research run you reload or leave for another chat keeps its card with Steer and Pause, its steps and its sources, and shows its report when it finishes.
+- A chat that cannot be loaded keeps its address and offers another try, and the home page recovers by itself after a server error.
+- A tool you refuse no longer stays listed as running, and the list of skills in Settings loads again.
+- Renaming an artifact always selects the whole name, and a made page whose buttons cannot run here says so.
+- Long chats with several versions open faster.
+
 ## [Unreleased, account, limits, projects and settings], 2026-12-26
 
 ### Changed
@@ -18,7 +46,13 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 
 ### Fixed
 
-- Logging out says so when it did not work, for example because the connection dropped, and lets you try again. Before, the sign-in page could open while you were still signed in.
+- Logging out either ends your session or changes nothing. When the sign-in service cannot be reached you stay where you are with your words, and a notice offers to try again. It works when only our own server is down, no longer hangs offline, and says "Logging you out…" when it takes longer than a second.
+- Logging out leaves no notifications switched on for the account you left, also when the answer is slow, our server hangs or you press twice. A slow log out no longer touches the account that signed in after it.
+- Once your inactivity limit is up, your account is hidden until you are logged out, even when the connection is down, and moving the mouse no longer brings it back. "Signed out due to inactivity" stays until you have read it.
+- "Log out everywhere" says when your other devices could not be confirmed as logged out.
+- Connecting Google or GitHub, and adding or removing a passkey, asks you to confirm it is you when you signed in a while ago, and then goes on.
+- "Change password" works on the first click, and the code field of "Confirm it is you" is ready for typing.
+- Logging out from Settings takes you to the sign-in page, as Settings says.
 - "Log out everywhere" and other account changes that ask you to confirm it is you no longer close that question on their own.
 - Signing in without a connection says that the server could not be reached, and no longer says that a code was sent. A wrong authenticator, text message or backup code is described as such.
 - "Sign in again" on the session-expired page goes straight to sign-in, and opening AGI Desktop from the browser after signing out no longer shows a technical error.

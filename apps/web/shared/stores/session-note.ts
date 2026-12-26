@@ -1,4 +1,4 @@
-import { clerkSessionId } from '@/lib/clerk-session';
+import { clerkSessionEnded, clerkSessionId } from '@/lib/clerk-session';
 import { logger } from '@shared/lib/logger';
 
 /**
@@ -6,8 +6,10 @@ import { logger } from '@shared/lib/logger';
  * to its own end or was ended by somebody. `agi.` matches APP_STORAGE_KEY_PATTERNS, so a sign-out
  * and an account change remove it: whatever is noted here was noted since the browser was last clean.
  */
-const SESSION_NOTE_KEY = 'agi.session-note';
+export const SESSION_NOTE_KEY = 'agi.session-note';
 export const ACTIVITY_STORAGE_KEY = 'agi_last_activity';
+/** On `window` when the person speaks in a voice call: they use the page without touching it. */
+export const SPOKEN_TURN_EVENT = 'agi:spoken-turn';
 const MINUTE_MS = 60_000;
 /** The clocks of the browser and of the sign-in service, and the moment of noticing, differ a little. */
 const TOLERANCE_MS = 2 * MINUTE_MS;
@@ -27,6 +29,8 @@ interface SessionNote {
   lifetimeEndsAt?: number;
   /** The person's own inactivity limit. */
   idleLimitMs?: number;
+  /** The session this limit has ended the use of. No time, which a clock set back would undo. */
+  usedUpSessionId?: string;
 }
 
 function readNote(): SessionNote | null {
@@ -83,7 +87,13 @@ function noteOfSession(accountId: unknown, sessionId: string | undefined): Sessi
   const current = clerkSessionId();
   if (current !== null && sessionId !== undefined && current !== sessionId) return null;
   if (note.sessionId === sessionId) return note;
-  const { endsAt: _endsAt, lifetimeEndsAt: _lifetimeEndsAt, sessionId: _earlier, ...rest } = note;
+  const {
+    endsAt: _endsAt,
+    lifetimeEndsAt: _lifetimeEndsAt,
+    usedUpSessionId: _usedUpSessionId,
+    sessionId: _earlier,
+    ...rest
+  } = note;
   return sessionId === undefined ? rest : { ...rest, sessionId };
 }
 
@@ -112,6 +122,25 @@ export function noteSessionEnd(): void {
 export function noteSessionLifetime(accountId: string, session: { id: string; endsAt: number }) {
   const note = noteOfSession(accountId, session.id);
   if (note !== null) writeNote({ ...note, lifetimeEndsAt: session.endsAt });
+}
+
+/** The inactivity limit is up, so this product's use of the session ends now, in every tab. */
+export function noteInactivityLimitPassed(accountId: string): void {
+  const sessionId = clerkSessionId() ?? readNote()?.sessionId;
+  const note = noteOfSession(accountId, sessionId);
+  if (note !== null && sessionId !== undefined) writeNote({ ...note, usedUpSessionId: sessionId });
+}
+
+/**
+ * The signed-in session when the inactivity limit has already ended its use: a page loaded again,
+ * or another tab, must not open an account that is only waiting for its log out to go through.
+ * `ACCOUNT_COVER_SCRIPT` says the same before the page has any code.
+ */
+export function usedUpSessionId(): string | null {
+  const usedUp = readNote()?.usedUpSessionId;
+  if (usedUp === undefined || clerkSessionEnded()) return null;
+  const current = clerkSessionId();
+  return current === null || current === usedUp ? usedUp : null;
 }
 
 /** This page was showing an account when its session was found to be over, and the person did not end it here. */
@@ -159,6 +188,7 @@ function lastActivityAt(): number | null {
 export function sessionReachedItsEnd(accountId: string, now: number): boolean {
   const note = readNote();
   if (note === null || note.accountId !== accountId) return false;
+  if (note.usedUpSessionId !== undefined) return true;
   const activity = lastActivityAt();
   const ends = [
     timeOf(note.endsAt),

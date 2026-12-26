@@ -140,30 +140,53 @@ interface SearchableNavEntry {
   fields?: SettingsNavField[];
 }
 
-function matchesNavSection(entry: SearchableNavEntry, filter: string): boolean {
-  if (entry.label.toLowerCase().includes(filter)) return true;
-  const keywords = entry.keywords ?? SETTINGS_NAV_KEYWORDS[entry.key as SettingsNavKey] ?? [];
-  return keywords.some((keyword) => keyword.toLowerCase().includes(filter));
+type TextMatch = (text: string) => boolean;
+
+// Scripts without upper and lower case, such as Chinese or Thai, are often written without spaces,
+// so a match inside a run of them counts as one where a word starts.
+const JOINED_TO_NEXT = /[\p{Lu}\p{Ll}\p{N}]/u;
+
+function matchesWordStart(text: string, filter: string): boolean {
+  const lower = text.toLowerCase();
+  for (let at = lower.indexOf(filter); at !== -1; at = lower.indexOf(filter, at + 1)) {
+    if (at === 0 || !JOINED_TO_NEXT.test(lower[at - 1]!)) return true;
+  }
+  return false;
 }
 
-function matchingNavField(entry: SearchableNavEntry, filter: string): SettingsNavField | undefined {
+function matchesNavSection(entry: SearchableNavEntry, matches: TextMatch): boolean {
+  if (matches(entry.label)) return true;
+  const keywords = entry.keywords ?? SETTINGS_NAV_KEYWORDS[entry.key as SettingsNavKey] ?? [];
+  return keywords.some(matches);
+}
+
+function matchingNavField(
+  entry: SearchableNavEntry,
+  matches: TextMatch,
+): SettingsNavField | undefined {
   return entry.fields?.find(
-    (field) =>
-      field.label.toLowerCase().includes(filter) ||
-      (field.keywords ?? []).some((keyword) => keyword.toLowerCase().includes(filter)),
+    (field) => matches(field.label) || (field.keywords ?? []).some(matches),
   );
 }
 
-function matchesNavFilter(entry: SearchableNavEntry, filter: string): boolean {
-  return matchesNavSection(entry, filter) || matchingNavField(entry, filter) !== undefined;
+function matchesNavFilter(entry: SearchableNavEntry, matches: TextMatch): boolean {
+  return matchesNavSection(entry, matches) || matchingNavField(entry, matches) !== undefined;
+}
+
+/** "voice" is not looking for invoices: inside a word counts only when no word starts that way. */
+function navTextMatch(entries: readonly SearchableNavEntry[], filter: string): TextMatch | null {
+  if (!filter) return null;
+  const wordStart: TextMatch = (text) => matchesWordStart(text, filter);
+  if (entries.some((entry) => matchesNavFilter(entry, wordStart))) return wordStart;
+  return (text) => text.toLowerCase().includes(filter);
 }
 
 function navFieldToReveal(
   entry: SearchableNavEntry | undefined,
-  filter: string,
+  matches: TextMatch | null,
 ): SettingsNavField | undefined {
-  if (!entry || !filter || matchesNavSection(entry, filter)) return undefined;
-  return matchingNavField(entry, filter);
+  if (!entry || !matches || matchesNavSection(entry, matches)) return undefined;
+  return matchingNavField(entry, matches);
 }
 
 const REVEALABLE_CONTROL_SELECTOR =
@@ -2160,27 +2183,28 @@ export function SettingsModal({
   // Grouped nav (preferred): filter items within each group, dropping groups
   // that end up empty so headers never orphan.
   const navFilter = navSearch.trim().toLowerCase();
+  const navMatch = useMemo(
+    () => navTextMatch(navGroups?.flatMap((group) => group.items) ?? [], navFilter),
+    [navGroups, navFilter],
+  );
   const visibleGroups = useMemo(() => {
     if (!navGroups) return null;
     return navGroups
       .map((g) => ({
         label: g.label,
         labelHidden: g.labelHidden,
-        items: navFilter ? g.items.filter((i) => matchesNavFilter(i, navFilter)) : g.items,
+        items: navMatch ? g.items.filter((i) => matchesNavFilter(i, navMatch)) : g.items,
       }))
       .filter((g) => g.items.length > 0);
-  }, [navGroups, navFilter]);
+  }, [navGroups, navMatch]);
 
   // Legacy flat nav (backward compat when navGroups is not provided).
   const visibleEntries = useMemo(() => {
-    const filter = navSearch.trim().toLowerCase();
     const keySet = activeKeys ? new Set(activeKeys) : null;
-    return ALL_NAV_ENTRIES.filter((e) => {
-      if (keySet && !keySet.has(e.key)) return false;
-      if (filter) return matchesNavFilter(e, filter);
-      return true;
-    });
-  }, [navSearch, activeKeys]);
+    const entries = ALL_NAV_ENTRIES.filter((e) => !keySet || keySet.has(e.key));
+    const matches = navTextMatch(entries, navFilter);
+    return matches ? entries.filter((e) => matchesNavFilter(e, matches)) : entries;
+  }, [navFilter, activeKeys]);
 
   const navScrollDependency = visibleGroups ?? visibleEntries;
   const {
@@ -2325,7 +2349,7 @@ export function SettingsModal({
 
   const selectSection = (key: string) => {
     const item = navGroups?.flatMap((group) => group.items).find((entry) => entry.key === key);
-    const field = navFieldToReveal(item, navFilter);
+    const field = navFieldToReveal(item, navMatch);
     const openSection = (afterPrompt: boolean) => {
       onSectionChange(field?.section ?? key);
       setFieldToReveal(
@@ -2428,7 +2452,7 @@ export function SettingsModal({
                         isActive={activeSection === item.key}
                         onClick={selectSection}
                         badge={navBadges?.[item.key]}
-                        matchedField={navFieldToReveal(item, navFilter)?.label}
+                        matchedField={navFieldToReveal(item, navMatch)?.label}
                         maturityLabel={item.maturityLabel}
                       />
                     ))}

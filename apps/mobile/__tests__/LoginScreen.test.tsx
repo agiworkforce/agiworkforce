@@ -1555,6 +1555,7 @@ describe('LoginScreen', () => {
         expect(alertSpy).toHaveBeenCalledWith(
           'Log out failed',
           expect.stringMatching(/try again/i),
+          expect.any(Array),
         ),
       );
       expect(signOut).toHaveBeenCalledTimes(1);

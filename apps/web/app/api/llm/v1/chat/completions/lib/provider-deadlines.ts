@@ -2,30 +2,13 @@ import 'server-only';
 
 import type { ChatRequest, ProviderAdapter, StreamChunk } from '@agiworkforce/types';
 import {
-  BASE_DELAY_MS,
-  MAX_BACKOFF_MS,
-  MAX_OVERLOAD_RETRIES,
-  classifyError,
-  computeDelay,
-  retryAfterExceedsCeiling,
-  sleep,
-  type ErrorCategory,
-} from '@agiworkforce/provider-runtime';
-import {
-  MIN_CHILD_DEADLINE_MS,
   PROVIDER_FIRST_TOKEN_DEADLINE_MS,
   TURN_FIRST_TOKEN_BUDGET_MS,
   nestedDeadlineMs,
   reasoningFirstTokenExtensionMs,
 } from '@/lib/deadline-policy';
 import { startProviderStream } from './adapter-factory';
-
-/**
- * Attempts a same-route retry may spend on a retryable class that is not
- * `server_overload`, which gets `MAX_OVERLOAD_RETRIES` instead. Counts
- * attempts, not retries: 2 means one try and one retry.
- */
-export const MAX_SAME_ROUTE_RETRY_ATTEMPTS = 2;
+import { waitForSameRoute } from './same-route-retry';
 
 export class ProviderFirstTokenDeadlineError extends Error {
   readonly deadlineMs: number;
@@ -222,67 +205,6 @@ function impliedTurnElapsedMs(
 }
 
 /**
- * Classes `classifyError` calls retryable that a SAME-ROUTE retry cannot fix.
- *
- * `retryable` answers a broader question than this seam asks. `withRetry` may
- * retry a 401 because the layer around it can refresh a credential, and a
- * `context_overflow` because it shrinks `maxTokensOverride` first. This seam
- * re-sends the identical request on the identical route with the identical
- * key, so both are a guaranteed second failure that spends the turn's
- * first-token budget and buys the user nothing.
- */
-const NEVER_RETRY_SAME_ROUTE: ReadonlySet<ErrorCategory> = new Set<ErrorCategory>([
-  'auth',
-  'context_overflow',
-]);
-
-interface SameRouteRetryState {
-  attempt: number;
-  expired: boolean;
-  aborted: boolean;
-  grantedFirstTokenMs: number | undefined;
-  elapsedMs: number;
-  deadlines: FirstTokenDeadlines;
-}
-
-/** How long to wait before retrying the same route, or `null` to give up. */
-function sameRouteRetryDelayMs(error: unknown, state: SameRouteRetryState): number | null {
-  if (state.expired || state.aborted) return null;
-  const classified = classifyError(error);
-  if (!classified.retryable) return null;
-  if (NEVER_RETRY_SAME_ROUTE.has(classified.category)) return null;
-  const maxAttempts =
-    classified.category === 'server_overload'
-      ? MAX_OVERLOAD_RETRIES
-      : MAX_SAME_ROUTE_RETRY_ATTEMPTS;
-  if (state.attempt >= maxAttempts) return null;
-
-  const requestedByProvider = classified.retryAfterSeconds !== undefined;
-  if (retryAfterExceedsCeiling(classified.retryAfterSeconds)) return null;
-  const computedMs = computeDelay(
-    state.attempt,
-    classified.retryAfterSeconds,
-    BASE_DELAY_MS,
-    MAX_BACKOFF_MS,
-  );
-  const delayMs = requestedByProvider ? computedMs : Math.min(computedMs, MAX_BACKOFF_MS);
-  if (state.grantedFirstTokenMs === undefined) return delayMs;
-
-  const turnElapsedMs = impliedTurnElapsedMs(
-    state.grantedFirstTokenMs,
-    state.elapsedMs,
-    state.deadlines,
-  );
-  if (!hasFirstTokenBudgetLeft(turnElapsedMs, state.deadlines)) return null;
-  // A wait that leaves less than a child deadline behind buys the user nothing
-  // but a slower failure, so it is not a retry worth taking.
-  const roomMs = state.deadlines.turnMs - turnElapsedMs - MIN_CHILD_DEADLINE_MS;
-  if (roomMs <= 0) return null;
-  if (requestedByProvider && delayMs > roomMs) return null;
-  return Math.min(delayMs, roomMs);
-}
-
-/**
  * Start a provider stream, retrying the SAME route while nothing has reached
  * the client.
  *
@@ -344,20 +266,13 @@ export async function startProviderStreamWithinTurnDeadlines(
       armed.abort(error);
       armed.release();
       const failure = armed.expiry() ?? error;
-      const delayMs = sameRouteRetryDelayMs(failure, {
-        attempt,
-        expired: armed.expiry() !== undefined,
-        aborted: signal.aborted,
-        grantedFirstTokenMs,
-        elapsedMs: Date.now() - startedAt,
-        deadlines,
-      });
-      if (delayMs === null) throw failure;
-      try {
-        await sleep(delayMs, signal);
-      } catch {
-        throw failure;
-      }
+      if (armed.expiry() !== undefined) throw failure;
+      const roomMs =
+        grantedFirstTokenMs === undefined
+          ? undefined
+          : deadlines.turnMs -
+            impliedTurnElapsedMs(grantedFirstTokenMs, Date.now() - startedAt, deadlines);
+      if (!(await waitForSameRoute(failure, { attempt, roomMs }, signal))) throw failure;
       continue;
     }
     armed.markFirstToken();
@@ -372,19 +287,5 @@ export async function startProviderStreamWithinTurnDeadlines(
         }
       },
     };
-  }
-}
-
-export async function* markFirstProviderChunk(
-  chunks: AsyncIterable<StreamChunk>,
-  markFirstToken: () => void,
-): AsyncIterable<StreamChunk> {
-  let marked = false;
-  for await (const chunk of chunks) {
-    if (!marked) {
-      marked = true;
-      markFirstToken();
-    }
-    yield chunk;
   }
 }

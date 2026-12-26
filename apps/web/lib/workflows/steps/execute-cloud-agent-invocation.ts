@@ -796,8 +796,8 @@ async function runRestoredInvocation(
             toolApprovalPolicy: input.toolApprovalPolicy ?? DEFAULT_TOOL_APPROVAL_POLICY,
             signal: cancellation.signal,
             failover: {
-              next: (error) => {
-                const attempt = failover.next(error);
+              next: (error, context) => {
+                const attempt = failover.next(error, context);
                 if (attempt) serving = attempt.processed;
                 return attempt;
               },

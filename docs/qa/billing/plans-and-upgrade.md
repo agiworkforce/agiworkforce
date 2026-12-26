@@ -13,6 +13,7 @@ The pricing page, the upgrade and order pages, the welcome after paying, and the
 - `web:/pricing`
 - `panel:web/plan-comparison-table`
 - `panel:web/segmented`
+- `panel:web/seat-count-input`
 - `panel:web/frame-pricing-error`
 - `outside:stripe/checkout`
 - `web:/billing`
@@ -35,7 +36,7 @@ The pricing page, the upgrade and order pages, the welcome after paying, and the
 
 ## Flow PLANS-01: Read the pricing page
 
-Covers: `web:/pricing`, `panel:web/plan-comparison-table`, `panel:web/segmented`, `panel:web/frame-pricing-error`
+Covers: `web:/pricing`, `panel:web/plan-comparison-table`, `panel:web/segmented`, `panel:web/seat-count-input`, `panel:web/frame-pricing-error`
 
 First run: to confirm
 
@@ -81,7 +82,7 @@ First run: to confirm
 | 25 | Session ends while idle | Reload | The visitor's page again | 20 s |
 | 26 | Session ends mid-action | Click "Get Premium" | The sign-in page; no Stripe page | 15 s |
 | 27 | Input limits | Open `http://localhost:3000/pricing#pricing-team-title` | The Team card | 20 s |
-| 28 | Input limits | Clear the field "Seats" | The field returns to 2, the fewest seats | 3 s |
+| 28 | Input limits | Clear the field "Seats" | The field is empty while the cursor is in it, and shows 2, the fewest seats, once you leave it | 3 s |
 | 29 | Input limits | Type `1` | The field reads 2, the fewest seats. 21, the 1 written behind the 2, is FAIL | 3 s |
 | 30 | Empty | Not applicable: the plan cards come from the catalog, so this page has no empty state. | - | - |
 | 31 | Error | Set up SIGN-IN free | The account button shows your name | 20 s |
