@@ -65,10 +65,6 @@ function parseThread(value: unknown): SupportTicketThreadView {
   };
 }
 
-export function canReplyToTicket(status: TicketStatus): boolean {
-  return status !== 'closed';
-}
-
 export interface SupportTicketPageView {
   tickets: SupportTicketView[];
   nextOffset: number | null;
@@ -95,7 +91,7 @@ export async function openSupportTicket(input: {
   subject: string;
   message: string;
   includeDiagnostics: boolean;
-}): Promise<{ ticket: SupportTicketView; staffNotified: boolean }> {
+}): Promise<SupportTicketView> {
   const response = await api.post<unknown>(SUPPORT_TICKETS_PATH, {
     subject: input.subject,
     message: input.message,
@@ -105,7 +101,7 @@ export async function openSupportTicket(input: {
   });
   const ticket = isRecord(response) ? parseTicket(response['ticket']) : null;
   if (!ticket) throw new Error('The support service returned an unreadable ticket.');
-  return { ticket, staffNotified: isRecord(response) && response['staffNotified'] === true };
+  return ticket;
 }
 
 export async function readSupportTicket(

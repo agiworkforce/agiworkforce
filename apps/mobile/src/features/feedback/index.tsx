@@ -405,13 +405,13 @@ export default function FeedbackScreen() {
               {conversationId ? (
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                   <Text style={{ flex: 1, color: colors.textPrimary, fontSize: typeScale.subhead }}>
-                    Let our team open this conversation
+                    Send this conversation’s ID, not its messages
                   </Text>
                   <Switch
                     value={includeConversation}
                     onValueChange={setIncludeConversation}
                     disabled={sending}
-                    accessibilityLabel="Let our team open this conversation"
+                    accessibilityLabel="Send this conversation’s ID, not its messages"
                   />
                 </View>
               ) : null}

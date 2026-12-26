@@ -309,7 +309,7 @@ export const TICKET_STATUS_MEANING: Readonly<Record<TicketStatus, string>> = {
   in_progress: 'The support team has picked this up.',
   awaiting_customer: 'The support team asked you for something. Replying moves it forward.',
   resolved: 'Answered. Replying here reopens it if it is not actually fixed.',
-  closed: 'Finished. Raise a new ticket and reference this one to carry on.',
+  closed: 'Finished. Replying here reopens it.',
 };
 
 export const OPEN_TICKET_STATUSES: readonly TicketStatus[] = [
@@ -396,6 +396,7 @@ export interface SupportTicketListResponse {
 
 export interface OpenedSupportTicket {
   ticket: SupportTicket;
+  /** Always false: no alert is known to have been sent when the answer is written. */
   staffNotified: boolean;
 }
 

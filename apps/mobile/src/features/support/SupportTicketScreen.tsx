@@ -19,7 +19,6 @@ import {
   TICKET_STATUS_MEANING,
 } from '@agiworkforce/cloud-contracts/support';
 import {
-  canReplyToTicket,
   closeSupportTicket,
   readSupportTicket,
   replyToSupportTicket,
@@ -111,30 +110,26 @@ function SupportTicketThread({ ticketId }: { ticketId: string }) {
   }, [reply, ticketId]);
 
   const confirmClose = useCallback(() => {
-    Alert.alert(
-      'Close this ticket?',
-      'A closed ticket can’t be reopened or replied to, but stays readable.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Close ticket',
-          style: 'destructive',
-          onPress: () => {
-            void (async () => {
-              setClosing(true);
-              try {
-                await closeSupportTicket(ticketId);
-                await load();
-              } catch (error) {
-                Alert.alert('The ticket was not closed', toUserMessage(error, 'Please try again.'));
-              } finally {
-                setClosing(false);
-              }
-            })();
-          },
+    Alert.alert('Close this ticket?', 'You can still read it, and replying reopens it.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Close ticket',
+        style: 'destructive',
+        onPress: () => {
+          void (async () => {
+            setClosing(true);
+            try {
+              await closeSupportTicket(ticketId);
+              await load();
+            } catch (error) {
+              Alert.alert('The ticket was not closed', toUserMessage(error, 'Please try again.'));
+            } finally {
+              setClosing(false);
+            }
+          })();
         },
-      ],
-    );
+      },
+    ]);
   }, [load, ticketId]);
 
   if (loadError) {
@@ -157,7 +152,6 @@ function SupportTicketThread({ ticketId }: { ticketId: string }) {
   }
 
   const { ticket, replies } = thread;
-  const open = canReplyToTicket(ticket.status);
 
   return (
     <SettingsScreenShell title="Ticket" backHref="/(app)/support">
@@ -179,43 +173,43 @@ function SupportTicketThread({ ticketId }: { ticketId: string }) {
           <Text style={[styles.body, { color: colors.textPrimary }]}>{entry.message}</Text>
         </View>
       ))}
-      {open ? (
-        <View style={styles.composer}>
-          <TextInput
-            value={reply}
-            onChangeText={setReply}
-            maxLength={MAX_TICKET_MESSAGE_CHARS}
-            editable={!sending}
-            multiline
-            textAlignVertical="top"
-            placeholder="Write a reply"
-            placeholderTextColor={colors.textSecondary}
-            accessibilityLabel="Reply"
-            style={[
-              styles.input,
-              {
-                backgroundColor: colors.inputSurface,
-                borderColor: colors.border,
-                color: colors.textPrimary,
-              },
-            ]}
-          />
-          <View style={styles.actions}>
+      <View style={styles.composer}>
+        <TextInput
+          value={reply}
+          onChangeText={setReply}
+          maxLength={MAX_TICKET_MESSAGE_CHARS}
+          editable={!sending}
+          multiline
+          textAlignVertical="top"
+          placeholder="Write a reply"
+          placeholderTextColor={colors.textSecondary}
+          accessibilityLabel="Reply"
+          style={[
+            styles.input,
+            {
+              backgroundColor: colors.inputSurface,
+              borderColor: colors.border,
+              color: colors.textPrimary,
+            },
+          ]}
+        />
+        <View style={styles.actions}>
+          {ticket.status === 'closed' ? null : (
             <Button
               title="Close ticket"
               variant="ghost"
               disabled={closing || sending}
               onPress={confirmClose}
             />
-            <Button
-              title="Send reply"
-              loading={sending}
-              disabled={!reply.trim() || closing}
-              onPress={sendReply}
-            />
-          </View>
+          )}
+          <Button
+            title="Send reply"
+            loading={sending}
+            disabled={!reply.trim() || closing}
+            onPress={sendReply}
+          />
         </View>
-      ) : null}
+      </View>
     </SettingsScreenShell>
   );
 }

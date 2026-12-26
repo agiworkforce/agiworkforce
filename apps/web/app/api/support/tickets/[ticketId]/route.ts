@@ -10,7 +10,6 @@ import { logger } from '@/lib/logger';
 import { withRateLimit } from '@/lib/rate-limit';
 import { readJsonBody } from '@/lib/read-json-body';
 import {
-  TicketClosedError,
   TicketNotFoundError,
   closeTicket,
   readTicket,
@@ -29,11 +28,6 @@ type RouteContext = { params: Promise<{ ticketId: string }> };
 function translate(error: unknown): never {
   if (error instanceof TicketNotFoundError) {
     throw createError.notFound('No such ticket');
-  }
-  if (error instanceof TicketClosedError) {
-    throw createError.validation(
-      'This ticket is closed. Raise a new one and reference this ticket in it.',
-    );
   }
   throw error;
 }

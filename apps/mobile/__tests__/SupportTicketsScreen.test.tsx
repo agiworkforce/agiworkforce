@@ -207,12 +207,25 @@ describe('SupportTicketsScreen ticket history', () => {
     expect(screen.queryByLabelText('Show older tickets')).toBeNull();
   });
 
-  it('tells the customer that support replies also reach them by email', async () => {
-    mockListSupportTickets.mockResolvedValueOnce({ tickets: [], nextOffset: null });
+  it('claims no email, only that replies appear here', async () => {
+    mockListSupportTickets.mockResolvedValue({ tickets: [], nextOffset: null });
+    mockOpenSupportTicket.mockResolvedValueOnce({ id: 't9' });
+    const told = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     const screen = render(<SupportTicketsScreen />);
 
-    expect(await screen.findByText(/Support replies here and by email/)).toBeTruthy();
-    expect(screen.queryByText(/not emailed/i)).toBeNull();
+    expect(await screen.findByText('Describe the problem. Replies appear here.')).toBeTruthy();
+    fireEvent.press(screen.getByLabelText('New ticket'));
+    fireEvent.changeText(screen.getByLabelText('Subject'), 'Export');
+    fireEvent.changeText(screen.getByLabelText('What happened'), 'It never arrives');
+    fireEvent.press(screen.getByText('Raise ticket'));
+
+    await waitFor(() =>
+      expect(told).toHaveBeenCalledWith(
+        'Ticket raised',
+        'The support team can see it now. Replies appear here.',
+      ),
+    );
+    told.mockRestore();
   });
 
   it('drops the loaded tickets when the account signs out and does not show them to the next account', async () => {
