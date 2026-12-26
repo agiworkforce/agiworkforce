@@ -21,7 +21,7 @@ import { deployEnvironment, releaseSha } from '@/lib/server/hosting';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { normalizeDiagnostics, safePath } from '@/lib/support/diagnostics/schema';
 import { mailBugReportWithinLimits } from '@/lib/support/handoff/bug-report-mail';
-import { redactTranscriptText } from '@/lib/support/handoff/transcript';
+import { redactReportText } from '@/lib/support/handoff/transcript';
 import type { SupportDiagnostics } from '@agiworkforce/cloud-contracts/support';
 
 export const MAX_FEEDBACK_LOGS_CHARS = 20_000;
@@ -109,13 +109,13 @@ export function feedbackRow(
   const path = safePath(pagePath ?? null);
   return storable({
     userId,
-    subject: redactTranscriptText(subject),
-    message: redactTranscriptText(message),
+    subject: redactReportText(subject),
+    message: redactReportText(message),
     metadata: {
       ...rest,
       ...(serverRelease ? { server_release: serverRelease } : {}),
       ...(path ? { page_path: path } : {}),
-      ...(logs ? { logs: redactTranscriptText(logs).slice(0, MAX_FEEDBACK_LOGS_CHARS) } : {}),
+      ...(logs ? { logs: redactReportText(logs).slice(0, MAX_FEEDBACK_LOGS_CHARS) } : {}),
       ...(screenshotKey ? { screenshot_key: screenshotKey } : {}),
       ...(diagnostics ? { diagnostics } : {}),
     },

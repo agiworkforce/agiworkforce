@@ -17,7 +17,7 @@ import {
 
 import type { KeysetCursor } from '@/lib/identity/pagination';
 import { generateReferenceId } from '@/lib/support/handoff/reference-id';
-import { redactTranscriptText } from '@/lib/support/handoff/transcript';
+import { redactReportText } from '@/lib/support/handoff/transcript';
 
 import { SUPPORT_ASSISTANT_TURN_BOUND_SECONDS } from './config';
 import { SupportConversationError } from './errors';
@@ -299,7 +299,7 @@ export async function appendCustomerMessage(
     throw new SupportConversationError('conversation_not_found', 'Support conversation not found');
   }
 
-  const body = redactTranscriptText(input.body.trim());
+  const body = redactReportText(input.body.trim());
   const existing = await findByClientId(tx, input.conversationId, input.clientMessageId);
   if (existing) {
     if (existing.author !== 'user' || existing.body !== body) {
