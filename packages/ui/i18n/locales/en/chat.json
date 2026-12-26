@@ -956,6 +956,11 @@
       "change": "Model for {{seat}}: {{model}}",
       "none": "No model available"
     },
+    "outgrown": {
+      "confirm": "Start council",
+      "description": "You are sending more than the last estimate counted, so the council would use more.",
+      "title": "Start with a higher limit?"
+    },
     "panel": {
       "activity": "Activity",
       "agents": "Agents",
@@ -1086,6 +1091,10 @@
       "productStrategy": "Product strategy",
       "research": "General research",
       "softwareEngineering": "Software engineering"
+    },
+    "starting": {
+      "stopping": "If the council has started, it is stopped as soon as it answers.",
+      "unknown": "No answer came back, so it is not known yet whether the council started. Asking again…"
     },
     "stop": {
       "cancel": "Keep going",

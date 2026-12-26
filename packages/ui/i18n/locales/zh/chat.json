@@ -954,6 +954,11 @@
       "change": "{{seat}}的模型：{{model}}",
       "none": "没有可用的模型"
     },
+    "outgrown": {
+      "confirm": "启动 Council",
+      "description": "你发送的内容比上次估算时计入的多，因此 Council 会使用更多用量。",
+      "title": "以更高的上限启动？"
+    },
     "panel": {
       "activity": "动态",
       "agents": "智能体",
@@ -1084,6 +1089,10 @@
       "productStrategy": "产品策略",
       "research": "一般调研",
       "softwareEngineering": "软件工程"
+    },
+    "starting": {
+      "stopping": "如果 Council 已开始，它一回应就会被停止。",
+      "unknown": "没有收到回复，因此还不知道 Council 是否已开始。正在再次询问…"
     },
     "stop": {
       "cancel": "继续运行",

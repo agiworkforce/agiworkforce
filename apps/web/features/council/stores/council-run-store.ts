@@ -115,11 +115,16 @@ function syncCouncilMessage(runId: string): void {
     }
     return;
   }
-  if (!message.isStreaming) return;
+  if (message.isStreaming) endCouncilStreaming(message.id, conversationId);
+}
+
+/** The chat stays busy while another reply is written in it. */
+export function endCouncilStreaming(messageId: string, conversationId: string): void {
+  const chat = useChatStore.getState();
   const replyBeside = (chat.messagesByConversation[conversationId] ?? []).some(
-    (row) => row.isStreaming && row.id !== message.id,
+    (row) => row.isStreaming && row.id !== messageId,
   );
-  if (replyBeside) chat.updateMessage(message.id, { isStreaming: false }, conversationId);
+  if (replyBeside) chat.updateMessage(messageId, { isStreaming: false }, conversationId);
   else chat.stopStreaming(conversationId);
 }
 

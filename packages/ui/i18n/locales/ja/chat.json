@@ -954,6 +954,11 @@
       "change": "{{seat}} のモデル: {{model}}",
       "none": "利用できるモデルがありません"
     },
+    "outgrown": {
+      "confirm": "Council を開始",
+      "description": "前回の見積もりより多くの内容を送信するため、Council の使用量が増えます。",
+      "title": "上限を上げて開始しますか？"
+    },
     "panel": {
       "activity": "アクティビティ",
       "agents": "エージェント",
@@ -1084,6 +1089,10 @@
       "productStrategy": "プロダクト戦略",
       "research": "一般調査",
       "softwareEngineering": "ソフトウェア開発"
+    },
+    "starting": {
+      "stopping": "Council が開始されていた場合は、応答があり次第停止します。",
+      "unknown": "応答がなかったため、Council が開始されたかどうかはまだ分かりません。もう一度確認しています…"
     },
     "stop": {
       "cancel": "続ける",

@@ -1,16 +1,18 @@
 'use client';
 
 import { useCallback, useEffect, useMemo } from 'react';
-import type { Message } from '@shared/stores/web-chat-store';
+import { useChatStore, type Message } from '@shared/stores/web-chat-store';
 import type { ConfirmActionRequest } from '@agiworkforce/ui';
 
 import { isOpenCouncilReference } from '../lib/council-reference';
 import {
+  endCouncilStreaming,
   followCouncil,
   openCouncilMessage,
   selectCouncilWorks,
   useCouncilRunStore,
 } from '../stores/council-run-store';
+import { changeCouncilStart, useCouncilStartStore } from '../stores/council-start-store';
 import { useCouncilActions, useCouncilStopRequest } from './use-council-actions';
 
 /**
@@ -53,10 +55,32 @@ export function useCouncilTurns(
     };
   }, [open]);
 
+  // The one that is starting, until Stop is pressed. An earlier turn that ends late leaves it busy.
+  const starts = useCouncilStartStore((state) => state.starts);
+  const starting = messages.find((message) => starts[message.id]?.stopped === false);
+  const startingId = starting?.id ?? null;
+  const startingStreams = starting?.isStreaming === true;
+  useEffect(() => {
+    if (conversationId && startingId && !startingStreams) {
+      useChatStore.getState().startStreaming(startingId, conversationId);
+    }
+  }, [conversationId, startingId, startingStreams]);
+  const stopStarting = useCallback(() => {
+    if (!conversationId || !startingId) return;
+    changeCouncilStart(startingId, { stopped: true });
+    useChatStore
+      .getState()
+      .updateMessage(startingId, { metadata: { finishReason: 'stopped' } }, conversationId);
+    endCouncilStreaming(startingId, conversationId);
+  }, [conversationId, startingId]);
+
   // One that is held leaves the composer, its Stop included, to the chat's own replies, and a
   // reply that is written beside one is what Stop means first.
   const replying = messages.some(
-    (message) => message.isStreaming && !isOpenCouncilReference(message.metadata?.council),
+    (message) =>
+      message.isStreaming &&
+      message.id !== startingId &&
+      !isOpenCouncilReference(message.metadata?.council),
   );
   const runningId = useCouncilRunStore((state) =>
     replying
@@ -73,5 +97,6 @@ export function useCouncilTurns(
       confirm(stopRequest(() => act({ action: 'cancel' }))),
     [act, stopRequest],
   );
+  if (startingId && !replying) return { requestStop: stopStarting };
   return { requestStop: runningId ? requestStop : null };
 }

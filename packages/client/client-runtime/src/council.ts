@@ -1,5 +1,6 @@
 import {
   COUNCIL_ESTIMATE_PATH,
+  COUNCIL_LIMITS,
   COUNCIL_PATH,
   COUNCIL_PRESETS_PATH,
   COUNCIL_RUNS_PATH,
@@ -30,6 +31,7 @@ import {
   type CouncilStartReply,
   type CouncilStartRequest,
 } from '@agiworkforce/cloud-contracts';
+import { denseScriptCharacters } from '@agiworkforce/types';
 
 /** What every app needs to use a council. The server runs it, so an app only asks and shows. */
 
@@ -99,6 +101,56 @@ export function createCouncilApi(request: CouncilTransport): CouncilApi {
     act: async (runId, action) =>
       CouncilRunReplySchema.parse(await write('POST', councilRunActionsPath(runId), action)).run,
   };
+}
+
+/** The answers given before the server looks whether a start is one it already has. */
+const BEFORE_THE_LOOKUP: ReadonlySet<number> = new Set([401, 403, 429]);
+
+/**
+ * Whether a start was turned down, from the HTTP status it was answered with (null when no
+ * answer came). Only then are the person's words given back. Without an answer, or on a fault
+ * of the server, the council may have begun: ask again under the same request id. After such a
+ * try, an answer the server gives before it looks for that council says nothing about it.
+ */
+export function isCouncilStartRefusal(status: number | null, mayHaveStarted: boolean): boolean {
+  if (status === null || status >= 500) return false;
+  return !mayHaveStarted || !BEFORE_THE_LOOKUP.has(status);
+}
+
+/** The size of a text as an estimate counts it. */
+export interface CouncilTextSize {
+  objectiveChars: number;
+  denseChars: number;
+}
+
+export function councilTextSize(text: string): CouncilTextSize {
+  const most = COUNCIL_LIMITS.maxObjectiveChars;
+  return {
+    objectiveChars: Math.min(text.length, most),
+    denseChars: Math.min(denseScriptCharacters(text), most),
+  };
+}
+
+const CHARS_PER_TOKEN = 4;
+/** Below this, a longer text changes no figure a person was shown. */
+const OUTGROWN_TOKENS = 2_000;
+
+function tokensOf({ objectiveChars, denseChars }: CouncilTextSize): number {
+  return denseChars + (objectiveChars - denseChars) / CHARS_PER_TOKEN;
+}
+
+/** Whether what is sent is clearly more than what an estimate counted, so its limit no longer fits. */
+export function outgrowsCouncilEstimate(sent: CouncilTextSize, counted: CouncilTextSize): boolean {
+  return tokensOf(sent) - tokensOf(counted) > OUTGROWN_TOKENS;
+}
+
+const LIMIT_OUTDATED = 'council_limit_outdated';
+
+/** Whether a refused start says that the limit it sent no longer fits what was sent. `body` is the server's JSON answer. */
+export function isCouncilLimitOutdated(body: unknown): boolean {
+  const error = (body as { error?: unknown } | null | undefined)?.error as
+    { code?: unknown; details?: { code?: unknown } | null } | null | undefined;
+  return error?.code === LIMIT_OUTDATED || error?.details?.code === LIMIT_OUTDATED;
 }
 
 const POLL_MS = 1_500;

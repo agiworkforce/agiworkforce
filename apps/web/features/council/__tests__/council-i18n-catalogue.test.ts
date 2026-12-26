@@ -10,7 +10,12 @@ import { roleName, starterName } from '../lib/council-copy';
 const WEB = path.resolve(__dirname, '../../..');
 const FEATURE = path.join(WEB, 'features/council');
 /** The phone reads the same catalogue, and only it asks for these. */
-const PHONE_KEYS = new Set(['council.setup.editOnWeb']);
+const PHONE_KEYS = new Set([
+  'council.setup.editOnWeb',
+  'council.outgrown.title',
+  'council.outgrown.description',
+  'council.outgrown.confirm',
+]);
 const english = JSON.parse(
   readFileSync(path.join(WEB, '../../packages/ui/i18n/locales/en/chat.json'), 'utf8'),
 ) as { council: unknown };

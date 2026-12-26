@@ -334,7 +334,12 @@ import {
 } from '@agiworkforce/unified-chat/message-sources';
 import { rendersResearchPlan, researchTranscriptSummary } from '../../utils/research-plan';
 import { ResearchOfferCard } from '../research/ResearchOfferCard';
-import { CouncilActivity, useCouncilKeepsEarlierAnswer } from '@/features/council';
+import {
+  CouncilActivity,
+  CouncilStarting,
+  useCouncilKeepsEarlierAnswer,
+  useCouncilStartStore,
+} from '@/features/council';
 import { SponsoredSlot } from '@/features/ads/SponsoredSlot';
 import { ImageGenerationCard } from '../ImageGenerationCard';
 import { ImageLightbox } from '../ImageLightbox';
@@ -2305,6 +2310,9 @@ const MessageBubbleComponent = function MessageBubble({
   const proseContent = turnFailed ? splitAssistantErrorContent(storedProse).answer : storedProse;
   const toolTextOffsets = message.metadata?.toolTextOffsets;
   const providerToolTextOffsets = message.metadata?.providerToolTextOffsets;
+  const councilStart = useCouncilStartStore((state) => state.starts[message.id]);
+  const councilUnknown =
+    councilStart?.unanswered || councilStart?.stopped ? councilStart : undefined;
   const showsEarlierAnswer = useCouncilKeepsEarlierAnswer(message.metadata?.council?.runId ?? null);
   const toolStepSplit = useMemo(
     () =>
@@ -2792,7 +2800,7 @@ const MessageBubbleComponent = function MessageBubble({
    */
   const hasReadableTurn =
     isUser ||
-    hasVisibleContent(turnFailed ? proseContent : message.content) ||
+    hasVisibleContent(turnFailed || message.metadata?.council ? proseContent : message.content) ||
     Boolean(message.attachments?.length) ||
     Boolean(message.metadata?.imageUrl) ||
     Boolean(message.metadata?.videoUrl) ||
@@ -2853,6 +2861,7 @@ const MessageBubbleComponent = function MessageBubble({
     // media cards below; "Thinking..." on top claims a second step.
     toolTimeline.length === 0 &&
     !message.metadata?.council &&
+    !councilUnknown &&
     !message.metadata?.isExecutingCode &&
     !message.metadata?.codeExecutionResult &&
     !media;
@@ -3095,6 +3104,8 @@ const MessageBubbleComponent = function MessageBubble({
 
           {!isUser && message.metadata?.council ? (
             <CouncilActivity reference={message.metadata.council} />
+          ) : councilUnknown ? (
+            <CouncilStarting start={councilUnknown} />
           ) : null}
 
           {!isUser && onAgiWorkPlanDecision && message.metadata?.agiWorkPlan?.length ? (

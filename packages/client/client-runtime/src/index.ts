@@ -191,11 +191,20 @@ export type {
   WorkspacePolicySnapshot,
   WorkspacePolicySource,
 } from './workspacePolicy';
-export { councilStageCount, createCouncilApi, followCouncil } from './council';
+export {
+  councilStageCount,
+  councilTextSize,
+  createCouncilApi,
+  followCouncil,
+  isCouncilLimitOutdated,
+  isCouncilStartRefusal,
+  outgrowsCouncilEstimate,
+} from './council';
 export type {
   CouncilApi,
   CouncilRequestInit,
   CouncilStageCount,
+  CouncilTextSize,
   CouncilTransport,
   FollowCouncilOptions,
 } from './council';

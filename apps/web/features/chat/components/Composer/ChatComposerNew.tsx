@@ -508,9 +508,9 @@ interface ChatComposerProps {
    */
   isGenerating?: boolean;
   /**
-   * True while the latest answer still waits for something of its own, such as a
-   * council that is held: the composer is free, and what was queued behind that
-   * answer is not sent before there is one.
+   * True while an answer of this chat still waits for something of its own, such
+   * as a council that is held: the composer is free, and what was queued behind
+   * that answer is not sent before there is one.
    */
   holdQueue?: boolean;
   placeholder?: string;

@@ -348,6 +348,7 @@ describe('WebChatPage council', () => {
     mockPathname.current = '/chat';
     started = [];
     acted = [];
+    toastError.mockClear();
     startReply = (request) => ({
       status: 200,
       body: {
@@ -413,6 +414,30 @@ describe('WebChatPage council', () => {
     expect(toastError).toHaveBeenCalledWith('Your week is almost used up.');
   });
 
+  it('keeps the question while no answer comes, and gives it back when it is refused later', async () => {
+    startReply = () => ({ status: 503, body: {} });
+    render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+    fireEvent.click(await screen.findByRole('button', { name: 'Ask the council' }));
+    await waitFor(() => expect(started).toHaveLength(1));
+    await act(async () => {});
+    expect(rows().map(({ id }) => id)).toEqual([
+      started[0]!['userMessageId'],
+      started[0]!['assistantMessageId'],
+    ]);
+    expect(toastError).not.toHaveBeenCalled();
+    expect(screen.getByTestId('chat-composer')).toHaveAttribute('data-generating', 'true');
+
+    startReply = () => ({ status: 402, body: { error: { message: 'Your week is used up.' } } });
+    act(() => void window.dispatchEvent(new Event('online')));
+    await waitFor(() =>
+      expect(useChatStore.getState().getDraftContent(CONVERSATION_ID)).toBe(QUESTION),
+    );
+    expect(started[1]!['requestId']).toBe(started[0]!['requestId']);
+    expect(rows()).toHaveLength(0);
+    expect(useChatStore.getState().getComposerToggles(CONVERSATION_ID).councilEnabled).toBe(true);
+    expect(toastError).toHaveBeenCalledWith('Your week is used up.');
+  });
+
   function openRunningChat() {
     mockPathname.current = `/chat/${CONVERSATION_ID}`;
     const run = runFixture();
@@ -464,6 +489,18 @@ describe('WebChatPage council', () => {
     await waitFor(() => expect(screen.getByTestId('message-list')).toHaveTextContent('[paused]'));
     const composer = screen.getByTestId('chat-composer');
     expect(composer).toHaveAttribute('data-generating', 'false');
+    expect(composer).toHaveAttribute('data-hold-queue', 'true');
+
+    // Something else is asked and answered in the meantime, and the council still waits.
+    act(() => {
+      const chat = useChatStore.getState();
+      const createdAt = conversation.createdAt;
+      chat.addMessage({ id: 'q2', role: 'user', content: 'Amortise?', createdAt }, CONVERSATION_ID);
+      chat.addMessage(
+        { id: 'a2', role: 'assistant', content: 'To spread a cost.', createdAt },
+        CONVERSATION_ID,
+      );
+    });
     expect(composer).toHaveAttribute('data-hold-queue', 'true');
   });
 

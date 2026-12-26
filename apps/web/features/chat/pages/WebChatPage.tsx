@@ -59,8 +59,12 @@ import {
   routeFreeModelTurn,
 } from '../lib/free-model-handoff';
 import type { NamedProviderNotice } from '@agiworkforce/compliance';
-import { startCouncilTurn, useCouncilPanelStore, useCouncilTurns } from '@/features/council';
-import { isOpenCouncilReference } from '@/features/council/lib/council-reference';
+import {
+  startCouncilTurn,
+  useCouncilAwaited,
+  useCouncilPanelStore,
+  useCouncilTurns,
+} from '@/features/council';
 import { NamedProviderNoticeDialog } from '@/features/models/components/NamedProviderNoticeDialog';
 import { useNamedProviderConsents } from '@/features/models/hooks/use-named-provider-consent';
 import {
@@ -2312,9 +2316,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
   );
   const activeLeafId = useChatStore(selectActiveLeafId(displayedConversationId));
   const allConversationRows = useChatStore(selectConversationAllRows(displayedConversationId));
-  const latestReplyIsOpenCouncil = isOpenCouncilReference(
-    allConversationRows.findLast((message) => message.role === 'assistant')?.metadata?.council,
-  );
+  const councilAwaited = useCouncilAwaited(allConversationRows);
   useStreamStallReport({
     streaming: isStreaming,
     rows: allConversationRows,
@@ -3108,6 +3110,11 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
             ...(ensureConversationId ? { ensureConversationId } : {}),
             userMessageId: resolvedUserMessageId!,
             isCurrent: () => !authority || authority.isCurrent(),
+            onUnanswered: () => {
+              options.onTurnCommitted?.();
+              releaseSendGuard();
+              releaseSendWindow();
+            },
           });
           if (outcome.started) {
             replacing?.onTurnCommitted(false);
@@ -8684,7 +8691,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                         isLoading={isLoading}
                         awaitingApproval={Boolean(awaitingYouConversationId)}
                         isGenerating={isStreaming || imageTurnActive}
-                        holdQueue={latestReplyIsOpenCouncil}
+                        holdQueue={councilAwaited}
                         placeholder={
                           studyPlaceholder ??
                           (threadAgent

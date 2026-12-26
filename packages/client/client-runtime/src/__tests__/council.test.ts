@@ -1,7 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { CouncilRun, CouncilRunPollReply } from '@agiworkforce/cloud-contracts';
 
-import { councilStageCount, createCouncilApi, followCouncil } from '../council';
+import {
+  councilStageCount,
+  councilTextSize,
+  createCouncilApi,
+  followCouncil,
+  isCouncilLimitOutdated,
+  isCouncilStartRefusal,
+  outgrowsCouncilEstimate,
+} from '../council';
 
 const RUN = 'run-1';
 
@@ -101,6 +109,43 @@ it('sends what a person asked for to the council they asked about', async () => 
 it('refuses an answer the contract does not allow instead of showing it', async () => {
   const api = createCouncilApi(async () => ({ available: 'yes' }));
   await expect(api.overview()).rejects.toThrow();
+});
+
+describe('a start that was not accepted', () => {
+  it('is a refusal only when the server said so', () => {
+    for (const status of [null, 500, 503]) {
+      expect(isCouncilStartRefusal(status, false)).toBe(false);
+      expect(isCouncilStartRefusal(status, true)).toBe(false);
+    }
+    for (const status of [400, 401, 402, 403, 409, 429]) {
+      expect(isCouncilStartRefusal(status, false)).toBe(true);
+    }
+  });
+
+  it('is still open after a lost try, when the answer was given before the council was looked for', () => {
+    for (const status of [401, 403, 429]) expect(isCouncilStartRefusal(status, true)).toBe(false);
+    for (const status of [400, 402, 409]) expect(isCouncilStartRefusal(status, true)).toBe(true);
+  });
+
+  it('says when it was only the limit that no longer fits', () => {
+    const code = 'council_limit_outdated';
+    expect(isCouncilLimitOutdated({ error: { code } })).toBe(true);
+    expect(isCouncilLimitOutdated({ error: { code: 'BAD_REQUEST', details: { code } } })).toBe(
+      true,
+    );
+    for (const other of [null, undefined, 'x', {}, { error: 'x' }, { error: { details: null } }]) {
+      expect(isCouncilLimitOutdated(other)).toBe(false);
+    }
+  });
+});
+
+it('tells when what is sent has outgrown what was estimated', () => {
+  expect(councilTextSize('In March? 帳簿')).toEqual({ objectiveChars: 12, denseChars: 2 });
+  const nothing = councilTextSize('');
+  expect(outgrowsCouncilEstimate(councilTextSize('a'.repeat(8_000)), nothing)).toBe(false);
+  expect(outgrowsCouncilEstimate(councilTextSize('a'.repeat(8_004)), nothing)).toBe(true);
+  expect(outgrowsCouncilEstimate(councilTextSize('帳'.repeat(2_001)), nothing)).toBe(true);
+  expect(outgrowsCouncilEstimate(nothing, councilTextSize('帳'.repeat(9_000)))).toBe(false);
 });
 
 it('counts where a council is', () => {

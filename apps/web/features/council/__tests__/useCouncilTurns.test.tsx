@@ -10,7 +10,17 @@ import {
 import { useCouncilTurns } from '../hooks/use-council-turns';
 import { councilApi, CouncilRequestError } from '../lib/council-client';
 import { councilReferenceFrom } from '../lib/council-reference';
-import { receiveCouncilRun, resetCouncilRuns } from '../stores/council-run-store';
+import { useCouncilAwaited } from '../hooks/use-council-run';
+import {
+  receiveCouncilRun,
+  resetCouncilRuns,
+  useCouncilRunStore,
+} from '../stores/council-run-store';
+import {
+  changeCouncilStart,
+  endCouncilStart,
+  useCouncilStartStore,
+} from '../stores/council-start-store';
 import { CONVERSATION_ID, MESSAGE_ID, RUN_ID, runFixture, settledRun } from './council-fixtures';
 
 const NEXT_RUN = '99999999-9999-4999-8999-999999999999';
@@ -82,6 +92,58 @@ describe('the Stop of the composer', () => {
   });
 });
 
+describe('a council that is starting', () => {
+  const waiting: Message = {
+    id: MESSAGE_ID,
+    role: 'assistant',
+    content: '',
+    createdAt: runFixture().createdAt,
+  };
+  afterEach(() => endCouncilStart(MESSAGE_ID));
+
+  it('takes the Stop without a question, and leaves the composer free', () => {
+    act(() => changeCouncilStart(MESSAGE_ID, {}));
+    const turns = openChat([waiting]);
+    expect(busy()).toBe(true);
+    const confirm = vi.fn();
+    act(() => turns.current.requestStop!(confirm));
+    expect(confirm).not.toHaveBeenCalled();
+    expect(useCouncilStartStore.getState().starts[MESSAGE_ID]).toMatchObject({ stopped: true });
+    expect(busy()).toBe(false);
+    expect(turns.current.requestStop).toBeNull();
+  });
+
+  it('keeps the chat busy when an earlier reply ends late', () => {
+    act(() => changeCouncilStart(MESSAGE_ID, {}));
+    openChat([waiting]);
+    act(() => useChatStore.getState().stopStreaming(CONVERSATION_ID));
+    expect(busy()).toBe(true);
+    expect(useCouncilStartStore.getState().starts[MESSAGE_ID]).toMatchObject({ stopped: false });
+  });
+});
+
+describe('what was queued behind a council', () => {
+  const later: Message = {
+    id: 'later',
+    role: 'assistant',
+    content: 'Amortise means to spread a cost.',
+    createdAt: runFixture().createdAt,
+  };
+  const awaited = (rows: Message[]) => renderHook(() => useCouncilAwaited(rows)).result.current;
+
+  it('waits for a council that is held above later messages', () => {
+    const held = runFixture({ hold: { reason: 'plan_approval', message: '', detail: null } });
+    expect(awaited([councilRow(held), later])).toBe(true);
+    expect(awaited([councilRow(settledRun()), later])).toBe(false);
+    expect(awaited([later])).toBe(false);
+  });
+
+  it('waits for no council that can no longer be read', () => {
+    useCouncilRunStore.setState({ unreachable: { [RUN_ID]: 'gone' } });
+    expect(awaited([councilRow(runFixture()), later])).toBe(false);
+  });
+});
+
 describe('a council this account can no longer read', () => {
   it('leaves the chat free, with no Stop for it', async () => {
     vi.spyOn(councilApi, 'poll')
@@ -131,7 +193,7 @@ describe('a council continued from one that had an answer', () => {
     const undecided = settledRun({
       id: NEXT_RUN,
       continuedFromRunId: RUN_ID,
-      outcome: 'partial',
+      outcome: 'failed',
       answer: 'My own answer, number 4.',
     });
     receive({

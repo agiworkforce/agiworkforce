@@ -956,6 +956,11 @@
       "change": "Modèle pour {{seat}} : {{model}}",
       "none": "Aucun modèle disponible"
     },
+    "outgrown": {
+      "confirm": "Démarrer le Council",
+      "description": "Vous envoyez plus que ce que la dernière estimation a compté, le Council utiliserait donc davantage.",
+      "title": "Démarrer avec une limite plus élevée ?"
+    },
     "panel": {
       "activity": "Activité",
       "agents": "Agents",
@@ -1086,6 +1091,10 @@
       "productStrategy": "Stratégie produit",
       "research": "Recherche générale",
       "softwareEngineering": "Ingénierie logicielle"
+    },
+    "starting": {
+      "stopping": "Si le Council a démarré, il sera arrêté dès qu’il répondra.",
+      "unknown": "Aucune réponse n’est revenue, on ne sait donc pas encore si le Council a démarré. Nouvelle demande en cours…"
     },
     "stop": {
       "cancel": "Continuer",

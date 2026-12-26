@@ -4,10 +4,14 @@ import {
   type CouncilRequestInit,
 } from '@agiworkforce/client-runtime';
 
+import { isDesktopHost } from '@/features/desktop-host/lib/host';
 import { addCsrfHeaders } from '@/lib/client/csrf';
 import { getAuthToken } from '@shared/lib/get-auth-token';
 
 export type { CouncilApi };
+
+/** Which app this page is, for the account's own rules about each. */
+export const councilSurface = () => (isDesktopHost() ? 'desktop' : 'web');
 
 export class CouncilRequestError extends Error {
   constructor(
@@ -33,6 +37,7 @@ async function failure(response: Response): Promise<CouncilRequestError> {
 async function request(path: string, { method, body, signal }: CouncilRequestInit) {
   const token = await getAuthToken();
   const base: Record<string, string> = {
+    'X-AGI-Surface': councilSurface(),
     ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
   };

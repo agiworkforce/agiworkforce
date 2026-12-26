@@ -7,6 +7,7 @@ vi.mock('@/lib/client/csrf', async (importOriginal) => ({
 }));
 
 import { councilReferenceFrom } from '@/features/council/lib/council-reference';
+import { changeCouncilStart, endCouncilStart } from '@/features/council/stores/council-start-store';
 import { receiveCouncilRun, resetCouncilRuns } from '@/features/council/stores/council-run-store';
 import { runFixture, settledRun } from '@/features/council/__tests__/council-fixtures';
 import { COUNCIL_NOTICES, type CouncilRun } from '@agiworkforce/cloud-contracts';
@@ -88,6 +89,28 @@ describe('an answer a council writes', () => {
     vi.useRealTimers();
   });
 
+  it('says that it is not known whether the council started, and what a Stop will do', () => {
+    const id = 'starting';
+    render(
+      <MessageBubble
+        message={{ id, role: 'assistant', content: '', isStreaming: true, timestamp: new Date() }}
+        isLatestTurn
+      />,
+    );
+    act(() => changeCouncilStart(id, {}));
+    expect(screen.queryByTestId('council-starting')).not.toBeInTheDocument();
+    act(() => changeCouncilStart(id, { unanswered: true }));
+    expect(screen.getByTestId('council-starting')).toHaveTextContent(
+      'it is not known yet whether the council started',
+    );
+    act(() => changeCouncilStart(id, { stopped: true }));
+    expect(screen.getByTestId('council-starting')).toHaveTextContent(
+      'it is stopped as soon as it answers',
+    );
+    act(() => endCouncilStart(id));
+    expect(screen.queryByTestId('council-starting')).not.toBeInTheDocument();
+  });
+
   it('draws again when only the council changed', () => {
     const run = runFixture();
     const { rerender } = render(bubble(run, 'The same text.', false));
@@ -110,6 +133,7 @@ describe('an answer a council writes', () => {
     render(bubble(stopped, COUNCIL_NOTICES.cancelled, false));
     expect(screen.getByText('Council stopped.')).toBeInTheDocument();
     expect(screen.queryByText(COUNCIL_NOTICES.cancelled)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /copy/i })).not.toBeInTheDocument();
     expect(screen.queryByText(EMPTY_NOTICE)).not.toBeInTheDocument();
   });
 

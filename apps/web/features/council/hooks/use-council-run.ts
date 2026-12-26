@@ -3,10 +3,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { keepsEarlierAnswer, type CouncilRun } from '@agiworkforce/cloud-contracts';
 
-import { useChatStore } from '@shared/stores/web-chat-store';
+import { useChatStore, type Message } from '@shared/stores/web-chat-store';
 
-import { isCouncilMoving } from '../lib/council-reference';
+import { isCouncilMoving, isOpenCouncilReference } from '../lib/council-reference';
 import { followCouncil, selectCouncilRun, useCouncilRunStore } from '../stores/council-run-store';
+import { useCouncilStartStore } from '../stores/council-start-store';
 
 export interface CouncilRunView {
   run: CouncilRun | null;
@@ -39,6 +40,24 @@ export function useCouncilRun(runId: string | null, read = true): CouncilRunView
  */
 export function useCouncilIsHere(run: CouncilRun): boolean {
   return useChatStore((state) => state.activeConversationId === run.conversationId);
+}
+
+/** Whether a council of this chat still has to answer, so that what was queued behind it waits. */
+export function useCouncilAwaited(messages: readonly Message[]): boolean {
+  const starting = useCouncilStartStore(({ starts }) =>
+    messages.some((message) => starts[message.id]?.stopped === false),
+  );
+  const open = useCouncilRunStore(({ unreachable }) =>
+    messages.some(({ metadata }) => {
+      const council = metadata?.council;
+      return (
+        council !== undefined &&
+        isOpenCouncilReference(council) &&
+        unreachable[council.runId] !== 'gone'
+      );
+    }),
+  );
+  return starting || open;
 }
 
 /** Whether the text of a council's message is still the answer an earlier council gave. */

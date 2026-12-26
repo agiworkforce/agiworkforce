@@ -2,12 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { toast } from 'sonner';
 import type { CouncilStartReply, CouncilStartRequest } from '@agiworkforce/cloud-contracts';
 
-import { isStoppedTurn } from '@features/chat/lib/turn-error-notice';
 import { useChatStore } from '@shared/stores/web-chat-store';
 
 import { CouncilRequestError, type CouncilApi } from '../lib/council-client';
 import { startCouncilTurn } from '../lib/start-council-turn';
 import { resetCouncilRuns } from '../stores/council-run-store';
+import { changeCouncilStart, useCouncilStartStore } from '../stores/council-start-store';
 import { CONVERSATION_ID, RUN_ID, runFixture, settledRun, starterConfig } from './council-fixtures';
 
 const PLACEHOLDER = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -119,27 +119,74 @@ describe('starting a council', () => {
     expect(useChatStore.getState().streamingConversationIds).toHaveLength(0);
   });
 
-  it('asks once more under the same request id when the first start was lost on the way', async () => {
-    let lost = true;
+  const LOST = new TypeError('Failed to fetch');
+  const unanswered = () =>
+    Object.values(useCouncilStartStore.getState().starts).map((start) => start.unanswered);
+
+  /** Answers each try in turn, and the last one for ever. */
+  function startAnswered(...answers: ('accepted' | Error)[]) {
+    const onUnanswered = vi.fn();
     const { api, start } = apiStarting(async (request) => {
-      if (lost) {
-        lost = false;
-        throw new TypeError('Failed to fetch');
-      }
-      return accepted(request);
+      const answer = answers.length > 1 ? answers.shift()! : answers[0]!;
+      if (answer === 'accepted') return accepted(request);
+      throw answer;
     });
-    await startCouncilTurn(
+    const turn = startCouncilTurn(
       {
         content: 'Merge the ledgers?',
         config: null,
         limit: null,
         conversationId: CONVERSATION_ID,
         userMessageId: USER_MESSAGE,
+        onUnanswered,
       },
       api,
     );
+    const ids = () => new Set(start.mock.calls.map(([request]) => request.requestId));
+    return { turn, start, onUnanswered, ids };
+  }
+
+  it('keeps both messages while no answer comes, and asks again for the same council', async () => {
+    const { turn, start, onUnanswered, ids } = startAnswered(
+      LOST,
+      new CouncilRequestError('', 503),
+      'accepted',
+    );
+    await vi.advanceTimersByTimeAsync(0);
+    const shown = rows().map(({ id }) => id);
+    expect(shown).toHaveLength(2);
+    expect(unanswered()).toEqual([true]);
+    expect(start).toHaveBeenCalledTimes(1);
+
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(await turn).toEqual({ started: true });
+    expect(start).toHaveBeenCalledTimes(3);
+    expect(ids().size).toBe(1);
+    expect(onUnanswered).toHaveBeenCalledTimes(1);
+    expect(rows().map(({ id }) => id)).toEqual(shown);
+    expect(rows()[1]!.metadata?.council).toMatchObject({ status: 'running' });
+    expect(unanswered()).toEqual([]);
+  });
+
+  it('asks at once when the connection is back', async () => {
+    const { turn, start } = startAnswered(LOST, LOST, LOST, LOST, 'accepted');
+    await vi.advanceTimersByTimeAsync(14_000);
+    expect(start).toHaveBeenCalledTimes(4);
+    await vi.advanceTimersByTimeAsync(100);
+    window.dispatchEvent(new Event('online'));
+    expect(await turn).toEqual({ started: true });
+    expect(start).toHaveBeenCalledTimes(5);
+  });
+
+  it('takes the messages back only when a later answer is a refusal of the start itself', async () => {
+    const refusal = new CouncilRequestError('Another council works in this chat.', 409);
+    const { turn, start } = startAnswered(LOST, new CouncilRequestError('', 429), refusal);
+    await vi.advanceTimersByTimeAsync(2_000);
     expect(start).toHaveBeenCalledTimes(2);
-    expect(start.mock.calls[1]![0].requestId).toBe(start.mock.calls[0]![0].requestId);
+    expect(rows()).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(4_000);
+    expect(await turn).toEqual({ started: false, error: refusal });
+    expect(rows()).toHaveLength(0);
   });
 
   it('holds the council to the limit that was shown, unless the configuration sets its own', async () => {
@@ -164,7 +211,7 @@ describe('starting a council', () => {
     expect(start.mock.calls[1]![0]).not.toHaveProperty('limit');
   });
 
-  async function stopWhileStarting(cancelled: boolean) {
+  function startHeldBack() {
     let arrive: () => void = () => undefined;
     const { api, act } = apiStarting(
       (request) =>
@@ -172,7 +219,6 @@ describe('starting a council', () => {
           arrive = () => void accepted(request).then(resolve);
         }),
     );
-    if (!cancelled) act.mockRejectedValue(new TypeError('Failed to fetch'));
     const turn = startCouncilTurn(
       {
         content: 'Merge the ledgers?',
@@ -183,29 +229,41 @@ describe('starting a council', () => {
       },
       api,
     );
-    useChatStore.getState().stopStreaming(CONVERSATION_ID);
-    const stoppedAtOnce = isStoppedTurn(rows()[1]);
-    arrive();
-    await turn;
-    return { act, stoppedAtOnce };
+    const answer = async () => {
+      arrive();
+      await turn;
+    };
+    return { act, answer };
   }
   const busy = () => useChatStore.getState().streamingConversationIds.includes(CONVERSATION_ID);
 
   it('stops the council when Stop was pressed before it had started', async () => {
-    const { act, stoppedAtOnce } = await stopWhileStarting(true);
-    expect(stoppedAtOnce).toBe(true);
+    const { act, answer } = startHeldBack();
+    changeCouncilStart(rows()[1]!.id, { stopped: true });
+    await answer();
     expect(act).toHaveBeenCalledWith(RUN_ID, { action: 'cancel' });
     expect(busy()).toBe(false);
     expect(rows()[1]!.metadata).toMatchObject({ council: { status: 'cancelled' } });
-    expect(isStoppedTurn(rows()[1])).toBe(false);
   });
 
   it('says so when that Stop did not reach the council, and shows it running', async () => {
     const said = vi.spyOn(toast, 'error');
-    await stopWhileStarting(false);
+    const { act, answer } = startHeldBack();
+    act.mockRejectedValue(LOST);
+    changeCouncilStart(rows()[1]!.id, { stopped: true });
+    await answer();
     expect(said).toHaveBeenCalledWith(
       'Your stop did not reach the council, so it is running. Stop it again.',
     );
+    expect(busy()).toBe(true);
+    expect(rows()[1]!.metadata).toMatchObject({ council: { status: 'running' } });
+  });
+
+  it('is not stopped by an earlier reply that ends while it starts', async () => {
+    const { act, answer } = startHeldBack();
+    useChatStore.getState().stopStreaming(CONVERSATION_ID);
+    await answer();
+    expect(act).not.toHaveBeenCalled();
     expect(busy()).toBe(true);
     expect(rows()[1]!.metadata).toMatchObject({ council: { status: 'running' } });
   });

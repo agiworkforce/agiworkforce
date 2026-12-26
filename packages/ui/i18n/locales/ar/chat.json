@@ -1268,6 +1268,11 @@
       "change": "نموذج {{seat}}: {{model}}",
       "none": "لا يوجد نموذج متاح"
     },
+    "outgrown": {
+      "confirm": "بدء Council",
+      "description": "أنت ترسل أكثر مما احتسبه آخر تقدير، لذلك سيستهلك Council أكثر.",
+      "title": "البدء بحد أعلى؟"
+    },
     "panel": {
       "activity": "النشاط",
       "agents": "الوكلاء",
@@ -1398,6 +1403,10 @@
       "productStrategy": "استراتيجية المنتج",
       "research": "بحث عام",
       "softwareEngineering": "هندسة البرمجيات"
+    },
+    "starting": {
+      "stopping": "إذا كان Council قد بدأ، فسيُوقَف فور وصول رده.",
+      "unknown": "لم يصل أي رد، لذا لا يُعرف بعد ما إذا كان Council قد بدأ. جارٍ السؤال مرة أخرى…"
     },
     "stop": {
       "cancel": "المتابعة",

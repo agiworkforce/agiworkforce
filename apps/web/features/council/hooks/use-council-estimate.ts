@@ -7,7 +7,7 @@ import {
   type CouncilEstimateReply,
   type CouncilSpendLimit,
 } from '@agiworkforce/cloud-contracts';
-import { denseScriptCharacters } from '@agiworkforce/types';
+import { councilTextSize } from '@agiworkforce/client-runtime';
 
 import { councilApi, type CouncilApi } from '../lib/council-client';
 import { isUsableConfig } from '../lib/council-config';
@@ -57,8 +57,9 @@ export function useCouncilEstimate(
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const first = useRef(true);
-  const chars = inSteps(objective.length);
-  const dense = inSteps(useMemo(() => denseScriptCharacters(objective), [objective]));
+  const size = useMemo(() => councilTextSize(objective), [objective]);
+  const chars = inSteps(size.objectiveChars);
+  const dense = inSteps(size.denseChars);
 
   useEffect(() => {
     if (!enabled) return undefined;
