@@ -2111,11 +2111,6 @@ impl SideView {
             .unwrap_or_else(|poisoned| poisoned.into_inner()) = query;
     }
 
-    #[cfg(test)]
-    pub(super) fn messages(&self) -> Vec<Message> {
-        self.read().1.messages
-    }
-
     pub(crate) fn read(&self) -> (std::sync::Arc<CliConfig>, SideQuery) {
         let query = self
             .query
@@ -2132,7 +2127,7 @@ pub struct SideQuery {
     managed_origin: models::ManagedRouteOrigin,
     model: String,
     max_tokens: u32,
-    messages: Vec<Message>,
+    pub(super) messages: Vec<Message>,
 }
 
 impl SideQuery {

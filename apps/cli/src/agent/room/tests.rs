@@ -843,7 +843,9 @@ async fn a_side_question_reads_the_summary_as_soon_as_a_running_turn_made_one() 
                 text.contains(agiworkforce_agent_core::context::UNTRUSTED_SUMMARY_MARKER)
             };
             let side = view
-                .messages()
+                .read()
+                .1
+                .messages
                 .iter()
                 .any(|message| summarized(&message.text_content()));
             let sent = summarized(&request["messages"].to_string());
