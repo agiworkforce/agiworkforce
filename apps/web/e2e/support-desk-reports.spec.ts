@@ -442,8 +442,8 @@ test.describe('every report and conversation in one desk', () => {
       // Newer finished conversations push it past the first page.
       await db.execute(
         `insert into public.support_handoff_sessions
-           (reference_id, owner_session_key, owner_user_id, status, handler, title, last_activity_at)
-         select 'AGI-SEED-' || upper($1) || '-' || n, $2, $2, 'closed', 'ai', $3, now()
+           (reference_id, owner_session_key, owner_user_id, surface, status, handler, title, last_activity_at)
+         select 'AGI-SEED-' || upper($1) || '-' || n, $2, $2, 'web-app', 'closed', 'ai', $3, now()
            from generate_series(1, $4::int) n`,
         [RUN, customer.userId, `Seeded conversation ${RUN}`, FINISHED],
       );
