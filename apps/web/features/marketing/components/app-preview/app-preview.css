@@ -808,7 +808,8 @@ html[data-theme='light']
   padding-block: calc(var(--u) * 5);
   border-block: 1px solid var(--chat-border);
   background: var(--chat-bg);
-  font-size: calc(var(--u) * 12);
+  --picture-text: calc(var(--u) * 12);
+  font-size: var(--picture-text);
   line-height: 1.6;
 }
 
@@ -934,7 +935,8 @@ html[data-theme='light']
   display: inline-flex;
   align-items: center;
   gap: calc(var(--u) * 5);
-  font-size: calc(var(--u) * 12);
+  --picture-text: calc(var(--u) * 12);
+  font-size: var(--picture-text);
   color: var(--chat-text-secondary);
   white-space: nowrap;
 }
