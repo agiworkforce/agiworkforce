@@ -136,6 +136,22 @@ describe('the list of commands', () => {
       expect(composer().value).toBe('/compact keep the names');
     });
 
+    it('runs the command that has the name typed, not one it is another name of', () => {
+      const post = boot();
+      const items = [
+        { name: '/usage', description: 'Plan limits', aliases: ['/pricing'], words: 'none' },
+        { name: '/pricing', description: 'Set prices', words: 'message' },
+      ];
+      deliver({ type: 'slashCommands', payload: { items } });
+      press('/pricing set three tiers for my app');
+      expect(messagesOfType(post, 'sendMessage')).toEqual([
+        expect.objectContaining({
+          payload: expect.objectContaining({ text: '/pricing set three tiers for my app' }),
+        }),
+      ]);
+      expect(messagesOfType(post, 'runSlashCommand')).toEqual([]);
+    });
+
     it.each(['/clear the cart', '/new cart please'])('says that %s takes none', (text) => {
       const post = boot();
       deliver({ type: 'slashCommands', payload: { items: typed } });

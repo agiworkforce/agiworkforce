@@ -7178,7 +7178,9 @@ export function getWebviewContent(
       var name = text.split(/\\s/, 1)[0];
       var typed = name.toLowerCase();
       var entry = slashCommands.find(function(command) {
-        return command.name === typed || (command.aliases || []).indexOf(typed) !== -1;
+        return command.name === typed;
+      }) || slashCommands.find(function(command) {
+        return (command.aliases || []).indexOf(typed) !== -1;
       });
       return entry ? { entry: entry, words: text.slice(name.length).trim() } : null;
     }
