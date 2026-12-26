@@ -10,6 +10,7 @@ import {
   type ProjectKnowledgeFile,
 } from '@agiworkforce/types';
 import { HEALTH_SPACE_KIND } from '@/lib/health-space';
+import { toIsoTimestamp } from '@/lib/server/iso-timestamps';
 
 const ACCENT_COLORS: readonly ProjectAccentColor[] = [
   'emerald',
@@ -61,6 +62,10 @@ export interface MappedProject {
 
 function asString(value: unknown): string | null {
   return typeof value === 'string' ? value : null;
+}
+
+function asTimestamp(value: unknown): string | null {
+  return value instanceof Date || typeof value === 'string' ? toIsoTimestamp(value) : null;
 }
 
 function asBool(value: unknown, fallback: boolean): boolean {
@@ -135,9 +140,9 @@ export function mapKnowledgeFileRow(row: Record<string, unknown>): ProjectKnowle
         ? (row['source_surface'] as ManagedCloudProject['allowedSurfaces'][number])
         : 'web',
     addedByUserId: asString(row['added_by_user_id']),
-    addedAt: String(row['added_at'] ?? ''),
-    retentionExpiresAt: asString(row['retention_expires_at']),
-    deletedAt: asString(row['deleted_at']),
+    addedAt: asTimestamp(row['added_at']) ?? '',
+    retentionExpiresAt: asTimestamp(row['retention_expires_at']),
+    deletedAt: asTimestamp(row['deleted_at']),
     storageUri: String(row['storage_uri'] ?? ''),
   };
 }
@@ -165,12 +170,12 @@ export function mapProjectRow(row: Record<string, unknown>): MappedProject {
     chatDefaults: asChatDefaults(row['chat_defaults']),
     conversationCount:
       typeof row['conversation_count'] === 'number' ? row['conversation_count'] : 0,
-    lastUsedAt: asString(row['last_used_at']),
+    lastUsedAt: asTimestamp(row['last_used_at']),
     iconEmoji: asString(row['icon_emoji']),
     accentColor: asAccentColor(row['accent_color']),
     importedFrom: asImportSource(row['imported_from']),
-    createdAt: String(row['created_at'] ?? ''),
-    updatedAt: String(row['updated_at'] ?? ''),
+    createdAt: asTimestamp(row['created_at']) ?? '',
+    updatedAt: asTimestamp(row['updated_at']) ?? '',
     isOrgShared: asBool(row['is_org_shared'], false),
     sharedAccess:
       row['shared_access'] === 'write' ? 'write' : row['shared_access'] === 'read' ? 'read' : null,
