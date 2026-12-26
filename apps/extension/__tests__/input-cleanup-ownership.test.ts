@@ -34,6 +34,7 @@ function harness() {
     retired: false,
     url: lease.tabIntentUrl,
     granted: true,
+    grantHeldBy: null as unknown,
     approved: true,
     activeTab: 42,
     onAuth: () => {},
@@ -54,6 +55,7 @@ function harness() {
         query: async () => [{ id: state.activeTab }],
       },
     },
+    leaseStartGrants: new WeakMap([[lease, ['site_once_own']]]),
     authorizeBrowserToolTab: async (tabId: number) => ({
       tabId,
       url: state.url,
@@ -62,7 +64,14 @@ function harness() {
     isOriginApprovedForAutomation: () => state.approved,
     isOriginApprovedForBrowserTasks: () => state.approved,
     siteAllowlistReady: Promise.resolve(),
-    hasBrowserControlConsent: async () => state.granted,
+    hasBrowserControlConsent: async (
+      _origin: string,
+      _storage: unknown,
+      _permissions: unknown,
+      held?: readonly string[],
+    ) =>
+      state.granted &&
+      (state.grantHeldBy === null || (held?.includes(String(state.grantHeldBy)) ?? true)),
   };
   const compiled = ts.transpileModule(
     `${helper!.getText(program)}\nreturn { run: lease => assertComputerUseInputCleanupOwnership(lease) };`,
@@ -90,6 +99,7 @@ describe('host input cleanup authority', () => {
     'pending',
     'site',
     'control',
+    'permission of another task',
     'url',
   ] as const)('refuses unsafe %s cleanup', async (unsafe) => {
     const test = harness();
@@ -101,6 +111,7 @@ describe('host input cleanup authority', () => {
     if (unsafe === 'pending') test.state.pending = {};
     if (unsafe === 'site') test.state.approved = false;
     if (unsafe === 'control') test.state.granted = false;
+    if (unsafe === 'permission of another task') test.state.grantHeldBy = 'site_once_other';
     if (unsafe === 'url') test.state.url = 'https://approved.example/another';
     await expect(test.run(test.lease)).rejects.toThrow();
   });

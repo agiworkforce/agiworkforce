@@ -94,7 +94,7 @@ describe('1. the user’s blocklist outranks the approval to work on websites', 
     );
     expect(capability.indexOf('isUserBlockedSite(origin)')).toBeGreaterThan(-1);
     expect(capability.indexOf('isUserBlockedSite(origin)')).toBeLessThan(
-      capability.indexOf('hasOneTimeSiteGrant(origin)'),
+      capability.indexOf('hasOneTimeSiteGrant(origin'),
     );
   });
 
