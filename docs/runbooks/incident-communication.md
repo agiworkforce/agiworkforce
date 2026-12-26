@@ -68,6 +68,11 @@ With neither set, the status page says so rather than implying a mirror exists.
 That is the accepted-risk position, and it is only acceptable while no customer
 contract promises status during an outage.
 
+**The banner in the app.** The app shows it by itself, and nobody can write other text into it. While a check that
+blocks chat fails it says that some requests may fail, and for an hour after the check passes again it says that the part
+is working again. `AGI_MAINTENANCE_WINDOW` announces planned work up to 72 hours ahead. Source:
+`apps/web/lib/server/service-notices.ts`.
+
 **What to write, and when.** The live checks on `/status` are the notice while an
 incident runs; the page has no place for a written post and keeps no archive. A
 written account goes out once the impact is known, from the template in

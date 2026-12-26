@@ -17,7 +17,7 @@ Citation form: `record id, outcome, date tested`. The build of each record is in
 that stood here were from before the history rewrite of 2026-12-22 and no longer resolve. Evidence levels use the repository's
 vocabulary (AGENTS.md section 13): **seen working (local)** means a runtime pass on a local build;
 **partial**, **tested** and **none** as in the readiness page. No row has reached production;
-production serves the merge of pull request 732 (2026-12-21), and pull requests 736 to 740 and 742 are on
+production serves the merge of pull request 732 (2026-12-21), and pull requests 735 to 740 and 742 are on
 `main` only. "Paid" means the record ran on
 the seeded `ultra` account (plan id `ultra`, label Ultra in
 `packages/contracts/types/src/billing-catalog.ts`). Feature ids are from

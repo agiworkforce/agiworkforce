@@ -18,7 +18,7 @@ On 2026-12-26 the release state, plan rules, free pools, sign-in screens, suppor
 
 ## Where it stands
 
-- **Production** serves the merge of PR 732 (2026-12-21), with migrations applied through 0486. PRs 736 to 740 and 742 are on main and not deployed; migrations 0487 and 0488 are not applied. The production database is recorded as paused until about 2027-01-01, so signed-in use is probably down until then (docs/work/mac-studio-first-run.md).
+- **Production** serves the merge of PR 732 (2026-12-21), with migrations applied through 0486. PRs 735 to 740 and 742 are on main and not deployed; migrations 0487 and 0488 are not applied. The production database is recorded as paused until about 2027-01-01, so signed-in use is probably down until then (docs/work/mac-studio-first-run.md).
 - **Not yet deployed, on main:** the rebuilt public pages (`features/site`; rules in docs/standards/public-site-design.md), the plans without Basic (D-2026-12-24-05), one chat with no choice of a task (D-2026-12-24-01), the rebuilt AGI Code session page, credits without a plan (below) and a new first step of sign-in.
 - **Free** is open to every signed-in account with no end date and no invitation (D-2026-12-01-01, migration 0462). Plan usage is shown as a share used and a reset time, never in credits (D-2026-12-01-09). [requirement] (docs/decisions/2026-12-01-free-and-plan-limits.md)
 - **Credits without a plan** (pay per use, D-2026-12-24-06): implemented on main, switched off and awaiting migration 0488. The switch is `platform.pay_per_use` (`PAY_PER_USE_ENABLED`) in apps/web/lib/feature-flags/platform-levers.ts; what bought credits open is `CREDIT_OPEN_CAPABILITIES` in the billing catalog. Owner: docs/architecture/credits.md.
@@ -55,9 +55,9 @@ On 2026-12-26 the release state, plan rules, free pools, sign-in screens, suppor
 | Hosting | Vercel (`vercel.json`: build through `apps/web/scripts/build-with-chat.sh`, cron list, git auto-deploy disabled); also a container build, `apps/web/Dockerfile`. The move to the Mac Studio (`infrastructure/self-host`) is prepared, not done (D-2026-12-25-02, docs/MAC_STUDIO_SETUP.md) | [code] (vercel.json; apps/web/Dockerfile) |
 | Tests | Vitest 5 (jsdom) plus Playwright e2e | [code] (apps/web/package.json: vitest ^5.1.0; apps/web/vitest.config.ts) |
 
-**Chat turn path (managed Cloud).** The client calls `POST /api/llm/v1/chat/completions`. The route runs an auth gate, the managed-compute kill switch, workspace policy gates and spend limits, then dispatches through the shared provider adapters; usage is accounted in `managed-usage-accounting-service`. [code] (apps/web/app/api/llm/v1/chat/completions/route.ts; apps/web/lib/managed-compute-gate.ts; apps/web/lib/services/managed-usage-accounting-service.ts). See SYS-chat-turn-pipeline for the full pipeline.
+**Chat turn path (managed Cloud).** The client calls `POST /api/llm/v1/chat/completions`. The route runs an auth gate, the managed-compute kill switch, workspace policy gates and spend limits, then dispatches through the shared provider adapters; usage is accounted in `managed-usage-accounting-service`. [code] (apps/web/app/api/llm/v1/chat/completions/route.ts; apps/web/lib/managed-compute-gate.ts; apps/web/lib/services/managed-usage-accounting-service.ts). The full pipeline is `docs/architecture/chat-turn-pipeline.md`.
 
-**Public API.** The same adapters back a public OpenAI-compatible v1 route. [requirement] (ARCHITECTURE.md 'Provider strategy'). Whether `apps/web/public/openapi.json` matches the routes is unknown (docs/README.md row 12).
+**Public API.** The same adapters back a public OpenAI-compatible v1 route. [requirement] (ARCHITECTURE.md 'Provider strategy'). Every path in `apps/web/public/openapi.json` has a handler, and the bundle covers a small part of the routes (docs/standards/http-api-surface.md, "Published bundle coverage").
 
 ## Folder map and entry points
 
@@ -269,7 +269,6 @@ The Web section of `audit/registers/known-flaws.md` is the owner (`grep -c '^| *
 - Is the paid-upgrade switch (`readBillingUpgradesOpen`) open in production, and is `AGI_BILLING_WAITLIST_OPEN` set?
 - Is `CHAT_LARGE_FILES_ENABLED` set in production?
 - Can a BYOK target ever be reached from web? The handoff dialog exists in web but no web key storage was found.
-- Does `apps/web/public/openapi.json` match the routes?
 
 ## Support
 

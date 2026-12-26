@@ -17,8 +17,9 @@ temporary: delete it when every row of "Open again after a merge" is done.
 - The open and recently closed pull requests were read through the GitHub API, with their checks.
 - What production serves was read once from its public version address. Consoles, stores and
   production settings were not read.
-- The baseline moved during the work: pull request 742 merged on 2026-12-26. Everything below was
-  read against `main` after that merge.
+- The baseline moved during the work: pull request 742 merged on 2026-12-26, and pull requests 743 to
+  745 were opened the same day. Everything below was read against `main` after the merge of 742, and
+  the list of branches was read again at 07:25 UTC.
 
 Commit ids are not used here. History was rewritten on 2026-12-22 and ids written before that day do
 not resolve in a clone.
@@ -29,7 +30,7 @@ not resolve in a clone.
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | On `main`          | Pull requests through 742, migrations through 0488                                                                                                                                                            | `git log --first-parent main`                                                                            |
 | In production      | The web build of pull request 732, merged 2026-12-21, with migrations through 0486. The version address returned no migration number, which fits the database being recorded as paused until about 2027-01-01 | `/api/version`, `scripts/config/production-migrations-applied.json`, `docs/work/mac-studio-first-run.md` |
-| Released to people | One published release, version 0.0.1 of the CLI                                                                                                                                                               | GitHub releases, `apps/web/lib/surface-status.ts`                                                        |
+| Released to people | One GitHub release, version 0.0.1 of the CLI. Chrome 0.0.5 and VS Code 0.0.1 preview were in their stores when last read on 2026-12-04; not read again                                                        | GitHub releases, `docs/runbooks/public-launch.md`, `apps/web/lib/surface-status.ts`                      |
 
 The production web, staging web and relay deployment workflows are disabled by hand on GitHub, so a
 merge to `main` deploys nothing.
@@ -42,18 +43,22 @@ day, whatever the code can do.
 
 | Branch                                                                                                                                                                    | Against `main`            | State                                                                           |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- | ------------------------------------------------------------------------------- |
-| `fix/cli-account-copy-2026-12-26`                                                                                                                                         | 9 commits ahead, 43 files | Pull request 741, open                                                          |
+| `fix/cli-account-copy-2026-12-26`                                                                                                                                         | 9 commits ahead, 43 files | Pull request 741, in the merge queue                                            |
+| `fix/zealous-ptolemy-nim8qv`                                                                                                                                              | 512 files                 | Pull request 743, open. The same branch carried 737 and 742                     |
+| `fix/cli-chat-project-2026-12-26`                                                                                                                                         | 80 files, built on 741    | Pull request 744, open                                                          |
+| `fix/local-model-address-2026-12-26`                                                                                                                                      | 9 files                   | Pull request 745, open                                                          |
 | `dependabot/github_actions/actions-patch-minor-e3816ebe21`                                                                                                                | 1 commit, 1 file          | Pull request 734, open                                                          |
 | `dependabot/cargo/rust-patch-minor-91031f8c07`                                                                                                                            | 1 commit, 1 file          | Pull request 733, open                                                          |
-| `fix/zealous-ptolemy-nim8qv`                                                                                                                                              | merged                    | Carried pull requests 737 and 742                                               |
 | `feat/model-catalog-1222`, `chore/remove-public-pictures`, `work/chrome-extension-qa-2026-12-25`, `work/vscode-qa-2026-12-25`, `work/web-redis-read-test-race-2026-12-25` | nothing ahead             | Merged as 736, 735, 739, 740 and 738; safe to delete, which is the owner's call |
+
+A further branch with alerting, payment recovery and a hosting guard was announced by another session
+and was not on origin when this was written. Its rows are in "Open again after a merge".
 
 ## Open pull requests
 
 ### 741: a rewind also leaves the account
 
-Status: Implemented on branch. Its checks were running again on 2026-12-26; the earlier failure was a
-cancelled iOS job, not a test.
+Status: Implemented on branch, waiting in the merge queue.
 
 | Area          | Change                                                                                                                                                                                                                     |
 | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -63,6 +68,35 @@ cancelled iOS job, not a test.
 | Surfaces      | CLI, VS Code, the desktop coding host, and one sentence on the web                                                                                                                                                         |
 | Release order | The oldest CLI version the apps accept has to be raised to the first release with this change before VS Code or Desktop ship the new wording                                                                               |
 | Risk          | High by its own form, because it deletes account messages; only ones the person took back                                                                                                                                  |
+
+### 743: a new VS Code panel, with changes to keep or undo
+
+Status: Implemented on branch.
+
+| Area         | Change                                                                                                                                                                                                                               |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Behaviour    | A question before a change shows the change itself, with Allow and Deny. Lines a reply wrote are marked in the editor with Keep and Undo, and the newest reply's changes can be undone as a whole                                    |
+| Architecture | Undo uses the runtime's checkpoint of that one turn. Files the reply created go to the Trash, and a file that changed since is left alone. The line comparison moves to `packages/platform/utils`, and the web's own copy is removed |
+| API and data | None. No migration, price, plan or provider                                                                                                                                                                                          |
+| Surfaces     | VS Code; help articles and developer pages on the web                                                                                                                                                                                |
+| Documents    | It rebuilds the VS Code part of the knowledge base and its test plans                                                                                                                                                                |
+
+### 744: a coding chat keeps its project, or says why not
+
+Status: Implemented on branch, on top of 741.
+
+| Area         | Change                                                                                                                                                                              |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Behaviour    | After a change of account, the CLI used to drop a project's instructions without a word. It now adds them itself, and VS Code marks the project "Instructions only" with the reason |
+| Architecture | A saved chat keeps which account it goes on in and what that account last said of it. A chat of one account is no longer saved to another without that choice                       |
+| Contracts    | VS Code gives the CLI the project's instructions with each managed turn                                                                                                             |
+| Decision     | Recorded beside E58 in `docs/decisions/2026-12-13-vscode-readiness-decisions.md` on that branch                                                                                     |
+
+### 745: the written web tests can reach the test model
+
+Status: Implemented on branch. A provider address an operator set may be on the same machine when the
+site itself runs there and is not a production deployment. Until it merges, the web steps in `docs/qa/`
+that point at the repository's test model cannot run.
 
 ### 734 and 733: dependency updates
 
@@ -112,15 +146,21 @@ switched off (`docs/specs/cloud-computer-agent/README.md`). `docs/product/roadma
 
 ## Open again after a merge
 
-| When                           | Open again                                                                                                                                                               | Why                                                                               |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
-| 741 merges                     | `knowledge-base/40-systems/sync-and-continuity.md`, `knowledge-base/30-surfaces/cli.md`, `knowledge-base/30-surfaces/vscode.md`, `knowledge-base/30-surfaces/desktop.md` | How a coding chat matches its account copy, and how removals are kept and retried |
-| 741 merges                     | `docs/qa/vscode/commands-sessions-and-context.md`, `docs/qa/code/local-code-in-desktop-panes.md`, `docs/qa/cli/install-sign-in-and-chat.md`                              | The confirmation says the messages also leave the account                         |
-| 741 merges                     | `docs/architecture/RETENTION_MATRIX.md`                                                                                                                                  | A local file then lists account messages waiting to be deleted                    |
-| The next production deploy     | `docs/architecture/release-architecture.md`, `docs/runbooks/public-launch.md`, `docs/architecture/infrastructure.md`                                                     | State of production, migrations, plans on sale                                    |
-| The move to the Mac Studio     | `docs/architecture/infrastructure.md` and every runbook with a "Where production runs today" line                                                                        | The planned home becomes the current one                                          |
-| The repository becomes private | `docs/company/decisions-and-approvals.md`, `docs/architecture/release-architecture.md`, `SECURITY.md`                                                                    | Merge rules, deployment approval and the report channel change                    |
-| AGI Code is packaged           | `docs/architecture/agi-code.md`, `docs/architecture/trust-boundaries.md`                                                                                                 | "Your plan" moves from Planned to what was built                                  |
+| When                                            | Open again                                                                                                                                                                                                       | Why                                                                                                                                                                                  |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 741 merges                                      | `knowledge-base/40-systems/sync-and-continuity.md`, `knowledge-base/30-surfaces/cli.md`, `knowledge-base/30-surfaces/vscode.md`, `knowledge-base/30-surfaces/desktop.md`                                         | How a coding chat matches its account copy, and how removals are kept and retried                                                                                                    |
+| 741 merges                                      | `docs/qa/vscode/commands-sessions-and-context.md`, `docs/qa/code/local-code-in-desktop-panes.md`, `docs/qa/cli/install-sign-in-and-chat.md`                                                                      | The confirmation says the messages also leave the account                                                                                                                            |
+| 741 merges                                      | `docs/architecture/RETENTION_MATRIX.md`                                                                                                                                                                          | A local file then lists account messages waiting to be deleted                                                                                                                       |
+| 743 merges                                      | `knowledge-base/README.md`, `knowledge-base/index.json`, `knowledge-base/20-features/catalog.json`, `knowledge-base/90-meta/` and the generated help corpus                                                      | Both branches rebuild them. Do not merge them by hand: take either side and run the build of `knowledge-base/90-meta/maintenance-guide.md` and the two generators of the web content |
+| 743 merges                                      | `docs/architecture/agi-code.md`, `docs/architecture/agent-runtime.md`, `audit/ledger/feature-surface-map.json`                                                                                                   | How a change is shown, kept and undone in VS Code                                                                                                                                    |
+| 744 merges                                      | `docs/architecture/memory-and-context.md`, `docs/architecture/agi-code.md`, `knowledge-base/40-systems/sync-and-continuity.md`, `docs/decisions/README.md`                                                       | When project instructions reach a coding turn, and the note beside E58                                                                                                               |
+| 745 merges                                      | `docs/architecture/provider-routing.md`, `docs/security/threat-model.md`                                                                                                                                         | A provider address on the same machine is allowed outside production                                                                                                                 |
+| The alerting and payment recovery branch merges | `docs/runbooks/incident-response.md`, `docs/architecture/background-work-and-events.md`, `docs/architecture/billing-and-pricing.md`, `docs/runbooks/billing-support-and-refunds.md`, `docs/MAC_STUDIO_SETUP.md`  | Security alerts by email, an alert for an empty provider account, a daily replay of lost payment events, and a missing checkout setting read as closed                               |
+| The same branch merges                          | `docs/product/non-functional-requirements.md`, `docs/product/success-metrics.md`, `docs/architecture/data-and-analytics.md`, `docs/architecture/model-selection.md`, `docs/architecture/release-architecture.md` | Where tool execution is measured, which objectives are not measured, a second family for Free in Auto, and a build that stops while the policies name another host                   |
+| The next production deploy                      | `docs/architecture/release-architecture.md`, `docs/runbooks/public-launch.md`, `docs/architecture/infrastructure.md`                                                                                             | State of production, migrations, plans on sale                                                                                                                                       |
+| The move to the Mac Studio                      | `docs/architecture/infrastructure.md` and every runbook with a "Where production runs today" line                                                                                                                | The planned home becomes the current one                                                                                                                                             |
+| The repository becomes private                  | `docs/company/decisions-and-approvals.md`, `docs/architecture/release-architecture.md`, `SECURITY.md`                                                                                                            | Merge rules, deployment approval and the report channel change                                                                                                                       |
+| AGI Code is packaged                            | `docs/architecture/agi-code.md`, `docs/architecture/trust-boundaries.md`                                                                                                                                         | "Your plan" moves from Planned to what was built                                                                                                                                     |
 
 ## Unknown or in conflict
 

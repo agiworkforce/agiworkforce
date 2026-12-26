@@ -107,7 +107,7 @@ A local dev server pretty-prints logs. Set `AGI_DEV_LOG_FORMAT=json` for JSON [c
 
 ### Alerting
 
-- **Detection latency is up to 20 minutes.** The probe runs every 10 minutes and pages only on the second consecutive miss [requirement] (incident-response.md) and [code] (apps/web/app/api/cron/health-probe/route.ts:~20-25, `CONSECUTIVE_FAILURES_BEFORE_PAGE = 2`).
+- **Detection latency is up to 20 minutes, and up to about 70 with `AGI_DB_LOW_POWER=1`.** The probe runs every 10 minutes and pages only on the second consecutive miss; in low-power mode it runs only at :00 and :10 of each hour [requirement] (incident-response.md) and [code] (apps/web/app/api/cron/health-probe/route.ts:~20-25, `CONSECUTIVE_FAILURES_BEFORE_PAGE = 2`).
 - **An undelivered alert is an HTTP 500.** When no channel reached anyone, the probe returns 500 so the Vercel cron log shows it [requirement] (incident-response.md). Check the cron log after any env var change.
 - **Email needs both `RESEND_API_KEY` and a valid `AGI_SUPPORT_FROM_EMAIL`.** Pager needs `PAGER_WEBHOOK_URL`. Channel needs `INCIDENT_CHANNEL_WEBHOOK_URL` [requirement] (incident-response.md).
 - **Escalation level lives in the key-value store** under `agi-incident:<key>` for six hours. With no store, every alert is level 1 [requirement].

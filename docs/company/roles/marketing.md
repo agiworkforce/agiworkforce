@@ -12,11 +12,11 @@ No result is measured yet. `docs/product/success-metrics.md` defines what can be
 
 ## Roles
 
-Each name links to the full definition. "Done when" adds to the general meaning of done in `AGENTS.md` section 13. The files in `docs/marketing/` are listed by subject: the roster names no writer for that folder, so a brief must name the file.
+Each name links to the full definition. "Done when" adds to the general meaning of done in `AGENTS.md` section 13. `docs/marketing/` belongs to product-marketing-strategist, except the calendar, the video briefs and the search files, which the rows below name (roster, "Write-scope precedence").
 
 | Role                                                                                                        | Accountable for                                                      | Documents it maintains                                                                                                                    | Needs from others                                                                                                     | Done when                                                                       |
 | ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| [product-marketing-strategist](../../../.claude/agents/marketing/product-marketing-strategist.md)           | What we say, to whom, and the claims ledger behind it                | `docs/marketing/README.md`, `docs/marketing/positioning.md`, `docs/marketing/demo-readiness.md`                                           | Evidence records from quality; competitor facts from market-competitor-researcher; plan scope from product-strategist | Every claim has a dated record, and claims without one are out of the copy      |
+| [product-marketing-strategist](../../../.claude/agents/marketing/product-marketing-strategist.md)           | What we say, to whom, and the claims ledger behind it                | `docs/marketing/`, except the files other rows name; `apps/web/lib/marketing-constants.ts`                                                | Evidence records from quality; competitor facts from market-competitor-researcher; plan scope from product-strategist | Every claim has a dated record, and claims without one are out of the copy      |
 | [brand-strategist](../../../.claude/agents/marketing/brand-strategist.md)                                   | One name, one voice and one look everywhere                          | None yet. Drafts go where the brief says                                                                                                  | The running site and the store text to compare                                                                        | Each difference has a place, the rule it breaks and an owner                    |
 | [content-creator](../../../.claude/agents/marketing/content-creator.md)                                     | Blog articles, guides, announcements                                 | `docs/marketing/content-calendar.md`; article drafts in `apps/web/lib/blog/posts/`                                                        | The claims ledger; topics from the search plan                                                                        | Each claim points to the ledger, and the article is still a draft               |
 | [social-media-manager](../../../.claude/agents/marketing/social-media-manager.md)                           | Post drafts and a calendar for X, LinkedIn, Instagram and TikTok     | One draft and calendar file, when the brief names it                                                                                      | Approved articles; pictures from demo-video-producer                                                                  | Each post fits the channel's current rules, with the date they were read        |
@@ -85,7 +85,7 @@ The general table is in [decisions-and-approvals.md](../decisions-and-approvals.
 4. `docs/marketing/seo.md`.
 5. `audit/plan/first-customer-validation.md`, the plan for testing demand. It has not started.
 
-Use the product as a Free user on the web for a day before writing about it.
+Use the product as a Free user for a day before writing about it: on the live web app once its database answers (`docs/architecture/infrastructure.md`). Until then, a local build with a seeded Free account, which an engineer sets up (`docs/development/local-test-accounts.md`).
 
 **First tasks.**
 
@@ -97,7 +97,6 @@ Use the product as a Free user on the web for a day before writing about it.
 
 ## Known gaps
 
-- No marketing role file names `docs/marketing/`, and the roster gives the folder to nobody. An agent briefed without it will miss the four-part gate.
 - The voice is defined in `docs/standards/product-copy.md`, which applies to words inside the apps and asks marketing pages to follow it. No separate guide for articles, posts or store text exists.
 - Most briefs wait for proof on a released build, which this department cannot produce. It depends on [release.md](release.md) and [quality.md](quality.md).
 

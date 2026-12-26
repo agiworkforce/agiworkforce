@@ -24,6 +24,8 @@ identifiers, contact addresses and internal cost figures are deliberately left o
 - **R-03 Build before migrating.** A production release builds the candidate without promoting it
   first, then takes a database backup branch, applies migrations, probes and promotes, so no
   migration is applied for code that does not build. Owner: `docs/runbooks/release-rollback.md`.
+  Later: D-2026-12-03-02 removed the backup branch step. No backup or rehearsal branch is made unless the
+  founder asks for one. The rest of the order stands.
 - **R-04 A blocked Vercel deploy is an account matter (2026-11-21).** A deploy that prints
   "Building..." and then "Not authorized" is blocked because the commit author's address is not
   verified on the deploying Vercel account; the fix is to verify that address in the account

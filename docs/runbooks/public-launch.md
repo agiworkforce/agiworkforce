@@ -35,8 +35,8 @@ They depend on each other in four ways:
 
 - The database has to answer before migrations 0487 and 0488 can run, and 0488 must run before the
   code on `main` serves (`docs/runbooks/release-rollback.md`).
-- The policy pages on `main` that say where data lives (such as `/subprocessors`, `/dpa`, `/security` and
-  `/sla`, dated 2026-12-25 in `POLICY_LAST_UPDATED`, `apps/web/lib/legal-constants.ts`) describe the
+- The policy pages on `main` that say where data lives (such as `/subprocessors`, `/dpa`, `/security`,
+  `/sla`, `/data-use` and the help article `apps/web/content/support/enterprise-security.md`, "Data residency"; most dated 2026-12-25 in `POLICY_LAST_UPDATED`, `apps/web/lib/legal-constants.ts`) describe the
   service on our own server. On the current hosting they would be untrue. So the code on `main` and the
   move belong together, unless the policy text is held back.
 - The move is one machine without a second. Its own plan asks for two calm weeks before the old hosting
@@ -44,8 +44,8 @@ They depend on each other in four ways:
 - A private repository stops the public CLI download until files are served from our own store
   (`docs/runbooks/private-repository.md`, Part 1).
 
-**Proposed order, for the founder to accept or change:** database back, migrations, move with the current
-`main`, two calm weeks, Free launch, and sales as a separate decision later. The alternative is to launch
+**Proposed order, for the founder to accept or change:** database back, move with the current `main` and run the
+waiting migrations on the machine's copy (`docs/MAC_STUDIO_SETUP.md`, steps 8 and 11), two calm weeks, Free launch, and sales as a separate decision later. The alternative is to launch
 on the current hosting first; that needs policy text that is true there, and it moves people's data after
 they have arrived. Until this is decided, no other document should treat 2027-01-01 as a launch date.
 
@@ -53,7 +53,7 @@ they have arrived. Until this is decided, no other document should treat 2027-01
 
 - Free is open to every signed-in account with no invitation (D-2026-12-01-01).
 - Production web serves the merge of pull request 732 (2026-12-21) with migrations through 0486. Pull
-  requests 736 to 740 and 742 are on `main` and not deployed.
+  requests 735 to 740 and 742 are on `main` and not deployed.
 - The deployment workflows `deploy-production.yml`, `deploy-staging.yml` and
   `deploy-signaling-server.yml` are disabled by hand on GitHub. A merge deploys nothing.
 - The only published GitHub release is `v-cli-0.0.1`.
@@ -63,7 +63,7 @@ they have arrived. Until this is decided, no other document should treat 2027-01
 
 ## Go or no-go: every surface
 
-A surface joins the launch when all five are true. One "no" keeps it at "Coming soon".
+A surface joins the launch when all six are true. One "no" keeps it at "Coming soon".
 
 1. A person can get the released build from its public place.
 2. On that build, a Free account does everything `docs/product/commercial.md` scopes for the surface, and
@@ -72,6 +72,9 @@ A surface joins the launch when all five are true. One "no" keeps it at "Coming 
 3. No file in `audit/blockers/` names the surface.
 4. The way back is known (section "Stop and go back").
 5. Its label in `apps/web/lib/surface-status.ts`, its help article and its store text say the same thing.
+6. `node scripts/check-audit-progress.mjs` shows no release-blocking row for the surface, or each one has
+   a reviewed line in `audit/registers/release-classification.csv`. The check reads all surfaces together.
+   On 2026-12-26 it fails, with 362 release-blocking rows and 10 blocker files.
 
 Closing line 2 needs the founder's word: Free checks were limited to local builds on 2026-12-04
 (`docs/work/engineering-org/README.md`, decision log).
@@ -93,6 +96,7 @@ of the release (D-2026-12-01-11 against blocker 14); see "Open decisions".
 | Gate                                     | State on 2026-12-26                                                                                                                            | Owner                                                                                         |
 | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | The four-event order is decided          | Open                                                                                                                                           | Founder, this page                                                                            |
+| Proof of ownership in account recovery   | Open: nobody may use the recovery controls until it is decided, while the site offers recovery                                                 | Founder, `audit/decisions/open-questions.md`, 50                                              |
 | Somebody outside our machines watches us | Not set up: the code exists, the accounts and variables are founder steps                                                                      | `docs/runbooks/incident-response.md`, External monitoring; F12 in founder-actions; blocker 32 |
 | Exposed credentials rotated              | Open, blocks the public launch (`SEC-W2-EXPOSED-CREDENTIALS-UNROTATED-01`)                                                                     | founder-actions, "[Security] Rotate the credentials"                                          |
 | Deleted items are really purged          | Off unless switched on (`WEB-RECENTLY-DELETED-PURGE-DISABLED-01`); it is a published promise                                                   | founder-actions, "[Privacy]"                                                                  |
@@ -187,6 +191,11 @@ everything that leaves the repository.
 | A policy change                  | The policy page and its version record                                                                                                              | legal-compliance-reviewer                                    | `docs/compliance/README.md`; it also says never to promise emailed notice                                       |
 | A launch story                   | Blog, video, social posts                                                                                                                           | The Marketing roles                                          | The claims gate in `docs/marketing/README.md`; blog posts are approved one at a time (D-2026-12-02-20)          |
 
+**To add a release note:** after the build is live, add an object at the top of `RELEASES` with `date`, `headline` and
+`body`: one sentence for each change, each starting with the surface ("Web:"). Set `billing: true` for a billing change.
+Take the lines from `CHANGELOG.md`, and leave out what is not deployed or is switched off. The founder approves it with
+the merge and the deploy.
+
 There is no tool that mails a list of customers, so no plan may depend on one.
 
 ## Stop and go back
@@ -207,7 +216,8 @@ After a launch, detection, severity and notice follow `docs/runbooks/incident-re
 ## Starting to sell is its own launch
 
 It needs a separate go. The gates are in `docs/product/commercial.md`, "Paid Acquisition Gate", and the
-founder steps in founder-actions under "[Billing / Stripe] Live-mode cutover" and "[Billing] The removed Basic
+founder steps in founder-actions under "[Billing / Stripe] Live-mode cutover", "[Billing] Tax registrations before the first
+web sale" and "[Billing] The removed Basic
 plan". Credits without a plan are implemented on main, switched off and awaiting migration 0488. Phones sell
 nothing in version 1.
 

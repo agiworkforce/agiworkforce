@@ -96,8 +96,11 @@ the code sends this alert through the dispatcher.
    all failed: an out-of-band webhook, plus a status mirror that publishes the
    incident on the status page. A paged out-of-band alert counts as delivered.
 
-Delivery of the email requires **both** `RESEND_API_KEY` and a valid
-`AGI_SUPPORT_FROM_EMAIL`. When none of the channels, the out-of-band fallback
+Delivery of the email requires `RESEND_API_KEY`, and that the sender's domain is verified at Resend. Sender
+(`AGI_SUPPORT_FROM_EMAIL`) and recipient (`AGI_SUPPORT_FALLBACK_EMAIL`) both default to
+`support@agiworkforce.com`, and no record says that anybody reads that mailbox
+(`docs/runbooks/support-operations.md`). The `email` line of `/api/health` checks the key and
+`AGI_NOTIFICATIONS_FROM_EMAIL`, not this path, so only the drill proves it. When none of the channels, the out-of-band fallback
 included, reached anyone the dispatcher logs `no human has been told` and the
 probe returns **HTTP 500**, so the failed run is visible in the scheduler's log, the
 last signal left once email is gone. Today that is Vercel's cron log; after the move
@@ -303,11 +306,14 @@ failing the alert.
 
 ## Customer notice
 
+What to write, when, and who approves it: `docs/runbooks/incident-communication.md`.
+
 Publish nothing until the impact can be described accurately, then:
 
-1. Update `/status`. It is the only customer-facing surface that is not behind
-   sign-in and it already states the severity ladder and the notification
-   commitment.
+1. Check that `/status` shows the failure. It shows live checks only and cannot be edited. It is
+   readable without signing in, and states the severity ladder and the notification commitment.
+   Signed-in people also get an automatic banner while a check that blocks chat fails
+   (`apps/web/lib/server/service-notices.ts`).
 2. For a confirmed security incident involving personal data, follow
    `docs/runbooks/personal-data-breach.md`, which owns the regulator and data
    subject clocks. Do not improvise a parallel notice.
@@ -385,6 +391,11 @@ the build, go to `docs/runbooks/database-backup-restore.md` instead.
 
 ## Triage
 
+`/api/health` answers 503 when the database, the environment or the cache failed, or when its result is stale
+(`"stale": true`). It answers 200 with `degraded` for any other failed check. Start with the database: `work`,
+`search` and `vector` read it and fail with it. What was already failing on 2026-12-26 is in
+`docs/architecture/infrastructure.md`, "Where production runs today"; do not open an incident for it again.
+
 ### `database: unhealthy`
 
 `select 1` against the database failed.
@@ -459,6 +470,12 @@ One catalogue query answers for both and they fail apart.
 None of these blocks a conversation. Confirm against the database, then run the
 retrieval index migration through the normal migration path rather than creating
 an index by hand, so the next environment is not missing it too.
+
+### `work: unhealthy`
+
+A background queue is not draining, or the database did not answer. Fix the database first when it fails too.
+Otherwise open the background jobs panel of the staff console (platform administrator only) and follow
+`docs/architecture/background-work-and-events.md`, "When something did not run".
 
 ### `environment: unhealthy`
 
@@ -555,8 +572,10 @@ call the scheduler makes:
 
 ```sh
 curl -i -H "Authorization: Bearer $CRON_SECRET" \
-  https://<the-serving-deployment>/api/cron/reconcile-billed-plans
+  https://agiworkforce.com/api/cron/reconcile-billed-plans
 ```
+
+Use the public address: a `*.vercel.app` address asks for Vercel's login first.
 
 A reconciler that answers **HTTP 500** did not finish, and its silence is not a
 clean result. The incident stays open until every reconciler that applies has
@@ -633,6 +652,7 @@ broken.
 
    ```sh
    curl -i -H "Authorization: Bearer $CRON_SECRET" \
+     -H "x-vercel-protection-bypass: $VERCEL_AUTOMATION_BYPASS_SECRET" \
      https://<preview-deployment>/api/cron/health-probe
    ```
 
@@ -642,7 +662,8 @@ broken.
    the rotation resolves to.
    - `delivery: "undeliverable"` with `HTTP 500` means the probe worked and no
      channel reached anyone. Fix `RESEND_API_KEY` / `AGI_SUPPORT_FROM_EMAIL`.
-   - `HTTP 401` means `CRON_SECRET` does not match. The route is fail-closed and
+   - `HTTP 401` with the JSON body `{"error":"Unauthorized"}` means `CRON_SECRET` does not match. `HTTP 401`
+     with a Vercel page means the bypass header is missing or wrong. The route is fail-closed and
      will also 401 when no secret is configured at all.
 5. Restore the environment variables, remove the two you set in step 2, and redeploy
    the preview.

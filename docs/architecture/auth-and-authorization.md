@@ -109,11 +109,13 @@ capability, so the console's existence is not confirmed. The roles and what each
 3. The account gates then run in this order for a session credential, cookie or bearer
    (`getCookieSessionAuthUser`, and the bearer branch of `getClerkAuthUser`): the absolute session
    lifetime (a no-op when the credential carries no provider session, as with a developer device
-   token), `assertAccountActive` (suspended, erased or reset-required accounts and a workspace in
+   token), the idle limit the person chose (`assertSessionWithinPickedIdleLimit`), `assertAccountActive` (suspended, erased or reset-required accounts and a workspace in
    incident lockdown are refused), the account security gate (passkey requirements), the
    workspace MFA policy (a workspace owner can be exempt to recover policy), and the workspace IP
-   allow list. An API key skips the session lifetime and account security gates and runs the
-   rest.
+   allow list. An API key skips the two session limits and the account security gate and runs the
+   rest. The 18 and over gate is not in this list. A route that starts a model call calls
+   `buildAdultEligibilityGateResponse` (`apps/web/lib/server/adult-eligibility-gate.ts`) itself, as
+   chat does with its own form of the same check.
 4. Not every lookup in these gates fails the same way:
    - Fail closed, with a retryable 503: the developer-token revocation lookup
      (`verifyBearerToken`), the account status lookup in `assertAccountLifecycleActive` (one retry,

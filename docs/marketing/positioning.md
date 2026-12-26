@@ -25,19 +25,24 @@ One assistant, on the web first, in which a person picks the model. The same acc
 six surfaces. A person who does not want our cloud can use a local model or their own provider key in the CLI and VS
 Code. Plans for one person are Free, Premium, Max and Ultra; for organizations Team and Enterprise. There is
 no Basic plan any more, and there is no separate "AGI Work" choice: a person asks, and chat decides when a
-request needs a longer task (D-2026-12-24-01). Do not use either name.
+request needs a longer task (D-2026-12-24-01). Do not use either name. The live site still shows both until `main` is deployed
+(`docs/architecture/release-architecture.md`, "Current state"). If somebody asks, say that Basic is being removed and that
+no plan is on sale.
 
 **Nothing is for sale.** No plan is sold before 2027-01-01 (R-07), and that date is a floor, not an opening
 day. No public launch date exists.
 
 ## Audiences
 
-| Audience                                    | What they need to hear                            | Status                                                                                                           |
-| ------------------------------------------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| People trying an assistant for free         | What they can do today on the web, at no cost     | Waits on the Free entry gate ([demo-readiness.md](demo-readiness.md))                                            |
-| People switching from another assistant     | Pick the model, keep your history, use your files | The Free parts wait on the same gate; the paid parts on fresh records and open sales                             |
-| Developers                                  | The CLI with their own provider key               | Held: the published CLI is older than its safety fixes (blocker 14), and no local-model answer has been recorded |
-| Business buyers, through non-technical reps | Outcomes for a team, in plain words               | Held: no enterprise control has been seen working, and nothing is sold                                           |
+| Audience                                               | What they need to hear                             | Status                                                                                                           |
+| ------------------------------------------------------ | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| People trying an assistant for free                    | What they can do today on the web, at no cost      | Waits on the Free entry gate ([demo-readiness.md](demo-readiness.md))                                            |
+| People switching from another assistant                | Pick the model, keep your history, use your files  | The Free parts wait on the same gate; the paid parts on fresh records and open sales                             |
+| Developers                                             | The CLI with their own provider key                | Held: the published CLI is older than its safety fixes (blocker 14), and no local-model answer has been recorded |
+| Solo consultants who write recurring comparison briefs | A draft they can check, from sources they approved | Proposed test, not started: `audit/plan/first-customer-validation.md`                                            |
+| Business buyers, through non-technical reps            | Outcomes for a team, in plain words                | Held: no enterprise control has been seen working, and nothing is sold                                           |
+
+The founder has not decided which audience comes first.
 
 ## Positioning line (draft)
 
@@ -117,16 +122,16 @@ A trial is agreed only through the process in `docs/product/enterprise-readiness
 
 ### Honest answers to common objections
 
-| They say                                 | We say                                                                                                                                                                                     | Where it comes from                                       |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
-| "We already have an assistant."          | "Keep it if it does the job. The difference here is that your people can pick models from several companies in one place, under one set of rules. Try one task your team does every week." | `apps/web/lib/comparisons/comparisons.ts`                 |
-| "Do you have SOC 2?"                     | "No. We hold no SOC 2 report, no ISO certificate and no outside penetration test, and no audit is running. Our trust page lists what we do and what we have not done, with dates."         | `/trust`; `docs/runbooks/support-operations.md` section 7 |
-| "Do you train on our data?"              | "Read the exact terms with your lawyer: they are on the data use page and in the data processing addendum." Do not put it in your own words                                                | `/data-use`, `/dpa`                                       |
-| "Can we use our company login?"          | "Not yet. It is coming soon, and we have no date."                                                                                                                                         | D-2026-12-01-12                                           |
-| "What uptime do you guarantee?"          | "None. We publish support response targets, and we say openly that we give no uptime figure and no credits."                                                                               | `/sla`                                                    |
-| "You are very small."                    | "Yes. Support answers in business hours, not around the clock. You can export your data at any time. If you need a guaranteed service level today, we are not the right choice yet."       | `/sla`, `/support`                                        |
-| "Will the price change?"                 | "The price is on the pricing page. A change is announced by email and in the product and starts only at a renewal."                                                                        | D-2026-12-02-21                                           |
-| "Which of our tools does it connect to?" | "Let me check the list for you today." Then check the directory; do not answer from memory                                                                                                 | `packages/contracts/types/src/connector-release.ts`       |
+| They say                                 | We say                                                                                                                                                                                                                                                                                                                                                | Where it comes from                                       |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| "We already have an assistant."          | "Keep it if it does the job. The difference here is that your people can pick models from several companies in one place, under one set of rules. Try one task your team does every week."                                                                                                                                                            | `apps/web/lib/comparisons/comparisons.ts`                 |
+| "Do you have SOC 2?"                     | "No. We hold no SOC 2 report, no ISO certificate and no outside penetration test, and no audit is running. Our trust page lists what we do and what we have not done, with dates."                                                                                                                                                                    | `/trust`; `docs/runbooks/support-operations.md` section 7 |
+| "Do you train on our data?"              | Give the published words: "No. AGI does not train AGI-owned models on your prompts, responses or files." Then add that the terms of the model's provider apply to what that provider receives, and send both pages. Do not put it in your own words, and promise nothing for a provider                                                               | `/data-use`, `/dpa`                                       |
+| "Can we use our company login?"          | "Not yet. It is coming soon, and we have no date."                                                                                                                                                                                                                                                                                                    | D-2026-12-01-12                                           |
+| "What uptime do you guarantee?"          | "None. We publish support response targets, and we say openly that we give no uptime figure and no credits." The page that says this is on `main` and not deployed. Until it is, the live `/sla` still shows a planned 99.9% target and a planned credit formula. Say: "Those are plans on an old page, not a promise. We guarantee no figure today." | `/sla`                                                    |
+| "You are very small."                    | "Yes. Support answers in business hours, not around the clock. You can export your data at any time. If you need a guaranteed service level today, we are not the right choice yet."                                                                                                                                                                  | `/sla`, `/support`                                        |
+| "Will the price change?"                 | "The price is on the pricing page. A change is announced by email and in the product and starts only at a renewal."                                                                                                                                                                                                                                   | D-2026-12-02-21                                           |
+| "Which of our tools does it connect to?" | "Let me check the list for you today." Then check the directory; do not answer from memory                                                                                                                                                                                                                                                            | `packages/contracts/types/src/connector-release.ts`       |
 
 ### What a rep must not promise
 

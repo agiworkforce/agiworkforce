@@ -34,7 +34,7 @@ Everything here was read in the code on 2026-12-26 and nothing was run for it. "
 | Code in a sandbox | Runs commands and edits files on a separate machine, one for each conversation | Every Cloud plan, with a limit on sandboxes | `apps/web/lib/e2b/` | Implemented on main; needs the deployment settings in `apps/web/lib/e2b/gate.ts` |
 | Office files | Makes Word, PowerPoint, Excel, PDF and CSV files, and edits a Word or Excel file | Every Cloud plan | `apps/web/lib/services/managed-office-file-service.ts` | Implemented on main |
 | Images | Makes or edits one image for each call, in chat on web, Desktop, mobile and Chrome | Premium and up | `apps/web/app/api/media/image/lib/image-chat-tools.ts` | Implemented on main; needs image storage and a default provider |
-| Video | Makes a short video from text or an image | Ultra and Enterprise | `apps/web/app/api/media/video/` | Implemented on main, not available: no video model is served since 2026-12-22 (the `video_generation` slot in `packages/ai/model-registry/catalog/routing-policies.json` gives the reason) |
+| Video | Makes a short video from text or an image | Ultra and Enterprise | `apps/web/app/api/media/video/` | Implemented on main. Auto has no video model (the `video_generation` slot in `packages/ai/model-registry/catalog/routing-policies.json` gives the reason); a person on a plan with video can pick one |
 | Deep research | Searches in several rounds and writes a report with sources | Premium and up | `apps/web/app/api/llm/v1/chat/completions/lib/research-loop.ts` | Implemented on main |
 | Artifacts | Shows a page, chart or document that the model wrote, on a separate address | Every Cloud plan; connected apps inside one need Premium | `infrastructure/sandbox/index.html`, `apps/web/lib/artifact-sandbox.ts` | Implemented on main |
 | Multi-step tasks | Plans the work and carries on until it is done. The server decides which message needs it (D-2026-12-24-01) | Premium and up | `apps/web/app/api/llm/v1/chat/completions/lib/turn-work-mode.ts`, `apps/web/lib/services/work-plan-service.ts` | Implemented on main |
@@ -90,7 +90,7 @@ The rules are in `apps/web/lib/services/managed-workbook-cells.ts` and `apps/web
 | --- | --- | --- |
 | Code cannot run in this chat | The sandbox is off, full, forbidden by policy or over the plan's limit | `apps/web/lib/e2b/unavailability.ts` names the cause |
 | A search is refused | The daily or weekly number is used, or the counter cannot be read | `apps/web/lib/web-search/search-budget.ts` |
-| A task waits and then stops | Nobody answered the approval in time | agent-runtime.md, Waiting for a person |
+| A scheduled task waits and then stops | Nobody answered the approval in time | agent-runtime.md, Waiting for a person |
 | A schedule did not run | The sweep was late, low-power mode is on, the plan's cap was passed, or the owner may not run unattended work | `scheduled_task_runs`; background-work-and-events.md, When something did not run |
 | A Chrome task will not start | The chosen model lacks tools, image input or streaming | `apps/extension/src/features/computer-use/cloudAgentClient.ts` |
 | A connector tool is missing | The connector is not released, or the run is a scheduled one | extensions.md, Connectors |

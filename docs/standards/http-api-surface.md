@@ -294,6 +294,7 @@ says whether a retry can help and what to offer the person. The classes:
 A retry is safe for a read. For a write it is safe only with the same `Idempotency-Key`, because after a
 `timeout` nobody knows whether the first attempt took effect.
 
+HTTP `402` means that plan credits or a workspace spending limit are used up, so a retry does not help.
 HTTP `429` has several meanings, so read the body before a retry:
 
 | In the body                                                            | What happened                                        | What clears it                                                                                                                                   |
@@ -363,6 +364,28 @@ name a key helper. Whether every one of the 523 residual
 routes refuses both kinds of key was not checked route by route and is unknown.
 Routes outside the bundle are the first-party apps' own calls and carry no public description. Whether they
 carry the compatibility promises below is not decided in a recorded decision.
+
+## Add a route
+
+1. Write `route.ts` under `apps/web/app/api/` with every handler wrapped in `withErrorHandler`, and a test
+   beside it.
+2. Identify the caller. `getUserScopedDb` gives the account and a database handle that can read only its
+   rows. A route that needs no account takes a declared class in
+   `packages/contracts/types/src/route-authentication.json`, with the reason.
+3. For a write that a browser cookie can authorise, call `requireCsrfToken`.
+4. Add a key to `rateLimitConfigs` in `apps/web/lib/rate-limit.ts` and call `withRateLimit`
+   (`docs/standards/api-rate-limits.md`, "Changing a limit").
+5. Take the request and response schemas from a shared contract package. A new module in
+   `packages/contracts/cloud-contracts/src` is also listed in `cloudModules` of
+   `scripts/check-cloud-contract-ownership.mjs`.
+6. Where the route calls a model, call `buildAdultEligibilityGateResponse` before it.
+7. If an API key may call it, name the scope (`apiKeyScope`) and describe the route in
+   `apps/web/public/openapi.json`.
+8. Run `pnpm check:route-tests`, `check:route-observability`, `check:route-account-gate`,
+   `check:route-shared-contracts` and `check:error-model`.
+
+The client side (typed client method, CLI struct and fixture) is in
+`knowledge-base/40-systems/api-and-contracts.md`, "New endpoint".
 
 ## Versions
 

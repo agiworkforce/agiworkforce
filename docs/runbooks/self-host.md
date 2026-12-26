@@ -50,12 +50,19 @@ Every command is `bash infrastructure/self-host/live.sh <word>`, typed on the Ma
 
 Works at any time while the Vercel project and the Neon project exist.
 
-1. **Claude:** `live.sh move-back`. The product stops, and its data goes to Neon under a new name.
-2. **You:** in Vercel, Production, set `AGI_DATABASE_URL` to the address with that name. Deploy the same commit.
+1. **You**, in the AGI Server account: `live.sh move-back`. The product stops, and its data goes to Neon under a new name.
+   Claude reads what you paste.
+2. **You:** in Vercel, Production, set `AGI_DATABASE_URL` to the address with that name. Deploy the same commit:
+   `docs/architecture/release-architecture.md`, section 12.
 3. **You:** in Cloudflare delete the routes of the tunnel, and put the DNS records back as written down.
 4. **You:** Vercel, **Cron Jobs**, enable them again.
+5. The same day, change what names our home: the policy pages (`docs/compliance/policy-versions.json`), the first table of
+   `docs/architecture/infrastructure.md`, the table in `docs/runbooks/break-glass-production-access.md`, and the period of
+   the `health-probe` heartbeat (`docs/runbooks/incident-response.md`, "Setup (founder)").
 
-If the machine is dead, restore the newest backup into Neon instead: `docs/runbooks/database-backup-restore.md`.
+If the machine is dead, there is nothing to run `move-back` on. Prepare another Mac (steps 1 to 7 of
+`docs/MAC_STUDIO_SETUP.md`) or a rented server (below), run `recover` and `update` there, then `move-back` if you still want
+Vercel. Putting a stored backup straight into Neon is not built.
 
 ## Moving to a rented server
 

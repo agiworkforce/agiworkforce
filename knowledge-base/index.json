@@ -18,7 +18,7 @@
    "type": "glossary",
    "title": "Glossary",
    "path": "00-start/glossary.md",
-   "words": 8535,
+   "words": 9873,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -11758,7 +11758,7 @@
    "type": "feature",
    "title": "Durable runs and recovery",
    "path": "20-features/092-tool-calling-and-agent-loop-components/F092-07-durable-runs-and-recovery.md",
-   "words": 3975,
+   "words": 4019,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -11788,7 +11788,7 @@
    "type": "feature",
    "title": "Agent definitions and subagents",
    "path": "20-features/092-tool-calling-and-agent-loop-components/F092-10-agent-definitions-and-subagents.md",
-   "words": 3156,
+   "words": 3210,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13868,7 +13868,7 @@
    "type": "surface",
    "title": "web app",
    "path": "30-surfaces/web.md",
-   "words": 4740,
+   "words": 4744,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "main after PR 742, 2026-12-26"
@@ -13888,7 +13888,7 @@
    "type": "system",
    "title": "Agents, tools and automation",
    "path": "40-systems/agents-tools-and-automation.md",
-   "words": 1694,
+   "words": 1701,
    "has_metadata": true,
    "last_reviewed": "2026-12-26",
    "revision": "2f6f18bcec"
@@ -13898,7 +13898,7 @@
    "type": "system",
    "title": "API and shared contracts",
    "path": "40-systems/api-and-contracts.md",
-   "words": 4720,
+   "words": 4433,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13928,7 +13928,7 @@
    "type": "system",
    "title": "Chat turn pipeline",
    "path": "40-systems/chat-turn-pipeline.md",
-   "words": 6148,
+   "words": 6149,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14008,7 +14008,7 @@
    "type": "system",
    "title": "Model catalog and routing",
    "path": "40-systems/model-catalog-and-routing.md",
-   "words": 7341,
+   "words": 7396,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14498,7 +14498,7 @@
    "type": "engineering",
    "title": "Build, test and checks",
    "path": "60-engineering/build-and-test.md",
-   "words": 2674,
+   "words": 2688,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14518,7 +14518,7 @@
    "type": "engineering",
    "title": "Deployment",
    "path": "60-engineering/deployment.md",
-   "words": 3558,
+   "words": 3588,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "a331aff2e6"
@@ -14528,7 +14528,7 @@
    "type": "engineering",
    "title": "Development setup",
    "path": "60-engineering/development-setup.md",
-   "words": 3242,
+   "words": 3321,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14538,7 +14538,7 @@
    "type": "engineering",
    "title": "Database migrations",
    "path": "60-engineering/migrations.md",
-   "words": 2691,
+   "words": 2776,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "a331aff2e6"
@@ -14548,7 +14548,7 @@
    "type": "engineering",
    "title": "Monitoring",
    "path": "60-engineering/monitoring.md",
-   "words": 3460,
+   "words": 3480,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14558,7 +14558,7 @@
    "type": "engineering",
    "title": "Recovery",
    "path": "60-engineering/recovery.md",
-   "words": 4771,
+   "words": 4802,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "a331aff2e6"
@@ -14588,9 +14588,9 @@
    "type": "qa",
    "title": "QA: testing the apps like a person",
    "path": "70-qa/README.md",
-   "words": 1190,
+   "words": 1175,
    "has_metadata": true,
-   "last_reviewed": "2026-12-25",
+   "last_reviewed": "2026-12-26",
    "revision": ""
   },
   {
@@ -14618,7 +14618,7 @@
    "type": "defect-list",
    "title": "Defects",
    "path": "70-qa/defects/README.md",
-   "words": 462,
+   "words": 473,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -15128,7 +15128,7 @@
    "type": "qa-method",
    "title": "Free launch readiness",
    "path": "70-qa/start-here/free-launch-readiness.md",
-   "words": 2961,
+   "words": 3026,
    "has_metadata": true,
    "last_reviewed": "2026-12-12",
    "revision": "2a321c7b5f"
@@ -15138,7 +15138,7 @@
    "type": "qa-method",
    "title": "How to test like a human",
    "path": "70-qa/start-here/how-to-test-like-a-human.md",
-   "words": 324,
+   "words": 326,
    "has_metadata": true,
    "last_reviewed": "2026-12-25",
    "revision": ""
@@ -15148,7 +15148,7 @@
    "type": "qa-method",
    "title": "The owner's rules",
    "path": "70-qa/start-here/rules.md",
-   "words": 653,
+   "words": 659,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20858,7 +20858,7 @@
    "type": "readme",
    "title": "AGI Workforce knowledge base",
    "path": "README.md",
-   "words": 1333,
+   "words": 1359,
    "has_metadata": true,
    "last_reviewed": "2026-12-26",
    "revision": ""

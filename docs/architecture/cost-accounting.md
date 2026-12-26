@@ -20,6 +20,19 @@ It does not own:
   [infrastructure-cost-allocation.md](../runbooks/infrastructure-cost-allocation.md);
 - product metrics such as active people and retention: [data-and-analytics.md](data-and-analytics.md).
 
+## State on 2026-12-26
+
+Implemented on main. No run of these jobs in production is recorded. The production database is recorded as paused until
+about 2027-01-01, so the daily checks and imports do not run. A provider's report for a day older than `CATCH_UP_DAYS`
+(`apps/web/app/api/cron/reconcile-provider-costs/lib/provider-cost-reports.ts`) is not fetched again, so a long pause
+leaves a hole. `reconcile-credits` was recorded on 2026-09-10 as answering 500 each day because of test subscriptions the
+live Stripe account does not know (`audit/decisions/founder-actions.md`, "[Billing / Stripe] Live-mode cutover"); it was not
+read since.
+
+**Everything before launch is test data.** On launch day the founder deletes subscriptions, credits,
+cost rows, adjustments and vendor bills (`scripts/ops/wipe-test-billing.mjs`, `docs/runbooks/billing-catalog-migration.md`).
+Start every series on that day.
+
 ## The words
 
 | Word                | Meaning here                                                                                        |
@@ -112,6 +125,10 @@ Hosting, sign-in, email, monitoring, cache and storage are paid by the month. On
 
 `allocated per account = (vendor bill − cost already recorded per use) ÷ active accounts`
 
+Active here is the job's own count (`ACTIVE_ACCOUNTS_CTE`): accounts with a cost row in the month that is not
+a shared-cost row, or with a Free usage reservation. Staff and test accounts are in it. It is not the count of
+[success-metrics.md](../product/success-metrics.md).
+
 Cost outside that list reaches no ledger: software for the team, developer programs, domains, our own
 machines and power, people. It belongs to the private figures, and the console's margin is therefore a
 contribution, not a profit.
@@ -149,17 +166,22 @@ usage ledger. It is not the business's margin. This is one reason Today and Mone
 
 Unit figures:
 
-| Figure                              | Formula                                                             | Code                                                  |
-| ----------------------------------- | ------------------------------------------------------------------- | ----------------------------------------------------- |
-| Cost per active account             | cost of rows with an account ÷ accounts with at least one row       | `summarizeCogsAccountAttribution`                     |
-| Cost per finished task              | cost of delivered tasks ÷ delivered tasks                           | `summarizeTaskEconomics`                              |
-| Cost nobody received                | cost of `undelivered` rows                                          | `absorbed_provider_cost_cents` in `cogs_summary`      |
-| Use we could not charge             | sum of `uncollectedMicrousd`                                        | `uncollected_cents` in `cogs_summary`                 |
-| Cost by who funds it                | cost grouped by funding class                                       | `summarizeCogsByFundingClass`                         |
-| Revenue per active account (`arpu`) | derived revenue ÷ accounts active in the month, Free included       | `apps/web/features/admin/services/product-metrics.ts` |
-| Yearly run rate (`arr`)             | catalog price × paid subscribers × 12. An estimate from list prices | the same file                                         |
+| Figure                                       | Formula                                                                                                                                                 | Code                                                  |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| Cost per active account                      | cost of rows with an account ÷ accounts with at least one row                                                                                           | `summarizeCogsAccountAttribution`                     |
+| Cost per finished task                       | cost of the first delivered row of each task ÷ delivered tasks. Later rows of the same task are shown as repeat cost                                    | `summarizeTaskEconomics`                              |
+| Cost nobody received                         | cost of `undelivered` rows                                                                                                                              | `absorbed_provider_cost_cents` in `cogs_summary`      |
+| Use we could not charge                      | sum of `uncollectedMicrousd`                                                                                                                            | `uncollected_cents` in `cogs_summary`                 |
+| Cost by who funds it                         | cost grouped by funding class                                                                                                                           | `summarizeCogsByFundingClass`                         |
+| Revenue per active account (`arpu_microusd`) | derived revenue of the period ÷ accounts active in the 30 days before the period ends, Free included. How to read it: `docs/product/success-metrics.md` | `apps/web/features/admin/services/product-metrics.ts` |
+| Yearly run rate (`arr_microusd`)             | catalog price × paid subscribers × 12. An estimate from list prices                                                                                     | the same file                                         |
 
-Stripe defines revenue per user over paying subscribers only, so our `arpu` cannot be compared with
+The first three figures add `provider_cost_cents`, which holds whole cents for each row. A call under half a cent counts as
+zero there, so they are too low for Free and for small calls. Use contribution, or sum `provider_estimated_cost_microusd`.
+They are in the costs panel, which only the platform admin sees; Finance and Analyst have no page with it (`ROLE_PANELS` in
+`apps/web/features/admin/lib/staff-role-panels.ts`).
+
+Stripe defines revenue per user over paying subscribers only, so our `arpu_microusd` cannot be compared with
 another company's. Before a plan goes on sale a different check applies: `channelSellability`, described in
 [billing-and-pricing.md](billing-and-pricing.md), section 3.
 
@@ -172,7 +194,7 @@ the unit figures built on the ledger count everybody.
 | Check                           | When                              | What it compares                                                                                                                                                                                                        | Where the result is                                                                              |
 | ------------------------------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | Usage against cost              | daily, `reconcile-provider-costs` | Each settled turn against its cost row. Findings: `cost_without_usage`, `usage_without_cost`, `negative_margin`                                                                                                         | Log event `managed_usage_reconciliation_findings`                                                |
-| Ledger against provider reports | the same job                      | The previous day's cost as the provider's admin report states it, for the providers that offer one and whose admin key is set. Earlier missing days are fetched again for a few days                                    | `provider_cost_reconciliation_days`, and the gap list in Money                                   |
+| Ledger against provider reports | the same job                      | The previous day's cost as the provider's admin report states it, for the providers that offer one and whose admin key is set. Earlier missing days are fetched again for six days                                      | `provider_cost_reconciliation_days`, and the gap list in Money                                   |
 | Stripe money                    | daily, `reconcile-credits`        | Imports fees, refunds, chargebacks and reserves from Stripe's balance transactions, and discounts from its invoices. `stripe_cogs_import_coverage` records how far the import is complete; a failed range is read again | `cogs_adjustments`; failure `cogs_import_coverage_behind`                                        |
 | Stripe subscriptions            | the same job                      | Our stored status and period against Stripe, repaired from Stripe                                                                                                                                                       | Mail when more than a set share of a large enough sample differs                                 |
 | Charged price against plan      | daily, `reconcile-billed-plans`   | The price Stripe charges against the plan we give. Repairs nothing                                                                                                                                                      | Mail on the same condition; with fewer subscriptions, only the log line `billed_plan_divergence` |
@@ -191,23 +213,34 @@ also lets engineering see cost, with the revenue columns removed on the server. 
 
 ## The monthly finance routine
 
-**Who:** the founder. The finance staff role opens the console's figures (`/admin/staff/finance`), so it
-covers the ledger side of step 3 only. Steps 1, 2, 4 and 5 need the production database, the logs, Stripe
-or the bank, which no staff role gives. A coding
+**Who:** the founder. The finance staff role opens the console's figures (`/admin/staff/finance`), but no step
+below can be done from that page alone: they need the production database, the logs, Stripe or the bank, which no staff role
+gives. A coding
 agent may prepare the method and the queries; it never writes a figure into this repository.
 
 **When:** before 06:00 UTC on the fifth for step 1, because the shared cost job runs then. The rest within the
 first ten days of the month.
 
-| Step                                                                                                                                                  | Input                                          | Output                                                 |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------ |
-| 1. Collect last month's vendor invoices and record each total ([infrastructure-cost-allocation.md](../runbooks/infrastructure-cost-allocation.md))    | Vendor invoices                                | Rows in `infrastructure_vendor_bills`                  |
-| 2. After the job has run, read its answer: every vendor allocated, none missing                                                                       | The job's answer or its log                    | A vendor to chase, or nothing                          |
-| 3. Compare each provider's monthly invoice with the ledger's total for that provider                                                                  | Provider invoices, Money                       | The gap per provider, and its cause if it is not small |
-| 4. Compare Stripe's balance report with the adjustments and the payouts with the bank. Check that the import coverage reached the end of the month    | Stripe reports, store reports once stores sell | The gap per kind                                       |
-| 5. Search the month's logs for `TAX NOT COLLECTED`, `cogs_provider_cost_event_lost`, `cogs_provider_unattributed` and the findings of the daily check | Logs                                           | Sales for the accountant; defects for engineering      |
-| 6. Compute the month's revenue from Stripe's and the stores' reports, never from the console's estimate, and set cost against it                      | The outputs above                              | The month's figures, in the private business archive   |
-| 7. Compare what payments really cost with `PAYMENT_COST_POLICY`. A gap that stays for months changes the policy's version                             | Step 4                                         | A decision, and a code change without the figures      |
+| Step                                                                                                                                                                                                                                                                              | Input                                          | Output                                                 |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------ |
+| 1. Collect last month's vendor invoices and record each total ([infrastructure-cost-allocation.md](../runbooks/infrastructure-cost-allocation.md))                                                                                                                                | Vendor invoices                                | Rows in `infrastructure_vendor_bills`                  |
+| 2. On the day the job runs, read its answer: every vendor allocated, none missing. The host keeps logs for one day                                                                                                                                                                | The job's answer or its log                    | A vendor to chase, or nothing                          |
+| 3. Compare each provider's monthly invoice with the ledger's total for that provider, over all accounts. Use the query below, not the Money table: that table leaves out staff and test accounts, and an invoice does not                                                         | Provider invoices, the query                   | The gap per provider, and its cause if it is not small |
+| 4. Compare Stripe's balance report with the adjustments and the payouts with the bank. Check that the import coverage reached the end of the month                                                                                                                                | Stripe reports, store reports once stores sell | The gap per kind                                       |
+| 5. Find what the ledger could not explain. Logs last one day, so a month cannot be searched. Costs without a provider: rows with `provider = 'unknown'`. Findings of the daily check: run the comparison again for the month. Tax: Stripe's own tax reports, by country and state | The cost table, Stripe's tax reports           | Sales for the accountant; defects for engineering      |
+| 6. Compute the month's revenue from Stripe's and the stores' reports, never from the console's estimate, and set cost against it                                                                                                                                                  | The outputs above                              | The month's figures, in the private business archive   |
+| 7. Compare what payments really cost with `PAYMENT_COST_POLICY`. A gap that stays for months changes the policy's version                                                                                                                                                         | Step 4                                         | A decision, and a code change without the figures      |
+
+The query for step 3:
+
+```sql
+select provider,
+       sum(coalesce(provider_reported_cost_microusd, provider_estimated_cost_microusd)) as microusd
+  from provider_cost_events
+ where occurred_at >= '<first day of the month>' and occurred_at < '<first day of the next month>'
+   and unit_basis <> 'active_user_month'
+ group by provider;
+```
 
 Today no paid plan is sold, so steps 4, 6 and 7 have nothing to compare yet. They start with the first sale.
 
@@ -221,6 +254,9 @@ Today no paid plan is sold, so steps 4, 6 and 7 have nothing to compare yet. The
   high until a person corrects for it.
 - Nothing ever sets a row to `reconciled`. The status exists; the comparison is per provider and day, not
   per row.
+- A cost row that could not be written (`cogs_provider_cost_event_lost`) leaves only a log line, and logs last one day. For
+  Free use, video and search it cannot be found afterwards.
+- Three unit figures round each call to whole cents ("Unit figures").
 - Granted credits write no adjustment. Their cost shows when they are used, without the reason.
 - Free search and sandbox rows carry no funding class: WEB-FREE-TOOL-COGS-UNCLASSIFIED-01.
 - Some data tools record no cost at all: WEB-DATA-TOOLS-UNMETERED-01.

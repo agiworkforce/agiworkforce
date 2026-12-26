@@ -89,8 +89,10 @@ sprint-planner is not a hire. It serves whoever coordinates the engineering work
 
 **Access.** The Finance role reads revenue, cost and refund cases, and gives credits and refunds up to
 its limit. The Analyst role reads totals, revenue, cost and experiments, and no single account. Both are
-described in `docs/specs/ceo-dashboard/staff-roles.md`. Give the private figures separately, only to
-the person who needs them. Not needed: write access to the code, the production database, platform
+described in `docs/specs/ceo-dashboard/staff-roles.md`. A role works only when `AGI_STAFF_EMAIL_DOMAINS` is set; its value in
+production is not known, and the console does not work there while the database is paused. Give the private figures separately, only to
+the person who needs them. Ask the founder for the private business archive; its place is deliberately not
+written here. It is where this repository sends vendor invoices, the monthly figures and unit prices. Not needed: write access to the code, the production database, platform
 administrator, and the vendor accounts, until the founder hands one over.
 
 Recording a vendor invoice is still a write to the production database, so it stays with the founder
@@ -102,7 +104,7 @@ or a person the founder names (`docs/runbooks/infrastructure-cost-allocation.md`
 2. Finance: `docs/architecture/billing-and-pricing.md`, `docs/architecture/cost-accounting.md`,
    `docs/runbooks/billing-support-and-refunds.md`, `docs/runbooks/infrastructure-cost-allocation.md`.
 3. Data: `docs/product/success-metrics.md`, `docs/architecture/data-and-analytics.md`,
-   `docs/runbooks/admin-surfaces.md`.
+   `docs/runbooks/admin-surfaces.md`, `docs/architecture/administration.md`.
 4. Legal: `docs/compliance/README.md`, `docs/compliance/records-of-processing.md`, then every page
    that `/legal` lists.
 5. `audit/decisions/founder-actions.md`: the entries marked Billing, Legal, Compliance and Privacy.
@@ -126,6 +128,7 @@ signs off before a draft goes to the founder.
 - No customer interview or price test has been recorded
   (`audit/plan/first-customer-validation.md`, checked 2026-12-12).
 - Bookkeeping, company tax, payroll and insurance have no role and no procedure in this repository.
-  How they are handled is unknown here; the founder can say. The only tax steps recorded are the
-  registrations before selling in the app stores (`audit/decisions/founder-actions.md`, "[Mobile]
-  Selling plans in the app").
+  How they are handled is unknown here: open question 54 in `audit/decisions/open-questions.md`. The
+  tax registrations we hold and still need are in `docs/architecture/billing-and-pricing.md`, "Tax
+  registration", and `audit/decisions/founder-actions.md`, "[Billing] Tax registrations before the first
+  web sale".

@@ -1,7 +1,7 @@
 # Memory and context
 
 Status: Current
-Owner: Repository maintainers
+Owner: Memory and context
 Last updated: 2026-12-26
 
 How a Managed Cloud turn decides what it knows beyond the user's message: account memory, past
@@ -84,6 +84,9 @@ The agent memory, tool result and device sections and the known gaps were read a
 
 ## Memory
 
+Memory and Search past chats are off until the person turns them on, separately in each workspace
+(`readUserMemoryCapabilities` in `apps/web/lib/services/managed-memory-context-service.ts`).
+
 Memories live in `user_memories`, owned by an account, optionally scoped to a workspace, a project
 or an agent, with a source (`web`, `mobile`, `desktop`, or `auto` for learned ones), an optional
 expiry and a pinned flag. Reading loads the live, unexpired rows in scope, leaves out the sources the
@@ -99,8 +102,8 @@ prohibits, for a context class that may not generate memory, and for a write mar
 Local or BYOK turn, whose content belongs outside managed storage. A writer that names no trust
 mode is treated as Managed Cloud. Writers are the memory API routes,
 the model's memory tools, explicit memory commands, and the post-turn learner
-(`recordManagedAutoMemoryTurn`). The learner matches a pattern list against the turn and, when
-model extraction is switched on, adds a model pass that runs after the response through the
+(`recordManagedAutoMemoryTurn`). The learner matches a pattern list against the turn and, unless
+`AGI_MODEL_MEMORY_EXTRACTION` turns it off (it is on by default, D-2026-09-15-02), adds a model pass that runs after the response through the
 framework's `after` hook so it adds no latency to the answer. The model pass never runs on a turn
 whose text was withheld (temporary chat, memory off, the API surface) or on a zero-data-retention
 turn. Sweeps
@@ -109,7 +112,8 @@ expire rows past their expiry and merge duplicates (`sweepExpiredMemories`, `con
 ### Agent memory
 
 A person's agent can have a memory of its own. It uses the same `user_memories` table with the
-agent's ID, so the same write rules apply.
+agent's ID, so the same write rules apply. The choices below work only while the account's Memory switch is
+on. With it off, an agent reads no memory of either kind.
 
 - **Reading.** In a conversation the agent owns, the turn reads that agent's memory. It adds the
   account's memory too, unless the person switched that off for the agent; both are on at the start

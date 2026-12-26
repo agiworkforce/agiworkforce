@@ -10,21 +10,25 @@ restates them.
 
 ## Where to start
 
-| You want                                                          | Open                                                                                                        |
-| ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| To know the company, your job and what to read first              | [`company/README.md`](company/README.md)                                                                    |
-| The document that owns a subject, and what is still unwritten     | [`company/documentation-map.md`](company/documentation-map.md)                                              |
-| Who decides, who approves and whom to ask                         | [`company/decisions-and-approvals.md`](company/decisions-and-approvals.md)                                  |
-| What the product is and must do                                   | [`product/definition.md`](product/definition.md), then [`product/requirements.md`](product/requirements.md) |
-| How the system fits together                                      | [`architecture/services-and-dependencies.md`](architecture/services-and-dependencies.md)                    |
-| What exists on each app                                           | [`product/surface-feature-matrix.md`](product/surface-feature-matrix.md)                                    |
-| What is on `main`, deployed, and switched on                      | [`architecture/release-architecture.md`](architecture/release-architecture.md)                              |
-| One feature from its requirement to its test, runbook and measure | [`generated/feature-traceability-matrix.md`](generated/feature-traceability-matrix.md)                      |
-| Something is broken in production                                 | [`runbooks/incident-response.md`](runbooks/incident-response.md)                                            |
-| What was decided, and why                                         | [`decisions/README.md`](decisions/README.md)                                                                |
-| What a word means                                                 | [`../knowledge-base/00-start/glossary.md`](../knowledge-base/00-start/glossary.md)                          |
-| How to write, check or retire a document                          | [`standards/documentation.md`](standards/documentation.md)                                                  |
-| To work here as a coding agent                                    | [`agent-context/README.md`](agent-context/README.md)                                                        |
+| You want                                                          | Open                                                                                                                                                            |
+| ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| To know the company, your job and what to read first              | [`company/README.md`](company/README.md)                                                                                                                        |
+| The document that owns a subject, and what is still unwritten     | [`company/documentation-map.md`](company/documentation-map.md)                                                                                                  |
+| Who decides, who approves and whom to ask                         | [`company/decisions-and-approvals.md`](company/decisions-and-approvals.md)                                                                                      |
+| What the product is and must do                                   | [`product/definition.md`](product/definition.md), then [`product/requirements.md`](product/requirements.md)                                                     |
+| How the system fits together                                      | [`architecture/services-and-dependencies.md`](architecture/services-and-dependencies.md)                                                                        |
+| What exists on each app                                           | [`product/surface-feature-matrix.md`](product/surface-feature-matrix.md)                                                                                        |
+| What is on `main`, deployed, and switched on                      | [`architecture/release-architecture.md`](architecture/release-architecture.md)                                                                                  |
+| One feature from its requirement to its test, runbook and measure | [`generated/feature-traceability-matrix.md`](generated/feature-traceability-matrix.md)                                                                          |
+| Where production runs today, and whether it works                 | [`architecture/infrastructure.md`](architecture/infrastructure.md)                                                                                              |
+| To deploy the web app, or roll it back                            | [`architecture/release-architecture.md`](architecture/release-architecture.md), then [`runbooks/release-rollback.md`](runbooks/release-rollback.md)             |
+| Something is broken in production                                 | [`runbooks/incident-response.md`](runbooks/incident-response.md)                                                                                                |
+| To add a route, or a scheduled job, webhook or event              | [`standards/http-api-surface.md`](standards/http-api-surface.md), or [`architecture/background-work-and-events.md`](architecture/background-work-and-events.md) |
+| To write a requirement document or a technical proposal           | [`specs/README.md`](specs/README.md)                                                                                                                            |
+| What was decided, and why                                         | [`decisions/README.md`](decisions/README.md)                                                                                                                    |
+| What a word or an identifier such as `F013-02` means              | [`../knowledge-base/00-start/glossary.md`](../knowledge-base/00-start/glossary.md)                                                                              |
+| How to write, check or retire a document                          | [`standards/documentation.md`](standards/documentation.md)                                                                                                      |
+| To work here as a coding agent                                    | [`agent-context/README.md`](agent-context/README.md)                                                                                                            |
 
 ## Tiers
 
@@ -55,7 +59,8 @@ document does not fit a tier, settle ownership before writing it.
 
 - `knowledge-base/`: the feature catalogue, one page per feature, app and subsystem.
 - `audit/`: what is not finished: defects, gaps, blockers, evidence records and work order.
-- `apps/<app>/README.md` and `apps/<app>/docs/`: what only one app needs.
+- `apps/<app>/README.md` and `apps/<app>/docs/`: what only one app needs. The web app has no README:
+  open `knowledge-base/30-surfaces/web.md`.
 - `apps/web/content/`: the published help articles and developer documentation.
 - `.claude/agents/`: one file per specialist role.
 - `CHANGELOG.md`: what changed for users.

@@ -38,10 +38,14 @@ Nothing here has been seen working in production.
 The console is `/admin` for the founder, `/admin/staff/support` for support and `/admin/staff/finance` for
 finance. The server enforces the table (`apps/web/features/admin/lib/staff-capabilities.ts`). The limits are
 settings that the founder sees and changes on `/admin/staff`; they do not bind the founder, although one
-credit grant has a ceiling for everyone. Support and
+credit grant has a ceiling for everyone. The starting values are in `docs/specs/ceo-dashboard/staff-roles.md`; only the
+founder can see the current ones, so ask for yours on the first day. Support and
 finance can never refund, or give credits to, their own account or a colleague's. A payment that
 is not in US dollars, or that belongs to no account, always goes to the founder. Every action asks the
 operator to prove who they are again.
+
+Nobody is recorded in the Finance role. Until somebody is, "finance" means the founder. The console calls the founder the
+CEO.
 
 **One rule above all: a refund cannot be taken back.** Look twice at the payment and the amount.
 
@@ -74,7 +78,8 @@ operator to prove who they are again.
 
 **First let the customer ask themselves.** The form on `/refund-policy` and the support assistant use the
 same engine (`apps/web/lib/services/billing-refund-service.ts`). It refunds at once when our records can settle the
-amount alone: a 14-day withdrawal, or an unused payment inside the policy's window. Everything else waits
+amount alone: a 14-day withdrawal (cancelling within 14 days of paying, without a reason, where the refund policy's
+"Statutory withdrawal rights" section grants it), or an unused payment inside the policy's window. Everything else waits
 for a person: a claimed duplicate or unknown charge, a Team plan whose other members have a seat, an
 amount above the automatic ceiling, or any case the policy could not be read for.
 

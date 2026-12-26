@@ -103,7 +103,7 @@ real user's content. Which external design tool to use is not recorded; the shar
 3. `.agents/skills/agiworkforce-design/SKILL.md`, whole. It is written for an AI specialist and holds the
    order of a design task.
 4. `docs/standards/ui-colour-and-interaction.md`, `docs/standards/product-copy.md`, then
-   `docs/standards/public-site-design.md`.
+   `docs/standards/public-site-design.md`. Its list "What no screen of ours has" applies to every app.
 5. `audit/registers/ui-gaps.md`, the unresolved P1 rows of one surface.
 6. `docs/compliance/accessibility.md`, "Not verified". It says honestly what nobody has checked.
 

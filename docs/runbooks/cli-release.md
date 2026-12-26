@@ -2,7 +2,10 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-12
+Last updated: 2026-12-26
+
+The readiness check before the tag was added on 2026-12-26. The rest was last read on
+2026-12-12.
 
 Canonical procedure for publishing the `agi` CLI (`apps/cli`) and for every
 release after the first.
@@ -248,7 +251,10 @@ decision. **Lead** steps can be run from this repository.
    Expect only `served installer matches`. Any diff output means the site
    still serves another installer; do not tag until it matches.
 
-8. **Owner. Tag the release** on the commit from step 6 or later. The version
+8. **Owner. Tag the release** on the commit from step 6 or later. First run
+   `bash scripts/launch-readiness-check.sh` on that commit. It must end with
+   "ALL AUTOMATED CHECKS PASS"; its last step runs `node scripts/check-audit-progress.mjs`, which
+   fails while release-blocking defects are open. The version
    is the one in `apps/cli/Cargo.toml` (`0.0.11` on 2026-12-12; the newest published release is `0.0.1`); to release another,
    change it there in a commit first and let Cargo update `Cargo.lock`.
 
@@ -323,7 +329,7 @@ decision. **Lead** steps can be run from this repository.
 ## Every later release
 
 Bump the version in `apps/cli/Cargo.toml`, merge, run step 1 if the build
-changed, then steps 8 and 9. A prerelease version (`0.1.0-beta.1`) is
+changed, then steps 8 (the readiness check included) and 9. A prerelease version (`0.1.0-beta.1`) is
 published as a GitHub prerelease, which the release feed and the installer's
 default ignore.
 

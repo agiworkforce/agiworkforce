@@ -18,6 +18,10 @@ It does not own these subjects:
 
 Everything described here is implemented on main unless a line says otherwise. That is a statement about code: no run that checked this pipeline in production is recorded. The production database is recorded as paused until about 2027-01-01 (`docs/work/mac-studio-first-run.md`). While it is paused no event can be stored and no nightly job can finish. Expect a gap in every series, and do not read it as a fall in use.
 
+Everything before launch is test data. On launch day the founder deletes subscriptions, credits,
+cost rows, adjustments and vendor bills (`scripts/ops/wipe-test-billing.mjs`, `docs/runbooks/billing-catalog-migration.md`). Active accounts and
+retention read the cost rows too, so start every series on that day and recompute nothing older.
+
 ## What we decided
 
 | Decision                                                                                                                                | Record                                                                                   |
@@ -145,6 +149,7 @@ The two guides listed below agree on one casing and on fixed names without value
 ## Consent, privacy and retention
 
 - **Consent.** The purpose is `product_analytics` in `apps/web/lib/consent-purposes.ts`. The account's latest answer must be yes, and it must be for the current notice (`PRODUCT_ANALYTICS_NOTICE_VERSION`). On the web the cookie banner and the setting in Settings, Privacy write the same record. In a browser that sends Global Privacy Control the page reports nothing. Events that the server writes still follow the account's recorded answer.
+- **The consent text is narrower than what we store** (`WEB-ANALYTICS-CONSENT-TEXT-NARROWER-01`, open with Legal). Until it is corrected, add no event, and do not take an existing event as proof that a similar one is covered.
 - **Workspace.** An administrator can switch it off for every member (`allowProductAnalytics`). They cannot switch it on for a member.
 - **Local switches.** VS Code also follows the editor's telemetry setting. The CLI follows `telemetry.product_analytics`, `DISABLE_TELEMETRY` and `DO_NOT_TRACK`.
 - **Outside services.** Google Analytics loads only after the visitor agrees and sends page views with route patterns. PostHog code is on main and off: it needs a key, the US host, and a cookie notice that names it (`FIRST_COOKIE_NOTICE_WITH_POSTHOG` in `apps/web/lib/legal-constants.ts` is empty). It can only forward events that our own server has already stored. What each vendor receives is in [vendor-register.md](../compliance/vendor-register.md).
@@ -190,9 +195,9 @@ Service dashboards are text until a metrics backend is connected; the answer say
 2. Add the name to `PRODUCT_ANALYTICS_EVENT_NAMES`, and to the outcome list if it can fail. Keep each list a plain list of strings: the CLI reads this file as text.
 3. Raise it once, on the server, where the thing happens. Use an app emitter only for what the server cannot see. Pass the real app.
 4. If the notice does not cover it, stop until the notice does.
-5. Add the metric in `apps/web/features/admin/services/product-metrics.ts` and its row in [success-metrics.md](../product/success-metrics.md).
+5. For a metric, add its key to `PRODUCT_METRIC_KEYS` in the contract file, its formula in `apps/web/features/admin/services/product-metrics.ts`, its label and group in `apps/web/features/admin/components/ProductMetricsPanel.tsx`, and its row in [success-metrics.md](../product/success-metrics.md). Without the label the panel lists it as not grouped yet.
 6. Test with a local account that agreed and one that did not. The first gets one row without typed text, the second gets none.
-7. Add the event to the table above.
+7. Add the event to the table above, and to its feature in `docs/agent-context/feature-documents.json`; then run `pnpm generate:doc-matrices`.
 
 ## How to add a dashboard
 
@@ -218,6 +223,7 @@ Nobody checks yet that events arrive in the expected numbers, or how many cost r
 - Free chat, AGI Code, voice, sandbox and Work starts are missing from events, as the tables say. Read these from cost rows until fixed.
 - The `file-upload` service objective counts only events that carry an outcome, and `file_uploaded` carries none, so it has no sample.
 - `product_analytics_events` cannot say what share of people agreed, and the console does not show it.
+- The consent text names fewer events than we store: `WEB-ANALYTICS-CONSENT-TEXT-NARROWER-01`.
 - No event exists for images, video, artifacts, memory, sharing, scheduled tasks, removing a feature, onboarding steps or session length.
 - The plan for a wider system is CP-ANL-01 to CP-ANL-17 in `docs/specs/ceo-dashboard/control-plane-prd.md`. It is a plan, not a description of today.
 

@@ -9,7 +9,7 @@ revision: "f51d16e747"
 
 | File                               | What it holds                                                                                                                       | How it was found                                      |
 | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| `found-by-testing.csv`             | New defects a tester finds. **Testers write here.**                                                                                 | Using the apps                                        |
+| `found-by-testing.csv`             | Older record of defects testers found. **Do not add:** a new defect goes to `audit/registers/known-flaws.md` (`docs/qa/README.md`, After a run)                                                                                 | Using the apps                                        |
 | `web-problems-seen-in-browser.csv` | 237 problems seen during the Web basics runs of 2026-11-24, largest first, each with the exact text on screen, steps and screenshot | Using the Web app                                     |
 | `root-causes/`                     | Cause and fix design for the 15 major Web problems, one page each; `summary.json` lists them                                        | Reading code and the server log after the browser run |
 | `fix-checks-2026-11-24.json`       | What a browser check of each fix on the fix branch showed                                                                           | Using the Web app                                     |

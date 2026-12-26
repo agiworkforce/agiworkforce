@@ -313,7 +313,9 @@ conversation or always. The three GitHub built-ins are declared, so
 while `post_issue_comment` and `post_pull_request_review` ask under every
 policy.
 
-Six tools of released connectors are declared reads, each classified from the
+Six connector tools are declared reads. Notion's two belong to a released
+connector. Jira and Confluence left the release list on 2026-12-20
+(pull request 722, `packages/contracts/types/src/connector-release.ts`). Each is classified from the
 vendor's documented tool list (`NOTION_TOOL_METADATA`, `JIRA_TOOL_METADATA` and
 `CONFLUENCE_TOOL_METADATA` in `tool-metadata.ts`). Notion `notion-search`, Jira
 `getJiraIssue` and `searchJiraIssuesUsingJql`, and Confluence `getConfluenceContent`
@@ -417,10 +419,10 @@ site calls `connectorPermissions.isDenied`, on the tool loop in `tool-loop.ts`
 and again on the approve/resume path in `approve/route.ts`, so an approving
 client, or a hand-rolled POST, cannot execute a blocked tool.
 
-**Do NOT claim** blocked tools are withheld from the model's offered catalog. No
-code filters the catalog by verdict; enforcement is at execution. Verified
-2026-08-05: no caller of `isDenied` / `levelForConnectorTool` exists in the
-catalog-assembly path.
+A blocked connector or MCP tool is also left out of the tools the model is
+offered (`schemaTools` in `tool-loop.ts`, `isToolDenied` in
+`user-connector-tools.ts`). The control is the execution check above; the filter
+saves a refused call. Read 2026-12-26.
 
 #### 1.1c Person-initiated email send
 
@@ -468,9 +470,11 @@ claimed checkpoint. A decision whose hash does not match is refused with 409
 for another call or an earlier pause approves nothing. On an agent-bound run an
 approving decision without a hash is refused with 400
 `tool_approval_action_required`; a Deny needs none.
-Other runs still accept a decision without a hash, because the mobile, Chrome,
-VS Code, CLI and native desktop clients do not send one yet; the web app sends it
+Other runs still accept a decision without a hash, because the mobile chat, Chrome
+and native desktop clients do not send one yet; the web app sends it
 with every decision and keeps it in the persisted approval projection.
+VS Code, the CLI and the Tasks screen on mobile send it too
+(`WEB-AGENT-APPROVAL-LEVEL-WIRING-01`).
 A Slack approval carries a generation built from the action hash of every
 waiting call (`slackApprovalGeneration` in `slack-runs.ts`), on the Slack button
 and in Settings, and an approval without a matching one is refused.
@@ -1226,11 +1230,11 @@ below runs the `Rotating a key` procedure end to end, with `scripts/reencrypt.mj
 sweep. Nothing here rotates itself; the date is a calendar obligation on the
 Owner named in the header.
 
-| Key env                                 | Interval  | Next due   | Sweep target                                                                                      | Downtime                |
-| --------------------------------------- | --------- | ---------- | ------------------------------------------------------------------------------------------------- | ----------------------- |
-| `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` | 12 months | 2027-08-17 | `connector-grants`, `custom-connectors`; six columns not swept, retired version stays on the ring | none, ring-aware reader |
-| `GITHUB_TOKEN_ENCRYPTION_KEY`           | 12 months | 2027-08-17 | `github-installations`                                                                            | none, ring-aware reader |
-| `TOTP_ENCRYPTION_KEY`                   | 12 months | 2027-08-17 | `two-factor`                                                                                      | none, ring-aware reader |
+| Key env                                 | Interval  | Next due                        | Sweep target                                                                                      | Downtime                |
+| --------------------------------------- | --------- | ------------------------------- | ------------------------------------------------------------------------------------------------- | ----------------------- |
+| `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` | 12 months | 12 months after it is first set | `connector-grants`, `custom-connectors`; six columns not swept, retired version stays on the ring | none, ring-aware reader |
+| `GITHUB_TOKEN_ENCRYPTION_KEY`           | 12 months | 2027-08-17                      | `github-installations`                                                                            | none, ring-aware reader |
+| `TOTP_ENCRYPTION_KEY`                   | 12 months | 2027-08-17                      | `two-factor`                                                                                      | none, ring-aware reader |
 
 Rotate ahead of the date, not on it, whenever a key could have been read by
 someone who should not have it: a leaked deployment env, a departing operator
@@ -1243,7 +1247,9 @@ Accepted by: Platform lead
 Reviewed: 2026-08-17
 Next review: with the 2027-08-17 rotation
 
-All three keys live only as deployment environment variables. There is no KMS,
+All three keys live only as deployment environment variables. One of them,
+`CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY`, is recorded as absent from production so far
+(`audit/decisions/founder-actions.md`, "[Connectors] Set the token key"). There is no KMS,
 no hardware-backed custody, and no escrow copy outside the deployment provider.
 This describes production today, on Vercel. The planned move to our own machine
 puts the same variables in `/etc/agi-host` inside that machine
@@ -1591,14 +1597,14 @@ there, and `agi update --install` verifies it against the same pins, which
 A `v-cli-*` tag stops in `validate-version`, before the build matrix runs,
 unless every key pinned there is a readable P-256 public key.
 
-| Location                                                       | Role               | Holder     |
-| -------------------------------------------------------------- | ------------------ | ---------- |
-| `cli-release` environment secret `AGI_CLI_RELEASE_SIGNING_KEY` | deployment copy    | CI         |
-| _unfilled_, offline escrow                                     | recovery authority | _unfilled_ |
+| Location                                                                                      | Role               | Holder     |
+| --------------------------------------------------------------------------------------------- | ------------------ | ---------- |
+| `cli-release` environment secret `AGI_CLI_RELEASE_SIGNING_KEY`                                | deployment copy    | CI         |
+| Founder's password manager, as `docs/runbooks/cli-release.md` step 4 asks; not confirmed here | working copy       | founder    |
+| _unfilled_, offline escrow                                                                    | recovery authority | _unfilled_ |
 
-`BLOCKED_BY_HUMAN`: the key pair does not exist yet, so every install and every
-`agi update --install` refuses until the owner generates it offline, stores the
-private half as the secret, and pins the public half.
+The pair exists: its public half has been pinned since 2026-11-21 (pull request 616), and it
+signed the manifest of `v-cli-0.0.1`. The escrow row is still open.
 
 Rotation pins the new public key beside the old one and ships an `agi` build
 carrying both before any release is signed with the new key. An `agi` older
@@ -1674,7 +1680,8 @@ erased. A refusal is audited as `deletion_blocked_by_legal_hold` with
   window for conversations, messages, artifacts and projects does not end on
   schedule.
   `media_assets` and `project_knowledge_files` are purged by
-  `cron/purge-deleted-media`, which is always on. Until the switch is turned
+  `cron/purge-deleted-media`, which is always on and removes them 30 days after the owner deleted
+  them. Until the switch is turned
   on, the published recovery window is honoured for two stores out of six. A
   project row is never purged while mobile and the CLI learn deletions only
   from its sync tombstone.

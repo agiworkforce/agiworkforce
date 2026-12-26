@@ -22,6 +22,8 @@ Two homes for the database. The hosted one (Neon) is what production uses today.
 
 ## Procedure
 
+A new or changed table needs a spec first (`docs/specs/README.md`, When a feature needs a spec).
+
 **Write a migration**
 1. Take the next number. Files must be named `NNNN_lower_snake_case.sql` and numbers must be contiguous from 0001 with no gaps; the loader throws otherwise. [code] (scripts/lib/neon-migrations.mjs:13, 62-70)
 2. Do not add `BEGIN`/`COMMIT` yourself unless one block wraps the whole file. The runner wraps each file in one transaction with `lock_timeout 10s` and `statement_timeout 120s`. [code] (neon-migrations.mjs:181-185; scripts/check-neon-migrations.mjs:537-575)
@@ -31,8 +33,9 @@ Two homes for the database. The hosted one (Neon) is what production uses today.
 6. New tables start with full rights for role `app_rls` (0037 default privileges). The privileges guard requires each new table above the applied watermark to name every privilege `app_rls` ends up with, and to have row-level security plus a policy, or a reason in `scripts/config/migration-table-privileges.json`. [code] (scripts/check-migration-table-privileges.mjs:1-45)
 7. From 0097 on, add `down/<same name>.down.sql`: begin/commit, undo every object the up file touches, and end with `delete from public.schema_migrations where filename = '<up file>'`. [code] (apps/web/db/neon/down/README.md; check-neon-migrations.mjs:12, 140-215)
 8. If web code reads the new table or column, or calls a new function (with or without the `public.` prefix), the dependency guard fails until `scripts/config/migration-dependency-allowlist.json` names the file and migration number. [code] (docs/runbooks/release-rollback.md:43-46; scripts/check-migration-dependencies.mjs)
+9. For a new table: claim it in `packages/contracts/types/src/domain-registry.json`; add it to an inventory in `apps/web/lib/server/account-erasure.ts` or `organization-erasure.ts` beside it, and say whether the export includes it; list it in `scripts/lib/db-isolation-tables.mjs`; and if it has a deduplication key, add it to `packages/contracts/types/src/idempotency-contract.json`. `docs/architecture/RETENTION_MATRIX.md` is rendered from the inventories; `pnpm check:retention-graph` says when it is behind. [code]
 
-**Check:** run `pnpm check:neon-migrations`, `pnpm check:migration-dependencies`, `pnpm check:migration-table-privileges`, then `pnpm db:migrate -- inventory`.
+**Check:** run `pnpm check:neon-migrations`, `pnpm check:migration-dependencies`, `pnpm check:migration-table-privileges`, then `pnpm db:migrate -- inventory`. For a new table also `pnpm check:domain-ownership`, `check:retention-graph`, `check:db-isolation`, `check:rls-boundary`, `check:legal-hold-coverage` and `check:idempotency`.
 
 **Apply locally:** export `AGI_DATABASE_URL` (or `DATABASE_URL` or `NEON_DATABASE_URL`) for a local database, then `pnpm db:migrate -- apply`. A localhost host infers target `local`. [code] (scripts/neon-migrate.mjs:86-120)
 

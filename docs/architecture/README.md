@@ -89,5 +89,6 @@ The other apps have no page here. Each app's own page, with what it does and doe
 - A page describes the code on `main` today. State what is switched off, not deployed or not verified.
 - Point to the file and symbol that holds a number, a price or a model name. Do not copy it.
 - A table that a program can produce belongs in `docs/generated/`.
-- A new page needs the standard header, a row here and a row in `docs/README.md`.
+- A new page needs the standard header, a row here and a row in
+  `docs/company/documentation-map.md`.
   `docs/standards/documentation.md` has the full rules.

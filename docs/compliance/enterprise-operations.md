@@ -88,15 +88,15 @@ questionnaire as though a customer can rotate their own keys.
 
 ## 2. Operations matrix
 
-| Area                   | What exists                                                                                                                                 | Where                                                                       |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| Support contacts       | The billing and procurement contacts on the signed agreement; no named CSM model in code                                                    | `organization_billing_contracts.billing_contact_*`, `procurement_contact_*` |
-| Support channels       | Help centre, the support assistant, email, and a person on request. A request opens a case in the support desk; there is no live chat queue | `docs/runbooks/support-operations.md`                                       |
-| Support severity       | Four ticket priorities, `urgent`, `high`, `normal`, `low`, read as severities `p0` to `p3`                                                  | `severityForPriority` in `apps/web/lib/support/tickets/types.ts`            |
-| Status reporting       | One public status page, the same one for every customer; no per-tenant status feed                                                          | `apps/web/app/status/page.tsx`                                              |
-| Incident notifications | Paths to our own responders only; a customer receives no automatic notice                                                                   | `docs/runbooks/incident-communication.md`                                   |
-| Escalation             | Three levels, `primary`, `secondary`, `everyone`, driven by elapsed minutes                                                                 | `ESCALATION_LEVELS` in `apps/web/lib/server/incident/on-call.ts`            |
-| Release notices        | Public release notes and a changelog; a push about a release to people who turned that on; no advance notice for one customer               | `apps/web/app/release-notes/`, `apps/web/lib/changelog-entries.ts`          |
+| Area                   | What exists                                                                                                                                                            | Where                                                                       |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Support contacts       | The billing and procurement contacts on the signed agreement; no named CSM model in code                                                                               | `organization_billing_contracts.billing_contact_*`, `procurement_contact_*` |
+| Support channels       | Help centre, the support assistant, email, and a person on request. A request opens a case in the support desk; there is no live chat queue                            | `docs/runbooks/support-operations.md`                                       |
+| Support severity       | Four ticket priorities, `urgent`, `high`, `normal`, `low`, read as severities `p0` to `p3`                                                                             | `severityForPriority` in `apps/web/lib/support/tickets/types.ts`            |
+| Status reporting       | One public status page, the same one for every customer; no per-tenant status feed                                                                                     | `apps/web/app/status/page.tsx`                                              |
+| Incident notifications | Paths to our own responders, and an automatic banner in the app for everyone (`apps/web/lib/server/service-notices.ts`). No notice is sent to one customer or by email | `docs/runbooks/incident-communication.md`                                   |
+| Escalation             | Three levels, `primary`, `secondary`, `everyone`, driven by elapsed minutes                                                                                            | `ESCALATION_LEVELS` in `apps/web/lib/server/incident/on-call.ts`            |
+| Release notices        | Public release notes and a changelog; a push about a release to people who turned that on; no advance notice for one customer                                          | `apps/web/app/release-notes/`, `apps/web/lib/changelog-entries.ts`          |
 
 The escalation ladder is configuration, not a staffed rotation.
 `AGI_ONCALL_ROTATION` is a comma-separated list of responders, the shift

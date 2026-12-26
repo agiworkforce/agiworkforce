@@ -40,16 +40,15 @@ other PostgreSQL is `scripts/db-restore-drill-logical.mjs`.
 
 ## What Neon actually retains
 
-Neon's point-in-time window is a per-project setting,
-`history_retention_seconds`, and this repository does not record what this
-project's is set to. Check it before relying on any number below:
+**Assume six hours.** Neon's point-in-time window is a per-project setting,
+`history_retention_seconds`. It was last read on 2026-09-19, in the drill logged below: 21,600
+seconds. Read it again before you rely on more:
 
 - Console: the project's **Settings → Instant restore** page shows the
   configured window in human units.
 - API: `GET https://console.neon.tech/api/v2/projects/{project_id}` returns
   `history_retention_seconds` (an integer count of seconds) on the project
-  object. Neon's own default is 24 hours (86400) unless the project has
-  raised it, and raising it costs more on every plan above Free.
+  object. A vendor default of another length says nothing about this project.
 
 Everything past this window is gone. There is no secondary backup underneath
 Neon's own retention: if the history window has elapsed, this runbook cannot
@@ -87,13 +86,16 @@ below has passed against a branch made the first way.
    The script never prints the branch's connection string or the API key. It
    only prints the branch id and the row counts.
 
-3. **Point a preview at the restored branch and verify.** In the Vercel
-   project, set `AGI_DATABASE_URL` to the drill branch's connection URI
-   **scoped to one Preview deployment**, never to Production and never as a
-   project-wide default. Then run the same checks a real deployment gets:
+3. **Point a preview at the restored branch and verify.** Git deployments are off, so make the preview
+   by hand from a clean worktree at the commit production serves. Put the drill branch's connection URI into
+   the shell variable `DRILL_DATABASE_URL` without printing it, then run
+   `vercel deploy --env AGI_DATABASE_URL="$DRILL_DATABASE_URL"`, without `--prod`. The address then belongs to
+   that one deployment, never to Production and never to the whole project. This way of making it was
+   not rehearsed. Vercel protects previews, so without the bypass secret every call gets Vercel's own 401. Set `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` and
+   `VERCEL_AUTOMATION_BYPASS_SECRET`, then run the same checks a real deployment gets:
 
    ```bash
-   node scripts/verify-deployment.mjs https://<that-one-preview-url>
+   node scripts/verify-deployment.mjs --vercel-preview https://<that-one-preview-url> <full commit>
    ```
 
    `scripts/verify-deployment.mjs` already asserts the exact contract that
@@ -159,8 +161,10 @@ carries out the erasures it queues:
 
 ```sh
 curl -i -H "Authorization: Bearer $CRON_SECRET" \
+  -H "x-vercel-protection-bypass: $VERCEL_AUTOMATION_BYPASS_SECRET" \
   https://<that-one-preview-url>/api/cron/purge-deleted-accounts
 curl -i -H "Authorization: Bearer $CRON_SECRET" \
+  -H "x-vercel-protection-bypass: $VERCEL_AUTOMATION_BYPASS_SECRET" \
   https://<that-one-preview-url>/api/cron/drain-background-jobs
 ```
 
@@ -208,6 +212,20 @@ decision after that point is one of:
   Keep people out until it passes. Pausing the project in Vercel also stops these two
   routes, so before you pause it, point the preview of step 3 at the production branch and
   call them there. This order was read from the code and has not been rehearsed.
+  The founder approves this step. List the branches first; the production branch is the one with
+  `"default": true`:
+
+  ```bash
+  curl -sS -H "Authorization: Bearer $NEON_API_KEY" \
+    "https://console.neon.tech/api/v2/projects/$NEON_PROJECT_ID/branches"
+  curl -sS -X POST -H "Authorization: Bearer $NEON_API_KEY" -H "Content-Type: application/json" \
+    "https://console.neon.tech/api/v2/projects/$NEON_PROJECT_ID/branches/<production branch id>/restore" \
+    -d '{"source_branch_id":"<production branch id>","source_timestamp":"<RFC 3339 time>","preserve_under_name":"before-restore-<date>"}'
+  ```
+
+  Neon requires `preserve_under_name` when a branch is restored from its own history. Checked against
+  Neon's page (<https://api-docs.neon.tech/reference/restoreprojectbranch>, read 2026-12-26). Never run here.
+
 - **Roll back the decision, not the database**: if verification failed, or a
   later recovery point looks safer, delete the disposable branch (or, for a
   kept one, `node scripts/db-restore-drill.mjs`'s branch id via the Neon
@@ -229,9 +247,9 @@ schedule:
 
 ```sh
 curl -i -H "Authorization: Bearer $CRON_SECRET" \
-  https://<the-production-deployment>/api/cron/reconcile-billed-plans
+  https://agiworkforce.com/api/cron/reconcile-billed-plans
 curl -i -H "Authorization: Bearer $CRON_SECRET" \
-  https://<the-production-deployment>/api/cron/reconcile-credits
+  https://agiworkforce.com/api/cron/reconcile-credits
 ```
 
 `reconcile-billed-plans` names every subscription whose stored plan differs

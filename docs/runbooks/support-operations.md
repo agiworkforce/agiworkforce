@@ -16,6 +16,12 @@ and if the article is wrong too, the code decides and the article is fixed
 first. A support answer never states a price, a limit, a date or a plan
 entitlement from memory: it links the page that carries it.
 
+The customer reads the live page, which can be older than the file here, so open the live address
+before you send it. On 2026-12-26 the article `known-limitations` was on `main` only and its address
+answered 404.
+
+The console calls the founder the CEO. "Platform administrator" and "operator" mean the same person today.
+
 This runbook does not own payments and refunds
 (`docs/runbooks/billing-support-and-refunds.md`), outages
 (`docs/runbooks/incident-response.md`), what staff roles may do in the console
@@ -28,16 +34,21 @@ sections were last read on 2026-12-19.
 `/admin/support`. For each case: read the category, look it up in section 4,
 answer or escalate, and set the status.
 
+**State of production on 2026-12-26.** The database is recorded as paused until about 2027-01-01
+(`docs/architecture/infrastructure.md`). Until it answers, the desk, the messenger, the forms and `/recover` cannot store
+a request, although `/recover` still answers that it was received. Email to the published address is the only channel.
+Mail from the product is not configured either, so no alert and no reply notice leaves.
+
 ## 1. Channels, and whether a person reads them
 
-| Channel                                   | Who can use it                      | Who reads it                                                                      | State today                                                                                                                                                                                                                                                                                                                                                                                      |
-| ----------------------------------------- | ----------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Help centre and its search                | Anyone                              | Nobody; it answers from the published articles                                    | Always on; keyword retrieval with no model call                                                                                                                                                                                                                                                                                                                                                  |
-| Email, `contact@agiworkforce.com`         | Anyone                              | An owner-designated person, once monitoring is confirmed                          | The Web v1 published channel; monitoring is an external launch gate                                                                                                                                                                                                                                                                                                                              |
-| Support assistant                         | Anyone, signed in or not            | Nobody; it answers from the help corpus with citations                            | On by default; its launcher shows on the help centre and the support page only. It answers questions about the product and refuses anything else, and it stops for the day at the per-visitor, per-account and whole-service ceilings (`support-agent-*` in `apps/web/lib/rate-limit.ts`). `NEXT_PUBLIC_SUPPORT_WIDGET_ENABLED=0` hides it and `SUPPORT_AGENT_ENABLED=0` stops automated answers |
-| Ask for a person (a support case)         | Anyone the assistant serves         | The Support role and the CEO, in the support desk (/admin/support)                | Always available from the messenger: the conversation gets its case, the customer sees the computed response commitment, and a specialist replies in the same conversation (sections 11 to 19)                                                                                                                                                                                                   |
-| Ticket form (AGI Mobile; web form routes) | Signed-in accounts                  | The Support role and the CEO, in the support desk                                 | A form opens a conversation and its case on the same spine; the specialist's reply shows in the app's ticket view and the web messenger, and the customer is emailed that there is a reply (no message text)                                                                                                                                                                                     |
-| In-product feedback and bug reports       | Anyone; signed-out reports are kept | A platform administrator, in the founder console's Feedback tab (/admin#feedback) | Stored with a triage status (new, read, resolved). A signed-in bug report from the web app, AGI Desktop or AGI Mobile also emails the support inbox, with diagnostics when they were attached; **Reply with a ticket** turns a report into a ticket the reporter reads in Settings, Help                                                                                                         |
+| Channel                                   | Who can use it                      | Who reads it                                                                 | How it is built                                                                                                                                                                                                                                                                                                                                                                                  |
+| ----------------------------------------- | ----------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Help centre and its search                | Anyone                              | Nobody; it answers from the published articles                               | Always on; keyword retrieval with no model call                                                                                                                                                                                                                                                                                                                                                  |
+| Email, `contact@agiworkforce.com`         | Anyone                              | An owner-designated person, once monitoring is confirmed                     | The Web v1 published channel; monitoring is an external launch gate                                                                                                                                                                                                                                                                                                                              |
+| Support assistant                         | Anyone, signed in or not            | Nobody; it answers from the help corpus with citations                       | On by default; its launcher shows on the help centre and the support page only. It answers questions about the product and refuses anything else, and it stops for the day at the per-visitor, per-account and whole-service ceilings (`support-agent-*` in `apps/web/lib/rate-limit.ts`). `NEXT_PUBLIC_SUPPORT_WIDGET_ENABLED=0` hides it and `SUPPORT_AGENT_ENABLED=0` stops automated answers |
+| Ask for a person (a support case)         | Anyone the assistant serves         | The Support role and the CEO, in the support desk (/admin/support)           | Always available from the messenger: the conversation gets its case, the customer sees the computed response commitment, and a specialist replies in the same conversation (sections 11 to 19)                                                                                                                                                                                                   |
+| Ticket form (AGI Mobile; web form routes) | Signed-in accounts                  | The Support role and the CEO, in the support desk                            | A form opens a conversation and its case on the same spine; the specialist's reply shows in the app's ticket view and the web messenger, and the customer is emailed that there is a reply (no message text)                                                                                                                                                                                     |
+| In-product feedback and bug reports       | Anyone; signed-out reports are kept | The Support role at `/admin/staff/support`, and the CEO at `/admin#feedback` | Stored with a triage status (new, read, resolved). A signed-in bug report from the web app, AGI Desktop or AGI Mobile also emails the support inbox, with diagnostics when they were attached; **Reply with a ticket** turns a report into a ticket the reporter reads in Settings, Help                                                                                                         |
 
 Sources: `apps/web/app/support/page.tsx`,
 `apps/web/features/support/components/SupportWidgetMount.tsx`,
@@ -96,6 +107,14 @@ missed deadline) go to `AGI_SUPPORT_FALLBACK_EMAIL`, which defaults to
 make sure the default mailbox is read. Without `RESEND_API_KEY` nothing is sent
 and the outbox row says `blocked`.
 
+**Answering an email.** An email never becomes a case, so no deadline runs and nothing in the product measures it. The
+Team plan's published channel is email, so apply the plan's target (section 2) by hand:
+
+1. Note when the email arrived.
+2. Reply from the mailbox and ask for the **User ID** (section 5).
+3. Ask the person to open a request in the messenger or a form, so that it is recorded in the desk.
+4. Move the work to that case once it exists.
+
 **The live wait is retired** (D-2026-12-13-04 in
 `docs/decisions/2026-12-13-support-conversation-spine.md`; another record uses the same
 number): nobody waits on a timer for an operator. The old live-wait routes under `/api/support/handoff/` are removed and
@@ -109,12 +128,12 @@ a person in the messenger, the commitment they see is computed from the support
 hours settings and the case priority (section 14), which default to these
 targets:
 
-| Plan                                   | Channel and commitment                                                                                                                             |
-| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Local, BYOK, Free, Premium, Max, Ultra | Help centre, the support assistant, and a person on request. Target first response within 24 to 48 business hours (Monday to Friday, Central Time) |
-| Team                                   | Email. First response within 1 business day, Central Time                                                                                          |
-| Enterprise                             | A named contact. First response within 4 business hours for a service-down report, 1 business day otherwise                                        |
-| Premium support                        | Only as a negotiated line on an Enterprise order form                                                                                              |
+| Plan                                   | Channel and commitment                                                                                                                                                                                             |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Local, BYOK, Free, Premium, Max, Ultra | Help centre, the support assistant, and a person on request. Target first response within 24 to 48 business hours (Monday to Friday, Central Time)                                                                 |
+| Team                                   | Email. First response within 1 business day, Central Time                                                                                                                                                          |
+| Enterprise                             | A named contact: the founder, until somebody else has that job (`docs/compliance/enterprise-operations.md`, section 6). First response within 4 business hours for a service-down report, 1 business day otherwise |
+| Premium support                        | Only as a negotiated line on an Enterprise order form                                                                                                                                                              |
 
 There is no 24/7 coverage and no page may imply it. A Team or Enterprise plan
 is not queued below high priority, so it is not promised more than one business
@@ -168,20 +187,20 @@ sets it; change it in the case header when it is wrong. "First owner" is the
 staff role that acts first. "Goes to" is who gets it when the first owner cannot
 finish it; the CEO makes that step.
 
-| Category              | Value            | First check                                                                                                        | First owner | Goes to, and when                                                                                                        |
-| --------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------ | ----------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Account access        | `account_access` | Is it a lost password, a lost second factor, an appeal, or a stranger in the account?                              | Support     | CEO at once for recovery (section 5) and appeals. Security if somebody else may be in the account                        |
-| Billing               | `billing`        | Which payment, on web, Apple or Google? Is it already in Settings, Billing?                                        | Support     | Finance for an unknown or double charge, or a payment that gave no plan                                                  |
-| Refund                | `refund`         | What does the refund view say about the payment?                                                                   | Finance     | CEO above Finance's limit. Steps: `docs/runbooks/billing-support-and-refunds.md`                                         |
-| Subscription          | `subscription`   | What plan does the case panel show, and who bills it?                                                              | Support     | Finance when the plan and the payment disagree; engineering when Stripe is right and the product is wrong                |
-| Usage and limits      | `usage_limits`   | Which limit, and when does it reset? The panel shows it                                                            | Support     | Engineering when the count is wrong for the use shown                                                                    |
-| Technical problem     | `technical`      | Surface, version, steps, diagnostics. Look at `/status` and the open defects                                       | Support     | Engineering once it is reproduced, or at once when several people report the same                                        |
-| Models                | `models`         | Is the model in the plan? Do other models answer?                                                                  | Support     | Engineering when one provider fails for several people (`docs/runbooks/provider-outage.md`)                              |
-| Integrations          | `integrations`   | Is the connector released (`packages/contracts/types/src/connector-release.ts`)? Does a workspace policy block it? | Support     | Engineering when a released connector refuses a valid sign-in                                                            |
-| Privacy               | `privacy`        | Can the person do it in Settings, Account, or at `/privacy/requests`?                                              | Support     | CEO for a request the settings do not cover. Suspected exposure of data: `docs/runbooks/personal-data-breach.md` at once |
-| Accessibility barrier | `accessibility`  | Page, device, assistive technology, what is blocked                                                                | Support     | Engineering the same day. Always urgent                                                                                  |
-| Feedback              | `feedback`       | Is it really a defect?                                                                                             | Support     | Section 9. Thank the person; promise nothing                                                                             |
-| Something else        | `other`          | Give it a real category                                                                                            | Support     | CEO for legal letters, press, authorities or threats. Support does not answer those                                      |
+| Category              | Value            | First check                                                                                                                            | First owner | Goes to, and when                                                                                                                                                              |
+| --------------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Account access        | `account_access` | Is it a lost password, a lost second factor, an appeal, a stranger in the account, or a workspace rule (IP list, required two-factor)? | Support     | CEO at once for recovery (section 5) and appeals. Security if somebody else may be in the account. CEO for a workspace lockout: `docs/runbooks/organization-policy-lockout.md` |
+| Billing               | `billing`        | Which payment, on web, Apple or Google? Is it already in Settings, Billing?                                                            | Support     | Finance for an unknown or double charge, or a payment that gave no plan                                                                                                        |
+| Refund                | `refund`         | What does the refund view say about the payment?                                                                                       | Finance     | CEO above Finance's limit. Steps: `docs/runbooks/billing-support-and-refunds.md`                                                                                               |
+| Subscription          | `subscription`   | What plan does the case panel show, and who bills it?                                                                                  | Support     | Finance when the plan and the payment disagree; engineering when Stripe is right and the product is wrong                                                                      |
+| Usage and limits      | `usage_limits`   | Which limit, and when does it reset? The panel shows it                                                                                | Support     | Engineering when the count is wrong for the use shown                                                                                                                          |
+| Technical problem     | `technical`      | Surface, version, steps, diagnostics. Look at `/status` and the open defects                                                           | Support     | Engineering once it is reproduced, or at once when several people report the same                                                                                              |
+| Models                | `models`         | Is the model in the plan? Do other models answer?                                                                                      | Support     | Engineering when one provider fails for several people (`docs/runbooks/provider-outage.md`)                                                                                    |
+| Integrations          | `integrations`   | Is the connector released (`packages/contracts/types/src/connector-release.ts`)? Does a workspace policy block it?                     | Support     | Engineering when a released connector refuses a valid sign-in                                                                                                                  |
+| Privacy               | `privacy`        | Can the person do it in Settings, Account, or at `/privacy/requests`?                                                                  | Support     | CEO for a request the settings do not cover. Suspected exposure of data: `docs/runbooks/personal-data-breach.md` at once                                                       |
+| Accessibility barrier | `accessibility`  | Page, device, assistive technology, what is blocked                                                                                    | Support     | Engineering the same day. Always urgent                                                                                                                                        |
+| Feedback              | `feedback`       | Is it really a defect?                                                                                                                 | Support     | Section 9. Thank the person; promise nothing                                                                                                                                   |
+| Something else        | `other`          | Give it a real category                                                                                                                | Support     | CEO for legal letters, press, authorities or threats. Support does not answer those                                                                                            |
 
 ### What to attach
 
@@ -203,10 +222,16 @@ card number or a screenshot of somebody else's data.
 Engineering means the specialist for that area; `docs/company/organization.md`
 lists them. A defect that is reproduced also becomes a register row (section 9).
 
+### How to hand a case to the CEO
+
+Write an internal note with the facts under "What to attach", set the assignee to the CEO, and leave the status
+open. No email is sent for an assignment (section 15), so tell the CEO directly as well. Which direct channel that is has
+not been agreed: settle it on your first day.
+
 ### The path upwards
 
-1. **Customer to support.** Email, a form, or a person asked for in the
-   messenger (section 1); each is a case in the desk.
+1. **Customer to support.** A form, or a person asked for in the messenger (section 1), is a case in the
+   desk. An email is not: it stays in the mailbox and no deadline runs.
 2. **Support to engineering.** The CEO escalates the case from the desk's
    Actions with a summary a responder can act on:
    `POST /api/support/tickets/{id}/escalate`, CEO only, CSRF-checked. A closed ticket or an empty summary is refused.
@@ -259,6 +284,12 @@ in the product.
   break-glass grant: requested with a reason, approved by a second operator,
   expiring, and written to a hash-chained trail
   (`docs/runbooks/break-glass-production-access.md`).
+- **A person cannot sign in.** Take the first that fits; the customer text is
+  `apps/web/content/support/account-security.md`, "If you cannot sign in".
+  1. Forgotten password: **Forgot password?** on the sign-in page.
+  2. Lost authenticator: one of the backup codes.
+  3. Lost authenticator and codes, or the email address: <https://agiworkforce.com/recover>.
+  4. Advanced Account Security is on: only a recovery key works.
 - **Lost every sign-in factor.** A person who has lost the authenticator and
   every backup code files an access recovery request without signing in
   (`POST /api/support/recovery`, `apps/web/app/api/support/recovery/route.ts`;
@@ -312,6 +343,23 @@ the words.
 > the upgrade waitlist: you can join it, or continue to checkout with an access
 > code if you have one. Nothing is wrong with your account.
 
+The live site still shows a Basic plan and an "AGI Work" choice until `main` is deployed. If somebody asks, say that
+Basic is being removed and that no plan is on sale.
+
+**Outage: "Is it down?"** Authority: `/status`, and the text the incident lead gave
+(`docs/runbooks/incident-communication.md`).
+
+> Yes, some parts are not working now. The status page shows which:
+> https://agiworkforce.com/status. I do not have a time yet, and I will tell you
+> when I do.
+
+**Account: "I lost my authenticator and my backup codes."** Authority:
+`apps/web/content/support/account-security.md`, "If you cannot sign in". Use it once a request is in the desk.
+
+> We have your request. We can restore access only when we can confirm that the
+> account is yours, and we cannot do that yet. I cannot give you a date. If you
+> find a backup code, use it on the second-factor screen.
+
 **Billing: "Cancel my subscription."** Authority: the same article.
 
 > If you pay on the web, Settings, Billing, **Cancel plan** opens the billing
@@ -339,6 +387,9 @@ the words.
 > No. We hold no SOC 2 report, no ISO 27001 certificate and no third-party
 > penetration test report, and no audit is underway. Our security and trust
 > pages list what we do and what we have not done, with dates.
+
+For a security review, also say where the data is: until the move to our own machine, our database is hosted by Neon in
+the United States. The article `enterprise-security` on `main` already describes our own machine.
 
 **Security: "I think someone is in my account."** Authority:
 `apps/web/content/support/account-security.md`.
@@ -379,13 +430,12 @@ Stated so nobody promises it:
 
 ## 9. Triaging feedback and bug reports
 
-Written for one person. The targets below are internal working targets for
-the founder, not a promise to customers: `/support` publishes no response
-commitment for Free or the individual paid plans (section 2), and nothing here
-may be quoted to a customer as one.
+Written for one person. The published first-response target for each plan is on `/sla`
+(section 2). The targets below are about triage and fixing. They are internal, and nothing here may be
+quoted to a customer.
 
-**Intake, once each working day.** Open the founder console's Feedback tab
-(`/admin#feedback`) and its Support tab, and read the support inbox. Bug
+**Intake, once each working day.** Open the feedback inbox (`/admin/staff/support` for the
+Support role, `/admin#feedback` for the CEO) and the desk, and read the support inbox. Bug
 reports from signed-in accounts and new tickets arrive in the inbox by mail;
 signed-out reports and all other feedback arrive only in the Feedback tab. A
 bug-report mail goes out after the reporter's reply, within two hourly limits
@@ -414,7 +464,8 @@ severity.
 diagnostics: the server release says which deploy the reporter was on, the
 recent events show what failed just before. Search
 `audit/registers/known-flaws.md` by path or symptom; when a row exists, add
-nothing new and mark the report read. Otherwise reproduce on a local build with
+the date and the server release to it, never a second row or any customer detail, and
+mark the report read. Otherwise reproduce on a local build with
 a seeded account of the same plan (`pnpm dev:accounts seed`), never in the
 reporter's account; reading their content needs a break-glass grant
 (section 5).
@@ -430,7 +481,8 @@ recorded, and is reopened if a second report matches it.
 is answered. When the reporter needs an answer, **Reply with a ticket** opens a
 case in their name; answer it in the desk, and the reporter reads the reply in
 their support conversation and is emailed that there is one. A fix a user can see
-gets its `CHANGELOG.md` entry, which is what the release notes show.
+gets its `CHANGELOG.md` entry. The public page `/release-notes` shows `RELEASES` in
+`apps/web/lib/changelog-entries.ts`, which release-manager fills when the change is released.
 
 ## 10. Feedback loops for the beta and the public release
 
@@ -445,8 +497,9 @@ counted the same way.
 
 **Public release.** The daily intake and the weekly review continue. A
 release's blockers are checked against the week's High and Critical reports
-before it ships (`audit/blockers/`). Incidents are announced on `/status` and
-handled by `incident-response.md`, not answered report by report.
+before it ships (`audit/blockers/`). Incidents show as failing checks on `/status` and are
+handled by `incident-response.md`, not answered report by report. What to say is in
+`docs/runbooks/incident-communication.md`.
 
 **What each surface sends today.** Engineering owners for the gaps are the
 surface engineers; the change each needs is in the right-hand column.
@@ -472,11 +525,11 @@ outbox are separate staff-only tables, so nothing staff-only can reach the custo
 
 ## 12. Who does what
 
-| Role    | Where                                 | May                                                                                      |
-| ------- | ------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Support | `/admin/support` (`tickets.manage`)   | read cases, reply, add notes, assign, change status, priority, category, tags, take over |
-| Finance | refund review (`billing.refund_read`) | read refund-review cases; decide refunds within its limit (`billing.refund`)             |
-| CEO     | everything above                      | also escalate to engineering, restore account access, change support hours and targets   |
+| Role    | Where                                 | May                                                                                                                                                                                                                                                |
+| ------- | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Support | `/admin/support` (`tickets.manage`)   | read cases, reply, add notes, assign, change status, priority, category, tags, take over; at `/admin/staff/support` also read and triage feedback, look up an account, reset one account's usage, and give credits and banked resets within limits |
+| Finance | refund review (`billing.refund_read`) | read refund-review cases; decide refunds within its limit (`billing.refund`)                                                                                                                                                                       |
+| CEO     | everything above                      | also escalate to engineering, restore account access, change support hours and targets                                                                                                                                                             |
 
 Every route checks the capability on the server; what the desk hides is never the enforcement. A
 staff role reaches the desk from its role page (`/admin/staff/support`), whose Support desk panel

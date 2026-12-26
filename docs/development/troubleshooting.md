@@ -210,6 +210,11 @@ nested-transaction bugs.
 
 ## Mobile
 
+**A mobile Node test or the privacy check fails with "invalid privacy manifest or unavailable plist
+parser".** The hash-pinned XML parser is not set up in this checkout. Run
+`pnpm --filter @agiworkforce/mobile setup:privacy-parser` once. It installs into the ignored
+`apps/mobile/.cache/privacy-parser`; validation never installs it for you.
+
 **Every `className` stops applying after a dependency change.** A stale Metro
 cache. Clear it and restart the bundler; nothing in the styling code needs
 changing.

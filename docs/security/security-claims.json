@@ -1797,7 +1797,7 @@
       "id": "media-assets-purge-is-always-on",
       "section": "5.4 Gaps this section records rather than papers over",
       "kind": "prose",
-      "sentence": "`media_assets` and `project_knowledge_files` are purged by `cron/purge-deleted-media`, which is always on.",
+      "sentence": "`media_assets` and `project_knowledge_files` are purged by `cron/purge-deleted-media`, which is always on and removes them 30 days after the owner deleted them.",
       "implementation": [
         "apps/web/app/api/cron/purge-deleted-media/route.ts",
         "apps/web/lib/server/retention/deleted-project-files.ts"
@@ -2905,7 +2905,7 @@
       "id": "web-client-returns-the-action-hash",
       "section": "1.1d Agent approval level and exact-action consent",
       "kind": "prose",
-      "sentence": "Other runs still accept a decision without a hash, because the mobile, Chrome, VS Code, CLI and native desktop clients do not send one yet; the web app sends it with every decision and keeps it in the persisted approval projection.",
+      "sentence": "Other runs still accept a decision without a hash, because the mobile chat, Chrome and native desktop clients do not send one yet; the web app sends it with every decision and keeps it in the persisted approval projection.",
       "implementation": ["apps/web/lib/hooks/useChatStream.ts#action_hash"],
       "proof": [
         {
@@ -4663,19 +4663,8 @@
       "id": "cli-release-key-custody-table",
       "section": "CLI release signing key custody",
       "kind": "rows",
-      "rows": 2,
+      "rows": 3,
       "implementation": [".github/workflows/release-cli.yml#AGI_CLI_RELEASE_SIGNING_KEY"],
-      "why": "blocked-by-human"
-    },
-    {
-      "id": "cli-release-key-does-not-exist-yet",
-      "section": "CLI release signing key custody",
-      "kind": "prose",
-      "sentence": "`BLOCKED_BY_HUMAN`: the key pair does not exist yet, so every install and every `agi update --install` refuses until the owner generates it offline, stores the private half as the secret, and pins the public half.",
-      "implementation": [
-        "apps/web/public/install.sh#RELEASE_SIGNING_KEY",
-        "apps/cli/src/update_check.rs#verify_manifest"
-      ],
       "why": "blocked-by-human"
     },
     {

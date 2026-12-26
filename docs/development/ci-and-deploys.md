@@ -2,20 +2,22 @@
 
 Status: Current
 Owner: Platform/release
-Last updated: 2026-12-24
+Last updated: 2026-12-26
+
+"Current state" and "Schema prerequisites" were read on 2026-12-26; the rest was last read on 2026-12-24.
 
 ## Current state
 
-Read on 2026-12-12 with `gh workflow list --all`: `Deploy Production Surfaces`,
-`Deploy Staging Web`, `Release Desktop` (retained Tauri) and `Build & Upload Windows
-Installer` are `disabled_manually`, so none runs on a merge. Every other workflow
-named in this file is active, `Deploy Signaling Server` among them. Production web is
+Read on 2026-12-26: `Deploy Production Surfaces`, `Deploy Staging Web`, `Deploy Signaling Server`,
+`Release Desktop` (retained Tauri) and `Build & Upload Windows Installer` are disabled by hand on GitHub, so
+none runs on a merge. Every other workflow named in this file is active. The list is kept in
+`docs/architecture/release-architecture.md`, "Current state"; read it again with `gh workflow list --all`. Production web is
 deployed manually with the pinned Vercel CLI from a clean worktree: `vercel pull`,
 `vercel build --prod`, `vercel deploy --prebuilt --prod --skip-domain`, the production
 migrations, then `vercel promote` and verification. The ordered recipe is
 `docs/architecture/release-architecture.md`, section 12; the migration steps are
 `docs/runbooks/release-rollback.md`. `/api/version` on the production origin reports the
-commit and migration high-water mark it serves.
+commit it serves, and the migration high-water mark, which is null while the database does not answer.
 
 What production's database has applied is recorded in `scripts/config/production-migrations-applied.json`
 (`appliedThrough`, `recordedAt`, `ledgerCommit`), which owns that fact. On 2026-12-21 it
@@ -78,7 +80,8 @@ dependency in `scripts/config/migration-dependency-allowlist.json` never updates
 the production high-water mark or waives this deployment gate.
 
 Read `scripts/config/production-migrations-applied.json` before promoting code that reads a migration newer
-than its `appliedThrough`; on 2026-12-21 no migration in the chain was newer than 0486. A migration that code reads is applied
+than its `appliedThrough`; compare it with the newest file in `apps/web/db/neon`; on
+2026-12-26, 0487 and 0488 were waiting. A migration that code reads is applied
 before that code is promoted, never after.
 
 The recovery-batch store requires migration 0394, which is below the `appliedThrough` record and so

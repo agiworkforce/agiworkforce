@@ -25,7 +25,7 @@ Three points explain most of the department:
 
 | Role                                                                                          | Accountable for                                                                       | Maintains                                                                                                                                                               | Needs from others                                            | Done when                                                                                  |
 | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
-| [qa-lead](../../../.claude/agents/quality/qa-lead.md)                                         | What is tested, on which app, and to which level                                      | `knowledge-base/70-qa/README.md`, `knowledge-base/70-qa/start-here/`, `knowledge-base/70-qa/test-plans/README.md`                                                       | The journeys and their expected result, from product-manager | Every journey names its app, account, expected result and newest evidence, or says unknown |
+| [qa-lead](../../../.claude/agents/quality/qa-lead.md)                                         | What is tested, on which app, and to which level                                      | `docs/qa/`, `knowledge-base/70-qa/README.md`, `knowledge-base/70-qa/start-here/`, `knowledge-base/70-qa/test-plans/README.md`                                           | The journeys and their expected result, from product-manager | Every journey names its app, account, expected result and newest evidence, or says unknown |
 | [test-evidence-analyst](../../../.claude/agents/quality/test-evidence-analyst.md)             | The record: what is verified, on which build, and what has gone stale                 | `audit/ledger/verification-records.jsonl`, `audit/registers/known-flaws.md`, `knowledge-base/70-qa/results/`, `knowledge-base/70-qa/defects/`, `docs/work/QA_LEDGER.md` | Results from every tester                                    | Each record points to evidence that exists, and claims no more than its method shows       |
 | [independent-quality-auditor](../../../.claude/agents/quality/independent-quality-auditor.md) | A second look at finished work, made from the brief and not from the builder's report | Nothing. It writes no file                                                                                                                                              | The brief, the change and the report                         | Every criterion has a verdict from a check that could have failed                          |
 | [frontend-test-engineer](../../../.claude/agents/quality/frontend-test-engineer.md)           | Web screens: component tests, and using the web app like a person                     | The `web` folder in `knowledge-base/70-qa/evidence/`                                                                                                                    | A local build and test accounts                              | A failure was reproduced twice; a pass names build and account                             |
@@ -39,9 +39,8 @@ Three points explain most of the department:
 | [performance-test-engineer](../../../.claude/agents/quality/performance-test-engineer.md)     | Speed and load, always with the run behind the number                                 | `tools/load-test/README.md`                                                                                                                                             | A target that is not production, and allowed spend           | The run is recorded with workload, place, errors and raw result                            |
 
 Files in the `evidence` folders stay on the tester's computer (`knowledge-base/.gitignore`). A record
-names their path, so keep them. `docs/qa/` holds the steps that a person and an agent both follow. The
-roster names no owner for that folder yet. Until it does, the founder is accountable, qa-lead proposes
-changes and the main session writes them.
+names their path, so keep them. `docs/qa/` holds the steps that a person and an agent both follow. qa-lead
+owns them, and whoever runs a flow returns corrections.
 
 ## Decisions
 
@@ -131,4 +130,3 @@ severity, and recommends whether something is ready to show.
 - There is no list of unstable tests and no speed gate (`docs/standards/qa-governance.md`, section 9).
 - No load run has been recorded, so there is no capacity figure
   (`docs/runbooks/capacity-and-load-testing.md`).
-- `docs/qa/` has no owner in the roster.

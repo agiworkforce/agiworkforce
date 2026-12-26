@@ -96,7 +96,8 @@ critical and high levels and Semgrep (`.github/workflows/ci.yml`), and
 | Every 90 days per row                  | Trust ledger review                        | Owner named in the row      |
 | Per incident                           | Postmortem and follow-ups                  | Platform lead               |
 | Monthly                                | Incident follow-up review                  | Platform lead               |
-| Monthly, after the 5th                 | Cost review                                | Founder                     |
+| Monthly, before the 5th, 06:00 UTC     | Record last month's vendor invoices        | Founder                     |
+| Monthly, by the 10th                   | Finance routine and cost review            | Founder                     |
 | Monthly                                | Documentation index pass, deprecations due | Repository maintainers      |
 | Quarterly                              | Legal pages, provider and store policies   | Legal/compliance            |
 | Every 12 months per key                | Encryption key rotation                    | Platform lead               |
@@ -180,8 +181,10 @@ SLO objectives in `apps/web/lib/server/slo/catalogue.ts`, and closes or re-dates
 
 ### Monthly: cost review
 
-After the allocation cron runs on the 5th, follow `docs/runbooks/infrastructure-cost-allocation.md`
-and compare the month with the last. Figures go to the private archive only. Any change to a cron
+Record last month's vendor invoices **before** 06:00 UTC on the 5th, as
+`docs/runbooks/infrastructure-cost-allocation.md` says: the allocation cron runs then, and an invoice
+recorded later is not used. By the 10th, do the monthly finance routine in
+`docs/architecture/cost-accounting.md` and compare the month with the last. Figures go to the private archive only. Any change to a cron
 schedule keeps `pnpm check:vercel-cost-loops` and the cron contract green
 (`docs/runbooks/pre-launch-cost-posture.md`).
 
@@ -214,14 +217,14 @@ not prove: `docs/runbooks/business-continuity.md`. After the move the monthly dr
 
 ### Per release: release trains
 
-| Surface          | Trigger                              | Runbook                                           |
-| ---------------- | ------------------------------------ | ------------------------------------------------- |
-| Web              | Founder-requested manual deploy      | `docs/development/ci-and-deploys.md`              |
-| CLI              | `v-cli-*` tag                        | `docs/runbooks/cli-release.md`                    |
-| Desktop          | `v-cloud-desktop-*` tag              | `docs/runbooks/desktop-electron-macos-release.md` |
-| Mobile           | `v-mobile-*` tag, protected approval | `docs/runbooks/mobile-store-first-release.md`     |
-| Chrome extension | `v-ext-*` tag, protected approval    | `docs/runbooks/chrome-web-store-publish.md`       |
-| VS Code          | `v-vscode-*` tag, protected approval | `docs/runbooks/vscode-marketplace-publish.md`     |
+| Surface          | Trigger                              | Runbook                                                                                      |
+| ---------------- | ------------------------------------ | -------------------------------------------------------------------------------------------- |
+| Web              | Founder-requested manual deploy      | `docs/architecture/release-architecture.md`, section 12; `docs/runbooks/release-rollback.md` |
+| CLI              | `v-cli-*` tag                        | `docs/runbooks/cli-release.md`                                                               |
+| Desktop          | `v-cloud-desktop-*` tag              | `docs/runbooks/desktop-electron-macos-release.md`                                            |
+| Mobile           | `v-mobile-*` tag, protected approval | `docs/runbooks/mobile-store-first-release.md`                                                |
+| Chrome extension | `v-ext-*` tag, protected approval    | `docs/runbooks/chrome-web-store-publish.md`                                                  |
+| VS Code          | `v-vscode-*` tag, protected approval | `docs/runbooks/vscode-marketplace-publish.md`                                                |
 
 No fixed train is recorded; each surface ships when a change needs it and the founder asks. The
 owner of each train is the `Owner:` line of its runbook.

@@ -1,7 +1,7 @@
 # Extensions: MCP, connectors, plugins, skills and hooks
 
 Status: Current
-Owner: Integrations engineer
+Owner: Integrations
 Last updated: 2026-12-26
 
 The five ways to add something to AGI Workforce without changing its core code: what each one is,
@@ -195,12 +195,12 @@ A skill follows the open Agent Skills format: a folder whose `SKILL.md` has a na
 The model sees the name and description first, the body when it asks for it, and other files only when
 the body points to them. That keeps unused skills cheap.
 
-| Question                 | Hosted                                                                                             | CLI                                                                         |
-| ------------------------ | -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| Where do they come from? | `.agents/skills` in this repository, the person's own skills, installed plugins, connected servers | The project, the person's own folder, the account's skills, plugins         |
-| Who loads them?          | `apps/web/lib/services/skill-catalog-service.ts` over `packages/tools/skills`                      | `apps/cli/src/skills.rs`                                                    |
-| Which name wins?         | `PRECEDENCE` in `packages/tools/skills/src/merge.ts`; a server's skill is always last              | The order in `apps/cli/src/skills.rs`                                       |
-| What must be trusted?    | Our own are pinned by content in `skills-lock.json`                                                | A project's skills need the person's consent before the model hears of them |
+| Question                 | Hosted                                                                                                                                                                                                                                                                                                                                                                     | CLI                                                                         |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Where do they come from? | `.agents/skills` in this repository, the person's own skills, installed plugins, connected servers                                                                                                                                                                                                                                                                         | The project, the person's own folder, the account's skills, plugins         |
+| Who loads them?          | `apps/web/lib/services/skill-catalog-service.ts` over `packages/tools/skills`                                                                                                                                                                                                                                                                                              | `apps/cli/src/skills.rs`                                                    |
+| Which name wins?         | `PRECEDENCE` in `packages/tools/skills/src/merge.ts`; a server's skill is always last                                                                                                                                                                                                                                                                                      | The order in `apps/cli/src/skills.rs`                                       |
+| What must be trusted?    | Our own are pinned by content in `skills-lock.json`. Installed and uploaded ones are scanned first: a blocked one is refused, and an upload that needs review asks the person. An installed skill is served only as the bytes that were scanned. Once the model loads one, it counts as outside content for the approval rules (`docs/security/security.md`, section 1.1a) | A project's skills need the person's consent before the model hears of them |
 
 **Our own skills.** `skills-lock.json` pins every folder by a content hash and marks it `product` or
 `developer`. Only `product` skills reach customers (`packages/tools/skills/src/audience.ts`). A

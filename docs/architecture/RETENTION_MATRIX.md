@@ -31,6 +31,9 @@ always mean that rows stay for ever:
   `DEFAULT_ROLLOUT_EVALUATION_CONFIG` in the same file. The manifest has no rule for
   it, so the row below reads "no maximum" until `maximumAgeDays` in
   `deletion-manifest.ts` learns it. Correct the manifest, not the row.
+- **`background_jobs` is deleted after its queue's keep time.** The drain removes finished and
+  dead jobs after `retainFinishedDays` and `retainDeadDays` in `apps/web/lib/jobs/job-queues.ts`.
+  The manifest has no rule for that either.
 - **Some rows are deleted by a condition instead of an age.** Temporary chats, chats
   and files in Recently deleted, and expired share links have their own jobs
   (`apps/web/app/api/cron/purge-temporary-chats`,
@@ -44,6 +47,20 @@ always mean that rows stay for ever:
 
 This section was read against the code on 2026-12-26. The table itself was rendered
 on 2026-12-19, and the test named above keeps its list of stores equal to the code.
+
+## One uploaded file
+
+The question asked most, answered in one place:
+
+1. A file stays until its owner deletes it, or deletes the account.
+2. After a deletion it stays in Recently deleted for 30 days (`RECOVERY_WINDOW_DAYS` in
+   `apps/web/app/api/cron/purge-deleted-media/route.ts`). Then that daily job deletes the stored
+   bytes and the row. This job is always on, unlike the purge of chats and projects.
+3. A file from a temporary chat goes with the chat (`apps/web/app/api/cron/purge-temporary-chats`).
+4. Deleting the account deletes the bytes and the rows (`eraseUserMedia` in
+   `apps/web/lib/server/account-erasure.ts`). The `media_assets` row below names the workspace path only.
+5. A legal hold stops all of this for the files it covers (`docs/compliance/legal-hold-and-ediscovery.md`).
+6. Copies in database backups last as long as the backup: `docs/runbooks/database-backup-restore.md`.
 
 ## The table
 

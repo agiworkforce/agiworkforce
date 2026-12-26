@@ -5347,11 +5347,26 @@
       ]
     },
     {
+      "id": "account-recovery-needs-confirmed-owner",
+      "doc": "account-security",
+      "section": "If you cannot sign in",
+      "kind": "prose",
+      "sentence": "We can restore access only when we can confirm that the account is yours, and that may not be possible.",
+      "implementation": ["apps/web/app/api/support/staff/tickets/[ticketId]/recovery/route.ts"],
+      "proof": [
+        {
+          "kind": "copy",
+          "file": "apps/web/app/api/support/staff/tickets/[ticketId]/recovery/route.ts",
+          "text": "const { userId: staffUserId } = await requirePlatformAdmin(request);"
+        }
+      ]
+    },
+    {
       "id": "account-recovery-person-checks",
       "doc": "account-security",
       "section": "If you cannot sign in",
       "kind": "prose",
-      "sentence": "A person checks that the account is yours before removing the second factor or changing the sign-in email, the account owner is told a recovery was requested, and every other session is signed out when access is restored.",
+      "sentence": "The account owner is told a recovery was requested, and every other session is signed out when access is restored.",
       "implementation": ["apps/web/lib/support/tickets/recovery.ts"],
       "proof": [
         {
@@ -11019,6 +11034,15 @@
       "sentence": "Ctrl+N and Cmd+N are reserved by the browser for a new window, so the page never receives the keypress and nothing can be bound to it.",
       "implementation": ["apps/web/features/chat/hooks/use-keyboard-shortcuts.ts"],
       "why": "external-fact"
+    },
+    {
+      "id": "accounts-reader-lost-factor-pointer",
+      "doc": "accounts-and-sign-in",
+      "section": "Signing in",
+      "kind": "prose",
+      "sentence": "If you lost your authenticator, your backup codes or your email address, see [If you cannot sign in](https://agiworkforce.com/help/account-security).",
+      "implementation": [],
+      "why": "reader-instruction"
     },
     {
       "id": "cli-help-accounts-reader-code-recovery",

@@ -57,6 +57,10 @@ Parity means user-capability parity and workflow parity, not copying proprietary
 
 ## Launch Lock
 
+> Open conflict CX-009 (`audit/registers/contradictions.md`): this one-surface order and the six-surface
+> launch disagree, and the founder has not settled it. Current work is in `PLAN.md`, Current phase. Do
+> not use this section to refuse work on another surface.
+
 Public v1 launches with:
 
 - Local Mode: local-first chat and local tools where technically available.
@@ -235,7 +239,8 @@ is not recorded it is listed under "Open founder questions", not inferred.
 Business choices no record settles. Until answered, nothing here or in public copy assumes an
 answer. Questions that already have an owner are pointed to, not restated.
 
-1. **Public launch date.** Recording 2027-01-01, or another date, as public is open in
+1. **Public launch date.** Recording 2027-01-01, or another date, as public is open question 21 in
+   `audit/decisions/open-questions.md`, also listed in
    `docs/marketing/README.md` (Founder approval list, item 5) and
    `docs/runbooks/public-launch.md` ("Open decisions", item 4).
 2. **Opening paid plans.** Go-live timing for web checkout is step 1 of "[Billing / Stripe]
@@ -249,9 +254,10 @@ answer. Questions that already have an owner are pointed to, not restated.
    section 25 (Launch Lock above).
 5. **Enterprise motion.** Who sells Enterprise and Team, through which contact route, and
    whether any enterprise offer is made before the controls in "Enterprise path" are built.
-   Proposed for `audit/decisions/open-questions.md`.
+   Open question 25 in
+   `audit/decisions/open-questions.md`.
 6. **Launch spend.** Whether any paid acquisition (ads, sponsorships, paid listings) is
-   approved for launch; none is recorded, so the default is none. Proposed for
+   approved for launch; none is recorded, so the default is none. Open question 26 in
    `audit/decisions/open-questions.md`.
 7. **Cloud in the CLI and VS Code on Free.** Already open as question 18 in
    `audit/decisions/open-questions.md`.
@@ -408,11 +414,9 @@ The default empty chat state must include:
 - send/stop control,
 - visible Local, Your key or Cloud status where routing matters.
 
-Desktop must expose:
-
-- Local Mode,
-- Your key (Local Mode with the person's own key),
-- Cloud Managed mode, with enabled Free routes and separately gated paid routes.
+Desktop chat runs on Cloud only, with enabled Free routes and separately gated paid routes. Local and
+Your key are available only inside AGI Code (D-2026-09-15-04). Whether the public Desktop also gets a
+Local chat is open: `docs/product/requirements.md` section 25.
 
 Desktop sidebar must expose:
 
@@ -433,24 +437,12 @@ The account menu must include:
 - learn more,
 - logout.
 
-Settings must converge on these sections:
-
-- General
-- Appearance
-- Account
-- Privacy
-- Billing
-- Usage
-- Capabilities
-- Connectors
-- AGI Code
-- AGI in Chrome
-- Extensions
-- Developer
+Settings must converge on the sections listed in `docs/product/requirements.md` section 6.5, which also
+names the code that owns them.
 
 General settings must include profile, full name, what AGI should call the user, work description, instructions/preferences, voice, voice speed, notifications, response/completion/code settings, code permission requests, emails from AGI Code, web, dispatch, and dispatch messages.
 
-Appearance settings are their own page (owner decision, 2026-11-19) and must include theme, accent colour, contrast, motion, chat font, chat text size, code wrapping and code theme.
+Appearance settings are a section of their own, shown inside General on the Web (D-2026-12-09-14), and must include theme, accent colour, contrast, motion, chat font, chat text size, code wrapping and code theme.
 
 Account settings must include logout all devices, delete account, subscription cancellation warning, organization ID when applicable, active sessions, device, location, created, and updated.
 
@@ -536,8 +528,8 @@ whether the offer's admission enforces this is unverified, and whether the video
 offer reaches Free is an open owner question. These
 request caps are distinct from provider allowance units; availability is not a
 promise of capacity. Unknown availability preserves the draft and asks for retry,
-not Upgrade. Web exposes limited media; mobile restores the image fallback while
-its video UI remains paid-only. See `docs/runbooks/free-quota-models.md` for scope,
+not Upgrade. Web exposes limited media; mobile restores the image fallback, and
+its video UI is switched off (`FEATURES.videoGen` in `apps/mobile/lib/v1FeatureFlags.ts`). See `docs/runbooks/free-quota-models.md` for scope,
 accounting uncertainty and source-only validation limits.
 
 Video generation is requested through Google's interactions API for Gemini Omni

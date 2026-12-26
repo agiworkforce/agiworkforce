@@ -34,7 +34,7 @@ pass the paid-launch gate before self-serve paid acquisition opens.
 session that runs on Managed Cloud into the account's chat history after every turn. VS Code and local Desktop
 coding sessions run the same path; Local and BYOK sessions are never sent. CLI-SYNC-001, VS-SYNC-001 and
 DT-CODE-003 require an explicit handoff first, so code and requirement disagree. Which one changes is an open
-founder question in section 25 of `docs/product/requirements.md`.
+founder question (75 in `audit/decisions/open-questions.md`).
 
 ## Free Plan
 
@@ -77,7 +77,7 @@ and the launch gate is `docs/product/requirements.md` section 23.4.
 On the Cloud surfaces (Web, Desktop, Mobile, Chrome), after sign-in, the Free plan
 includes the following wherever the surface has the feature at all; which surface
 has which feature is `docs/product/surface-feature-matrix.md` (Chrome, for
-example, has no skills):
+example, has no connectors):
 
 - Cloud chat with Auto and the models Free may pick: the everyday class and one
   open-weight family; Auto stays on the everyday class (D-2026-12-01-04).

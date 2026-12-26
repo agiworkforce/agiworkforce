@@ -33,7 +33,7 @@
         "api keys"
       ],
       "description": "How to manage passkeys, two-factor authentication, your password, active sessions and API keys.",
-      "updated": "2026-12-13",
+      "updated": "2026-12-26",
       "source": "content/support/account-security.md",
       "onPhone": true,
       "chunks": [
@@ -91,7 +91,7 @@
           "ordinal": 7,
           "heading": "If you cannot sign in",
           "headingPath": "Passkeys, two-factor and active sessions › If you cannot sign in",
-          "text": "- **Forgotten password.** Reset it from the sign-in screen with **Forgot\n  password?**.\n- **Lost the phone with your authenticator.** Enter one of your backup codes at\n  the second-factor screen. Each backup code works once.\n- **Lost the authenticator and every backup code, or the email address.** Ask\n  for account recovery at /recover. A person checks that the account is yours\n  before removing the second factor or changing the sign-in email, the account\n  owner is told a recovery was requested, and every other session is signed\n  out when access is restored.\n- **Lost every passkey and security key with Advanced Account Security on.** On\n  the screen that asks for your passkey, choose to use a recovery key. We email\n  you that recovery started, and you finish it on the same device once the 48\n  hours are up. Then add a new passkey or security key and replace your\n  recovery keys. Support cannot do this for you, and the link that turns the\n  setting off works only for 48 hours after it was turned on; after that a\n  passkey, a security key or a recovery key is the only way in."
+          "text": "- **Forgotten password.** Reset it from the sign-in screen with **Forgot\n  password?**.\n- **Lost the phone with your authenticator.** Enter one of your backup codes at\n  the second-factor screen. Each backup code works once.\n- **Lost the authenticator and every backup code, or the email address.** Ask\n  for account recovery at /recover. A person reads the request. We can restore\n  access only when we can confirm that the account is yours, and that may not be\n  possible. The account owner is told a recovery was requested, and every other\n  session is signed out when access is restored.\n- **Lost every passkey and security key with Advanced Account Security on.** On\n  the screen that asks for your passkey, choose to use a recovery key. We email\n  you that recovery started, and you finish it on the same device once the 48\n  hours are up. Then add a new passkey or security key and replace your\n  recovery keys. Support cannot do this for you, and the link that turns the\n  setting off works only for 48 hours after it was turned on; after that a\n  passkey, a security key or a recovery key is the only way in."
         },
         {
           "id": "account-security#8",
@@ -134,7 +134,7 @@
         "sync"
       ],
       "description": "How to sign in, use one account on several devices and contact support about your account.",
-      "updated": "2026-10-05",
+      "updated": "2026-12-26",
       "source": "content/support/accounts-and-sign-in.md",
       "onPhone": true,
       "chunks": [
@@ -143,7 +143,7 @@
           "ordinal": 0,
           "heading": "Signing in",
           "headingPath": "Accounts and signing in › Signing in",
-          "text": "Open [Sign in](https://agiworkforce.com/login) and use the email address or sign-in\nprovider associated with your account. Follow the password or email-code option\nshown on screen.\n\nIf a verification code has not arrived, check your spam folder and confirm the\nemail address, then use **Resend code** when it becomes available. If you forgot\nyour account password, choose **Forgot password?** on the password screen."
+          "text": "Open [Sign in](https://agiworkforce.com/login) and use the email address or sign-in\nprovider associated with your account. Follow the password or email-code option\nshown on screen.\n\nIf a verification code has not arrived, check your spam folder and confirm the\nemail address, then use **Resend code** when it becomes available. If you forgot\nyour account password, choose **Forgot password?** on the password screen.\n\nIf you lost your authenticator, your backup codes or your email address, see\n[If you cannot sign in](https://agiworkforce.com/help/account-security)."
         },
         {
           "id": "accounts-and-sign-in#1",

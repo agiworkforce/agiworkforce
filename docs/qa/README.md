@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 One file of steps for each screen or tight group of screens. A person and an agent that uses the screen follow the same file. [INDEX.md](INDEX.md) lists the files, which are written, the order and the 20-minute smoke path; [TEMPLATE.md](TEMPLATE.md) is the form of a flow; [chat/composer-new-chat.md](chat/composer-new-chat.md) is the example to match. The generated lists in `knowledge-base/70-qa/test-plans/` stay the checklist of requirements; these files are the steps. Results go to the evidence records (last section).
 
@@ -265,7 +265,7 @@ Start an agent with: "Read docs/qa/README.md and docs/qa/chat/composer-new-chat.
 
 1. Reset the accounts you used: `pnpm dev:accounts reset <name>`. Chats, projects and files stay after that, so delete what you made, as each Reset says.
 2. A FAIL that came twice becomes a row in `audit/registers/known-flaws.md`, or adds to the row that exists.
-3. A flow that passed: `pnpm evidence:record --id <part or ledger id> --surface <app> --method runtime --outcome pass --evidence <path of run.md> --by <who>`.
+3. A flow that passed: `pnpm evidence:record --id <ledger id, for example S5.10> --surface <app> --method runtime --outcome pass --evidence agi-qa-runs/<run folder>/run.md --by <who>`. The name of a part is refused; find the item in `docs/product/requirements.md` or `knowledge-base/70-qa/test-plans/`. Write the evidence path without your home folder, because the record is public.
 4. Screenshots stay in your run folder. They never go into the repository, which other people can read.
 
 ## For writers

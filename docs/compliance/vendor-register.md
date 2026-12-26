@@ -39,6 +39,18 @@ last read, on 2026-12-25. `main` holds the version of 2026-12-25, which describe
 move and is recorded as not to be published before it (`docs/compliance/policy-versions.json`,
 `documents.subprocessors`). The Page column follows `main`.
 
+## How they bill us
+
+No amounts: those are in the private archive. Read from the code on 2026-12-26 (`INFRASTRUCTURE_VENDORS` and
+`FEATURE_RATE_CARD` in `packages/contracts/types/src/rate-card.ts`). No account was opened, so the founder
+completes the last row.
+
+| How it bills                           | Vendors                                                                                                  |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| A monthly fee, some with use on top    | Vercel, Clerk, Sentry, Resend                                                                            |
+| Per use, no fixed monthly fee recorded | Neon, Cloudflare R2, Upstash; model providers and gateways; web search, sandboxes and other priced tools |
+| Unknown                                | Every other company on this page, and whether a provider account runs on a prepaid balance               |
+
 ## Hosting and data
 
 Owner role: Infrastructure.
@@ -131,11 +143,11 @@ These receive data only when the assistant uses the tool, or when a person conne
 
 Owner role: Billing; Release management for the stores.
 
-| Vendor          | What it does, and where                                                                                                                 | Data it receives                                                                             | Mode  | Region               | Page                          | Today, then after the move                        | Runbook and replacement                                                                                                                                                      |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ----- | -------------------- | ----------------------------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Stripe          | Card payments, tax, invoices, customer portal (`apps/web/lib/server/payments/stripe-provider.ts`, `apps/web/app/api/stripe-webhook`)    | Payer name, address and card details, typed into Stripe's own form; plan and payment records | Cloud | United States (page) | Yes                           | Implemented; paid plans open in stages. Unchanged | [`billing-catalog-migration.md`](../runbooks/billing-catalog-migration.md), [`enterprise-billing.md`](../runbooks/enterprise-billing.md). No seam: a parallel implementation |
-| Apple App Store | iPhone distribution and purchases; purchase messages are checked on our server (`apps/web/lib/server/mobile-iap-store-verification.ts`) | Nothing sent back for a purchase check. Apple holds its own purchase records                 | Cloud | Not set              | No row, and the page says why | The app is in no store yet. Unchanged             | [`mobile-store-first-release.md`](../runbooks/mobile-store-first-release.md), [`mobile-store-products.md`](../runbooks/mobile-store-products.md). Cannot be replaced         |
-| Google Play     | Android distribution and purchases; purchase check (same file)                                                                          | The purchase token                                                                           | Cloud | United States (page) | Yes                           | The app is in no store yet. Unchanged             | The same two. Cannot be replaced                                                                                                                                             |
+| Vendor          | What it does, and where                                                                                                                 | Data it receives                                                                             | Mode  | Region               | Page                          | Today, then after the move                                                       | Runbook and replacement                                                                                                                                                      |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ----- | -------------------- | ----------------------------- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Stripe          | Card payments, tax, invoices, customer portal (`apps/web/lib/server/payments/stripe-provider.ts`, `apps/web/app/api/stripe-webhook`)    | Payer name, address and card details, typed into Stripe's own form; plan and payment records | Cloud | United States (page) | Yes                           | Implemented, checkout switched off; no plan is sold before 2027-01-01. Unchanged | [`billing-catalog-migration.md`](../runbooks/billing-catalog-migration.md), [`enterprise-billing.md`](../runbooks/enterprise-billing.md). No seam: a parallel implementation |
+| Apple App Store | iPhone distribution and purchases; purchase messages are checked on our server (`apps/web/lib/server/mobile-iap-store-verification.ts`) | Nothing sent back for a purchase check. Apple holds its own purchase records                 | Cloud | Not set              | No row, and the page says why | The app is in no store yet. Unchanged                                            | [`mobile-store-first-release.md`](../runbooks/mobile-store-first-release.md), [`mobile-store-products.md`](../runbooks/mobile-store-products.md). Cannot be replaced         |
+| Google Play     | Android distribution and purchases; purchase check (same file)                                                                          | The purchase token                                                                           | Cloud | United States (page) | Yes                           | The app is in no store yet. Unchanged                                            | The same two. Cannot be replaced                                                                                                                                             |
 
 ## Mail and notifications
 

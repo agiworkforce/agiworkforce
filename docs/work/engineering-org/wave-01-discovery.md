@@ -49,8 +49,8 @@ lead relayed between them. No discussion between members is recorded because non
   `46472849699` passed while logging "NOT RUN: Live model quality. Missing repository secret".
 - **CI on main (verified).** Last 25 push runs of `ci.yml`: 6 success, 10 failure, 8 cancelled,
   1 running.
-- **Free cost stop (verified).** Migration 0462 sets the shared `public_free_all_day` line to
-  $25.00 a day ($0.25 per active account, $10 floor) and pins the ceiling with a CHECK constraint.
+- **Free cost stop (verified).** Migration 0462 sets the shared `public_free_all_day` line and pins the ceiling with a CHECK constraint; the amounts are in
+  `apps/web/db/neon/0462_free_plan_open_to_every_account.sql`.
 - **Migration guard blind spot (verified).** `scripts/check-migration-dependencies.mjs` parses only
   `create table` and `add column`; `free-usage-program.ts:180,398` call functions created in 0462.
 - **CLI safety flaw (verified present in the register).** `CLI-SHELL-OPTION-SKIPS-NEVER-RUN-01`,
@@ -97,7 +97,7 @@ P1:
    or cancelled in 18 of the last 24 completed runs. (T4, T5)
 6. **Checks that report green without measuring:** rollback drill, live eval; the env-contract
    check has not completed since 2026-10-15. (T4, T5)
-7. **Free cost and capacity:** one shared $25/day stop with no per-network cap (one actor with many
+7. **Free cost and capacity:** one shared daily stop with no per-network cap (one actor with many
    accounts can exhaust it for everyone); one Free model with a single managed route; every
    OpenRouter route on one prepaid balance; provider funding unrecorded. (T1, T3)
 8. **Secret scanning and push protection off** on a public repository; no history scan runs. (T5)

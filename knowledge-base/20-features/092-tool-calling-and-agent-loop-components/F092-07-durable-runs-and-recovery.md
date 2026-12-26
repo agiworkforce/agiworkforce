@@ -23,6 +23,8 @@ Area: [92. Tool-calling and agent-loop components](README.md). Requirement items
 
 ## Status
 
+**A server component with no screen of its own.** In the code: built, on the web server. Seen working by a person: not recorded. "Does not apply" in the table means that no app has a screen for it, not that it is missing.
+
 Two separate questions: is the code there, and has a person seen it work. "Seen working" comes only from results of real runs recorded in the project's ledger.
 
 | App | In the code: this page's reading, 2026-11-24 | In the code: ledger audit, 2026-09-26 and later updates | Seen working by a person |

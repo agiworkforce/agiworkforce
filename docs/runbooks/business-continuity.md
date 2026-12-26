@@ -30,6 +30,9 @@ says whether it is true "today" or "after the move".
 
 ## Recovery point and recovery time
 
+The recovery point is how much data can be lost (often written RPO). The recovery time is how long it takes until the
+product works again (RTO).
+
 **Recovery point, database, today.** Any second inside Neon's history window
 (`history_retention_seconds` on the project). The repository does not record the window; the one drill that
 read it, on 2026-09-19, found 21,600 seconds, which is six hours. Damage that nobody notices for longer than
@@ -109,7 +112,8 @@ so if that account is lost, so is every copy of the database. That is the larges
 
 1. **Another Mac or a rented server**, the same containers: `docs/runbooks/self-host.md`, "Moving to a rented server".
 2. **Vercel and Neon**, as before the move: `docs/runbooks/self-host.md`, "Going back to Vercel". Works while both
-   projects exist. The public pages that name our hosts must change the same day.
+   projects exist, and only from a machine that runs: with the Mac gone, do way 1 first, then `move-back`. Putting a stored
+   backup straight into Neon is not built. The public pages that name our hosts must change the same day.
 3. **Nothing runs, but the data is safe**: say so on the status mirror and by the ways in
    `docs/runbooks/incident-communication.md`.
 

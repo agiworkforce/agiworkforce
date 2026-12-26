@@ -22,6 +22,8 @@ Area: [92. Tool-calling and agent-loop components](README.md). Requirement items
 
 ## Status
 
+**A component listed without an app of its own.** In the code: built, in the CLI (named agents and subagents) and on the web (the hosted Agents page; a hosted run has no subagents). Seen working by a person: not recorded. "Does not apply" in the table does not mean that it is missing.
+
 Two separate questions: is the code there, and has a person seen it work. "Seen working" comes only from results of real runs recorded in the project's ledger.
 
 | App | In the code: this page's reading, 2026-11-24 | In the code: ledger audit, 2026-09-26 and later updates | Seen working by a person |

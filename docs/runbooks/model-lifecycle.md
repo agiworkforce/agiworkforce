@@ -8,6 +8,9 @@ How to bring a model or a provider into AGI, change which model a family uses, u
 model out. Follow the steps in order. The words used here (model, route, family slot, qualification)
 are explained in [`model-registry.md`](../architecture/model-registry.md).
 
+This page describes `main`. Production can serve an older catalog and older ranking rules: compare the commit in
+[`release-architecture.md`](../architecture/release-architecture.md), "Current state", before you say what a customer gets.
+
 This runbook does not cover a provider that is down now
 ([`provider-outage.md`](provider-outage.md)), the free promotional models
 ([`free-quota-models.md`](free-quota-models.md)) or old API versions and app builds
@@ -73,7 +76,7 @@ deprecated from any stage. It can be removed only after it was deprecated.
 4. **Add its other routes**, if any, in `model-routes.json`. A gateway route needs an `upstreamPin`
    with the approved hosts, the region and the source.
 5. **Decide the plan.** Name it in `tierAllowedModels`. If Auto may use it, that happens through a
-   routing slot, not here.
+   routing slot, not here (see Let Auto use it).
 6. **Compile and check** (see Checks).
 7. **Probe it**, once approved. `pnpm probe:models` asks one tiny question of every registered model
    whose key you hold, through the real adapter, and writes `probes.json`. It cannot be limited to one
@@ -83,11 +86,26 @@ deprecated from any stage. It can be removed only after it was deprecated.
 9. **Open the pull request.** `.github/workflows/evals.yml` runs the certification gate on every model
    and route the branch adds. It wants a signed file in a `certifications` folder under `tools/evals/`;
    the format is in `tools/evals/README.md`. No such file exists yet, so the check stays red for a new
-   model until someone writes the first one.
+   model until someone writes the first one. It is not a required check: a red certification does not
+   block the merge, so the reviewer must look at it.
 10. **Update what customers read** in the same change (see What customers are told).
 
 A new model can be offered as a pick without holding a family slot. It still needs steps 1 to 6 and
 10, and step 9 still judges it.
+
+## Let Auto use it
+
+A family slot says which model of a family is the live one (`model-families.json`). A routing slot says
+which family Auto uses for a kind of work (`auto.slots` in `routing-policies.json`). Auto reaches a
+model only through a routing slot.
+
+1. If the family is new, add it to `model-families.json` with its id pattern and required capabilities.
+   Its first model is marked as seeded.
+2. Point a routing slot at it: `"modelKey": "family:<provider>/<family>"` in an entry of `auto.slots`.
+3. For a new slot, name it in `preferredSlots` of each task that should use it, and in
+   `tierAllowedSlots` of each plan that may.
+4. Run Checks and the routing conformance test,
+   `packages/ai/routing/src/__tests__/auto-route-conformance.test.ts`.
 
 ## Add a provider
 
@@ -268,7 +286,8 @@ inputs and all generated files together.
 
 **Open question.** The API documentation page says a model is announced before it goes and stays
 listed until its `deprecation_date`. The two-month rule takes it out earlier, and with no notice when
-the provider's date is already close. The founder has to choose which one holds. Until then, do not
+the provider's date is already close. A model replaced by a newer version gets no notice either: it is retired
+at once (`docs/standards/deprecation-policy.md`, "Open question: what API customers are promised"). The founder has to choose which one holds. Until then, do not
 promise API customers a notice period.
 
 ## Records to leave behind

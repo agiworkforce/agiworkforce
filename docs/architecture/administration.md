@@ -35,10 +35,12 @@ administers one customer's workspace and never reaches ours.
 | ----------------------------------- | ---------------------------------------------------- | --------------------------------------------------------- | ---------------------------------------------------------- |
 | Platform admin (the code says CEO)  | A user id listed in `AGI_PLATFORM_ADMIN_USER_IDS`    | `requirePlatformAdmin` in `apps/web/lib/auth-guards.ts`   | `/admin` and every control in this document                |
 | Staff member, one of five roles     | A row in `staff_roles` that a platform admin granted | `requireStaffCapability` in `apps/web/lib/auth-guards.ts` | `/admin/staff/<role>` and the pages that role's work needs |
-| Customer's workspace owner or admin | The customer, in their own workspace                 | The workspace permission grid and the caller's own plan   | Settings, Workspace, and the `/workspace` pages            |
+| Customer's workspace owner or admin | The customer, in their own workspace                 | The workspace permission grid and the workspace's plan    | Settings, Workspace, and the `/workspace` pages            |
 
 `/api/admin/sso` and `/api/admin/directory-sync` serve the third group in spite of their address.
-They check the caller's role in the workspace, never our allowlist.
+They check the caller's role in the workspace and the plan of the workspace the caller administers
+(`administeredOrganizationPlans` in `apps/web/lib/server/sso/sso-access.ts`), never our allowlist. A
+personal plan does not open them.
 
 ### What a staff member needs
 

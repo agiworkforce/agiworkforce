@@ -77,8 +77,9 @@ the secret is missing, on a developer's laptop too.
 
 **Low-power mode.** With `AGI_DB_LOW_POWER=1`, almost every job that runs more than once an hour answers
 `{"skipped":"db_low_power"}` after the first 15 minutes of each hour, so the database can sleep
-(`apps/web/lib/server/cron-low-power.ts`). A skipped run is not a fault. Whether production sets it is not
-known here; `docs/runbooks/capacity-and-load-testing.md` says what users notice.
+(`apps/web/lib/server/cron-low-power.ts`). A skipped run is not a fault. Its last recorded value in Production is on, from the release preparation of 31 October
+(`audit/live-check/neon-free-plan-readiness.md`). It has not been read again since.
+`docs/runbooks/capacity-and-load-testing.md` says what users notice.
 
 ### Add a scheduled job
 
@@ -88,13 +89,15 @@ known here; `docs/runbooks/capacity-and-load-testing.md` says what users notice.
 2. Make it safe to run twice and to stop halfway: take rows that are due, in batches, and commit each batch.
 3. Add it to `crons` in `vercel.json` with five fields. Give it a minute below 15, so low-power mode never
    starves it, and a time no other long job uses. If it runs more than once an hour, call
-   `lowPowerCronSkip()`.
+   `lowPowerCronSkip()`. Housekeeping runs once a day or less. A job that runs more often than once a day must also be
+   added to `PRODUCT_CADENCE_CRONS` (a promise to customers) or `MONITORING_CRONS` (never more often than the interval
+   set there) in `apps/web/__tests__/cron-schedule-coverage.test.ts`, with the reason in the comment above the lists.
 4. Add an entry to `apps/web/app/api/cron/deployable-components.json`: role, version with a changelog line,
    queues it writes to or reads from, and what a deploy does to its work.
 5. Declare the route under `machine` in `packages/contracts/types/src/route-authentication.json`.
 6. Run `pnpm check:cron-contract`, `pnpm check:route-account-gate`, and through `scripts/dev/light-job.sh` the
    tests `cron-registration.test.ts` and `deployable-components.test.ts` in `apps/web/app/api/cron`, and
-   `apps/web/__tests__/cron-low-power-window.test.ts`.
+   `cron-low-power-window.test.ts` and `cron-schedule-coverage.test.ts` in `apps/web/__tests__`.
 7. Add its time to the table in `knowledge-base/40-systems/observability-and-operations.md`.
 
 The self-hosted scheduler needs nothing more: it reads the new entry at the next release.
@@ -263,7 +266,10 @@ Points a newcomer misses:
 4. Answer 2xx only when the work is saved. Put slow work in the queue. Answer 503 with `Retry-After` when it could not be
    saved, so the sender tries again.
 5. Declare the route under `machine` in `route-authentication.json`, and its table in
-   `packages/contracts/types/src/idempotency-contract.json`.
+   `packages/contracts/types/src/idempotency-contract.json`. The guard knows a machine route by its verifier. If yours is
+   not in `apps/web/lib/triggers/trigger-signatures.ts` or another module of `MACHINE_PRINCIPALS` in
+   `scripts/check-route-account-gate.mjs`, add its module and symbol there. Then run `pnpm check:route-account-gate`. A new
+   table needs a migration: `knowledge-base/60-engineering/migrations.md`.
 
 ## Webhooks sent
 
@@ -335,7 +341,8 @@ These jobs exist because a process can die at any moment. Each one finds work no
    wait for the next hour. 500 or 503: read the log line; the database may be paused.
 3. **Is it one queue?** The staff console has a background jobs panel, fed by `/api/admin/background-jobs`. It shows
    waiting, running and dead jobs for each queue, the reason a job died, and a retry button. Fix the cause before you
-   retry.
+   retry. Only the platform administrator can open it ([`administration.md`](administration.md)). With the Engineering
+   role, ask the founder to read or retry the job.
 4. **Is a queue stuck?** The drain itself raises an alert when the oldest due job waits too long or leases run out. The
    limits are `JOB_HEALTH_THRESHOLDS` in `apps/web/lib/server/slo/job-health.ts`. If the timer itself stops, this alert and
    `health-probe` stop with it, and only an outside heartbeat can notice
@@ -370,8 +377,9 @@ These jobs exist because a process can die at any moment. Each one finds work no
 - `WEB-PR-REVIEW-DEBOUNCE-RACE-01`: two deliveries for one pull request at the same moment can start two reviews.
 - No code opens the Google Calendar watch channel that a calendar trigger waits for, so that trigger cannot fire until
   somebody registers the channel.
-- The deployed state of `AGI_DB_LOW_POWER` and of each webhook at its sender was not read here. The sender's settings page
-  and the project's environment settle it.
+- `AGI_DB_LOW_POWER` was last recorded as on in Production on 31 October
+  (`audit/live-check/neon-free-plan-readiness.md`) and not read again since. The state of each webhook at its sender was
+  not read. The project's environment and the sender's settings page settle them.
 - The checks above read source text and have known blind spots: `AUDIT-CRON-ROUTE-TEXT-CREDIT-01`,
   `AUDIT-CRON-SCHEDULE-VALIDATION-GAP-01`, `AUDIT-RETRY-REGISTRY-EMPTY-OBLIGATIONS-01`,
   `AUDIT-UNSAFE-RETRY-CALL-ARGUMENT-BINDING-01` and `AUDIT-IDEMPOTENCY-FENCE-NOOP-CREDIT-01`. A green check is not a

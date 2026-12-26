@@ -71,7 +71,8 @@ The general table is in [decisions-and-approvals.md](../decisions-and-approvals.
 2. `docs/runbooks/billing-support-and-refunds.md`, for money questions.
 3. The help centre as a user sees it, then the same articles in `apps/web/content/support/`.
 4. `docs/runbooks/incident-response.md`, "Customer notice" and "Severity".
-5. `apps/web/lib/surface-status.ts`, to know what a user can have at all.
+5. `docs/runbooks/organization-policy-lockout.md`, for a workspace locked out by its own rule.
+6. `apps/web/lib/surface-status.ts`, to know what a user can have at all.
 
 **First tasks.**
 

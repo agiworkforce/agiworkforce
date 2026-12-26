@@ -98,8 +98,12 @@ owns it and the tables that belong to it. Every table the migrations create is c
 domain. `pnpm check:domain-ownership` fails on a table nobody claims, a table two domains claim, and a
 claimed name no migration creates, so a new table is added to the register in the same change.
 
-Read it in both directions. To find who decides about a table, search the register for its name and open
-the `owner` path. To find where a feature keeps its data, open the domain. New code
+Read it in both directions. To find the code that owns a table, search the register for its name and open
+the `owner` path. The role that decides is the one whose write scope covers that path
+(`.agents/skills/agent-workforce/references/roster.md`); database-engineer owns the form of the table. For two shared
+tables the register names the domain and not the code that runs them: `background_jobs` belongs to
+`apps/web/lib/jobs`, and `slack_assistant_runs` to the Slack receiver
+(`background-work-and-events.md`). To find where a feature keeps its data, open the domain. New code
 outside the owner should reach the table through the owner's service, not with SQL of its own. The three
 dropped tables stay in the register because the migration text still creates them.
 

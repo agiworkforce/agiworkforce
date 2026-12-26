@@ -29,7 +29,7 @@ move to our own machine is decided and prepared, not done; a release there is `l
 | Workflows disabled by hand  | `deploy-production.yml`, `deploy-staging.yml`, `deploy-signaling-server.yml`, `release-desktop.yml` (the retained Tauri build) and `build-windows-release.yml`                                                                             |
 | Workflows that are active   | Every other one this file names, `release-cli.yml`, `release-desktop-cloud.yml` and `rollback-drill.yml` among them. Active does not mean it ever produced a release                                                                       |
 | Does a merge deploy?        | No. `vercel.json` sets `git.deploymentEnabled` to false, and the deploy workflows are off. Web is deployed by hand (section 12)                                                                                                            |
-| What is published?          | One GitHub release, `v-cli-0.0.1` (2026-11-21)                                                                                                                                                                                             |
+| What is published?          | One GitHub release, `v-cli-0.0.1` (2026-11-21). Chrome 0.0.5 and VS Code 0.0.1 preview, uploaded by hand, were in their stores when last read on 2026-12-04 (`docs/runbooks/public-launch.md`)                                             |
 | How does `main` move?       | Through the merge queue. The `main-protection` ruleset asks for a pull request with its threads resolved and the check `CI complete` (section 11)                                                                                          |
 
 Sections 1 to 4, 8 and 9 describe the contract the web workflows enforce when
@@ -64,32 +64,36 @@ A capability that passed all four is still not "seen working" until a run is rec
 Read in the code on 2026-12-26. "Default" is what a deployment without the setting or flag does; what production has
 set was not read. Everything merged after pull request 732 also waits for a deployment.
 
-| Capability                                                      | Status                                                                            | The switch, and its owner file                                                                                        | Default                        | What opens it                                                                                                                                       |
-| --------------------------------------------------------------- | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Credits without a plan                                          | Implemented on main, switched off, awaiting migration 0488, not deployed          | `platform.pay_per_use`, `apps/web/lib/feature-flags/platform-levers.ts`                                               | Off                            | 0488 before the code, then the six conditions in `docs/runbooks/release-rollback.md`                                                                |
-| An invite code that names no plan gives Free                    | Implemented on main, awaiting migration 0487, not deployed                        | None                                                                                                                  | -                              | The next production migration                                                                                                                       |
-| Paid upgrades for everybody                                     | Implemented on main, switched off                                                 | `billing.upgrades_open`, `apps/web/lib/feature-flags/billing-upgrades.ts`                                             | Closed, except with a code     | The founder, not before 2027-01-01 (R-07), with a live price catalog                                                                                |
-| Usage promotions                                                | Implemented on main, switched off                                                 | `billing.usage_promotions`, `apps/web/lib/feature-flags/usage-promotions.ts`                                          | Off                            | The founder creates one                                                                                                                             |
-| Ads pilot                                                       | Implemented on main, switched off                                                 | `ads.serving`, `ads.surface`, `ads.region`, `ads.provider.house`, `apps/web/lib/ads/flags.ts`                         | Off                            | The founder (`docs/decisions/2026-12-08-ads-pilot-built-switched-off.md`)                                                                           |
-| An agent on its own cloud computer                              | Implemented on main, switched off                                                 | `computer.agent_home`, `apps/web/lib/feature-flags/cloud-computer.ts`. Only an override that names one account counts | Off                            | The founder's open answers (`docs/specs/cloud-computer-agent/README.md`)                                                                            |
-| Model calls from inside an artifact                             | Implemented on main, switched off                                                 | `AGI_ARTIFACT_AI_ENABLED`, `apps/web/lib/server/artifact-ai-switch.ts`                                                | Off                            | The founder, and the consent text                                                                                                                   |
-| Chat files above the size a message carries                     | Implemented on main, switched off                                                 | `CHAT_LARGE_FILES_ENABLED`, `apps/web/lib/server/chat-file-intake/readiness.ts`                                       | Off                            | A deployed malware scanner; the same file checks the rest                                                                                           |
-| Cloud coding turns that survive a restart                       | Implemented on main, switched off by default                                      | `AGI_DURABLE_CODE_TURNS`, `apps/web/lib/workflows/start-cloud-code-turn-workflow.ts`                                  | Off                            | One turn watched working                                                                                                                            |
-| Decisions made by a small model                                 | Implemented on main, switched off                                                 | `decision.*`, `apps/web/lib/feature-flags/decision-flags.ts`                                                          | Off                            | A passed evaluation, then shadow (`docs/specs/semantic-decisions/system-design.md`)                                                                 |
-| Remote Control and pairing                                      | Implemented on main, switched off; shown as "Coming soon", and the server refuses | `REMOTE_CONTROL_RELEASE_STATE`, `packages/contracts/types/src/remote-control-release.ts`                              | Coming soon                    | A deployed relay, and the founder (R-02)                                                                                                            |
-| Company sign-in (SSO)                                           | Implemented on main, switched off; "Coming soon", and the server refuses          | `ENTERPRISE_SSO_RELEASE_STATE`, `packages/contracts/types/src/sso-release.ts`                                         | Coming soon                    | The identity vendor's paid plan, and the founder                                                                                                    |
-| Connectors                                                      | Partially implemented: a named list is released, the rest is "Coming soon"        | `SELECTIVELY_RELEASED_CONNECTOR_IDS`, `packages/contracts/types/src/connector-release.ts`                             | Coming soon                    | For one more: one full run recorded. For any in production: `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` there (`docs/runbooks/connector-oauth-apps.md`) |
-| Final deletion of items in Recently deleted                     | Implemented on main, switched off                                                 | `platform.soft_deleted_purge`, `apps/web/lib/feature-flags/platform-levers.ts`                                        | Off: the job only reports      | The founder. It is a published promise (`WEB-RECENTLY-DELETED-PURGE-DISABLED-01`)                                                                   |
-| AGI Code view in Desktop                                        | Implemented on main, switched off and not packaged                                | The `agiCode` preference, `apps/desktop/electron/garnishCore.ts`                                                      | Off                            | Packaging and signing ([`agi-code.md`](agi-code.md))                                                                                                |
-| Purchases inside the phone apps                                 | Implemented on main, switched off                                                 | `nativePurchases` in `apps/mobile/src/features/billing/storePurchases.json`, and `MOBILE_IAP_ENABLED`                 | Off                            | Store agreements, a new build                                                                                                                       |
-| Phone features left out of the first version                    | Implemented on main in part, compiled off                                         | `FEATURES`, `apps/mobile/lib/v1FeatureFlags.ts`                                                                       | Off for each `false`           | A product decision, a new build                                                                                                                     |
-| Video chosen by Auto                                            | Switched off: the slot is empty. A person can still pick a video model            | `video_generation` in `packages/ai/model-registry/catalog/routing-policies.json`                                      | Unavailable                    | One paid probe and an evaluation (`docs/runbooks/model-lifecycle.md`)                                                                               |
-| The newer chat system prompt                                    | Implemented on main, not in use                                                   | `CHAT_SYSTEM_PROMPT_PINNED_VERSION`, `apps/web/lib/prompts/chat-system-prompt.ts`                                     | The pinned, older one          | Its evaluation gate                                                                                                                                 |
-| Premium models for Free during an event                         | Implemented on main, switched off                                                 | `AGI_EVENT_ENABLED`, `apps/web/lib/server/event-access.ts`                                                            | Off                            | The founder                                                                                                                                         |
-| Our own runners and download store                              | Implemented on main, switched off                                                 | The repository variable `AGI_RUNNERS`; `apps/web/lib/releases/downloads.json`                                         | GitHub's machines and releases | `docs/runbooks/private-repository.md`                                                                                                               |
-| Production on our own machine                                   | Implemented on main, not deployed                                                 | `infrastructure/self-host`                                                                                            | Vercel and Neon                | `docs/MAC_STUDIO_SETUP.md`                                                                                                                          |
-| Desktop and the phone apps                                      | Implemented on main, never released                                               | `SURFACE_STATUS`, `apps/web/lib/surface-status.ts` (a label; the release itself is a tag)                             | Coming soon                    | Section 1, and the blockers it names                                                                                                                |
-| Rewinding a CLI chat also removes the messages from the account | Implemented on branch (PR 741)                                                    | -                                                                                                                     | -                              | The merge, then a CLI release                                                                                                                       |
+| Capability                                                                            | Status                                                                                                         | The switch, and its owner file                                                                                                                 | Default                        | What opens it                                                                                                                                       |
+| ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Credits without a plan                                                                | Implemented on main, switched off, awaiting migration 0488, not deployed                                       | `platform.pay_per_use`, `apps/web/lib/feature-flags/platform-levers.ts`                                                                        | Off                            | 0488 before the code, then the six conditions in `docs/runbooks/release-rollback.md`                                                                |
+| An invite code that names no plan gives Free                                          | Implemented on main, awaiting migration 0487, not deployed                                                     | None                                                                                                                                           | -                              | The next production migration                                                                                                                       |
+| Paid upgrades for everybody                                                           | Implemented on main, switched off                                                                              | `billing.upgrades_open`, `apps/web/lib/feature-flags/billing-upgrades.ts`                                                                      | Closed, except with a code     | The founder, not before 2027-01-01 (R-07), with a live price catalog                                                                                |
+| Usage promotions                                                                      | Implemented on main, switched off                                                                              | `billing.usage_promotions`, `apps/web/lib/feature-flags/usage-promotions.ts`                                                                   | Off                            | The founder creates one                                                                                                                             |
+| Ads pilot                                                                             | Implemented on main, switched off                                                                              | `ads.serving`, `ads.surface`, `ads.region`, `ads.provider.house`, `apps/web/lib/ads/flags.ts`                                                  | Off                            | The founder (`docs/decisions/2026-12-08-ads-pilot-built-switched-off.md`)                                                                           |
+| An agent on its own cloud computer                                                    | Implemented on main, switched off                                                                              | `computer.agent_home`, `apps/web/lib/feature-flags/cloud-computer.ts`. Only an override that names one account counts                          | Off                            | The founder's open answers (`docs/specs/cloud-computer-agent/README.md`)                                                                            |
+| Model calls from inside an artifact                                                   | Implemented on main, switched off                                                                              | `AGI_ARTIFACT_AI_ENABLED`, `apps/web/lib/server/artifact-ai-switch.ts`                                                                         | Off                            | The founder, and the consent text                                                                                                                   |
+| Chat files above the size a message carries                                           | Implemented on main, switched off                                                                              | `CHAT_LARGE_FILES_ENABLED`, `apps/web/lib/server/chat-file-intake/readiness.ts`                                                                | Off                            | A deployed malware scanner; the same file checks the rest                                                                                           |
+| Cloud coding turns that survive a restart                                             | Implemented on main, switched off by default                                                                   | `AGI_DURABLE_CODE_TURNS`, `apps/web/lib/workflows/start-cloud-code-turn-workflow.ts`                                                           | Off                            | One turn watched working                                                                                                                            |
+| Decisions made by a small model                                                       | Implemented on main, switched off                                                                              | `decision.*`, `apps/web/lib/feature-flags/decision-flags.ts`                                                                                   | Off                            | A passed evaluation, then shadow (`docs/specs/semantic-decisions/system-design.md`)                                                                 |
+| Remote Control and pairing                                                            | Implemented on main, switched off; shown as "Coming soon", and the server refuses                              | `REMOTE_CONTROL_RELEASE_STATE`, `packages/contracts/types/src/remote-control-release.ts`                                                       | Coming soon                    | A deployed relay, and the founder (R-02)                                                                                                            |
+| Company sign-in (SSO)                                                                 | Implemented on main, switched off; "Coming soon", and the server refuses                                       | `ENTERPRISE_SSO_RELEASE_STATE`, `packages/contracts/types/src/sso-release.ts`                                                                  | Coming soon                    | The identity vendor's paid plan, and the founder                                                                                                    |
+| Connectors                                                                            | Partially implemented: a named list is released, the rest is "Coming soon"                                     | `SELECTIVELY_RELEASED_CONNECTOR_IDS`, `packages/contracts/types/src/connector-release.ts`                                                      | Coming soon                    | For one more: one full run recorded. For any in production: `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` there (`docs/runbooks/connector-oauth-apps.md`) |
+| Final deletion of items in Recently deleted                                           | Implemented on main, switched off                                                                              | `platform.soft_deleted_purge`, `apps/web/lib/feature-flags/platform-levers.ts`                                                                 | Off: the job only reports      | The founder. It is a published promise (`WEB-RECENTLY-DELETED-PURGE-DISABLED-01`)                                                                   |
+| AGI Code view in Desktop                                                              | Implemented on main, switched off and not packaged                                                             | The `agiCode` preference, `apps/desktop/electron/garnishCore.ts`                                                                               | Off                            | Packaging and signing ([`agi-code.md`](agi-code.md))                                                                                                |
+| Connected apps in artifacts                                                           | Implemented on main, switched off; the server answers 403                                                      | `CONNECTOR_RELEASE_STATE`, `packages/contracts/types/src/connector-release.ts`; the gate is `apps/web/lib/services/artifact-connector-gate.ts` | Coming soon                    | The general connector release                                                                                                                       |
+| Fast mode                                                                             | Implemented on main, offered by no model                                                                       | `fastTier` in `packages/ai/model-registry/catalog/models.curation.json`                                                                        | Not shown                      | A model that has it, and question 27 in `audit/decisions/open-questions.md`                                                                         |
+| Health records and bank accounts                                                      | Partially implemented, not available                                                                           | No switch; `docs/decisions/2026-09-27-founder-decisions.md`, D-2026-09-28-08                                                                   | Not available                  | The founder's vendor agreement, and legal review                                                                                                    |
+| The model catalog of 2026-12-22 to 24, and routing that prefers the model's own maker | Implemented on main, not deployed (PR 736). Production serves an older catalog with other models in some slots | None                                                                                                                                           | -                              | The next web deployment                                                                                                                             |
+| Purchases inside the phone apps                                                       | Implemented on main, switched off                                                                              | `nativePurchases` in `apps/mobile/src/features/billing/storePurchases.json`, and `MOBILE_IAP_ENABLED`                                          | Off                            | Store agreements, a new build                                                                                                                       |
+| Phone features left out of the first version                                          | Implemented on main in part, compiled off                                                                      | `FEATURES`, `apps/mobile/lib/v1FeatureFlags.ts`                                                                                                | Off for each `false`           | A product decision, a new build                                                                                                                     |
+| Video chosen by Auto                                                                  | Switched off: the slot is empty. A person can still pick a video model                                         | `video_generation` in `packages/ai/model-registry/catalog/routing-policies.json`                                                               | Unavailable                    | One paid probe and an evaluation (`docs/runbooks/model-lifecycle.md`)                                                                               |
+| The newer chat system prompt                                                          | Implemented on main, not in use                                                                                | `CHAT_SYSTEM_PROMPT_PINNED_VERSION`, `apps/web/lib/prompts/chat-system-prompt.ts`                                                              | The pinned, older one          | Its evaluation gate                                                                                                                                 |
+| Premium models for Free during an event                                               | Implemented on main, switched off                                                                              | `AGI_EVENT_ENABLED`, `apps/web/lib/server/event-access.ts`                                                                                     | Off                            | The founder                                                                                                                                         |
+| Our own runners and download store                                                    | Implemented on main, switched off                                                                              | The repository variable `AGI_RUNNERS`; `apps/web/lib/releases/downloads.json`                                                                  | GitHub's machines and releases | `docs/runbooks/private-repository.md`                                                                                                               |
+| Production on our own machine                                                         | Implemented on main, not deployed                                                                              | `infrastructure/self-host`                                                                                                                     | Vercel and Neon                | `docs/MAC_STUDIO_SETUP.md`                                                                                                                          |
+| Desktop and the phone apps                                                            | Implemented on main, never released                                                                            | `SURFACE_STATUS`, `apps/web/lib/surface-status.ts` (a label; the release itself is a tag)                                                      | Coming soon                    | Section 1, and the blockers it names                                                                                                                |
+| Rewinding a CLI chat also removes the messages from the account                       | Implemented on branch (PR 741)                                                                                 | -                                                                                                                                              | -                              | The merge, then a CLI release                                                                                                                       |
 
 When you switch one on, delete its row in the same change and add the user-facing line to `CHANGELOG.md`. When you
 merge something that is not on, add its row.
@@ -100,7 +104,8 @@ The order follows from the gates. Dates, and whether the Free launch comes befor
 founder's: `docs/runbooks/public-launch.md`, "Dates and what they mean".
 
 1. **The database answers again.** Nothing below it can start.
-2. **Migrations 0487 and 0488,** in one run, after the candidate was built (R-03).
+2. **Migrations 0487 and 0488,** in one run, after the candidate was built (R-03). If the move comes first, they run on
+   the Mac's copy with `live.sh migrate`, not on Neon.
 3. **The web application** from a green commit on `main`, at the home that is chosen. The policy pages on `main`
    describe our own machine as the home, so they go live together with the move or must be changed first.
 4. **The CLI.** `apps/cli/Cargo.toml` names the next version. VS Code and Desktop both use it, so they follow it.
@@ -209,7 +214,9 @@ it.
 Rollback is the reverse of deployment in one respect only: code goes back, the
 database does not.
 
-1. Roll the code back first. `workflow_dispatch` on `deploy-production.yml`
+1. Roll the code back first. **Today** run
+   `node scripts/release/rollback.mjs --reason "..."` from a laptop, because the workflow is disabled
+   (`docs/runbooks/release-rollback.md`, "From a laptop"). When it is enabled, `workflow_dispatch` on `deploy-production.yml`
    with `rollback: true` and a required `rollback_reason` runs
    `scripts/release/rollback.mjs`, which resolves the last ready deployment
    before the one serving, requests the rollback, appends to the release audit
@@ -258,10 +265,8 @@ Mobile carries its own release state in
 `apps/mobile/src/features/release-state/mobileReleaseState.json`, because a
 store build cannot be changed after submission.
 
-Before running mobile Node tests or privacy release checks locally, run
-`pnpm --filter @agiworkforce/mobile setup:privacy-parser`. This installs the
-hash-pinned XML parser into the ignored mobile `.cache/privacy-parser` environment.
-CI prepares the same environment before those checks; validation never installs
+Mobile Node tests and privacy release checks need a hash-pinned XML parser, set up once per checkout
+(`docs/development/troubleshooting.md`, Mobile). CI prepares the same environment before those checks; validation never installs
 dependencies and refuses an unavailable parser.
 
 ## 7. Approvals and credentials
@@ -275,15 +280,15 @@ and fails rather than deploying without them.
 No release credential is in this repository. Each one is a GitHub secret read by
 the workflow that needs it:
 
-| Surface         | Secrets it needs                                                                                                |
-| --------------- | --------------------------------------------------------------------------------------------------------------- |
-| Web and sandbox | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `VERCEL_AUTOMATION_BYPASS_SECRET`                         |
-| Migrations      | `AGI_DATABASE_URL`, `NEON_DATABASE_URL`                                                                         |
-| CLI             | `AGI_CLI_RELEASE_SIGNING_KEY`, `SENTRY_DSN_CLI`                                                                 |
-| Public Desktop  | `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_API_KEY`, `APPLE_API_ISSUER`, `APPLE_API_PRIVATE_KEY` |
-| Retained Tauri  | `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, `APPLE_CERTIFICATE`, `APPLE_API_KEY`         |
-| Mobile          | `EXPO_TOKEN`, `ASC_API_KEY_ID`, `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON_BASE`                                         |
-| Incident paging | `PAGER_WEBHOOK_URL`                                                                                             |
+| Surface         | Secrets it needs                                                                                                                 |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Web and sandbox | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `VERCEL_AUTOMATION_BYPASS_SECRET`                                          |
+| Migrations      | `AGI_DATABASE_URL`, `NEON_DATABASE_URL`                                                                                          |
+| CLI             | `AGI_CLI_RELEASE_SIGNING_KEY`, `SENTRY_DSN_CLI`                                                                                  |
+| Public Desktop  | `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_API_KEY`, `APPLE_API_ISSUER`, `APPLE_API_PRIVATE_KEY`                  |
+| Retained Tauri  | `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, `APPLE_CERTIFICATE`, `APPLE_API_KEY`                          |
+| Mobile          | `EXPO_TOKEN`, `ASC_API_KEY_ID`, `ASC_API_KEY_ISSUER_ID`, `ASC_API_PRIVATE_KEY_BASE64`, `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON_BASE64` |
+| Incident paging | `PAGER_WEBHOOK_URL`                                                                                                              |
 
 `scripts/check-action-pins.sh`, run by `.github/workflows/actions-pinned-check.yml`,
 holds every action, GitHub's own included, to a full commit SHA, so a release
@@ -292,8 +297,10 @@ credential is never handed to a tag someone else can move.
 ## 8. Emergency and hotfix paths
 
 There is no path that skips CI. A hotfix is an ordinary commit to `main` that
-goes through the same gate, which is a deliberate choice: the gate is minutes,
-and a build that skipped it is a build nobody can roll back to with confidence.
+goes through the same gate, which is a deliberate choice: a build that skipped it is a build nobody can roll back to with
+confidence. Plan for hours. One CI run can take about two hours (`docs/development/ci-and-deploys.md`,
+"Merge queue", gives the measured figure), and a fix passes it on the pull request, in the queue and
+on `main`. So roll back or use a kill switch first, then fix.
 
 What the emergency path actually is:
 
@@ -302,7 +309,7 @@ What the emergency path actually is:
 - **A capability misbehaving.** The kill switch for that feature, from its
   `FeatureGovernance` record, through `/api/admin/feature-flags/kill-switches`.
   This changes behaviour without a deployment.
-- **Actions itself down.** `docs/runbooks/release-rollback.md` section "From a
+- **Actions itself down, or the deploy workflow disabled, as today.** `docs/runbooks/release-rollback.md` section "From a
   laptop, when Actions is the thing that is down" is the manual path, and it is
   the only sanctioned way to act outside a workflow run.
 
@@ -364,10 +371,15 @@ check, produces no baseline and gates no release.
 
 Nothing here runs unless the founder asks for the deploy in that request
 (AGENTS.md section 6; R-01 in `docs/decisions/2026-11-28-recorded-founder-instructions.md`).
-The Vercel commands are the ones `deploy-production.yml` runs, with the CLI
-version pinned there (`npm install --global vercel@...` in that file). The migration steps are owned by
+The Vercel commands are the ones `deploy-production.yml` runs. Use the CLI version pinned there
+(`npm install --global vercel@...` in that file): a comment in the workflow records that newer versions
+failed while packaging. The hand deploys of 2026-12-21 used a newer one and worked, so a newer one is the
+fallback and not the rule. The migration steps are owned by
 `docs/runbooks/release-rollback.md`, "Deploying by hand: migrations first".
 
+0. Export `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`; the founder holds them. A clean worktree
+   has no `.vercel` folder, and the CLI finds the project through these. Read `/api/version` and write down its
+   `deploymentId`: it is the way back.
 1. Start from a clean worktree at a `main` commit whose `CI`, `CodeQL analysis`,
    `Priority Level 1 tests` and `Security scanning` push runs are green
    (`scripts/config/deploy-gates.json`).
@@ -378,20 +390,44 @@ version pinned there (`npm install --global vercel@...` in that file). The migra
    Add `--env AGI_RELEASE_SHA=<the commit>`: the hand deploys of 2026-12-21 (CLI 69,
    from a git worktree) sent no git metadata, so without it `/api/version` reports
    commit "unknown" and `scripts/verify-deployment.mjs <url> <commit>` fails.
-4. Apply pending migrations: `pnpm db:migrate -- apply --target production
---confirm-production`, then `pnpm db:migrate -- verify`. Code that reads a
-   migration's schema must not serve before this step (migration 0453, and 0463
-   for the Free hold cap: `audit/decisions/founder-actions.md`). D-2026-12-03-02
+4. Apply pending migrations. Read the production address with `neonctl connection-string` into
+   `AGI_DATABASE_URL` without printing it (D-2026-12-03-02). The runner takes `AGI_DATABASE_URL`, then
+   `DATABASE_URL`, then `NEON_DATABASE_URL`, and `--target production` does not check that the address is
+   production's. So run `pnpm db:migrate -- status` first: the newest applied migration must be the one in
+   `scripts/config/production-migrations-applied.json`, and the pending ones exactly the files you expect.
+   Then `pnpm db:migrate -- apply --target production --confirm-production`, then
+   `pnpm db:migrate -- verify`. Code that reads a migration's schema must not serve before this step (today 0488: without it tool,
+   task and Deep Research turns fail; `docs/runbooks/release-rollback.md`). D-2026-12-03-02
    replaced the backup-branch step of R-03 and D-2026-12-02-17: no backup or
    rehearsal branch is created unless the founder asks for one.
    Record the new number in `scripts/config/production-migrations-applied.json`
    at this step and commit it (`git log` on that file shows how earlier deploys did it).
-5. Probe the candidate on its own URL, then `vercel promote <url> --yes`, then
-   verify the serving path with `scripts/verify-deployment.mjs` and read
-   `/api/version`.
-   Evidence level of this section: the commands are read from the workflow and the
-   runbook. The repository records what each hand deploy applied to the database, not
-   a log of its steps.
+5. Probe the candidate on its own URL. The project's protection answers 401 there without the bypass header;
+   that 401 is Vercel's login and not our app:
+
+   ```sh
+   curl -sS -H "x-vercel-protection-bypass: $VERCEL_AUTOMATION_BYPASS_SECRET" <url>/api/health
+   curl -sS -H "x-vercel-protection-bypass: $VERCEL_AUTOMATION_BYPASS_SECRET" <url>/api/version
+   ```
+
+   Both must answer 200, and the commit must be the one you deploy.
+
+6. `vercel promote <url> --yes`. Then run `node scripts/verify-deployment.mjs https://agiworkforce.com <commit>`
+   and read `/api/version`. If either is wrong: `docs/runbooks/release-rollback.md`, "From a laptop".
+
+Evidence level of this section: the commands are read from the workflow and the
+runbook. The repository records what each hand deploy applied to the database, not
+a log of its steps.
+
+### The artifact address
+
+The steps above do not deploy the artifact sandbox, and today nothing else does. It needs a deploy only when
+`infrastructure/sandbox` changed. The steps are the `deploy-sandbox` job of `deploy-production.yml`, for
+the host Vercel: take the project from `infrastructure/sandbox/deploy-target.json` and not from the web project's
+variables, copy the folder to a place outside any Git worktree, run `infrastructure/sandbox/configure.mjs` on the
+copy, remove the build files the job removes, then `vercel pull`, `vercel build --prod` and
+`vercel deploy --prebuilt --prod --archive=tgz` there, and compare the headers of the public address with the copy's `vercel.json`. No hand run is
+recorded. The move to Cloudflare is `docs/runbooks/artifact-sandbox-cloudflare.md`.
 
 ## 13. CLI release pipeline
 

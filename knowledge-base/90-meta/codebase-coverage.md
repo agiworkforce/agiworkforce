@@ -13,7 +13,7 @@ Every app, package, service and crate in the project (79 folders), with how many
 
 | Folder | Features citing its code | Pages describing it | Pages |
 |---|---:|---:|---|
-| `apps/cli` | 598 | 28 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md), [cli](../30-surfaces/cli.md), [desktop](../30-surfaces/desktop.md) |
+| `apps/cli` | 598 | 29 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md), [cli](../30-surfaces/cli.md), [desktop](../30-surfaces/desktop.md) |
 | `apps/desktop` | 351 | 29 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md), [cli](../30-surfaces/cli.md), [desktop](../30-surfaces/desktop.md) |
 | `apps/extension` | 419 | 30 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md), [chrome](../30-surfaces/chrome.md), [vscode](../30-surfaces/vscode.md) |
 | `apps/extension-vscode` | 433 | 24 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md), [vscode](../30-surfaces/vscode.md), [api-and-contracts](../40-systems/api-and-contracts.md) |
@@ -75,7 +75,7 @@ Every app, package, service and crate in the project (79 folders), with how many
 | `packages/ai/providers/workers-ai` | 0 | 1 | [inference-providers](../40-systems/inference-providers.md) |
 | `packages/ai/providers/xai` | 0 | 1 | [inference-providers](../40-systems/inference-providers.md) |
 | `packages/ai/providers/zhipu` | 0 | 1 | [inference-providers](../40-systems/inference-providers.md) |
-| `services/signaling-server` | 7 | 4 | [system-architecture](../00-start/system-architecture.md), [sync-and-continuity](../40-systems/sync-and-continuity.md), [configuration](../60-engineering/configuration.md), [deployment](../60-engineering/deployment.md) |
+| `services/signaling-server` | 7 | 5 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md), [sync-and-continuity](../40-systems/sync-and-continuity.md), [configuration](../60-engineering/configuration.md) |
 | `services/upload-scanner` | 1 | 5 | [system-architecture](../00-start/system-architecture.md), [web](../30-surfaces/web.md), [files-artifacts-and-storage](../40-systems/files-artifacts-and-storage.md), [security-and-privacy](../40-systems/security-and-privacy.md) |
 | `infrastructure/sandbox` | 10 | 6 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md), [agents-tools-and-automation](../40-systems/agents-tools-and-automation.md), [files-artifacts-and-storage](../40-systems/files-artifacts-and-storage.md) |
 | `infrastructure/self-host` | 0 | 7 | [system-architecture](../00-start/system-architecture.md), [web](../30-surfaces/web.md), [observability-and-operations](../40-systems/observability-and-operations.md), [deployment](../60-engineering/deployment.md) |

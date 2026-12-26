@@ -175,6 +175,21 @@ down (`apps/cli/src/cloud/code_teleport.rs`). VS Code can also continue a chat i
 | AGI Code window        | Its own server and its own folder approvals. Folders allowed in Desktop do not count there. Its agent opens an untrusted folder restricted and asks in a form (`apps/cli/src/app_server/acp_trust.rs`)                                                |
 | Web cloud session      | The server sorts each command into safe, needs approval or denied (`CommandRisk` in `apps/web/lib/services/cloud-code-agent-tools.ts`). The person picks a network level, `CLOUD_CODE_NETWORK_ACCESS` in `packages/contracts/types/src/cloud-code.ts` |
 
+What each local mode does without asking (`mode_words` in `apps/cli/src/app_server/acp_options.rs`, and
+the descriptions in `packages/contracts/local-runtime/src/developer-session.ts`):
+
+| Mode               | Runs without asking                                                                       | Asks                                                    |
+| ------------------ | ----------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| Plan               | Reading                                                                                   | Changes nothing                                         |
+| Ask first          | Reading, and commands the person already allowed                                          | Each edit and every other command                       |
+| Edit and run       | Ordinary edits in the workspace, and commands classified as safe (`apps/cli/src/safety/`) | Other commands, and changes to git hooks or MCP servers |
+| Bypass permissions | Everything, git hooks and MCP servers included. It must be turned on and confirmed        | Nothing                                                 |
+
+The CLI starts in Ask first and VS Code in Edit and run (`agentMode` in
+`apps/extension-vscode/src/platform/config.ts`). A Desktop session with no mode of its own starts in Ask first. In
+every mode a short list of destructive commands is refused. That check is a last line and not a wall: some
+spellings pass it (`CLI-NEVER-RUN-FLOOR-SPELLINGS-01`), so the sandbox is the real limit.
+
 ## State of each, 2026-12-26
 
 | Program                          | State                                                                                                                                                                                                                                                                                                                                                                                                 |

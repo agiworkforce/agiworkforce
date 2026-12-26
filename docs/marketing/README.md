@@ -22,6 +22,7 @@ outward step is a founder action (list below).
 | Mobile store screenshots                                           | `apps/mobile/store-listing/screenshots/RUNBOOK.md`              |                                                         |
 | Chrome Web Store assets                                            | `apps/extension/store-assets/assets.json`                       |                                                         |
 | Search and AI-search plan                                          | [seo.md](seo.md)                                                |                                                         |
+| Facts and names for listings and metadata                          | [seo/brand-facts.md](seo/brand-facts.md)                        |                                                         |
 | Positioning lines used in the product                              | `apps/web/lib/marketing-constants.ts` (`POSITIONING`, `LAUNCH`) |                                                         |
 | Facts about other products                                         | `apps/web/lib/comparisons/comparisons.ts`                       | Cited, never copied                                     |
 | How a launch runs and who announces what                           | `docs/runbooks/public-launch.md`                                |                                                         |
@@ -59,7 +60,7 @@ labelled "Coming soon".
    Until a blocker file is deleted, that surface is left out of public copy whatever its label.
 2. **Latest record passes.** The newest ledger record for that id and surface is a `runtime`
    `pass`. Count the newest record, not the number of passes: several passes were later re-graded
-   to partial (S78.24 and S72.18 on CLI, S10.28 on Chrome, S39.02 on web). The code, model entry
+   to partial (S78.24 on CLI, S10.28 on Chrome, S39.02 on web). The code, model entry
    and prompt under it must not have changed since (`docs/product/demo-journeys.md`; check with
    `pnpm evidence:affected`); a stale record needs a fresh one.
 3. **A real journey.** `test:` records filed as runtime are tests, not journeys. Records on
@@ -105,7 +106,7 @@ Every record cited in this folder ran on a local build. None is a production rec
   one product is better.
 - **Publish only what production serves.** A recording made on a local build is published only
   after production serves a commit that carries the code under it (`pnpm evidence:affected`). On
-  2026-12-26 production served the merge of pull request 732, so nothing from pull requests 736 to
+  2026-12-26 production served the merge of pull request 732, so nothing from pull requests 735 to
   740 and 742 may be shown yet: not the rebuilt website, the new login, or the new Chrome start screen.
 
 ## Founder approval list

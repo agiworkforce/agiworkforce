@@ -35,7 +35,8 @@ is one row with no account, so the cost is never lost.
 ## Recording an invoice
 
 **Who:** the founder, or the person the founder names for finance. It is a write to the production
-database, so follow `docs/runbooks/break-glass-production-access.md`. No console screen does it and the
+database, so follow `docs/runbooks/break-glass-production-access.md`, whose list of allowed reasons does not
+name this step yet. After the move to our own machine the way in is `live.sh open-database write`. No console screen does it and the
 write leaves no audit row, so note the date and the vendor in the private business archive.
 
 Record each invoice total before 06:00 UTC on the 5th, in microUSD (one US dollar is 1,000,000), against the
@@ -56,6 +57,11 @@ clause: the month's rows are already in the ledger. Neon, Cloudflare R2 and
 Upstash have no committed monthly fee, so their months are only allocated from
 a recorded invoice. A bill recorded for an earlier month that is still
 unallocated is picked up by the next run.
+
+**An invoice that arrives after the 5th.** The statement still finishes without an error, so read the row
+count it reports: 0 means that the month is already allocated. Do not edit ledger rows. Write the invoice
+total and the difference in the private archive, and use the invoice, not the ledger, for that month's
+figures. The ledger has no correction path today.
 
 ## Checking a run
 

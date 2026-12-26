@@ -2,7 +2,10 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-12
+Last updated: 2026-12-26
+
+The defect gate was added on 2026-12-26. The rest was last read on
+2026-12-12.
 
 How to build, sign, notarize and verify the public AGI Desktop (Electron)
 installers for macOS. The retained Tauri app has its own procedure in
@@ -22,6 +25,9 @@ installers for macOS. The retained Tauri app has its own procedure in
 
 Use this when the release is built on the owner's Mac instead of in GitHub
 Actions. No Apple credential is stored in GitHub.
+
+Before a public release, `node scripts/check-audit-progress.mjs` must show no release-blocking row for this app
+(`docs/standards/qa-governance.md`, section 16).
 
 One-time setup:
 

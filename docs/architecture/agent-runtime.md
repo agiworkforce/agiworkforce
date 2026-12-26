@@ -1,7 +1,7 @@
 # Agent runtime
 
 Status: Current
-Owner: Agent runtime engineer
+Owner: Agent runtime
 Last updated: 2026-12-26
 
 How a task runs after the model decides to act: which engine drives it, the states it passes
@@ -211,6 +211,21 @@ sequenceDiagram
    the command policy, asks when needed, and runs commands in the mode set in
    `apps/cli/src/sandbox.rs`: read-only, contained (the default) or unrestricted. Sandbox rules and
    system support are in security.md, section 1.6b.
+   What each mode does, read in `apps/cli/src/features/exec/tools/mod.rs`,
+   `apps/cli/src/features/exec/tools/bash/mod.rs` and `apps/cli/src/permissions.rs`. A saved rule or a workspace
+   policy can make any of it stricter, and a saved refusal holds in every mode. Reading files in the project folder
+   never asks. The file tools refuse a path outside the project folder, also after an approval.
+
+   | Mode                            | Change a file                             | Run a command                                      | Fetch a web page                                              |
+   | ------------------------------- | ----------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------- |
+   | Plan                            | Refused until the person accepts the plan | Refused until the person accepts the plan          | Asks                                                          |
+   | Ask first (the default)         | Asks                                      | Runs when it is classed as safe; otherwise asks    | Asks                                                          |
+   | Edit and run                    | Runs                                      | The same as Ask first                              | Runs; an address on this computer or its private network asks |
+   | Bypass permissions              | Runs                                      | Runs                                               | Runs                                                          |
+   | Headless, with no person to ask | Refused                                   | Runs when it is classed as safe; otherwise refused | As in Edit and run                                            |
+
+   The names people see are in [agi-code.md](agi-code.md). VS Code uses the same modes through the CLI.
+
 6. **Undo.** `apps/cli/src/agent/checkpoints.rs` keeps earlier file versions for rewind. Removing the
    rewound messages from the account copy as well is Implemented on branch (PR 741).
 
@@ -249,7 +264,9 @@ number.
 
 To continue, a route claims the checkpoint under a lease, so two answers cannot both run it, and
 gives the claim back if the run cannot start. An answer after the time limit is refused. Nothing
-closes such a run by itself: it stays open as `awaiting_input` until the person stops it.
+closes a chat run by itself: it stays open as `awaiting_input` until the person stops it. A scheduled
+run is different: when the time limit passes, the schedule sweep ends it and tells the person that
+nobody answered (`apps/web/lib/services/schedule-service.ts`).
 
 An approval is tied to the exact waiting action by a hash, where the client sends one
 (WEB-AGENT-APPROVAL-LEVEL-WIRING-01 records who does not).
@@ -263,15 +280,15 @@ already made.
 
 ## Recovery
 
-| What fails                               | What happens                                                                                                                                                                                                                                   |
-| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The browser closes                       | A durable run continues. A run inside the request may end with the connection                                                                                                                                                                  |
-| A provider fails                         | The loop tries another admitted route; see [provider-routing.md](provider-routing.md)                                                                                                                                                          |
-| The worker dies during a call            | Each model and tool call in a durable run is claimed in `cloud_agent_execution_operations`. A finished call returns its stored result. A safe one is tried again, up to a limit. An unsafe one becomes `outcome_unknown` and is never repeated |
-| The worker dies and nothing restarts it  | The `reap-agent-runs` cron (timing in `vercel.json`) ends worker-held runs that stopped reporting, through `apps/web/lib/services/cloud-agent-run-reaper.ts`                                                                                   |
-| Usage stays on hold                      | The `recover-reservations` cron releases it                                                                                                                                                                                                    |
-| Our own server restarts (self-host only) | `apps/web/lib/server/local-workflow-recovery.ts` queues unfinished runs again. Prepared; not used by today's production                                                                                                                        |
-| The CLI process dies                     | The session file holds the prompt. The next turn closes tool calls that never got an answer before it continues                                                                                                                                |
+| What fails                               | What happens                                                                                                                                                                                                                                                                                                |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The browser closes                       | A durable run continues. A run inside the request may end with the connection                                                                                                                                                                                                                               |
+| A provider fails                         | On the first step the loop tries another admitted route. From the second step a run with tools stays with its provider (`toolStateBindsProvider` in `managed-failover.ts`), so only another route on that provider can help. Free turns have no other route. See [provider-routing.md](provider-routing.md) |
+| The worker dies during a call            | Each model and tool call in a durable run is claimed in `cloud_agent_execution_operations`. A finished call returns its stored result. A safe one is tried again, up to a limit. An unsafe one becomes `outcome_unknown` and is never repeated                                                              |
+| The worker dies and nothing restarts it  | The `reap-agent-runs` cron (timing in `vercel.json`) ends worker-held runs that stopped reporting, through `apps/web/lib/services/cloud-agent-run-reaper.ts`                                                                                                                                                |
+| Usage stays on hold                      | The `recover-reservations` cron releases it                                                                                                                                                                                                                                                                 |
+| Our own server restarts (self-host only) | `apps/web/lib/server/local-workflow-recovery.ts` queues unfinished runs again. Prepared; not used by today's production                                                                                                                                                                                     |
+| The CLI process dies                     | The session file holds the prompt. The next turn closes tool calls that never got an answer before it continues                                                                                                                                                                                             |
 
 Events are stored in order in `cloud_agent_events`
 (`apps/web/lib/services/cloud-agent-event-journal.ts`). Streamed words are written in small groups;
@@ -360,21 +377,22 @@ Guards for this area: `pnpm check:tool-registry`, `pnpm check:tool-gate-approval
 The building blocks for a persistent, named agent exist. A team of specialised agents that hand work
 to each other does not. The design and its open phases are in
 [docs/specs/agi-agents/README.md](../specs/agi-agents/README.md); this table is only the honest
-summary.
+summary. Phase 1 is in the build production serves (pull request 732, migrations through 0486). Whether it was seen
+working there is not recorded. What is on `main` only is in [release-architecture.md](release-architecture.md).
 
-| Building block                                                                         | Status                                                                                | Where                                                                                       |
-| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Named agent with instructions, files, tools, model choice and an approval level        | Implemented on main; the approval level has gaps, and connector tools are not offered | `apps/web/lib/services/custom-agent-service.ts`, `apps/web/lib/agents/agent-turn-config.ts` |
-| One lasting thread with each person, and agent-only memory                             | Implemented on main                                                                   | `apps/web/app/api/custom-agents/`, `apps/web/lib/services/agent-memory-service.ts`          |
-| Work on a schedule as that agent                                                       | Implemented on main                                                                   | `apps/web/lib/services/schedule-service.ts`                                                 |
-| Daily turn limit and monthly credit limit for each agent                               | Implemented on main                                                                   | `apps/web/lib/agents/agent-turn-config.ts`                                                  |
-| Sharing an agent inside a workspace                                                    | Implemented on main; team memory and admin controls are Planned                       | `apps/web/app/api/custom-agents/[id]/share/route.ts`                                        |
-| Agent pages                                                                            | Implemented on main for web and Desktop; the mobile thread is Not implemented         | `apps/web/app/chat/agents/`                                                                 |
-| Its own cloud computer                                                                 | Implemented on main, switched off                                                     | [cloud computer spec](../specs/cloud-computer-agent/README.md)                              |
-| Standing responsibilities, follow-ups the agent sets itself, event triggers, one inbox | Planned (Phase 2)                                                                     | The spec                                                                                    |
-| Ready-made research, coding, operations and sales specialists                          | Planned (Phase 3); general starting templates exist                                   | `packages/contracts/cloud-contracts/src/agent-catalog.ts`                                   |
-| One agent delegating to another, with child runs and narrower permission               | Planned (Phase 3)                                                                     | The spec, section 5.7                                                                       |
-| A measured quality bar for a role                                                      | Not implemented                                                                       | No role suite in `tools/evals/`                                                             |
+| Building block                                                                         | Status                                                                                                   | Where                                                                                       |
+| -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Named agent with instructions, files, tools, model choice and an approval level        | Implemented on main; the approval level has gaps, and connector tools are not offered                    | `apps/web/lib/services/custom-agent-service.ts`, `apps/web/lib/agents/agent-turn-config.ts` |
+| One lasting thread with each person, and agent-only memory                             | Implemented on main; the memory works only when the person has turned Memory on, which is off by default | `apps/web/app/api/custom-agents/`, `apps/web/lib/services/agent-memory-service.ts`          |
+| Work on a schedule as that agent                                                       | Implemented on main                                                                                      | `apps/web/lib/services/schedule-service.ts`                                                 |
+| Daily turn limit and monthly credit limit for each agent                               | Implemented on main                                                                                      | `apps/web/lib/agents/agent-turn-config.ts`                                                  |
+| Sharing an agent inside a workspace                                                    | Implemented on main; team memory and admin controls are Planned                                          | `apps/web/app/api/custom-agents/[id]/share/route.ts`                                        |
+| Agent pages                                                                            | Implemented on main for web and Desktop; the mobile thread is Not implemented                            | `apps/web/app/chat/agents/`                                                                 |
+| Its own cloud computer                                                                 | Implemented on main, switched off                                                                        | [cloud computer spec](../specs/cloud-computer-agent/README.md)                              |
+| Standing responsibilities, follow-ups the agent sets itself, event triggers, one inbox | Planned (Phase 2)                                                                                        | The spec                                                                                    |
+| Ready-made research, coding, operations and sales specialists                          | Planned (Phase 3); general starting templates exist                                                      | `packages/contracts/cloud-contracts/src/agent-catalog.ts`                                   |
+| One agent delegating to another, with child runs and narrower permission               | Planned (Phase 3)                                                                                        | The spec, section 5.7                                                                       |
+| A measured quality bar for a role                                                      | Not implemented                                                                                          | No role suite in `tools/evals/`                                                             |
 
 An agent can be given connectors in its settings, but its turns are not offered their tools yet. A
 turn that belongs to an agent asks for the general connector release (`allowSelective` in

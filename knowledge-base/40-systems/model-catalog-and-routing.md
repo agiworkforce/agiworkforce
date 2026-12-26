@@ -25,7 +25,7 @@ This page covers how AGI Workforce lists models and chooses one for each message
 - *Route*: one way to serve a model (a provider host plus a harness, which is the adapter that talks to that host). The same model can have several routes at different prices. [code] (packages/contracts/types/src/model-catalog.ts:143-162; docs/architecture/provider-routing.md:36-58)
 - *Trust mode*: where a request may run. The code names `local`, `on_device`, `byok` (own key) and `managed_cloud`. The product modes are mode:local, mode:own-key and mode:cloud. [code] (packages/ai/routing/src/auto.ts:36)
 - *Auto*: the default choice. The router picks a model for every message. *Manual*: the user names a model. [code] (packages/ai/routing/src/auto.ts:1722-1760)
-- *Slot* in Auto policy: a named preference such as a cheap general slot or a coding slot, listed in `routing-policies.json`. There are 47 of them. [code] (packages/ai/model-registry/catalog/routing-policies.json, auto.slots)
+- *Slot* in Auto policy: a named preference such as a cheap general slot or a coding slot, listed in `routing-policies.json`. There are 49 of them. [code] (packages/ai/model-registry/catalog/routing-policies.json, auto.slots)
 
 The rule is that no consumer keeps its own copy of model data, and a model ID may be a literal only inside the catalog. [requirement] (AGENTS.md:§3, §4)
 
@@ -57,7 +57,7 @@ Routes and defaults point at `family:<provider>/<family>`, so swapping a model e
 
 Current state (read 2026-12-26): of the 20 slots, 5 are marked `seeded` (taken from the authored roster, no gate run) and 15 carry a promotion record. [code] (model-families.json) **18 active records carry an `ownerExemption`**, a dated decision that lets a model serve without the safety screen or the comparison test. An exemption is permission, not evidence that a test passed.
 
-**Every fallback chain is empty**, though the policy limit is 3 (D-2026-11-30-12 says why). The only recovery from a bad promotion is rollback to the `previous` model, not a fallback chain. [code] (model-families.json, counted by script; packages/ai/model-registry/scripts/families.mjs:374)
+**Every fallback chain is empty**, though the policy limit is 3 (D-2026-11-30-12 says why). Recovery from a bad promotion is a kill switch or the previous web deployment; the slot rollback works for no slot today (docs/runbooks/model-lifecycle.md, "Roll back a promotion"). [code] (model-families.json, counted by script; packages/ai/model-registry/scripts/families.mjs:374)
 
 To see the live model for a slot, read that file or run `pnpm models:families`; this page does not name models.
 
@@ -99,8 +99,8 @@ If the selection is not an alias, the resolver checks that model alone with the 
 | Piece | File | Notes |
 |---|---|---|
 | Hand-edited catalog | file:packages/ai/model-registry/catalog/models.curation.json | Canonical model rows. Other catalog files sit beside it |
-| Family slots | file:packages/ai/model-registry/catalog/model-families.json | 28 slots, promote and rollback via script |
-| Auto policy | file:packages/ai/model-registry/catalog/routing-policies.json | Aliases, 47 slots, 11 tasks, 12 task families, tier tables, continuity, rate limits |
+| Family slots | file:packages/ai/model-registry/catalog/model-families.json | 20 slots, promote and rollback via script |
+| Auto policy | file:packages/ai/model-registry/catalog/routing-policies.json | Aliases, 49 slots, 11 tasks, 12 task families, tier tables, continuity, rate limits |
 | Routes, harnesses, runtime profiles | file:packages/ai/model-registry/catalog/model-routes.json, file:packages/ai/model-registry/catalog/harnesses.json, file:packages/ai/model-registry/catalog/gateways.json | Where and how a model is served; runtime profiles per app and mode |
 | Compiler | file:packages/ai/model-registry/scripts/compile.mjs | Validates and emits all generated files |
 | Family tooling | file:packages/ai/model-registry/scripts/family-slots.mjs, file:packages/ai/model-registry/scripts/families.mjs, file:packages/ai/model-registry/scripts/lifecycle-stages.mjs | Evaluate, promote, roll back; lifecycle vocabulary (discovered to removed) |
@@ -228,15 +228,15 @@ The same picker rules (Auto row, recommended models, favourites, plan lock label
 
 **Capability mismatch.** With a named model: refuse (`explicit_model_ineligible`) unless the caller sets `fallbackToAutoForCapabilityMismatch`, in which case Auto answers and the reason is `capability_fallback`. Mobile and Chrome set it true; the web admission sets it false for an exact selection. [code] (auto.ts:1822-1836; cloudDispatchRouting.ts:94; managedChatRouting.ts:55; admission.ts:253) A *mandatory* session capability (from the capability handshake) is never replaced by a weaker substitute, and a missing capability document with mandatory needs fails closed. [code] (evaluator.ts header; auto.ts:568-612)
 
-**Provider failure.** Candidates carry health; an unhealthy first choice is parked and healthy ones are tried first. The decision lists fallback routes, and a failure on one route rotates to same-model routes before another model. A reply that came from a fallback carries a reason code (for example `managed_failover`, `openrouter_route_failover`, `insufficient_credits`, `free_limit_reached`, `free_capacity_unavailable`, `research_unsupported_model`) through a response header and the client shows plain text for it. [code] (auto.ts:1980-2060; packages/contracts/types/src/chat-fallback-reason.ts:43-150)
+**Provider failure.** Candidates carry health; an unhealthy first choice is parked and healthy ones are tried first. The decision lists fallback routes, and a failure on one route rotates to same-model routes before another model. A reply that came from a fallback carries a reason code (for example `managed_failover`, `insufficient_credits`, `free_limit_reached`, `free_capacity_unavailable`, `research_unsupported_model`) through a response header and the client shows plain text for it. [code] (auto.ts:1980-2060; packages/contracts/types/src/chat-fallback-reason.ts:43-150)
 
-**Bad family promotion.** Because 27 of 28 family fallback chains are empty, the recovery path is `models:families:rollback` to the `previous` model, not an automatic chain. [code] (model-families.json; families.mjs:374)
+**Bad family promotion.** Every family fallback chain is empty, so nothing recovers by itself. Recovery is a kill switch or the previous web deployment; `models:families:rollback` works for no slot today, because the previous models have left the catalog (docs/runbooks/model-lifecycle.md, "Roll back a promotion").
 
 **Capability the route stopped honouring.** The capability-health store records misses; for a request that carries tools or a structured format, a second resolution demotes a route with recorded losses. A turn with no tools costs nothing. [requirement] (provider-routing.md:127-134) [code] (auto.ts:869-980)
 
 **Budget.** A model that exceeds the remaining budget is skipped except for the fallback slot. [code] (auto.ts:1985-1992)
 
-**Free Auto.** Never returns a route not verified as zero cost; every doubt means ineligible, so it can answer "no free capacity right now". [code] (free-auto.ts:1-45)
+**Free Auto.** The Free lane is off unless `AGI_FREE_LANE_MODE` turns it on. While it is off, Free Auto is the `free_workhorse` slot with no other route. When it is on, it never returns a route not verified as zero cost; every doubt means ineligible, so it can answer "no free capacity right now". [code] (free-auto.ts:1-45)
 
 **Policy cannot be read.** Admission refuses with `policy_unreadable`, `no_training_route` or `no_route`. A workspace policy read that fails deliberately fails open for ungoverned scopes. [code] (admission.ts:70-110; auto.ts:312-320 comments) Whether failing open on a read error matches the trust rules was not checked. [unknown]
 
@@ -261,7 +261,7 @@ Proposals [proposed]:
 3. Use the profile weights in ordering, or delete the unused weights, so latency has an explicit place.
 4. Give on-device models a registry record with the same capability vocabulary so the picker and warnings treat them like cloud models.
 5. Show one shared wording for each capability loss on every app, from one catalog of messages, not per-app strings.
-6. Fill family fallback chains, or record that rollback is the only recovery, and run the eval gate for the eight slots promoted without it.
+6. Fill family fallback chains, or record that the previous deployment is the only recovery, and run the eval gate for the slots that carry an owner exemption.
 
 ## Gaps
 
@@ -271,7 +271,7 @@ Implementation gaps (the code is missing or not connected):
 3. **Auto alias floor vs Free.** `aliases.auto.tierPolicy.minTier` is `premium`, yet `tierAllowedSlots.free` and `tierMaximumProfiles.free` serve Free an economy Auto lane, and free-lane code adds the TypeScript-only Free Auto stage. How the picker reconciles this was not traced. [code] (routing-policies.json; auto.ts:1198-1207) [unknown] for the reconciliation
 4. **Two resolvers.** The TS and Rust resolvers share one fixture, but the file header says which is canonical is an open question. Free Auto, the task-family stage, canary, shadow, health, `preferSlots` and caller exclusions exist only in TypeScript; the CLI's Rust path gets plain static policy. [code] (crates/agiworkforce-model-registry/tests/auto_route_conformance.rs:1-12; free-auto.ts:1-45; auto.ts:200-260 comments)
 5. **Named profile weights are unused** by the resolver (`weightedScore` has no caller outside tests). [code] (profiles/index.ts:169; auto.ts:1466)
-6. **Family promotions skipped the gate.** 13 of 28 slots were seeded without a gate run, and 8 active records say the eval gate was not run (see How it works today, section 3). 27 of 28 fallback chains are empty. [code] (model-families.json)
+6. **Family promotions skipped the gate.** 5 of 20 slots are seeded without a gate run, and 18 active records carry an owner exemption (see How it works today, section 3). All 20 fallback chains are empty. [code] (model-families.json)
 7. **VS Code BYOK and local** profiles are `unwired`; mobile, desktop and CLI local profiles are `partial`. [code] (registry.json runtimeProfiles)
 8. **Capability warnings are per app.** Web, VS Code, Chrome, CLI and mobile each have separate copy and checks; no shared module emits them. [code] (files listed under Differences between apps)
 9. **Desktop Electron has no Local mode**, so no local inference path exists in `apps/desktop/electron`. [code] (apps/desktop/electron/config.ts:7-10)
@@ -312,12 +312,12 @@ Note: for `apps/web`, run tests through its own package script, and `tsc` needs 
 | Capabilities are split into intrinsic (model) and route-dependent (needs route or AGI harness); route-dependent ones are never sufficient alone. | read in the code | `packages/ai/model-registry/schema/registry.schema.json:1027-1050`; `packages/contracts/types/src/model-catalog.ts:190-194` |
 | model-families.json holds the family slots; each has active, previous, fallbackChain (limit 3), history and snapshots; defaults point at family:<provider>/<family>. | read in the code | `packages/ai/model-registry/catalog/model-families.json`; `packages/ai/model-registry/catalog/routing-policies.json` |
 | On 2026-12-26, 5 of 20 family slots are seeded (no gate run) and 18 active records carry an owner exemption. | read in the code | `packages/ai/model-registry/catalog/model-families.json` |
-| Every family fallback chain is empty, though the policy limit is 3; recovery from a bad promotion is rollback to the previous model. | read in the code | `packages/ai/model-registry/catalog/model-families.json (script count)`; `packages/ai/model-registry/scripts/families.mjs:374` |
+| Every family fallback chain is empty, though the policy limit is 3; recovery from a bad promotion is a kill switch or the previous web deployment. | read in the code | `packages/ai/model-registry/catalog/model-families.json (script count)`; `packages/ai/model-registry/scripts/families.mjs:374` |
 | Promote or roll back a family with pnpm models:families:promote or :rollback --slot <id> --apply; inspect with pnpm models:families. | read in the code | `package.json:394-396`; `AGENTS.md:§4` (not found) |
 | Auto aliases are auto (default), auto-economy, auto-balanced, auto-premium; auto computes the band per task, and resolveRoutingLane clamps it by tierMaximumProfiles (free economy, premium balanced, max/enterprise/byok premium) after normalizeTier. | read in the code | `packages/ai/model-registry/catalog/routing-policies.json auto.aliases, autoProfileByTask, tierMaximumProfiles`; `packages/ai/routing/src/auto.ts:1198-1207` |
 | tierMaximumProfiles and tierAllowedSlots each have five keys (free, premium, max, enterprise, byok); ultra, team and team_premium rely on normalizeTier. Free's allowed slots are free_workhorse, free_workhorse_fast, fast_anthropic, fast_qwen. | read in the code | `packages/ai/model-registry/catalog/routing-policies.json auto.tierMaximumProfiles, auto.tierAllowedSlots`; `packages/ai/routing/src/auto.ts:1198-1207` |
 | The auto alias has tierPolicy minTier premium while Free has an economy band and four allowed slots; the reconciliation is not traced. | read in the code | `packages/ai/model-registry/catalog/routing-policies.json auto.aliases.auto.tierPolicy` |
-| Auto policy has 47 slots, 11 task types and 12 task families. | read in the code | `packages/ai/model-registry/catalog/routing-policies.json` |
+| Auto policy has 49 slots, 11 task types and 12 task families. | read in the code | `packages/ai/model-registry/catalog/routing-policies.json` |
 | Privacy and policy rules are hard admission filters applied before ranking: trust mode, zero data retention, no-training, region, US-only, developer country, workspace policy. | read in the code | `packages/ai/routing/src/auto.ts:1042-1140`; `packages/ai/routing/src/auto.ts:1340-1430` |
 | Route ranking order: healthy, credentialed, lower observed penalty, lower expected cost, model default route, route id; a warm-cache route is kept unless it costs over 1.25 times the cheapest. | read in the code | `packages/ai/routing/src/auto.ts:735,1144-1178` |
 | The task-family stage orders only the already-admitted set by expected cost among candidates meeting a quality floor; it is a permutation, with kill switch AGI_ROUTING_TASK_FAMILY_STAGE. | stated requirement | `docs/architecture/provider-routing.md:78-104`; `packages/ai/routing/README.md` |

@@ -8,7 +8,7 @@ How documents in this repository are written, kept true, replaced and removed. I
 changes a document or changes code that a document describes.
 
 This page does not say where a subject lives: that is the table in `AGENTS.md` section 11 and the
-subject index in `docs/README.md`. It does not own the words a user reads in the product
+subject index in `docs/company/documentation-map.md`. It does not own the words a user reads in the product
 ([`product-copy.md`](product-copy.md)) or the way the knowledge base is built
 (`knowledge-base/90-meta/maintenance-guide.md`).
 
@@ -143,20 +143,20 @@ was built for and no others.
 | A path that documents cite              | Every citation: `git grep -n "<old path>"`                                                                                                        | `pnpm check:reference-integrity`, `pnpm check:retired-paths`                               |
 | A decision                              | A record and its row in `docs/decisions/README.md`; every document that now says the opposite                                                     | None. Compare the folder with the index by hand                                            |
 | A defect is found or fixed              | Its row in `audit/registers/known-flaws.md`, never a sentence somewhere else                                                                      | The `commit-msg` hook                                                                      |
-| A document is added, renamed or removed | The index of its folder, `docs/README.md`, and `docs/agent-context/doc-status.json` if it is a source of truth                                    | `pnpm check:doc-registry`, `pnpm check:doc-status`                                         |
+| A document is added, renamed or removed | The index of its folder, `docs/company/documentation-map.md`, and `docs/agent-context/doc-status.json` if it is a source of truth                 | `pnpm check:doc-registry`, `pnpm check:doc-status`                                         |
 
 The knowledge base has its own table of what to update, in `knowledge-base/90-meta/maintenance-guide.md`.
 
 ### When each step happens
 
-| Moment            | Who                                       | What                                                                                                                                                                                                         |
-| ----------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| In a pull request | The author                                | The table above. State in the description which documents changed, or that none needed to                                                                                                                    |
-| At merge          | Whoever merges                            | The six steps under "After a merge" in `docs/development/agent-workflow.md`                                                                                                                                  |
-| At deployment     | Whoever deploys, on the founder's request | `scripts/config/production-migrations-applied.json`; "Where each surface stands" in `docs/architecture/release-architecture.md`; remove "not deployed" where it stopped being true                           |
-| At release        | The release's runbook owner               | `CHANGELOG.md`; the release state in `apps/web/lib/surface-status.ts` and the texts that follow it                                                                                                           |
-| Weekly            | Platform lead                             | The scheduled-run triage of `docs/runbooks/post-launch-maintenance.md`. A document found false on the way is corrected or gets a row in `audit/`                                                             |
-| Monthly           | Repository maintainers                    | Read again the rows of `docs/README.md` whose code moved that month; compare `docs/decisions/` with its index; delete what has expired in `docs/work/`; follow the refresh rule of `docs/research/README.md` |
+| Moment            | Who                                       | What                                                                                                                                                                                                                            |
+| ----------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| In a pull request | The author                                | The table above. State in the description which documents changed, or that none needed to                                                                                                                                       |
+| At merge          | Whoever merges                            | The six steps under "After a merge" in `docs/development/agent-workflow.md`                                                                                                                                                     |
+| At deployment     | Whoever deploys, on the founder's request | `scripts/config/production-migrations-applied.json`; "Where each surface stands" in `docs/architecture/release-architecture.md`; remove "not deployed" where it stopped being true                                              |
+| At release        | The release's runbook owner               | `CHANGELOG.md`; the release state in `apps/web/lib/surface-status.ts` and the texts that follow it                                                                                                                              |
+| Weekly            | Platform lead                             | The scheduled-run triage of `docs/runbooks/post-launch-maintenance.md`. A document found false on the way is corrected or gets a row in `audit/`                                                                                |
+| Monthly           | Repository maintainers                    | Read again the rows of `docs/company/documentation-map.md` whose code moved that month; compare `docs/decisions/` with its index; delete what has expired in `docs/work/`; follow the refresh rule of `docs/research/README.md` |
 
 ## Generated files
 
@@ -211,7 +211,8 @@ earlier decision.
 
 1. **File:** `docs/decisions/YYYY-MM-DD-<subject>.md`, one decision or one session of decisions.
 2. **Identifier:** `D-YYYY-MM-DD-NN` for the founder, `E<n>` when engineering settled it. Search the
-   folder for the date first. Parallel sessions have given the same number to different decisions before
+   folder for the date first. For `E<n>`, take the number after the highest one:
+   `grep -rhoE "\bE[0-9]+\b" docs/decisions | sort -V | tail -1`. Parallel sessions have given the same number to different decisions before
    (`docs/decisions/README.md`, "Identifiers that name more than one decision").
 3. **Content:** what was asked, what was chosen, why, what was rejected, what follows, and how anyone can
    tell that it holds: a guard, a test or a path. Date every outside source.

@@ -29,7 +29,7 @@ each has tests, but nobody has recorded using one in a real outage.
 1. **Write down the time and what you saw.** The first person who sees it leads until somebody else says "I
    have it".
 2. **Is it one vendor?** Open `/status` or `GET /api/health`. If the database or the key-value store fails, start
-   there: everything else fails with them.
+   there: most other checks fail with them, but not Stripe, whose check asks only Stripe.
 3. **Is it them or us?** Use the table in the next section. An empty account, a rejected key and a bad release
    all look like an outage from outside.
 4. **Contain.** Take the smallest switch that stops people from meeting the failure ("The switches").
@@ -75,6 +75,10 @@ Do not switch anything off before you know what already happened.
 - **It tries again, then takes another route.** A failed route is left for the next one before the first word
   reaches the person. A picked model may change provider, never model. Auto may change model.
   (`apps/web/app/api/llm/v1/chat/completions/lib/managed-failover.ts`)
+- **It does not do this for Free.** A Free turn has no other route while the Free lane is off
+  (`AGI_FREE_LANE_MODE`, off by default; `docs/architecture/provider-routing.md`). If the provider of Free's
+  everyday model fails, every Free answer that uses it fails. If the model has a second healthy route, override
+  the route at once (`docs/architecture/provider-routing.md`, "Changing the route at run time"), and say so in the notice.
 - **It remembers.** A provider that keeps failing is skipped for a while, then tried again. The thresholds and
   times are `DEFAULT_BREAKER_PROFILES` in `packages/ai/routing/src/breaker-profiles.ts`.
 - **It never shops around** after a safety refusal, and never leaves a route the person pinned.

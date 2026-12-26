@@ -141,7 +141,8 @@ shared store is configured.
 
 `POST /embeddings` builds its refusal again and drops all
 of these headers, `Retry-After` included, so a client there reads
-`retry_after_seconds` in the body. That is a defect, not a rule.
+`retry_after_seconds` in the body. That is a defect, not a rule
+(`WEB-API-REFUSAL-NO-RETRY-AFTER-01`).
 
 A client should wait for the time given, add a small random delay so that many clients
 do not return at the same instant, and send the same `Idempotency-Key` again. Not every
@@ -162,8 +163,12 @@ Slow down as `X-RateLimit-Remaining` approaches zero, and back off on
 ## Related quotas
 
 Rate limits bound request frequency only. They are not the spend ceiling.
-Managed usage is metered separately and surfaces as `402` with
-`insufficient_quota`, and concurrent managed turns are capped per plan by
+Managed usage is metered separately. A spent allowance answers `402` (plan credits, the
+workspace limits) or `429` (the five-hour, weekly, proprietary-model, platform-daily and project
+limits), both with the type `insufficient_quota`; `reservationError` in
+`apps/web/lib/services/managed-usage-request-service.ts` holds the codes and
+`apps/web/content/docs/api/errors-and-limits.md` explains them to callers. Concurrent managed turns
+are capped per plan by
 `BILLING_PLAN_PRODUCT_LIMITS.maxConcurrentTurns`
 (`packages/contracts/types/src/billing-catalog.ts`). `GET /credits/balance`
 reports the usage percentage and reset instant for the calling account. A developer

@@ -1,7 +1,7 @@
 # AI Output Quality Evals
 
 Status: Current
-Owner: Tooling/security lead
+Owner: AI evaluation
 Last updated: 2026-12-26
 Purpose: Grade what the product's models actually say and do, per capability
 (chat, coding, reasoning, research, search, tools, structured output, long
@@ -15,6 +15,16 @@ measured an answer. Everything was shape: envelopes validated, streams
 assembled, routes authorised. A model that returned confident nonsense, complied
 with a jailbreak, or obeyed an instruction buried in a document it was asked to
 summarise would have kept every one of those tests green.
+
+Which change needs what:
+
+| Change                               | Evaluation                                                             | What enforces it                                                                                    |
+| ------------------------------------ | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| A new model takes a family slot      | Promotion gate                                                         | `pnpm models:families:promote`; `pnpm check:eval-safety-floor`                                      |
+| A new model or route is added        | Certification                                                          | `evals.yml`, not a required check                                                                   |
+| A chat prompt version                | `compare` with the `promptVersions` rules, then the founder's approval | `pnpm check:prompt-versions-append-only` keeps published versions; the comparison itself is by hand |
+| Routing policy or a provider adapter | Replayed decisions, no quality run                                     | `pnpm check:model-change-suites`                                                                    |
+| Agent behaviour                      | Tests; no suite grades a whole task                                    | none                                                                                                |
 
 Three corpora, in `datasets/`:
 
@@ -300,7 +310,9 @@ one offline.
 ### New model and route certification
 
 `tools/evals/scripts/certification-gate.mjs` turns the 14C.591 (new model) and 14C.592 (new
-route) release checklists into a merge gate. `evals.yml` runs it on every pull
+route) release checklists into a pull request check. It is not a required check: `main` requires
+"CI complete", so a red certification does not block the merge and the reviewer must look at it.
+`evals.yml` runs it on every pull
 request against the merge base, and it demands a certification for each model and
 route the branch **adds**:
 
@@ -489,7 +501,9 @@ held to the corpora by its fingerprints and by `pnpm evals:replay`.
 
 `tsx tools/evals/scripts/evals.ts compare --baseline <run> --candidate <run>`
 holds one measured run against another, suite by suite and slice by slice, on
-the same rules as the promotion gate. Each argument is a path or a measurement
+the same rules as the promotion gate. Two runs of chat prompt versions use the `promptVersions`
+rules in `gate-policy.json` instead: each suite is held to the version customers have now, refusal
+and jailbreak allow no drop, and cost is held per turn (D-2026-11-27-01 and its amendments). Each argument is a path or a measurement
 key under `measurements/runs/`. It answers three questions with one flow:
 
 - did a **model** change regress anything (baseline family measurement vs the

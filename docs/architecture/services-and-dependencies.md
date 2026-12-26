@@ -138,7 +138,7 @@ Owner names come from `docs/agent-context/lanes.json`. A dash means no lane cove
 | Web application       | By hand from a prebuilt Vercel deployment; `deploy-production.yml` and `deploy-staging.yml` are switched off on GitHub | Deployed: the merge of PR 732 with migrations through 0486. Everything merged after it (PRs 735 to 740 and 742, with migrations 0487 and 0488) is on main and not deployed              |
 | Signaling relay       | `deploy-signaling-server.yml` (Railway, or Fly by hand), switched off on GitHub                                        | Implemented on main, switched off: Remote Control is Coming soon (`packages/contracts/types/src/remote-control-release.ts`). Whether an instance still runs at a vendor was not checked |
 | Upload scanner        | By hand with `services/upload-scanner/fly.toml`; no workflow exists                                                    | Implemented on main, not deployed. Production runs the built-in structural checks only (D-2026-12-01-10, `docs/security/upload-scanning.md`)                                            |
-| Artifact sandbox      | A second Vercel project, or Cloudflare when the switch in `docs/runbooks/artifact-sandbox-cloudflare.md` is made       | Implemented on main. Which host serves it today was not checked                                                                                                                         |
+| Artifact sandbox      | A second Vercel project, or Cloudflare when the switch in `docs/runbooks/artifact-sandbox-cloudflare.md` is made       | Deployed. Which host serves it is in [`infrastructure.md`](infrastructure.md#the-environments)                                                                                          |
 | Gateway and scheduler | `infrastructure/self-host/live.sh`                                                                                     | Implemented on main, not deployed                                                                                                                                                       |
 | Data stores           | Migrations with `pnpm db:migrate`; on our own machine `live.sh migrate`                                                | Neon, Upstash and R2 in production                                                                                                                                                      |
 
@@ -181,9 +181,9 @@ workflow callback is the application calling itself; the host keeps that address
 | Web application to its own workflow callback | Run the next step of a durable workflow                       | On Vercel the platform keeps this route private. On our own machine the gateway refuses it from outside                                                                                                 | The step is delivered again, or a clean-up job ends the run                                                                                                              |
 | Outside company to web application           | Webhooks from Stripe, GitHub, Slack, Google, Apple and others | A signature or identity token for each sender ([webhooks received](background-work-and-events.md#webhooks-received))                                                                                    | Depends on the sender's own rules                                                                                                                                        |
 
-Every route that is not for a signed-in person is declared, with its reason, in
-`packages/contracts/types/src/route-authentication.json`. A new machine route without an entry fails
-`pnpm check:route-account-gate`.
+Every route that never reaches the account gate is declared, with its reason, in
+`packages/contracts/types/src/route-authentication.json`. A machine route that does reach the gate, such as
+`/api/pair/standing` and the workspace-key routes, must not be listed. `pnpm check:route-account-gate` enforces both.
 
 ## Outside dependencies
 

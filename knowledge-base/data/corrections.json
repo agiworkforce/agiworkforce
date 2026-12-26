@@ -1579,7 +1579,7 @@
    ]
   },
   "40-systems/api-and-contracts.md": {
-   "why": "statements corrected against the code on 2026-12-26",
+   "why": "statements corrected against the code on 2026-12-26; statements that readers of 2026-12-26 found wrong or stale, corrected against the code",
    "hunks": [
     {
      "from": [
@@ -1655,6 +1655,118 @@
      "to": [
       "The `__tests__` folder holds no route file; `og` holds one, `route.tsx`. [code] (apps/web/app/api/v1/providers/[providerId]/stream/route.ts:1-10; apps/web/lib/server/retired-managed-execution.ts:7-13). The group list above is read from the folder listing and counts. What each group does beyond its name is [inferred]."
      ]
+    },
+    {
+     "from": [
+      "1. Add `route.ts` under `apps/web/app/api/...`, wrapped in `withErrorHandler`. A route missing tests, observability or states fails `check:route-tests`, `check:route-observability`, `check:route-states`. [requirement] (docs/standards/http-api-surface.md:81-92)."
+     ],
+     "to": [
+      "The server steps, in order, are in `docs/standards/http-api-surface.md`, \"Add a route\". What follows is the client side."
+     ]
+    },
+    {
+     "from": [
+      "2. Put the request and response schemas in `packages/contracts/cloud-contracts/src`, export from `index.ts`, and register the module in the ownership guard's list. [code] (scripts/check-cloud-contract-ownership.mjs:14-40). `check:route-shared-contracts` fails a client-called route that does not import a shared contract unless it is in the shrinking baseline. [code] (scripts/check-route-shared-contracts.mjs:3-7)."
+     ],
+     "to": []
+    },
+    {
+     "from": [
+      "3. Add a rate-limit entry to `rateLimitConfigs` and choose fail open or closed; call `withRateLimit`. [code] (rate-limit.ts:79, :1234)."
+     ],
+     "to": []
+    },
+    {
+     "from": [
+      "4. If the route is public or skips the account gate, add it to `route-authentication.json` with a reason. [code] (route-authentication.json:1-5)."
+     ],
+     "to": []
+    },
+    {
+     "from": [
+      "5. If an API key may call it, add a scope check via `getUserScopedDb(request, { apiKeyScope })` and document it in `openapi.json`; the contract test fails on an undocumented key route. [code] (developer-api-contract.test.ts:93-110)."
+     ],
+     "to": []
+    },
+    {
+     "from": [
+      "6. Add the typed client method in the managed-cloud client and use it from each app. Each app passes its own fetch, so the same client works on Web, Desktop, Mobile, VS Code, Chrome. [code] (managedCloudChat.ts:1-6)."
+     ],
+     "to": [
+      "1. Add the typed client method in the managed-cloud client and use it from each app. Each app passes its own fetch, so the same client works on Web, Desktop, Mobile, VS Code, Chrome. [code] (managedCloudChat.ts:1-6)."
+     ]
+    },
+    {
+     "from": [
+      "7. For the CLI, add the Rust struct in `apps/cli/src/cloud/` and a golden fixture in `cloud-contracts/src/__fixtures__`; `check:cli-wire-parity` compares them. [code] (scripts/check-cli-wire-parity.mjs:12-30)."
+     ],
+     "to": [
+      "2. For the CLI, add the Rust struct in `apps/cli/src/cloud/` and a golden fixture in `cloud-contracts/src/__fixtures__`; `check:cli-wire-parity` compares them. [code] (scripts/check-cli-wire-parity.mjs:12-30)."
+     ]
+    },
+    {
+     "from": [
+      "8. Adding an endpoint or an optional field is compatible; removing or narrowing is breaking and follows the deprecation policy. [requirement] (docs/standards/http-api-surface.md:107-111)."
+     ],
+     "to": [
+      "3. Adding an endpoint or an optional field is compatible; removing or narrowing is breaking and follows the deprecation policy. [requirement] (docs/standards/http-api-surface.md:107-111)."
+     ]
+    },
+    {
+     "from": [
+      "9. An app that needs the new endpoint and lacks it should check what it knows before calling; the version header and `CLIENT_UPDATE_REQUIRED` exist for forced updates. [code] (client-upgrade-refusals.json). Desktop (Electron) shows the hosted web app, so it gets web changes on deploy. [requirement] (AGENTS.md section 5). Store apps (Mobile, extensions) reach users only after a release. [inferred]"
+     ],
+     "to": [
+      "4. An app that needs the new endpoint and lacks it should check what it knows before calling; the version header and `CLIENT_UPDATE_REQUIRED` exist for forced updates. [code] (client-upgrade-refusals.json). Desktop (Electron) shows the hosted web app, so it gets web changes on deploy. [requirement] (AGENTS.md section 5). Store apps (Mobile, extensions) reach users only after a release. [inferred]"
+     ]
+    },
+    {
+     "from": [
+      "Plan scaling: keys in `TIER_SCALED_KEYS` multiply the base by the plan's `maxConcurrentTurns`. `llm-completion`, `audio-transcription` and `chat-conversation` are in the set. [code] (rate-limit.ts:934-966). The doc says no developer route passes a plan tier today, so developer limits are flat. [requirement] (docs/standards/api-rate-limits.md:64-66). I did not verify the caller side of that claim for every route [unknown]."
+     ],
+     "to": [
+      "Plan scaling: keys in `TIER_SCALED_KEYS` multiply the base by the plan's `maxConcurrentTurns`. `llm-completion`, `audio-transcription` and `chat-conversation` are in the set. [code] (rate-limit.ts:934-966). Which developer limits grow with the plan is in docs/standards/api-rate-limits.md, \"Plans\"."
+     ]
+    },
+    {
+     "from": [
+      "Request-rate limits are separate from spend limits. Managed usage over quota answers 402 `insufficient_quota`. [requirement] (docs/standards/api-rate-limits.md:105-111); the embeddings route maps 402 and 429 to `insufficient_quota` (embeddings/route.ts:52-58). Concurrent managed turns per plan come from `BILLING_PLAN_PRODUCT_LIMITS.maxConcurrentTurns`. [requirement] (api-rate-limits.md:109-111). Plan names are in billing-catalog.ts; I did not read it, so plan-by-plan numbers are [unknown] here (see SYS-subscription pages)."
+     ],
+     "to": [
+      "Request-rate limits are separate from spend limits. A spent allowance answers 402 or 429, both of type `insufficient_quota`. [requirement] (docs/standards/api-rate-limits.md, \"Related quotas\"); the embeddings route maps 402 and 429 to `insufficient_quota` (embeddings/route.ts:52-58). Concurrent managed turns per plan come from `BILLING_PLAN_PRODUCT_LIMITS.maxConcurrentTurns`. [requirement] (api-rate-limits.md:109-111). Plan names are in billing-catalog.ts; I did not read it, so plan-by-plan numbers are [unknown] here (see SYS-subscription pages)."
+     ]
+    },
+    {
+     "from": [
+      "| Concurrent managed turns are capped per plan by BILLING_PLAN_PRODUCT_LIMITS.maxConcurrentTurns, separate from request-rate limits; usage over quota answers 402 insufficient_quota. | stated requirement | `docs/standards/api-rate-limits.md:105-111` |"
+     ],
+     "to": [
+      "| Concurrent managed turns are capped per plan by BILLING_PLAN_PRODUCT_LIMITS.maxConcurrentTurns, separate from request-rate limits; a spent allowance answers 402 or 429 of type insufficient_quota. | stated requirement | `docs/standards/api-rate-limits.md:105-111` |"
+     ]
+    },
+    {
+     "from": [
+      "- Does the web route set a plan tier on any developer route, so that tier scaling applies? The doc says none do; each route was not checked."
+     ],
+     "to": []
+    },
+    {
+     "from": [
+      "- What exact fields the OpenAI-style error body carries on every gateway route, and whether a single error shape is intended."
+     ],
+     "to": []
+    },
+    {
+     "from": [
+      "- `docs/standards/http-api-surface.md`: Describes run control as `runs/{runId}` carrying pause, resume, steer and archive, and does not name the extra `chat/completions/guest` route or the `resume/stream` and `steer/{steerId}` routes in the tree. The OpenAPI file lists only runs/{runId}/resume for run control. The code says: Route files exist for runs/[runId]/{pause,archive,resume,resume/stream,steer,steer/[steerId]} and chat/completions/guest. (find apps/web/app/api/llm; apps/web/public/openapi.json paths; docs/standards/http-api-surface.md:76-79)"
+     ],
+     "to": []
+    },
+    {
+     "from": [
+      "- `docs/standards/api-rate-limits.md`: No contradiction found in the limits table; the table matches rateLimitConfigs and is pinned by a test. Its Last updated date (2026-09-27) predates later rate-limit changes I could not date, so freshness is unverified. The code says: Limits and fail modes match rate-limit.ts at the cited lines. (apps/web/lib/rate-limit.ts:282-286, :354-363, :399-403, :836-840; developer-api-contract.test.ts:233-262)"
+     ],
+     "to": []
     }
    ]
   },
@@ -1966,7 +2078,7 @@
    ]
   },
   "40-systems/model-catalog-and-routing.md": {
-   "why": "statements corrected against the code on 2026-12-26",
+   "why": "statements corrected against the code on 2026-12-26; statements that readers of 2026-12-26 found wrong or stale, corrected against the code",
    "hunks": [
     {
      "from": [
@@ -2024,7 +2136,7 @@
       "**Fallback chains are almost always empty.** 27 of 28 slots have a `fallbackChain` of length 0 and one has length 1, though the policy limit is 3. For most families the only recovery from a bad promotion is rollback to the `previous` model, not a fallback chain. [code] (model-families.json, counted by script; packages/ai/model-registry/scripts/families.mjs:374)"
      ],
      "to": [
-      "**Every fallback chain is empty**, though the policy limit is 3 (D-2026-11-30-12 says why). The only recovery from a bad promotion is rollback to the `previous` model, not a fallback chain. [code] (model-families.json, counted by script; packages/ai/model-registry/scripts/families.mjs:374)"
+      "**Every fallback chain is empty**, though the policy limit is 3 (D-2026-11-30-12 says why). Recovery from a bad promotion is a kill switch or the previous web deployment; the slot rollback works for no slot today (docs/runbooks/model-lifecycle.md, \"Roll back a promotion\"). [code] (model-families.json, counted by script; packages/ai/model-registry/scripts/families.mjs:374)"
      ]
     },
     {
@@ -2086,7 +2198,7 @@
      "to": [
       "| model-families.json holds the family slots; each has active, previous, fallbackChain (limit 3), history and snapshots; defaults point at family:<provider>/<family>. | read in the code | `packages/ai/model-registry/catalog/model-families.json`; `packages/ai/model-registry/catalog/routing-policies.json` |",
       "| On 2026-12-26, 5 of 20 family slots are seeded (no gate run) and 18 active records carry an owner exemption. | read in the code | `packages/ai/model-registry/catalog/model-families.json` |",
-      "| Every family fallback chain is empty, though the policy limit is 3; recovery from a bad promotion is rollback to the previous model. | read in the code | `packages/ai/model-registry/catalog/model-families.json (script count)`; `packages/ai/model-registry/scripts/families.mjs:374` |"
+      "| Every family fallback chain is empty, though the policy limit is 3; recovery from a bad promotion is a kill switch or the previous web deployment. | read in the code | `packages/ai/model-registry/catalog/model-families.json (script count)`; `packages/ai/model-registry/scripts/families.mjs:374` |"
      ]
     },
     {
@@ -2159,6 +2271,78 @@
      ],
      "to": [
       "| A named model is served as 'explicit'; if it is ineligible the resolver returns explicit_model_ineligible, unless fallbackToAutoForCapabilityMismatch is set (mobile and Chrome set it, web exact selection clears it). | read in the code | `packages/ai/routing/src/auto.ts:1750-1850`; `apps/mobile/src/features/chat/utils/cloudDispatchRouting.ts`; `apps/extension/src/features/cloud-bridge/managedChatRouting.ts:55`; `apps/web/lib/server/managed-cloud-routing/admission.ts:253` |"
+     ]
+    },
+    {
+     "from": [
+      "- *Slot* in Auto policy: a named preference such as a cheap general slot or a coding slot, listed in `routing-policies.json`. There are 47 of them. [code] (packages/ai/model-registry/catalog/routing-policies.json, auto.slots)"
+     ],
+     "to": [
+      "- *Slot* in Auto policy: a named preference such as a cheap general slot or a coding slot, listed in `routing-policies.json`. There are 49 of them. [code] (packages/ai/model-registry/catalog/routing-policies.json, auto.slots)"
+     ]
+    },
+    {
+     "from": [
+      "| Family slots | file:packages/ai/model-registry/catalog/model-families.json | 28 slots, promote and rollback via script |"
+     ],
+     "to": [
+      "| Family slots | file:packages/ai/model-registry/catalog/model-families.json | 20 slots, promote and rollback via script |"
+     ]
+    },
+    {
+     "from": [
+      "| Auto policy | file:packages/ai/model-registry/catalog/routing-policies.json | Aliases, 47 slots, 11 tasks, 12 task families, tier tables, continuity, rate limits |"
+     ],
+     "to": [
+      "| Auto policy | file:packages/ai/model-registry/catalog/routing-policies.json | Aliases, 49 slots, 11 tasks, 12 task families, tier tables, continuity, rate limits |"
+     ]
+    },
+    {
+     "from": [
+      "| Auto policy has 47 slots, 11 task types and 12 task families. | read in the code | `packages/ai/model-registry/catalog/routing-policies.json` |"
+     ],
+     "to": [
+      "| Auto policy has 49 slots, 11 task types and 12 task families. | read in the code | `packages/ai/model-registry/catalog/routing-policies.json` |"
+     ]
+    },
+    {
+     "from": [
+      "**Bad family promotion.** Because 27 of 28 family fallback chains are empty, the recovery path is `models:families:rollback` to the `previous` model, not an automatic chain. [code] (model-families.json; families.mjs:374)"
+     ],
+     "to": [
+      "**Bad family promotion.** Every family fallback chain is empty, so nothing recovers by itself. Recovery is a kill switch or the previous web deployment; `models:families:rollback` works for no slot today, because the previous models have left the catalog (docs/runbooks/model-lifecycle.md, \"Roll back a promotion\")."
+     ]
+    },
+    {
+     "from": [
+      "**Free Auto.** Never returns a route not verified as zero cost; every doubt means ineligible, so it can answer \"no free capacity right now\". [code] (free-auto.ts:1-45)"
+     ],
+     "to": [
+      "**Free Auto.** The Free lane is off unless `AGI_FREE_LANE_MODE` turns it on. While it is off, Free Auto is the `free_workhorse` slot with no other route. When it is on, it never returns a route not verified as zero cost; every doubt means ineligible, so it can answer \"no free capacity right now\". [code] (free-auto.ts:1-45)"
+     ]
+    },
+    {
+     "from": [
+      "**Provider failure.** Candidates carry health; an unhealthy first choice is parked and healthy ones are tried first. The decision lists fallback routes, and a failure on one route rotates to same-model routes before another model. A reply that came from a fallback carries a reason code (for example `managed_failover`, `openrouter_route_failover`, `insufficient_credits`, `free_limit_reached`, `free_capacity_unavailable`, `research_unsupported_model`) through a response header and the client shows plain text for it. [code] (auto.ts:1980-2060; packages/contracts/types/src/chat-fallback-reason.ts:43-150)"
+     ],
+     "to": [
+      "**Provider failure.** Candidates carry health; an unhealthy first choice is parked and healthy ones are tried first. The decision lists fallback routes, and a failure on one route rotates to same-model routes before another model. A reply that came from a fallback carries a reason code (for example `managed_failover`, `insufficient_credits`, `free_limit_reached`, `free_capacity_unavailable`, `research_unsupported_model`) through a response header and the client shows plain text for it. [code] (auto.ts:1980-2060; packages/contracts/types/src/chat-fallback-reason.ts:43-150)"
+     ]
+    },
+    {
+     "from": [
+      "6. Fill family fallback chains, or record that rollback is the only recovery, and run the eval gate for the eight slots promoted without it."
+     ],
+     "to": [
+      "6. Fill family fallback chains, or record that the previous deployment is the only recovery, and run the eval gate for the slots that carry an owner exemption."
+     ]
+    },
+    {
+     "from": [
+      "6. **Family promotions skipped the gate.** 13 of 28 slots were seeded without a gate run, and 8 active records say the eval gate was not run (see How it works today, section 3). 27 of 28 fallback chains are empty. [code] (model-families.json)"
+     ],
+     "to": [
+      "6. **Family promotions skipped the gate.** 5 of 20 slots are seeded without a gate run, and 18 active records carry an owner exemption (see How it works today, section 3). All 20 fallback chains are empty. [code] (model-families.json)"
      ]
     }
    ]
@@ -2381,6 +2565,14 @@
       "- Is the package script name for scripts/check-route-observability.mjs defined?"
      ],
      "to": []
+    },
+    {
+     "from": [
+      "- **Detection latency is up to 20 minutes.** The probe runs every 10 minutes and pages only on the second consecutive miss [requirement] (incident-response.md) and [code] (apps/web/app/api/cron/health-probe/route.ts:~20-25, `CONSECUTIVE_FAILURES_BEFORE_PAGE = 2`)."
+     ],
+     "to": [
+      "- **Detection latency is up to 20 minutes, and up to about 70 with `AGI_DB_LOW_POWER=1`.** The probe runs every 10 minutes and pages only on the second consecutive miss; in low-power mode it runs only at :00 and :10 of each hour [requirement] (incident-response.md) and [code] (apps/web/app/api/cron/health-probe/route.ts:~20-25, `CONSECUTIVE_FAILURES_BEFORE_PAGE = 2`)."
+     ]
     }
    ]
   },
@@ -2395,6 +2587,65 @@
       "This is the list as it was found on 2026-11-24, kept as a record. Most of the documents in it have been rewritten since, many of them on 2026-12-26, so read a document itself before you act on a line here. A finding that is still open belongs in `audit/doc-corrections/contradictions-register.md`.",
       "",
       "112 places in 101 project documents (and code comments) that no longer match the code, found while writing the system, app and engineering pages. Each names what is outdated, what the code says, and where. On main since 2026-11-24, 26 of these, in 23 documents, are corrected; each was confirmed against the code by a second reader. Sixteen other corrections were made and then taken back because they were not plain facts or did not hold. Findings about decision records, generated documents, the known-flaws register, the pinned design skill and `AGENTS.md` itself were not applied. The project's own register for such findings is `audit/doc-corrections/contradictions-register.md`."
+     ]
+    }
+   ]
+  },
+  "40-systems/chat-turn-pipeline.md": {
+   "why": "statements that readers of 2026-12-26 found wrong or stale, corrected against the code",
+   "hunks": [
+    {
+     "from": [
+      "In Cloud mode, pressing Send makes the web hook useChatStream draw the bubbles and POST to /api/llm/v1/chat/completions. The route authenticates, takes a turn slot, applies policy gates, builds context, picks model and route, reserves usage, then streams via a tool loop (durable workflow transport) or a plain adapter stream. It settles billing and saves the answer on the server and client. Local turns skip the route; own-key runs only in CLI/VS Code."
+     ],
+     "to": [
+      "**The owner is `docs/architecture/chat-turn-pipeline.md`, and it wins where the two differ.** This page adds the client side and context building; its server steps were read on 2026-11-24.",
+      "",
+      "In Cloud mode, pressing Send makes the web hook useChatStream draw the bubbles and POST to /api/llm/v1/chat/completions. The route authenticates, takes a turn slot, applies policy gates, builds context, picks model and route, reserves usage, then streams via a tool loop (durable workflow transport) or a plain adapter stream. It settles billing and saves the answer on the server and client. Local turns skip the route; own-key runs only in CLI/VS Code."
+     ]
+    },
+    {
+     "from": [
+      "| 5 | Gates before spend | Managed-compute gate (private-beta kill switch; Free requests always pass), organization policy gate, workspace spend-limit gate, workspace controls. Run in parallel, before any credit is reserved. | route.ts:396-459 |"
+     ],
+     "to": [
+      "| 5 | Gates before spend | The managed-compute gate (kill switch) runs first; then the organization policy gate, the workspace spend-limit gate and the workspace controls run in parallel. All before any credit is reserved. | route.ts:396-459 |"
+     ]
+    },
+    {
+     "from": [
+      "| 6 | Free-quota-first | Optional replay lane: a Free request may first be tried on a free-quota route, and a refusal can fall back to it. | route.ts:1488-1512 |"
+     ],
+     "to": []
+    }
+   ]
+  },
+  "20-features/092-tool-calling-and-agent-loop-components/F092-07-durable-runs-and-recovery.md": {
+   "why": "statements that readers of 2026-12-26 found wrong or stale, corrected against the code",
+   "hunks": [
+    {
+     "from": [
+      "Two separate questions: is the code there, and has a person seen it work. \"Seen working\" comes only from results of real runs recorded in the project's ledger."
+     ],
+     "to": [
+      "**A server component with no screen of its own.** In the code: built, on the web server. Seen working by a person: not recorded. \"Does not apply\" in the table means that no app has a screen for it, not that it is missing.",
+      "",
+      "Two separate questions: is the code there, and has a person seen it work. \"Seen working\" comes only from results of real runs recorded in the project's ledger."
+     ]
+    }
+   ]
+  },
+  "20-features/092-tool-calling-and-agent-loop-components/F092-10-agent-definitions-and-subagents.md": {
+   "why": "statements that readers of 2026-12-26 found wrong or stale, corrected against the code",
+   "hunks": [
+    {
+     "from": [
+      "Two separate questions: is the code there, and has a person seen it work. \"Seen working\" comes only from results of real runs recorded in the project's ledger."
+     ],
+     "to": [
+      "**A component listed without an app of its own.** In the code: built, in the CLI (named agents and subagents) and on the web (the hosted Agents page; a hosted run has no subagents). Seen working by a person: not recorded. \"Does not apply\" in the table does not mean that it is missing.",
+      "",
+      "Two separate questions: is the code there, and has a person seen it work. \"Seen working\" comes only from results of real runs recorded in the project's ledger."
      ]
     }
    ]

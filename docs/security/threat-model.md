@@ -30,8 +30,9 @@ the 2026 editions, cited at the end. They are labels that help a reader compare.
 that we conform to anything.
 
 The model was written from the code on `main` on 2026-12-26. No attack was run for it, and no outside
-company has tested the product. Only the CLI has a published release. The apps for desktop and phone
-and both extensions are described as built, not as released.
+company has tested the product. The CLI 0.0.1, the Chrome extension 0.0.5 and the VS Code extension
+0.0.1 are recorded as public (the stores were last read on 2026-12-04) and are older than the code
+described here. The Desktop app has never been released, and the phone apps are in no store.
 
 ## What we protect
 

@@ -2,7 +2,7 @@
 id: 'QA-README'
 type: 'qa'
 title: 'QA: testing the apps like a person'
-last_reviewed: '2026-12-25'
+last_reviewed: '2026-12-26'
 ---
 
 # QA: testing the apps like a person
@@ -34,8 +34,8 @@ The checklist of what each app must do, the results and the defects. **The test 
 | `start-here`  | Rules, method, macOS control notes, today's status                                                                                                       |
 | `setup`       | One page per app, and `accounts.md`                                                                                                                      |
 | `test-plans`  | 7,200 items across six apps, one file per app and product area. Each item: what should happen, where the code is and where to find it in the app; the steps are in `docs/qa/` |
-| `results`     | `<app>/results.csv` for the tester to fill in; `web/verifications.csv`, the verification record; `basics` links to the scorecards of the 70 basic capabilities |
-| `defects`     | `found-by-testing.csv` (testers add here), problems seen in the Web app, root causes, defects found by reading code                                      |
+| `results`     | `<app>/results.csv`, an older record, do not add; `web/verifications.csv`, the verification record; `basics` links to the scorecards of the 70 basic capabilities |
+| `defects`     | `found-by-testing.csv`, an older record, do not add; problems seen in the Web app, root causes, defects found by reading code                                      |
 | `code-status` | Per app: what the code audit says is built and whether the code it cited is still there                                                                  |
 | `evidence`    | Screenshots, recordings and logs. Existing sets are links to where they are kept outside the project; new evidence goes in `evidence/<app>/`             |
 | `tools`       | `build_plans.py` rebuilds plans, result sheets and code status from the capability ledger and keeps what testers filled in                               |
@@ -64,12 +64,12 @@ How to keep it honest:
 ## How this connects to the rest of the knowledge base
 
 - Test items use the capability ledger's identifiers (`S13.10`). The same identifiers are on the requirement pages ([10-requirements/capabilities](../10-requirements/capabilities/)) and on each feature page ([20-features](../20-features/README.md)), which also gives acceptance criteria, edge cases and test scenarios.
-- A defect found by testing becomes a line in the gap register ([80-gaps](../80-gaps/README.md)) on the next build.
+- A defect goes to `audit/registers/known-flaws.md` and a result to `pnpm evidence:record` ([docs/qa/README.md](../../docs/qa/README.md), After a run).
 - Results recorded here are copied into the capability ledger by the code session, which updates the verification status shown on every feature page.
 
 ## Where the results are now
 
-Checked 2026-12-12: the ledger has 362 lines (187 person-style records and 175 test records, all local builds). The folder table and reading order above are unchanged and still correct.
+How to count the records and read them by level: `docs/standards/qa-governance.md`, section 12.
 
 Since 2026-11-28 results from every app go to `audit/ledger/verification-records.jsonl` through `pnpm evidence:record`; `results/web/verifications.csv` stays the older Web record. How the two relate, what CI and the hooks run, and the visual QA program of 2026-12-05 (Web on 2026-12-05; Desktop, Mobile, Chrome, CLI and VS Code have records dated 2026-12-06) are in `docs/standards/qa-governance.md`, sections 10 to 14. Read the records for counts; this page does not repeat them.
 

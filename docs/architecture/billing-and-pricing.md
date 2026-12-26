@@ -210,13 +210,18 @@ Stripe Tax calculates and reports. It does not register AGI, file returns or
 remit. The account holds one registration: US, Texas state sales tax. Where AGI
 is not registered, Stripe Tax calculates zero tax. Which other registrations are
 required (EU OSS, UK VAT, India OIDAR GST, Australia GST and so on) is an owner
-and accountant decision recorded in `audit/decisions/founder-actions.md`; this
+and accountant decision, asked in `audit/decisions/founder-actions.md`, "[Billing] Tax registrations before the first web
+sale"; this
 repository never represents a registration the account does not hold.
 
 When Stripe returns a completed checkout with no tax calculated, the webhook still gives the person
 what they paid for and logs an error that starts `TAX NOT COLLECTED`
-(`apps/web/app/api/stripe-webhook/lib/db.ts`). Nothing mails that line or puts it in a queue, so the
-monthly finance routine in [cost-accounting.md](cost-accounting.md) has to search the logs for it.
+(`apps/web/app/api/stripe-webhook/lib/db.ts`). Nothing mails that line or puts it in a queue, and the host keeps
+logs for one day only, so read it the same day. The line appears only when calculation was off, failed or had no address. It
+does **not** find sales in a place where we are not registered: Stripe reports those as calculated with an amount of zero, and
+we log them as normal (`describeSessionTax` in `apps/web/lib/billing/tax-policy.ts`). It says nothing about renewals. The
+accountant's list comes from Stripe's own tax reports, by country and state (the monthly routine in
+[cost-accounting.md](cost-accounting.md)).
 Whether tax is owed on such a sale is a question for the accountant, never for this repository.
 
 ## 5. Mobile: App Store and Google Play
@@ -349,7 +354,7 @@ Any other event is logged as unhandled and answered with 200. The switch in
 `apps/web/app/api/stripe-webhook/lib/handlers.ts` (`dispatchStripeEvent`) and
 `auto-reload-events.ts` beside it are the source of this table. The live endpoint in Stripe has to be
 subscribed to all of these. Whether it is cannot be read from this repository; the founder's check is
-in `audit/decisions/founder-actions.md` ("Credits without a plan"), which names seven of them.
+in `audit/decisions/founder-actions.md` ("Credits without a plan"), which points here.
 
 Events can arrive twice and out of order. The time of the last applied event is kept on the row
 (`last_stripe_event_at`), an older snapshot is ignored, and two events of the same second make the

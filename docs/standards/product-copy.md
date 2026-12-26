@@ -2,7 +2,10 @@
 
 Status: Current
 Owner: Design system maintainers
-Last updated: 2026-12-05
+Last updated: 2026-12-26
+
+The list of "can make mistakes" notices was read against the code on 2026-12-26. The rest was last read on
+2026-12-05.
 
 Applies to every word a user reads inside the six apps: labels, buttons, notices, errors,
 empty states, confirmations and settings text. Help, support, docs, legal and marketing pages

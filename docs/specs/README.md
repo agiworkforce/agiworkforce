@@ -4,7 +4,8 @@ Status: Current
 Owner: Product manager role, with the owner of each feature
 Last updated: 2026-12-26
 
-One directory per substantial feature or change, named for the feature. This page owns three things:
+A spec here is what other companies call a PRD (product requirements document). One directory per
+substantial feature or change, named for the feature. This page owns three things:
 when a spec is needed, how a spec is written and reviewed, and the list of specs with their true status.
 It does not own the requirements of the shipped product (`docs/product/requirements.md`), the decisions
 (`docs/decisions/`) or the order of work (`docs/product/roadmap.md`, "How work is ranked").

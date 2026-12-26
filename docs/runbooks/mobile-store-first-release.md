@@ -2,7 +2,10 @@
 
 Status: Current
 Owner: Founder
-Last updated: 2026-12-12
+Last updated: 2026-12-26
+
+The defect gate in 8.10 was added on 2026-12-26. The rest was last read on
+2026-12-12.
 
 This is the whole submission of AGI Mobile version 0.0.1 to the Apple App Store
 and to Google Play, written for the owner, who follows it himself. Work through
@@ -1476,6 +1479,9 @@ https://developer.apple.com/news/upcoming-requirements/. Recheck that page
 before each upload.
 
 ### 8.10 Submit and release
+
+Before you submit, `node scripts/check-audit-progress.mjs` must show no release-blocking row for this app
+(`docs/standards/qa-governance.md`, section 16).
 
 1. On the `0.0.1` version page, Build, choose the TestFlight build.
 2. Confirm that nothing can be bought (section 4.5).

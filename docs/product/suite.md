@@ -86,8 +86,8 @@ explicitly hands off selected, redacted context into a synced app chat.
 
 The code differs from that last rule in one case: a session of that runtime on a
 Cloud model is copied into the account's chat history after each turn. Whether
-the rule or the code should change is open (`docs/product/requirements.md`,
-section 25). Local and Your key sessions are not copied.
+the rule or the code should change is open question 75 in
+`audit/decisions/open-questions.md`. Local and Your key sessions are not copied.
 
 ## Current Product Direction
 

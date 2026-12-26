@@ -160,9 +160,10 @@ export AGI_DATABASE_URL=...   # omit and the act is not audited, only warned abo
 node scripts/release/rollback.mjs --reason "why production is being reverted"
 ```
 
-It is an outward action, so it needs the founder's word in that session. Then check the public
-address yourself: `scripts/verify-deployment.mjs`, and `/api/version`, which must name the earlier
-commit. While the database is paused the audit write fails and the script only warns; write the time and the
+It is an outward action, so it needs the founder's word in that session. Then read
+`/api/version` on the public address: `deploymentId` must be the target the script printed. The commit can read
+`unknown` for an older hand deploy that sent no Git metadata. `scripts/verify-deployment.mjs` passes only while the
+database answers; while it is paused `/api/health` answers 503 and the script fails, so open a public page instead. While the database is paused the audit write fails and the script only warns; write the time and the
 reason into the incident record.
 
 Add `--dry-run` to resolve the target and print it without acting. Add
@@ -176,7 +177,8 @@ Add `--dry-run` to resolve the target and print it without acting. Add
 - It does not stop the daily drift alarm from failing. `production-drift` asks
   whether production serves `main` HEAD, and after a rollback it correctly does
   not. That alarm stays red until a fix lands on `main` and deploys, which is
-  the honest signal: production is knowingly behind.
+  the honest signal: production is knowingly behind. The alarm is a job of **Deploy Production Surfaces**.
+  While that workflow is disabled, as today, it does not run, and nothing tells you that production is behind.
 
 ## The drill
 

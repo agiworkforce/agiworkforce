@@ -10,7 +10,7 @@ corrected_on: "2026-12-26"
 ---
 # Glossary
 
-Glossary of about 150 terms that reconciles the user-facing name, the interface label and the code name for AGI Workforce: apps, plans (tier ids versus labels such as local-only = Local Mode), the three modes (local, byok, managed shown as Local, BYOK, Cloud), features such as Scheduled, agents and tools, billing terms and repository jargon. Every row cites code. Nothing was run.
+Glossary of about 150 terms that reconciles the user-facing name, the interface label and the code name for AGI Workforce: apps, plans (tier ids versus labels such as local-only = Local Mode), the three modes (local, byok, managed shown as Local, Your key, Cloud), features such as Scheduled, agents and tools, billing terms and repository jargon. Every row cites code. Nothing was run.
 
 ## How to read this glossary
 
@@ -54,7 +54,7 @@ The product has six apps (surfaces). The registry of product names is `PRODUCT_N
 | Family name | AGI | "Sign in to AGI" (Desktop) | `PRODUCT_COPYRIGHT_NAME` | The name every app name starts with; used alone for the account and in copyright lines | T/product-names.ts:3 |
 | Company / site | AGI Workforce | none | `COMPANY_SITE_NAME` | Company and site name; it names no product | T/product-names.ts:5; docs/standards/naming-conventions.md:23 |
 | Product names | AGI Chat, AGI Mobile, AGI Desktop, AGI CLI, AGI Extension, AGI Code | same | `PRODUCT_NAMES` keys `chat mobile desktop cli extension code agents` | Full app names (D-2026-12-02-15); UI copy builds "Get AGI Desktop" and similar from them; `check:product-names` fails a doubled "AGI AGI" | T/product-names.ts; W/lib/surface-status.ts:59-75 |
-| Web app | Web | "Web" | `surface:web`, `SurfaceId` `web`, `apps/web` | Next.js app; the only surface marked "Available now" | W/lib/surface-status.ts:6-13, 29-36; ARCHITECTURE.md:37 |
+| Web app | Web | "Web" | `surface:web`, `SurfaceId` `web`, `apps/web` | Next.js app; which apps are marked "Available now" is `SURFACE_STATUS` | W/lib/surface-status.ts; ARCHITECTURE.md:37 |
 | Desktop app | Desktop | "Desktop" | `surface:desktop`, `apps/desktop` | Mac app (platform list is macOS only); shown "Coming soon" in the status map | W/lib/surface-status.ts:6-13, 40-47 |
 | Desktop, Electron shell | AGI Desktop (public build) | window title: AGI Desktop | `apps/desktop/electron`, productName `AGI Desktop` (bundle `AGI Desktop.app`, id `com.agiworkforce.desktop.cloud`, data folder `AGI Cloud`) | Public Desktop; it loads the hosted web app, so `apps/desktop/src` never reaches it | ARCHITECTURE.md:37, 51; apps/desktop/electron-builder.yml:11-12 |
 | Desktop, Tauri shell | not public | productName `AGI` | `apps/desktop/src-tauri`, `apps/desktop/src` | Retained internal Rust shell with a Vite renderer; the only host where Local app mode is supported | ARCHITECTURE.md:50; apps/desktop/src-tauri/tauri.conf.json:3; D/lib/runtimeEnvironment.ts:21 |
@@ -68,7 +68,7 @@ The product has six apps (surfaces). The registry of product names is `PRODUCT_N
 | Synced app surfaces | n/a | n/a | `SyncedAppSurface` = web, desktop, mobile | The three apps whose Cloud chats sync | T/suite-contracts.ts:26 |
 | Developer surfaces | n/a | n/a | `DeveloperSessionSurface` = cli, vscode, chrome | Apps that share developer sessions | T/suite-contracts.ts:28 |
 | Available now / Coming soon | "Available now", "Coming soon" | same | `AVAILABLE_NOW_LABEL`, `COMING_SOON_LABEL`, `SURFACE_STATUS` | Release status shown per app | W/lib/surface-status.ts:3-13 |
-| Get notified | "Get notified" | same | `NOTIFY_CTA` | Call to action for unreleased apps that keep a notify list (mobile, VS Code, Chrome) | W/lib/surface-status.ts:51-75 |
+| Get notified | "Get notified" | same | `NOTIFY_CTA` | Call to action for unreleased apps that keep a notify list; today that is mobile | W/lib/surface-status.ts:51-75 |
 | Core engines (Rust) | n/a | n/a | crates `agiworkforce-agent-core`, `-llm`, `-mcp`, `-protocol`, `-app-server`, `-worktree` and others | Shared Rust used by desktop and CLI | crates/*/Cargo.toml (description lines) |
 | Hosted API surface | n/a | n/a | `apps/web/app/api` | Server routes every app calls; named `apiRoot` | T/terminology.json (`namedSurfaces`) |
 | Provider package | n/a | n/a | `provider:<folder>` under `packages/ai/providers` (anthropic, deepseek, google, groq, lmstudio, minimax, moonshot, nvidia, ollama, openai, openrouter, perplexity, qwen, vercel-gateway, workers-ai, xai, zhipu; plus `factory`) | One adapter per model API or local runtime | packages/ai/providers/README.md (Current leaf packages) |
@@ -188,7 +188,7 @@ Implementation status: defined and consumed in the cited files. Verification sta
 | Response style | Default, Concise, Explanatory, Learning, Formal | "Style" (plus menu, More); menu title "Response style" | composer styles | Tone setting; not a mode of execution | `apps/web/features/chat/components/Composer/StyleMenu.tsx` |
 | Agent mode (legacy setting) | "Agent Mode", "Compact Mode" | settings toggles | `agentMode`, `compactMode` | Old chat settings strings | I/settings.json (`agentMode`); I/chat.json (`agentMode`) |
 | Thinking / Effort | Direct, Brief, Quick, Balanced, Deep, Extended, Maximum | effort picker | `Effort` none, minimal, low, medium, high, xhigh, max | Reasoning depth setting | T/design-system/effort.ts:1-11 |
-| Fast mode | "Fast mode" | "Fast mode is available on paid plans and is billed to usage credits." | `resolveFastModeAvailability`, feature `fast_mode` (beta) | Faster route; needs paid plan, workspace consent and usage credits | T/fast-mode.ts:1-30; T/feature-registry.json:593 |
+| Fast mode | "Fast mode" | "Fast mode is available on paid plans and is billed to usage credits." | `resolveFastModeAvailability`, feature `fast_mode` (beta) | Faster route; needs paid plan, workspace consent and usage credits. No model offers it today | T/fast-mode.ts:1-30; T/feature-registry.json:593 |
 | Temporary chat | "Temporary chat" | "Won't be saved to your history and skips memory for this turn." | header.temporaryChat; purge cron `purge-temporary-chats` | Chat that is not kept | I/chat.json:249; T/concept-registry.json:97 |
 
 ### Model routing terms
@@ -307,7 +307,7 @@ These last six rows are developer-tool agents for people working on the reposito
 | Term | Meaning | Where defined |
 | --- | --- | --- |
 | AGENTS.md | Canonical rules for every coding agent; `CLAUDE.md` only adapts it | AGENTS.md:1-12; CLAUDE.md:8-10 |
-| Source-of-truth precedence | Schemas and code outrank tests, then docs; prose is rank 6 | AGENTS.md:29-43 |
+| Source of truth | Each question has one owner: what is enforced, required, designed, permitted, built, seen working or deployed | AGENTS.md section 2 |
 | Ownership | One canonical owner per mutable concept | AGENTS.md:45-52 |
 | Model catalog | Generated model list; edit `models.curation.json`, run `pnpm sync:models`; the only place a model id may be a literal | AGENTS.md:53-80 |
 | Family slot | `family:<provider>/<family>` names which generation of a family is live | AGENTS.md:69-77; packages/ai/model-registry/catalog/model-families.json |
@@ -328,7 +328,7 @@ These last six rows are developer-tool agents for people working on the reposito
 | Guard | A script that fails the build on a rule break, for example `check:model-id-literals` | AGENTS.md:81-82, 130 |
 | Guard chain | `pnpm check:llm-operability`, runs every guard four at a time | AGENTS.md:225-236 |
 | Priority tiers | Test groups matched to `apps/*/__tests__` paths; only `priority-level-1` and `security` resolve | AGENTS.md:239-241 |
-| Lane | A write-scope with disjoint paths for parallel agents | docs/agent-context/lanes.json:1-60 |
+| Lane | (1) A write-scope with disjoint paths for parallel agents. (2) In CI: one job of `ci.yml` that "CI complete" waits for | docs/agent-context/lanes.json; docs/standards/qa-governance.md, section 11 |
 | Integrator lane | Owner of shared files (lockfiles, CI, contracts, migrations) | docs/agent-context/lanes.json:7-26 |
 | Known flaws | Register of open defects, cited by ID; fixed rows are deleted | AGENTS.md:255-258; docs/agent-context/README.md |
 | audit/ | Folder of unfinished work trackers; deleted as work completes | audit/README.md:1-12 |
@@ -351,18 +351,107 @@ These last six rows are developer-tool agents for people working on the reposito
 
 Verification status of all guards named here: `[unknown]` (I did not run them).
 
+## Words the architecture, AI, security and QA pages use
+
+| Term | Meaning | Owner |
+| --- | --- | --- |
+| Harness | (1) The application around a model: tools, planning, memory, permissions, recovery. "The harness is the product" uses this meaning. (2) An entry in `harnesses.json` that says how to call one provider route | AGENTS.md section 10; docs/architecture/model-registry.md |
+| Operator | (1) The company whose machines run a model. (2) In console and switch text, our staff administrator | docs/architecture/model-registry.md; docs/architecture/administration.md |
+| Gateway | A company that resells models of several makers through one API | docs/architecture/model-registry.md |
+| Routing slot | A named place in Auto's policy that points to a family slot. The family slot says which model is live | docs/runbooks/model-lifecycle.md, "Let Auto use it" |
+| Qualification | Whether a route may be used: qualified, restricted or disabled, with the reason | docs/architecture/provider-routing.md |
+| Admitted route | A route that passed every rule for this request: plan, data terms, region, switches | docs/architecture/provider-routing.md |
+| Turn slot | One of the answers a plan may run at the same time | docs/architecture/chat-turn-pipeline.md |
+| Checkpoint | (1) In a hosted run: the saved point where it waits for a person's answer. (2) In coding: a saved state of the files to go back to | docs/architecture/agent-runtime.md; docs/architecture/agi-code.md |
+| Trifecta (lethal trifecta) | Outside content, private data and a way to send data out, together in one run. The run then asks a person | docs/security/security.md section 1.1a |
+| Code Mode | The model writes a short script that calls several read-only connector tools | docs/architecture/extensions.md |
+| Relay | The signaling server that passes messages between paired devices | services/signaling-server; docs/architecture/services-and-dependencies.md |
+| Applied watermark | The number of the newest migration that production has | `scripts/config/production-migrations-applied.json` |
+| `app_rls`, row level security | The database role our server uses for a signed-in person, and the rules that let it read only that person's rows | docs/architecture/database.md |
+| Low-power mode | A setting that makes frequent jobs run less often, so the database can sleep | docs/architecture/background-work-and-events.md |
+| Domain event | A named fact about something that happened, such as a plan change | docs/standards/domain-events.md |
+| Idempotency key | A value a client sends so that the same request, sent twice, takes effect once | docs/architecture/background-work-and-events.md |
+| SCIM | A standard by which a company's directory creates and removes our users | docs/compliance/directory-sync.md |
+| SIEM | A company's own system for collecting security logs, which can receive our audit records | docs/compliance/siem-event-schema.md |
+| Ratchet | A guard that lets a count of old faults go down and never up | docs/standards/qa-governance.md, section 4 |
+| Break-glass | The written procedure for opening production data by hand | docs/runbooks/break-glass-production-access.md |
+
+## Product and planning words
+
+| Term | Meaning | Owner |
+| --- | --- | --- |
+| Parity | The same outcome as the leading products, or the same feature on each of our apps; the sentence says which | docs/product/competitive-guidance.md; docs/product/surface-feature-matrix.md |
+| Capability ledger | The list of requirement items with a status for each app | audit/ledger/; audit/README.md |
+| Wave | One batch of open work in the generated order | audit/plan/waves.md |
+| Blocker | An open problem that stops a release, one file each | audit/blockers/ |
+| P0 | The most important class of gaps, before P1 and P2 | the list that uses it |
+| Launch Lock, UX Lock | The sections of the product definition that fix what version 1 launches with and what every app must show | docs/product/definition.md |
+
+## Identifiers you will meet
+
+| Prefix | Names | Home | Example |
+| --- | --- | --- | --- |
+| `D-` | A founder decision, by date and number | docs/decisions/ | D-2026-12-24-05 |
+| `E` | An engineering decision | docs/decisions/, the `engineering-decisions` files | E44 |
+| `R-` | A recorded founder instruction | docs/decisions/2026-11-28-recorded-founder-instructions.md | R-07 |
+| `S` | One item of the capability ledger | audit/ledger/ | S5.10 |
+| `F` | One feature of the catalog | knowledge-base/20-features/README.md | F016-07 |
+| `W-`, `M-`, `DT-`, `CLI-`, `VS-` | A written requirement of one app | docs/product/requirements.md | W-ACC-002 |
+| `CAP-` | With a number, an open capability gap. With a topic, something a leading product has | audit/registers/capability-gaps.csv; knowledge-base/50-competitors/ | CAP-069 |
+| `CX-` | Two documents that contradict each other | audit/registers/contradictions.md | CX-009 |
+| `LR-` | A launch risk | audit/registers/launch-risks.md | LR-01 |
+| `GAP-` | An open gap of one feature page | knowledge-base/80-gaps/README.md | GAP-F013-02-01 |
+| A long name in capitals ending in a number | An open defect | audit/registers/known-flaws.md | CLI-NEVER-RUN-FLOOR-SPELLINGS-01 |
+
+## Numbers and staff words
+
+| Term | Meaning | Owner |
+| --- | --- | --- |
+| Active account | An account with a product event, a sent message or a cost row in the period | docs/product/success-metrics.md |
+| Activation, retention, churn, ARPU | Reaching first use beyond chat; coming back; paying people leaving; revenue for each active account | docs/product/success-metrics.md |
+| COGS (provider cost) | What we pay the companies that served a use | docs/architecture/cost-accounting.md |
+| Contribution | Revenue less the costs the ledger knows; not a profit | docs/architecture/cost-accounting.md |
+| Chargeback | A card payment the person's bank took back | docs/architecture/cost-accounting.md |
+| Funding class | Who pays for a use: a paid plan, or one of the ways Free is funded | docs/architecture/cost-accounting.md |
+| Founder console, operator console, staff console, `/admin` | One place. The founder enters at `/admin`, a staff member at `/admin/staff/<role>` | docs/architecture/administration.md |
+| CEO, platform admin, platform operator | The same access, held by the founder today | docs/architecture/administration.md |
+
+## Operations and release terms
+
+The words of the runbooks. The owner explains each one in full.
+
+| Word | Meaning | Owner |
+| --- | --- | --- |
+| Blocker | A file in `audit/blockers/` that names one thing a release waits for. The file is deleted when the thing is fixed | `audit/README.md` |
+| Break-glass (merge) | A short window in which the branch rules are off, so that a change can merge without the queue | `.github/rulesets/README.md` |
+| Break-glass (customer data) | A person's approved, expiring access to read one workspace's content, written to a trail | `docs/runbooks/break-glass-production-access.md` |
+| Breaker | It remembers that a model provider fails and moves its routes to the end for a while | `docs/architecture/provider-routing.md` |
+| Candidate | A build that is uploaded and that nobody is served yet | `docs/architecture/release-architecture.md`, section 12 |
+| Drill | A practice run of a recovery step, with its result written down | `docs/runbooks/business-continuity.md` |
+| Error budget | How much failure a service target allows in a period. Using it up too fast raises an alert | `docs/product/non-functional-requirements.md` |
+| Heartbeat | A signal the product sends to an outside service. The service raises an alarm when it stops | `docs/runbooks/incident-response.md` |
+| Low-power mode | `AGI_DB_LOW_POWER=1`: frequent jobs skip the database after the first 15 minutes of each hour | `docs/architecture/background-work-and-events.md` |
+| Merge queue | Where a finished pull request is checked together with the ones before it, and then merged | `docs/development/ci-and-deploys.md` |
+| Promote | Let production serve the candidate. For a model: make it the one its family uses | `docs/architecture/release-architecture.md`; `docs/runbooks/model-lifecycle.md` |
+| Recovery point (RPO) | How much data can be lost | `docs/runbooks/business-continuity.md` |
+| Recovery time (RTO) | How long until the product works again | `docs/runbooks/business-continuity.md` |
+| Relay | The small server that connects a phone with a computer for Remote Control. Not deployed | `docs/architecture/remote-control.md` |
+| Rollback floor | The oldest deployment production may go back to | `docs/runbooks/release-rollback.md` |
+| Staging | A copy of the product that a version must pass before production. Switched off | `docs/architecture/infrastructure.md` |
+
 ## Key facts
+
 
 | Fact | Basis | Source |
 |---|---|---|
-| Three trust modes exist with internal ids local, byok, managed and user labels Local, BYOK, Cloud. | read in the code | `packages/contracts/types/src/suite-contracts.ts:18`; `packages/contracts/types/src/suite-contracts.ts:67-83` |
+| Three trust modes exist with internal ids local, byok, managed and user labels Local, Your key, Cloud. | read in the code | `packages/contracts/types/src/suite-contracts.ts:18`; `packages/contracts/types/src/suite-contracts.ts:67-83` |
 | The chat execution mode ids are local_only, byok and cloud_managed, labelled 'Local Mode + Local LLMs', 'Local Mode + your key' and 'Cloud'. Provider modes are Local, DirectByok, ManagedGateway and ManagedNative. | read in the code | `packages/contracts/types/src/suite-contracts.ts:20-24`; `packages/contracts/types/src/suite-contracts.ts:91-140` |
 | Local mode never reaches Cloud and never syncs; own-key mode bills the user's key and fails over only inside its trust boundary; Cloud uses the platform key and syncs across devices. | read in the code | `packages/contracts/types/src/trust-mode-contract.ts:50-84` |
 | Plan tier ids differ from labels: local-only is Local Mode, byok is Local Mode + BYOK, team_premium is Team Premium. The catalog ids premium and ultra match their labels; pro and max_15x are the renamed keys, still read as premium and ultra. The retired ids hobby and pro_plus are no longer read as a plan: migration 0442 rewrote them in every stored row (to basic and max), and any key that is neither a catalog key nor a renamed key reads as unrecognized. | read in the code | `packages/contracts/types/src/billing-catalog.ts:165-224`; `packages/contracts/types/src/billing-catalog.ts:1565`; `packages/contracts/types/src/renamed-plan-keys.ts:8-11`; `apps/web/db/neon/0442_canonical_plan_keys.sql:78-86`; `packages/ui/i18n/locales/en/pricing.json:5` |
 | Ten tiers exist: local-only, byok, free, premium, max, ultra, team, team_premium, enterprise. normalizeBillingPlanTier turns an absent or unrecognized key into free, for input nothing is granted on; requireBillingPlanTier, used for account decisions, throws on an unrecognized key. | read in the code | `packages/contracts/types/src/billing-catalog.ts:6-16`; `packages/contracts/types/src/billing-catalog.ts:1614-1629` |
 | Team premium is a seat type; on the wire it is the team plan with seat_type premium. | read in the code | `packages/contracts/types/src/billing-catalog.ts:58-77`; `packages/contracts/types/src/billing-catalog.ts:96-104` |
 | Product names (AGI Chat, AGI Mobile, AGI Desktop, AGI CLI, AGI Extension, AGI Code) come from PRODUCT_NAMES; the website wordmark is AGIWORKFORCE and the company name is AGI Workforce. | read in the code | `packages/contracts/types/src/product-names.ts:1-15` |
-| Only Web is marked 'Available now' in the web site status map; Desktop, CLI, Mobile, VS Code and Chrome are 'Coming soon'. Desktop platform list is macOS only. | read in the code | `apps/web/lib/surface-status.ts:6-13`; `apps/web/lib/surface-status.ts:40-47` |
+| Web, CLI, VS Code and Chrome are marked 'Available now' in the web site status map; Desktop and Mobile are 'Coming soon'. Desktop platform list is macOS only. | read in the code | `SURFACE_STATUS` and `SURFACE_PLATFORMS` in `apps/web/lib/surface-status.ts` |
 | The Scheduled screen has different names per app: web label 'Scheduled' (nav id schedules, /chat/schedules); desktop label 'Schedules' (nav id scheduled, view work-scheduled, component AgiWorkScheduled, Cloud variant cloud-schedules); mobile label 'Schedules'; tables scheduled_tasks and scheduled_task_runs. | read in the code | `apps/web/shared/components/layout/app-nav-items.ts:152-160`; `apps/desktop/src/features/v3/Sidebar.tsx:150`; `apps/desktop/src/features/v3/DesktopShellV3.tsx:656-664`; `packages/contracts/types/src/concept-registry.json:218-250` |
 | Work has many internal names: interaction mode id agiwork, capability agi_work, feature work, request field work_mode, desktop nav id tasks, i18n namespace agiWork. People read "task", "Tasks" and "Multi-step tasks" (D-2026-12-24-01). | read in the code | `packages/contracts/types/src/interaction-modes.json:45`; `packages/contracts/types/src/runtime.ts:17-20`; `packages/contracts/types/src/billing-catalog.ts:426`; `packages/ui/i18n/locales/en/v3.json:87` |
 | One credit is 5000 microUSD, so 200 credits per USD; the top-up constant is 80 units per USD. The difference is deliberate: every plan gives more use for the money than every pack (D-2026-12-24-06). | read in the code | `packages/contracts/types/src/credits.ts:3-4`; `packages/contracts/types/src/billing-topups.ts:5` |
@@ -394,7 +483,3 @@ Verification status of all guards named here: `[unknown]` (I did not run them).
 - Cloud availability on Desktop strings: v3.json says Cloud is available on Desktop and Local runs in the CLI; whether this copy matches shipped behaviour was not tested.
 - Two AGI Code tests: `planIncludesAgiCode` (sandboxes plus coding budget) and the `developer_surfaces` capability are two rules that reach the same plans today, Premium and up. A plan change has to look at both; which part enforces each is in `docs/architecture/agi-code.md`.
 - Verification status of every row is unknown; no run records were found.
-
-## Project documents found out of date
-
-- `docs/product/suite.md`: The Trust Modes table (lines 53-57) names the third mode Managed. The code says: Managed is the internal id; the label shown to users is Cloud. The doc also says surface UI must source labels from the types package, which defines Local, BYOK and Cloud. (docs/product/suite.md:55-57; packages/contracts/types/src/suite-contracts.ts:67-83)

@@ -8,6 +8,9 @@ This page is the product contract for routing and UI labels. What a model change
 
 The sections How a route is chosen, Outbound limits, retries and circuit breaking, Regional rules, Changing the route at run time and Seeing what providers are doing were read against the code on 2026-12-26. The rest was last read as a whole on 2026-12-05.
 
+This page describes `main`. Production can serve an older catalog and older ranking rules: compare the commit in
+[`release-architecture.md`](release-architecture.md), "Current state", before you say what a customer gets.
+
 ## How a route is chosen
 
 One function decides, for Auto and for a model the person named: `resolveAutoRoute` in `packages/ai/routing/src/auto.ts`. It works in two steps. First it drops every route that is not allowed. Then it ranks what is left. Price never brings back a route that a rule dropped.
@@ -29,13 +32,13 @@ The routes of one model are ranked in this order (`rankRoutes`):
 
 1. not held open by a breaker;
 2. AGI holds a working key for it;
-3. the route an operator chose at run time, if any;
+3. the route our staff chose at run time, if any;
 4. least observed trouble (failures and slow first tokens);
 5. for a closed-weight model, its creator's own route;
 6. lowest expected cost for this request;
 7. the model's default route, then the route id, so that a tie always resolves the same way.
 
-After that, a chat stays on the route that holds its prompt cache if that route is healthy and costs only a little more, unless an operator chose another route. The Rust resolver in `crates/agiworkforce-model-registry/src/lib.rs` ranks routes for the CLI and the retained Tauri app. The files in `packages/ai/routing/src/__tests__/fixtures` hold the decisions both must give.
+After that, a chat stays on the route that holds its prompt cache if that route is healthy and costs only a little more, unless our staff chose another route. The Rust resolver in `crates/agiworkforce-model-registry/src/lib.rs` ranks routes for the CLI and the retained Tauri app. The files in `packages/ai/routing/src/__tests__/fixtures` hold the decisions both must give.
 
 Fallbacks are limited to four, and an Auto plan keeps at most two of them on the same model before it offers another model (`MAX_FALLBACK_ROUTES` and `MAX_SAME_MODEL_FALLBACKS_BEFORE_SUBSTITUTION`).
 
@@ -69,7 +72,7 @@ are not derivable from the catalog.
 - File upload, generated-file, and Code Interpreter-style features must attach `ComputeSession`, `GeneratedFile`, and `ArtifactManifest` metadata before surfacing in Web/Desktop/Mobile.
 - OpenAI Code Interpreter container-file citations are adapted in `@agiworkforce/providers-openai` only after caller-supplied file materialization provides URI, byte count, checksum, privacy mode, provider mode, storage scope, owner, and source context.
 - Surfaces show capability labels from shared metadata; they do not infer capabilities from model-name substrings.
-- Operator kill switches for a model (`model.`), a transport (`provider.`) or one route (`model_route.`), set through `/api/admin/feature-flags/kill-switches`, are routing admission inputs (`AutoRoutingRequest.switchedOff`). Chat admission, every managed failover hop and every `admitManagedCloudRoute` call read them, and a model the user named is refused rather than swapped. A call that is not a chat completion and has one model on one provider (image generation, every image job attempt, video generation, speech, transcription, live voice, the embeddings API and retrieval embeddings, the output classifier) is admitted with the `fixed_model` kind, which judges exactly that registry route under the same per-account rules and switches; route handlers do it through `buildManagedRouteGateResponse`. The image and video request classifier is a `utility` call that asks for image input when an edit carries an image. The response-budget evaluator is outside the route registry and skips while its transport or operator is switched off. The read fails closed (`readInferenceKillSwitches`): an instance that has never read the flag store refuses the call, one that has read it before treats every subject a held switch names as closed while the store is unreadable, and an unreadable stored row closes only what it names. A failover hop re-judges the turn's read plus every switch closed for everyone in the definitions the instance holds, which are at most the definition cache lifetime old (`FEATURE_FLAG_DEFINITION_CACHE_TTL_MS`, 30 seconds by default); per-subject overrides changed during a turn take effect on the next one.
+- Staff kill switches for a model (`model.`), a transport (`provider.`) or one route (`model_route.`), set through `/api/admin/feature-flags/kill-switches`, are routing admission inputs (`AutoRoutingRequest.switchedOff`). Chat admission, every managed failover hop and every `admitManagedCloudRoute` call read them, and a model the user named is refused rather than swapped. A call that is not a chat completion and has one model on one provider (image generation, every image job attempt, video generation, speech, transcription, live voice, the embeddings API and retrieval embeddings, the output classifier) is admitted with the `fixed_model` kind, which judges exactly that registry route under the same per-account rules and switches; route handlers do it through `buildManagedRouteGateResponse`. The image and video request classifier is a `utility` call that asks for image input when an edit carries an image. The response-budget evaluator is outside the route registry and skips while its transport or operator is switched off. The read fails closed (`readInferenceKillSwitches`): an instance that has never read the flag store refuses the call, one that has read it before treats every subject a held switch names as closed while the store is unreadable, and an unreadable stored row closes only what it names. A failover hop re-judges the turn's read plus every switch closed for everyone in the definitions the instance holds, which are at most the definition cache lifetime old (`FEATURE_FLAG_DEFINITION_CACHE_TTL_MS`, 30 seconds by default); per-subject overrides changed during a turn take effect on the next one.
 - Managed failover never leaves the plan the resolver admitted, and admits each hop again when it is chosen: `explainManagedHopAdmission` judges the hop's registry route by the routing owner's own rules (`explainRouteAdmission`) against the turn's policy snapshot (`processed.routingPolicy`), so a transport block beats a model allow, and ZDR, the legal exclusion, a region pin and the cost guard hold on every hop. A turn with no snapshot does not rotate. A route the person pinned (`processed.pinnedRouteId`) is never left. An exhausted provider account (`billing_exhausted`) moves an unpinned turn to another route of the same model, a named pick included, and Auto once to another model. The OpenRouter route-retry, which dispatched outside the plan, was removed: a model with one admitted managed route has no failover until a second route is qualified in the catalog.
 
 ## Model identity and serving routes
@@ -290,7 +293,7 @@ Jev-driven model selection remains a proposal in the
 
 ## Outbound limits, retries and circuit breaking
 
-This is what stops one bad provider from failing every chat, and what stops us from hammering a provider that is already in trouble. It applies to Managed Cloud chat turns on the web server. A person's own key and a local model never move to another route by themselves.
+This is what stops one bad provider from failing every chat, and what stops us from hammering a provider that is already in trouble. It applies to Managed Cloud chat turns on the web server. A local model never moves by itself. In the CLI an own-key session on Auto, or one given a fallback chain, can move to another model the person's keys reach (`apps/cli/src/agent/chat.rs`). It never moves to our Cloud by itself (`TRUST_MODE_CONTRACTS` in `packages/contracts/types/src/trust-mode-contract.ts`).
 
 **Our own ceiling per route.** `rateLimits` in `packages/ai/model-registry/catalog/routing-policies.json` sets requests and tokens a minute for each provider and model pair. It is our choice, not a provider's published limit, and today it holds one default for every route. The first route of a turn is always sent and counted. A fallback that is over its ceiling is skipped. The count is shared by all servers through the key-value store (`packages/ai/routing/src/rate-limits.ts`).
 
@@ -308,6 +311,8 @@ This is what stops one bad provider from failing every chat, and what stops us f
 | Our account there has no money                                      | Another route of the same model       | The same, or one move to another model |
 | The model refused for safety                                        | Never moves                           | Never moves                            |
 | The request itself was refused (400)                                | Moves only when a gateway refused it  | May move, on the first call only       |
+
+Free is the exception. A Free turn, Auto or picked, gets no second route unless the Free lane is on (`AGI_FREE_LANE_MODE`, off by default) or bought credits pay. Only the retries on the same route apply: `failoverRoutes` in `apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts`, and gap 1 in [`model-selection.md`](model-selection.md).
 
 A turn never moves after text has reached the person, or after a provider has started a tool call that needs an answer. A route the person pinned is never left. Every move is checked again against the workspace rules and the switches that hold at that moment. The turn has one reservation, and it is charged for the model that answered.
 
@@ -341,7 +346,7 @@ A workspace pinned to the region we already run in gets no extra processing chec
 
 ## Changing the route at run time
 
-An operator can choose which provider serves one model, for everyone, without a deploy (D-2026-12-08-09). Implemented on main; no recorded result says it has been used in production. It never changes the model, never adds a route the catalog does not allow, and never touches a person's own key or a local model.
+A staff operator can choose which provider serves one model, for everyone, without a deploy (D-2026-12-08-09). Implemented on main; no recorded result says it has been used in production. It never changes the model, never adds a route the catalog does not allow, and never touches a person's own key or a local model.
 
 - **Where.** `/admin`, section `models`, Routing control (`apps/web/features/admin/components/RoutingControlPanel.tsx`), served by `apps/web/app/api/admin/routing/route.ts`. It lists only models with at least two allowed managed routes.
 - **Who.** Engineering can propose. Only the CEO role can apply or undo, after confirming their identity again and typing the model and provider.
