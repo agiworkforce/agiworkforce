@@ -7515,7 +7515,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     !threadAgent &&
     !temporaryChatActive &&
     !composerToggles?.taskRerun &&
-    !isUserTyping &&
+    !(isUserTyping && isNarrowViewport) &&
     !cloudUsageBlock;
   const homeStarters = showHomeStarters ? (
     <HomeStarters
@@ -7525,6 +7525,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       onPrefill={setComposerPrefill}
       onRequest={handleStarterRequest}
       composerNoticesSettled={!isNarrowViewport || managedUsageRead}
+      held={isUserTyping}
     />
   ) : null;
   // On a phone the rows sit directly on the composer block, so the active list goes above them.
@@ -7540,6 +7541,9 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         {canUseAgiWorkHome && <HomeActiveTasks />}
       </>
     );
+  // The block of a wide empty chat is centred, so anything that joins it moves the composer. The
+  // usage line can arrive after typing has started, so there it hangs under the block instead.
+  const usageBannerHangs = isEmptyChat && !isNarrowViewport && !compact && !voiceModeActive;
   const voiceFocusMode = useVoiceSessionStore((state) => state.focusMode);
   const voiceActivityMessageId = useVoiceSessionStore((state) => state.activityMessageId);
   const setVoiceActivityMessageId = useVoiceSessionStore((state) => state.setActivityMessageId);
@@ -8743,7 +8747,12 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                       : 'shrink-0 pb-4 max-md:pb-[env(safe-area-inset-bottom,0px)]'
                   }
                 >
-                  <div className="mx-auto w-full max-w-3xl px-gutter-compact">
+                  <div
+                    className={cn(
+                      'mx-auto w-full max-w-3xl px-gutter-compact',
+                      usageBannerHangs && 'relative',
+                    )}
+                  >
                     {isEmptyChat && isNarrowViewport && (
                       <div className="mb-3 flex flex-col gap-6 empty:hidden">
                         {emptyStateExtras}
@@ -8758,7 +8767,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                     {isEmptyChat && continuedFromHeader}
                     {!isEmptyChat && contextWindowFullNotice}
                     {!isEmptyChat && turnErrorNoticeElement}
-                    {usageBanner}
+                    {!usageBannerHangs && usageBanner}
                     {voiceModeActive ? (
                       <VoiceModeSurface
                         variant={
@@ -8819,6 +8828,11 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                       />
                     )}
                     {isEmptyChat && !isNarrowViewport && emptyStateExtras}
+                    {usageBannerHangs && (
+                      <div className="absolute inset-x-0 top-full px-gutter-compact pt-4 empty:hidden">
+                        {usageBanner}
+                      </div>
+                    )}
                   </div>
                 </div>
               )}

@@ -225,6 +225,23 @@ describe('HomeStarters', () => {
     }
   });
 
+  it('keeps its place, out of sight and out of reach, while it is held', () => {
+    renderWithLocale(
+      <HomeStarters
+        layout="pills"
+        isFreeTrial
+        hostCanGenerateImage
+        onPrefill={vi.fn()}
+        onRequest={vi.fn()}
+        held
+      />,
+    );
+    const list = document.querySelector('ul')!;
+    expect(list).toHaveClass('invisible', 'mt-4');
+    expect(list).toHaveAttribute('aria-hidden', 'true');
+    expect(list.querySelectorAll('li')).toHaveLength(3);
+  });
+
   it('fades in by opacity only and not at all under reduced motion', () => {
     renderStarters();
     const classes = screen.getByRole('list', { name: 'Suggestions' }).className;
