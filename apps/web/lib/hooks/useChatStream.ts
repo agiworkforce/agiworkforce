@@ -2213,9 +2213,17 @@ async function goOnAfterDeviceSteps(
     );
   }
   const { runId } = leg.runHandle;
+  // A wait can outlast the session snapshot it began under, while the person stays the same.
+  const owner = (): AuthTokenProvider => {
+    const { authority, settlement } = getAuthToken;
+    if (authority?.isCurrent() === false && (settlement?.isCurrent() ?? true)) {
+      getAuthToken = ctx.renewFollowAuthority?.(getAuthToken) ?? getAuthToken;
+    }
+    return getAuthToken;
+  };
   const runs = createManagedCloudAgentRunClient({
-    getAuthToken: () => getAuthToken(),
-    fetchImpl: (input, init) => ownerFetch(getAuthToken)(input, init),
+    getAuthToken: () => owner()(),
+    fetchImpl: (input, init) => ownerFetch(owner())(input, init),
     decorateMutationHeaders: addCsrfHeaders,
   });
   const endRun = (): void => {
@@ -2224,6 +2232,7 @@ async function goOnAfterDeviceSteps(
 
   let end: DeviceWaitEnd;
   for (;;) {
+    let stopped = false;
     try {
       end = await waitForDeviceSteps({
         runId,
@@ -2239,15 +2248,15 @@ async function goOnAfterDeviceSteps(
             conversationId,
             deviceId,
             results,
-            getToken: () => getAuthToken(),
-            fetchImpl: ownerFetch(getAuthToken),
+            getToken: () => owner()(),
+            fetchImpl: (input, init) => ownerFetch(owner())(input, init),
             signal,
           }),
         refusal: (response) =>
           chatApiErrorFromResponse(response, `Device step resume failed: ${response.status}`),
         signal,
         // An owner that is gone took its page along, and the step goes on for the next one.
-        wasStopped: () => getAuthToken.authority?.isCurrent() ?? true,
+        wasStopped: () => (stopped = getAuthToken.authority?.isCurrent() ?? true),
         onStepHere: (step, outcome) => {
           if (!tokenOwnerCurrent(getAuthToken)) return;
           updateToolEntry(
@@ -2286,12 +2295,7 @@ async function goOnAfterDeviceSteps(
         endRun();
         throw new DeviceStepTurnError(error);
       }
-      const renewed =
-        getAuthToken.authority?.isCurrent() === false
-          ? (ctx.renewFollowAuthority?.(getAuthToken) ?? null)
-          : null;
-      if (!renewed) throw error;
-      getAuthToken = renewed;
+      if (stopped || !tokenOwnerCurrent(owner())) throw error;
       signal = undefined;
     }
   }

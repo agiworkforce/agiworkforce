@@ -15,7 +15,7 @@ import { useChatStream, __resetPendingTurnsForTests } from './useChatStream';
 
 type CsrfModule = typeof import('@/lib/client/csrf');
 
-const authMocks = vi.hoisted(() => ({ getToken: vi.fn() }));
+const authMocks = vi.hoisted(() => ({ getToken: vi.fn(), loaded: true }));
 
 vi.mock('@clerk/nextjs', async () => {
   const { createClerkSessionFixture } = await import('../identity/__tests__/clerk-session-fixture');
@@ -23,7 +23,7 @@ vi.mock('@clerk/nextjs', async () => {
     getToken: authMocks.getToken,
     userId: 'user-1',
     isSignedIn: true,
-    isLoaded: true,
+    isLoaded: authMocks.loaded,
     sessionId: 'session-1',
   }));
 });
@@ -512,6 +512,24 @@ describe('a turn that waits for a step on this computer', () => {
     expectOver();
     expect(reply()?.content).toContain('waited 15 minutes');
     expect(activityStatus()).toBe('failed');
+  });
+
+  it('goes on for the same person when their session is read again meanwhile', async () => {
+    const { page, sent } = await sendAndWaitForStep();
+    authMocks.loaded = false;
+    page.rerender();
+    authMocks.loaded = true;
+    page.rerender();
+    await settle();
+    expect(ended).toEqual([]);
+    expect(steps.map(({ args }) => args['stepId'])).toEqual([`${RUN}:call_1`, `${RUN}:call_1`]);
+    expectWorking();
+    server.onResume = () => sse(goesOnAfterStep('The word is Marigold.'));
+    for (const { answer } of steps) answer(readText);
+    await over(sent);
+    expect(server.resumes).toHaveLength(1);
+    expectOver();
+    expect(reply()?.content).toBe('The word is Marigold.');
   });
 
   it('sends the answer again when the connection drops on it', async () => {
