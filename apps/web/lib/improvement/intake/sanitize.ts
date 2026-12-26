@@ -42,6 +42,8 @@ const MARKUP_CHARS =
 const DATE = /^(?:\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.]\d{4})$/;
 const DOTTED_VERSION = /^\d{1,5}(?:\.\d{1,6}){2,3}$/;
 const DOTTED_PHONE = /^\d{3}\.\d{3}\.\d{4}$/;
+/** A size, a price or a duration, such as 204800.0. No phone number ends in one or two digits after a dot. */
+const MEASURED = /^\d{1,9}\.\d{1,2}$/;
 const PHONE_DIGITS = 7;
 /** Longer than any count, size or port a report would state. */
 const PLAIN_NUMBER_DIGITS = 9;
@@ -59,7 +61,7 @@ function withoutNumberOfAPerson(match: string): string {
   }
   const digits = value.replace(/\D/g, '').length;
   const limit = /^\d+$/.test(value) ? PLAIN_NUMBER_DIGITS : PHONE_DIGITS;
-  return digits < limit || isVersionOrDate(value) ? match : ' ';
+  return digits < limit || isVersionOrDate(value) || MEASURED.test(value) ? match : ' ';
 }
 
 const OPAQUE_PART_CHARS = 10;

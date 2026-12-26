@@ -58,6 +58,7 @@ describe('cleanText', () => {
       'Opening config.json or index.ts in version 1.4.0 fails',
       'The model switch happens in 3 of 10 tries (HTTP 503)',
       'It is slower than 2.3.9, about 12 seconds',
+      'A file of 200 MB is shown as 204800.0 KB',
     ]) {
       expect(clean(value)).toBe(value);
     }
