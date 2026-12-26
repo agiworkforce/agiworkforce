@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, cleanup, fireEvent, within } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 vi.mock('@/features/desktop-host', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -75,6 +76,32 @@ describe('KeyboardShortcutsPane', () => {
     expect(screen.queryByRole('alert')).toBeNull();
     expect(button).toHaveAttribute('aria-label', keysBefore);
     expect(useSettingsStore.getState().shortcutBindings).toEqual({});
+  });
+
+  it.each([
+    ['the switch', () => screen.getByRole('switch', { name: 'Toggle voice' })],
+    ['the keys', () => recorder('Focus message composer')],
+  ])('leaves the rows where they are until a press on %s is over', async (_what, find) => {
+    const user = userEvent.setup();
+    renderPane();
+    const button = recorder('Toggle artifacts panel');
+    await user.click(button);
+    fireEvent.keyDown(button, { key: 'C', shiftKey: true, ctrlKey: true });
+    const target = find();
+    let shownAtClick: boolean | null = null;
+    target.addEventListener('click', () => {
+      shownAtClick = screen.queryByRole('alert') !== null;
+    });
+
+    await user.pointer({ keys: '[MouseLeft>]', target });
+    expect(button).not.toHaveFocus();
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(button).toHaveTextContent('Press keys');
+    await user.pointer({ keys: '[/MouseLeft]', target });
+
+    expect(shownAtClick).toBe(true);
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+    expect(button).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('records a new combination when the keys are selected and a chord is pressed', () => {

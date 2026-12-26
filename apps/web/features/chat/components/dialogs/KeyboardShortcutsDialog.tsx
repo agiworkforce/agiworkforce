@@ -1,4 +1,4 @@
-import React, { useId, useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   Badge,
   Button,
@@ -111,6 +111,34 @@ function ShortcutRow({ shortcut, effective, isMac, enabled, onEnabledChange }: S
     setError(null);
   };
 
+  const pressing = useRef(false);
+  useEffect(() => {
+    if (!recording) return;
+    const notePress = (event: MouseEvent) => {
+      pressing.current = event.type === 'mousedown' && event.button === 0;
+    };
+    window.addEventListener('mousedown', notePress, true);
+    window.addEventListener('mouseup', notePress, true);
+    return () => {
+      window.removeEventListener('mousedown', notePress, true);
+      window.removeEventListener('mouseup', notePress, true);
+      pressing.current = false;
+    };
+  }, [recording]);
+
+  // The press that takes the focus away becomes a click only if what is under the pointer has not
+  // moved by its release, so the row keeps its height until that click has been sent.
+  const handleBlur = () => {
+    if (!pressing.current) {
+      cancelRecording();
+      return;
+    }
+    window.addEventListener('mouseup', () => setTimeout(cancelRecording), {
+      once: true,
+      capture: true,
+    });
+  };
+
   const handleKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
     if (!recording) return;
     if (event.key === 'Tab') {
@@ -158,7 +186,7 @@ function ShortcutRow({ shortcut, effective, isMac, enabled, onEnabledChange }: S
               setRecording((value) => !value);
             }}
             onKeyDown={handleKeyDown}
-            onBlur={cancelRecording}
+            onBlur={handleBlur}
             className={`${KEY_GROUP_CLASS} min-h-8 rounded-md px-1 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:ring-2 aria-pressed:ring-ring pointer-coarse:min-h-11`}
           >
             {recording ? (
