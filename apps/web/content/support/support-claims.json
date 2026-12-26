@@ -10822,7 +10822,7 @@
       "doc": "known-limitations",
       "section": "Coming soon",
       "kind": "prose",
-      "sentence": "**Single sign-on for a workspace.** It is coming soon.",
+      "sentence": "**Workspace sign-in:** {{AVAILABILITY.single_sign_on}}",
       "implementation": [
         "packages/contracts/types/src/sso-release.ts#ENTERPRISE_SSO_RELEASE_STATE"
       ],

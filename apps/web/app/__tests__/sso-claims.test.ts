@@ -35,8 +35,6 @@ const SKIPPED = /^apps\/web\/app\/(?:api|auth)\/|__tests__|\.test\.|\.generated\
 const EXCEPTIONS = [
   // The addendum says single sign-on is out of its scope, which is true in either state.
   'apps/web/app/dpa/page.tsx',
-  // A drawn copy of the console menu, corrected in another change. Delete this line with it.
-  'apps/web/features/marketing/components/app-preview/ScenePreviews.tsx',
 ];
 
 const TYPED = /single[ -]sign[ -]on|\bSSO\b|ENTERPRISE_SSO_/iu;

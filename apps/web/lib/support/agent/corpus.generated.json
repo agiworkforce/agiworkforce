@@ -1703,7 +1703,8 @@
         "which app",
         "compare apps",
         "remote control",
-        "single sign-on"
+        "workspace sign-in",
+        "identity provider"
       ],
       "description": "What is coming soon, what works in one app and not in another, and what AGI does not offer.",
       "updated": "2026-12-26",
@@ -1722,7 +1723,7 @@
           "ordinal": 1,
           "heading": "Coming soon",
           "headingPath": "What AGI does not do yet › Coming soon",
-          "text": "These appear in the product with a **Coming soon** label.\n\n- **Remote Control.** Pairing a phone to follow and steer your computer is\n  coming soon.\n- **Single sign-on for a workspace.** It is coming soon. Members keep signing in\n  as they do today.\n- **More connectors.** {{AVAILABILITY.connectors}} The\n  [connectors page](https://agiworkforce.com/connectors) shows which ones."
+          "text": "These appear in the product with a **Coming soon** label.\n\n- **Remote Control.** Pairing a phone to follow and steer your computer is\n  coming soon.\n- **Workspace sign-in:** {{AVAILABILITY.single_sign_on}}\n- **More connectors.** {{AVAILABILITY.connectors}} The\n  [connectors page](https://agiworkforce.com/connectors) shows which ones."
         },
         {
           "id": "known-limitations#2",
