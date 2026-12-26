@@ -1,53 +1,43 @@
+import type { BrowserWindow } from 'electron';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 type ScanModule0 = typeof import('../composerFocus');
 type ScanModule1 = typeof import('../quickAsk');
-type ScanModule2 = typeof import('../garnishCore');
 
-type ClipboardEntry = { kind: 'text'; value: string } | { kind: 'image' } | { kind: 'cleared' };
+import type { PickedArea } from '../areaPicker';
 
-const clipboardLog: ClipboardEntry[] = [];
-let clipboardText = '';
-let clipboardImage: string | null = null;
-let screenAvailable = true;
+const DISPLAY = Buffer.from('the whole display');
+const AREA = Buffer.from('the dragged area');
 
+const clipboardWrites: string[] = [];
 const notifications: { title: string; body: string }[] = [];
+const captured = vi.fn();
+let screenAvailable = true;
+let permission = 'granted';
 const composerFocused = vi.fn(async () => true);
+let quickAsk: BrowserWindow | null = null;
+let quickAskVisible = false;
+const surfaceQuickAsk = vi.fn(() => {
+  quickAskVisible = true;
+  return quickAsk;
+});
 
 vi.mock('electron', () => ({
   clipboard: {
-    readText: () => clipboardText,
-    read: async () =>
-      clipboardImage === null
-        ? []
-        : [
-            {
-              types: ['image/png'],
-              getType: async () => new Blob([clipboardImage ?? '']),
-            },
-          ],
-    writeText: (value: string) => {
-      clipboardText = value;
-      clipboardImage = null;
-      clipboardLog.push({ kind: 'text', value });
-    },
-    clear: () => {
-      clipboardText = '';
-      clipboardImage = null;
-      clipboardLog.push({ kind: 'cleared' });
-    },
-    write: async () => {
-      clipboardImage = 'the screenshot';
-      clipboardLog.push({ kind: 'image' });
+    clear: () => clipboardWrites.push('cleared'),
+    writeText: async () => clipboardWrites.push('text'),
+    write: async (items: { parts: Record<string, Blob> }[]) => {
+      clipboardWrites.push((await items[0]?.parts['image/png']?.text()) ?? '');
     },
   },
   ClipboardItem: class {
-    constructor(readonly parts: unknown) {}
+    constructor(readonly parts: Record<string, Blob>) {}
   },
   desktopCapturer: {
-    getSources: async () =>
-      screenAvailable
-        ? [{ display_id: '1', thumbnail: { isEmpty: () => false, toPNG: () => Buffer.from([1]) } }]
-        : [],
+    getSources: async ({ types }: { types: string[] }) => {
+      captured(types[0]);
+      const thumbnail = { isEmpty: () => false, toPNG: () => DISPLAY };
+      return screenAvailable ? [{ id: 'window:7:0', display_id: '1', thumbnail }] : [];
+    },
   },
   dialog: { showMessageBox: vi.fn(async () => ({ response: 0 })) },
   Notification: Object.assign(
@@ -63,7 +53,7 @@ vi.mock('electron', () => ({
     getCursorScreenPoint: () => ({ x: 0, y: 0 }),
     getDisplayNearestPoint: () => ({ id: 1, size: { width: 100, height: 100 }, scaleFactor: 1 }),
   },
-  systemPreferences: { getMediaAccessStatus: () => 'granted' },
+  systemPreferences: { getMediaAccessStatus: () => permission },
 }));
 
 vi.mock('../composerFocus', async (importOriginal) => ({
@@ -72,158 +62,179 @@ vi.mock('../composerFocus', async (importOriginal) => ({
 }));
 vi.mock('../quickAsk', async (importOriginal) => ({
   ...(await importOriginal<ScanModule1>()),
-  hideQuickAsk: vi.fn(),
-  isQuickAskVisible: () => false,
-}));
-vi.mock('../garnishCore', async (importOriginal) => ({
-  ...(await importOriginal<ScanModule2>()),
-  pickSourceForDisplay: (sources: unknown[]) => sources[0] ?? null,
+  hideQuickAsk: () => {
+    quickAskVisible = false;
+  },
+  isQuickAskVisible: () => quickAskVisible,
+  quickAskPanel: () => quickAsk,
+  surfaceQuickAsk,
 }));
 
-const { captureToChat } = await import('../screenshot');
+const { captureToChat, captureWindowToChat } = await import('../screenshot');
 
 const CHAT_URL = 'https://agiworkforce.com/chat/conversation-a';
 
-function chatWindow(
-  page: { url: string; loading?: boolean } = { url: CHAT_URL },
-  onPaste: () => void = () => {},
-) {
-  return {
+/** A window whose page takes the pictures it is handed, unless told not to. */
+function chatWindow(page: { url: string; id?: number; takes?: boolean } = { url: CHAT_URL }) {
+  let visible = true;
+  const pictures: string[] = [];
+  const win = {
     isDestroyed: () => false,
-    isVisible: () => true,
+    isVisible: () => visible,
     isMinimized: () => false,
     restore: vi.fn(),
-    show: vi.fn(),
+    show: vi.fn(() => {
+      visible = true;
+    }),
     focus: vi.fn(),
-    hide: vi.fn(),
+    hide: vi.fn(() => {
+      visible = false;
+    }),
     webContents: {
-      id: 1,
+      id: page.id ?? 1,
       focus: vi.fn(),
-      paste: vi.fn(onPaste),
       isDestroyed: () => false,
-      isLoading: () => page.loading ?? false,
+      isLoading: () => false,
       getURL: () => page.url,
+      executeJavaScript: async (script: string) => {
+        if (page.takes === false) return false;
+        const encoded = /atob\('([^']*)'\)/.exec(script)?.[1] ?? '';
+        pictures.push(Buffer.from(encoded, 'base64').toString());
+        return true;
+      },
     },
-  } as unknown as Parameters<typeof captureToChat>[0];
+  };
+  return { win: win as unknown as BrowserWindow, pictures, hide: win.hide, show: win.show };
 }
 
+const pick = (picked: PickedArea) => async () => picked;
+const area = pick({ kind: 'picture', png: AREA });
+
 beforeEach(() => {
-  clipboardLog.length = 0;
+  clipboardWrites.length = 0;
   notifications.length = 0;
-  clipboardText = '';
-  clipboardImage = null;
+  captured.mockClear();
+  surfaceQuickAsk.mockClear();
   screenAvailable = true;
-  composerFocused.mockResolvedValue(true);
-  vi.useRealTimers();
+  permission = 'granted';
+  quickAsk = null;
+  quickAskVisible = false;
+  composerFocused.mockReset().mockResolvedValue(true);
 });
 
-describe('what the screenshot shortcut leaves behind', () => {
-  it('takes the capture back off the clipboard once the composer has it', async () => {
-    await captureToChat(chatWindow());
-
-    expect(clipboardLog.map((entry) => entry.kind)).toEqual(['image', 'cleared']);
-    expect(clipboardText).toBe('');
+describe('what is captured', () => {
+  it('attaches the area the person dragged, and nothing more of the screen', async () => {
+    const { win, pictures } = chatWindow();
+    await captureToChat(win, area);
+    expect(pictures).toEqual([AREA.toString()]);
+    expect(captured).not.toHaveBeenCalled();
   });
 
-  it('puts back the text the user had, rather than leaving their screen there', async () => {
-    clipboardText = 'a sentence the user was carrying';
-
-    await captureToChat(chatWindow());
-
-    expect(clipboardLog.at(-1)).toEqual({
-      kind: 'text',
-      value: 'a sentence the user was carrying',
-    });
-    expect(clipboardText).toBe('a sentence the user was carrying');
+  it('attaches the whole display when they ask for it', async () => {
+    const { win, pictures } = chatWindow();
+    await captureToChat(win, pick({ kind: 'whole-display' }));
+    expect(pictures).toEqual([DISPLAY.toString()]);
   });
 
-  it('leaves it only when it has told the user that is where it is', async () => {
-    composerFocused.mockResolvedValue(false);
-
-    await captureToChat(chatWindow());
-
-    expect(clipboardLog.map((entry) => entry.kind)).toEqual(['image']);
-    expect(notifications.at(-1)?.title).toMatch(/copied to clipboard/i);
+  it('attaches nothing and says nothing after Escape, and brings the window back', async () => {
+    const { win, pictures, hide, show } = chatWindow();
+    await captureToChat(win, pick({ kind: 'cancelled' }));
+    expect(pictures).toEqual([]);
+    expect(notifications).toEqual([]);
+    expect(clipboardWrites).toEqual([]);
+    expect(hide).toHaveBeenCalled();
+    expect(show).toHaveBeenCalled();
   });
 
-  it('leaves nothing behind when there was no screen to capture', async () => {
-    screenAvailable = false;
-
-    await captureToChat(chatWindow());
-
-    expect(clipboardLog).toEqual([]);
-    expect(notifications.at(-1)?.title).toBe('Screenshot failed');
-  });
-
-  it('takes it back even when the paste itself fails', async () => {
-    composerFocused.mockRejectedValue(new Error('the renderer went away'));
-
-    await captureToChat(chatWindow());
-
-    expect(clipboardLog.map((entry) => entry.kind)).toEqual(['image', 'cleared']);
-    expect(notifications.at(-1)?.title).toBe('Screenshot failed');
-  });
+  it.runIf(process.platform === 'darwin')(
+    'shows no area picker while macOS does not allow a picture of the screen',
+    async () => {
+      permission = 'denied';
+      const picker = vi.fn(area);
+      await captureToChat(chatWindow().win, picker);
+      expect(picker).not.toHaveBeenCalled();
+      expect(captured).toHaveBeenCalledWith('screen');
+    },
+  );
 });
 
-describe('where the screenshot is pasted', () => {
-  it('pastes into the conversation that asked for it', async () => {
-    const window = chatWindow();
+describe('where the picture goes', () => {
+  it('goes to Quick Ask when that is where the capture began', async () => {
+    const main = chatWindow();
+    const panel = chatWindow({ url: 'https://agiworkforce.com/quick-ask', id: 2 });
+    quickAsk = panel.win;
+    quickAskVisible = true;
 
-    await captureToChat(window);
+    await captureToChat(main.win, area);
 
-    expect(window?.webContents.paste).toHaveBeenCalledTimes(1);
+    expect(panel.pictures).toEqual([AREA.toString()]);
+    expect(main.pictures).toEqual([]);
+    expect(main.hide).not.toHaveBeenCalled();
+    expect(main.show).not.toHaveBeenCalled();
+    expect(quickAskVisible).toBe(true);
   });
 
-  it('does not paste into another conversation the window moved to while capturing', async () => {
+  it('brings Quick Ask back after Escape', async () => {
+    quickAsk = chatWindow({ url: 'https://agiworkforce.com/quick-ask', id: 2 }).win;
+    quickAskVisible = true;
+    await captureToChat(chatWindow().win, pick({ kind: 'cancelled' }));
+    expect(quickAskVisible).toBe(true);
+    expect(surfaceQuickAsk).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends a captured window to Quick Ask too', async () => {
+    const panel = chatWindow({ url: 'https://agiworkforce.com/quick-ask', id: 2 });
+    quickAsk = panel.win;
+    quickAskVisible = true;
+    await captureWindowToChat(chatWindow().win, async () => 7);
+    expect(panel.pictures).toEqual([DISPLAY.toString()]);
+  });
+
+  it('does not reach another conversation the window moved to while capturing', async () => {
     const page = { url: CHAT_URL };
-    const window = chatWindow(page);
+    const { win, pictures } = chatWindow(page);
     composerFocused.mockImplementation(async () => {
       page.url = 'https://agiworkforce.com/chat/conversation-b';
       return true;
     });
-
-    await captureToChat(window);
-
-    expect(window?.webContents.paste).not.toHaveBeenCalled();
-    expect(clipboardLog.map((entry) => entry.kind)).toEqual(['image']);
+    await captureToChat(win, area);
+    expect(pictures).toEqual([]);
+    expect(clipboardWrites).toEqual([AREA.toString()]);
     expect(notifications.at(-1)?.title).toMatch(/copied to clipboard/i);
   });
 
-  it('does not paste into a page that is not the product', async () => {
-    const window = chatWindow({ url: 'https://accounts.example.com/sign-in' });
-
-    await captureToChat(window);
-
-    expect(window?.webContents.paste).not.toHaveBeenCalled();
-    expect(clipboardLog.map((entry) => entry.kind)).toEqual(['image']);
+  it('does not reach a page that is not the product', async () => {
+    const { win, pictures } = chatWindow({ url: 'https://accounts.example.com/sign-in' });
+    await captureToChat(win, area);
+    expect(pictures).toEqual([]);
+    expect(clipboardWrites).toEqual([AREA.toString()]);
   });
 });
 
-describe("what the screenshot cleanup leaves of the user's own copy", () => {
-  it('does not overwrite text the user copied after the paste', async () => {
-    const window = chatWindow({ url: CHAT_URL }, () => {
-      setTimeout(() => {
-        clipboardText = 'copied by the user';
-        clipboardImage = null;
-      }, 100);
-    });
-
-    await captureToChat(window);
-
-    expect(clipboardText).toBe('copied by the user');
-    expect(clipboardLog.map((entry) => entry.kind)).toEqual(['image']);
+describe('what the person had copied', () => {
+  it.each([
+    ['a capture', () => captureToChat(chatWindow().win, area)],
+    ['a window capture', () => captureWindowToChat(chatWindow().win, async () => 7)],
+  ])('is never touched by %s that was attached', async (_name, capture) => {
+    await capture();
+    expect(clipboardWrites).toEqual([]);
   });
 
-  it('does not clear an image the user copied after the paste', async () => {
-    const window = chatWindow({ url: CHAT_URL }, () => {
-      setTimeout(() => {
-        clipboardImage = "the user's own picture";
-      }, 100);
-    });
+  it('is replaced only when the picture has nowhere else to go, and they are told', async () => {
+    await captureToChat(chatWindow({ url: CHAT_URL, takes: false }).win, area);
+    expect(clipboardWrites).toEqual([AREA.toString()]);
+    expect(notifications.at(-1)?.title).toMatch(/copied to clipboard/i);
+  });
 
-    await captureToChat(window);
-
-    expect(clipboardImage).toBe("the user's own picture");
-    expect(clipboardLog.map((entry) => entry.kind)).toEqual(['image']);
+  it('is left alone when there was no screen to capture or the capture failed', async () => {
+    screenAvailable = false;
+    await captureToChat(chatWindow().win, pick({ kind: 'whole-display' }));
+    composerFocused.mockRejectedValue(new Error('the renderer went away'));
+    await captureToChat(chatWindow().win, area);
+    expect(notifications.map(({ title }) => title)).toEqual([
+      'Screenshot failed',
+      'Screenshot failed',
+    ]);
+    expect(clipboardWrites).toEqual([]);
   });
 });

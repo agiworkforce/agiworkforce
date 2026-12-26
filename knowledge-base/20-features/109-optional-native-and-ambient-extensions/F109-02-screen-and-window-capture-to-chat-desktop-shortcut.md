@@ -16,7 +16,7 @@ revision: "f51d16e747"
 ---
 # F109-02 Screen and window capture to chat (desktop shortcuts)
 
-On AGI Desktop, one global key captures the whole display under the pointer and another captures the app window in front. The picture is put on the clipboard and pasted into the main chat composer, then the old clipboard is restored. In Chrome, a separate key sends the visible tab to Desktop's chat.
+On AGI Desktop, one global key lets the person drag an area, click a window or take the whole display, and another captures the app window in front. The picture is attached to the main chat composer, or to Quick Ask when that was open, and the clipboard is left alone. In Chrome, a separate key sends the visible tab to Desktop's chat.
 
 Area: [109. Optional native and ambient extensions](README.md). Requirement items: [S109.09](../../10-requirements/capabilities/109-optional-native-and-ambient-extensions.md#s10909), [S109.10](../../10-requirements/capabilities/109-optional-native-and-ambient-extensions.md#s10910).
 
@@ -37,7 +37,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 ## 1. Purpose and user value
 
-**What it does.** Desktop captures a screen or one other app's window with Electron's capturer, copies the PNG to the clipboard, focuses the main chat composer and pastes (apps/desktop/electron/screenshot.ts:142-244). Chrome's 'capture_page' key sends the visible tab picture to Desktop, which pastes it the same way (apps/extension/src/background.ts:7764-7821; apps/desktop/electron/browserHandoff.ts:33-60).
+**What it does.** Desktop captures an area or window with the macOS picker, or a screen or one other app's window with Electron's capturer, focuses the composer the capture began in and hands it the PNG as a paste (apps/desktop/electron/screenshot.ts, areaPicker.ts, composerPicture.ts). Chrome's 'capture_page' key sends the visible tab picture to Desktop, which pastes it the same way (apps/extension/src/background.ts:7764-7821; apps/desktop/electron/browserHandoff.ts:33-60).
 
 **Why it exists.** The brief requires a shortcut that captures the screen, or one chosen window, and attaches it to an AGI chat (doc: knowledge-base/data/area-briefs/109-optional-native-and-ambient-extensions.md S109.09, S109.10).
 
@@ -81,10 +81,9 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Journey**
 
 1. Press the key.
-2. Desktop hides Quick Ask and the main window (screen capture only), waits 300 ms, captures the display under the cursor (screenshot.ts:205-213).
-3. The PNG goes on the clipboard; the main window is shown and focused, the composer is focused and the image pasted (screenshot.ts:109-140).
-4. One second later the clipboard is put back: prior text restored, or cleared (screenshot.ts:92-107,235-238).
-5. The main window is shown again if it was visible before (screenshot.ts:239-241).
+2. Desktop hides Quick Ask or the main window (screen capture only) and waits 300 ms. On macOS the system's own picker opens: drag an area, press Space and click a window, press Return for the whole display, or Escape to cancel (areaPicker.ts). Windows and Linux take the display under the cursor.
+3. The window the capture began in is shown and focused, the composer is focused and receives the picture as a paste event (screenshot.ts, composerPicture.ts).
+4. The main window is shown again if it was visible before (screenshot.ts:239-241).
 
 **What the person sees and gets**
 
@@ -107,13 +106,13 @@ From reading the code. Not a test result.
 - Whole-display capture picks the display under the cursor and its matching source (apps/desktop/electron/screenshot.ts:209-215; garnishCore.ts:226-236).
 - A second press during a capture is ignored by a shared 'capturing' flag (screenshot.ts:25,146,191).
 - The paste target is the chat page that was open at press time; if the page changed or is not the trusted product page nothing is pasted (screenshot.ts:59-72,126-134).
-- The clipboard is restored only if it still holds the capture, so text the user copied since is kept (screenshot.ts:92-107).
-- Chrome path validates a PNG signature on Desktop and pastes it with the same clipboard take-back (apps/desktop/electron/browser/bridgeServer.ts:581-591,720-723; browserHandoff.ts:24-31).
+- The clipboard is not used unless the picture could not be attached (screenshot.ts).
+- Chrome path validates a PNG signature on Desktop and hands it to the composer the same way (apps/desktop/electron/browser/bridgeServer.ts; browserHandoff.ts).
 
 **Incomplete**
 
 - Window to Chat works only where the computer-use helper exists; on Windows and Linux frontWindowIdOutside returns null, so the user always sees 'No other app window is in front to capture.' (computerUseService.ts:226-235,392-394; screenshot.ts:157-161).
-- The brief says 'one chosen window' but the code captures the window in front outside AGI; no picker (screenshot.ts:157; apps/desktop/electron/main.ts:1938).
+- Screenshot to Chat picks one chosen window after Space on macOS; Window to Chat takes the window in front outside AGI without a picker (areaPicker.ts; screenshot.ts).
 - If the paste fails the picture stays on the clipboard until the user pastes; it is not taken back (screenshot.ts:182-185).
 
 **Present but disconnected or switched off**
@@ -135,7 +134,7 @@ From reading the code. Not a test result.
 
 **Acceptance criteria**
 
-1. Press the Screenshot key with the main chat open: the image is in the composer and the clipboard text from before is back within about two seconds.
+1. Press the Screenshot key with the main chat open and drag an area: that area is in the composer and the clipboard is as it was.
 2. Press the Window key with another app in front: only that window appears.
 3. Press either key twice quickly: only one capture runs.
 4. Close the main window and press Screenshot: a notification says the image is on the clipboard.
@@ -155,9 +154,9 @@ From reading the code. Not a test result.
 
 | Kind | Name | Path | Role |
 |---|---|---|---|
-| service | captureToChat | `apps/desktop/electron/screenshot.ts` | Whole-screen capture, paste, clipboard restore. |
+| service | captureToChat | `apps/desktop/electron/screenshot.ts` | Area, window or whole-screen capture, attached where it began. |
 | service | captureWindowToChat | `apps/desktop/electron/screenshot.ts` | Front-window capture. |
-| service | putCaptureOnClipboard / takeCaptureBackFromClipboard | `apps/desktop/electron/screenshot.ts` | Clipboard write and fingerprint check before restore. |
+| service | pastePicture / pickScreenArea | `apps/desktop/electron/composerPicture.ts`, `areaPicker.ts` | Hands the picture to the composer; runs the macOS picker. |
 | service | frontWindowIdOutside | `apps/desktop/electron/runtime/computerUseService.ts` | Asks the macOS helper which other window is in front. |
 | other | front action in helper | `apps/desktop/electron/native/macos/agi-input.swift` | Returns the front window id, excluding AGI's own process (lines 217-245, 286-287). |
 | service | focusPageComposer | `apps/desktop/electron/composerFocus.ts` | Focuses the composer before paste. |
@@ -177,8 +176,8 @@ From reading the code. Not a test result.
 | Step | Runs on | Source |
 |---|---|---|
 | Global key fires; handler calls captureToChat or captureWindowToChat. | device | apps/desktop/electron/main.ts:1937-1938 |
-| Windows are hidden and Electron's capturer reads the screen or window as a PNG. | device | apps/desktop/electron/screenshot.ts:163-166,209-213 |
-| PNG goes to the system clipboard; composer focused; paste; clipboard restored. | device | apps/desktop/electron/screenshot.ts:176-177,92-107 |
+| Windows are hidden and the macOS picker or Electron's capturer reads the area, screen or window as a PNG. | device | apps/desktop/electron/areaPicker.ts; screenshot.ts |
+| Composer focused; it receives the PNG as a paste event; the clipboard is not used. | device | apps/desktop/electron/composerPicture.ts |
 | Later, when the user sends the chat, the image goes with the message to whatever mode the chat uses. | device and our servers | SYS-chat-turn-pipeline; not traced for images here [inferred] |
 | Chrome path: the key captures the visible tab, sends it over the local bridge to Desktop, and Desktop pastes it. | device | apps/extension/src/background.ts:7792-7807; apps/desktop/electron/browser/bridgeServer.ts:720-723 |
 
@@ -186,7 +185,7 @@ From reading the code. Not a test result.
 
 | What | Stored in | Synced | Kept or deleted |
 |---|---|---|---|
-| Capture PNG | System clipboard for about one second; then in the composer attachment state | Not synced by this feature; becomes part of the chat if sent | Taken off the clipboard after the paste (screenshot.ts:92-107). Not written to disk by this code. |
+| Capture PNG | Memory, then the composer attachment state | Not synced by this feature; becomes part of the chat if sent | An area passes through a private temporary file that is removed at once (areaPicker.ts). On the clipboard only when it could not be attached. |
 
 **Models and providers.** No model is called by the capture. Image understanding happens when the chat is sent, using the chat's selected model and provider (SYS-chat-turn-pipeline); whether the model accepts images is unknown here.
 
@@ -212,7 +211,7 @@ From reading the code. Not a test result.
 | No other window in front | 'No other app window is in front to capture.' | screenshot.ts:158-161 |
 | Main window closed | Image left on the clipboard with a notification | screenshot.ts:113-116 |
 | Chat changed during capture | No paste; notification asks for manual paste | screenshot.ts:126-139 |
-| Error thrown | Failure notice; capture still taken back from the clipboard | screenshot.ts:178-186,229-238 |
+| Error thrown | Failure notice; nothing on the clipboard | screenshot.ts |
 | Chrome: Desktop not connected | Notification that the capture was not delivered | apps/extension/src/background.ts:7765-7768 |
 | Chrome: tab changed | Notification PAGE_CAPTURE_TAB_CHANGED_MESSAGE | apps/extension/src/background.ts:7794-7797 |
 | Screen reader | not handled in the code beyond notifications | apps/desktop/electron/screenshot.ts |
@@ -235,7 +234,7 @@ What has actually been seen by a person is in the Status table above. This secti
   1. Open a chat in Desktop.
   2. Copy some text.
   3. Press the Screenshot key.
-  - Expected: Image attached in the composer; clipboard shows the copied text again.
+  - Expected: Image attached in the composer; the clipboard still holds what was copied.
 - **Window to chat**
   1. Put another app in front.
   2. Press the Window key.
@@ -252,7 +251,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 **Where to look when it fails**
 
-- Console lines '[screenshot] capture failed', '[screenshot] window capture failed', '[screenshot] the capture could not be taken back off the clipboard'.
+- Console lines '[screenshot] capture failed', '[screenshot] window capture failed', '[composer] the picture could not be handed over'.
 - Chrome errors from the bridge: 'The captured page was not a PNG image.', 'No chat is open in Desktop.' (bridgeServer.ts:584,588; browserHandoff.ts:52-56).
 
 **Hands-on test plans**
@@ -263,7 +262,6 @@ What has actually been seen by a person is in the Status table above. This secti
 ## 10. Gaps and dependencies
 
 - **Window to Chat is macOS-only in practice** Affects: Desktop on Windows and Linux. Evidence: apps/desktop/electron/runtime/computerUseService.ts:226-235,392-394. Work needed: Implement a window source lookup or hide the control and say so in settings.
-- **No window picker; the brief wording is 'one chosen window'** Affects: Desktop users. Evidence: apps/desktop/electron/screenshot.ts:157. Work needed: Product decision: front-window is acceptable or add a picker.
 - **Chrome key captures the visible tab, not the screen, and needs paired Desktop** Affects: Chrome users without Desktop. Evidence: apps/extension/src/background.ts:7765,7792. Work needed: Document or add a stand-alone path.
 - **No run record of any capture on a real machine** Affects: all. Evidence: no verification file found. Work needed: Drive the app and record results.
 

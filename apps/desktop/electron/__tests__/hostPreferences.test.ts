@@ -174,8 +174,6 @@ vi.mock('../quickAsk', () => ({
 vi.mock('../screenshot', () => ({
   captureToChat: vi.fn(),
   captureWindowToChat: vi.fn(),
-  putCaptureOnClipboard: vi.fn(),
-  takeCaptureBackFromClipboard: vi.fn(),
 }));
 vi.mock('../voiceDictation', () => ({ toggleGlobalDictation: vi.fn() }));
 vi.mock('../windowPolicy', async (importOriginal) => ({
