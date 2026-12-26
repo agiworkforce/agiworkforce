@@ -2,12 +2,13 @@
 
 Status: Current
 Owner: Repository maintainers
-Last updated: 2026-12-04
+Last updated: 2026-12-26
 
 Who a Managed Cloud request acts for, which workspace it acts in, and what it may do there. The
 database half of tenant isolation (the `app_rls` role and row policies) is in `database.md`; which
 data may leave a device at all is owned by `trust-boundaries.md`; plan and entitlement semantics
-are owned by `billing-and-pricing.md`.
+are owned by `billing-and-pricing.md`. Which credential each public endpoint takes is in
+`docs/standards/http-api-surface.md`.
 
 ## What owns what
 
@@ -25,6 +26,8 @@ are owned by `billing-and-pricing.md`.
 | Active workspace selection                      | `apps/web/lib/services/active-workspace-service.ts` (`resolveActiveOrganizationId`)                             |
 | Workspace permissions                           | `apps/web/lib/services/organization-permission-service.ts` (`requireOrganizationPermission`)                    |
 | Platform administrators                         | `apps/web/lib/auth-guards.ts` (`requirePlatformAdmin`)                                                          |
+| Company staff in the staff console              | `apps/web/lib/auth-guards.ts` (`requireStaffCapability`), roles read by `apps/web/lib/server/staff-access.ts`   |
+| Callers that are not people                     | `packages/contracts/types/src/route-authentication.json` (`machine`), see "Machine and service credentials"     |
 | Entitlement (plan, seat, status)                | `apps/web/lib/services/entitlement-resolution.ts` (`resolveEntitlementBundle`)                                  |
 | Plan tier vocabulary and predicates             | `packages/contracts/types/src/billing-catalog.ts`                                                               |
 | API key scopes                                  | `apps/web/lib/api-key-scopes.ts`, `apps/web/lib/services/api-key-service.ts`                                    |
@@ -54,6 +57,43 @@ resolved, because an empty list would skip the check. A surface is proved by a s
 the surface-token header whose subject must match the bearer's; a token that itself carries a
 surface claim is refused when sent as the bearer, so a surface token cannot stand in for a general
 session.
+
+## Machine and service credentials
+
+Some callers are programs: a scheduler, a payment provider, an identity directory, our own relay.
+They never go through `getClerkAuthUser`; each has its own check. A route that only a machine calls and
+that never reaches the account gate is named under `machine` in
+`packages/contracts/types/src/route-authentication.json` with the reason. The same file lists the routes
+that authenticate nobody (`public`) and those that open or close a session (`sessionLifecycle`).
+`pnpm check:route-account-gate` fails for a user route that never reaches the account gate, for an
+undeclared machine or public route, and for a listed route that no longer needs its place. The
+workspace-key routes and the relay's `/api/pair/standing` are not in the list, because they do reach the
+gate.
+
+| Credential                         | Caller                                                                       | What it may do                                                | Verified by                                                                                                                                                                                                                                                  |
+| ---------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `CRON_SECRET` as `Bearer`          | The scheduler, for every route under `/api/cron/`                            | Start a scheduled job                                         | `verifyCronRequest` in `apps/web/lib/server/cron-auth.ts`: constant-time comparison, and too many wrong secrets from one client are refused for a while. With no secret set, every call is refused                                                           |
+| `SIGNALING_INTERNAL_SECRET`        | The web app calling the relay, and the relay calling back                    | Create or claim a pairing; ask whether a pairing may stay     | The relay in `services/signaling-server/src/index.ts` (`presentsInternalSecret`), which refuses to start in production with a weak secret (`internal-secret.ts` beside it); the web app in `isRelayCaller` (`apps/web/lib/device-steps/pairing-standing.ts`) |
+| Workspace API key (`agiadm_`)      | A customer's own administration scripts                                      | The workspace routes its scopes name, for one workspace       | `verifyAdminApiKey` in `apps/web/lib/server/admin-api-keys.ts`. Each call also applies the ceiling of the service principal the key belongs to, so narrowing or disabling the principal acts on existing keys at once                                        |
+| SCIM token (`scim_`)               | A customer's identity directory, on `/api/scim/v2`                           | Create, change and remove members and groups of one workspace | `authenticateScimRequest` in `apps/web/lib/server/scim/scim-auth.ts`. It also refuses a locked workspace, a disabled connection, a plan without enterprise controls, and a token whose issuer no longer administers                                          |
+| Sandbox provider token             | A code sandbox, on its session's provider proxy                              | Model calls for that one code session                         | `verifyProviderProxyToken` in `apps/web/lib/e2b/provider-proxy-token.ts`: signed by us, expires. The platform's provider key never enters the sandbox                                                                                                        |
+| Mobile intent token (`agi_it_`)    | One phone installation asking through the system assistant                   | One question to the owner's account                           | `resolveMobileIntentToken` in `apps/web/lib/server/mobile-intent-tokens.ts`: stored as a hash, expires, one live token for each installation, revoked with the session                                                                                       |
+| Provider signature or signed token | Stripe, GitHub, Slack, Google, Apple, the video gateway, a connector trigger | Deliver an event                                              | The check for each route is listed in `background-work-and-events.md`. Where a signature covers the body, the route verifies the raw bytes before it parses or trusts anything in them                                                                       |
+
+What these have in common, and what a new one must do:
+
+- A missing secret refuses every call. It never opens the route.
+- The credential names what it may reach: one workspace, one code session, one trigger. The route takes
+  the workspace from the stored row behind the credential, never from the request body.
+- The secret is compared in constant time or stored only as a hash, and it is never written to a log.
+- It is not a user. Work done for a person still checks that person's account state, as the relay's
+  recheck and the mobile intent route do.
+
+Staff are people, not machines. `requireStaffCapability` first authenticates the person, refuses a
+desktop developer token, reads the staff role on that request and answers 404 to anyone without the
+capability, so the console's existence is not confirmed. The roles and what each may do are in
+`apps/web/features/admin/lib/staff-capabilities.ts`; the staff console is described in
+`administration.md`.
 
 ## Data flow: one authenticated request
 
@@ -127,17 +167,22 @@ authentication and by account after it (`chat-turn-pipeline.md`).
 
 ## Known gaps
 
-- `WEB-SURFACE-ALLOWLIST-UNKNOWN-01`: a workspace client allow-list does not apply when the
-  request surface resolves to `api` or unknown, which includes media, voice, embeddings and
-  API-key chat.
+- `WEB-SURFACE-ALLOWLIST-UNKNOWN-01`: once a workspace sets a client allow-list, a request whose
+  surface is `api` or unknown is refused (`surfaceIsPermittedByControls` in
+  `apps/web/lib/services/organization-policy-evaluator.ts`), so API keys stop working there. Still
+  open: a turn the server continues by itself is read as unknown and loses schedules, plugins and
+  skills, and whether an administrator may allow API keys is not decided.
 - `WEB-IDENTITY-POLICY-NAMESPACE-01`, `WEB-WORKSPACE-CACHE-ACCOUNT-IDENTITY-01`: some MFA,
   compromise-recovery and workspace-selection consumers still mix the provider subject with the
   product account id.
 - `WEB-ORG-VIEWER-ROLE-UNUSED-01`: the `viewer` role is assignable and no code path reads it.
-- `WEB-SSO-SCIM-CONFIG-NO-STEP-UP-01`: SSO connection and SCIM token changes need only a session,
-  no fresh factor.
+- `WEB-SSO-SCIM-CONFIG-NO-STEP-UP-01`: changing an SSO connection or a service principal needs only a
+  session, no fresh factor. Minting a SCIM token or a workspace API key does ask for one
+  (`requireStepUp`).
 
 ## Not verified here
 
-Written from source at this commit. Whether `0174_identities.sql` is applied in a given
-environment is answered by `pnpm db:migrate -- status`, not by this page. No sign-in flow was run.
+Written from source on 2026-12-04. On 2026-12-26 the machine credentials, the staff guard and the known
+gaps were read against the code; the rest was not reread. Whether `0174_identities.sql` is applied in a given
+environment is answered by `pnpm db:migrate -- status`, not by this page. No sign-in flow was run and
+no machine credential was sent to a running server.

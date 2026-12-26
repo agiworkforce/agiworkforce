@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Repository maintainers
-Last updated: 2026-12-04
+Last updated: 2026-12-26
 
 One Managed Cloud chat turn, from the request to the streamed answer, the stored messages and the
 settled usage. The route is `POST /api/llm/v1/chat/completions` in `apps/web`, an
@@ -11,6 +11,8 @@ scope. Local and strict BYOK turns never reach it
 (`trust-boundaries.md`). How identity and workspace are resolved is in `auth-and-authorization.md`,
 what context the turn carries is in `memory-and-context.md`, and what a plan includes and how usage
 is priced is owned by `billing-and-pricing.md` and `credits.md`; this page states mechanism only.
+What happens inside a task after it starts (steps, pauses, checkpoints, recovery) is in
+`agent-runtime.md`.
 
 ## What owns what
 
@@ -24,6 +26,9 @@ is priced is owned by `billing-and-pricing.md` and `credits.md`; this page state
 | Parse, admit, route, reserve, assemble     | `apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts` (`processRequest`)                                                                                                                                                                                           |
 | Conversation and agent binding             | `apps/web/app/api/llm/v1/chat/completions/lib/conversation-turn-admission.ts`                                                                                                                                                                                                    |
 | Writing the user message                   | `persistConversationMessage` in `apps/web/app/api/chat/conversations/[id]/messages/lib/persist-message.ts`                                                                                                                                                                       |
+| Whether the turn becomes a task            | `apps/web/app/api/llm/v1/chat/completions/lib/turn-work-mode.ts` (`resolveTurnWorkMode`) over `detectWorkTask` in `packages/ai/routing/src/work-task.ts`                                                                                                                         |
+| Server skills and Code Mode in the turn    | `apps/web/app/api/llm/v1/chat/completions/lib/mcp-skill-offer.ts`, `apps/web/app/api/llm/v1/chat/completions/lib/code-mode-offer.ts`                                                                                                                                             |
+| Bought credits paying for a Free turn      | `apps/web/app/api/llm/v1/chat/completions/lib/credit-turn.ts` (`creditsPayForTurn`)                                                                                                                                                                                              |
 | Secret detection on the outgoing request   | `apps/web/app/api/llm/v1/chat/completions/lib/secret-handling-gate.ts`                                                                                                                                                                                                           |
 | Paid holds and settlement                  | `apps/web/lib/services/managed-usage-request-service.ts`, `apps/web/lib/services/managed-usage-accounting-service.ts`                                                                                                                                                            |
 | Free holds and settlement                  | `apps/web/lib/services/free-trial-service.ts` (`beginFreeTrialRequest`, `settleFreeTrialRequest`)                                                                                                                                                                                |
@@ -47,11 +52,13 @@ Each phase below is named in `CHAT_TURN_PHASE` and timed on the `chat.turn` span
 
 ### 1. Admission before any work
 
-1. **Auth gate.** CORS preflight, a rate limit by network address, then a required `Bearer`
+1. **Auth gate.** CORS preflight, a broad rate limit before authentication, then a required `Bearer`
    credential verified by `getClerkAuthUser` with the API key scope `inference:write`. The
    effective subscription lookup starts in parallel. Then the CSRF check, a rate limit by account
-   and plan, terms standing (not for API keys), the adult eligibility gate, and the managed
-   surface check. A lapsed paid plan continues as Free with a notice rather than being refused.
+   and plan, terms standing (not for API keys), the adult eligibility gate, the monthly limit of the
+   key's developer project (API keys only), and the managed surface check. A lapsed paid plan
+   continues as Free with a notice rather than being refused. The limits themselves are in
+   `docs/standards/api-rate-limits.md`.
 2. **Turn slot.** `withManagedTurnSlot` holds one of the plan's concurrent turn slots for the life
    of the response and releases it when the stream ends.
 3. **Workspace gates.** The managed-compute kill switch, then in parallel the workspace model and
@@ -62,25 +69,51 @@ Each phase below is named in `CHAT_TURN_PHASE` and timed on the `chat.turn` span
 
 1. **Identity of the turn.** The `Idempotency-Key` header names the turn; an API call without one
    gets a generated key. The body is size-capped, parsed and validated.
-2. **Ownership and safety** run in parallel: the conversation must belong to the caller in the
+2. **Task or chat.** The request's `work_mode` is settled here, before anything else depends on it.
+   See "Choosing a task" below.
+3. **Ownership and safety** run in parallel: the conversation must belong to the caller in the
    active workspace (an agent's thread binds the agent from the conversation, never from the
    request), and the safety classifier runs on the input.
-3. **User message.** When the request carries `user_message`, the conversation is not temporary and
+4. **User message.** When the request carries `user_message`, the conversation is not temporary and
    a conversation id is present, the user's message is written before any provider call. If that
    write fails the turn is refused and no model request is sent.
-4. **Attachments, memory policy and context.** Attachments are hydrated and the turn's context is
+5. **Attachments, memory policy and context.** Attachments are hydrated and the turn's context is
    resolved (`memory-and-context.md`).
-5. **Route selection.** Auto routing, the Free lane, the workspace model policy and region pin
+6. **Route selection.** Auto routing, the Free lane, the workspace model policy and region pin
    decide the model and route through managed admission. The route is the admitted decision, never
    a substitute chosen later.
-6. **Tools and skills.** Saved allow, ask and deny verdicts are read before the catalog is built,
-   so a denied tool is never offered.
-7. **Hold.** A paid turn checks its balance and places a hold with `reserveManagedUsageRequest`
+7. **Tools and skills.** Saved allow, ask and deny verdicts are read before the catalog is built,
+   so a denied tool is never offered. Connector tools are added at dispatch, see "Connector tools,
+   server skills and Code Mode" below.
+8. **Hold.** A paid turn checks its balance and places a hold with `reserveManagedUsageRequest`
    (SQL `public.reserve_managed_usage_request_with_limits_microusd`, or the extra-usage variant),
    keyed by the turn's idempotency key and fingerprinted by its request hash. A Free turn places its
-   hold with `beginFreeTrialRequest` after the context is compacted, sized to the turn.
-8. **Assembly.** Custom instructions and the system layers are placed by instruction precedence,
+   hold with `beginFreeTrialRequest` after the context is compacted, sized to the turn. Who pays is
+   decided once and does not change inside the turn. Letting bought credits pay for a turn on Free is
+   implemented on main, switched off, awaiting migration 0488 and not deployed (`credits.md`).
+9. **Assembly.** Custom instructions and the system layers are placed by instruction precedence,
    then `compactContextWindow` fits the transcript to the routed model's window.
+
+**Choosing a task.** No surface offers a task as a separate choice (D-2026-12-24-01 in
+`docs/decisions/2026-12-13-chat-and-work-are-one.md`). The composer sends `work_mode: "auto"` and
+`resolveTurnWorkMode` decides, once for each turn:
+
+- A turn that names a mode itself keeps it. Only a few sends still do, such as approving a plan. A request
+  that names none, such as an API call, gets no task and no work-mode header.
+- Deep Research, a request for an image, and a workspace that has switched tasks off stay chat.
+- Otherwise `detectWorkTask` reads the last user message. It answers yes for an explicit request in
+  words, read in every language the product ships, or for an English message that asks for a deliverable
+  through several actions. It is a set of patterns, not a model call, so it costs nothing and the same
+  message always gets the same answer.
+- A yes on a plan without tasks is answered in chat, and the `X-AGI-Work-Withheld` response header says
+  why, so the client can explain it.
+- A yes on a plan with tasks sets the mode to `agiwork` and the person's message as the goal. If a later
+  gate would refuse the task, `demoteAutoPromotedWork` turns it back into chat, because the person asked
+  the server to decide, not for a task.
+
+When the client sent `auto`, the `X-AGI-Work-Mode` response header names what was chosen. Tests:
+`apps/web/app/api/llm/v1/chat/completions/lib/turn-work-mode.test.ts` and
+`apps/web/app/api/llm/v1/chat/completions/lib/request-processor.auto-work-mode.test.ts`.
 
 If `processRequest` throws after a hold exists and before the hold is handed to a response, the
 hold is released as failed (`releaseUnownedReservation`).
@@ -92,7 +125,22 @@ hold is released as failed (`releaseUnownedReservation`).
 2. **Provider-start mark.** `markManagedUsageProviderStarted` records the external side-effect
    boundary before any provider or tool call. A crash after this point is left to lease recovery,
    and a concurrent retry with the same key cannot take a second lease.
-3. **Stream shape.** One of:
+3. **Connector tools, server skills and Code Mode.** The route loads the caller's connector tools up to
+   the plan's ceiling and names what did not fit in `X-AGI-Connector-Tools-Dropped`. Then:
+   - **Server skills.** When an offered connector publishes skills, `offerMcpSkillsToTurn` adds a skill
+     tool whose description lists them, fenced as text written by someone else, and one system message in
+     our own words that points at it. The skill's body is read only if the model asks for it. Such a turn
+     counts as holding outside content from the start, so the stricter ranks of the tool-call gate apply
+     to every later call. A skill from a Google service is offered only when the turn is routed for Google
+     user data.
+   - **Code Mode.** When the turn can already run code in the sandbox and has at least one connector tool
+     that only reads, `offerCodeModeToTurn` adds one tool that runs a short script over those reads.
+     Google user data and health or bank tools are never callable from a script.
+
+   Neither has a feature flag: each appears only when what it needs is already in the turn. What each may do
+   is owned by `docs/security/security.md`, section 1, and how they work by `extensions.md`.
+
+4. **Stream shape.** One of:
    - **Deep Research**: a bounded plan, search and cited-synthesis loop (`apps/web/app/api/llm/v1/chat/completions/lib/research-loop.ts`).
    - **Tool turn**: when the routed model takes tools and the turn has any, the tool loop runs every
      call through the tool-call gate and streams through `buildManagedAgentStream`. Pauses for
@@ -103,8 +151,8 @@ hold is released as failed (`releaseUnownedReservation`).
    Agent and research turns can run as a durable workflow, and fall back to the request-scoped
    stream when the workflow transport is cooling down, cannot start, or produces no first event in
    time. Managed failover may rotate to
-   another admitted route only before the first byte reaches the client. Streams carry an SSE
-   heartbeat (`apps/web/app/api/llm/v1/chat/completions/lib/sse-heartbeat.ts`).
+   another admitted route only before the first byte reaches the client. What the
+   client then reads is described under "Stream protocol".
 
 ### 4. Settlement and storage
 
@@ -133,6 +181,69 @@ finalizes a paid hold through `finalizeObservedManagedUsage` or a Free hold thro
 `settleFreeTrialRequest`, and store the assistant turn the same way. A temporary chat stores no
 messages (`canPersistAssistantTurn`). Holds that no turn finalized are released by the
 `recover-reservations` cron after their lease expires.
+
+## Stream protocol
+
+A streamed answer is a server-sent event stream (`Content-Type: text/event-stream`) of OpenAI
+`chat.completion.chunk` objects, ended by `data: [DONE]`. A client written for the OpenAI wire format can
+read it and ignore everything below. The public description is the `stream` parameter in
+`apps/web/public/openapi.json`.
+
+### What is on the wire
+
+| Part                    | What it is                                                                                                                                                                                        | Owner                                                                                    |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Response headers        | Facts decided before the first byte: the model that answered, the run and workflow ids, the work mode, dropped tools, notices. `X-Accel-Buffering: no` stops a proxy from holding the stream back | `SSE_RESPONSE_HEADERS`, `addWorkModeHeaders` and the header helpers in `route.ts`        |
+| Text                    | `choices[0].delta.content`                                                                                                                                                                        | `packages/ai/provider-protocol/src/openai-wire-compat.ts`                                |
+| Extensions on the delta | Keys beginning `x_`: tool status and results, search results, generated files, approval and input requests, research state, a plan, a failure                                                     | The public ones are listed in `openapi.json`; the rest are for our own apps              |
+| `x_agent_event`         | A versioned event with a session, a turn, a sequence number and a time. It carries steps, approvals and tool progress in the shared vocabulary generated from the Rust protocol                   | `packages/ai/provider-protocol/src/agent-event-envelope.ts`, `lib/agent-event-stream.ts` |
+| `x_stream_error`        | Why the turn failed after the stream had begun: a message, a code, and whether a retry can help. The public description does not mention it yet                                                   | `stream-transform.ts`, `tool-loop.ts`                                                    |
+| `x_run_detached`        | The stream ends here but the task goes on; it names the run to follow                                                                                                                             | `apps/web/lib/workflows/durable-stream-bounds.ts`                                        |
+| Comment lines           | `: keepalive`, sent when nothing else was sent for `SSE_HEARTBEAT_INTERVAL_MS`, so proxies and clients can tell a slow model from a dead connection. A durable turn also opens with a comment     | `lib/sse-heartbeat.ts`                                                                   |
+| `envelope`              | An identity and an increasing sequence number added to each chunk. Today only the streams of a resumed run and of a replayed turn carry it; the first stream of a turn does not                   | `lib/stream-envelope.ts`                                                                 |
+
+Paths without a folder are in `apps/web/app/api/llm/v1/chat/completions/`.
+
+### Failures
+
+- Before the first byte, a failure is an ordinary JSON error with its own HTTP status.
+- After it, the status is already 200, so the failure travels as `x_stream_error` and the stream still
+  ends with `[DONE]`. The chunk that carries it may have the finish reason `stop`. **A reader looks for
+  `x_stream_error`; it never judges success from the status or the finish reason alone.**
+- A provider that ends cleanly with no text at all is reported the same way, never as an empty answer.
+- A connection that closes without `[DONE]` is a drop, not an ending.
+
+### Resuming
+
+| What was dropped                          | How the client catches up                                                                                                                                                                                                                                                                           |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A plain answer                            | `POST /api/llm/v1/chat/completions/runs/{turnId}/resume/stream` with the conversation and a cursor: the last sequence and the number of characters already shown. The server replays the rest of the stored answer. It can do so only once the turn is stored, so a client that asks early gets 404 |
+| A turn with a run (tools, task, research) | `GET /api/llm/v1/chat/completions/runs/{runId}?after=<sequence>` returns the stored events after that number as JSON pages, whoever is still running the task                                                                                                                                       |
+| A run waiting for a person                | The approve, input, device, caller and resume routes start a new stream for the same run (`docs/standards/http-api-surface.md`, "Long-running turns")                                                                                                                                               |
+
+A temporary chat stores nothing, so a dropped answer there cannot be replayed.
+
+### Rules for a reader
+
+1. Read the stream with `readServerSentEvents` or `ServerSentEventDecoder` from
+   `@agiworkforce/client-runtime` (`packages/client/client-runtime/src/sse.ts`). It handles every line
+   ending, multi-line data, comments, a frame split across reads, and a limit on frame size. Do not split
+   the body by hand: `pnpm check:sse-readers` fails a TypeScript client that does. It does not read the
+   Rust clients.
+2. Ignore an extension key or an agent event you do not know. New ones are added without a new version.
+   A version number above the one you know means: use the fields you understand and skip the rest.
+3. Apply an agent event once. Its identity is session, turn and sequence, so a replayed event is
+   recognised after a reconnect (`createAgentEventLedger` in `apps/web/lib/streaming/agent-event-id.ts`).
+4. When chunks carry an `envelope`, stop showing text at a gap in the sequence and resume, because later
+   text no longer continues what is on the screen.
+5. Take any comment line as proof of life, never as content.
+
+Emitters have a rule too: a provider adapter translates its vendor's stream into the shared `StreamChunk`
+vocabulary and does not invent its own (`pnpm check:stream-protocol`). The behaviour is tested in
+`apps/web/app/api/llm/v1/chat/completions/lib/sse-heartbeat.test.ts`,
+`apps/web/app/api/llm/v1/chat/completions/lib/stream-envelope.test.ts`,
+`apps/web/app/api/llm/v1/chat/completions/runs/[runId]/resume/stream/route.test.ts` and
+`packages/client/client-runtime/src/__tests__/sse.test.ts`.
 
 ## Invariants and their guards
 
@@ -165,13 +276,15 @@ messages (`canPersistAssistantTurn`). Holds that no turn finalized are released 
   which caps Free throughput below the scale target.
 - `ROUTING-SINGLE-MANAGED-ROUTE-NO-FAILOVER-01`: several chat models have one admitted route, so
   failover has nowhere to go.
-- `WEB-STREAM-RESUME-WAIT-WINDOW-01`: resume gives up after about a second and replays only a
-  finished turn.
+- `WEB-STREAM-RESUME-WAIT-WINDOW-01`: the web client gives up on a replay after about a second and the
+  server replays only a stored turn, so an answer dropped in the middle can end as an error or cut off.
 - `WEB-CHAT-PIPELINE-IMPORT-CYCLE-01`: `apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts` and `apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts` import
   each other through attachment hydration.
 
 ## Not verified here
 
-Written from source at this commit. No turn was run, and the durable-workflow settle step was not
+Written from source on 2026-12-04. On 2026-12-26 the admission gate, "Choosing a task", the connector,
+skill and Code Mode offers and "Stream protocol" were read against the code; the settlement section was
+not reread. No turn was run, and the durable-workflow settle step was not
 traced line by line; the workflow's own tests (`apps/web/lib/workflows/__tests__/`) and
 `apps/web/lib/workflows/cloud-agent-workflow.settle.test.ts` are its executable description.

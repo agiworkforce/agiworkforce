@@ -2,7 +2,16 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-05
+Last updated: 2026-12-26
+
+Who owns each kind of data, how copies on several devices stay in step, and how files, generated files and
+rollout flags work. What runs and who calls whom is in
+[`services-and-dependencies.md`](services-and-dependencies.md), what may cross between Local, own-key and
+Managed Cloud is in [`trust-boundaries.md`](trust-boundaries.md), and the full list of this folder is in
+[`README.md`](README.md).
+
+The monorepo table, the state of large chat files and the rollout flags were checked against the code on
+2026-12-26. The rest was last read on 2026-12-05.
 
 ## Monorepo Shape
 
@@ -12,6 +21,7 @@ Last updated: 2026-12-05
 | `packages/`         | Platform          | Shared TypeScript contracts, providers, runtime, UI, compliance, and utilities.                        |
 | `crates/`           | Rust platform     | Shared Rust protocol, LLM, agent core, MCP, app server, sandbox policy, worktree, and registry crates. |
 | `services/`         | Backend/platform  | Deployable backend services: the signaling server and the upload scanner.                              |
+| `infrastructure/`   | Platform          | The artifact sandbox page and the self-hosted stack that runs the whole product on one machine.        |
 | `apps/web/db/neon/` | Data/backend      | Canonical Neon database migrations.                                                                    |
 | `docs/`             | Docs/platform     | Current docs, decisions, specs, runbooks, compliance, research, and generated indexes.                 |
 | `audit/`            | Platform/security | Evidence ledgers, scan output, parity research, and source-backed claims.                              |
@@ -156,7 +166,7 @@ inline into the turn, as every compiled client expects. A larger file, up to
 `largeFiles.maxBytes` (500 MiB), takes a separate path built for the web and
 the shared upload client. On 2026-11-15 `CHAT_LARGE_FILES_ENABLED` was unset
 everywhere and no scanner spoke protocol 2, so no client was offered a large
-file; not rechecked since, so the current production state is unknown. Migration 0422 is applied (`appliedThrough` 463, recorded 2026-12-05). The phone keeps 25 MiB in mobile 0.0.1.
+file; not rechecked since, so the current production state is unknown. Migration 0422 is applied: `scripts/config/production-migrations-applied.json` records production through 0486 on 2026-12-21. The phone keeps 25 MiB in mobile 0.0.1.
 
 **Who is offered it.** `readChatLargeFileReadiness`
 (`apps/web/lib/server/chat-file-intake/readiness.ts`) answers ready only when
@@ -184,8 +194,8 @@ transitions with leases (`apps/web/lib/server/chat-file-intake/`):
    rolls back, aborts the multipart upload and refunds.
 2. The client sends parts (8 MiB for a file above 100 MiB, otherwise 5 MiB)
    straight to private storage on presigned URLs; the server never relays a large file's part.
-3. Complete answers `202` with the intake id, and a Vercel Workflow run
-   inspects the first 256,000 bytes, asks the scanner to fetch and scan the
+3. Complete answers `202` with the intake id, and a durable workflow run
+   (Vercel Workflow, or the local world on our own machine) inspects the first 256,000 bytes, asks the scanner to fetch and scan the
    object (`/v2/scans` in `services/upload-scanner`, within an hourly source
    byte budget), and seals: a conditional copy to the sealed key and a
    `media_assets` row inserted with `scanned_sha256` by
@@ -274,8 +284,13 @@ One flag store and one evaluator serve every surface:
 - `apps/web/lib/feature-flags` evaluates them; `/api/me` returns the evaluated
   flags in `feature_flags` beside the computed keys, with the variant of each in
   `feature_flag_variants`, and the `routing.` namespace stays server-side.
-- `/api/admin/feature-flags` and the operator console's flags tab are the only
-  write path, and every change is an audit event.
+- Every write goes through one store, `apps/web/lib/feature-flags/flag-store.ts`,
+  and is audited, but not through one route. Ordinary flags are changed at
+  `/api/admin/feature-flags` and in the staff console's flags tab. Billing gates
+  and upgrade access, platform levers, routing, model rollout and kill switches
+  keep their own routes, permissions and confirmations. The ordinary flag route
+  refuses their keys to staff, except the platform administrator
+  (`isFlagOwnedByAnotherControl` in `apps/web/lib/feature-flags/flag-ownership.ts`).
 
 Flags are rollout, not policy: what a workspace is allowed to do stays in the
 workspace policy layers, and a flag only decides who has received a change yet.

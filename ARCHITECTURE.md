@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Repository maintainers
-Last updated: 2026-12-12
+Last updated: 2026-12-26
 
 A compact map of the repository. Depth lives in `docs/architecture/`; rules for
 changing any of it live in `AGENTS.md`.
@@ -15,16 +15,18 @@ Two workspaces in one repository:
   `services/*`, `infrastructure/*`.
 - **Cargo** over `apps/desktop/src-tauri`, `apps/desktop/gpui`, `apps/cli`, `crates/*`.
 
-| Root              | Holds                                                             |
-| ----------------- | ----------------------------------------------------------------- |
-| `apps/`           | The six client surfaces                                           |
-| `packages/`       | Shared TypeScript, grouped by role                                |
-| `crates/`         | Shared Rust used by both the desktop and the CLI                  |
-| `services/`       | Deployable backend services: `signaling-server`, `upload-scanner` |
-| `infrastructure/` | Deploy targets that are not products (`sandbox`)                  |
-| `scripts/`        | Repository guards, generators, release and database tooling       |
-| `tools/`          | Internal tooling: evals, load tests, skill vetting                |
-| `docs/`           | Durable knowledge (see `AGENTS.md` §11 for the taxonomy)          |
+| Root              | Holds                                                                                                                                                                     |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/`           | The six client surfaces                                                                                                                                                   |
+| `packages/`       | Shared TypeScript, grouped by role                                                                                                                                        |
+| `crates/`         | Shared Rust used by both the desktop and the CLI                                                                                                                          |
+| `services/`       | Deployable backend services: `signaling-server`, `upload-scanner`                                                                                                         |
+| `infrastructure/` | Deploy targets that are not products: `sandbox`, the page that renders artifacts on another origin, and `self-host`, the stack that runs the whole product on one machine |
+| `scripts/`        | Repository guards, generators, release and database tooling                                                                                                               |
+| `tools/`          | Internal tooling: evals, load tests, skill vetting                                                                                                                        |
+| `docs/`           | Durable knowledge (see `AGENTS.md` §11 for the taxonomy)                                                                                                                  |
+| `knowledge-base/` | Product and feature reference: how each feature, surface and system works today                                                                                           |
+| `audit/`          | Gaps, known flaws, release blockers, open work and evidence records                                                                                                       |
 
 ## Surfaces
 
@@ -39,6 +41,28 @@ none is forced into another's framework conventions.
 | `apps/cli`              | Rust binary `agi`                                                                  |
 | `apps/extension`        | Chrome MV3                                                                         |
 | `apps/extension-vscode` | VS Code                                                                            |
+
+## Other applications and services
+
+What else is built from this repository. The full catalogue, with who calls whom, how each internal
+call proves itself and how each service is deployed, is
+[`docs/architecture/services-and-dependencies.md`](docs/architecture/services-and-dependencies.md).
+
+| What                     | Where                                                 | State                                                                                                    |
+| ------------------------ | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| HTTP API and webhooks    | `apps/web/app/api`                                    | Part of the web application (`docs/standards/http-api-surface.md`)                                       |
+| Scheduled jobs and queue | `apps/web/app/api/cron`, `apps/web/lib/jobs`          | Part of the web application (`docs/architecture/background-work-and-events.md`)                          |
+| Staff console and status | `apps/web/app/admin`, `apps/web/app/status`           | Part of the web application (`docs/runbooks/admin-surfaces.md`)                                          |
+| Assistant in Slack       | `apps/web/lib/slack`                                  | Implemented on main; off until its Slack settings exist                                                  |
+| Signaling relay          | `services/signaling-server`                           | Implemented on main, switched off: Remote Control is Coming soon (`docs/architecture/remote-control.md`) |
+| Upload scanner           | `services/upload-scanner`                             | Implemented on main, not deployed (`docs/security/upload-scanning.md`)                                   |
+| Artifact sandbox         | `infrastructure/sandbox`                              | A separate origin (`docs/runbooks/artifact-sandbox-cloudflare.md`)                                       |
+| Self-hosted stack        | `infrastructure/self-host`                            | Implemented on main, not in use yet (`docs/runbooks/self-host.md`)                                       |
+| AGI Code program         | Outside this repository                               | Opened by Desktop when a person turns it on (`docs/architecture/agi-code.md`)                            |
+| Review bot, evals, load  | `packages/guardian`, `tools/evals`, `tools/load-test` | Internal tools                                                                                           |
+
+Production runs on Vercel and Neon. Moving it to our own machine is decided and prepared, not done
+(`docs/decisions/2026-12-25-zero-infrastructure-cost.md`).
 
 ## The desktop is two shells with two renderers
 
@@ -151,7 +175,7 @@ product contract does not merge Local and Account Cloud execution.
 ## Load-bearing seams
 
 Five invariants that are enforced mechanically, not by convention. `AGENTS.md`
-§4–§6 states the rules; this is where they bind.
+§4 to §6 states the rules; this is where they bind.
 
 | Seam                                                                  | Enforced by                                            |
 | --------------------------------------------------------------------- | ------------------------------------------------------ |
@@ -193,7 +217,7 @@ reachable only behind explicit Managed labeling and consent. The desktop's Rust
 
 `.github/workflows/ci.yml` opens with a `scope` job that classifies changed
 surfaces via `scripts/production-deploy-scope.mjs`, and later jobs gate on its
-outputs. The Rust lane runs only when native code changed _and_ only on `main`.
+outputs. The Rust lane runs only when a native input changed, on pull requests and on `main`.
 
 `pnpm check:llm-operability` is the guard chain and is what `.husky/pre-push`
 runs. Per-surface release workflows are separate from CI.

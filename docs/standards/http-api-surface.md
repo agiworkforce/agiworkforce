@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Web surface maintainers
-Last updated: 2026-12-05
+Last updated: 2026-12-26
 
 The public HTTP contract: which endpoints exist, which credential each one takes,
 and what a caller is guaranteed. The marketing page for the same surface is
@@ -10,7 +10,10 @@ and what a caller is guaranteed. The marketing page for the same surface is
 `apps/web/public/openapi.json`, served at `/openapi.json` and rendered as the
 reference in `apps/web/content/docs/api/`. This file is the reference the
 implementation is held to. `docs/standards/cli-command-surface.md` is the
-equivalent for the CLI.
+equivalent for the CLI. Limits are in `docs/standards/api-rate-limits.md`, how a
+credential is verified in `docs/architecture/auth-and-authorization.md`, the streamed
+answer in `docs/architecture/chat-turn-pipeline.md` ("Stream protocol"), and webhooks,
+retries and idempotency in `docs/architecture/background-work-and-events.md`.
 
 Endpoint behaviour is owned by the route handlers under `apps/web/app/api`. Where
 this file, the OpenAPI bundle and a handler disagree, the handler wins and the
@@ -69,7 +72,8 @@ workspace console under Audit, Workspace API keys (`apps/web/lib/server/admin-ap
 It acts for the workspace rather than a person, needs an active Team or
 Enterprise plan, and works only on the ten workspace administration routes
 listed below, which the bundle describes. Its issuer picks its scopes and an optional expiry at issue; neither
-changes afterwards. A call from outside the workspace IP allow list answers `403`
+changes afterwards. What it may do can still shrink: each call also applies the current
+ceiling of the service principal the key belongs to (`verifyAdminApiKey`). A call from outside the workspace IP allow list answers `403`
 `IP_NOT_ALLOWED`. Writes made with it need no CSRF token
 (`apps/web/lib/server/service-principals/caller.ts`).
 
@@ -92,7 +96,7 @@ way of naming or importing a key helper, with the limits stated there.
 
 `GET /api/llm/v1/models` also answers a request with no `Authorization` header,
 with the list a signed-out visitor may see; a header that fails to authenticate
-answers `401` (`apps/web/app/api/llm/v1/models/route.ts:242-321`).
+answers `401` (`handleListModels` in `apps/web/app/api/llm/v1/models/route.ts`).
 
 | Method and path                         | Session token | API key scope     |
 | --------------------------------------- | ------------- | ----------------- |
@@ -117,12 +121,11 @@ A chat completion that pauses for an approval, for an input, or for a step on th
 user's own device is resumed through its own endpoints rather than by resending
 the request. All five answer a session token only. Each runs the completion's
 auth gate, which admits a key with `inference:write`, but then resolves its
-database scope with `getUserScopedDb(request)` and no scope (for example
-`approve/route.ts:245`, `runs/[runId]/resume/route.ts:106`), and
-`apps/web/lib/api-auth.ts:441-442` refuses any personal key there with `403`. A
+database scope with `getUserScopedDb(request)` and no scope, and `getClerkAuthUser`
+in `apps/web/lib/api-auth.ts` refuses any personal key there with `403`. A
 completion started with an API key therefore cannot be resumed with one. The
-bundle still lists `ApiKeyAuth` on these five operations, which is a defect
-(read from the code; no request was sent):
+bundle still lists `ApiKeyAuth` on these five operations, which is a known defect
+(`WEB-API-RESUME-REFUSES-API-KEYS-01`, read from the code; no request was sent):
 
 | Path                                                    | Resumes                         |
 | ------------------------------------------------------- | ------------------------------- |
@@ -238,13 +241,74 @@ ROUTE, 'M')` once, inside the top-level function its method `M` runs, with
 
 ## Errors
 
-Gateway routes answer with the OpenAI-style envelope
-`{ "error": { "message", "type", "code" } }`; for example a missing or malformed
-`Authorization` header is `401` with code `invalid_api_key`, an MFA or passkey
-policy refusal is `403` with `mfa_required` or `passkey_required`, and a missing
-scope is `403` `insufficient_scope`. The bundle describes the error bodies each
+A documented operation answers an error as JSON with an `error` object, in one of two shapes.
+
+| Family                                | Body                                                          | Code style                               | Made by                                                              |
+| ------------------------------------- | ------------------------------------------------------------- | ---------------------------------------- | -------------------------------------------------------------------- |
+| The model gateway under `/api/llm/v1` | `{ "error": { "message", "type", "code" } }`, as OpenAI       | lower case, such as `insufficient_scope` | The route itself                                                     |
+| Most other routes                     | `{ "error": { "code", "message", "details"? }, "requestId" }` | upper case, from the shared registry     | `handleError` in `apps/web/lib/error-handler.ts`, for a thrown error |
+
+A gateway client must accept both: a gateway route that throws, a refused version and a rate limit
+(`RATE_LIMIT_EXCEEDED`, whose extra fields are in `docs/standards/api-rate-limits.md`) come back with the
+upper-case code. Examples of the first: a missing or malformed `Authorization` header is `401` with code
+`invalid_api_key`, an MFA or passkey policy refusal is `403` with `mfa_required` or
+`passkey_required`, and a missing scope is `403` `insufficient_scope`. A browser write that fails the
+CSRF check has its own older shape, described as `WorkspaceApiError` in the bundle. Outside the bundle,
+some first-party routes still answer `{ "error": "text" }` and the SCIM routes answer the error format of
+the SCIM standard. A new route uses `createError`, not a shape of its own.
+
+The bundle describes the error bodies each
 operation can return, and the contract test above checks that every `4xx` or
 `5xx` status a documented handler returns itself is documented.
+
+A client acts on the HTTP status and `error.code`. The message is for a person and may be reworded at
+any time. In the second shape the server replaces a message that could hold internal detail with a
+general one (`safeErrorMessage`), so an unexpected failure says only that something went wrong.
+Every response from a wrapped route carries `x-request-id`; quote it to support, who can find the
+request in the logs. A caller may send its own well-formed `x-request-id` and it is kept.
+
+### Error codes and classes
+
+The registry of codes is `packages/contracts/types/src/errors.ts` (`ErrorCode`, `DenialErrorCode`,
+`DomainErrorCode`), which also gives each code its HTTP status. What a client should do about a code is
+in `packages/contracts/types/src/error-taxonomy.json`: every code belongs to one class, and the class
+says whether a retry can help and what to offer the person. The classes:
+
+| Class                                                                                            | A retry can help | What to offer                         |
+| ------------------------------------------------------------------------------------------------ | ---------------- | ------------------------------------- |
+| `authentication`                                                                                 | no               | sign in again                         |
+| `authorization`                                                                                  | no               | ask for access                        |
+| `policy`                                                                                         | no               | an administrator's setting            |
+| `entitlement`, `quota`                                                                           | no               | another plan, or the reset            |
+| `validation`                                                                                     | no               | correct the input                     |
+| `unsupported`, `not_found`                                                                       | no               | choose something else                 |
+| `conflict`                                                                                       | no               | reload, then try again                |
+| `deleted`                                                                                        | no               | restore it                            |
+| `safety`                                                                                         | no               | change the request                    |
+| `billing_record`                                                                                 | no               | contact support                       |
+| `rate_limit`                                                                                     | yes              | wait for the time given               |
+| `provider_unavailable`, `timeout`, `network`, `storage`, `database`, `search`, `tool`, `sandbox` | yes              | try again, with a pause between tries |
+| `offline`, `connector`                                                                           | yes              | reconnect                             |
+| `internal`                                                                                       | yes              | try again, then support               |
+
+A retry is safe for a read. For a write it is safe only with the same `Idempotency-Key`, because after a
+`timeout` nobody knows whether the first attempt took effect.
+
+HTTP `429` has several meanings, so read the body before a retry:
+
+| In the body                                                            | What happened                                        | What clears it                                                                                                                                   |
+| ---------------------------------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `RATE_LIMIT_EXCEEDED`                                                  | Too many requests in a window                        | The time in `Retry-After`. Some first-party routes also use it for a daily allowance, with the reset time in `error.details`                     |
+| type `rate_limit_error`, code `concurrent_turn_limit_reached`          | The plan's running answers are all in use            | One of them ending. There is no `Retry-After` (`apps/web/app/api/llm/v1/chat/completions/lib/turn-slot.ts`)                                      |
+| type `rate_limit_error`, code beginning `provider_` or the free pool's | The model provider is busy or its allowance is spent | A later try or another model (`apps/web/app/api/llm/v1/chat/completions/lib/upstream-error-copy.ts`)                                             |
+| type `insufficient_quota`, for example `project_spend_limit_reached`   | An allowance or a spending limit is used up          | Usually only the reset or a higher limit, so a quick retry wastes the call. `usage_credits_busy` is the exception: it clears when an answer ends |
+
+Six codes in the registry are listed under `unraisedCodes` in the taxonomy because no route raises them
+yet (`STORAGE_ERROR`, `SEARCH_ERROR`, `TOOL_ERROR`, `CONNECTOR_ERROR`, `SANDBOX_ERROR`,
+`SAFETY_BLOCKED`). Those failures arrive today as `INTERNAL_ERROR`, as `SERVICE_UNAVAILABLE` or inside
+the answer; do not write a client that waits for the six. `pnpm check:error-model` fails a code without
+a class and an entry in that list that has become wrong. To add a code, add it to `errors.ts` with its
+status, place it in a class, and raise it through `createError` in `apps/web/lib/errors.ts`.
 
 ## What every route guarantees
 
@@ -275,30 +339,49 @@ rule, and a recorded count of older exceptions may only shrink.
 
 `apps/web/public/openapi.json` is OpenAPI 3.0.0 and hand-kept; no generator exists
 for it. It is a curated description of the surface above, not an inventory of the
-routes. Measured on 2026-12-05 by comparing its paths with the route handlers
+routes. Measured on 2026-12-26 by comparing its paths with the route handlers
 under `apps/web/app/api` (dynamic segments normalised, `OPTIONS` ignored):
 
 | Measure                                              | Result                                                                         |
 | ---------------------------------------------------- | ------------------------------------------------------------------------------ |
-| Route handler files                                  | 628                                                                            |
+| Route handler files                                  | 662                                                                            |
 | Paths in the bundle                                  | 35, each with a matching route handler                                         |
 | Documented paths with no route (stale)               | none                                                                           |
-| Operations documented against handler methods        | 41 of 902                                                                      |
+| Operations documented against handler methods        | 41 of 948                                                                      |
 | Documented path whose method is not described        | `PATCH /api/me`, `PATCH /api/settings/organization/service-principals`         |
 | Routes an API key can reach and the bundle omits     | none                                                                           |
-| Routes outside the bundle, no authentication         | 35 (for example health, the model catalogue, release feeds, retired endpoints) |
+| Routes outside the bundle, no authentication         | 34 (for example health, the model catalogue, release feeds, retired endpoints) |
 | Routes outside the bundle, machine callers           | 65 (cron, webhooks, provider callbacks)                                        |
 | Routes outside the bundle, session lifecycle         | 5                                                                              |
-| Routes outside the bundle, signed-in first-party use | 488                                                                            |
+| Routes outside the bundle, signed-in first-party use | 523                                                                            |
 
 The counts are a dated measurement, not a guarantee. The contract test enforces
 bundle coverage only for personal-key scopes it can read from the handler text;
 `openapi-coverage.test.ts` (under `apps/web/lib/server/service-principals/__tests__`)
 enforces it for workspace keys, from the route-access table and the handlers that
-name a key helper. Whether every one of the 488 residual
+name a key helper. Whether every one of the 523 residual
 routes refuses both kinds of key was not checked route by route and is unknown.
 Routes outside the bundle are the first-party apps' own calls and carry no public description. Whether they
 carry the compatibility promises below is not decided in a recorded decision.
+
+## Versions
+
+Three things look like a version. They mean different things.
+
+| What                         | Meaning                                                                                                                                                                          | Where                                                                                  |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `v1` in `/api/llm/v1`        | Part of the address, kept because OpenAI clients expect it. There is no `v2`                                                                                                     | The route folder                                                                       |
+| The API contract version     | A date. Our own apps send it as `x-agi-api-version`; every wrapped route answers with the current version and with the oldest one it still serves in `x-agi-api-version-minimum` | `API_CONTRACT_VERSION` in `packages/contracts/cloud-contracts/src/client-handshake.ts` |
+| `info.version` in the bundle | The version of the description file. It is `1.0.0` and does not follow the contract version                                                                                      | `apps/web/public/openapi.json`                                                         |
+
+A request that names no version is served, so an API customer needs no version header. A request that
+names a version older than the minimum is refused with `CLIENT_UPDATE_REQUIRED` (426), and one that names
+an unknown version with `VALIDATION_ERROR` (`assertInboundContract` in
+`apps/web/lib/api-gateway-policy.ts`). Only one contract version exists today and it is also the minimum.
+
+Not decided: what would make us open a `v2` address, and whether an API customer may one day pin a
+contract version as our own apps do. Until a decision record says so, promise neither. Within `v1` the
+next section is the whole promise.
 
 ## Compatibility and change
 
