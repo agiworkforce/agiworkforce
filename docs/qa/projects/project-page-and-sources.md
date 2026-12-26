@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 The page of a project: header, chats, the Sources tab with "Create from your sources", "Notes" and the files, the memory and defaults in "Project settings", and the side panel of sources in a chat. Making and deleting projects is in `projects/projects-list-and-create.md`; sharing is in `projects/project-sharing.md`.
 
@@ -36,7 +36,7 @@ The page of a project: header, chats, the Sources tab with "Create from your sou
 
 Covers: `web:/chat/projects/[id]`
 
-First run: to confirm
+First run: confirmed 2026-12-26 (Mac, Chromium, test model)
 
 ### Preconditions and visual anchors
 
@@ -73,15 +73,15 @@ First run: to confirm
 | --- | --- | --- | --- | --- |
 | 19 | Loading | Set up OPEN-PAGE-PROJECT | The page of "QA Page" | 15 s |
 | 20 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
-| 21 | Loading | Reload | "Loading project...", then the page with "Loading chats..." and the chat; never "Project not found" | 40 s |
+| 21 | Loading | Reload | "Loading project...", then the page with the chat ("Loading chats..." only if the chats are still on their way); never "Project not found" | 40 s |
 | 22 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 23 | Repeated press | Click the message box "New chat in QA Page" | The cursor is in it | 2 s |
 | 24 | Repeated press | Type `QA echo once` | The words are in the box | 3 s |
 | 25 | Repeated press | Rapid-click the send arrow | One new chat whose answer is "once"; Terminal 1 prints one numbered line | 20 s |
 | 26 | Session ends while idle | Set up OPEN-PAGE-PROJECT | Two chats under "Chats" | 15 s |
-| 27 | Session ends while idle | Set up SESSION-REVOKED | The other browser says this session was logged out | 30 s |
-| 28 | Session ends while idle | Wait 90 s | The first browser may stay as it is or move to sign-in by itself; write which | 90 s |
-| 29 | Session ends while idle | Reload | "Your session expired." with "Sign in again", or the sign-in page; write which | 30 s |
+| 27 | Session ends while idle | Set up SESSION-REVOKED | The page has gone to a sign-in page by itself | 75 s |
+| 28 | Session ends while idle | Wait 90 s | The sign-in page still stands | 95 s |
+| 29 | Session ends while idle | Reload | "Your session expired." with "Sign in again", or the sign-in page | 30 s |
 | 30 | Session ends while idle | Set up SIGN-IN premium | You are signed in | 30 s |
 | 31 | Session ends mid-action | Set up OPEN-PAGE-PROJECT | The page of "QA Page" | 15 s |
 | 32 | Session ends mid-action | Click the message box "New chat in QA Page" | The cursor is in it | 2 s |
@@ -97,7 +97,7 @@ First run: to confirm
 | 42 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
 | 43 | Error | Reload | "Something went wrong on our side. Try again shortly." with "Retry"; never "Project not found" | 20 s |
 | 44 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 45 | Error | Click "Retry" | The project page | 20 s |
+| 45 | Error | Click "Retry" | The project page. Under "Chats" the words "Something went wrong on our side. Try again shortly." may stay, with their own second "Retry" | 20 s |
 | 46 | Offline | Set up BROWSER-OFFLINE | Chrome shows "Offline" in the Network tab | 5 s |
 | 47 | Offline | Click the picture button above the name | The small box "Colour" and "Icon" | 3 s |
 | 48 | Offline | Click the fourth colour dot | The colour changes, goes back, and a notice says "You appear to be offline. Check your connection." | 10 s |
@@ -137,8 +137,8 @@ First run: to confirm
 | 1 | Click the tab "Sources" | "Loading..." at most briefly, then "Give AGI more context", "Add files or text to give AGI context." and "Add sources" | 15 s |
 | 2 | Click "Add sources" | A window "Add sources": "Drag sources here", "Or use the options below to upload files, add text, or connect services.", "Upload", "Text input", a greyed "Google Drive" with "Coming soon", "Adding sources from Google Drive is coming soon." | 5 s |
 | 3 | Click "Upload" | The Mac's file window | 5 s |
-| 4 | Choose `notes.txt` | "Uploading “notes.txt”..." with a percent, the window closes, and "1 source" with "notes.txt" | 30 s |
-| 5 | Look under "notes.txt" | No line, or "Indexing for search", "Keyword search only", "Not indexed" or an error sentence with "Retry indexing"; write which | 60 s |
+| 4 | Choose `notes.txt` | "Upload" greys while "Uploading “notes.txt”..." with a percent shows on the page behind the window; then the window closes, with "1 source" and "notes.txt" | 30 s |
+| 5 | Look under "notes.txt" | "Indexing for search"; where no embedding service answers, as on this stack, then "The embedding provider did not respond; keyword search still works and indexing retries automatically." with "Retry indexing" | 60 s |
 | 6 | Click "+ Add sources" | The window "Add sources" | 5 s |
 | 7 | Click "Text input" | The window "Add text": "Title (optional)" (grey "e.g. Project notes"), "Content" (grey "Paste or type text to add as a source...") with the cursor, "Back", a greyed "Add text" | 5 s |
 | 8 | Click "Back" | "Add sources" with its choices again | 3 s |
@@ -176,10 +176,10 @@ First run: to confirm
 | 35 | Repeated press | Click "Text input" | The "Add text" form | 3 s |
 | 36 | Repeated press | Type `QA rapid` | The words are in "Content" | 3 s |
 | 37 | Repeated press | Rapid-click "Add text" | The button reads "Saving..." and greys; one new source "Text note.txt" | 20 s |
-| 38 | Session ends while idle | Set up SESSION-REVOKED | The other browser says this session was logged out | 30 s |
-| 39 | Session ends while idle | Wait 90 s | The first browser may stay as it is or move to sign-in by itself; write which | 90 s |
-| 40 | Session ends while idle | Click the bin on "notes.txt" | The dialog "Remove notes.txt?", or sign-in already shows; write which | 10 s |
-| 41 | Session ends while idle | Click "Remove file" | The row goes, comes back, and a notice says "Couldn't remove notes.txt. Try again." | 20 s |
+| 38 | Session ends while idle | Set up SESSION-REVOKED | The page has gone to a sign-in page by itself | 75 s |
+| 39 | Session ends while idle | Wait 90 s | The sign-in page still stands | 95 s |
+| 40 | Session ends while idle | Look | No "notes.txt" and no bin | 5 s |
+| 41 | Session ends while idle | Look | No dialog "Remove notes.txt?" and no notice | 5 s |
 | 42 | Session ends while idle | Set up SIGN-IN premium | You are signed in | 30 s |
 | 43 | Session ends mid-action | Set up OPEN-PAGE-PROJECT | The page of "QA Page" | 15 s |
 | 44 | Session ends mid-action | Click the tab "Sources" | Three sources, "notes.txt" among them | 15 s |
@@ -216,7 +216,7 @@ First run: to confirm
 | 75 | Refresh | Click the tab "Sources" | The same sources, no red box, the search box empty, "All" and "Newest" | 15 s |
 | 76 | Empty | Set up MAKE-PAGE-PROJECT | A second, new project "QA Page" opens | 15 s |
 | 77 | Empty | Click the tab "Sources" | "Give AGI more context" with "Add sources", and no drop line | 10 s |
-| 78 | Empty | Drag `items.csv` onto the middle of the page | While over the page: "Drop files here" and "Release to attach to your message"; after release the file is on the message box, not in the sources | 15 s |
+| 78 | Empty | Drag `items.csv` onto the middle of the page | While over the page: "Drop files here", "Release to attach to your message" and "Up to 20 files"; after release the file is on the message box, not in the sources | 15 s |
 
 ### Pass
 
@@ -240,7 +240,7 @@ First run: to confirm
 ### Preconditions and visual anchors
 
 - Start: the page of "QA Page" (Set up MAKE-PAGE-PROJECT), signed in as `premium`, window 1280 by 800, gate on Normal.
-- State: No notes, no memory, no source. The list has no other "QA Page" at the start.
+- State: No notes, no memory, no source. The list has no other "QA Page" at the start. "Persistent memory" is on in Settings, Personalization (a seeded account has it off, and "Add" then says "Memory is turned off in your settings.").
 - Anchors: the tab "Sources" with "Create from your sources" and the row "Notes"; the three dots at the top right.
 
 ### Steps
@@ -248,7 +248,7 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Click the tab "Sources" | "Create from your sources", "Each opens a new chat in this project, grounded in its sources." and "Briefing doc", "Study guide", "FAQ", "Timeline", "Mind map", "Data table", "Quiz", "Flashcards", "Learning overview", "Infographic", "Slide deck" | 10 s |
-| 2 | Click the row "Notes" ("Kept beside your sources and used as one") | It opens: a turning ring, then an empty editor and a greyed "Save notes" | 15 s |
+| 2 | Click the row "Notes" ("Kept beside your sources and used as one") | It opens: the turning AGI mark, then an empty editor and a greyed "Save notes" | 15 s |
 | 3 | Click inside the editor | The cursor is in it | 3 s |
 | 4 | Type `QA note` | "Unsaved changes" and "Save notes" is no longer grey | 3 s |
 | 5 | Click the tab "Chats" | A dialog "Discard unsaved changes?" with "Your notes have not been saved. If you leave now, they will be lost.", "Keep editing", "Discard" | 3 s |
@@ -263,7 +263,7 @@ First run: to confirm
 | 14 | Choose the second line of the list | The box shows that model | 3 s |
 | 15 | Scroll to "New chats start with" | "Tools on for every new chat here. You can turn them off in any chat.", "Run code", "Research", "Skill" with "No Skill" | 5 s |
 | 16 | Click the box beside "Research" | It is ticked | 3 s |
-| 17 | Scroll to "Memory" | Under the switch "No memories that only this project uses yet.", a box with grey "e.g. This project targets the EU market." (read aloud "Add a memory only this project uses") and a greyed "Add" | 10 s |
+| 17 | Scroll to "Memory" | A tick box "Use memories from outside this project"; below it "No memories that only this project uses yet.", a box with grey "e.g. This project targets the EU market." (read aloud "Add a memory only this project uses") and a greyed "Add" | 10 s |
 | 18 | Click that box | The cursor is in it | 2 s |
 | 19 | Type `QA fact` | "Add" is no longer grey | 3 s |
 | 20 | Click "Add" | "QA fact" is listed with a pencil and a bin; the box empties | 15 s |
@@ -285,9 +285,9 @@ First run: to confirm
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
 | 33 | Session ends while idle | Click the tab "Sources" | The sources and "Briefing doc" | 10 s |
-| 34 | Session ends while idle | Set up SESSION-REVOKED | The other browser says this session was logged out | 30 s |
-| 35 | Session ends while idle | Wait 90 s | The first browser may stay as it is or move to sign-in by itself; write which | 90 s |
-| 36 | Session ends while idle | Click "Briefing doc" | "Your session expired." or the sign-in page, or nothing happens; write which. No chat is made | 20 s |
+| 34 | Session ends while idle | Set up SESSION-REVOKED | The page has gone to a sign-in page by itself | 75 s |
+| 35 | Session ends while idle | Wait 90 s | The sign-in page still stands | 95 s |
+| 36 | Session ends while idle | Look | No "Briefing doc" button; no chat is made | 5 s |
 | 37 | Session ends while idle | Set up SIGN-IN premium | You are signed in | 30 s |
 | 38 | Session ends mid-action | Set up OPEN-PAGE-PROJECT | The page of "QA Page" | 15 s |
 | 39 | Session ends mid-action | Click the tab "Sources" | The row "Notes" | 10 s |
@@ -299,7 +299,7 @@ First run: to confirm
 | 45 | Session ends mid-action | Set up OPEN-PAGE-PROJECT | The page of "QA Page" | 15 s |
 | 46 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
 | 47 | Loading | Click the tab "Sources" | The row "Notes" | 15 s |
-| 48 | Loading | Click the row "Notes" | A turning ring (read aloud "Loading your notes" or "Opening the notes"), then "QA note" without "QA half" | 40 s |
+| 48 | Loading | Click the row "Notes" | The turning AGI mark (read aloud "Loading your notes" or "Opening the notes"), then "QA note" without "QA half" | 40 s |
 | 49 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 50 | Repeated press | Click inside the editor | The cursor is in it | 3 s |
 | 51 | Repeated press | Type `QA twice` | "Unsaved changes" | 3 s |
@@ -355,7 +355,7 @@ Take a screenshot of the whole window, and write the step number, what you saw w
 
 Covers: `panel:web/project-artifacts-panel`, `panel:web/project-work-panel`, `sheet:web/project-sources-panel`
 
-First run: to confirm
+First run: confirmed 2026-12-26 (Mac, Chromium, test model)
 
 ### Preconditions and visual anchors
 
@@ -367,9 +367,9 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Click the tab "Artifacts" | "Loading artifacts..." then one row for the web page with its kind and date | 20 s |
-| 2 | Click the tab "Tasks" | "Loading tasks..." then "No tasks yet" and "Tasks in QA Page show up here." | 20 s |
-| 3 | Click the tab "Scheduled" | "Scheduled", "Recurring tasks that run with QA Page’s instructions and files in scope." and "No scheduled tasks in this project yet" | 20 s |
+| 1 | Click the tab "Artifacts" | One row for the web page with its kind and date ("Loading artifacts..." may show first) | 20 s |
+| 2 | Click the tab "Tasks" | "No tasks yet" and "Tasks in QA Page show up here." ("Loading tasks..." may show first) | 20 s |
+| 3 | Click the tab "Scheduled" | "Scheduled", "Recurring tasks that run with QA Page’s instructions and files in scope.", "Sort by Next run", "New task in this project", a box "Search scheduled tasks...", "No scheduled tasks in this project yet", "Create your first scheduled task" and ideas to start from | 20 s |
 | 4 | Click the tab "Chats" | The chat | 5 s |
 | 5 | Click the chat | The chat opens | 10 s |
 | 6 | Click the folder button at the top right (tip "Project sources", read aloud "Open project sources") | A panel at the right titled "QA Page sources" with an x and the sources list, empty: "Give AGI more context" | 10 s |
@@ -384,9 +384,9 @@ First run: to confirm
 | 10 | Loading | Click the x of the panel | The panel closes | 3 s |
 | 11 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 12 | Repeated press | Rapid-click the folder button (tip "Project sources") | One panel, open after five presses | 5 s |
-| 13 | Session ends while idle | Set up SESSION-REVOKED | The other browser says this session was logged out | 30 s |
-| 14 | Session ends while idle | Wait 90 s | The first browser may stay as it is or move to sign-in by itself; write which | 90 s |
-| 15 | Session ends while idle | Reload | "Your session expired." with "Sign in again", or the sign-in page; write which | 30 s |
+| 13 | Session ends while idle | Set up SESSION-REVOKED | The page has gone to a sign-in page by itself | 75 s |
+| 14 | Session ends while idle | Wait 90 s | The sign-in page still stands | 95 s |
+| 15 | Session ends while idle | Reload | "Your session expired." with "Sign in again", or the sign-in page | 30 s |
 | 16 | Session ends while idle | Set up SIGN-IN premium | You are signed in | 30 s |
 | 17 | Session ends mid-action | Set up OPEN-PAGE-PROJECT | The page of "QA Page" | 15 s |
 | 18 | Session ends mid-action | Click the chat | The chat opens | 10 s |
@@ -429,7 +429,7 @@ First run: to confirm
 ### Preconditions and visual anchors
 
 - Start: signed in as `premium`, window 1280 by 800, gate on Normal.
-- State: Needs Google Drive, a health records service, an indexing service that fails, more than 80 chats, a team workspace or a cloud code sandbox. The test stack has none of the services.
+- State: Needs Google Drive, a health records service, an indexing service that fails, more than 80 chats, a team workspace or a cloud code sandbox. The test stack has none of the services, so indexing fails on it.
 - Anchors: the project page and the AGI Code page at `http://localhost:3000/code`.
 
 ### Steps
@@ -437,10 +437,10 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Look on a source from Google Drive for "Refresh from Google Drive" (read aloud "Refresh" the name "from Google Drive") | BLOCKED: Drive is coming soon. A refresh says the file "was updated from Google Drive" or "is already up to date"; "Google Drive needs its connector." with "Set up connectors", and on a shared project "Google Drive files can’t be added to a shared project", show only then | 3 s |
-| 2 | Look on a source for "Retry indexing", and on a shared project as a member who can only view | BLOCKED unless indexing fails or a team exists: "Only the project owner can retry indexing." and "No sources have been added yet. You can view this project, but only its owner and people who can edit it can add sources." | 3 s |
+| 2 | Look on a source for "Retry indexing", and on a shared project as a member who can only view | On this stack "Retry indexing" shows. BLOCKED for a member without a team: "Only the project owner can retry indexing." and "No sources have been added yet. You can view this project, but only its owner and people who can edit it can add sources." | 3 s |
 | 3 | Look on the Health project for "Connect health records" | BLOCKED without the Health space; its line reads "Health stays out of your other chats, and only uses models that keep chats out of training." | 3 s |
 | 4 | Look in "Project settings" after a skill, model or memory went away elsewhere | BLOCKED: "(no longer in your Skills)", "(not available on your plan)", or "The saved fact is no longer in the loaded list. Your unsaved edit is kept here." with "Discard edit" and the box "Unsaved project memory edit" | 3 s |
-| 5 | Look for "Load more chats" on a large project and at the "Tasks" tab of a plan without tasks | BLOCKED: more than 80 chats warn and load more ("Loading..."); such a plan reads "Tasks are not on your plan" with "Upgrade" | 3 s |
+| 5 | Look for "Load more chats" on a large project and at the "Tasks" tab of a plan without tasks | A `free` account reads "Tasks are not on your plan" with "Upgrade". BLOCKED for the chats: more than 80 warn and load more ("Loading...") | 3 s |
 | 6 | Look in an AGI Code notebook session at `http://localhost:3000/code` | BLOCKED without a cloud sandbox: "Notebook", "Add cell", "Add markdown", "Run all", "Upload file", "Refresh files", "Sandbox files", "No files yet.", "Download" with a file name | 3 s |
 | 7 | Look on a notebook cell, filled and empty | BLOCKED for the same reason: "Cell type" ("code", "markdown"), "Cell language", "Run cell", "Delete cell", "Cell" or "notes", "Shift+Enter to run and add a cell, Cmd/Ctrl+Enter to run in place", "Markdown notes. This cell is never executed." | 3 s |
 

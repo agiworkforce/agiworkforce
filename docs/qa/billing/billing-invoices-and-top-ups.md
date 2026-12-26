@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 The Billing page, the invoices page, buying credits and referrals. Auto-reload, expiry and credits without a plan are in auto-reload-and-free-credits. Cancelling, refunds and disputes are in cancel-refunds-and-disputes; plans are in plans-and-upgrade.
 
@@ -26,7 +26,7 @@ The Billing page, the invoices page, buying credits and referrals. Auto-reload, 
 - **STRIPE-STACK.** In `apps/web/.env.local` the Stripe keys start `sk_test_` and `pk_test_`. Add `STRIPE_CHECKOUT_ENABLED=true`, `NEXT_PUBLIC_CHECKOUT_ENABLED=true`, `AGI_BILLING_WAITLIST_OPEN=1` and a `CRON_SECRET` of 32 characters or more. A key that starts `sk_live_` means stop and ask a person.
 - **STRIPE-HOOKS.** In Terminal 8, signed in to the same Stripe test account with `stripe login`, run `stripe listen --all-snapshot --forward-to localhost:3001/api/stripe-webhook` (without `--all-snapshot` the command stops with an error, https://docs.stripe.com/cli/listen, read 2026-12-25; Stripe asks for version 1.51.0 or later). Put the `whsec_` secret it prints into `STRIPE_WEBHOOK_SECRET` in the same file, then restart the web server. Leave the command running.
 - **Cards**, Stripe's test cards as https://docs.stripe.com/testing lists them (read 2026-12-25), with any later date and any three digits: paid `4242 4242 4242 4242`; "Generic decline" `4000 0000 0000 0002`; "Always authenticate", a 3-D Secure check on every payment, `4000 0027 6000 3184`; "Decline after attaching", which is saved and then refused at every charge, `4000 0000 0000 0341`; "Fraudulent (synchronous)", paid and disputed in the same moment, `4000 0000 0000 0259`. Never a real card.
-- **STRIPE-PAGE.** A person types every card on Stripe's pages; an agent only watches. Before the first field, the page must show "Test mode" or "Sandbox". If it does not, close it and stop.
+- **STRIPE-PAGE.** A person types every card on Stripe's pages; an agent only watches. Before the first field, the page must show "Test mode" or "Sandbox"; Stripe's customer page (`billing.stripe.com`) shows neither, so there its address must hold `secret=test_`. If not, close it and stop.
 - **PORTAL-CARD.** On Settings, Billing click "Manage cards", add the card named by the step on Stripe's page, make it the default, then go back to `http://localhost:3000/settings/billing`. A person types the card.
 
 ## Flow BILL-01: Read the Billing page as each kind of account
@@ -45,12 +45,12 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Look at the top | "How plans and billing work", "Premium plan", a line that compares its usage, and buttons "Compare plans" and "Adjust plan" | 30 s |
+| 1 | Look at the top | "How plans and billing work", "Premium plan", under it "Active" (Max shows "5x more usage than Premium" there), and buttons "Compare plans" and "Adjust plan" | 30 s |
 | 2 | Look at the rows | "Status" "Active", "Billed through" "AGI Workforce (card on file)", "Renews on" a date, "Price" "$20/mo" | 10 s |
 | 3 | Look at the buttons under the rows | "Manage billing" and, in red, "Cancel plan"; no "Switch to a smaller plan", because Premium is the smallest paid plan | 10 s |
 | 4 | Look at "Payment" | The card's brand, "•••• 4242", "Default", "Expires " a month and year, and "Manage cards" | 15 s |
 | 5 | Look at "Invoices" | A table "Date", "Total", "Status", "Actions" with "$20.00", "Paid" and a link "View"; an unpaid one reads "Pay", one not ready "Not issued yet" | 15 s |
-| 6 | Scroll to the end of the page | "Buy credits", "Auto-reload", a switch "Keep going after a usage limit", "Credit history", "Credit purchases" and "Referrals" | 15 s |
+| 6 | Scroll to the end of the page | "Buy credits", "Auto-reload", a switch "Keep going after a usage limit", "Credit history", "Credit purchases" and "Referrals" with a button "Show Referrals" that opens it | 15 s |
 | 7 | Set up SIGN-IN free | The account button shows your name | 20 s |
 | 8 | Open `http://localhost:3000/settings/billing` | "Free plan" with "Upgrade plan"; no "Status" rows and no "Payment" | 30 s |
 | 9 | Look at the rest | "Invoices appear here once you are billed on a paid plan.", "Buy credits" with "Credit packs are available on paid plans." and "Premium adds " a list with "Compare plans", and "No credit activity yet." | 15 s |
@@ -70,8 +70,8 @@ First run: to confirm
 | 18 | Repeated press | Reload | The plan | 30 s |
 | 19 | Repeated press | Rapid-click "Manage billing" | The button reads "Opening…"; one page of Stripe; the gate counts one request | 30 s |
 | 20 | Session ends while idle | Open `http://localhost:3000/settings/billing` | The plan | 30 s |
-| 21 | Session ends while idle | Set up SESSION-REVOKED | The page is unchanged | 5 s |
-| 22 | Session ends while idle | Click "Manage billing" | A red sentence under the buttons, or the sign-in page; no page of Stripe. Write the words | 20 s |
+| 21 | Session ends while idle | Set up SESSION-REVOKED | The page has gone to a sign-in page by itself | 75 s |
+| 22 | Session ends while idle | Look | No "Manage billing" button and no page of Stripe | 5 s |
 | 23 | Session ends mid-action | Reload | The sign-in page | 15 s |
 | 24 | Session ends mid-action | Set up SIGN-IN stripe-premium | The account button shows your name | 20 s |
 | 25 | Input limits | Resize the window to 390 by 844 | Rows stack and the tables scroll inside themselves; the page does not scroll sideways | 10 s |
@@ -113,8 +113,8 @@ First run: to confirm
 | --- | --- | --- | --- |
 | 1 | Click "View" in the first row of "Invoices" | A new tab with Stripe's invoice in test mode | 30 s |
 | 2 | Close the tab | The Billing page | 5 s |
-| 3 | Click "Manage cards" | Stripe's page for cards and invoices | 30 s |
-| 4 | Look at the top of Stripe's page before anything is typed | It shows "Test mode" or "Sandbox" | 5 s |
+| 3 | Click "Manage cards" | Stripe's customer page on "Overview"; the cards are under "Wallet" | 30 s |
+| 4 | Look at the top of Stripe's page before anything is typed | The page shows no "Test mode" words; its address holds "secret=test_" | 5 s |
 | 5 | Click Stripe's link that goes back | The Billing page of this Mac, where you came from | 20 s |
 | 6 | Open `http://localhost:3000/billing/invoices` | "Invoices and receipts", a note with a link "Settings, Billing", a table "Date", "Invoice", "Total", "Status", "Receipt" with "View" and "PDF", then "Credit purchases" | 30 s |
 | 7 | Click "PDF" | The invoice file opens or is saved | 30 s |
@@ -136,8 +136,8 @@ First run: to confirm
 | 18 | Repeated press | Open `http://localhost:3000/settings/billing` | The Billing page | 30 s |
 | 19 | Repeated press | Triple-click "Manage cards" | One page of Stripe | 30 s |
 | 20 | Session ends while idle | Open `http://localhost:3000/billing/invoices` | The invoices | 30 s |
-| 21 | Session ends while idle | Set up SESSION-REVOKED | The page is unchanged | 5 s |
-| 22 | Session ends mid-action | Reload | The invoices list with a sentence about signing in, or the sign-in page. Write which | 20 s |
+| 21 | Session ends while idle | Set up SESSION-REVOKED | The page has gone to a sign-in page by itself | 75 s |
+| 22 | Session ends mid-action | Reload | The sign-in page | 20 s |
 | 23 | Session ends mid-action | Set up SIGN-IN stripe-premium | The account button shows your name | 20 s |
 | 24 | Input limits | Not applicable: these lists have nothing to type and show at most the newest invoices with a note about older ones. | - | - |
 | 25 | Empty | Set up SIGN-IN free | The account button shows your name | 20 s |
@@ -170,7 +170,7 @@ First run: to confirm
 ### Preconditions and visual anchors
 
 - Start: `http://localhost:3000/settings/billing`, signed in as `lane-credits`, window 1280 by 800, gate on Normal.
-- State: run `pnpm dev:accounts reset lane-credits`; STRIPE-STACK and STRIPE-HOOKS are done. Its card payment is younger than 7 days, so it may add at most $50 in all.
+- State: run `pnpm dev:accounts reset lane-credits`; STRIPE-STACK and STRIPE-HOOKS are done. While its oldest Stripe payment is younger than 7 days it may add at most $50 in all. After that steps 12 and 41 are BLOCKED: a reset does not make the payment young again, only a new customer does.
 - Anchors: the block "Buy credits" with five packs and "Other amount".
 
 ### Steps
@@ -216,8 +216,8 @@ First run: to confirm
 | 32 | Repeated press | Set up GATE-NORMAL | The page of the gate says "Network gate: Normal" | 2 s |
 | 33 | Repeated press | Rapid-click "Buy 800 credits" | One page of Stripe; the gate counts one top-up request | 30 s |
 | 34 | Session ends while idle | Go back | The Billing page | 30 s |
-| 35 | Session ends while idle | Set up SESSION-REVOKED | The page is unchanged | 5 s |
-| 36 | Session ends mid-action | Click "Buy 800 credits" | A red sentence under the button, or the sign-in page; no page of Stripe. Write the words | 20 s |
+| 35 | Session ends while idle | Set up SESSION-REVOKED | The page has gone to a sign-in page by itself | 75 s |
+| 36 | Session ends mid-action | Look | No "Buy 800 credits" button and no page of Stripe | 5 s |
 | 37 | Session ends mid-action | Set up SIGN-IN lane-credits | The account button shows your name | 20 s |
 | 38 | Input limits | Open `http://localhost:3000/settings/billing` | The Billing page | 30 s |
 | 39 | Input limits | Click "Other amount" | The amount field | 3 s |
@@ -279,8 +279,8 @@ First run: to confirm
 | 12 | Repeated press | Set up GATE-NORMAL | The page of the gate says "Network gate: Normal" | 2 s |
 | 13 | Repeated press | Open `http://localhost:3000/settings/referrals` | The link | 30 s |
 | 14 | Repeated press | Rapid-click "Copy link" | "Invite link copied." once | 5 s |
-| 15 | Session ends while idle | Set up SESSION-REVOKED | The page is unchanged | 5 s |
-| 16 | Session ends while idle | Click "Copy link" | "Invite link copied.": it needs no server | 5 s |
+| 15 | Session ends while idle | Set up SESSION-REVOKED | The page has gone to a sign-in page by itself | 75 s |
+| 16 | Session ends while idle | Look | No invite link and no "Copy link" | 5 s |
 | 17 | Session ends mid-action | Reload | The sign-in page | 15 s |
 | 18 | Session ends mid-action | Set up SIGN-IN premium | The account button shows your name | 20 s |
 | 19 | Input limits | Open `http://localhost:3000/settings/referrals` | The link | 30 s |
