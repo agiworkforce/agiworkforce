@@ -223,9 +223,8 @@ export class TaskTabs {
     await this.waitUntilLoaded(tabId);
     const tab = await chrome.tabs.get(tabId).catch(() => null);
     await this.assertCurrent();
-    return tab?.windowId === this.context.windowId && /^https?:/u.test(tab.url ?? '')
-      ? tab.url!
-      : null;
+    if (!tab?.url || tab.windowId !== this.context.windowId) return null;
+    return /^https?:/u.test(tab.url) ? tab.url : null;
   }
 
   async list(): Promise<{
