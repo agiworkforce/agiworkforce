@@ -100,8 +100,11 @@ describe('openTicketFromFeedback', () => {
     expect(result).toMatchObject({ ticketId: 'ticket_1', created: true, targetUserId: 'user_1' });
   });
 
-  it('titles a phone report by what it says, not by its kind', async () => {
-    db.query.mockResolvedValue([{ ...row, subject: 'bug' }]);
+  it.each([
+    ['the phone', 'bug'],
+    ['the web', 'Something is broken · Web chat'],
+  ])('titles a report from %s by what it says, not by its kind', async (_app, subject) => {
+    db.query.mockResolvedValue([{ ...row, subject }]);
     intake.openCaseFromIntakeIn.mockResolvedValue({ ticketId: 'ticket_1' });
     await openTicketFromFeedback(ID, 'operator_1');
     expect(intake.openCaseFromIntakeIn.mock.calls[0]?.[1]).toMatchObject({

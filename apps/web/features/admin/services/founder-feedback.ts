@@ -70,12 +70,10 @@ export interface FeedbackTicket {
   previous: FeedbackTriageStatus;
 }
 
-/** The phone app stores the kind as the subject, which says nothing about the report. */
-function caseTitle(subject: string | null, message: string, metadata: ReportMetadata): string {
-  const own = subject?.trim();
-  const named = own && own !== metadata?.['type'] ? own : null;
-  const base = named || message.split('\n')[0]?.trim() || 'Your feedback';
-  return clampCaseText(`Feedback: ${base}`, FEEDBACK_TICKET_SUBJECT_MAX);
+/** Every app writes the report's subject itself, from its kind or its text, so the text says more. */
+function caseTitle(message: string): string {
+  const said = message.split('\n')[0]?.trim() || 'Your feedback';
+  return clampCaseText(`Feedback: ${said}`, FEEDBACK_TICKET_SUBJECT_MAX);
 }
 
 /**
@@ -91,15 +89,13 @@ export async function openTicketFromFeedback(
   return getNeonDb().transaction(async (tx) => {
     const [row] = await tx.query<{
       user_id: string | null;
-      subject: string | null;
       message: string;
       metadata: ReportMetadata;
       support_ticket_id: string | null;
       triage_status: FeedbackTriageStatus;
       email: string | null;
     }>(
-      `select f.user_id, f.subject, f.message, f.metadata, f.support_ticket_id,
-              f.triage_status, p.email
+      `select f.user_id, f.message, f.metadata, f.support_ticket_id, f.triage_status, p.email
          from public.feedback f
          left join public.profiles p on p.id = f.user_id
         where f.id = $1::uuid
@@ -125,7 +121,7 @@ export async function openTicketFromFeedback(
     const opened = await openCaseFromIntakeIn(tx, {
       owner: { ownerSessionKey: row.user_id, ownerUserId: row.user_id },
       contactEmail: row.email,
-      title: caseTitle(row.subject, row.message, row.metadata),
+      title: caseTitle(row.message),
       message: clampCaseText(row.message, MAX_TICKET_MESSAGE_CHARS),
       escalationReason: 'form',
       category: 'feedback',
