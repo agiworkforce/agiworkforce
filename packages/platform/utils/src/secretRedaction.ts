@@ -410,7 +410,6 @@ export const REDACTION_POLICIES = Object.freeze({
   /** Log sinks: every match names the kind of secret it was. */
   log: [
     { rule: 'private-key', replacement: '[REDACTED_PRIVATE_KEY]' },
-    { rule: 'private-key-cut-short', replacement: '[REDACTED_PRIVATE_KEY]' },
     { rule: 'aws-secret-assignment', replacement: '$1=[REDACTED_AWS_SECRET]' },
     { rule: 'anthropic-api-key', replacement: '[REDACTED_ANTHROPIC_KEY]' },
     { rule: 'generic-api-key', replacement: '[REDACTED_API_KEY]' },

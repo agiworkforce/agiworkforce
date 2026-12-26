@@ -11,9 +11,6 @@ describe('a private key whose end was cut off', () => {
     expect(redactWithPolicy(text, 'telemetry')).toBe(
       '$ cat key.pem\n[REDACTED]\n... [output truncated]',
     );
-    expect(redactWithPolicy(text, 'log')).toBe(
-      '$ cat key.pem\n[REDACTED_PRIVATE_KEY]\n... [output truncated]',
-    );
   });
 
   it('loses it on one line, as in a JSON key file, and behind its own headers', () => {

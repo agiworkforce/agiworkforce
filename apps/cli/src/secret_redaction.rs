@@ -139,7 +139,7 @@ fn value_patterns() -> &'static Vec<Rule> {
             // it is code that names one, and stays.
             rule(
                 &format!(
-                    r"(?m)(?:(?:^{KEY_LINE}\n)+(?:^[^\n]*\n)?|^[ \t]*[A-Za-z0-9+/=]+[ \t\r]*\n|^{KEY_LINE})[^\n]*-----END {PRIVATE_KEY_MARKER}"
+                    r"(?m)(?:(?:^{KEY_LINE}\n)+(?:^[^\n]*\n)?[^\n]*|^[ \t]*[A-Za-z0-9+/=]+[ \t\r]*\n[ \t]*|^{KEY_LINE})-----END {PRIVATE_KEY_MARKER}"
                 ),
                 "[REDACTED_PRIVATE_KEY]",
                 None,
@@ -459,6 +459,8 @@ mod tests {
                 "fn is_key(text: &str) -> bool {{\n    text.contains(\"{marker}\")\n}}\nlet x = 1;"
             );
             assert_eq!(redact_tool_output(&code), code);
+            let script = format!("if ready; then\nfi\necho \"{marker}\" >> key.pem\n");
+            assert_eq!(redact_tool_output(&script), script);
         }
     }
 
