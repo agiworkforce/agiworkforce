@@ -32,6 +32,7 @@ const PRUNED_OUTPUT_NOTICE: &str = "[Older tool output pruned during context com
 const LEFT_OUT: &str = "\n[...]\n";
 /// What each message is cut to when nothing says how much a summary may read.
 const SUMMARY_INPUT_CHARS_PER_MESSAGE: usize = 600;
+const MAX_SUMMARY_TOKENS: usize = 2_048;
 /// The most a summary reads, so a full window is not paid for twice.
 const MAX_SUMMARY_INPUT_TOKENS: usize = 32_000;
 
@@ -462,14 +463,14 @@ pub async fn compact_context(
                 after = budget(&compacted, config, usage_anchor);
             }
             if after.used_tokens > before.target_tokens {
-                truncate_summary_to_target(&mut compacted, opening + 1, &after, usage_anchor);
+                truncate_summary_to_target(&mut compacted, opening + 1, &after, usage_anchor, 0);
                 after = budget(&compacted, config, usage_anchor);
             }
         }
     }
 
     if after.used_tokens > before.target_tokens {
-        truncate_summary_to_target(&mut compacted, summary_index, &after, usage_anchor);
+        truncate_summary_to_target(&mut compacted, summary_index, &after, usage_anchor, 0);
         after = budget(&compacted, config, usage_anchor);
     }
 
@@ -590,9 +591,16 @@ pub async fn compact_running_turn(
         }
     }
 
-    for index in summaries.into_iter().rev() {
+    // The notes of older turns give way before those of this one.
+    for index in summaries {
         if after.used_tokens > before.target_tokens {
-            truncate_summary_to_target(&mut kept, index, &after, usage_anchor);
+            truncate_summary_to_target(
+                &mut kept,
+                index,
+                &after,
+                usage_anchor,
+                summary_tokens(&before),
+            );
             after = budget(&kept, config, usage_anchor);
         }
     }
@@ -622,15 +630,19 @@ struct RoomForSteps {
     estimated_tokens: usize,
 }
 
-impl RoomForSteps {
-    /// The most a summary is asked to be.
-    const SUMMARY_TOKENS: usize = 2_048;
+/// How long a summary is asked to be. One this long is kept even when what has
+/// to stay beside it is already past the target: cut to what is left there, it
+/// would lose what the turn found, and the turn would start over.
+fn summary_tokens(budget: &ContextBudget) -> usize {
+    MAX_SUMMARY_TOKENS.min(budget.usable_input_tokens / 8)
+}
 
+impl RoomForSteps {
     fn new(before: &ContextBudget, usage_anchor: Option<ContextUsageAnchor>) -> Self {
         let scale = usage_scale(usage_anchor).unwrap_or(1.0);
         let target = (before.target_tokens as f64 / scale).floor() as usize;
         Self {
-            estimated_tokens: target.saturating_sub(Self::SUMMARY_TOKENS.min(target / 4)),
+            estimated_tokens: target.saturating_sub(MAX_SUMMARY_TOKENS.min(target / 4)),
         }
     }
 
@@ -708,7 +720,11 @@ async fn summarize(
             .summarize(SummaryRequest {
                 messages: asked.into_iter().chain(messages).cloned().collect(),
                 input_tokens: (room.usable_input_tokens / 4 * 3).min(MAX_SUMMARY_INPUT_TOKENS),
-                instruction: config.summary_instruction.clone(),
+                instruction: format!(
+                    "{} Use at most {} words, and put what was found first.",
+                    config.summary_instruction,
+                    summary_tokens(room) / 2
+                ),
                 content_is_untrusted: true,
             })
             .await
@@ -1021,6 +1037,7 @@ fn truncate_summary_to_target(
     index: usize,
     current: &ContextBudget,
     usage_anchor: Option<ContextUsageAnchor>,
+    least_tokens: usize,
 ) {
     let Some(summary) = messages.get_mut(index) else {
         return;
@@ -1036,6 +1053,7 @@ fn truncate_summary_to_target(
     let allowance = target_estimate
         .saturating_sub(estimate_without_summary)
         .saturating_sub(TOKENS_PER_MESSAGE)
+        .max(least_tokens)
         .saturating_mul(CODE_POINTS_PER_TOKEN);
     let body_capacity = allowance.saturating_sub(wrap_summary("").chars().count());
     if body_capacity == 0 {
@@ -1171,7 +1189,7 @@ mod tests {
         let mut messages = vec![Message::text("system", "trusted system policy"), message];
         let current = context_budget(&messages, 160, 16, None);
 
-        truncate_summary_to_target(&mut messages, 1, &current, None);
+        truncate_summary_to_target(&mut messages, 1, &current, None, 0);
 
         let content = messages[1].text_content();
         assert_single_boundary(&content);
@@ -1194,7 +1212,7 @@ mod tests {
         let current = context_budget(&messages, 160, 16, None);
         let original = messages[1].text_content();
 
-        truncate_summary_to_target(&mut messages, 1, &current, None);
+        truncate_summary_to_target(&mut messages, 1, &current, None, 0);
 
         assert_eq!(messages[1].text_content(), original);
     }
@@ -1693,6 +1711,49 @@ mod tests {
         ] {
             assert!(read.contains(kept), "missing {kept:?} in {read}");
         }
+    }
+
+    #[tokio::test]
+    async fn notes_of_the_turn_survive_when_what_stays_is_already_past_the_target() {
+        let mut history = vec![
+            Message::text("system", "p".repeat(7_500)),
+            Message::text("user", "list the code words"),
+        ];
+        for round in 0..4 {
+            history.extend(step(round, 1_200));
+        }
+        struct Notes;
+        #[async_trait]
+        impl ContextSummarizer for Notes {
+            async fn summarize(&self, _request: SummaryRequest) -> Result<String> {
+                Ok("part 1 is amber, part 2 is birch. ".repeat(20) + "part 3 is cedar.")
+            }
+        }
+        let RunningTurnCompaction { result, .. } = compact_running_turn(
+            &history,
+            RunningTurn {
+                opening: 1,
+                unread_from: history.len() - 1,
+            },
+            &running_config(),
+            None,
+            Some(&Notes),
+        )
+        .await;
+        assert!(
+            result.after.used_tokens > result.before.target_tokens,
+            "{:?}",
+            result.after
+        );
+        assert!(result.after.used_tokens <= result.before.usable_input_tokens);
+        assert!(
+            result
+                .messages
+                .iter()
+                .any(|message| message.text_content().contains("part 3 is cedar.")),
+            "the notes were cut: {:?}",
+            result.messages.get(2).map(Message::text_content)
+        );
     }
 
     #[test]
