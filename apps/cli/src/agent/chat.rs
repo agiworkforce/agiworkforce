@@ -974,14 +974,17 @@ impl AgentSession {
                 .any(|tool| tool.name == models::WEB_SEARCH_TOOL)
     }
 
-    async fn project_conversation(&self) -> Option<String> {
+    async fn project_conversation(&mut self) -> Option<String> {
         if self.privacy_mode != super::PrivacyMode::Managed {
             return None;
         }
         self.cloud_project_id()?;
-        let snapshot = self.cloud_snapshot()?;
-        match crate::cloud::ensure_hosted_conversation(self.privacy_mode, &snapshot).await {
-            Ok(conversation_id) => Some(conversation_id),
+        let conversation_id = crate::cloud::chat::conversation_id_for(self.managed_session_id()?);
+        if crate::cloud::account_holds_conversation(self.privacy_mode, &conversation_id) {
+            return Some(conversation_id);
+        }
+        match self.push_to_account().await {
+            Ok(()) => Some(conversation_id),
             Err(error) if error.is_boundary() => {
                 crate::cloud::report_boundary_once(&error);
                 None

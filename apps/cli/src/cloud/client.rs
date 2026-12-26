@@ -251,6 +251,19 @@ pub struct CloudClient {
 }
 
 impl CloudClient {
+    #[cfg(test)]
+    pub(crate) fn for_test(base: &str) -> Self {
+        Self {
+            base: base.to_string(),
+            jwt: "fixture-token".to_string(),
+            auth_base: format!("{base}/api"),
+            owner: "fixture-owner".to_string(),
+            workspace: None,
+            source_surface: None,
+            http: reqwest::Client::new(),
+        }
+    }
+
     pub(crate) fn with_source_surface(&self, surface: &'static str) -> Self {
         let mut client = self.clone();
         client.source_surface = Some(surface);

@@ -1165,6 +1165,9 @@ pub fn rewind_session(
         Ok(outcome) => {
             let mut text = describe_rewind(steps, &outcome, session.messages.len());
             if outcome.conversation_restored {
+                if session.taken_back_in_account().is_some() {
+                    text.push_str("\nThe later messages are removed from your account too.");
+                }
                 if let Err(error) = session.persist_managed_session() {
                     text.push_str(&format!(
                         "\nThe rewound conversation could not be saved ({error:#}); resuming this session later brings back the later messages."
@@ -1188,6 +1191,12 @@ fn checkpoint_list(session: &AgentSession) -> CommandOutcome {
     let mut lines = vec![
         "Checkpoints, newest first. Each is the moment before that prompt was sent.".to_string(),
     ];
+    if session.is_kept_in_account() {
+        lines.push(
+            "Rewinding the conversation removes the later messages from your account too."
+                .to_string(),
+        );
+    }
     for (steps, summary) in summaries
         .iter()
         .rev()
@@ -1293,7 +1302,7 @@ pub fn handle_rewind(arg: &str, session: &mut AgentSession) {
 
 #[cfg(test)]
 mod rewind_tests {
-    use super::test_support::test_session;
+    use super::test_support::{seed_managed_session, test_session};
     use super::{rewind_session_for_display, CommandOutcome};
     use crate::models::Message;
 
@@ -1322,6 +1331,29 @@ mod rewind_tests {
                 assert!(message.contains("0 remaining"), "{message}");
             }
             other => panic!("one checkpoint was available: {other:?}"),
+        }
+    }
+
+    #[test]
+    fn says_that_a_cloud_chat_loses_the_messages_in_the_account_too() {
+        for in_account in [true, false] {
+            let store = tempfile::tempdir().unwrap();
+            let mut session = test_session(true);
+            if in_account {
+                session.provider = crate::models::Provider::ManagedCloud;
+                session.set_privacy_mode(crate::runtime::session::PrivacyMode::Managed);
+            }
+            session.messages.push(Message::text("user", "first"));
+            seed_managed_session(&mut session, store.path(), "rewound-chat");
+            session.save_checkpoint();
+
+            for (arg, words) in [
+                ("list", "from your account too"),
+                ("1", "removed from your account too"),
+            ] {
+                let said = rewind_session_for_display(arg, &mut session).plain_message();
+                assert_eq!(said.contains(words), in_account, "{arg}: {said}");
+            }
         }
     }
 

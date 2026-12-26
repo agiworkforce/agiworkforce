@@ -13,6 +13,7 @@ import {
   localFolderChoices,
   localPlacementRequest,
   localRevertConsequence,
+  localRestoreConsequence,
   localRewindConsequence,
   localRewindSkippedConsequence,
   localSessionDeletedLine,
@@ -99,10 +100,22 @@ describe('placement', () => {
 
 describe('consequences', () => {
   it('a rewind names the files whose current content is replaced and the messages removed', () => {
-    const line = localRewindConsequence(['a.ts', 'b.ts', 'c.ts'], 2);
+    const line = localRewindConsequence(['a.ts', 'b.ts', 'c.ts'], 2, 'local');
     expect(line).toContain('a.ts, b.ts and c.ts');
     expect(line).toContain('2 messages are removed');
     expect(line).toContain('including any edits you made since');
+  });
+
+  it('a cloud chat says the messages leave the account too, and a local one does not', () => {
+    for (const trustMode of ['managed', 'local', 'byok'] as const) {
+      for (const line of [
+        localRewindConsequence([], 1, trustMode),
+        localRewindConsequence(['a.ts'], 2, trustMode),
+        localRestoreConsequence('conversation', [], 2, trustMode),
+      ]) {
+        expect(line.includes('from your account')).toBe(trustMode === 'managed');
+      }
+    }
   });
 
   it('a long list names five files and counts the rest', () => {

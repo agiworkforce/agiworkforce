@@ -4718,7 +4718,10 @@ fn open_checkpoint_picker(app: &mut TuiApp) {
             conversation_available: summary.conversation_available(),
         })
         .collect();
-    app.open_overlay(Box::new(CheckpointPickerView::new(entries)));
+    app.open_overlay(Box::new(CheckpointPickerView::new(
+        entries,
+        app.session.is_kept_in_account(),
+    )));
 }
 
 fn apply_rewind(app: &mut TuiApp, arg: &str) {

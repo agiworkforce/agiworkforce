@@ -7679,9 +7679,12 @@ describe('ChatStateManager composer-bound conversation navigation', () => {
     prompt: 'Continue here',
   };
 
-  async function navigationHarness(binding = true) {
+  async function navigationHarness(
+    binding = true,
+    trustMode: ThreadSummary['trustMode'] = threadSummary().trustMode,
+  ) {
     const persisted = {
-      thread: threadSummary({ id: 'navigation-source' }),
+      thread: threadSummary({ id: 'navigation-source', trustMode }),
       messages: [
         { role: 'user', text: 'First prompt', index: 0 },
         { role: 'assistant', text: 'First answer', index: 1 },
@@ -7692,7 +7695,7 @@ describe('ChatStateManager composer-bound conversation navigation', () => {
     const harness = makeHarness({ resolvedConversation: persisted });
     vi.mocked(harness.conversationTreeProvider!.resolveThread).mockImplementation(
       async (threadId) => ({
-        response: { ...persisted, thread: threadSummary({ id: threadId }) },
+        response: { ...persisted, thread: threadSummary({ id: threadId, trustMode }) },
         runtime: harness.runtime as unknown as LocalRuntimeClient,
         cwd: '/workspace',
       }),
@@ -8203,6 +8206,68 @@ describe('ChatStateManager composer-bound conversation navigation', () => {
 
       expect(shownWhenAsked).toContain('Asked in the terminal');
       expect(harness.rewindThread).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(
+    (['managed', 'local'] as const).flatMap((trustMode) =>
+      [
+        { restore: 'Restore code and conversation', hasTurnCheckpoint: true },
+        { restore: 'Restore code and conversation', hasTurnCheckpoint: false },
+        { restore: 'Restore conversation', hasTurnCheckpoint: false },
+        { restore: undefined, hasTurnCheckpoint: false },
+      ].map((asked) => ({ trustMode, ...asked })),
+    ),
+  )(
+    'names the account when a $trustMode chat loses messages: $restore, turn checkpoint $hasTurnCheckpoint',
+    async ({ trustMode, restore, hasTurnCheckpoint }) => {
+      const harness = await navigationHarness(true, trustMode);
+      Object.assign(harness.runtime, {
+        revertThread: hasTurnCheckpoint
+          ? vi.fn().mockResolvedValue({
+              threadId: 'navigation-source',
+              turnId: 'turn-1',
+              preview: true,
+              files: [],
+              writtenFiles: ['src/pricing.js'],
+              changedDuringFiles: [],
+              changedSinceFiles: [],
+              outsideFiles: [],
+              skippedFiles: [],
+              messagesRemoved: 2,
+            })
+          : vi.fn().mockRejectedValue(new LocalRuntimeProtocolError('no turn checkpoint', -32009)),
+      });
+      const listed = await harness.listCheckpoints();
+      harness.listCheckpoints.mockResolvedValueOnce({
+        checkpoints: [{ ...listed.checkpoints[0], trackedFiles: 1 }],
+      });
+      vi.mocked(vscode.window.showQuickPick)
+        .mockImplementationOnce(async (items) => (await items)[0] as never)
+        .mockImplementationOnce(
+          async (items) =>
+            (await items).find((item: { label: string }) => item.label === restore) as never,
+        );
+
+      if (restore === undefined) {
+        await harness.manager.handleMessage({
+          type: 'messageAction',
+          payload: {
+            action: 'resend',
+            text: 'Continue here',
+            occurrence: 0,
+            composer: { ...composer },
+          },
+        });
+      } else {
+        await harness.manager.showCheckpoints();
+      }
+
+      const asked = vi.mocked(vscode.window.showWarningMessage).mock.calls;
+      expect(asked).toHaveLength(1);
+      const { detail } = asked[0]![1] as vscode.MessageOptions;
+      expect(detail).toContain('removed from');
+      expect(detail?.includes('from your account')).toBe(trustMode === 'managed');
     },
   );
 

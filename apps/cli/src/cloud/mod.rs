@@ -192,22 +192,6 @@ pub fn account_holds_conversation(privacy: PrivacyMode, conversation_id: &str) -
     })
 }
 
-pub async fn ensure_hosted_conversation(
-    privacy: PrivacyMode,
-    snapshot: &chat::SessionSnapshot,
-) -> Result<String, CloudError> {
-    let conversation_id = chat::conversation_id_for(&snapshot.session_id);
-    let known = CloudSession::open(privacy)?
-        .state
-        .conversations
-        .versions
-        .contains_key(&conversation_id);
-    if !known {
-        sync_session(privacy, snapshot).await?;
-    }
-    Ok(conversation_id)
-}
-
 fn account_conversation(session: &crate::agent::AgentSession) -> Result<(String, String), String> {
     if session.privacy_mode != PrivacyMode::Managed {
         return Err(format!(
@@ -320,41 +304,112 @@ pub(crate) fn forget_hosted_conversation(conversation_id: &str) {
     }
 }
 
-/// Push one CLI session into the account's chat history and return how many
-/// messages the hosted side stored.
+/// How far a sync got, whether or not it finished.
+#[derive(Debug, Default)]
+pub struct Synced {
+    /// How many of the chat's turns, from the first, the account has now.
+    pub held: usize,
+    pub removal: chat::Removal,
+}
+
+/// Bring the account's copy of one CLI session in line with it: take out what
+/// the person took back here, then add the turns the account does not have.
+/// A removal that fails does not hold the new turns back.
 pub async fn sync_session(
     privacy: PrivacyMode,
     snapshot: &chat::SessionSnapshot,
-) -> Result<usize, CloudError> {
-    let mut session = CloudSession::open(privacy)?;
-    let sync = chat::ChatSync::new(&session.client);
-
-    let request = chat::build_push(snapshot, &session.state);
-    let response = match sync.push(&request).await {
-        Ok(response) => response,
-        // A project link that points at a project this account no longer has
-        // makes the server refuse the whole batch. The history is what matters,
-        // so the turn is retried unfiled rather than lost with the link.
-        Err(CloudError::Api { status, message })
-            if status == 400 && snapshot.project_id.is_some() =>
-        {
-            crate::output::print_warn(&format!(
-                "this directory's account project is not available ({message}); saving the \
-                 conversation to your account without it"
-            ));
-            let unfiled = chat::SessionSnapshot {
-                project_id: None,
-                ..snapshot.clone()
-            };
-            sync.push(&chat::build_push(&unfiled, &session.state))
-                .await?
+) -> (Synced, Result<(), CloudError>) {
+    match CloudSession::open(privacy) {
+        Ok(mut session) => {
+            let outcome = sync_in(&session.client, &mut session.state, snapshot).await;
+            session.persist();
+            outcome
         }
-        Err(error) => return Err(error),
-    };
+        Err(error) => (
+            Synced {
+                held: snapshot.held,
+                ..Synced::default()
+            },
+            Err(error),
+        ),
+    }
+}
 
-    chat::apply_push_response(&response, &mut session.state);
-    session.persist();
-    if !response.conflicts.conversations.is_empty() || !response.conflicts.messages.is_empty() {
+/// Remove from the account what the person took back in one CLI session, without
+/// sending it anything new.
+pub(crate) async fn remove_taken_back(
+    privacy: PrivacyMode,
+    session_id: &str,
+    rows: &[String],
+) -> chat::Removal {
+    match CloudClient::connect(privacy) {
+        Ok(client) => {
+            chat::remove_messages(&client, &chat::conversation_id_for(session_id), rows).await
+        }
+        Err(error) => chat::Removal {
+            stopped_by: Some(error),
+            ..chat::Removal::default()
+        },
+    }
+}
+
+async fn sync_in(
+    client: &CloudClient,
+    state: &mut state::SyncState,
+    snapshot: &chat::SessionSnapshot,
+) -> (Synced, Result<(), CloudError>) {
+    let mut synced = Synced {
+        held: snapshot.held,
+        ..Synced::default()
+    };
+    if !snapshot.to_remove.is_empty() {
+        synced.removal = chat::remove_messages(
+            client,
+            &chat::conversation_id_for(&snapshot.session_id),
+            &snapshot.to_remove,
+        )
+        .await;
+    }
+    let pushed = push_turns(client, state, snapshot, &mut synced.held).await;
+    (synced, pushed)
+}
+
+async fn push_turns(
+    client: &CloudClient,
+    state: &mut state::SyncState,
+    snapshot: &chat::SessionSnapshot,
+    held: &mut usize,
+) -> Result<(), CloudError> {
+    let sync = chat::ChatSync::new(client);
+    let mut snapshot = std::borrow::Cow::Borrowed(snapshot);
+    let mut differs = false;
+    loop {
+        let mut request = chat::build_push(&snapshot, *held, state);
+        let response = match sync.push(&request).await {
+            // A project link that points at a project this account no longer has
+            // makes the server refuse the whole batch. The history is what matters,
+            // so the turn is retried unfiled rather than lost with the link.
+            Err(CloudError::Api { status, message })
+                if status == 400 && snapshot.project_id.is_some() =>
+            {
+                crate::output::print_warn(&format!(
+                    "this directory's account project is not available ({message}); saving the \
+                     conversation to your account without it"
+                ));
+                snapshot.to_mut().project_id = None;
+                request = chat::build_push(&snapshot, *held, state);
+                sync.push(&request).await?
+            }
+            response => response?,
+        };
+        let answer = chat::apply_push_response(&request, &response, state);
+        differs |= answer.differs;
+        *held += answer.held;
+        if answer.held < request.messages.len() || *held >= snapshot.turns.len() {
+            break;
+        }
+    }
+    if differs {
         crate::output::print_warn(
             "Your local copy is preserved, but cloud sync has unresolved conflicts. \
              Use /export markdown <path> to save a separate copy, then compare it with \
@@ -362,7 +417,7 @@ pub async fn sync_session(
              Conflicting changes are not merged automatically.",
         );
     }
-    Ok(response.applied.messages.len())
+    Ok(())
 }
 
 pub async fn send_feedback(

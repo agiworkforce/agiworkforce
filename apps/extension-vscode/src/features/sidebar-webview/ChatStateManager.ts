@@ -362,29 +362,34 @@ const FORK_AND_REWIND = 'Fork and rewind';
 const COMPACT = 'Summarize';
 const PLAN_FEEDBACK_LIMIT = 4_000;
 
+/** Where a rewind removes messages: a cloud chat is kept in the account too. */
+function rewoundCopies(thread: Pick<ThreadSummary, 'trustMode'>): string {
+  return thread.trustMode === 'managed' ? 'the session and from your account' : 'the session';
+}
+
 const REWIND_CHOICES = [
   {
     label: 'Restore code and conversation',
     restore: 'both',
-    consequence:
-      'Files the agent changed after this point go back to how they were, and every later message is removed from the session. This cannot be undone.',
+    consequence: (from: string) =>
+      `Files the agent changed after this point go back to how they were, and every later message is removed from ${from}. This cannot be undone.`,
   },
   {
     label: 'Restore conversation',
     restore: 'conversation',
-    consequence:
-      'Every later message is removed from the session. Files stay as they are now. This cannot be undone.',
+    consequence: (from: string) =>
+      `Every later message is removed from ${from}. Files stay as they are now. This cannot be undone.`,
   },
   {
     label: 'Restore code',
     restore: 'code',
-    consequence:
+    consequence: () =>
       'Files the agent changed after this point go back to how they were. The conversation stays as it is.',
   },
   {
     label: 'Fork conversation and rewind code',
     restore: 'fork_and_code',
-    consequence:
+    consequence: () =>
       'A new chat starts just before this prompt, and the original chat keeps its history. Restoring tracked files may overwrite or remove later changes in the shared workspace.',
   },
 ] as const;
@@ -4320,7 +4325,7 @@ export class ChatStateManager {
     const confirmAction = fork ? FORK_AND_REWIND : REWIND;
     const confirmed = await vscode.window.showWarningMessage(
       fork ? `Fork from “${picked.label}” and rewind code?` : `Rewind to “${picked.label}”?`,
-      { modal: true, detail: choice.consequence },
+      { modal: true, detail: choice.consequence(rewoundCopies(thread)) },
       confirmAction,
     );
     if (confirmed !== confirmAction || !this._isCurrentNavigation(navigation)) return;
@@ -4453,7 +4458,7 @@ export class ChatStateManager {
         detail: [
           restoring.length > 0 ? `These files go back to how they were:\n${named}${more}` : '',
           restore === 'both'
-            ? 'Every later message is removed from the session. This cannot be undone.'
+            ? `Every later message is removed from ${rewoundCopies(thread)}. This cannot be undone.`
             : 'The conversation stays as it is.',
           'Files you did not tick are left as they are.',
         ]
@@ -6798,7 +6803,14 @@ export class ChatStateManager {
     const resend = t('messageActions.resend');
     const confirmed = await vscode.window.showWarningMessage(
       t('messageActions.resendTitle'),
-      { modal: true, detail: t('messageActions.resendDetail') },
+      {
+        modal: true,
+        detail: t(
+          thread.trustMode === 'managed'
+            ? 'messageActions.resendDetailCloud'
+            : 'messageActions.resendDetail',
+        ),
+      },
       resend,
     );
     if (confirmed !== resend || !this._isCurrentNavigation(navigation)) return;

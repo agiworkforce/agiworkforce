@@ -2988,7 +2988,8 @@ impl AgentSession {
             return Ok(false);
         };
         managed_session.reconcile_transcript(&self.messages);
-        managed_session.replace_messages(self.messages.clone());
+        managed_session.messages = self.messages.clone();
+        managed_session.settle_account_turns();
         managed_session.model = Some(self.model.clone());
         managed_session.routing_authority = Some(ManagedSessionRoutingAuthority {
             privacy_mode: self.privacy_mode,
@@ -3058,49 +3059,97 @@ impl AgentSession {
         Ok(())
     }
 
-    /// This session as the hosted chat history sees it. `None` when the session
-    /// is not persisted at all, in which case there is nothing to share.
+    /// This session as the hosted chat history sees it: what the chat shows,
+    /// never the model's context, which a summary shortens. `None` when the
+    /// session is not persisted at all, in which case there is nothing to share.
     pub fn cloud_snapshot(&self) -> Option<crate::cloud::chat::SessionSnapshot> {
-        let session_id = self.managed_session_id()?.to_string();
-        let title = self
-            .managed_session
-            .as_ref()
-            .and_then(|session| session.title.clone())
-            .unwrap_or_default();
+        let session = self.managed_session.as_ref()?;
         Some(crate::cloud::chat::SessionSnapshot {
-            session_id,
-            title,
+            session_id: session.session_id.clone(),
+            title: session.title.clone().unwrap_or_default(),
             model: Some(self.model.clone()),
             provider: Some(models::provider_persistence_name(&self.provider)),
             project_id: self.cloud_project_id(),
-            messages: self
-                .messages
-                .iter()
-                .map(|message| crate::cloud::chat::TurnMessage {
-                    role: message.role.clone(),
-                    content: if message.role == "user" {
-                        user_words(&message.text_content()).to_string()
-                    } else {
-                        message.text_content()
-                    },
-                })
-                .collect(),
-            hosted_message_ids: self
-                .managed_session
-                .as_ref()
-                .map(|session| session.hosted_message_ids.clone())
-                .unwrap_or_default(),
+            turns: session.account_turns(&self.messages),
+            held: session.hosted_message_ids.len(),
+            in_account: session.in_account(),
+            to_remove: session.account_copy.to_remove.clone(),
         })
+    }
+
+    /// Send the account what it does not have of this session, and remember
+    /// what it answered, so nothing is sent or removed twice.
+    pub(crate) async fn push_to_account(&mut self) -> Result<(), crate::cloud::client::CloudError> {
+        let Some(snapshot) = self.cloud_snapshot() else {
+            return Ok(());
+        };
+        let (synced, outcome) = crate::cloud::sync_session(self.privacy_mode, &snapshot).await;
+        if let Some(reason) = &synced.removal.kept_because {
+            crate::output::print_warn(&format!(
+                "some messages you took back stay in your account: {reason}"
+            ));
+        }
+        // A push that failed too says so itself, and for the same reason.
+        if let Some(notice) = synced
+            .removal
+            .unfinished(snapshot.to_remove.len())
+            .filter(|_| outcome.is_ok())
+        {
+            crate::output::print_warn(&notice);
+        }
+        self.record_sync(snapshot, &synced);
+        outcome
+    }
+
+    pub(crate) fn record_sync(
+        &mut self,
+        snapshot: crate::cloud::chat::SessionSnapshot,
+        synced: &crate::cloud::Synced,
+    ) {
+        if synced.held == snapshot.held && synced.removal.settled.is_empty() {
+            return;
+        }
+        let Some(session) = self.managed_session.as_mut() else {
+            return;
+        };
+        session.hosted_message_ids = snapshot
+            .turns
+            .into_iter()
+            .take(synced.held)
+            .map(|turn| turn.id)
+            .collect();
+        session.account_copy.settle(&synced.removal.settled);
+        if let Err(error) = self.persist_managed_session_file() {
+            tracing::warn!("could not record what the account has of this session: {error:#}");
+        }
+    }
+
+    /// Whether this chat is saved to the person's account as it goes on.
+    pub(crate) fn is_kept_in_account(&self) -> bool {
+        self.privacy_mode == PrivacyMode::Managed && self.managed_session.is_some()
+    }
+
+    /// The session's id with the rows its person took back that the account may
+    /// still have, or `None` when there are none.
+    pub(crate) fn taken_back_in_account(&self) -> Option<(String, Vec<String>)> {
+        let session = self.managed_session.as_ref()?;
+        let rows = &session.account_copy.to_remove;
+        (!rows.is_empty()).then(|| (session.session_id.clone(), rows.clone()))
+    }
+
+    /// Kept in memory until the next save: a sync that finds a row gone already
+    /// settles it the same way.
+    pub(crate) fn note_removed(&mut self, rows: &[String]) {
+        if let Some(session) = self.managed_session.as_mut() {
+            session.account_copy.settle(rows);
+        }
     }
 
     /// Share the session with the account. Managed sessions only: a Local or
     /// BYOK session is refused inside the client, which says so once.
-    pub async fn sync_to_account(&self) {
-        let Some(snapshot) = self.cloud_snapshot() else {
-            return;
-        };
-        match crate::cloud::sync_session(self.privacy_mode, &snapshot).await {
-            Ok(_) => {}
+    pub async fn sync_to_account(&mut self) {
+        match self.push_to_account().await {
+            Ok(()) => {}
             Err(error) if error.is_boundary() => crate::cloud::report_boundary_once(&error),
             Err(error) => crate::output::print_warn(&format!(
                 "this turn is saved on this device but not yet in your account: {error}"
@@ -3976,6 +4025,102 @@ mod tests {
                 assert!(session.plan_mode);
             }
         }
+    }
+
+    fn cloud_session_with(turns: &[(&str, &str)]) -> (tempfile::TempDir, AgentSession) {
+        let temp = tempfile::tempdir().expect("session fixture");
+        let store =
+            crate::runtime::session_control::ManagedSessionStore::new(temp.path().to_path_buf());
+        let mut session =
+            AgentSession::new(crate::model_catalog::default_model(), &test_context(), None);
+        session.provider = models::Provider::ManagedCloud;
+        session.set_privacy_mode(PrivacyMode::Managed);
+        session.set_session_persistence(true);
+        session
+            .create_managed_session_in(&store, None)
+            .expect("session");
+        for (ask, answer) in turns {
+            session.messages.push(Message::text("user", *ask));
+            session.save_checkpoint();
+            session.messages.push(Message::text("assistant", *answer));
+        }
+        session.persist_managed_session().expect("save");
+        (temp, session)
+    }
+
+    fn sent_words(session: &AgentSession) -> Vec<String> {
+        session
+            .cloud_snapshot()
+            .expect("snapshot")
+            .turns
+            .into_iter()
+            .map(|turn| turn.words)
+            .collect()
+    }
+
+    /// Keep the system prompt and the last turn, as a summary does.
+    fn summarize(session: &mut AgentSession) {
+        let before = session.messages.clone();
+        let mut after = vec![
+            before[0].clone(),
+            Message::text("assistant", "a summary of what came before"),
+        ];
+        after.extend_from_slice(&before[before.len() - 2..]);
+        session
+            .managed_session
+            .as_mut()
+            .expect("managed session")
+            .record_compaction(&before, &after);
+        session.messages = after;
+        session.persist_managed_session().expect("save");
+    }
+
+    #[test]
+    fn the_account_is_sent_what_the_chat_shows_after_a_summary() {
+        let (_temp, mut session) =
+            cloud_session_with(&[("ask 1", "answer 1"), ("ask 2", "answer 2")]);
+        summarize(&mut session);
+        session.messages.push(Message::text("user", "ask 3"));
+        assert_eq!(
+            sent_words(&session),
+            ["ask 1", "answer 1", "ask 2", "answer 2", "ask 3"]
+        );
+    }
+
+    #[test]
+    fn a_rewind_is_neither_offered_nor_made_behind_a_summary() {
+        let (_temp, mut session) =
+            cloud_session_with(&[("ask 1", "answer 1"), ("ask 2", "answer 2")]);
+        summarize(&mut session);
+        session.checkpoint_log.truncate(0);
+        let kept_prompt = session.messages.len() - 2;
+        session
+            .checkpoint_log
+            .push(kept_prompt, "ask 2".to_string());
+        session.messages.push(Message::text("user", "ask 3"));
+        session.save_checkpoint();
+        let shown = sent_words(&session);
+
+        assert_eq!(
+            session
+                .checkpoint_summaries()
+                .iter()
+                .map(CheckpointSummary::conversation_available)
+                .collect::<Vec<_>>(),
+            [false, true]
+        );
+        assert!(session.rewind_to(0, RewindMode::Conversation).is_err());
+        assert!(session
+            .rewind_to_message(kept_prompt - 1, RewindMode::Conversation)
+            .is_err());
+        assert_eq!(sent_words(&session), shown, "nothing was cut");
+        assert!(session.taken_back_in_account().is_none());
+
+        session
+            .rewind_to(1, RewindMode::Conversation)
+            .expect("asked since the summary");
+        assert_eq!(sent_words(&session), shown[..4]);
+        assert_eq!(session.taken_back_in_account().expect("rows").1.len(), 1);
     }
 
     #[test]
