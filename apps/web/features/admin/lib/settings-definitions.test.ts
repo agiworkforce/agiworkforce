@@ -198,6 +198,7 @@ describe('the settings definitions', () => {
     expectTypeOf<SettingValueOf<'council_replace_adjudicator'>>().toEqualTypeOf<boolean>();
     expectTypeOf<SettingValueOf<'council_max_agents'>>().toEqualTypeOf<number>();
     expectTypeOf<SettingValueOf<'support_time_zone'>>().toEqualTypeOf<string>();
+    expectTypeOf<SettingValueOf<'improvement_auto_deploy_risk'>>().toEqualTypeOf<'none' | 'low'>();
   });
 
   it('recognises a key only when it is registered', () => {

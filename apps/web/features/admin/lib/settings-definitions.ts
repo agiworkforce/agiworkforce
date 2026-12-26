@@ -1095,9 +1095,19 @@ interface ValueForType {
   string_list: readonly string[];
 }
 
-/** The type a consumer reads for a key, so `readSetting('ADS_MAX_PER_DAY')` is a number. */
+type ValueOfDefinition<D extends { readonly type: SettingDefinition['type'] }> = D extends {
+  readonly type: 'enum';
+  readonly options: readonly (infer Option)[];
+}
+  ? Option
+  : ValueForType[D['type']];
+
+/**
+ * The type a consumer reads for a key, so `readSetting('ADS_MAX_PER_DAY')` is a number and
+ * a choice is one of the options its definition names.
+ */
 export type SettingValueOf<K extends SettingKey> = K extends StoredSettingKey
-  ? ValueForType[Extract<(typeof STORED_SETTINGS)[number], { key: K }>['type']]
+  ? ValueOfDefinition<Extract<(typeof STORED_SETTINGS)[number], { key: K }>>
   : number;
 
 /** Who may do what with one setting. The CEO may do everything. */
