@@ -61,42 +61,55 @@ def take(fd):
     except BlockingIOError:
         return False
 
-# A ticket is a file its waiter keeps locked. The lock goes with the process, however it ends, so a
-# ticket that can be locked belongs to nobody. It is locked under a hidden name first: seen unlocked
-# for a moment, it would be taken for one of those.
+# A ticket is a file its waiter keeps locked and touches while it waits. The lock goes with the
+# process, however it ends, so a ticket that can be locked belongs to nobody; one that was not
+# touched for a while belongs to a paused process and is passed over. It is locked under a hidden
+# name first: seen unlocked for a moment, it would be taken for an abandoned one. Its name ends with
+# the number of slots its waiter may use, so that it holds up only the slots it is waiting for.
 queue = base + ".queue"
-os.makedirs(queue, mode=0o700, exist_ok=True)
-mine = "%020d-%d" % (time.time_ns(), os.getpid())
-ticket = os.open(os.path.join(queue, "." + mine), os.O_CREAT | os.O_EXCL | os.O_RDWR, 0o600)
-fcntl.flock(ticket, fcntl.LOCK_EX)
-os.rename(os.path.join(queue, "." + mine), os.path.join(queue, mine))
+paused_after = 30
+mine = "%020d-%d-%d" % (time.time_ns(), os.getpid(), len(fds))
 
-def is_first():
-    for name in sorted(n for n in os.listdir(queue) if not n.startswith(".")):
-        if name == mine:
-            return True
+def draw_ticket():
+    os.makedirs(queue, mode=0o700, exist_ok=True)
+    fd = os.open(os.path.join(queue, "." + mine), os.O_CREAT | os.O_RDWR, 0o600)
+    fcntl.flock(fd, fcntl.LOCK_EX)
+    os.rename(os.path.join(queue, "." + mine), os.path.join(queue, mine))
+    return fd
+
+def slots_wanted_before():
+    wanted = 0
+    for name in sorted(n for n in os.listdir(queue) if not n.startswith(".") and n < mine):
         path = os.path.join(queue, name)
         try:
             other = os.open(path, os.O_RDWR)
         except FileNotFoundError:
             continue
         try:
-            if not take(other):
-                return False
-            os.unlink(path)
+            if take(other):
+                os.unlink(path)
+            elif time.time() - os.fstat(other).st_mtime < paused_after:
+                wanted = max(wanted, int(name.rsplit("-", 1)[1]))
         except FileNotFoundError:
             pass
         finally:
             os.close(other)
-    return True
+    return wanted
 
+ticket = draw_ticket()
 held = None
 while held is None:
-    if is_first():
-        held = next((fd for fd in fds if take(fd)), None)
+    os.utime(ticket)
+    try:
+        held = next((fd for fd in fds[slots_wanted_before():] if take(fd)), None)
+    except FileNotFoundError:
+        ticket = draw_ticket()
     if held is None:
         time.sleep(0.5)
-os.unlink(os.path.join(queue, mine))
+try:
+    os.unlink(os.path.join(queue, mine))
+except FileNotFoundError:
+    pass
 os.close(ticket)
 deadline = time.time() + 900
 free = available_gb()
