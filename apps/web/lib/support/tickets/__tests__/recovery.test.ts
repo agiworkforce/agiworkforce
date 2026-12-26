@@ -118,10 +118,38 @@ describe('submitAccountRecoveryRequest', { timeout: 20_000 }, () => {
     expect(mailedAddresses()).not.toContain(CONTACT);
   });
 
+  it('returns once the case is stored, and tells the owner only when the caller runs it', async () => {
+    mocks.query.mockResolvedValue([{ id: 'user_1', account_status: 'active' }]);
+
+    const tellTheOwner = await submitAccountRecoveryRequest(recoveryRequest('owner@example.com'));
+    expect(mocks.emitIdentitySecurityEvent).not.toHaveBeenCalled();
+
+    await tellTheOwner?.();
+    expect(mocks.emitIdentitySecurityEvent).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        userId: 'user_1',
+        event: 'recovery_requested',
+        subjectRef: 'ticket-1',
+      }),
+    );
+  });
+
+  it('fails when the case cannot be stored, so the caller never answers "received"', async () => {
+    mocks.query.mockResolvedValue([{ id: 'user_1', account_status: 'active' }]);
+    mocks.insertTicket.mockRejectedValue(new Error('database down'));
+
+    await expect(
+      submitAccountRecoveryRequest(recoveryRequest('owner@example.com')),
+    ).rejects.toThrow('database down');
+  });
+
   it('mails the caller-chosen address nothing when no account matches', async () => {
     mocks.query.mockResolvedValue([]);
 
-    await submitAccountRecoveryRequest(recoveryRequest('nobody@example.com'));
+    await expect(
+      submitAccountRecoveryRequest(recoveryRequest('nobody@example.com')),
+    ).resolves.toBeNull();
 
     expect(mocks.insertTicket).not.toHaveBeenCalled();
     expect(mocks.sendSupportEmail).not.toHaveBeenCalled();

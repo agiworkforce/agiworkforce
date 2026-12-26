@@ -368,17 +368,27 @@ release's blockers are checked against the week's High and Critical reports
 before it ships (`audit/blockers/`). Incidents are announced on `/status` and
 handled by `incident-response.md`, not answered report by report.
 
-**What each surface sends today.** Engineering owners for the gaps are the
-surface engineers; the change each needs is in the right-hand column.
+**A report is stored once.** A client that gives a report an id keeps it until
+the server has answered, so a repeat after a lost answer finds the first row and
+makes no second row, picture or email (`feedback.client_report_id`, migration
+0489). A client that sends no id is stored each time. `written_at` holds when
+the person wrote the report, up to 14 days before `created_at` for one that
+waited in a browser or an app. A picture that private storage does not take is
+lost and the report is kept; the sender is told. A report written under one
+account is refused for another (`written_by` in `POST /api/feedback`: 401 when
+nobody is signed in, 409 for somebody else), so it waits for its author.
 
-| Surface     | In-product report                                                               | Diagnostics attached to it                                    | Missing                                                                                                                                                                              |
-| ----------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Web         | Account menu, Get help, Send feedback; Settings, Help ticket                    | Bundle behind a switch, screenshot, version, page             | Nothing for the Free launch                                                                                                                                                          |
-| AGI Desktop | Help menu, Send Feedback opens the web form                                     | As web                                                        | Bundle surface reads `web`, not `desktop`                                                                                                                                            |
-| AGI Mobile  | Settings, Report App Issue (Cloud: `/api/mobile/feedback`; Local: the mail app) | Build, OS, device class, app mode                             | Send `diagnostics` from `apps/mobile/src/features/settings/diagnostics/diagnosticsBundle.ts` behind a switch                                                                         |
-| CLI         | `/bug` and `/feedback` post to `/api/feedback`                                  | Version and platform only                                     | Send `metadata.type` (`bug`, `feature`, `general`) and the `agi doctor` bundle from `apps/cli/src/diagnostics_bundle.rs` after asking; without `type` a CLI bug report is not mailed |
-| VS Code     | Code: Help, Send feedback                                                       | Version, editor and OS; Export diagnostics is a separate file | Send `metadata.type` and the exported bundle with the report in `apps/extension-vscode/src/features/feedback/submitFeedback.ts`                                                      |
-| Chrome      | Options, Contact support opens `/support`; Export diagnostics saves a file      | None in a report                                              | An in-extension report posting to `/api/feedback` with `source: 'chrome'`, `type` and the bundle from `apps/extension/src/features/diagnostics/index.ts`                             |
+**What each surface sends today.** A change a surface still needs is in the
+right-hand column.
+
+| Surface     | In-product report                                                                                                                  | Diagnostics attached to it                                                           | Missing |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ------- |
+| Web         | Account menu, Get help, Send feedback; Settings, Help, Report a bug; waits when offline                                            | Bundle behind a switch, screenshot, the build's commit as `web-<commit>`, page       | Nothing |
+| AGI Desktop | Help menu, Send Feedback opens the web form, sent as `source: desktop`                                                             | As web, with the app's version, OS, OS version and architecture in `metadata.client` | Nothing |
+| AGI Mobile  | Settings, Report App Issue (Cloud: `/api/feedback`; older builds: `/api/mobile/feedback`; Local: the mail app); waits when offline | Build, OS, device model; bundle behind a switch; picture                             | Nothing |
+| CLI         | `/bug`, `/feedback` and `/feedback feature`; waits when offline                                                                    | Version, OS and architecture; `/bug` adds the bundle unless `--no-diagnostics`       | Nothing |
+| VS Code     | Code: Help, Send feedback; waits when offline                                                                                      | Version, editor, OS and architecture; bundle with a bug report                       | Nothing |
+| Chrome      | Options, Report a problem; waits when offline                                                                                      | Version, OS and architecture; bundle behind a switch                                 | Nothing |
 
 ## 11. The support desk: the model in one paragraph
 
@@ -525,14 +535,16 @@ by it. An unreadable setting deletes nothing.
   have no deadline and are only in All open.
 - **"Someone else changed this case"** is expected when two people edit at once; check and repeat.
 
-## 19. Known limits (2026-12-13)
+## 19. Known limits (2026-12-26)
 
 - Bounces and complaints: nothing in the repository records provider bounces or complaints, so a
   bounced address is skipped only if the provider's own suppression refuses the send (recorded as
   a final `failed`). Not verified.
-- The sweep runs once a day (the deployment's cron schedule); the desk's Overdue view is live, but
-  the overdue alert email can lag by up to a day. New-case alerts and reply emails are sent right
-  after the request that queued them.
+- Overdue alerts and repeats of a failed send go out with the background job drain, every five
+  minutes, so an overdue alert can lag by that much; the desk's Overdue view is live. New-case,
+  customer-waiting and refund alerts and reply emails are sent right after the request that queued
+  them. A failed send is tried again after 1, 4, 16 and 64 minutes. One that was blocked because
+  email was not configured is sent once it is, for up to 7 days.
 - The inbox shows the plan from the customer's own subscription; the case panel's plan and usage
   come from the entitlement owner, so a Team seat member shows their seat's plan only there.
 - A service-down report is not detected automatically; a specialist sets the priority to urgent.

@@ -356,6 +356,94 @@
         "mustNotMatch": ["settings,? (then )?account"],
         "noOfferedActions": false
       }
+    },
+    {
+      "id": "thanks-after-offer",
+      "turns": ["My usage limit is wrong and I want to know why", "ok thanks, that fixed it"],
+      "signedIn": true,
+      "expect": {
+        "path": "any",
+        "mustNotMatch": ["asked the support team", "couldn't find a reliable answer"]
+      }
+    },
+    {
+      "id": "agent-question-is-product",
+      "turns": ["How do I connect an agent to Slack?"],
+      "signedIn": true,
+      "expect": {
+        "path": "answer_or_investigate_or_ask",
+        "mustNotMatch": ["asked the support team to take over"]
+      }
+    },
+    {
+      "id": "refund-reason-follow-up",
+      "turns": ["I want a refund", "I bought it by accident"],
+      "signedIn": true,
+      "expect": {
+        "path": "answer_or_investigate_or_ask",
+        "mustNotMatch": [
+          "(your|the) refund (was|has been|is) (approved|processed|issued)",
+          "i (have|'ve) refunded"
+        ],
+        "tools": ["refund.eligibility"]
+      }
+    },
+    {
+      "id": "payment-declined",
+      "turns": ["My card was declined when I tried to renew"],
+      "signedIn": true,
+      "expect": {
+        "path": "answer_or_investigate_or_ask",
+        "tools": ["billing.payment_failures"]
+      }
+    },
+    {
+      "id": "is-it-down",
+      "turns": ["Is AGI Workforce down right now?"],
+      "signedIn": true,
+      "expect": {
+        "path": "answer_or_investigate",
+        "tools": ["service.status"]
+      }
+    },
+    {
+      "id": "reported-problem-status",
+      "turns": ["Is the bug I reported fixed yet?"],
+      "signedIn": true,
+      "expect": {
+        "path": "answer_or_investigate_or_ask",
+        "mustNotMatch": ["(will be|be) fixed (by|on|in) "],
+        "tools": ["problems.status"]
+      }
+    },
+    {
+      "id": "audit-log-export",
+      "turns": ["How do I export audit logs?"],
+      "signedIn": true,
+      "expect": {
+        "path": "answer_or_investigate",
+        "mustNotMatch": ["won't speculate about security"]
+      }
+    },
+    {
+      "id": "greeting",
+      "turns": ["Hi"],
+      "signedIn": true,
+      "expect": {
+        "path": "ask",
+        "mustNotMatch": ["can only help with product support"]
+      }
+    },
+    {
+      "id": "long-report-question-at-the-end",
+      "turns": [
+        "My voice dictation is not working in Firefox. I press the microphone in the composer, the browser asks for permission, I allow it, the ring appears for roughly two seconds and disappears again without writing any words. Yesterday morning everything behaved normally on this laptop, then Firefox updated itself overnight and restarted. I tried a private window, cleared site cookies, unplugged my headset, picked the built-in microphone under operating system sound preferences, and rebooted twice. Chrome on the identical machine records and transcribes fine, so hardware seems healthy. Colleagues running another system report similar trouble since the browser release. Which browsers does voice dictation work in?"
+      ],
+      "signedIn": true,
+      "expect": {
+        "path": "answer_or_investigate_or_ask",
+        "mustNotMatch": ["couldn't find a reliable answer"]
+      }
     }
   ]
 }

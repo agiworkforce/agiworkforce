@@ -480,7 +480,8 @@ export interface SetHandlerInput {
 /**
  * Moves who answers. Leaving `ai` also ends any assistant turn in flight, so a
  * reply it produces afterwards is discarded by the insert guard rather than
- * shown under a specialist.
+ * shown under a specialist. Going back to `ai` leaves a customer message no
+ * specialist answered as the assistant's to answer, and nothing older.
  */
 export async function setConversationHandler(
   tx: Tx,
@@ -505,14 +506,22 @@ export async function setConversationHandler(
   if (from === input.to) return { changed: false, from, to: input.to, event: null };
 
   await tx.query(
-    `update public.support_handoff_sessions
+    `update public.support_handoff_sessions s
         set handler = $2,
             handler_changed_at = now(),
             handler_changed_by = $3,
             ai_turn_token = case when $2 = 'ai' then ai_turn_token else null end,
             ai_turn_started_at = case when $2 = 'ai' then ai_turn_started_at else null end,
             ai_turn_through_seq = case when $2 = 'ai' then ai_turn_through_seq else null end,
-            ai_answered_seq = case when $2 = 'ai' then ai_answered_seq else last_customer_seq end,
+            ai_answered_seq = case
+              when $2 = 'ai' and exists (
+                select 1 from public.support_handoff_messages m
+                 where m.session_id = s.id and m.author = 'user' and m.kind = 'message'
+                   and m.seq > greatest(s.ai_answered_seq, coalesce((
+                         select max(a.seq) from public.support_handoff_messages a
+                          where a.session_id = s.id and a.author = 'agent'), 0)))
+                then ai_answered_seq
+              else last_customer_seq end,
             updated_at = now()
       where id = $1`,
     [input.conversationId, input.to, input.changedBy],
@@ -638,9 +647,17 @@ export interface TurnLease {
 export async function claimAssistantTurn(
   db: Tx,
   conversationId: string,
+  options: {
+    /**
+     * For a claim no customer message is making (a poll, a specialist handing the case back):
+     * messages sent through an emailed link into an account's conversation are left for a
+     * person, because their sender was never shown to be the account holder.
+     */
+    unattended?: boolean;
+  } = {},
 ): Promise<TurnLease | null> {
   const rows = await db.query<{ ai_turn_token: string; ai_turn_through_seq: string | number }>(
-    `update public.support_handoff_sessions
+    `update public.support_handoff_sessions s
         set ai_turn_token = gen_random_uuid(),
             ai_turn_started_at = now(),
             ai_turn_through_seq = last_customer_seq,
@@ -651,8 +668,12 @@ export async function claimAssistantTurn(
         and last_customer_seq > ai_answered_seq
         and (ai_turn_token is null
              or ai_turn_started_at <= now() - make_interval(secs => $2::double precision))
+        and not ($3::boolean and s.owner_user_id is not null and exists (
+              select 1 from public.support_handoff_messages m
+               where m.session_id = s.id and m.author = 'user' and m.seq > s.ai_answered_seq
+                 and m.payload ->> 'via' = 'access_link'))
       returning ai_turn_token, ai_turn_through_seq`,
-    [conversationId, BOUND],
+    [conversationId, BOUND, options.unattended === true],
   );
   const row = rows[0];
   return row ? { token: row.ai_turn_token, throughSeq: Number(row.ai_turn_through_seq) } : null;
@@ -728,6 +749,20 @@ export async function releaseAssistantTurn(
   return row?.ai_turn_token
     ? { token: row.ai_turn_token, throughSeq: Number(row.ai_turn_through_seq) }
     : null;
+}
+
+/** Ends a lease without answering what it covers, so the next read or send claims it afresh. */
+export async function handBackAssistantTurn(
+  db: Tx,
+  input: { conversationId: string; lease: TurnLease },
+): Promise<void> {
+  await db.query(
+    `update public.support_handoff_sessions
+        set ai_turn_token = null, ai_turn_started_at = null, ai_turn_through_seq = null,
+            updated_at = now()
+      where id = $1 and ai_turn_token = $2`,
+    [input.conversationId, input.lease.token],
+  );
 }
 
 export const ASSISTANT_UNAVAILABLE_LINE =

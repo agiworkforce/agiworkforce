@@ -15,7 +15,8 @@ import { SupportConversationError } from '@/lib/support/conversation/errors';
 import type { ConversationRequester } from '@/lib/support/conversation/identity';
 import type { SendResult } from '@/lib/support/conversation/service';
 import { dispatchSupportNotificationsAfterResponse } from '@/lib/support/notifications/after-response';
-import { toConversationView } from '@/lib/support/conversation/views';
+import type { TurnLease } from '@/lib/support/conversation/store';
+import { toConversationView, type ConversationRow } from '@/lib/support/conversation/views';
 
 export const NO_STORE = { 'cache-control': 'no-store' } as const;
 
@@ -56,6 +57,29 @@ export function respond<T>(
   return response;
 }
 
+/** Runs a claimed assistant turn once the response has gone out. */
+export async function answerAfterResponse(
+  request: NextRequest,
+  requester: ConversationRequester,
+  conversation: ConversationRow,
+  lease: TurnLease,
+): Promise<void> {
+  const viewer = await resolveTurnViewer(
+    request,
+    requester.viaAccessLink ? null : requester.userId,
+  );
+  after(() =>
+    runAssistantTurns({
+      request,
+      conversation,
+      ownerSessionKey: conversation.owner_session_key,
+      userId: viewer.userId,
+      viewer,
+      lease,
+    }),
+  );
+}
+
 /**
  * The response to a stored customer message. When the assistant holds the
  * conversation and this request claimed its turn, the turn runs after the
@@ -67,24 +91,11 @@ export async function sendResponseFor(
   result: SendResult,
 ): Promise<SupportSendMessageResponse> {
   const { lease, conversation } = result;
-  if (lease) {
-    const viewer = await resolveTurnViewer(
-      request,
-      requester.viaAccessLink ? null : requester.userId,
-    );
-    after(() =>
-      runAssistantTurns({
-        request,
-        conversation,
-        ownerSessionKey: conversation.owner_session_key,
-        userId: viewer.userId,
-        viewer,
-        lease,
-      }),
-    );
+  if (lease) await answerAfterResponse(request, requester, conversation, lease);
+  // A message to a person queues a staff alert whether or not it also moved the case.
+  if (!result.stored.replayed && conversation.handler !== 'ai') {
+    dispatchSupportNotificationsAfterResponse();
   }
-  // A customer reply that moved or reopened a case may have queued a staff alert.
-  if (result.events.length > 0) dispatchSupportNotificationsAfterResponse();
   const view = toConversationView(conversation);
   const replies: SupportEventMessageView[] = result.events;
   const message: SupportCustomerMessageView = result.stored.message;

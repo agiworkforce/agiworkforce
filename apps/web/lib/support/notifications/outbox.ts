@@ -16,7 +16,12 @@ export const CUSTOMER_NOTIFICATION_EVENTS = [
   'refund_update',
 ] as const;
 
-export const STAFF_NOTIFICATION_EVENTS = ['staff_case_opened', 'staff_case_overdue'] as const;
+export const STAFF_NOTIFICATION_EVENTS = [
+  'staff_case_opened',
+  /** The customer wrote, reopened the case or asked for a person again after support last acted. */
+  'staff_customer_waiting',
+  'staff_case_overdue',
+] as const;
 
 export type CustomerNotificationEvent = (typeof CUSTOMER_NOTIFICATION_EVENTS)[number];
 export type StaffNotificationEvent = (typeof STAFF_NOTIFICATION_EVENTS)[number];

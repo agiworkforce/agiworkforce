@@ -25,13 +25,21 @@ import { resolveCustomerEmail, supportEmailDeliverable } from './recipient';
  *
  * Outcomes: `sent`; `blocked` when this deployment cannot send email (no provider
  * key, or a preview deployment without the opt-in), which is never reported as
- * delivered; `suppressed` when there is nobody to send to; `failed` after a refusal,
- * retried by the sweep up to MAX_ATTEMPTS.
+ * delivered and is sent once it can, up to BLOCKED_SEND_DAYS later; `suppressed` when
+ * there is nobody to send to or nothing left to say; `failed` after a refusal, retried
+ * after a growing wait up to MAX_ATTEMPTS.
  */
 
 export const MAX_ATTEMPTS = 5;
+/** Wait before each retry: 1, 4, 16 and 64 minutes, so an outage does not use every attempt. */
+const RETRY_BASE_MINUTES = 1;
+const RETRY_FACTOR = 4;
+/** A notification held back longer than this describes a case that has moved on. */
+export const BLOCKED_SEND_DAYS = 7;
 export const DESK_PATH = '/admin/support';
 export const MESSENGER_PATH = '/support';
+
+const FINISHED_CASE: ReadonlySet<string> = new Set(['resolved', 'closed']);
 
 const LINK_WITHOUT_SIGN_IN: ReadonlySet<string> = new Set(['recovery', 'appeal']);
 
@@ -144,6 +152,11 @@ async function deliverOne(db: Pick<DatabaseAdapter, 'query'>, row: OutboxRow): P
       await settle(db, row.id, { status: 'suppressed', error: 'no_case' });
       return 'suppressed';
     }
+    // Every staff alert says a case waits for support; a finished one no longer does.
+    if (FINISHED_CASE.has(row.ticket_status ?? '')) {
+      await settle(db, row.id, { status: 'suppressed', error: 'case_finished' });
+      return 'suppressed';
+    }
     to = getHandoffConfig().fallbackEmail;
     content = buildStaffAlertEmail({
       event: row.event_type,
@@ -208,8 +221,9 @@ export interface DispatchSummary {
 }
 
 /**
- * Delivers pending rows (and failed ones under the attempt limit), oldest first.
- * `ids` narrows it to the rows a request just queued.
+ * Delivers pending rows, failed ones whose wait has passed, and, once this deployment can
+ * send, the ones it held back. Oldest first, each row at most once a call. `ids` narrows it
+ * to the rows a request just queued.
  */
 export async function dispatchSupportNotifications(
   db: Db,
@@ -217,18 +231,26 @@ export async function dispatchSupportNotifications(
 ): Promise<DispatchSummary> {
   const summary: DispatchSummary = { sent: 0, blocked: 0, suppressed: 0, failed: 0 };
   const limit = Math.max(1, Math.min(options.limit ?? 25, 100));
+  const canSend = supportEmailDeliverable();
+  const tried: string[] = [];
   for (let index = 0; index < limit; index += 1) {
     const outcome = await db.transaction(async (tx) => {
       const claimed = await tx.query<OutboxRow>(
         `with next as (
            select n.id from public.support_notifications n
-            where n.status in ('pending', 'failed') and n.attempts < $1
+            where ((n.status = 'pending' and n.attempts < $1)
+                   or (n.status = 'failed' and n.attempts < $1
+                       and n.updated_at <= now() - make_interval(
+                             mins => ($4::float8 * power($5::float8, greatest(n.attempts - 1, 0)))::integer))
+                   or ($6::boolean and n.status = 'blocked'
+                       and n.created_at > now() - make_interval(days => $7)))
               and ($2::uuid[] is null or n.id = any($2::uuid[]))
+              and n.id <> all($3::uuid[])
             order by n.created_at asc
             limit 1
             for update skip locked)
          update public.support_notifications n
-            set attempts = n.attempts + 1
+            set attempts = case when n.status = 'blocked' then 1 else n.attempts + 1 end
            from next
           where n.id = next.id
          returning n.id, n.session_id, n.ticket_id, n.event_type, n.dedupe_key, n.attempts,
@@ -238,10 +260,19 @@ export async function dispatchSupportNotifications(
                    (select t.priority from public.support_tickets t where t.id = n.ticket_id) as priority,
                    (select t.escalation_reason from public.support_tickets t where t.id = n.ticket_id) as escalation_reason,
                    (select t.status from public.support_tickets t where t.id = n.ticket_id) as ticket_status`,
-        [MAX_ATTEMPTS, options.ids && options.ids.length > 0 ? [...options.ids] : null],
+        [
+          MAX_ATTEMPTS,
+          options.ids && options.ids.length > 0 ? [...options.ids] : null,
+          tried,
+          RETRY_BASE_MINUTES,
+          RETRY_FACTOR,
+          canSend,
+          BLOCKED_SEND_DAYS,
+        ],
       );
       const row = claimed[0];
       if (!row) return null;
+      tried.push(row.id);
       try {
         return await deliverOne(tx, row);
       } catch (error) {

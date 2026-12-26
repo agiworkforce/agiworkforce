@@ -40,6 +40,9 @@ interface RecoveryProfileRow {
  * goes to `contactEmail` with a link to this one conversation (the requester cannot
  * sign in), and the case is answered by a person only: it never returns to the
  * assistant, which acts with the account's tools.
+ *
+ * Returns once the request is stored. What it returns tells the owner about the request;
+ * the caller runs it after answering, so the answer waits on nothing but the storing.
  */
 export async function submitAccountRecoveryRequest(input: {
   accountEmail: string;
@@ -47,7 +50,7 @@ export async function submitAccountRecoveryRequest(input: {
   lost: RecoveryLoss;
   details: string;
   request: Request;
-}): Promise<void> {
+}): Promise<(() => Promise<void>) | null> {
   const rows = await getNeonDb().query<RecoveryProfileRow>(
     `select id, account_status
        from public.profiles
@@ -56,18 +59,22 @@ export async function submitAccountRecoveryRequest(input: {
     [input.accountEmail],
   );
   const profile = rows[0];
-  if (!profile) return;
+  if (!profile) return null;
   const decision = accountAccessDecision(profile.account_status);
-  if (!decision.allowed && decision.reason === 'deleted') return;
+  if (!decision.allowed && decision.reason === 'deleted') return null;
 
-  if ((await readEnrolledAt(getNeonDb(), profile.id)) !== null) {
+  const tellTheOwner = (ticketId: string | null) => async () => {
     const { emitIdentitySecurityEvent } = await import('@/lib/services/identity-events');
     await emitIdentitySecurityEvent(getNeonDb(), {
       userId: profile.id,
       event: 'recovery_requested',
+      ...(ticketId ? { subjectRef: ticketId } : {}),
       request: input.request,
     });
-    return;
+  };
+
+  if ((await readEnrolledAt(getNeonDb(), profile.id)) !== null) {
+    return tellTheOwner(null);
   }
 
   const message = [
@@ -80,29 +87,18 @@ export async function submitAccountRecoveryRequest(input: {
 
   // The case belongs to the account, and the requester (who cannot sign in) reads
   // replies through the emailed access link to this one conversation.
-  const ticket = {
-    id: (
-      await openCaseFromIntake(getNeonDb(), {
-        owner: { ownerSessionKey: profile.id, ownerUserId: profile.id },
-        contactEmail: input.contactEmail,
-        title: RECOVERY_TICKET_SUBJECT,
-        message,
-        escalationReason: 'recovery',
-        category: 'account_access',
-        idempotencyKey: createHash('sha256')
-          .update(`${input.contactEmail}\u0000${input.lost}\u0000${input.details}`)
-          .digest('hex'),
-      })
-    ).ticketId,
-  };
-
-  const { emitIdentitySecurityEvent } = await import('@/lib/services/identity-events');
-  await emitIdentitySecurityEvent(getNeonDb(), {
-    userId: profile.id,
-    event: 'recovery_requested',
-    subjectRef: ticket.id,
-    request: input.request,
+  const { ticketId } = await openCaseFromIntake(getNeonDb(), {
+    owner: { ownerSessionKey: profile.id, ownerUserId: profile.id },
+    contactEmail: input.contactEmail,
+    title: RECOVERY_TICKET_SUBJECT,
+    message,
+    escalationReason: 'recovery',
+    category: 'account_access',
+    idempotencyKey: createHash('sha256')
+      .update(`${input.contactEmail}\u0000${input.lost}\u0000${input.details}`)
+      .digest('hex'),
   });
+  return tellTheOwner(ticketId);
 }
 
 export class RecoveryTicketError extends Error {

@@ -5,6 +5,7 @@
 import { vi, type Mock } from 'vitest';
 import { NextRequest } from 'next/server';
 
+type AccessTokenModule = typeof import('@/lib/support/conversation/access-token');
 type StoreModule = typeof import('@/lib/support/conversation/store');
 type NextServerModule = typeof import('next/server');
 type RateLimitModule = typeof import('@/lib/rate-limit');
@@ -25,6 +26,7 @@ type MockName =
   | 'listOwnedConversations'
   | 'createConversation'
   | 'expireStaleAssistantTurn'
+  | 'claimAssistantTurn'
   | 'listMessageRows'
   | 'ownerKeyFromAccessToken'
   | 'sendCustomerMessage'
@@ -50,6 +52,7 @@ const hoisted = vi.hoisted(
       listOwnedConversations: vi.fn(async () => [] as unknown[]),
       createConversation: vi.fn(),
       expireStaleAssistantTurn: vi.fn(async () => false),
+      claimAssistantTurn: vi.fn(async () => null),
       listMessageRows: vi.fn(async () => [] as unknown[]),
       ownerKeyFromAccessToken: vi.fn(async () => null as string | null),
       sendCustomerMessage: vi.fn(),
@@ -61,7 +64,6 @@ const hoisted = vi.hoisted(
         isSignedIn: false,
         userId: null,
         organizationId: null,
-        planTier: null,
       })),
       runAssistantTurns: vi.fn(async () => undefined),
       dispatchSupportNotificationsAfterResponse: vi.fn(),
@@ -93,10 +95,12 @@ vi.mock('@/lib/support/conversation/store', async (importOriginal) => ({
   listOwnedConversations: hoisted.listOwnedConversations,
   createConversation: hoisted.createConversation,
   expireStaleAssistantTurn: hoisted.expireStaleAssistantTurn,
+  claimAssistantTurn: hoisted.claimAssistantTurn,
   listMessageRows: hoisted.listMessageRows,
   recordFeedback: hoisted.recordFeedback,
 }));
-vi.mock('@/lib/support/conversation/access-token', () => ({
+vi.mock('@/lib/support/conversation/access-token', async (importOriginal) => ({
+  ...(await importOriginal<AccessTokenModule>()),
   ownerKeyFromAccessToken: hoisted.ownerKeyFromAccessToken,
 }));
 vi.mock('@/lib/support/conversation/service', () => ({
@@ -135,6 +139,7 @@ export function conversationRow(overrides: Record<string, unknown> = {}) {
     last_activity_at: '2026-12-13T10:00:00.000Z',
     assistant_pending: false,
     assistant_turn_stale: false,
+    assistant_due: false,
     ticket_id: null,
     ticket_status: null,
     ticket_assigned: null,
