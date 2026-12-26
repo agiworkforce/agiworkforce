@@ -2604,6 +2604,7 @@ export function getWebviewContent(
       display: flex;
       flex-wrap: wrap;
       align-items: center;
+      justify-content: flex-end;
       gap: 8px;
       min-height: 38px;
       padding: 0 6px 0 12px;

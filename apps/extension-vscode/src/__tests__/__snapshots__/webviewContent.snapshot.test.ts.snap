@@ -2379,6 +2379,7 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
       display: flex;
       flex-wrap: wrap;
       align-items: center;
+      justify-content: flex-end;
       gap: 8px;
       min-height: 38px;
       padding: 0 6px 0 12px;
@@ -13886,6 +13887,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
       display: flex;
       flex-wrap: wrap;
       align-items: center;
+      justify-content: flex-end;
       gap: 8px;
       min-height: 38px;
       padding: 0 6px 0 12px;
@@ -25393,6 +25395,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
       display: flex;
       flex-wrap: wrap;
       align-items: center;
+      justify-content: flex-end;
       gap: 8px;
       min-height: 38px;
       padding: 0 6px 0 12px;
