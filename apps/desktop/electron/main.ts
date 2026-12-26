@@ -2012,13 +2012,15 @@ function refreshTrayForComputerUse(): void {
  * own window, the Stop Agents shortcut being the other. The preference that
  * hides it is set from the settings page, which is a website, so it is
  * honoured only while there is nothing to stop: with an agent turn running,
- * here or in AGI Code, or the agent allowed to use the screen, the item stays.
+ * here or in AGI Code, a chat or task working in a window, or the agent allowed
+ * to use the screen, the item stays.
  */
 function trayNeeded(): boolean {
   return (
     getPreferences().showInMenuBar ||
     computerUseGranted() ||
     agentNotifier.activity().runningTurns.length > 0 ||
+    hostedTurns.running().length > 0 ||
     agiCodeWork.turns() !== 0
   );
 }

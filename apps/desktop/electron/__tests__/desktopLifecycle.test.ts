@@ -1164,6 +1164,24 @@ describe('the menu bar icon and sleep while only AGI Code works', () => {
   });
 });
 
+describe('the menu bar icon while only a chat works', () => {
+  it('comes back when the person turned it off, for as long as there is a chat to stop', () => {
+    emit({ type: 'runtime-stopped', message: 'reset' });
+    computerUseGrant = 'prompt';
+    preferences = { showInMenuBar: false };
+    trayShown = false;
+    pageUrl = 'https://agiworkforce.com/chat';
+    try {
+      report(windowPage(), ['chat-1']);
+      expect(trayShown).toBe(true);
+      report(windowPage(), []);
+      expect(trayShown).toBe(false);
+    } finally {
+      preferences = { showInMenuBar: true };
+    }
+  });
+});
+
 describe('notifications the page asks for', () => {
   const caller = { senderFrame: { url: 'https://agiworkforce.com/chat' } } as {
     senderFrame: { url: string };
