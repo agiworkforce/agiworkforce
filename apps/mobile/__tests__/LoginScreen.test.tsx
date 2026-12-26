@@ -1505,7 +1505,7 @@ describe('LoginScreen', () => {
     }
   });
 
-  it('lets an account whose Cloud check failed log out from the failure screen', () => {
+  it('lets an account whose Cloud check failed log out from the failure screen', async () => {
     mockIsSignedIn = true;
     mockUserId = 'person-a';
     useAdultEligibilityStore.setState({ userId: 'person-a', status: 'confirmed' });
@@ -1526,7 +1526,7 @@ describe('LoginScreen', () => {
       ).toBe(44);
       fireEvent.press(screen.getByTestId('mobile-terms-sign-out'));
       expect(signOut).toHaveBeenCalledTimes(1);
-      expect(mockReplace).toHaveBeenCalledWith('/(app)');
+      await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/(app)'));
     } finally {
       useAuthStore.setState({ signOut: originalSignOut });
     }
@@ -1559,6 +1559,7 @@ describe('LoginScreen', () => {
         ),
       );
       expect(signOut).toHaveBeenCalledTimes(1);
+      expect(mockReplace).not.toHaveBeenCalled();
     } finally {
       alertSpy.mockRestore();
       useAuthStore.setState({ signOut: originalSignOut });

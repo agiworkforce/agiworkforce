@@ -532,7 +532,7 @@ describe('RootLayout app lock reset', () => {
 
     expect(mockClearBiometricFlag).not.toHaveBeenCalled();
     expect(mockClearUnsentCloudWork).not.toHaveBeenCalled();
-    expect(mockActivateCloudAccount).toHaveBeenCalledWith('account-a');
+    expect(mockInvalidateCloudAccount).not.toHaveBeenCalled();
     expect(alert).toHaveBeenLastCalledWith(
       'App lock was not reset',
       'Could not reach the server. Check your connection and try again.',

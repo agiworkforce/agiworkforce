@@ -1,5 +1,15 @@
+import { AppState } from 'react-native';
 import { create } from 'zustand';
 import { getAuthToken } from '@/services/authSession';
+import {
+  SessionNotEndedError,
+  clerkSessionIds,
+  endClerkSessions,
+  forgetClerkSessions,
+  readSessionState,
+  type ClientJson,
+} from '@/services/endClerkSession';
+import { getClerkSurfaceToken } from '@/src/integrations/clerk';
 import {
   clearLocalCloudAccountState,
   clearUnsentCloudWork,
@@ -17,11 +27,22 @@ import {
   stagePostAuthIntent,
 } from '@/src/features/auth/services/postAuthIntent';
 import {
+  beginPendingSignOut,
+  endPendingSignOut,
+  forgetSessions,
+  isForgottenSession,
+  readPendingSignOut,
+  settleForgottenSessions,
+} from '@/src/features/auth/services/pendingSignOut';
+import {
+  holdPushForSignOut,
   markPushSessionEnding,
   releasePushDeviceForAccountChange,
   releasePushDeviceForSignOut,
   requestPushReregistration,
+  resumePushAfterSignOut,
   type PushSessionEnding,
+  type SignOutCredential,
 } from '@/src/features/auth/services/pushTokenAccountLifecycle';
 import {
   captureAskIntentForSignOut,
@@ -34,7 +55,6 @@ import {
   activateDeviceSession,
   activeDeviceSessionId,
   deviceAccountErrorMessage,
-  endDeviceSession,
   getDeviceAccountsClerk,
   planSignOutHandover,
   readDeviceAccounts,
@@ -44,6 +64,10 @@ import {
 interface SignOutOptions {
   /** For a log out the person did not ask for: their unsent words wait for them. */
   keepUnsentWork?: boolean;
+  /** One session of this device instead of the one on screen. */
+  sessionId?: string;
+  /** Our server has ended the session, so it is over even when the sign-in service cannot say so. */
+  endedByServer?: boolean;
 }
 
 interface AuthState {
@@ -57,74 +81,85 @@ interface AuthState {
   setClerkLoaded: (value: boolean) => void;
 
   initialize: () => Promise<void>;
-  /** Rejects, with the reason in words, when a session it should have ended is still alive. */
+  /**
+   * Ends one session of this device. Rejects, with the reason in words and with nothing changed,
+   * when the session is alive or nobody could say. In the second case the app keeps asking, and
+   * follows by itself when the session turns out to be over.
+   */
   signOut: (options?: SignOutOptions) => Promise<void>;
-  /** Tries again to end what the last log out could not. This device is already cleared of it. */
+  /** Tries the last log out that failed again. It never touches an account that signed in since. */
   finishSignOut: () => Promise<void>;
-  signOutAllAccounts: () => Promise<void>;
+  /** `regardless` is for an erase: this device forgets every account, whoever could be asked. */
+  signOutAllAccounts: (options?: { regardless?: boolean }) => Promise<void>;
+  /** Looks up what became of a log out that was under way when the app was closed. */
+  settleInterruptedSignOut: () => void;
+  /** Ends sessions this device already forgot, when the identity SDK brings them back. */
+  endForgottenSessions: () => Promise<void>;
   switchAccount: (sessionId: string) => Promise<void>;
 }
 
-type SignOutScope = {
-  clerk: DeviceAccountsClerk | null;
-  activeId: string | null;
+const CREDENTIAL_LIMIT_MS = 2_000;
+const HANDOVER_LIMIT_MS = 8_000;
+const ASK_AGAIN_MS = [5_000, 15_000, 30_000, 60_000] as const;
+
+interface Leaving {
   sessionIds: string[];
-};
-
-function captureSignOutScope(clerk: DeviceAccountsClerk | null): SignOutScope {
-  const activeId = clerk ? activeDeviceSessionId(clerk) : null;
-  const sessionIds = new Set(clerk?.client?.signedInSessions.map((session) => session.id));
-  if (activeId) sessionIds.add(activeId);
-  return { clerk, activeId, sessionIds: [...sessionIds] };
+  /** The account whose data is on this device, when its session is among those that end. */
+  ownerId: string | null;
+  everyAccount: boolean;
+  unsentWork: ClearCloudAccountOptions;
+  /** When this device forgets the account although its session was not seen to end. */
+  regardless: 'never' | 'when-unknown' | 'always';
 }
 
-function stillOnEndingSession(scope: SignOutScope): boolean {
-  const activeNow = scope.clerk ? activeDeviceSessionId(scope.clerk) : null;
-  return activeNow === scope.activeId;
+interface LeavingProof {
+  push: PushSessionEnding;
+  credential: SignOutCredential;
 }
 
-function hasCapturedDeviceSession(clerk: DeviceAccountsClerk, sessionId: string): boolean {
-  return (
-    activeDeviceSessionId(clerk) === sessionId ||
-    clerk.client?.signedInSessions.some((session) => session.id === sessionId) === true
-  );
+const NO_CREDENTIAL: SignOutCredential = { token: null, surfaceProof: null };
+const NO_PROOF: LeavingProof = { push: { binding: null }, credential: NO_CREDENTIAL };
+
+type SetAuthState = (partial: Partial<AuthState>) => void;
+
+/** Offline the identity SDK retries a token for minutes, and no log out waits for that. */
+async function captureCredential(): Promise<SignOutCredential> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<SignOutCredential>((resolve) => {
+    timer = setTimeout(() => resolve(NO_CREDENTIAL), CREDENTIAL_LIMIT_MS);
+  });
+  const captured = (async () => {
+    const token = await getAuthToken();
+    return token ? { token, surfaceProof: await getClerkSurfaceToken() } : NO_CREDENTIAL;
+  })().catch(() => NO_CREDENTIAL);
+  try {
+    return await Promise.race([captured, late]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 async function revokeAskIntentForAccount(
-  capturedAuthTokenPromise: Promise<string | null>,
+  { token, surfaceProof }: SignOutCredential,
   siriTarget: AskIntentSignOutTarget,
 ) {
   try {
-    const token = (await capturedAuthTokenPromise.catch(() => null)) ?? '';
-    await revokeAskIntentForSignOut(token, siriTarget);
+    await revokeAskIntentForSignOut(token ?? '', siriTarget, surfaceProof);
   } catch (err) {
     console.warn('[auth] Ask from Siri teardown on sign-out failed:', err);
   }
 }
 
 async function retireCloudCredentials(
-  capturedAuthTokenPromise: Promise<string | null>,
-  pushEnding: PushSessionEnding,
+  { push, credential }: LeavingProof,
   siriTarget: AskIntentSignOutTarget,
 ) {
   try {
-    const capturedAuthToken = await capturedAuthTokenPromise.catch(() => null);
-    await releasePushDeviceForSignOut(capturedAuthToken, pushEnding);
+    await releasePushDeviceForSignOut(credential, push);
   } catch (err) {
     console.warn('[auth] push-token teardown on sign-out failed:', err);
   }
-
-  await revokeAskIntentForAccount(capturedAuthTokenPromise, siriTarget);
-}
-
-type SetAuthState = (partial: Partial<AuthState>) => void;
-
-function unsentWorkOnSignOut(
-  clerkUserId: string | null,
-  options: SignOutOptions | undefined,
-): ClearCloudAccountOptions {
-  const ownerId = recordedCloudAccountOwnerId() ?? clerkUserId;
-  return options?.keepUnsentWork ? { sessionEndedFor: ownerId } : { unsentWorkOwnerId: ownerId };
+  await revokeAskIntentForAccount(credential, siriTarget);
 }
 
 function retireActiveCloudAccount(set: SetAuthState, unsentWork: ClearCloudAccountOptions) {
@@ -137,59 +172,205 @@ function retireActiveCloudAccount(set: SetAuthState, unsentWork: ClearCloudAccou
   clearLocalCloudAccountState(unsentWork);
 }
 
-async function endEveryDeviceSession(
-  set: SetAuthState,
-  capturedAuthTokenPromise: Promise<string | null>,
-  scope: SignOutScope,
-  pushEnding: PushSessionEnding,
-  siriTarget: AskIntentSignOutTarget,
-  unsentWork: ClearCloudAccountOptions = {},
-) {
-  retireActiveCloudAccount(set, unsentWork);
-
-  await retireCloudCredentials(capturedAuthTokenPromise, pushEnding, siriTarget);
-
-  await endCapturedDeviceSessions(scope);
+function describeLeaving(
+  clerk: DeviceAccountsClerk | null,
+  sessionIds: string[],
+  options: SignOutOptions & { everyAccount?: boolean; regardless?: boolean },
+): Leaving {
+  const shown = clerk ? activeDeviceSessionId(clerk) : null;
+  const leavesScreen = shown === null || sessionIds.includes(shown);
+  const ownerId = leavesScreen
+    ? (recordedCloudAccountOwnerId() ?? useAuthStore.getState().clerkUserId)
+    : null;
+  let unsentWork: ClearCloudAccountOptions = {};
+  if (options.keepUnsentWork) unsentWork = { sessionEndedFor: ownerId };
+  else if (!options.everyAccount) unsentWork = { unsentWorkOwnerId: ownerId };
+  return {
+    sessionIds,
+    ownerId,
+    everyAccount: options.everyAccount === true,
+    unsentWork,
+    regardless: options.regardless ? 'always' : options.endedByServer ? 'when-unknown' : 'never',
+  };
 }
 
+let running: { sessionIds: readonly string[]; end: Promise<void> } | null = null;
+let stopAsking: (() => void) | null = null;
 let unfinishedSignOut: (() => Promise<void>) | null = null;
+let endingForgotten = false;
 
-function signOutNotFinished(cause: unknown, again: () => Promise<void>): DeviceAccountError {
-  unfinishedSignOut = again;
-  return new DeviceAccountError(deviceAccountErrorMessage(cause, 'sign-out'));
-}
-
-async function endCapturedDeviceSessions(scope: SignOutScope): Promise<void> {
-  const { clerk, sessionIds } = scope;
-  if (!clerk) return;
-  const failures: unknown[] = [];
-  for (const sessionId of sessionIds) {
-    const activeId = activeDeviceSessionId(clerk);
-    if (activeId && !sessionIds.includes(activeId)) break;
-    if (!hasCapturedDeviceSession(clerk, sessionId)) continue;
+/** One log out at a time: a second one for the same sessions gets the answer of the first. */
+async function leave(set: SetAuthState, leaving: Leaving): Promise<void> {
+  while (running) {
+    const { sessionIds, end } = running;
+    const joins = leaving.sessionIds.every((id) => sessionIds.includes(id));
     try {
-      await endDeviceSession(clerk, sessionId);
+      await end;
+      if (joins) return;
     } catch (error) {
-      console.warn('[auth] a captured session could not be ended:', error);
-      failures.push(error);
+      if (joins && leaving.regardless === 'never') throw error;
     }
   }
-  if (failures.length === 0) return;
-  throw signOutNotFinished(failures[0], async () => {
-    // Somebody signed in meanwhile, so what is on this device now was asked for.
-    if (!useAuthStore.getState().isClerkSignedIn) await endCapturedDeviceSessions(scope);
+  const end = attemptToLeave(set, leaving).finally(() => {
+    running = null;
   });
+  running = { sessionIds: leaving.sessionIds, end };
+  await end;
 }
 
-async function endHandedOverSession(clerk: DeviceAccountsClerk, sessionId: string): Promise<void> {
-  if (activeDeviceSessionId(clerk) === sessionId || !hasCapturedDeviceSession(clerk, sessionId)) {
+/**
+ * The sign-in service is asked first, and only once it says that the session is over does this
+ * device forget the account. Our own server is told last, and nothing waits for it.
+ */
+async function attemptToLeave(set: SetAuthState, leaving: Leaving): Promise<void> {
+  const { sessionIds, ownerId, unsentWork } = leaving;
+  stopAsking?.();
+  unfinishedSignOut = null;
+  const clerk = getDeviceAccountsClerk();
+  const push = ownerId === null ? NO_PROOF.push : markPushSessionEnding();
+  const captured = ownerId === null ? Promise.resolve(NO_CREDENTIAL) : captureCredential();
+  if (sessionIds.length > 0) {
+    beginPendingSignOut({
+      sessionIds,
+      ownerId,
+      keepUnsentWork: Boolean(unsentWork.sessionEndedFor),
+    });
+  }
+  const held = holdPushForSignOut(push, captured);
+  const proof: LeavingProof = { push, credential: await captured };
+
+  let client: ClientJson | null = null;
+  try {
+    if (clerk) client = await endClerkSessions(clerk, sessionIds);
+  } catch (error) {
+    const alive = error instanceof SessionNotEndedError && error.session !== 'unknown';
+    if (leaving.regardless === 'always' || (leaving.regardless === 'when-unknown' && !alive)) {
+      console.warn('[auth] this device leaves a session nobody saw end:', error);
+      if (leaving.regardless === 'always') forgetSessions(sessionIds);
+    } else {
+      unfinishedSignOut = () => leave(set, leaving);
+      if (alive || !clerk) {
+        endPendingSignOut();
+        void resumePushAfterSignOut(push, held);
+      } else {
+        askUntilKnown(set, clerk, leaving, proof, held);
+      }
+      throw error instanceof DeviceAccountError
+        ? error
+        : new DeviceAccountError(deviceAccountErrorMessage(error, 'sign-out'), !alive);
+    }
+  }
+  await finishLeaving(set, clerk, leaving, client, proof);
+}
+
+async function finishLeaving(
+  set: SetAuthState,
+  clerk: DeviceAccountsClerk | null,
+  leaving: Leaving,
+  client: ClientJson | null,
+  proof: LeavingProof,
+): Promise<void> {
+  const { sessionIds, everyAccount, unsentWork } = leaving;
+  unfinishedSignOut = null;
+  const shown = clerk ? activeDeviceSessionId(clerk) : null;
+  if (clerk && shown !== null && !sessionIds.includes(shown)) {
+    // Somebody else is on screen: only the list of accounts changes.
+    await forgetClerkSessions(clerk, client, sessionIds);
+    endPendingSignOut();
     return;
   }
-  try {
-    await endDeviceSession(clerk, sessionId);
-  } catch (error) {
-    throw signOutNotFinished(error, () => endHandedOverSession(clerk, sessionId));
+
+  const siriTarget = captureAskIntentForSignOut();
+  const { clerkUserId, isClerkSignedIn } = useAuthStore.getState();
+  const stillHere =
+    isClerkSignedIn || clerkUserId !== null || recordedCloudAccountOwnerId() !== null;
+  const continueInCloud = wasInCloudMode();
+  const handover = clerk && !everyAccount ? planSignOutHandover(readDeviceAccounts(clerk)) : null;
+  if (stillHere) retireActiveCloudAccount(set, unsentWork);
+  endPendingSignOut();
+  if (clerk) {
+    if (handover) await continueAs(clerk, handover.next.sessionId, continueInCloud);
+    await forgetClerkSessions(clerk, client, sessionIds);
   }
+  const retired = retireCloudCredentials(proof, siriTarget);
+  // An erase goes on to remove the device id this still sends.
+  if (leaving.regardless === 'always') await retired;
+}
+
+/** The other account stays signed in here whether or not it can be opened right now. */
+async function continueAs(
+  clerk: DeviceAccountsClerk,
+  sessionId: string,
+  continueInCloud: boolean,
+): Promise<void> {
+  if (continueInCloud) stagePostAuthIntent(CLOUD_CHAT_POST_AUTH_INTENT);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, HANDOVER_LIMIT_MS);
+  });
+  try {
+    await Promise.race([activateDeviceSession(clerk, sessionId), late]);
+  } catch (err) {
+    if (activeDeviceSessionId(clerk) === sessionId) return;
+    console.warn('[auth] could not continue on the remaining account:', err);
+    clearPostAuthIntent();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * Nobody answered, so the request may have ended the session. Asks again until somebody can say:
+ * notifications stay off and nothing is cleared until then.
+ */
+function askUntilKnown(
+  set: SetAuthState,
+  clerk: DeviceAccountsClerk,
+  leaving: Leaving,
+  proof: LeavingProof,
+  held: Promise<void>,
+  now = false,
+): void {
+  let stopped = false;
+  let asking = false;
+  let asked = 0;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const stop = () => {
+    stopped = true;
+    clearTimeout(timer);
+    appState.remove();
+    if (stopAsking === stop) stopAsking = null;
+  };
+  const askLater = () => {
+    const pause = ASK_AGAIN_MS[Math.min(asked, ASK_AGAIN_MS.length - 1)];
+    asked += 1;
+    timer = setTimeout(() => void ask(), pause);
+  };
+  const ask = async () => {
+    if (stopped || asking) return;
+    asking = true;
+    clearTimeout(timer);
+    const state = await readSessionState(clerk, leaving.sessionIds);
+    asking = false;
+    if (stopped) return;
+    if (state.is === 'unknown') {
+      askLater();
+      return;
+    }
+    stop();
+    if (state.is === 'alive') {
+      endPendingSignOut();
+      await resumePushAfterSignOut(proof.push, held);
+      return;
+    }
+    await finishLeaving(set, clerk, leaving, state.client, proof);
+  };
+  const appState = AppState.addEventListener('change', (next) => {
+    if (next === 'active') void ask();
+  });
+  stopAsking = stop;
+  if (now) void ask();
+  else askLater();
 }
 
 function wasInCloudMode(): boolean {
@@ -272,55 +453,10 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     });
   },
 
-  signOut: async (options) => {
-    unfinishedSignOut = null;
-    const unsentWork = unsentWorkOnSignOut(get().clerkUserId, options);
-    const pushEnding = markPushSessionEnding();
-    const siriTarget = captureAskIntentForSignOut();
-    const capturedAuthTokenPromise = getAuthToken();
+  signOut: async (options = {}) => {
     const clerk = getDeviceAccountsClerk();
-    const scope = captureSignOutScope(clerk);
-    const handover = planSignOutHandover(readDeviceAccounts(clerk));
-    if (!clerk || !handover) {
-      await endEveryDeviceSession(
-        set,
-        capturedAuthTokenPromise,
-        scope,
-        pushEnding,
-        siriTarget,
-        unsentWork,
-      );
-      return;
-    }
-
-    const continueInCloud = wasInCloudMode();
-    retireActiveCloudAccount(set, unsentWork);
-    const capturedAuthToken = await capturedAuthTokenPromise.catch(() => null);
-    try {
-      await releasePushDeviceForSignOut(capturedAuthToken, pushEnding);
-    } catch (err) {
-      console.warn('[auth] could not release the push registration for the hand-over:', err);
-      await retireCloudCredentials(Promise.resolve(capturedAuthToken), pushEnding, siriTarget);
-      await endCapturedDeviceSessions(scope);
-      return;
-    }
-    await revokeAskIntentForAccount(Promise.resolve(capturedAuthToken), siriTarget);
-
-    if (!stillOnEndingSession(scope)) return;
-    if (continueInCloud) stagePostAuthIntent(CLOUD_CHAT_POST_AUTH_INTENT);
-    try {
-      await activateDeviceSession(clerk, handover.next.sessionId);
-    } catch (err) {
-      if (activeDeviceSessionId(clerk) !== handover.next.sessionId) {
-        if (!stillOnEndingSession(scope)) return;
-        console.warn('[auth] could not continue on the remaining account:', err);
-        clearPostAuthIntent();
-        await endCapturedDeviceSessions(scope);
-        return;
-      }
-    }
-    if (activeDeviceSessionId(clerk) !== handover.next.sessionId) return;
-    await endHandedOverSession(clerk, handover.ending.sessionId);
+    const sessionId = options.sessionId ?? (clerk ? activeDeviceSessionId(clerk) : null);
+    await leave(set, describeLeaving(clerk, sessionId ? [sessionId] : [], options));
   },
 
   finishSignOut: async () => {
@@ -329,12 +465,38 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     await again?.();
   },
 
-  signOutAllAccounts: async () => {
-    unfinishedSignOut = null;
-    const pushEnding = markPushSessionEnding();
-    const siriTarget = captureAskIntentForSignOut();
-    const scope = captureSignOutScope(getDeviceAccountsClerk());
-    await endEveryDeviceSession(set, getAuthToken(), scope, pushEnding, siriTarget);
+  signOutAllAccounts: async ({ regardless = false } = {}) => {
+    const clerk = getDeviceAccountsClerk();
+    const sessionIds = clerk ? clerkSessionIds(clerk) : [];
+    await leave(set, describeLeaving(clerk, sessionIds, { everyAccount: true, regardless }));
+  },
+
+  settleInterruptedSignOut: () => {
+    const pending = readPendingSignOut();
+    const clerk = getDeviceAccountsClerk();
+    if (!pending || !clerk || running || stopAsking) return;
+    const leaving = describeLeaving(clerk, pending.sessionIds, {
+      keepUnsentWork: pending.keepUnsentWork,
+    });
+    askUntilKnown(set, clerk, leaving, NO_PROOF, Promise.resolve(), true);
+  },
+
+  endForgottenSessions: async () => {
+    const clerk = getDeviceAccountsClerk();
+    if (!clerk || endingForgotten) return;
+    const sessionIds = clerkSessionIds(clerk).filter(isForgottenSession);
+    if (sessionIds.length === 0) return;
+    endingForgotten = true;
+    try {
+      const client = await endClerkSessions(clerk, sessionIds);
+      await forgetClerkSessions(clerk, client, sessionIds);
+      settleForgottenSessions(sessionIds);
+    } catch (error) {
+      console.warn('[auth] a session this device forgot could not be ended yet:', error);
+      setTimeout(() => void get().endForgottenSessions(), ASK_AGAIN_MS[1]);
+    } finally {
+      endingForgotten = false;
+    }
   },
 
   switchAccount: async (sessionId: string) => {
@@ -384,6 +546,6 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     }
 
     clearUnsentCloudWork(previous.ownerId);
-    void revokeAskIntentForAccount(Promise.resolve(capturedAuthToken), siriTarget);
+    void revokeAskIntentForAccount({ token: capturedAuthToken, surfaceProof: null }, siriTarget);
   },
 }));

@@ -39,6 +39,7 @@ import {
   INSTALL_MARKER_KEY,
   forgetKeychainAfterReinstall,
 } from '@/src/features/auth/services/reinstallReset';
+import { isForgottenSession } from '@/src/features/auth/services/pendingSignOut';
 import {
   CLERK_CLIENT_TOKEN_KEY,
   CLERK_RESOURCE_CACHE_NAMES,
@@ -116,5 +117,18 @@ describe('the first launch after an install', () => {
     await forgetKeychainAfterReinstall();
 
     expect([...mockKeychain.keys()].filter((key) => key.startsWith('__clerk_cache_'))).toEqual([]);
+  });
+
+  it('writes down the sessions of the previous install, which the native SDK can bring back', async () => {
+    const client = clerkResourceCacheBase('__clerk_cache_client', 'pk_test_abc=');
+    const copy = JSON.stringify({ sessions: [{ id: 'sess_a' }, { id: 'sess_b' }] });
+    mockKeychain.set(`${client}-latest`, 'A');
+    mockKeychain.set(`${client}-A-complete`, 'true');
+    mockKeychain.set(`${client}-A-metadata`, JSON.stringify({ totalChunks: 1 }));
+    mockKeychain.set(`${client}-A-chunk-0`, copy);
+
+    await forgetKeychainAfterReinstall();
+
+    expect(isForgottenSession('sess_a') && isForgottenSession('sess_b')).toBe(true);
   });
 });

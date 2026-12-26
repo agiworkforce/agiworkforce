@@ -431,7 +431,7 @@ describe('the age screen', () => {
   it('says so when the log out did not end the session', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(jest.fn());
     mockSignedIn = true;
-    mockSignOutAllAccounts.mockRejectedValueOnce(new SessionNotEndedError());
+    mockSignOutAllAccounts.mockRejectedValueOnce(new SessionNotEndedError('unasked'));
     confirmAgeGate(ACCOUNT_MINIMUM_AGE - 1);
     render(<AgeGateScreen />);
 

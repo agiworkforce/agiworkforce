@@ -55,6 +55,12 @@ import {
   oweSignInForEndedSession,
   settleSignInForEndedSession,
 } from '@/src/features/auth/services/endedSession';
+import {
+  isForgottenSession,
+  readPendingSignOut,
+  settlePendingSignOutOf,
+} from '@/src/features/auth/services/pendingSignOut';
+import { owePushDeviceRelease } from '@/src/features/auth/services/pushTokenAccountLifecycle';
 import { usePushTokenAccountRegistration } from '@/src/features/auth/hooks/usePushTokenAccountRegistration';
 import { storage, initMmkvEncryption } from '@/lib/mmkv';
 import { clearBiometricFlag, hydrateBiometricFlag } from '@/lib/biometricFlagStore';
@@ -81,7 +87,11 @@ import * as Crypto from 'expo-crypto';
 import { setUuidV7RandomSource } from '@agiworkforce/utils/uuidv7';
 import { startCloudSyncLoop, stopCloudSyncLoop, syncNow } from '@/services/cloudSyncEngine';
 import { clearAuthSession } from '@/services/authSession';
-import { deviceAccountErrorMessage } from '@/src/features/accounts/deviceAccounts';
+import { isClerkLoaded } from '@/services/endClerkSession';
+import {
+  deviceAccountErrorMessage,
+  getDeviceAccountsClerk,
+} from '@/src/features/accounts/deviceAccounts';
 import { isAgiWorkforceUniversalLinkHost } from '@/src/integrations/universalLinks';
 import { restoreStoredLanguage } from '@/src/i18n';
 import { subscribeToIOSShareInbox } from '@/src/features/share-preview/iosShareInbox';
@@ -356,7 +366,7 @@ function openIntentLink(router: AppRouter, url: string): void {
 // a Local-only session, so settle on it after CLERK_LOAD_SETTLE_MS rather than
 // waiting forever.
 function ClerkTokenBridge() {
-  const { getToken, userId, isSignedIn, isLoaded } = useAuth(CLERK_NATIVE_AUTH_OPTIONS);
+  const { getToken, userId, sessionId, isSignedIn, isLoaded } = useAuth(CLERK_NATIVE_AUTH_OPTIONS);
   const setClerkSignedIn = useAuthStore((s) => s.setClerkSignedIn);
   const setClerkUserId = useAuthStore((s) => s.setClerkUserId);
   const setClerkLoaded = useAuthStore((s) => s.setClerkLoaded);
@@ -387,10 +397,21 @@ function ClerkTokenBridge() {
       if (!userId) {
         return;
       }
+      if (isForgottenSession(sessionId)) {
+        setClerkTokenMinter(null, null);
+        setClerkUserId(null);
+        setClerkSignedIn(false);
+        setCloudAccess(false);
+        answerCloudSession(null);
+        setClerkLoaded(true);
+        void useAuthStore.getState().endForgottenSessions();
+        return;
+      }
       expireKeptUnsentWork();
       dropUnsentWorkKeptForOthers(userId);
       setClerkTokenMinter(getToken, () => userId ?? null);
       setClerkUserId(userId);
+      if (readPendingSignOut()) useAuthStore.getState().settleInterruptedSignOut();
       if (termsUserId !== userId) {
         void useTermsAcceptanceStore.getState().verify(userId);
       }
@@ -460,10 +481,14 @@ function ClerkTokenBridge() {
       void refreshRolloutRings();
       void registerAppTransactionForAccount(userId);
     } else {
-      // Every sign-out the person chooses retires the Cloud owner before Clerk
-      // answers, so an owner still recorded here means the session ended under them.
+      // A log out retires the Cloud owner before the SDK forgets the session, so an owner still
+      // recorded here means the session ended under them, unless a log out the person asked for
+      // was cut short, by the app being closed for example.
       const endedOwnerId = recordedCloudAccountOwnerId();
-      if (endedOwnerId !== null) oweSignInForEndedSession();
+      // Without a connection and without its stored copy the SDK shows nobody and knows nothing.
+      const clerk = getDeviceAccountsClerk();
+      const askedFor = (!clerk || isClerkLoaded(clerk)) && settlePendingSignOutOf(endedOwnerId);
+      if (endedOwnerId !== null && !askedFor) oweSignInForEndedSession();
       useRolloutStore.getState().clear();
       clearPostAuthIntent();
       if (wasSignedIn.current) {
@@ -479,9 +504,11 @@ function ClerkTokenBridge() {
       setCloudAccess(false);
       // Unsent work no record says who and how long for would stay on the phone for good.
       clearLocalCloudAccountState(
-        endedOwnerId !== null || hasKeptUnsentWork()
-          ? { keepUnsentWork: true, sessionEndedFor: endedOwnerId }
-          : {},
+        askedFor
+          ? { unsentWorkOwnerId: endedOwnerId }
+          : endedOwnerId !== null || hasKeptUnsentWork()
+            ? { keepUnsentWork: true, sessionEndedFor: endedOwnerId }
+            : {},
       );
       answerCloudSession(null);
       setClerkLoaded(true);
@@ -489,6 +516,7 @@ function ClerkTokenBridge() {
   }, [
     getToken,
     userId,
+    sessionId,
     isLoaded,
     isSignedIn,
     setClerkLoaded,
@@ -631,12 +659,12 @@ export default function RootLayout() {
           style: 'destructive',
           onPress: () => {
             void (async () => {
-              // Retired first, so the sign-out reads as chosen and not as a session that ended.
-              const ownerId = recordedCloudAccountOwnerId();
-              invalidateCloudAccount();
-              const signedOut = await clearAuthSession().catch((err: unknown) => {
-                if (ownerId !== null) activateCloudAccount(ownerId);
-                throw err;
+              // Retired before the SDK shows it, so the sign-out reads as chosen and not as a
+              // session that ended.
+              const signedOut = await clearAuthSession(() => {
+                const ownerId = recordedCloudAccountOwnerId();
+                if (ownerId !== null) owePushDeviceRelease(ownerId);
+                invalidateCloudAccount();
               });
               clearUnsentCloudWork();
               await clearBiometricFlag();

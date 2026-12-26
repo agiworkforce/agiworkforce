@@ -8,7 +8,7 @@ import {
 } from '@agiworkforce/cloud-contracts';
 import { PressableBox as Pressable } from '@/components/ui/PressableBox';
 import { Text } from '@/components/ui/Text';
-import { reportLogOutFailure } from '@/src/features/accounts/confirmSignOut';
+import { logOutOrReport } from '@/src/features/accounts/confirmSignOut';
 import { useAccountAccessNoticeStore } from '@/src/features/auth/services/accountAccessNotice';
 import { useAuthStore } from '@/src/features/auth/store';
 import { openWebContentPage } from '@/src/platform/webContentPage';
@@ -130,7 +130,7 @@ export function AccountAccessNoticeHost() {
   }, [denial]);
 
   const handleSignOut = useCallback(() => {
-    signOut().catch((error: unknown) => reportLogOutFailure(error));
+    void logOutOrReport(signOut());
   }, [signOut]);
 
   const handleOpenPage = useCallback((path: string) => {

@@ -98,6 +98,7 @@
   "logOutLosesArtifactChanges": "아직 계정에 저장되지 않음: {{titles}}. 로그아웃하면 이 변경 사항이 이 브라우저에서 지워지며 되돌릴 수 없습니다.",
   "logOutAnyway": "그래도 로그아웃",
   "logOutFailed": "로그아웃하지 못했습니다. 연결을 확인하고 다시 시도하세요.",
+  "loggingOut": "로그아웃하는 중…",
   "untitledArtifact": "제목 없음",
   "navProjects": "프로젝트",
   "navLibrary": "라이브러리",

@@ -1,6 +1,9 @@
 import { Alert } from 'react-native';
 import { useAuthStore } from '@/src/features/auth/store';
+import i18n from '@/src/i18n';
+import { showToast } from '@/src/shared/components/Toast';
 import {
+  DeviceAccountError,
   activeDeviceAccount,
   deviceAccountErrorMessage,
   planSignOutHandover,
@@ -16,22 +19,47 @@ export function signOutMessage(accounts: DeviceAccounts, email: string | null | 
     : `Log out of ${ending} on this device?`;
 }
 
-/** Says that a log out did not end the session, and offers to finish it. */
+const SAY_IT_TAKES_TIME_MS = 1_000;
+
+/** Says that a log out failed, or that nobody could say what became of it, and offers another try. */
 export function reportLogOutFailure(error: unknown, onBusyChange?: (busy: boolean) => void): void {
-  Alert.alert('Log out failed', deviceAccountErrorMessage(error, 'sign-out'), [
-    { text: 'Not now', style: 'cancel' },
-    {
-      text: 'Try again',
-      onPress: () => {
-        onBusyChange?.(true);
-        void useAuthStore
-          .getState()
-          .finishSignOut()
-          .catch((again: unknown) => reportLogOutFailure(again, onBusyChange))
-          .finally(() => onBusyChange?.(false));
+  const unknown = error instanceof DeviceAccountError && error.outcomeUnknown;
+  Alert.alert(
+    unknown ? i18n.t('auth:logOutUnconfirmedTitle') : 'Log out failed',
+    deviceAccountErrorMessage(error, 'sign-out'),
+    [
+      { text: 'Not now', style: 'cancel' },
+      {
+        text: 'Try again',
+        onPress: () => {
+          onBusyChange?.(true);
+          void logOutOrReport(useAuthStore.getState().finishSignOut(), onBusyChange).finally(() =>
+            onBusyChange?.(false),
+          );
+        },
       },
-    },
-  ]);
+    ],
+  );
+}
+
+/**
+ * Waits for a log out the person asked for, says so when it takes a while, since the account stays
+ * on screen until its session is over, and offers another try when it fails. True once it worked.
+ */
+export async function logOutOrReport(
+  leaving: Promise<void>,
+  onBusyChange?: (busy: boolean) => void,
+): Promise<boolean> {
+  const slow = setTimeout(() => showToast(i18n.t('common:loggingOut')), SAY_IT_TAKES_TIME_MS);
+  try {
+    await leaving;
+    return true;
+  } catch (error) {
+    reportLogOutFailure(error, onBusyChange);
+    return false;
+  } finally {
+    clearTimeout(slow);
+  }
 }
 
 /**
@@ -60,10 +88,7 @@ export function confirmSignOut(
           return;
         }
         onBusyChange?.(true);
-        void auth
-          .signOut()
-          .catch((error: unknown) => reportLogOutFailure(error, onBusyChange))
-          .finally(() => onBusyChange?.(false));
+        void logOutOrReport(auth.signOut(), onBusyChange).finally(() => onBusyChange?.(false));
       },
     },
   ]);

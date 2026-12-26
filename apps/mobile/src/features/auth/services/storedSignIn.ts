@@ -1,5 +1,7 @@
+import { resourceCache } from '@clerk/expo/resource-cache';
 import * as SecureStore from 'expo-secure-store';
 import { CLERK_PUBLISHABLE_KEY } from '@/src/integrations/clerk';
+import { forgetSessions } from './pendingSignOut';
 
 /** The key `@clerk/expo/token-cache` stores the Clerk client token under (CLERK_CLIENT_JWT_KEY in the SDK). */
 export const CLERK_CLIENT_TOKEN_KEY = '__clerk_client_jwt';
@@ -22,7 +24,24 @@ export function clerkResourceCacheBase(name: string, publishableKey: string): st
   return `${name}_${publishableKey.split('=').join('')}`;
 }
 
+async function storedSessionIds(): Promise<string[]> {
+  try {
+    const base = clerkResourceCacheBase('__clerk_cache_client', CLERK_PUBLISHABLE_KEY);
+    const copy = await resourceCache().get(base);
+    const client = (copy ? JSON.parse(copy) : null) as { sessions?: { id?: unknown }[] } | null;
+    return (client?.sessions ?? []).flatMap(({ id }) => (typeof id === 'string' ? [id] : []));
+  } catch (error) {
+    console.warn('[auth] the sessions stored on this device could not be read:', error);
+    return [];
+  }
+}
+
+/**
+ * The sessions in the copy are written down as forgotten first: the native half of the SDK can
+ * bring them back, and the copy is the only place that names them before the SDK has loaded.
+ */
 export async function forgetClerkOfflineCopy(): Promise<void> {
+  forgetSessions(await storedSessionIds());
   for (const name of CLERK_RESOURCE_CACHE_NAMES) {
     const base = clerkResourceCacheBase(name, CLERK_PUBLISHABLE_KEY);
     for (const slot of ['A', 'B']) {
@@ -51,7 +70,8 @@ export async function forgetClerkClientToken(): Promise<void> {
 
 /**
  * Signs this device out where the Clerk SDK cannot: before it has loaded, or without a server.
- * The token is the only way back into the session, so nothing on the phone can resume it.
+ * The native half of the SDK keeps a copy of the token that JavaScript cannot remove; a session it
+ * brings back is not shown and is ended then (`endForgottenSessions`).
  */
 export async function forgetStoredSignIn(): Promise<void> {
   await forgetClerkClientToken();

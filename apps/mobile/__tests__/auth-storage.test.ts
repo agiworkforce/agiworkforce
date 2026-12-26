@@ -26,7 +26,19 @@ jest.mock('../services/authSession', () => ({
 const _cloudAuthMock = require('../services/authSession') as {
   getAuthToken: jest.Mock;
 };
-const mockEndDeviceSession = jest.fn();
+const mockEndClerkSessions = jest.fn();
+const mockForgetClerkSessions = jest.fn(async (..._args: unknown[]) => undefined);
+
+jest.mock('../services/endClerkSession', () => ({
+  ...jest.requireActual('../services/endClerkSession'),
+  endClerkSessions: (...args: unknown[]) => mockEndClerkSessions(...args),
+  forgetClerkSessions: (...args: unknown[]) => mockForgetClerkSessions(...args),
+}));
+jest.mock('../src/integrations/clerk', () => ({
+  ...jest.requireActual('../src/integrations/clerk'),
+  getClerkSurfaceToken: async () => 'captured-surface-proof',
+}));
+
 const mockSession = { id: 'session-123' };
 const mockDeviceClerk = { session: mockSession, client: { signedInSessions: [mockSession] } };
 
@@ -35,7 +47,6 @@ jest.mock('../src/features/accounts/deviceAccounts', () => ({
   activeDeviceSessionId: () => mockSession.id,
   readDeviceAccounts: () => ({ multiSession: false, accounts: [] }),
   planSignOutHandover: () => null,
-  endDeviceSession: (...args: unknown[]) => mockEndDeviceSession(...args),
   deviceAccountErrorMessage: () => 'Could not log out of this account. Try again.',
   DeviceAccountError: class DeviceAccountError extends Error {},
 }));
@@ -79,6 +90,7 @@ jest.mock('../src/features/artifacts/store', () => ({
 
 jest.mock('../src/features/chat/store/appModeStore', () => ({
   useChatAppModeStore: {
+    getState: () => ({ appMode: 'cloud' }),
     setState: jest.fn(),
   },
 }));
@@ -277,12 +289,20 @@ function resetAuthStore() {
   });
 }
 
+/** Our own server is told in the background: a log out does not wait for it. */
+async function signOutAndTellServer() {
+  await act(async () => {
+    await getState().signOut();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+}
+
 describe('authStore, secure storage persistence', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     resetAuthStore();
 
-    mockEndDeviceSession.mockResolvedValue(undefined);
+    mockEndClerkSessions.mockResolvedValue(null);
     mockGetAuthToken.mockResolvedValue('captured-clerk-jwt');
     _pushTokenCleanupMock.releasePushDeviceRegistration.mockResolvedValue(undefined);
 
@@ -302,8 +322,8 @@ describe('authStore, secure storage persistence', () => {
     });
   });
 
-  it('clears the signed-in account and still rejects when cloud-session cleanup fails (always-clear guarantee)', async () => {
-    mockEndDeviceSession.mockRejectedValue(new Error('Network error'));
+  it('keeps the signed-in account and rejects when its session could not be ended', async () => {
+    mockEndClerkSessions.mockRejectedValue(new Error('Network error'));
 
     useAuthStore.setState({ isClerkSignedIn: true, clerkUserId: 'user-123' });
 
@@ -311,12 +331,14 @@ describe('authStore, secure storage persistence', () => {
       await expect(getState().signOut()).rejects.toThrow('Could not log out of this account.');
     });
 
-    expect(getState().isClerkSignedIn).toBe(false);
-    expect(getState().clerkUserId).toBeNull();
+    expect(getState().isClerkSignedIn).toBe(true);
+    expect(getState().clerkUserId).toBe('user-123');
+    expect(mockClearCloudArtifacts).not.toHaveBeenCalled();
+    expect(mockForgetClerkSessions).not.toHaveBeenCalled();
   });
 
   it('signOut resets settings sync cursor and clears personalization (account-B isolation)', async () => {
-    useAuthStore.setState({ isClerkSignedIn: true });
+    useAuthStore.setState({ isClerkSignedIn: true, clerkUserId: 'user-123' });
 
     await act(async () => {
       await getState().signOut();
@@ -345,7 +367,7 @@ describe('authStore, secure storage persistence', () => {
   });
 
   it('signOut clears every cached account entitlement (no stale plan/tool grants)', async () => {
-    useAuthStore.setState({ isClerkSignedIn: true });
+    useAuthStore.setState({ isClerkSignedIn: true, clerkUserId: 'user-123' });
 
     await act(async () => {
       await getState().signOut();
@@ -355,7 +377,7 @@ describe('authStore, secure storage persistence', () => {
   });
 
   it('signOut atomically returns the persisted app mode to Local', async () => {
-    useAuthStore.setState({ isClerkSignedIn: true });
+    useAuthStore.setState({ isClerkSignedIn: true, clerkUserId: 'user-123' });
 
     await act(async () => {
       await getState().signOut();
@@ -364,28 +386,33 @@ describe('authStore, secure storage persistence', () => {
     expect(_appModeMock.useChatAppModeStore.setState).toHaveBeenCalledWith({ appMode: 'local' });
   });
 
-  it('fails closed immediately while external Clerk sign-out is still pending', async () => {
-    let resolveExternalSignOut: (() => void) | undefined;
-    mockEndDeviceSession.mockReturnValue(
-      new Promise<void>((resolve) => {
+  it('leaves the account on screen until its session is over', async () => {
+    let resolveExternalSignOut: ((client: null) => void) | undefined;
+    mockEndClerkSessions.mockReturnValue(
+      new Promise<null>((resolve) => {
         resolveExternalSignOut = resolve;
       }),
     );
-    useAuthStore.setState({ isClerkSignedIn: true });
+    useAuthStore.setState({ isClerkSignedIn: true, clerkUserId: 'user-123' });
 
     const pendingSignOut = getState().signOut();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(mockEndClerkSessions).toHaveBeenCalledTimes(1);
+    expect(getState().isClerkSignedIn).toBe(true);
+    expect(_appModeMock.useChatAppModeStore.setState).not.toHaveBeenCalled();
 
-    expect(getState().isClerkSignedIn).toBe(false);
-    expect(_appModeMock.useChatAppModeStore.setState).toHaveBeenCalledWith({ appMode: 'local' });
-
-    resolveExternalSignOut?.();
+    resolveExternalSignOut?.(null);
     await act(async () => {
       await pendingSignOut;
     });
+    expect(getState().isClerkSignedIn).toBe(false);
+    expect(_appModeMock.useChatAppModeStore.setState).toHaveBeenCalledWith({ appMode: 'local' });
   });
 
   it('signOut clears cloud artifacts (account-B isolation)', async () => {
-    useAuthStore.setState({ isClerkSignedIn: true });
+    useAuthStore.setState({ isClerkSignedIn: true, clerkUserId: 'user-123' });
 
     await act(async () => {
       await getState().signOut();
@@ -395,42 +422,41 @@ describe('authStore, secure storage persistence', () => {
   });
 
   it('signOut unregisters the device push token (account-B push-notification isolation)', async () => {
-    useAuthStore.setState({ isClerkSignedIn: true });
+    useAuthStore.setState({ isClerkSignedIn: true, clerkUserId: 'user-123' });
 
-    await act(async () => {
-      await getState().signOut();
-    });
+    await signOutAndTellServer();
 
     expect(_pushTokenCleanupMock.releasePushDeviceRegistration).toHaveBeenCalledWith(
       'captured-clerk-jwt',
       'session',
+      'captured-surface-proof',
     );
   });
 
-  it('attempts the authenticated push-token DELETE before clearing Clerk credentials', async () => {
-    useAuthStore.setState({ isClerkSignedIn: true });
+  it('tells our own server about the session only once it is over', async () => {
+    useAuthStore.setState({ isClerkSignedIn: true, clerkUserId: 'user-123' });
 
-    await act(async () => {
-      await getState().signOut();
-    });
+    await signOutAndTellServer();
 
     const cleanupOrder =
       _pushTokenCleanupMock.releasePushDeviceRegistration.mock.invocationCallOrder[0];
-    const clerkClearOrder = mockEndDeviceSession.mock.invocationCallOrder[0];
-    expect(cleanupOrder).toBeLessThan(clerkClearOrder);
+    const sessionEndOrder = mockEndClerkSessions.mock.invocationCallOrder[0];
+    expect(cleanupOrder).toBeGreaterThan(sessionEndOrder);
   });
 
-  it('revokes the Siri token with the captured session before clearing Clerk credentials', async () => {
-    useAuthStore.setState({ isClerkSignedIn: true });
+  it('revokes the Siri token with what the session proved itself with while it was alive', async () => {
+    useAuthStore.setState({ isClerkSignedIn: true, clerkUserId: 'user-123' });
 
-    await act(async () => {
-      await getState().signOut();
-    });
+    await signOutAndTellServer();
 
     const revoke = jest.mocked(revokeAskIntentForSignOut);
-    expect(revoke).toHaveBeenCalledWith('captured-clerk-jwt', { hadToken: false });
-    expect(revoke.mock.invocationCallOrder[0]).toBeLessThan(
-      mockEndDeviceSession.mock.invocationCallOrder[0],
+    expect(revoke).toHaveBeenCalledWith(
+      'captured-clerk-jwt',
+      { hadToken: false },
+      'captured-surface-proof',
+    );
+    expect(mockGetAuthToken.mock.invocationCallOrder[0]).toBeLessThan(
+      mockEndClerkSessions.mock.invocationCallOrder[0],
     );
   });
 });
