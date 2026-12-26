@@ -290,6 +290,7 @@ import { useBillingStore } from '@shared/stores/web-auth-store';
 import { getProviderModeForModel } from '@shared/lib/provider-mode-for-model';
 import { freeQuotaSelection } from '../../lib/free-quota-selection';
 import { useFreeTrialStore } from '../../stores/freeTrialStore';
+import { isMessageHeld, isMessageUnsent } from '../../lib/cached-transcript';
 import { useVoiceSessionStore } from '../../stores/voice-session-store';
 import { useResearchPanelStore } from '../../stores/research-panel-store';
 
@@ -606,6 +607,60 @@ describe('the chat intelligence control in voice settings', () => {
     await renderVoiceSurface();
 
     expect(chatIntelligence()).toBeUndefined();
+  });
+});
+
+describe('a spoken turn', () => {
+  async function speak(id: string, status: number, final = true): Promise<void> {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        const body = init?.body ? (JSON.parse(String(init.body)) as { id?: string }) : {};
+        return Response.json({ message: { id: body.id } }, { status });
+      }),
+    );
+    signIn('premium');
+    await renderPage();
+    act(() => useVoiceSessionStore.getState().dispatch({ type: VOICE_SESSION_EVENT.enter }));
+    await screen.findByTestId('voice-surface');
+    const onTranscript = mocks.voiceSurfaceProps?.['onTranscript'] as (
+      conversationId: string,
+      turn: Record<string, unknown>,
+      authority: Record<string, unknown>,
+    ) => void;
+    const authority = {
+      isCurrent: () => true,
+      assertCurrent: () => undefined,
+      getToken: async () => 'fixture-token',
+      fetch: (input: string, init?: RequestInit) => fetch(input, init),
+    };
+    await act(async () => {
+      onTranscript(CONVERSATION_ID, { turnId: id, role: 'user', text: 'spoken', final }, authority);
+    });
+  }
+
+  it('is known to be unsent when its save was refused, so no later message names it', async () => {
+    const id = crypto.randomUUID();
+    await speak(id, 400);
+
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    expect(isMessageUnsent(id)).toBe(true);
+    expect(useChatStore.getState().messages.at(-1)?.id).toBe(id);
+  });
+
+  it('is unsent while it is still being spoken', async () => {
+    const id = crypto.randomUUID();
+    await speak(id, 200, false);
+
+    expect(isMessageUnsent(id)).toBe(true);
+  });
+
+  it('is named as a parent once it was saved', async () => {
+    const id = crypto.randomUUID();
+    await speak(id, 200);
+
+    await waitFor(() => expect(isMessageHeld(id)).toBe(true));
+    expect(isMessageUnsent(id)).toBe(false);
   });
 });
 
