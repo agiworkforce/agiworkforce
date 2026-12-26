@@ -49,7 +49,7 @@ import type {
 } from '@/features/chat/components/dialogs/UpgradePlanDialog';
 import { SendButton } from './SendButton';
 import { ComposerInput } from './ComposerInput';
-import { composerFocusEvents } from '@agiworkforce/unified-chat/composer-focus';
+import { composerFocusEvents, markAutomaticFocus } from '@agiworkforce/unified-chat/composer-focus';
 import { ImageMaskDialog, type ImageMaskResult } from './ImageMaskDialog';
 import { ComposerFooter } from './ComposerFooter';
 import { StyleMenu, useActiveStyleName } from './StyleMenu';
@@ -2366,7 +2366,7 @@ const ChatComposerNewComponent = ({
       if (tag === 'INPUT' || tag === 'TEXTAREA' || (active as HTMLElement).isContentEditable)
         return;
     }
-    composerFocusEvents.markAutomaticFocus(composerCardRef.current);
+    markAutomaticFocus(composerCardRef.current);
     focusComposer();
   }, [focusComposer]);
 
