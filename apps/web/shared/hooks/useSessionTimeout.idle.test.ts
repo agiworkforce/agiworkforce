@@ -14,7 +14,10 @@ vi.mock('@shared/stores/authentication-store', async (importOriginal) => ({
   ...(await importOriginal<ImportedModule1>()),
   useAuthStore: () => authState.value,
 }));
-vi.mock('@/lib/identity/client', () => ({ useSignOut: () => async () => undefined }));
+vi.mock('@/lib/identity/client', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  useSignOut: () => async () => undefined,
+}));
 vi.mock('@features/settings/hooks/use-settings-queries', async (importOriginal) => ({
   ...(await importOriginal<ImportedModule0>()),
   useUserSettings: () => settingsState.value,

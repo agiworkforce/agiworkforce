@@ -6,7 +6,10 @@ import { render, cleanup } from '@testing-library/react';
 vi.mock('@shared/stores/authentication-store', () => ({
   useAuthStore: () => ({ user: { id: 'u1' }, logout: vi.fn(), isAuthenticated: true }),
 }));
-vi.mock('@/lib/identity/client', () => ({ useSignOut: () => async () => undefined }));
+vi.mock('@/lib/identity/client', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  useSignOut: () => async () => undefined,
+}));
 vi.mock('@features/settings/hooks/use-settings-queries', () => ({
   useUserSettings: () => ({ data: { session_timeout: 60 } }),
 }));
