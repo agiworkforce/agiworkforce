@@ -292,14 +292,21 @@ describe('DELETE /api/chat/conversations/[id]/messages/[messageId], leaf in the 
     await expect(leafOf(await DELETE(request(true), context))).resolves.toBeNull();
   });
 
-  it('reports the untouched leaf when the delete never moved the reader', async () => {
+  it.each([
+    ['a spliced', false],
+    ['a subtree', true],
+  ])('names no leaf when %s delete left the recorded one alone', async (_mode, subtree) => {
     givenDatabase([
       owned,
       { match: LOCK, rows: [{ active_leaf_message_id: ELSEWHERE_ID }] },
       parentedTarget,
+      doomed,
     ]);
 
-    await expect(leafOf(await DELETE(request(), context))).resolves.toBe(ELSEWHERE_ID);
+    const response = await DELETE(request(subtree), context);
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({ success: true });
   });
 
   it('reports the parent a spliced delete moved the reader up to', async () => {
@@ -312,7 +319,7 @@ describe('DELETE /api/chat/conversations/[id]/messages/[messageId], leaf in the 
     await expect(leafOf(await DELETE(request(), context))).resolves.toBe(PARENT_ID);
   });
 
-  it('stays null for a conversation that never became a tree', async () => {
+  it('names no leaf for a conversation that never became a tree', async () => {
     givenDatabase([
       owned,
       { match: LOCK, rows: [{ active_leaf_message_id: null }] },
@@ -322,6 +329,6 @@ describe('DELETE /api/chat/conversations/[id]/messages/[messageId], leaf in the 
     const response = await DELETE(request(), context);
 
     expect(entry(LEAF_SET)).toBeUndefined();
-    await expect(leafOf(response)).resolves.toBeNull();
+    await expect(leafOf(response)).resolves.toBeUndefined();
   });
 });

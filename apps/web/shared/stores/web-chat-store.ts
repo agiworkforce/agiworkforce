@@ -949,7 +949,7 @@ interface ChatState {
   deleteMessage: (id: string, conversationId?: string, serverLeafId?: string | null) => void;
   /**
    * Mirror of the delete route's `?subtree=true` mode: the message goes with
-   * everything that continued from it, and the reader moves to `leafId`.
+   * everything that continued from it, and a reader inside it moves to `leafId`.
    *
    * That leaf is the route's own answer rather than a locally derived one. A
    * client holding one page of a long conversation cannot see the sibling the
@@ -1753,11 +1753,12 @@ export const useChatStore = create<ChatState>()(
               const rows = readConversationMessages(state, key);
               const doomed = new Set(subtreeIds(rows, id));
               if (doomed.size === 0) return {};
+              const readerLeafId = state.activeLeafByConversation[key] ?? null;
               return writeThread(
                 state,
                 key,
                 rows.filter((m) => !doomed.has(m.id)),
-                leafId,
+                readerLeafId !== null && !doomed.has(readerLeafId) ? readerLeafId : leafId,
               );
             },
             undefined,

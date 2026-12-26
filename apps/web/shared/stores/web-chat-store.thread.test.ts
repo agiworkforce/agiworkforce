@@ -462,6 +462,20 @@ describe('web chat store, deleting a message from the tree', () => {
       expect(useChatStore.getState().messages.map((m) => m.id)).toEqual(['u1', 'a1']);
     });
 
+    it('leaves a reader who moved to another version during the delete where they are', () => {
+      const rows = [
+        message('u1', { parentId: null, minute: 0 }),
+        message('a1', { parentId: 'u1', minute: 1, role: 'assistant' }),
+        message('a1b', { parentId: 'u1', minute: 2, role: 'assistant' }),
+        message('a1c', { parentId: 'u1', minute: 3, role: 'assistant' }),
+      ];
+      useChatStore.getState().setActiveConversationWithMessages(CONVERSATION_ID, rows, 'a1');
+
+      useChatStore.getState().deleteMessageSubtree('a1c', 'a1b', CONVERSATION_ID);
+
+      expect(selectActiveLeafId(CONVERSATION_ID)(useChatStore.getState())).toBe('a1');
+    });
+
     it('returns the conversation to its linear reading when the route answers null', () => {
       useChatStore.getState().setActiveConversationWithMessages(CONVERSATION_ID, branched(), 'a2');
 

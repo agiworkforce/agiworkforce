@@ -991,11 +991,12 @@ export function toChatSession(conversation: Conversation, messageCount: number):
 }
 
 /**
- * Answers with the leaf the route settled on, which is the one thing this client
+ * Answers with the leaf the route moved the reader to, which is the one thing this client
  * cannot work out for itself: it may hold a single page of a long conversation,
  * so the surviving sibling the server descends into can be a row it has never
  * seen. Null means the conversation has gone back to its linear reading, and
- * undefined that the route did not say.
+ * undefined that the route left the recorded leaf alone, which is no answer for a
+ * reader here: another tab or device can have put it on a different version.
  */
 async function deleteConversationMessage(params: {
   conversationId: string;
