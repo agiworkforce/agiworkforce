@@ -2,6 +2,7 @@ import type { Memento } from 'vscode';
 import { describe, expect, it } from 'vitest';
 import {
   copyTypedMessages,
+  forgetSentMessages,
   matchSentMessages,
   rememberSentMessage,
   rememberTypedText,
@@ -140,6 +141,20 @@ describe('saved message context', () => {
       expect(typedTextFor(memento, 'thread-1', text)).toBe(typed);
       expect(sentContextFor(memento, 'thread-1', text)).toEqual(context);
     }
+  });
+
+  it('forgets only as many of the newest messages of a turn as it never read', async () => {
+    const { data, memento } = store();
+    for (const typed of ['the question', 'read by the model', 'never read']) {
+      await rememberSentMessage(memento, 'thread-1', { typed, turnId: 'turn-1', context: [] });
+    }
+    await forgetSentMessages(memento, 'thread-1', 'turn-1', 0);
+    expect(JSON.stringify([...data.values()])).toContain('never read');
+    await forgetSentMessages(memento, 'thread-1', 'turn-1', 1);
+    const kept = JSON.stringify([...data.values()]);
+    expect(kept).not.toContain('never read');
+    expect(kept).toContain('the question');
+    expect(kept).toContain('read by the model');
   });
 
   it('knows a message again after a summary gave it another number, and one kept by number', async () => {

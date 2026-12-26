@@ -235,6 +235,7 @@ export async function forgetSentMessages(
   turnId: string,
   count: number,
 ): Promise<void> {
+  if (count <= 0) return;
   await updateStore(memento, (store) => {
     const thread = store[threadId];
     const ofTurn = thread?.unmatched?.filter((sent) => sent.turnId === turnId).slice(-count) ?? [];
