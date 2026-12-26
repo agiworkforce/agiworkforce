@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { PERSONAL_WORKSPACE_SELECTOR } from '@agiworkforce/types';
 import {
@@ -68,6 +68,13 @@ export function useAccountWorkspaces() {
   const owner = useWorkspaceOwner();
   const epoch = owner?.epoch;
   const canRead = !!owner && (owner.phase === 'resolving' || owner.phase === 'admitted');
+  const canRetry = owner?.phase === 'unavailable';
+  useEffect(() => {
+    if (!owner || !canRetry) return;
+    const retry = () => retryWorkspaceRead(owner);
+    window.addEventListener('online', retry);
+    return () => window.removeEventListener('online', retry);
+  }, [owner, canRetry]);
   const query = useQuery({
     queryKey: owner ? workspaceQueryKey(owner) : [...WORKSPACES_QUERY_KEY, 'unavailable'],
     enabled: canRead,
@@ -99,13 +106,14 @@ export function useAccountWorkspaces() {
   return {
     ...query,
     refetch: () => {
-      if (owner?.phase === 'unavailable') retryWorkspaceRead(owner);
+      if (owner && canRetry) retryWorkspaceRead(owner);
       else if (canRead) return query.refetch();
       return undefined;
     },
     data: admitted ? query.data : undefined,
     isLoading: canRead && query.isLoading,
     isUnavailable: !admitted && !query.isLoading,
+    canRetry,
     isSwitching: owner?.phase === 'switching',
     requiresReload: owner?.phase === 'uncertain',
   };

@@ -9,6 +9,7 @@ import {
   useMemoryView,
 } from '@/features/memory/use-cloud-memory';
 import type { CloudMemoryController } from '@/features/memory/cloud-memory-controller';
+import { useAccountWorkspaces } from '@/features/workspaces/hooks/use-workspaces';
 import { toUserMessage } from '@/lib/user-error-message';
 
 const SAVE_FAILED_MESSAGE = 'Could not save this memory. Try again.';
@@ -28,7 +29,26 @@ export function ProjectMemoryPanel(props: ProjectMemoryPanelProps) {
       controller={controller}
     />
   ) : (
-    <p role="status">Cloud memory is unavailable until your account and workspace are ready.</p>
+    <ProjectMemoryUnavailable />
+  );
+}
+
+function ProjectMemoryUnavailable() {
+  const workspace = useAccountWorkspaces();
+  if (workspace.isLoading) return <p role="status">Loading project memories...</p>;
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <p role="status">
+        {workspace.requiresReload
+          ? 'Reload this page to confirm your workspace before loading memories.'
+          : 'Cloud memory is unavailable until your account and workspace are ready.'}
+      </p>
+      {workspace.canRetry ? (
+        <Button type="button" size="sm" variant="outline" onClick={() => workspace.refetch()}>
+          Try again
+        </Button>
+      ) : null}
+    </div>
   );
 }
 
