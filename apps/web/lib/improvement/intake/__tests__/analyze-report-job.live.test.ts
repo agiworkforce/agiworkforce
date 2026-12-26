@@ -457,8 +457,15 @@ describe.skipIf(!LIVE_DATABASE_URL)('sorting a report on PostgreSQL', () => {
     it('links a likeness to a problem of another app without joining it', async () => {
       const { id, title } = await fixedIssue({ surface: 'web', liveMinutes: 60 });
       whenAsked(
-        (call) => reply({ match_ref: refOf(call, title), match_confidence: 0.6 }),
-        (call) => ({ match_ref: offered(call)[0]!.ref, match_confidence: 0.65 }),
+        // A title of its own: a known title this close would be taken for the same problem.
+        (call) =>
+          reply({
+            title: words('Terminal output stalls halfway'),
+            observed: 'The answer in the terminal stops and does not go on.',
+            match_ref: refOf(call, title),
+            match_confidence: 0.6,
+          }),
+        (call) => ({ match_ref: refOf(call, title), match_confidence: 0.65 }),
       );
       const { report, issue } = await sorted({ message: title, surface: 'cli' });
       expect(report).toMatchObject({ verdict: 'other_surface', confidence: '0.650' });
