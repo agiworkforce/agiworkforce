@@ -165,8 +165,8 @@ async function untilBlocked(): Promise<void> {
   });
 }
 
-async function pulled() {
-  const pull = await PULL(new NextRequest('https://agiworkforce.com/api/chat/sync?since=0'));
+async function pulled(since = '0') {
+  const pull = await PULL(new NextRequest(`https://agiworkforce.com/api/chat/sync?since=${since}`));
   return ChatSyncPullResponseSchema.parse(await pull.json());
 }
 
@@ -201,12 +201,14 @@ interface Chat {
   answer: (name: string, question: string) => Promise<void>;
   /** The visible path the page read gives, and the same path from a sync pull. */
   shown: () => Promise<{ page: string[]; pull: string[] }>;
+  /** Syncs as a phone does, from where it stopped, and gives the path it then shows. */
+  phone: () => () => Promise<string[]>;
   /** Runs `other` once, right after the next read that matches: another device writing in between. */
   between: (read: RegExp, other: () => Promise<void>) => void;
   /** Deletes the whole chat, as the person does from the list. */
   removeChat: () => Promise<void>;
-  /** Reads the page that starts at `offset`, and nothing else. */
-  readPage: (offset: number) => Promise<number>;
+  /** Reads the page that starts at `offset`, and nothing else, as `name<-parent`. */
+  readPage: (offset: number) => Promise<string[]>;
 }
 
 /** What every surface shows of the rows and the end it was sent. */
@@ -463,6 +465,23 @@ async function runChat(
         ),
       };
     },
+    phone: () => {
+      const held = new Map<string, Awaited<ReturnType<typeof pulled>>['messages'][number]>();
+      let cursor = '0';
+      let end: string | null | undefined;
+      return async () => {
+        const pull = await pulled(cursor);
+        cursor = pull.cursor;
+        for (const row of pull.messages) held.set(row.id, row);
+        const conversation = pull.conversations.find((row) => row.id === conversationId);
+        if (conversation) end = conversation.active_leaf_message_id;
+        const rows = [...held.values()].filter((row) => row.deleted_at === null);
+        return pathOf(
+          rows.sort((left, right) => (left.created_at < right.created_at ? -1 : 1)),
+          end,
+        ).map((known) => nameOf(known) ?? '');
+      };
+    },
     between: (read, other) => {
       pause = { read, other };
     },
@@ -471,12 +490,16 @@ async function runChat(
         conversationId,
       ]);
     },
-    readPage: async (offset) =>
-      (
-        await GET(new NextRequest(`https://agiworkforce.com/chat?offset=${offset}`), {
-          params: Promise.resolve({ id: conversationId }),
-        })
-      ).status,
+    readPage: async (offset) => {
+      const response = await GET(
+        new NextRequest(`https://agiworkforce.com/chat?offset=${offset}`),
+        { params: Promise.resolve({ id: conversationId }) },
+      );
+      const { messages } = (await response.json()) as {
+        messages: Array<{ id: string; parent_id: string | null }>;
+      };
+      return messages.map((row) => `${nameOf(row.id)}<-${nameOf(row.parent_id)}`);
+    },
   });
 }
 
@@ -1073,41 +1096,78 @@ describe.skipIf(!live)('a chat an older sync push deleted a message from', () =>
     });
   });
 
-  it('is looked over for gaps with its first page only', async () => {
+  it('is mended with its first page only, and has no gap on a later one', async () => {
     await withChat(MIDDLE_DELETED, 'a2', async (chat) => {
-      expect(await chat.readPage(1)).toBe(200);
+      expect(await chat.readPage(1)).toEqual(['q2<-q1', 'a2<-q2']);
       expect(await chat.tree()).toContain(`q2<-a1`);
-      expect(await chat.readPage(0)).toBe(200);
+      expect(await chat.readPage(0)).toEqual(['q1<-null', 'q2<-q1', 'a2<-q2']);
       expect(await chat.tree()).toContain('q2<-q1');
     });
   });
 
-  it('is read as it stands while another connection holds it', async () => {
-    await withCommittedChat(END_DELETED, 'a2', async (chat) => {
-      await database!.transaction(async (tx) => {
-        await tx.query('select id from public.web_conversations where id = $1 for update', [
-          chat.conversationId,
-        ]);
-        const started = performance.now();
-        expect(await chat.shown()).toEqual({ page: ['q1', 'a1', 'q2'], pull: ['q1', 'a1', 'q2'] });
-        expect(performance.now() - started).toBeLessThan(1_500);
-      });
-    });
-  });
+  /** Every shape such a chat has, with the turns a reader is shown of it. */
+  const BROKEN: Array<[string, SeedRow[], string | null, string[]]> = [
+    ['its end', END_DELETED, 'a2', ['q1', 'a1', 'q2']],
+    ['its middle', MIDDLE_DELETED, 'a2', ['q1', 'q2', 'a2']],
+    ['its middle, with no recorded end', MIDDLE_DELETED, null, ['q1', 'q2', 'a2']],
+    ['its middle, with the end left above it', MIDDLE_DELETED, 'q1', ['q1', 'q2', 'a2']],
+    [
+      'two messages in a row and its end',
+      [
+        ['q1', 'user', null],
+        ['a1', 'assistant', 'q1', { deleted: true }],
+        ['q2', 'user', 'a1', { deleted: true }],
+        ['a2', 'assistant', 'q2'],
+        ['q3', 'user', 'a2', { deleted: true }],
+      ],
+      'q3',
+      ['q1', 'a2'],
+    ],
+    [
+      'its end, when the turns before it name no parent',
+      [...LINEAR, ['q3', 'user', 'a2', { deleted: true }]],
+      'q3',
+      ['q1', 'a1', 'q2', 'a2'],
+    ],
+  ];
 
-  it('is read as it stands from a database that takes no writes', async () => {
-    const readOnly = new URL(liveDatabaseUrl);
-    readOnly.searchParams.set('options', '-c default_transaction_read_only=on');
-    const replica = new PostgresDatabaseAdapter({ connectionString: readOnly.toString() });
-    try {
-      await withCommittedChat(END_DELETED, 'a2', async (chat) => {
-        scope.db = replica;
-        expect(await chat.shown()).toEqual({ page: ['q1', 'a1', 'q2'], pull: ['q1', 'a1', 'q2'] });
+  it.each(BROKEN)(
+    'is shown whole while another connection holds it, without %s',
+    async (_gap, rows, leaf, whole) => {
+      await withCommittedChat(rows, leaf, async (chat) => {
+        const sync = chat.phone();
+        await database!.transaction(async (tx) => {
+          await tx.query('select id from public.web_conversations where id = $1 for update', [
+            chat.conversationId,
+          ]);
+          const started = performance.now();
+          expect(await chat.shown()).toEqual({ page: whole, pull: whole });
+          expect(performance.now() - started).toBeLessThan(1_500);
+          expect(await sync()).toEqual(whole);
+        });
+        expect(await sync()).toEqual(whole);
+        expect((await chat.shown()).page).toEqual(whole);
+        expect(await sync()).toEqual(whole);
       });
-    } finally {
-      await replica.dispose();
-    }
-  });
+    },
+  );
+
+  it.each(BROKEN)(
+    'is shown whole from a database that takes no writes, without %s',
+    async (_gap, rows, leaf, whole) => {
+      const readOnly = new URL(liveDatabaseUrl);
+      readOnly.searchParams.set('options', '-c default_transaction_read_only=on');
+      const replica = new PostgresDatabaseAdapter({ connectionString: readOnly.toString() });
+      try {
+        await withCommittedChat(rows, leaf, async (chat) => {
+          scope.db = replica;
+          expect(await chat.shown()).toEqual({ page: whole, pull: whole });
+        });
+      } finally {
+        await replica.dispose();
+      }
+    },
+  );
 
   it('ends on a message that is still there once the rest is deleted', async () => {
     await withChat(MIDDLE_DELETED, 'a2', async (chat) => {

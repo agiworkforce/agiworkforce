@@ -62,11 +62,14 @@ import {
   mendThread,
   newestDescendants,
   nextMessageTimeSql,
+  readAsMended,
   recordLine,
   resolveShownEnd,
   resolveThreadEnd,
   resolveUnrecordedLeaves,
   setActiveLeaf,
+  withMendedParent,
+  type MendedThread,
   type ThreadScope,
 } from '@/app/api/chat/conversations/[id]/messages/lib/message-thread';
 
@@ -225,21 +228,30 @@ async function handlePull(request: NextRequest) {
             ),
       ]);
     let [conversations, messages, artifacts] = await readDeltas();
-    const broken = new Map([
-      ...conversations.flatMap((row) =>
-        row.end_deleted && !row.deleted_at ? [[row.id, row.workspace_id] as const] : [],
-      ),
-      ...messages.flatMap((row) =>
-        row.parent_deleted && !row.deleted_at
-          ? [[row.conversation_id, row.workspace_id] as const]
-          : [],
-      ),
-    ]);
+    const chatsWithGaps = () =>
+      new Map([
+        ...conversations.flatMap((row) =>
+          row.end_deleted && !row.deleted_at ? [[row.id, row.workspace_id] as const] : [],
+        ),
+        ...messages.flatMap((row) =>
+          row.parent_deleted && !row.deleted_at
+            ? [[row.conversation_id, row.workspace_id] as const]
+            : [],
+        ),
+      ]);
+    const broken = chatsWithGaps();
+    const unmended = new Map<string, MendedThread>();
     if (broken.size > 0) {
       for (const [conversationId, organizationId] of broken) {
         await mendThread(db, { conversationId, userId, organizationId });
       }
       [conversations, messages, artifacts] = await readDeltas();
+      for (const conversationId of chatsWithGaps().keys()) {
+        const recordedEndId = conversations.find(
+          (row) => row.id === conversationId,
+        )?.active_leaf_message_id;
+        unmended.set(conversationId, await readAsMended(db, conversationId, recordedEndId ?? null));
+      }
     }
 
     const convSaturated = conversations.length >= MAX_CONVERSATIONS_PULL;
@@ -266,7 +278,7 @@ async function handlePull(request: NextRequest) {
           })
         : null;
     const kept = conversations.filter((conversation) => conversation.deleted_at === null);
-    const shownEnds = new Map([
+    const shownEnds = new Map<string, string | null>([
       ...(await resolveUnrecordedLeaves(
         db,
         kept.flatMap((row) => (row.active_leaf_message_id === null ? [row.id] : [])),
@@ -281,6 +293,7 @@ async function handlePull(request: NextRequest) {
           ),
         ),
       )),
+      ...[...unmended].map(([id, thread]) => [id, thread.endId] as const),
     ]);
 
     return NextResponse.json(
@@ -288,8 +301,9 @@ async function handlePull(request: NextRequest) {
         conversations: withIsoTimestamps(
           conversations.map((conversation) => ({
             ...conversation,
-            active_leaf_message_id:
-              shownEnds.get(conversation.id) ?? conversation.active_leaf_message_id ?? null,
+            active_leaf_message_id: shownEnds.has(conversation.id)
+              ? shownEnds.get(conversation.id)
+              : (conversation.active_leaf_message_id ?? null),
             ...(continuedFrom
               ? { continued_from: continuedFrom.get(conversation.id) ?? null }
               : {}),
@@ -297,7 +311,14 @@ async function handlePull(request: NextRequest) {
         ),
         messages: withIsoTimestamps(
           withoutStoredCitationMarkup(
-            messages.map((message) => withObjectMetadata(message, userId)),
+            messages.map((message) =>
+              withObjectMetadata(
+                message.deleted_at === null
+                  ? withMendedParent(message, unmended.get(message.conversation_id))
+                  : message,
+                userId,
+              ),
+            ),
           ),
         ).map(withClientMessageRole),
         artifacts: withIsoTimestamps(artifacts.map(withoutStoredCitationMarkupArtifact)),
