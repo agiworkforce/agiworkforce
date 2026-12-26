@@ -206,7 +206,8 @@ Modes are declared as runtime profiles in `harnesses.json`. [code] (packages/ai/
 - **Config errors.** A missing key throws `ProviderConfigurationError` naming the env var. A gateway with a missing or off-host base URL throws before any request. [code] (provider-adapter-service.ts:328-345; gateway-routing.ts:56-84)
 - **SSRF.** A non-allowlisted base-URL override is ignored with a warning (web) or refused (gateway). [code] (provider-adapter-service.ts:128-146)
 - **Rust conformance.** Replay fixtures freeze decode behaviour per dialect and HTTP error classification. [code] (crates/agiworkforce-llm/tests/conformance.rs:1-20)
-- **Adapter retries by SDK.** Adapters pass no retry setting to the OpenAI or Anthropic SDK constructors, so any default SDK retry applies underneath web's own retry. Not verified in the SDK source. [inferred]
+- **Adapter retries by SDK.** None. Every OpenAI and Anthropic SDK client is built with `PROVIDER_SDK_MAX_RETRIES` (0), so a 429 or an overload reaches web's rules on the first answer with the wait it named. The shared fetch (`withReconnect`) opens a connection that dropped before any answer once more and never repeats a refusal. Ollama uses a bare fetch and has neither. [code] (provider-runtime/src/retry.ts, provider-runtime/src/reconnect.ts, providers/factory/src/provider-refusal-passthrough.test.ts)
+- **Work with no turn above it.** Coding turns, scheduled completions, code review and the security scan wrap their adapter in `withSameRouteRetry`, the same rule as the chat's same-route retry without a first-token budget. [code] (provider-deadlines.ts)
 - **Worked example.** A managed Auto turn gets a 529 on the first route: it retries the same route up to the overload limit within the 40 s first-token budget, then rotates to the next admitted route, even to another model. A pinned model rotates only to another route of the same model. If the error was billing_exhausted it does not rotate (except one Auto exception). [code] (provider-deadlines.ts; managed-failover.ts)
 
 ## How it should work
@@ -291,7 +292,6 @@ Read-only note: I ran none of these. Run them on a machine that allows builds.
 - Is sign-in required for local inference on mobile and desktop? The requirement says payment is not, but I did not trace the account gate.
 - What does the mistral harness depend on? It names a package that does not exist, and I found no model route using it. Is it planned, dead, or served some other way?
 - Which HTTP methods do the /api/llm/v1 routes export (embeddings, models, route/preview, credits/balance)? I listed the route files but did not open each handler.
-- Do the OpenAI and Anthropic SDK constructors apply their own default retries under web's retry? Not verified in SDK source.
 - Are the table names routing_decision_traces and model_rollout_benchmarks present in the migrations? Taken from a doc only.
 - Are the mobile and Chrome extension provider-runtime dependencies used at build time or only left over? No source import was found in either.
 - How should audio (speech) and image providers be abstracted so a vendor swap needs no route edit? The code leaves this undecided.
