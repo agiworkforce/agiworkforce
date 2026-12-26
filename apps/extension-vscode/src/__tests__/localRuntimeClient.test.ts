@@ -1080,6 +1080,40 @@ describe('LocalRuntimeClient', () => {
     await client.dispose();
   });
 
+  it('passes on that earlier steps of the chat were summarized', async () => {
+    const runtime = fakeRuntime();
+    const client = new LocalRuntimeClient({
+      workspaceTrusted: () => true,
+      cliPath: 'agi',
+      cwd: '/workspace',
+      clientVersion: '0.3.0',
+      spawn: runtime.spawn,
+    });
+    const events: unknown[] = [];
+    client.onEvent((event) =>
+      events.push(event.type === 'agent_event' ? event.envelope.event : event.type),
+    );
+    await client.initialize();
+    const compacted = { type: 'context-compacted', beforeTokens: 9_016, afterTokens: 4_100 };
+    runtime.stdout.write(
+      `${JSON.stringify({
+        method: 'turn/agent_event',
+        params: {
+          schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
+          sessionId: 'thread-1',
+          turnId: 'turn-1',
+          sequence: 0,
+          emittedAtMs: 1_784_335_200_000,
+          event: compacted,
+        },
+      })}\n`,
+    );
+    await new Promise((resolve) => setImmediate(resolve));
+
+    expect(events).toEqual([compacted]);
+    await client.dispose();
+  });
+
   it('skips an agent event kind it does not know and files an unknown tool category under other', async () => {
     const runtime = fakeRuntime();
     const client = new LocalRuntimeClient({

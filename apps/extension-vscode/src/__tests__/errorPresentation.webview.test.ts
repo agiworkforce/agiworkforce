@@ -201,6 +201,27 @@ describe('presentTurnFailure', () => {
     }
   });
 
+  it('names the remedy when a model on this machine was loaded with too little', () => {
+    const tooLong = { ...base, code: 'context_window_exceeded', action: 'none' as const };
+    const figures = 'LM Studio loaded fixture-model with 8,192 tokens of context.';
+    expect(
+      presentTurnFailure({ ...tooLong, provider: 'lmstudio', message: figures }),
+    ).toMatchObject({
+      headline:
+        'This chat is longer than what LM Studio loaded the model for. Raise the context length in LM Studio and load the model again: coding needs about 25,000 tokens or more.',
+      detail: figures,
+    });
+    expect(presentTurnFailure({ ...tooLong, provider: 'ollama' }).headline).toContain(
+      'Raise the context length in Ollama',
+    );
+    for (const provider of ['deepseek', undefined]) {
+      expect(
+        presentTurnFailure({ ...tooLong, ...(provider === undefined ? {} : { provider }) })
+          .headline,
+      ).toBe('This conversation is longer than the model can read at once.');
+    }
+  });
+
   it('says a spent free allowance is shared by the plan, not a limit on the reader', () => {
     const spent = presentTurnFailure({
       ...base,

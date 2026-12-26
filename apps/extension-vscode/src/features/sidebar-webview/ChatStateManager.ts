@@ -7619,7 +7619,17 @@ export class ChatStateManager {
         const { message, code } = event.envelope.event;
         this._unfinishedTurn = { turnId: event.turnId, message, code };
       }
-      this._foldAgentEvent(event.envelope);
+      if (!this._foldAgentEvent(event.envelope)) return;
+      if (event.envelope.event.type === 'context-compacted') {
+        this._post({
+          type: 'progressUpdate',
+          payload: {
+            progressId: `context:${event.envelope.sequence}`,
+            summary: t('chatNotice.stepsSummarized'),
+            status: 'completed',
+          },
+        });
+      }
       return;
     }
     if (

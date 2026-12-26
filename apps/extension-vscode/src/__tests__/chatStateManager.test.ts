@@ -5714,6 +5714,37 @@ describe('ChatStateManager local turn lifecycle', () => {
     await turn.finish();
   });
 
+  it('says once that earlier steps of a running turn were summarized', async () => {
+    const harness = makeHarness();
+    const turn = await runApprovalTurn(harness);
+    const summarized = {
+      type: 'agent_event',
+      threadId: 'thread-1',
+      turnId: 'turn-1',
+      envelope: {
+        sessionId: 'thread-1',
+        turnId: 'turn-1',
+        sequence: 9,
+        emittedAtMs: 0,
+        event: { type: 'context-compacted', beforeTokens: 9_016, afterTokens: 4_100 },
+      },
+    } as unknown as LocalRuntimeEvent;
+    harness.emit(summarized);
+    harness.emit(summarized);
+    await turn.finish();
+
+    expect(harness.posted.filter((message) => message.type === 'progressUpdate')).toEqual([
+      {
+        type: 'progressUpdate',
+        payload: {
+          progressId: 'context:9',
+          summary: 'Earlier steps were summarized to make room.',
+          status: 'completed',
+        },
+      },
+    ]);
+  });
+
   it('says a turn ran out of steps, and says nothing on the turn after it', async () => {
     const harness = makeHarness();
     const turn = await runApprovalTurn(harness);

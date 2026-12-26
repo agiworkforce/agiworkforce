@@ -444,6 +444,9 @@ function recoveryOffer(href: string | undefined): ChatErrorAction | undefined {
   return { kind: 'open-recovery', label: t(label) };
 }
 
+/** The person decides what these servers load a model with, so they can raise it. */
+const SERVED_ON_THIS_DEVICE: ReadonlySet<string> = new Set(['lmstudio', 'ollama']);
+
 function failureHeadline(failure: TurnFailureShape, provider: string): string {
   const wait = statedWait(failure.retryAfterSeconds);
   switch (failure.code) {
@@ -475,7 +478,9 @@ function failureHeadline(failure: TurnFailureShape, provider: string): string {
     case 'stream_interrupted':
       return t('chatError.stoppedPartWay', { provider });
     case 'context_window_exceeded':
-      return t('chatError.tooLong');
+      return SERVED_ON_THIS_DEVICE.has(failure.provider ?? '')
+        ? t('chatError.localContextTooSmall', { provider })
+        : t('chatError.tooLong');
     case 'output_limit_reached':
       return t('chatError.outputLimit');
     case 'refused_by_safety':
