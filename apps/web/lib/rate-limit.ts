@@ -898,6 +898,16 @@ export const rateLimitConfigs = {
     window: '1 m', // One specialist: an open case polled every 5 s, inbox and live list, plus writes.
     failClosed: true, // Staff surface over customer data: block if the limiter cannot count.
   },
+  'admin-improvement': {
+    limit: 120,
+    window: '1 m', // One person: the open list polled every 15 s, an open problem every 5 s, plus writes.
+    failClosed: true, // Staff surface that can merge and deploy: block if the limiter cannot count.
+  },
+  'improvement-runner': {
+    limit: 240,
+    window: '1 m', // One runner: a claim or watch every 30 s, a heartbeat every 20 s, steps and history.
+    failClosed: true, // Machine surface that changes engineering state.
+  },
   'support-tickets-read': {
     limit: 120,
     window: '1 h',

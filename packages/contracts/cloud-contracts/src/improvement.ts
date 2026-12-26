@@ -274,6 +274,16 @@ export const IMPROVEMENT_TASK_STATES = [
 ] as const;
 export type ImprovementTaskState = (typeof IMPROVEMENT_TASK_STATES)[number];
 
+/** It waits for a runner or is with one, so it can still be stopped. */
+export function isActiveImprovementTask(state: ImprovementTaskState): boolean {
+  return state === 'queued' || state === 'running';
+}
+
+/** It ended without doing what it was asked, so it can be tried again. */
+export function endedShortOfImprovement(state: ImprovementTaskState): boolean {
+  return state === 'failed' || state === 'blocked' || state === 'cancelled';
+}
+
 export const IMPROVEMENT_STEP_STATES = ['passed', 'failed', 'skipped'] as const;
 export type ImprovementStepState = (typeof IMPROVEMENT_STEP_STATES)[number];
 

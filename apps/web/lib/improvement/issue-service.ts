@@ -58,6 +58,14 @@ export class IssueEvidenceMissingError extends Error {
   }
 }
 
+/** Joining this problem to another would leave its pull request on a closed duplicate. */
+export class IssueHasFixError extends Error {
+  constructor(readonly pullRequestNumber: number) {
+    super(`Pull request ${pullRequestNumber} belongs to this product problem`);
+    this.name = 'IssueHasFixError';
+  }
+}
+
 export interface IssueRecord {
   id: string;
   number: number;
@@ -308,7 +316,8 @@ export async function transitionIssue(
 
 /**
  * Folds one issue into another: its reports move, it closes as a duplicate and keeps its own
- * history. The target is read through its own duplicate link, so a chain never forms.
+ * history. The target is read through its own duplicate link, so a chain never forms. An issue
+ * with a fix stays: what becomes of the fix is told to its own issue and to nobody else.
  */
 export async function mergeIssueInto(
   tx: DatabaseAdapter,
@@ -324,6 +333,12 @@ export async function mergeIssueInto(
   if (target.status === 'duplicate') {
     throw new IssueEvidenceMissingError('duplicate', 'a target that is not itself a duplicate');
   }
+  const [fix] = await tx.query<{ pull_request_number: number }>(
+    `select pull_request_number from public.improvement_fixes
+      where issue_id = $1::uuid and state <> 'closed' order by created_at desc limit 1`,
+    [input.issueId],
+  );
+  if (fix) throw new IssueHasFixError(fix.pull_request_number);
   const moved = await transitionIssue(tx, {
     issueId: input.issueId,
     to: 'duplicate',

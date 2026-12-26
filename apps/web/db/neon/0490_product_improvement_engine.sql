@@ -317,7 +317,7 @@ create table if not exists public.improvement_history (
   body text not null default '' check (char_length(body) <= 2000),
   state text not null check (state in ('open', 'closed', 'merged', 'released')),
   commit_sha text check (commit_sha is null or commit_sha ~ '^[0-9a-f]{40}$'),
-  occurred_at timestamptz,
+  dated_at timestamptz,
   released_on text[] not null default '{}' check (cardinality(released_on) <= 10),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),

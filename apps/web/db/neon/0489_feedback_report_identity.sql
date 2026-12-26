@@ -10,7 +10,7 @@
 --          (offline, a server outage) need the retry to be safe.
 --
 -- Shape  : feedback gains client_report_id, made once by the client per report,
---          unique for its sender, and occurred_at, when the person wrote it, which
+--          unique for its sender, and written_at, when the person wrote it, which
 --          a queued report sends later than created_at. The key includes the
 --          account, so one person's id can never hide another person's report.
 --
@@ -25,7 +25,7 @@ begin;
 
 alter table public.feedback
   add column if not exists client_report_id text,
-  add column if not exists occurred_at timestamptz;
+  add column if not exists written_at timestamptz;
 
 alter table public.feedback
   add constraint feedback_client_report_id_shape
@@ -37,7 +37,7 @@ create unique index if not exists feedback_one_row_per_client_report
 
 comment on column public.feedback.client_report_id is
   'The id the client made for this report and keeps across retries. Unique for its sender; null for clients that send none.';
-comment on column public.feedback.occurred_at is
+comment on column public.feedback.written_at is
   'When the person wrote the report, by their device clock, for a report sent later than it was written. Null when it was sent at once.';
 
 commit;

@@ -19,12 +19,14 @@ export const SOFT_DELETED_PURGE_LEVER = 'platform.soft_deleted_purge';
 export const CHECKOUT_LEVER = 'platform.checkout';
 export const SUPPORT_AGENT_LEVER = 'platform.support_agent';
 export const PAY_PER_USE_LEVER = 'platform.pay_per_use';
+export const PRODUCT_IMPROVEMENT_LEVER = 'platform.product_improvement';
 
 export type PlatformLeverKey =
   | typeof SOFT_DELETED_PURGE_LEVER
   | typeof CHECKOUT_LEVER
   | typeof SUPPORT_AGENT_LEVER
-  | typeof PAY_PER_USE_LEVER;
+  | typeof PAY_PER_USE_LEVER
+  | typeof PRODUCT_IMPROVEMENT_LEVER;
 
 export type LeverSetting = 'on' | 'off';
 
@@ -125,6 +127,20 @@ export const PLATFORM_LEVERS: readonly PlatformLever[] = [
       'A person on Free can buy credits and use them for models, images, deep research and multi-step tasks that Free does not include.',
     offEffect:
       'Credits are sold only with a paid plan. A balance bought on Free stays, but pays for nothing until this is on again.',
+    typedPhrase: {},
+  },
+  {
+    key: PRODUCT_IMPROVEMENT_LEVER,
+    label: 'Product improvement agents',
+    envVar: 'PRODUCT_IMPROVEMENT_ENABLED',
+    envValue: () => process.env['PRODUCT_IMPROVEMENT_ENABLED'],
+    readEnv: readBooleanish,
+    unsetDefault: 'off',
+    storeUnavailable: 'off',
+    onEffect:
+      'Reports are read by an AI analyst, grouped into problems and, as far as the settings allow, investigated and fixed.',
+    offEffect:
+      'No report is analysed, no engineering task starts, running ones are told to stop, and nothing merges or deploys. Reports are still stored.',
     typedPhrase: {},
   },
 ];

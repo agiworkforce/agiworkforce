@@ -105,6 +105,8 @@
       ".": "universal",
       "./account-security": "universal",
       "./client-request": "universal",
+      "./improvement": "universal",
+      "./improvement-risk": "universal",
       "./me": "universal",
       "./staff-console": "universal",
       "./support": "universal",
