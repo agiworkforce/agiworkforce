@@ -17,6 +17,7 @@ import type {
   PluginSettingsResponse,
   SkillListResponse,
 } from '@agiworkforce/types/protocol';
+import { noticeText } from '../../platform/noticeText';
 import type {
   McpServerInspection,
   McpServerProbe,
@@ -88,7 +89,7 @@ function unavailableLabel(reason: string, noun: string): string {
 
 function reportFailure(outcome: CliCapabilityResult<unknown> | undefined): void {
   if (outcome !== undefined && outcome.status !== 'ok') {
-    void vscode.window.showErrorMessage(`${PRODUCT_NAMES.code}: ${outcome.reason}`);
+    void vscode.window.showErrorMessage(noticeText(`${PRODUCT_NAMES.code}: ${outcome.reason}`));
   }
 }
 
@@ -139,7 +140,9 @@ function pickOnce(surface: ManagedSurface, noun: string): Promise<ManagedFollowU
         reportFailure(await item.run());
       } catch (error) {
         void vscode.window.showErrorMessage(
-          `${PRODUCT_NAMES.code}: ${error instanceof Error ? error.message : String(error)}`,
+          noticeText(
+            `${PRODUCT_NAMES.code}: ${error instanceof Error ? error.message : String(error)}`,
+          ),
         );
       }
       running = false;
@@ -166,7 +169,9 @@ async function showManagedSurface(surface: ManagedSurface, noun: string): Promis
       reportFailure(await followUp.run());
     } catch (error) {
       void vscode.window.showErrorMessage(
-        `${PRODUCT_NAMES.code}: ${error instanceof Error ? error.message : String(error)}`,
+        noticeText(
+          `${PRODUCT_NAMES.code}: ${error instanceof Error ? error.message : String(error)}`,
+        ),
       );
     }
     if (!followUp.reopen) return;
@@ -459,7 +464,7 @@ async function updatePlugin(
   const result = await vscode.window.withProgress(
     {
       location: vscode.ProgressLocation.Notification,
-      title: t('pluginUpdate.progress', { name: plugin.name }),
+      title: noticeText(t('pluginUpdate.progress', { name: plugin.name })),
     },
     () => adapter.call<PluginUpdate>('pluginsUpdate', plugin.id),
   );
@@ -467,13 +472,15 @@ async function updatePlugin(
   const { updated, previousVersion, version } = result.value;
   const name = plugin.name;
   void vscode.window.showInformationMessage(
-    !updated
-      ? t('pluginUpdate.upToDate', { name })
-      : version === undefined
-        ? t('pluginUpdate.updated', { name })
-        : previousVersion === undefined || previousVersion === version
-          ? t('pluginUpdate.updatedTo', { name, to: version })
-          : t('pluginUpdate.updatedFromTo', { name, from: previousVersion, to: version }),
+    noticeText(
+      !updated
+        ? t('pluginUpdate.upToDate', { name })
+        : version === undefined
+          ? t('pluginUpdate.updated', { name })
+          : previousVersion === undefined || previousVersion === version
+            ? t('pluginUpdate.updatedTo', { name, to: version })
+            : t('pluginUpdate.updatedFromTo', { name, from: previousVersion, to: version }),
+    ),
   );
   return undefined;
 }
@@ -778,7 +785,7 @@ async function showMcpServerTools(
   const result = await vscode.window.withProgress(
     {
       location: vscode.ProgressLocation.Notification,
-      title: `${PRODUCT_NAMES.code}: starting ${name}`,
+      title: noticeText(`${PRODUCT_NAMES.code}: starting ${name}`),
     },
     () => adapter.call<McpServerToolsResponse>('mcpTools', name),
   );
@@ -826,7 +833,7 @@ async function testMcpServer(adapter: CliCapabilityAdapter, name: string): Retur
   const result = await vscode.window.withProgress(
     {
       location: vscode.ProgressLocation.Notification,
-      title: `${PRODUCT_NAMES.code}: testing ${name}`,
+      title: noticeText(`${PRODUCT_NAMES.code}: testing ${name}`),
     },
     () => adapter.call<McpServerProbe>('mcpTest', name),
   );
@@ -834,7 +841,7 @@ async function testMcpServer(adapter: CliCapabilityAdapter, name: string): Retur
   const probe = result.value;
   if (probe.connected) {
     void vscode.window.showInformationMessage(
-      tPlural('mcp.connected', probe.toolCount, { name, ms: probe.elapsedMs }),
+      noticeText(tPlural('mcp.connected', probe.toolCount, { name, ms: probe.elapsedMs })),
     );
     return undefined;
   }
@@ -850,7 +857,10 @@ async function showMcpServerDetails(
   name: string,
 ): ReturnType<ManagedRun> {
   const result = await vscode.window.withProgress(
-    { location: vscode.ProgressLocation.Notification, title: t('mcpDetails.checking', { name }) },
+    {
+      location: vscode.ProgressLocation.Notification,
+      title: noticeText(t('mcpDetails.checking', { name })),
+    },
     () => adapter.call<McpServerInspection>('mcpInspect', name),
   );
   if (result.status !== 'ok') return result;
@@ -954,7 +964,7 @@ export async function reviewMcpApproval(
 ): Promise<void> {
   const read = await adapter.call<McpApprovalRequest>('mcpApprovalRead', name, scope);
   if (read.status !== 'ok') {
-    void vscode.window.showWarningMessage(`${PRODUCT_NAMES.code}: ${read.reason}`);
+    void vscode.window.showWarningMessage(noticeText(`${PRODUCT_NAMES.code}: ${read.reason}`));
     return;
   }
   let request = read.value;
@@ -972,19 +982,21 @@ export async function reviewMcpApproval(
       request.fingerprint,
     );
     if (granted.status !== 'ok') {
-      void vscode.window.showErrorMessage(`${PRODUCT_NAMES.code}: ${granted.reason}`);
+      void vscode.window.showErrorMessage(noticeText(`${PRODUCT_NAMES.code}: ${granted.reason}`));
       return;
     }
     if (granted.value.status === 'granted') {
       void vscode.window.showInformationMessage(
-        `${PRODUCT_NAMES.code}: “${name}” is approved and starts with the next chat.`,
+        noticeText(`${PRODUCT_NAMES.code}: “${name}” is approved and starts with the next chat.`),
       );
       return;
     }
     request = granted.value.request;
   }
   void vscode.window.showWarningMessage(
-    `${PRODUCT_NAMES.code}: “${name}” kept changing while you reviewed it, so nothing was approved.`,
+    noticeText(
+      `${PRODUCT_NAMES.code}: “${name}” kept changing while you reviewed it, so nothing was approved.`,
+    ),
   );
 }
 
@@ -1658,7 +1670,9 @@ async function setProviderKey(
   );
   if (result.status === 'ok') {
     void vscode.window.showInformationMessage(
-      `${PRODUCT_NAMES.code}: ${provider.label} models are now under Your providers in the model picker.`,
+      noticeText(
+        `${PRODUCT_NAMES.code}: ${provider.label} models are now under Your providers in the model picker.`,
+      ),
     );
   }
   return result;

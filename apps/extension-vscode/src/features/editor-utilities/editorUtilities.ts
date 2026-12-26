@@ -1,5 +1,6 @@
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 import * as vscode from 'vscode';
+import { noticeText } from '../../platform/noticeText';
 import { describeOutboundRefusal } from '../../core/outboundContentGuard';
 import { redactWithPolicy } from '@agiworkforce/utils/secret-redaction';
 
@@ -27,7 +28,7 @@ export function setEditorUtilityChat(sink?: (prompt: string) => void | PromiseLi
 
 export async function runEditorUtility(built: EditorUtilityPrompt): Promise<void> {
   if (!built.ok) {
-    vscode.window.showWarningMessage(`${PRODUCT_NAMES.code}: ${built.message}`);
+    vscode.window.showWarningMessage(noticeText(`${PRODUCT_NAMES.code}: ${built.message}`));
     return;
   }
   if (askChat === undefined) {

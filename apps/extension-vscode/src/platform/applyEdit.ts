@@ -1,6 +1,7 @@
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { diffLineBlocks } from '@agiworkforce/utils';
 import * as vscode from 'vscode';
+import { noticeText } from './noticeText';
 import { t } from '../l10n';
 import { supportsVersionedEditorEdits } from './versionedEditorEdits';
 
@@ -71,11 +72,11 @@ function announceReview(document: vscode.TextDocument, answer: string, commandLa
   });
   const explained = answer.replace(/```[\s\S]*?```/gu, '').trim() !== '';
   if (!explained) {
-    void vscode.window.showInformationMessage(message);
+    void vscode.window.showInformationMessage(noticeText(message));
     return;
   }
   const readExplanation = t('editAction.readExplanation');
-  void vscode.window.showInformationMessage(message, readExplanation).then((choice) => {
+  void vscode.window.showInformationMessage(noticeText(message), readExplanation).then((choice) => {
     if (choice === readExplanation) void showLlmResultInNewTab(answer, commandLabel);
   });
 }
@@ -108,7 +109,7 @@ export async function applyLlmEdit(
     document.uri.toString() === expectedDocument.uri.toString();
   const showAsText = async (warning?: string): Promise<undefined> => {
     if (cancelled()) return undefined;
-    if (warning !== undefined) vscode.window.showWarningMessage(warning);
+    if (warning !== undefined) vscode.window.showWarningMessage(noticeText(warning));
     await showLlmResultInNewTab(llmResponse, commandLabel);
     return undefined;
   };

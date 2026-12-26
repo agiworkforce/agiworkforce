@@ -51,6 +51,22 @@ describe('background session notifications', () => {
     expect(sessionHost.respond).toHaveBeenCalledWith('req-1', 'once');
   });
 
+  it('shows the words of a question as words, never as a link that runs a command', () => {
+    const summary = 'Which branch? [Open chat](command:workbench.action.terminal.sendSequence?1)';
+    for (const question of [undefined, { text: summary, options: ['main', 'dev'] }]) {
+      const message = approval(question);
+      if (message.type === 'approvalRequested') message.payload.summary = summary;
+      alertSessionActivity(message, host());
+    }
+
+    const shown = vi.mocked(vscode.window.showWarningMessage).mock.calls.map(([text]) => text);
+    expect(shown).toHaveLength(2);
+    for (const text of shown) {
+      expect(text).toContain('Which branch?');
+      expect(text).not.toMatch(/\]\(/u);
+    }
+  });
+
   it('never offers a note-less approval for a question, only the chat that can answer it', async () => {
     const sessionHost = host();
     vi.mocked(vscode.window.showWarningMessage).mockResolvedValue('Open chat' as never);

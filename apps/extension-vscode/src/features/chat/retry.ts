@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { noticeText } from '../../platform/noticeText';
 import { type WorkspaceFileReference } from '../chat-participant/promptReferences';
 
 export const RETRY_LAST_MESSAGE_COMMAND = 'agi-workforce.retryLastMessage';
@@ -62,7 +63,7 @@ export function registerChatRetryCommand(
       streaming: source.isStreaming(),
     });
     if (!decision.ok) {
-      void vscode.window.showInformationMessage(decision.message);
+      void vscode.window.showInformationMessage(noticeText(decision.message));
       return;
     }
     source.resend(decision.target.text, decision.target.references);

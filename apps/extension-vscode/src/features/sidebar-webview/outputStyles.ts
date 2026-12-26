@@ -1,3 +1,4 @@
+import { noticeText } from '../../platform/noticeText';
 import concise from '../../../../../crates/agiworkforce-agent-core/assets/output_styles/concise.md?raw';
 import explanatory from '../../../../../crates/agiworkforce-agent-core/assets/output_styles/explanatory.md?raw';
 import learning from '../../../../../crates/agiworkforce-agent-core/assets/output_styles/learning.md?raw';
@@ -121,7 +122,7 @@ export async function chooseOutputStyle(storage: vscode.Memento): Promise<void> 
       : [...latest.custom, selected];
     await storage.update(OUTPUT_STYLE_STATE_KEY, { selectedId: selected.id, custom });
   }
-  void vscode.window.showInformationMessage(`Output style: ${selected.label}`);
+  void vscode.window.showInformationMessage(noticeText(`Output style: ${selected.label}`));
 }
 
 export function outputStyleInput(storage: vscode.Memento): UserInput | undefined {

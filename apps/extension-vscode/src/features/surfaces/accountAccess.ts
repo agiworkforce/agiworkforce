@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { noticeText } from '../../platform/noticeText';
 import {
   borrowedSession,
   canBeginExplicitCliSignIn,
@@ -350,10 +351,12 @@ export function presentAccountChoice(
 ): void {
   const useCli = USE_CLI_ACCOUNT_ACTION.replace('{cli}', mismatch.cli);
   const signChatsIn = SIGN_CHATS_IN_ACTION.replace('{editor}', mismatch.editor);
-  void vscode.window.showWarningMessage(message, useCli, signChatsIn).then(async (action) => {
-    if (action === useCli) await useCliAccountEverywhere(secrets, mismatch);
-    else if (action === signChatsIn) await signChatsInAsEditorAccount(secrets, adapter);
-  });
+  void vscode.window
+    .showWarningMessage(noticeText(message), useCli, signChatsIn)
+    .then(async (action) => {
+      if (action === useCli) await useCliAccountEverywhere(secrets, mismatch);
+      else if (action === signChatsIn) await signChatsInAsEditorAccount(secrets, adapter);
+    });
 }
 
 /**
@@ -377,7 +380,9 @@ export async function useCliAccountEverywhere(
   forgetSharedCredentialRefusal();
   await getAccountToken(secrets);
   accountChoiceSettled.fire();
-  void vscode.window.showInformationMessage(`The editor and chats now use ${mismatch.cli}.`);
+  void vscode.window.showInformationMessage(
+    noticeText(`The editor and chats now use ${mismatch.cli}.`),
+  );
 }
 
 /** The CLI signs in as the editor's account, so chats run as that account too. */
@@ -590,7 +595,7 @@ async function signInThroughCli(
 ): Promise<boolean | 'unavailable'> {
   const challenge = await adapter.login();
   if (challenge.status === 'failed' && challenge.signInUnavailable) {
-    vscode.window.showErrorMessage(challenge.reason);
+    vscode.window.showErrorMessage(noticeText(challenge.reason));
     return false;
   }
   if (challenge.status !== 'ok') return 'unavailable';
@@ -641,12 +646,12 @@ async function signInThroughCli(
           return false;
         }
         if (grant.status !== 'ok') {
-          vscode.window.showErrorMessage(plainSignInFailure(grant.reason));
+          vscode.window.showErrorMessage(noticeText(plainSignInFailure(grant.reason)));
           return false;
         }
         if (grant.value.outcome === 'completed') return true;
         vscode.window.showWarningMessage(
-          plainSignInFailure(grant.value.message ?? 'Sign-in expired. Start again.'),
+          noticeText(plainSignInFailure(grant.value.message ?? 'Sign-in expired. Start again.')),
         );
         return false;
       },
