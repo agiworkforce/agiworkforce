@@ -58,6 +58,24 @@ describe('useAccountReadRetry', () => {
     expect(requestMe.mock.calls.length).toBe(answered);
   });
 
+  it('keeps the page still while it repeats a session check that failed', async () => {
+    document.cookie = '__client_uat=9999999999';
+    try {
+      await useAuthStore.getState().fetchUser();
+      expect(useAuthStore.getState().unconfirmedSession).not.toBeNull();
+      const loading: boolean[] = [];
+      const unsubscribe = useAuthStore.subscribe((state) => loading.push(state.isLoading));
+      const asked = requestMe.mock.calls.length;
+      renderHook(() => useAccountReadRetry());
+      await act(() => vi.advanceTimersByTimeAsync(40_000));
+      unsubscribe();
+      expect(requestMe.mock.calls.length).toBeGreaterThan(asked);
+      expect(loading).not.toContain(true);
+    } finally {
+      document.cookie = '__client_uat=; Max-Age=0';
+    }
+  });
+
   it('asks at once when the connection comes back', async () => {
     renderHook(() => useAccountReadRetry());
     requestMe.mockImplementation(async () => account());
