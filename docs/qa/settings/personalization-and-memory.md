@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 The "Personalization" entry of the settings window: the style of answers, your instructions, what you say about yourself, and memory. Memory in chats and projects is tested in the chat and project files.
 
@@ -112,7 +112,7 @@ First run: to confirm
 ### Preconditions and visual anchors
 
 - Start: `http://localhost:3000/settings/memory`, signed in as `premium`, window 1280 by 800, gate on Normal.
-- State: no saved memory. "Persistent memory" is on (turn it on if not).
+- State: no saved memory. "Persistent memory" is off on a reset account: turn it on.
 - Anchors: the window on "Personalization"; the heading "Memory" with "How memory works", the switch "Persistent memory" and lower down the field "Add a new fact".
 
 ### Steps
@@ -122,7 +122,7 @@ First run: to confirm
 | 1 | Scroll to "Memory" | "Facts saved in your selected Cloud workspace. Device-local and offline memories are separate and are not shown or uploaded here.", "0 saved memories", and greyed out "Export memories", "Manage memories" and "Clear all memories" | 15 s |
 | 2 | Scroll to "Add a new fact" | "Saved to your Cloud account, available on every signed-in device.", grey words "Example: I prefer Python over JavaScript for data work.", "0 / 20000" and "No cloud memory facts yet. Add one above and it will be available to your Cloud conversations." | 10 s |
 | 3 | Type `QA likes green tea.` in "Add a new fact" | The count rises and "Add" can be pressed | 3 s |
-| 4 | Click "Add" | The box empties and a memory "QA likes green tea." with "Added by you · Updated" and today's month and day | 15 s |
+| 4 | Click "Add" | The box empties and a memory "QA likes green tea." with "Added by you · Updated today" | 15 s |
 | 5 | Click the memory's words (read aloud as "Edit memory: QA likes green tea.") | A box holding the words (read aloud as "Editing memory: QA likes green tea.") with "Cancel" and "Save" | 3 s |
 | 6 | Type ` Daily.` at the end | The words are added | 2 s |
 | 7 | Click "Save" | The memory reads "QA likes green tea. Daily." | 10 s |
@@ -196,7 +196,7 @@ Take a screenshot of the whole window, and write the step number, the words you 
 ### Reset
 
 1. Set up GATE-NORMAL and BROWSER-ONLINE.
-2. Delete any memory left, put the switches as at the start and delete the downloaded file.
+2. Delete any memory left, put the switches as at the start ("Persistent memory" off) and delete the downloaded file.
 
 ## Flow SET-MEM-03: Words never to remember, sources and the summary
 
@@ -294,8 +294,8 @@ First run: to confirm
 | 9 | Clear the box "Paste memories" | The box is empty | 3 s |
 | 10 | Paste the two lines `- QA drinks tea` and `- QA lives on Mars` | "Preview" can be pressed | 3 s |
 | 11 | Click "Preview" | Two ticked rows (each read aloud as "Import: " and its words), "Deselect all", "2 of 2 selected", "Back" and "Import 2 selected" | 15 s |
-| 12 | Click "Deselect all" | Nothing ticked, "Select all", "0 of 2 selected" and the import button greyed out | 3 s |
-| 13 | Click "Select all" | Both ticked | 3 s |
+| 12 | Click the tick box "Deselect all" | Nothing ticked, "Select all", "0 of 2 selected" and the import button greyed out | 3 s |
+| 13 | Click the tick box "Select all" | Both ticked | 3 s |
 | 14 | Click "Back" | The first page with your text still there | 3 s |
 | 15 | Click "Preview" | The two rows again | 15 s |
 | 16 | Click "Import 2 selected" | "Imported 2 memories from Claude." and "Done" | 20 s |
@@ -323,7 +323,7 @@ First run: to confirm
 | 33 | Error | Click "Preview" | "The network gate answered instead of the server." in red in the dialog, your text kept | 15 s |
 | 34 | Error | Click "Preview" | The row with "Already saved" under it and not ticked | 15 s |
 | 35 | Offline | Set up BROWSER-OFFLINE | The dialog stays | 2 s |
-| 36 | Offline | Click "Select all" | The row is ticked | 2 s |
+| 36 | Offline | Click the tick box "Select all" | The row is ticked | 2 s |
 | 37 | Offline | Click "Import 1 selected" | "The memory change could not be confirmed. Check your saved memories and reload before making another change." in red in the dialog | 20 s |
 | 38 | Offline | Set up BROWSER-ONLINE | The dialog stays | 2 s |
 | 39 | Refresh | Reload | The dialog is closed and there are still 3 memories | 20 s |
