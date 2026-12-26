@@ -282,14 +282,21 @@ export async function setChromeScheduleEnabled(
   return { status: 'success', schedule: result.value };
 }
 
+const manualRunKeys = new Map<string, string>();
+
 export async function runChromeScheduleNow(
   scheduleId: string,
   options: { signal?: AbortSignal } = {},
   dependencies: Partial<ChromeSchedulesDependencies> = {},
 ): Promise<ChromeScheduleRunResult> {
-  const result = await withSchedulesClient(dependencies, options.signal, (client, deps) =>
-    client.runNow(scheduleId, deps.newIdempotencyKey(), options.signal),
-  );
+  const result = await withSchedulesClient(dependencies, options.signal, async (client, deps) => {
+    // A lost answer does not say whether the run happened, so the next press asks for the same one.
+    const key = manualRunKeys.get(scheduleId) ?? deps.newIdempotencyKey();
+    manualRunKeys.set(scheduleId, key);
+    const answer = await client.runNow(scheduleId, key, options.signal);
+    manualRunKeys.delete(scheduleId);
+    return answer;
+  });
   if (result.status === 'error') return result;
   return { status: 'success', replay: result.value.replay };
 }

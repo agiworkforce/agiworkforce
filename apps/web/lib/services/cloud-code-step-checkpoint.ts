@@ -105,11 +105,10 @@ export async function captureStepCheckpoint(
   }
   if (content.byteLength > CHECKPOINT_MAX_BYTES) return { path, skipped: 'oversized' };
   try {
-    return {
-      path,
-      existed: true,
-      content: new TextDecoder('utf-8', { fatal: true }).decode(content),
-    };
+    const text = new TextDecoder('utf-8', { fatal: true }).decode(content);
+    // The record cannot hold a NUL, and put back without it the file would differ.
+    if (text.includes('\0')) return { path, skipped: 'binary' };
+    return { path, existed: true, content: text };
   } catch {
     return { path, skipped: 'binary' };
   }

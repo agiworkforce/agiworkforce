@@ -38,6 +38,8 @@ The **Changes** panel shows every changed file and its diff against the branch t
 
 The agent itself never pushes. Pushing is always your action.
 
+A session you leave keeps its files for 24 hours after you last used it. After that the environment and everything not pushed are deleted, and the transcript stays readable. Push what you want to keep, or download it from a session without a repository.
+
 ## Share, close and delete
 
 - **Share** a session with your workspace or by link with anyone signed in. A shared session can contain private code, so check it first.

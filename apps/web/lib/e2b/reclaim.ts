@@ -8,8 +8,10 @@ import { templateComputeShape } from './templates';
 import {
   AGENT_HOME_METADATA_KEY,
   MANAGED_CLOUD_E2B_TENANT_ID,
-  getE2BSession,
+  lookupE2BSession,
+  saveE2BSession,
   deleteE2BSession,
+  type E2BSession,
   type E2BSessionScope,
 } from './session-store';
 
@@ -68,6 +70,32 @@ function scopeFromMetadata(metadata: Record<string, string>): E2BSessionScope | 
   return null;
 }
 
+async function meterOpenInterval(
+  scope: E2BSessionScope,
+  session: E2BSession,
+  startedAtMs: number,
+  endedAtMs: number,
+): Promise<number> {
+  const shape = await templateComputeShape(session.templateId);
+  return meterSandboxComputeInterval({
+    userId: scope.userId,
+    sandboxId: session.sandboxId,
+    ...(scope.conversationId ? { conversationId: scope.conversationId } : {}),
+    ...(scope.resource?.kind === 'code_session' ? { codeSessionId: scope.resource.id } : {}),
+    ...(shape.vcpuCount === null ? {} : { vcpuCount: shape.vcpuCount }),
+    ...(shape.memoryGib === null ? {} : { memoryGib: shape.memoryGib }),
+    ...(session.computeMicrousdPerSecond === undefined
+      ? {}
+      : { snapshotMicrousdPerSecond: session.computeMicrousdPerSecond }),
+    ...(session.computeReservation === undefined
+      ? {}
+      : { reservation: session.computeReservation }),
+    startedAtMs,
+    endedAtMs,
+    reason: 'reclaim',
+  });
+}
+
 export async function reclaimAbandonedE2BSandboxes(
   options: { maxAgeMs?: number; pausedMaxAgeMs?: number; now?: Date } = {},
 ): Promise<SandboxReclaimReport> {
@@ -118,43 +146,48 @@ export async function reclaimAbandonedE2BSandboxes(
 
       const ageMs = nowMs - info.startedAt.getTime();
       const scope = scopeFromMetadata(info.metadata ?? {});
-      const ageLimitMs = info.state === 'paused' ? pausedMaxAgeMs : maxAgeMs;
+      const isCodeSession = scope?.resource?.kind === 'code_session';
+      const pastPausedCap = info.state === 'paused' && ageMs >= pausedMaxAgeMs;
       // An agent home is the user's computer, not a cache: age never reclaims
       // it. Its running time is bounded by its own pause-on-timeout lifecycle.
       const isAgentHome = scope?.resource?.kind === 'agent_home';
-      const expired = !isAgentHome && ageMs >= ageLimitMs;
+      const expired = !isAgentHome && (ageMs >= maxAgeMs || (pastPausedCap && !isCodeSession));
 
-      const session = scope ? await getE2BSession(scope) : null;
+      const lookup = scope ? await lookupE2BSession(scope) : null;
+      const session = lookup?.status === 'found' ? lookup.session : null;
       const isCurrentMapping = session?.sandboxId === info.sandboxId;
       // A home whose mapping is gone is an orphan like any other sandbox: the
       // mapping goes when the account is erased, and a home left running would
-      // keep that person's sign-ins. Only its age never reclaims it.
-      const orphaned = scope ? !isCurrentMapping : false;
+      // keep that person's sign-ins. Only its age never reclaims it. A store
+      // that could not answer orphans nothing: read as a missing mapping, one
+      // outage would kill every live sandbox.
+      const orphaned = lookup !== null && lookup.status !== 'unreadable' && !isCurrentMapping;
+      const openSinceMs = isCurrentMapping ? session?.activeSinceMs : undefined;
 
       if (!expired && !orphaned) {
         report.retained += 1;
+        // A Code session outlives the lease of the hold an interrupted run left
+        // open, so that interval is settled here instead of at the kill.
+        if (
+          scope &&
+          session &&
+          isCodeSession &&
+          pastPausedCap &&
+          openSinceMs !== undefined &&
+          nowMs - openSinceMs >= pausedMaxAgeMs
+        ) {
+          // Taken off the mapping before it is settled: a person who comes back
+          // meanwhile opens an interval with a hold of its own, and writing this
+          // copy after the settlement would erase it.
+          const { activeSinceMs: _closed, computeReservation: _settled, ...rest } = session;
+          await saveE2BSession(scope, rest);
+          report.meteredCents += await meterOpenInterval(scope, session, openSinceMs, nowMs);
+        }
         continue;
       }
 
-      if (scope && isCurrentMapping && session && typeof session.activeSinceMs === 'number') {
-        const shape = await templateComputeShape(session.templateId);
-        report.meteredCents += await meterSandboxComputeInterval({
-          userId: scope.userId,
-          sandboxId: info.sandboxId,
-          ...(scope.conversationId ? { conversationId: scope.conversationId } : {}),
-          ...(scope.resource?.kind === 'code_session' ? { codeSessionId: scope.resource.id } : {}),
-          ...(shape.vcpuCount === null ? {} : { vcpuCount: shape.vcpuCount }),
-          ...(shape.memoryGib === null ? {} : { memoryGib: shape.memoryGib }),
-          ...(session.computeMicrousdPerSecond === undefined
-            ? {}
-            : { snapshotMicrousdPerSecond: session.computeMicrousdPerSecond }),
-          ...(session.computeReservation === undefined
-            ? {}
-            : { reservation: session.computeReservation }),
-          startedAtMs: session.activeSinceMs,
-          endedAtMs: nowMs,
-          reason: 'reclaim',
-        });
+      if (scope && session && openSinceMs !== undefined) {
+        report.meteredCents += await meterOpenInterval(scope, session, openSinceMs, nowMs);
       }
 
       try {

@@ -185,7 +185,7 @@ vi.mock('@/lib/e2b/provider-proxy-access-cache', () => ({
   invalidateCachedProviderProxyAccess: mockInvalidateCachedAccess,
 }));
 
-import { DELETE, GET, POST } from './route';
+import { DELETE, GET, POST, maxDuration } from './route';
 import { mintProviderProxyToken } from '@/lib/e2b/provider-proxy-token';
 import { priceServerToolUsage } from '@/lib/services/managed-usage-accounting-service';
 
@@ -955,7 +955,12 @@ describe('provider-proxy route', () => {
 
       const { req, context } = request({
         headers: { 'x-api-key': token(), 'content-type': 'application/json' },
-        body: JSON.stringify({ model: MODEL, max_tokens: 512, messages: [{ role: 'user' }] }),
+        body: JSON.stringify({
+          model: MODEL,
+          max_tokens: 512,
+          stream: true,
+          messages: [{ role: 'user' }],
+        }),
       });
       const pending = POST(req, context);
 
@@ -968,6 +973,82 @@ describe('provider-proxy route', () => {
       });
       expect(fetchMock.mock.calls[0]?.[1]?.signal).toBeInstanceOf(AbortSignal);
       expect(mockFinalize).toHaveBeenCalledTimes(1);
+      const settled = mockFinalize.mock.calls[0]?.[0] as Record<string, unknown>;
+      expect(settled).toMatchObject({ outcome: 'failed', actualCostMicrousd: 0 });
+      expect(settled['absorbedProviderCostMicrousd']).toBeUndefined();
+    });
+
+    // A provider sends a non-streaming answer's headers only once the whole
+    // answer is ready, so silence there is generation, not a dead connection.
+    const wholeAnswerRequest = () =>
+      request({
+        headers: { 'x-api-key': token(), 'content-type': 'application/json' },
+        body: JSON.stringify({
+          model: MODEL,
+          max_tokens: 512,
+          stream: false,
+          messages: [{ role: 'user' }],
+        }),
+      });
+
+    it('waits for a non-streaming answer past the connect deadline and bills its usage', async () => {
+      vi.useFakeTimers();
+      mockCalculateCostMicrousd.mockReturnValue(120_000);
+      mockCalculateListCostMicrousd.mockReturnValue(180_000);
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(
+          (_input: unknown, init?: RequestInit) =>
+            new Promise<Response>((resolve, reject) => {
+              init?.signal?.addEventListener('abort', () => reject(init.signal?.reason));
+              setTimeout(() => {
+                resolve(
+                  new Response(
+                    JSON.stringify({
+                      model: MODEL,
+                      usage: { input_tokens: 900, output_tokens: 400 },
+                    }),
+                    { status: 200, headers: { 'content-type': 'application/json' } },
+                  ),
+                );
+              }, 45_000);
+            }),
+        ),
+      );
+
+      const { req, context } = wholeAnswerRequest();
+      const pending = POST(req, context);
+      await vi.advanceTimersByTimeAsync(46_000);
+      const response = await pending;
+
+      expect(response.status).toBe(200);
+      await response.json();
+      await vi.waitFor(() => expect(mockFinalize).toHaveBeenCalledTimes(1));
+      expect(mockFinalize.mock.calls[0]?.[0]).toMatchObject({
+        outcome: 'completed',
+        actualCostMicrousd: 180_000,
+      });
+    });
+
+    it('charges nothing for a non-streaming answer that never came, and books its possible cost', async () => {
+      vi.useFakeTimers();
+      vi.stubGlobal('fetch', silentUpstream());
+
+      const { req, context } = wholeAnswerRequest();
+      const pending = POST(req, context);
+      await vi.advanceTimersByTimeAsync((maxDuration - 15) * 1000 + 1);
+      const response = await pending;
+
+      expect(response.status).toBe(502);
+      expect(mockFinalize).toHaveBeenCalledTimes(1);
+      expect(mockFinalize.mock.calls[0]?.[0]).toMatchObject({
+        outcome: 'failed',
+        actualCostMicrousd: 0,
+        absorbedReason: 'provider_call_cut_off',
+      });
+      const settled = mockFinalize.mock.calls[0]?.[0] as Record<string, number>;
+      expect(settled['absorbedProviderCostMicrousd']).toBe(settled['estimatedCostMicrousd']);
+      expect(settled['absorbedProviderCostMicrousd']).toBeGreaterThan(0);
     });
 
     it('does not cut off a response that arrives before the deadline', async () => {

@@ -171,6 +171,12 @@ export type ManagedCloudSchedulePausedReason =
   (typeof MANAGED_CLOUD_SCHEDULE_PAUSED_REASONS)[number];
 export const SCHEDULE_PAUSED_CHAT_REMOVED_NOTICE =
   'Paused because its chat was deleted or archived. Resume to run it again.';
+export const SCHEDULE_PAUSED_EVENT_APPROVAL_NOTICE =
+  'A run needs your approval. Approve or deny it in the run history. New events still start runs until the request expires; after that they are skipped until you resume the schedule. To stop them now, turn off its triggers.';
+export const SCHEDULE_APPROVAL_WITH_TRIGGERS_NOTE =
+  'If it has triggers, new events still start runs until the request expires.';
+export const SCHEDULE_RUN_REPLAYED_NOTICE =
+  'No new run started, because your earlier Run now already ran. Press Run now again to start another.';
 
 export const ManagedCloudScheduleTaskSchema = z.object({
   id: z.string().min(1),

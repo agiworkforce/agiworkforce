@@ -20,7 +20,7 @@ export type E2BUnavailableCause = (typeof E2B_UNAVAILABLE_CAUSES)[number];
 const CAUSE_SENTENCE: Record<E2BUnavailableCause, string> = {
   'not-configured': 'code execution is not configured on this deployment',
   'no-capacity':
-    'this account already has as many sandboxes running as its plan allows; one frees up when an earlier session ends',
+    'this account already has as many sandboxes running as its plan allows; one frees up when an earlier run ends or a Code session is closed',
   policy: 'the network policy for this request does not allow a sandbox',
   // Upgrades can be behind an access code or the waitlist, so no sentence sends
   // the reader to buy one; Usage is where the reset is shown.
