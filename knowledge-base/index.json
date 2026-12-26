@@ -9298,7 +9298,7 @@
    "type": "feature",
    "title": "App window and lifecycle",
    "path": "20-features/070-desktop-application/F070-01-app-window-and-lifecycle.md",
-   "words": 3287,
+   "words": 3304,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13838,7 +13838,7 @@
    "type": "surface",
    "title": "desktop app",
    "path": "30-surfaces/desktop.md",
-   "words": 4890,
+   "words": 4896,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "a331aff2e6"

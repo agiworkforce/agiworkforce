@@ -204,41 +204,43 @@ First run: to confirm
 | 21 | Click "Allow for this task" | The bar shows | 5 s |
 | 22 | Wait 5 seconds without touching anything | The bar still reads "AGI is using your computer" | 6 s |
 | 23 | Drag the pointer across the screen | A notification "AGI paused" with "You used the mouse or keyboard, so it stopped where it was.", and the bar "It paused when you moved the pointer or typed. Hand back to let it carry on." | 5 s |
-| 24 | Click "Stop" in the bar | The bar is gone | 5 s |
-| 25 | Set up DESK-TOOL `QA tool device_screenshot {}` | The question of step 4 again: "Stop" took the permission back | 40 s |
-| 26 | Click "Allow this session" | The answer | 40 s |
-| 27 | Choose "Stop Computer Use and Revoke Access…" in the AGI symbol | "Agents lose control of this screen until you allow it again." with "Cancel" and "Stop and Revoke" | 5 s |
-| 28 | Click "Stop and Revoke" | The line is gone from the list of the AGI symbol | 5 s |
-| 29 | Look at Settings, "Computer use" | "Allowed apps" lists "Control Calculator" with "Allowed until you quit the app" and "Remove" | 10 s |
+| 24 | Press Command Q | "Quitting stops the work running on this computer." with "Computer use is waiting for you to hand back the screen", what is lost, "Cancel" and "Quit and Stop All" | 5 s |
+| 25 | Click "Cancel" | The bar still reads "It paused when you moved the pointer or typed. Hand back to let it carry on." | 3 s |
+| 26 | Click "Stop" in the bar | The bar is gone | 5 s |
+| 27 | Set up DESK-TOOL `QA tool device_screenshot {}` | The question of step 4 again: "Stop" took the permission back | 40 s |
+| 28 | Click "Allow this session" | The answer | 40 s |
+| 29 | Choose "Stop Computer Use and Revoke Access…" in the AGI symbol | "Agents lose control of this screen until you allow it again." with "Cancel" and "Stop and Revoke" | 5 s |
+| 30 | Click "Stop and Revoke" | The line is gone from the list of the AGI symbol | 5 s |
+| 31 | Look at Settings, "Computer use" | "Allowed apps" lists "Control Calculator" with "Allowed until you quit the app" and "Remove" | 10 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 30 | Loading | Set up DESK-TOOL `QA tool device_wait {"ms":10000}` | The question of step 4; nothing happens on the screen before your answer | 40 s |
-| 31 | Loading | Click "Deny" | The answer ends without a step | 20 s |
-| 32 | Repeated press | Set up DESK-TOOL `QA tool device_screenshot {}` | No question comes and no step runs: your "Deny" holds until you quit | 40 s |
-| 33 | Repeated press | Click "Ask again" beside "Refused for now" in Settings, "Computer use" | A question "Let AGI Desktop ask again to read the screen and control the mouse and keyboard?" with "Cancel" and "Clear Refusal" | 5 s |
-| 34 | Repeated press | Click "Clear Refusal" | The row is gone | 5 s |
-| 35 | Repeated press | Set up DESK-TOOL `QA tool device_wait {"ms":10000}` | The question of step 4 | 40 s |
-| 36 | Repeated press | Click "Allow this session" | The bar shows | 5 s |
-| 37 | Repeated press | Press Escape | The work stops at once and the bar is gone. One press is enough | 3 s |
-| 38 | Session ends while idle | Set up SESSION-REVOKED | The page still shows, or "Sign in to AGI". No bar | 75 s |
-| 39 | Session ends while idle | Set up DESK-SIGN-IN | The page you left | 60 s |
-| 40 | Session ends mid-action | Set up DESK-TOOL `QA tool device_wait {"ms":10000}` | The question of step 4 | 40 s |
-| 41 | Session ends mid-action | Click "Allow this session" | The bar shows | 5 s |
-| 42 | Session ends mid-action | Close the window | The work goes on or ends. While it goes on, the AGI symbol still lists how to stop it | 5 s |
-| 43 | Session ends mid-action | Click the AGI icon in the Dock | The window with the bar, or with the answer | 15 s |
-| 44 | Input limits | Set up DESK-TOOL `QA tool device_key {"key":"v","modifiers":["command"]}` | The question for the task | 40 s |
-| 45 | Input limits | Click "Allow for this task" | A question for the app in front, or "Allow AGI Desktop to read the clipboard?" with "Deny", "Allow this session" and "Always allow" | 15 s |
-| 46 | Input limits | Click "Deny" | Nothing is pasted anywhere | 10 s |
-| 47 | Empty | Click the switch "Any app" off in Settings, "Computer use" | It is off | 5 s |
-| 48 | Empty | Set up DESK-TOOL `QA tool device_screenshot {}` | The answer says that the tool was not offered, and no question comes | 40 s |
-| 49 | Error | Click the switch "Any app" on in Settings, "Computer use" | It is on | 5 s |
-| 50 | Error | Look with Accessibility turned off again in macOS | The tool is not offered, or the answer says "Accessibility is off for this app, so it cannot move the pointer or type." with the place to turn it on. An agent writes BLOCKED | 60 s |
-| 51 | Offline | Set up GATE-OFFLINE while the bar shows | The bar goes by itself within two minutes at most: no answer can end the work now | 130 s |
-| 52 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 53 | Refresh | Reload while the bar shows | The bar is back after the page has loaded, or the work has ended with "AGI finished using your computer" | 20 s |
+| 32 | Loading | Set up DESK-TOOL `QA tool device_wait {"ms":10000}` | The question of step 4; nothing happens on the screen before your answer | 40 s |
+| 33 | Loading | Click "Deny" | The answer ends without a step | 20 s |
+| 34 | Repeated press | Set up DESK-TOOL `QA tool device_screenshot {}` | No question comes and no step runs: your "Deny" holds until you quit | 40 s |
+| 35 | Repeated press | Click "Ask again" beside "Refused for now" in Settings, "Computer use" | A question "Let AGI Desktop ask again to read the screen and control the mouse and keyboard?" with "Cancel" and "Clear Refusal" | 5 s |
+| 36 | Repeated press | Click "Clear Refusal" | The row is gone | 5 s |
+| 37 | Repeated press | Set up DESK-TOOL `QA tool device_wait {"ms":10000}` | The question of step 4 | 40 s |
+| 38 | Repeated press | Click "Allow this session" | The bar shows | 5 s |
+| 39 | Repeated press | Press Escape | The work stops at once and the bar is gone. One press is enough | 3 s |
+| 40 | Session ends while idle | Set up SESSION-REVOKED | The page still shows, or "Sign in to AGI". No bar | 75 s |
+| 41 | Session ends while idle | Set up DESK-SIGN-IN | The page you left | 60 s |
+| 42 | Session ends mid-action | Set up DESK-TOOL `QA tool device_wait {"ms":10000}` | The question of step 4 | 40 s |
+| 43 | Session ends mid-action | Click "Allow this session" | The bar shows | 5 s |
+| 44 | Session ends mid-action | Close the window | The work goes on or ends. While it goes on, the AGI symbol still lists how to stop it | 5 s |
+| 45 | Session ends mid-action | Click the AGI icon in the Dock | The window with the bar, or with the answer | 15 s |
+| 46 | Input limits | Set up DESK-TOOL `QA tool device_key {"key":"v","modifiers":["command"]}` | The question for the task | 40 s |
+| 47 | Input limits | Click "Allow for this task" | A question for the app in front, or "Allow AGI Desktop to read the clipboard?" with "Deny", "Allow this session" and "Always allow" | 15 s |
+| 48 | Input limits | Click "Deny" | Nothing is pasted anywhere | 10 s |
+| 49 | Empty | Click the switch "Any app" off in Settings, "Computer use" | It is off | 5 s |
+| 50 | Empty | Set up DESK-TOOL `QA tool device_screenshot {}` | The answer says that the tool was not offered, and no question comes | 40 s |
+| 51 | Error | Click the switch "Any app" on in Settings, "Computer use" | It is on | 5 s |
+| 52 | Error | Look with Accessibility turned off again in macOS | The tool is not offered, or the answer says "Accessibility is off for this app, so it cannot move the pointer or type." with the place to turn it on. An agent writes BLOCKED | 60 s |
+| 53 | Offline | Set up GATE-OFFLINE while the bar shows | The bar goes by itself within two minutes at most: no answer can end the work now | 130 s |
+| 54 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 55 | Refresh | Reload while the bar shows | The bar is back after the page has loaded, or the work has ended with "AGI finished using your computer" | 20 s |
 
 ### Pass
 

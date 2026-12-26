@@ -174,7 +174,7 @@ DESKTOP-ELECTRON-TESTS-UNTYPECHECKED-01 (Medium): Electron test files are never 
 | Installed Electron builds fall back to command mode on the interactive workspace terminal protocol | [requirement] DESKTOP-ELECTRON-WORKSPACE-TERMINAL-WIRE-01 (the row records isolated acceptance of the interactive path) |
 | Credential files such as `.env` in an approved folder refused only by name and only by the app's own file commands | [requirement] DESKTOP-WORKSPACE-CREDENTIAL-READS-01 |
 | Remote-control messages are signed, not encrypted; the relay can read them | [requirement] DESKTOP-REMOTE-CONTROL-RELAY-READS-PAYLOADS-01 |
-| Quit, restart and clear-cache prompts ignore a running computer-use run; Stop Agents omits hosted tasks | [requirement] DESKTOP-ACTIVE-TASK-QUIT-CONFIRMATION-01, DESKTOP-STOP-ALL-OMITS-HOSTED-TASKS-01 |
+| Quit, restart and clear-cache prompts do not name a cloud chat that is using this computer; Stop Agents omits hosted tasks | [requirement] DESKTOP-ACTIVE-TASK-QUIT-CONFIRMATION-01, DESKTOP-STOP-ALL-OMITS-HOSTED-TASKS-01 |
 | Remote Control phone pairing offered in Settings while the shipped phone app hides the control | [requirement] DESKTOP-PHONE-PAIRING-SETTINGS-01 |
 | Possible missing right-click menu (Copy, Paste, Look Up) | [unknown] DESKTOP-NATIVE-CONTEXT-MENU-01 (verify) |
 | System dictation was unwired in the retained renderer; Electron `voiceDictation.ts` exists | [requirement] DESKTOP-SYSTEM-DICTATION-UNWIRED-01; [code] |

@@ -144,6 +144,7 @@ import {
   shutDownComputerUse,
   stopComputerUse,
   takeOverComputerUse,
+  withoutInputWatch,
 } from './runtime/computerUseSession';
 import {
   createAgentNotifier,
@@ -1844,6 +1845,7 @@ function liveWorkWith(agiCodeTurns: number | null): LiveWork {
     agiCodeTurns,
     shellRuns: activeShellRunCount(),
     agentTurns: agentNotifier.activity().runningTurns.length,
+    screenControl: computerUsePhase(),
     remoteControl: { status: remote.status, phoneName: remote.phoneName },
   };
 }
@@ -1852,9 +1854,20 @@ async function liveWork(): Promise<LiveWork> {
   return liveWorkWith(await agiCodeRunningTurns());
 }
 
+/**
+ * While computer use runs, Escape is its global stop key and any use of the
+ * mouse or keyboard pauses it. A question whose Cancel means "keep it running"
+ * must do neither.
+ */
+function askBesideComputerUse<T>(ask: () => Promise<T>): Promise<T> {
+  return computerUsePhase() === 'active'
+    ? withoutInputWatch(ask, { releaseStopShortcut: true })
+    : ask();
+}
+
 async function askGuardPrompt(prompt: GuardPrompt): Promise<boolean> {
   const parent = frontWindow();
-  const result = await showNativeMessage(parent, prompt);
+  const result = await askBesideComputerUse(() => showNativeMessage(parent, prompt));
   return result.response === GUARD_CONFIRM_INDEX;
 }
 
@@ -2413,17 +2426,19 @@ function openSupport(): void {
  * the session.
  */
 async function clearCacheAndRestart(): Promise<void> {
-  const choice = await showNativeMessage(frontShellWindow() ?? mainWindow, {
-    type: 'question',
-    buttons: ['Cancel', 'Clear and Restart'],
-    defaultId: 0,
-    cancelId: 0,
-    title: 'Clear the cache and restart?',
-    message: `${PRODUCT_NAMES.desktop} deletes the files it downloaded, then restarts.`,
-    detail:
-      'You stay signed in, and your chats, settings and folder permissions are kept. The first load after the restart is slower while the app downloads its files again.',
-    noLink: true,
-  });
+  const choice = await askBesideComputerUse(() =>
+    showNativeMessage(frontShellWindow() ?? mainWindow, {
+      type: 'question',
+      buttons: ['Cancel', 'Clear and Restart'],
+      defaultId: 0,
+      cancelId: 0,
+      title: 'Clear the cache and restart?',
+      message: `${PRODUCT_NAMES.desktop} deletes the files it downloaded, then restarts.`,
+      detail:
+        'You stay signed in, and your chats, settings and folder permissions are kept. The first load after the restart is slower while the app downloads its files again.',
+      noLink: true,
+    }),
+  );
   if (choice.response !== 1) return;
   const prompt = quitPrompt(await liveWork());
   if (prompt && !(await askGuardPrompt(prompt))) return;

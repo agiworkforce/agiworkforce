@@ -12,6 +12,7 @@ const idle: LiveWork = {
   shellRuns: 0,
   agentTurns: 0,
   agiCodeTurns: 0,
+  screenControl: 'idle',
   remoteControl: { status: 'idle', phoneName: null },
 };
 
@@ -30,6 +31,7 @@ describe('quit guard', () => {
 
   it('names each kind of work and its count, with Cancel as the default', () => {
     const prompt = quitPrompt({
+      ...idle,
       shellRuns: 2,
       agentTurns: 1,
       remoteControl: { status: 'connected', phoneName: 'Pixel' },
@@ -51,7 +53,32 @@ describe('quit guard', () => {
   });
 });
 
+describe('quitting while computer use runs', () => {
+  it('names screen control and what is lost, running or waiting for the hand back', () => {
+    const running = quitPrompt({ ...idle, screenControl: 'active' });
+    expect(running?.detail).toContain('Computer use is controlling your screen');
+    expect(running?.detail).toContain('gives up the screen in the middle of its task');
+    expect(running?.detail).toContain('the rest has to be asked for again');
+    expect(running?.buttons[running.defaultId]).toBe('Cancel');
+
+    expect(quitPrompt({ ...idle, screenControl: 'paused' })?.detail).toContain(
+      'waiting for you to hand back the screen',
+    );
+  });
+
+  it('says nothing of the screen when other work is what would stop', () => {
+    expect(quitPrompt({ ...idle, agentTurns: 1 })?.detail).not.toMatch(/screen/i);
+  });
+});
+
 describe('stop all agents', () => {
+  it('counts a screen run it would take over, and not one the user already holds', () => {
+    expect(stopAgentsPrompt({ ...idle, screenControl: 'active' })?.detail).toContain(
+      'Computer use is controlling your screen',
+    );
+    expect(stopAgentsPrompt({ ...idle, screenControl: 'paused' })).toBeNull();
+  });
+
   it('asks only about agent turns, and only when one is running', () => {
     expect(
       stopAgentsPrompt({

@@ -266,12 +266,16 @@ vi.mock('../remote/remoteControlService', async (importOriginal) => ({
 }));
 
 let takenOver = false;
+let screenRunning = false;
+const withoutInputWatch = vi.fn((ask: () => Promise<unknown>, _options?: unknown) => ask());
 const takeOverComputerUse = vi.fn(() => {
   takenOver = true;
 });
 vi.mock('../runtime/computerUseSession', async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  computerUsePhase: () => (takenOver ? 'paused' : 'idle'),
+  computerUsePhase: () => (takenOver ? 'paused' : screenRunning ? 'active' : 'idle'),
+  withoutInputWatch: (ask: () => Promise<unknown>, options?: unknown) =>
+    withoutInputWatch(ask, options),
   configureComputerUse: vi.fn(),
   handBackComputerUse: vi.fn(() => {
     takenOver = false;
@@ -378,6 +382,10 @@ function deepLinksSent(): unknown[] {
     .filter(([channel]) => channel === ELECTRON_IPC_CHANNELS.deepLink)
     .map(([, url]) => url);
 }
+
+afterEach(() => {
+  takenOver = false;
+});
 
 describe('the first page of a window', () => {
   it('keeps loading visible through a blank paint and removes it when the page draws', async () => {
@@ -747,6 +755,37 @@ describe('quitting with work in flight', () => {
     expect(cancelAllShellRuns).not.toHaveBeenCalled();
     expect(killAllDeveloperRuntimes).not.toHaveBeenCalled();
     expect(stopRemoteControl).not.toHaveBeenCalled();
+  });
+
+  it('asks before a quit that would end a computer use run, and Cancel leaves it running', async () => {
+    screenRunning = true;
+    withoutInputWatch.mockClear();
+    try {
+      showMessageBox.mockResolvedValueOnce({ response: 0, checkboxChecked: false });
+      const event = beforeQuit();
+      await settle();
+
+      expect(event.preventDefault).toHaveBeenCalled();
+      const options = showMessageBox.mock.calls[0]?.at(-1) as { detail: string };
+      expect(options.detail).toContain('Computer use is controlling your screen');
+      expect(withoutInputWatch).toHaveBeenCalledWith(expect.any(Function), {
+        releaseStopShortcut: true,
+      });
+      expect(quit).not.toHaveBeenCalled();
+      expect(takeOverComputerUse).not.toHaveBeenCalled();
+    } finally {
+      screenRunning = false;
+    }
+  });
+
+  it('quits without asking while computer use is allowed but idle', () => {
+    computerUseGrant = 'granted';
+    try {
+      expect(beforeQuit().preventDefault).not.toHaveBeenCalled();
+      expect(showMessageBox).not.toHaveBeenCalled();
+    } finally {
+      computerUseGrant = 'prompt';
+    }
   });
 
   it('quits once the user confirms', async () => {
@@ -1259,6 +1298,23 @@ describe('the update buttons', () => {
     }
   });
 
+  it('does not restart into an update over a computer use run the person keeps', async () => {
+    const restart = ipcHandlers.get(ELECTRON_IPC_CHANNELS.restartToUpdate);
+    if (!restart) throw new Error('the restart channel was never registered');
+    showMessageBox.mockReset();
+    installDownloadedUpdate.mockClear();
+    downloadedVersion = '1.3.0';
+    screenRunning = true;
+    try {
+      showMessageBox.mockResolvedValueOnce({ response: 0, checkboxChecked: false });
+      await expect(restart(trustedCaller())).resolves.toBe('deferred');
+      expect(installDownloadedUpdate).not.toHaveBeenCalled();
+    } finally {
+      downloadedVersion = null;
+      screenRunning = false;
+    }
+  });
+
   it('restores the live-work quit guard immediately when installation throws synchronously', async () => {
     const restart = ipcHandlers.get(ELECTRON_IPC_CHANNELS.restartToUpdate);
     if (!restart) throw new Error('the restart channel was never registered');
@@ -1351,6 +1407,27 @@ describe('Help > Troubleshooting > Clear Cache and Restart', () => {
     expect(cloudSession().clearCache).not.toHaveBeenCalled();
     expect(electron.app.relaunch).not.toHaveBeenCalled();
     expect(quit).not.toHaveBeenCalled();
+  });
+
+  it('asks a second time when computer use is running, and clears nothing on Cancel', async () => {
+    showMessageBox.mockReset();
+    showMessageBox
+      .mockResolvedValueOnce({ response: 1, checkboxChecked: false })
+      .mockResolvedValueOnce({ response: 0, checkboxChecked: false });
+    vi.mocked(electron.app.relaunch).mockClear();
+    screenRunning = true;
+    try {
+      menuActions().clearCacheAndRestart();
+      await settle();
+      await settle();
+
+      const question = showMessageBox.mock.calls[1]?.at(-1) as { detail: string };
+      expect(question.detail).toContain('Computer use is controlling your screen');
+      expect(cloudSession().clearCache).not.toHaveBeenCalled();
+      expect(electron.app.relaunch).not.toHaveBeenCalled();
+    } finally {
+      screenRunning = false;
+    }
   });
 
   it('clears only the downloaded caches, never the sign-in or stored data, then restarts', async () => {
