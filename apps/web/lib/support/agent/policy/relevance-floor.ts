@@ -4,6 +4,13 @@ export const MIN_TERM_COVERAGE = 0.34;
 
 export const MIN_MATCHED_TERMS = 2;
 
+/**
+ * The most terms coverage is measured over. A detailed report names its browser, its steps and
+ * its error, which no article repeats, so a share of every term refused people for explaining
+ * themselves; past this length an article must match a fixed number of terms instead.
+ */
+export const MAX_COVERAGE_TERMS = 12;
+
 export interface FloorInput {
   topScore: number;
   matchedTermCount: number;
@@ -21,7 +28,10 @@ export interface FloorVerdict {
 export function evaluateRelevanceFloor(input: FloorInput): FloorVerdict {
   if (input.queryTermCount === 0) return { passed: false, reason: 'empty_query', coverage: 0 };
 
-  const coverage = input.matchedTermCount / input.queryTermCount;
+  const coverage = Math.min(
+    1,
+    input.matchedTermCount / Math.min(input.queryTermCount, MAX_COVERAGE_TERMS),
+  );
 
   if (input.topScore < MIN_ABSOLUTE_SCORE) {
     return { passed: false, reason: 'below_score', coverage };

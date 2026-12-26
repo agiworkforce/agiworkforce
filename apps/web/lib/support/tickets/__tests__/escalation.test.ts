@@ -34,6 +34,9 @@ vi.mock('../store', () => store);
 const priority = vi.hoisted(() => ({ resolveSupportPriority: vi.fn() }));
 vi.mock('@/lib/support/handoff/priority', () => priority);
 
+const announce = vi.hoisted(() => ({ announceEscalation: vi.fn(async () => undefined) }));
+vi.mock('../escalations', () => announce);
+
 const incident = vi.hoisted(() => ({ notifyIncident: vi.fn() }));
 vi.mock('@/lib/server/incident/dispatch', () => incident);
 
@@ -146,6 +149,10 @@ describe('escalateTicket', () => {
     expect(incident.notifyIncident).not.toHaveBeenCalled();
     expect(escalation.severity).toBe('p2');
     expect(escalation.tracker).toBe('support-engineering');
+    expect(announce.announceEscalation).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ ticketId: 'ticket-1', severity: 'p2' }),
+    );
     expect(escalation.pagedAt).toBeNull();
     expect(escalation.pageOutcome).toBeNull();
     expect(escalation.responders).toEqual([]);

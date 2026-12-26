@@ -8,6 +8,8 @@
     ".": "./src/index.ts",
     "./account-security": "./src/account-security.ts",
     "./client-request": "./src/client-request.ts",
+    "./improvement": "./src/improvement.ts",
+    "./improvement-risk": "./src/improvement-risk.ts",
     "./me": "./src/me.ts",
     "./staff-console": "./src/staff-console.ts",
     "./support": "./src/support.ts",
@@ -22,6 +24,12 @@
       ],
       "client-request": [
         "./src/client-request.ts"
+      ],
+      "improvement": [
+        "./src/improvement.ts"
+      ],
+      "improvement-risk": [
+        "./src/improvement-risk.ts"
       ],
       "me": [
         "./src/me.ts"
