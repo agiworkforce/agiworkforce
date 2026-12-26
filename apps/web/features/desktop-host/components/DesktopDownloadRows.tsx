@@ -8,6 +8,9 @@ const FOLDER_LABEL = 'Download folder';
 const DEFAULT_FOLDER = 'Downloads';
 const CHOOSE_FOLDER = 'Choose folder';
 const USE_DEFAULT_FOLDER = 'Use Downloads';
+const PAUSE_LABEL = 'Pause updates on low-data networks';
+const PAUSE_HINT =
+  'New versions download later while this Mac uses Low Data Mode or a personal hotspot.';
 /** Any value but an empty one opens the app's folder window; the page never names a folder. */
 const OPEN_FOLDER_WINDOW = 'choose';
 
@@ -18,19 +21,20 @@ export function DesktopDownloadRows({
   preferences: Partial<HostPreferences>;
   write: (patch: Partial<HostPreferences>) => void;
 }) {
-  const { askWhereToSave, downloadFolder = '' } = preferences;
-  if (askWhereToSave === undefined) return null;
+  const { askWhereToSave, downloadFolder = '', pauseUpdatesOnLowData } = preferences;
 
   return (
     <>
-      <Row label={ASK_LABEL} hint={ASK_HINT}>
-        <Switch
-          checked={askWhereToSave}
-          onCheckedChange={(checked) => write({ askWhereToSave: checked })}
-          aria-label={ASK_LABEL}
-        />
-      </Row>
-      {!askWhereToSave && (
+      {askWhereToSave !== undefined && (
+        <Row label={ASK_LABEL} hint={ASK_HINT}>
+          <Switch
+            checked={askWhereToSave}
+            onCheckedChange={(checked) => write({ askWhereToSave: checked })}
+            aria-label={ASK_LABEL}
+          />
+        </Row>
+      )}
+      {askWhereToSave === false && (
         <Row
           label={FOLDER_LABEL}
           hint={<span className="break-all">{downloadFolder || DEFAULT_FOLDER}</span>}
@@ -53,6 +57,15 @@ export function DesktopDownloadRows({
               {CHOOSE_FOLDER}
             </button>
           </span>
+        </Row>
+      )}
+      {pauseUpdatesOnLowData !== undefined && (
+        <Row label={PAUSE_LABEL} hint={PAUSE_HINT}>
+          <Switch
+            checked={pauseUpdatesOnLowData}
+            onCheckedChange={(checked) => write({ pauseUpdatesOnLowData: checked })}
+            aria-label={PAUSE_LABEL}
+          />
         </Row>
       )}
     </>

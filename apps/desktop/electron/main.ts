@@ -41,6 +41,7 @@ import {
   autoUpdateDownloadFailed,
   autoUpdateState,
   autoUpdateSupported,
+  autoUpdateWaiting,
   checkForAutoUpdate,
   downloadedUpdate,
   installDownloadedUpdate,
@@ -204,6 +205,7 @@ import { applicationsFolderStore, offerMoveToApplications } from './applications
 import { guardFirstLoad } from './firstLoadGuard';
 import { showLoadingOverlay } from './loadingOverlay';
 import { createScreenRetry } from './screenRetry';
+import { networkIsLowData } from './networkCost';
 import { hideWindow, shouldHideOnClose } from './windowLifecycle';
 import { isLaunchAtLoginEnabled, setLaunchAtLogin, syncLaunchAtLogin } from './launchAtLogin';
 import { CLOUD_APP_ORIGIN, DEEP_LINK_SCHEME, REMOTE_SESSION_PARTITION } from './config';
@@ -2097,6 +2099,9 @@ function hostPreferencesState(): HostPreferencesState {
       worktreeLocation: preferences.worktreeLocation,
       askWhereToSave: preferences.askWhereToSave,
       downloadFolder: preferences.downloadFolder,
+      ...(autoUpdateSupported()
+        ? { pauseUpdatesOnLowData: preferences.pauseUpdatesOnLowData }
+        : {}),
       autoArchiveIdleDays: preferences.autoArchiveIdleDays,
       terminal: preferences.terminal,
       ...(agiCodeAvailable() ? { agiCode: preferences.agiCode } : {}),
@@ -2392,6 +2397,11 @@ async function writeHostPreferences(
     if (chosen !== null) saveSettingsDurably({ downloadFolder: chosen });
   }
 
+  if (typeof patch.pauseUpdatesOnLowData === 'boolean') {
+    saveSettingsDurably({ pauseUpdatesOnLowData: patch.pauseUpdatesOnLowData });
+    if (!patch.pauseUpdatesOnLowData) void checkForAutoUpdate();
+  }
+
   if (isAutoArchiveIdleDays(patch.autoArchiveIdleDays)) {
     saveSettingsDurably({ autoArchiveIdleDays: patch.autoArchiveIdleDays });
   }
@@ -2596,7 +2606,7 @@ async function cloudUpdateAvailability(): Promise<DesktopCloudUpdateAvailability
     };
   }
   const staged = downloadedUpdate();
-  if (update.available && staged === null) checkForAutoUpdate();
+  if (update.available && staged === null) await checkForAutoUpdate();
   const nativeUpdateState = autoUpdateState();
   const readyVersion = downloadedUpdate();
   return {
@@ -2608,6 +2618,9 @@ async function cloudUpdateAvailability(): Promise<DesktopCloudUpdateAvailability
     installsAutomatically: nativeUpdateState === 'downloading' || readyVersion !== null,
     downloading: nativeUpdateState === 'downloading',
     readyToInstall: readyVersion !== null,
+    ...(update.available && readyVersion === null && autoUpdateWaiting()
+      ? { waitingForNetwork: true }
+      : {}),
     checkedAt: new Date().toISOString(),
   };
 }
@@ -2919,7 +2932,13 @@ if (!hasSingleInstanceLock) {
     configureQuickAskHandoff(openRouteFromQuickAsk);
     startQuickWrite();
     setTimeout(warmUpQuickAsk, QUICK_ASK_WARMUP_MS).unref?.();
-    if (autoUpdateSupported()) startAutoUpdate(installedMacArchitecture(), announceUpdateReady);
+    if (autoUpdateSupported()) {
+      startAutoUpdate(
+        installedMacArchitecture(),
+        announceUpdateReady,
+        async () => getPreferences().pauseUpdatesOnLowData && (await networkIsLowData()),
+      );
+    }
     void startPairingBridge();
     recordDesktopEvent({ domain: 'launch', outcome: 'ok' });
 

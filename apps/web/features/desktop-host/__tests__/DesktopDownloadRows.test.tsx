@@ -12,6 +12,18 @@ describe('the download rows in the desktop settings', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it('offers to pause updates only where the app updates itself', async () => {
+    const write = vi.fn();
+    render(<DesktopDownloadRows preferences={{ pauseUpdatesOnLowData: true }} write={write} />);
+
+    await userEvent.click(
+      screen.getByRole('switch', { name: 'Pause updates on low-data networks' }),
+    );
+
+    expect(write).toHaveBeenCalledWith({ pauseUpdatesOnLowData: false });
+    expect(screen.queryByRole('switch', { name: ASK })).toBeNull();
+  });
+
   it('offers a folder only while the app does not ask', async () => {
     const write = vi.fn();
     const { rerender } = render(

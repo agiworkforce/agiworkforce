@@ -157,12 +157,14 @@ vi.mock('electron', () => {
 let preferences = { showInMenuBar: true };
 
 let downloadedVersion: string | null = null;
+let updateWaits = false;
 const installDownloadedUpdate = vi.fn(() => downloadedVersion !== null);
 vi.mock('../desktopAutoUpdate', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   downloadedUpdate: () => downloadedVersion,
   autoUpdateState: () => (downloadedVersion !== null ? 'ready' : 'idle'),
   installDownloadedUpdate,
+  autoUpdateWaiting: () => updateWaits,
   startAutoUpdate: vi.fn(),
 }));
 
@@ -1145,6 +1147,35 @@ describe('the update buttons', () => {
         nativeUpdateState: 'ready',
       });
     } finally {
+      downloadedVersion = null;
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('says that a newer version waits for another network, and not once it is downloaded', async () => {
+    const check = ipcHandlers.get(ELECTRON_IPC_CHANNELS.checkUpdate);
+    if (!check) throw new Error('the update channel was never registered');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        Response.json({
+          version: '1.4.0',
+          platforms: { mac: true },
+          architectures: { arm64: true, x64: true },
+        }),
+      ),
+    );
+    updateWaits = true;
+    try {
+      await expect(check(trustedCaller())).resolves.toMatchObject({
+        available: true,
+        downloading: false,
+        waitingForNetwork: true,
+      });
+      downloadedVersion = '1.4.0';
+      expect(await check(trustedCaller())).not.toHaveProperty('waitingForNetwork');
+    } finally {
+      updateWaits = false;
       downloadedVersion = null;
       vi.unstubAllGlobals();
     }

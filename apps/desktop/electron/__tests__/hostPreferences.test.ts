@@ -136,6 +136,7 @@ vi.mock('../settingsStore', () => ({
     agiCode: storedSettings['agiCode'] === true,
     preventSleepWhileRunning: storedSettings['preventSleepWhileRunning'] !== false,
     askWhereToSave: storedSettings['askWhereToSave'] !== false,
+    pauseUpdatesOnLowData: storedSettings['pauseUpdatesOnLowData'] !== false,
     downloadFolder: storedSettings['downloadFolder'] ?? '',
   }),
   saveSettings: vi.fn((patch: Record<string, unknown>) => {
@@ -167,6 +168,12 @@ vi.mock('../agiCode', async (importOriginal) => ({
   agiCodeAvailable: () => agiCode.carried,
   agiCodeRunningTurns: async () => agiCode.turns,
   stopAgiCode: agiCode.stop,
+}));
+const updates = vi.hoisted(() => ({ supported: true, check: vi.fn(async () => undefined) }));
+vi.mock('../desktopAutoUpdate', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  autoUpdateSupported: () => updates.supported,
+  checkForAutoUpdate: updates.check,
 }));
 vi.mock('../browser/bridgeServer', () => ({
   startBrowserBridge: vi.fn(),
@@ -729,6 +736,29 @@ describe('the host preferences channel', () => {
 
     expect(storedSettings['preventSleepWhileRunning']).toBe(false);
     expect(state.preferences['preventSleepWhileRunning']).toBe(false);
+  });
+
+  it('pauses updates on low-data networks until that is turned off, then checks at once', async () => {
+    expect(((await invoke(null)) as State).preferences['pauseUpdatesOnLowData']).toBe(true);
+    updates.check.mockClear();
+
+    const off = (await invoke({ pauseUpdatesOnLowData: false })) as State;
+    expect(off.preferences['pauseUpdatesOnLowData']).toBe(false);
+    expect(updates.check).toHaveBeenCalledTimes(1);
+
+    await invoke({ pauseUpdatesOnLowData: true });
+    expect(updates.check).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers no choice about updates in an app that does not update itself', async () => {
+    updates.supported = false;
+    try {
+      expect(((await invoke(null)) as State).preferences).not.toHaveProperty(
+        'pauseUpdatesOnLowData',
+      );
+    } finally {
+      updates.supported = true;
+    }
   });
 
   it('asks where to save downloads until that is turned off', async () => {

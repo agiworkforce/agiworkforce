@@ -401,6 +401,11 @@ export interface HostPreferences {
    * names the folder, it only opens the system folder picker.
    */
   downloadFolder?: string;
+  /**
+   * Whether automatic update downloads wait while macOS reports the network as
+   * constrained or expensive. Absent where the shell does not update itself.
+   */
+  pauseUpdatesOnLowData?: boolean;
   /** Days without activity after which a local session is archived; 0 is off. */
   autoArchiveIdleDays?: AutoArchiveIdleDays;
   /** How the terminal in coding sessions draws its cursor, copies and keeps history. */
@@ -581,6 +586,8 @@ export interface HostUpdateAvailability {
   metadataError?: string;
   readyToInstall?: boolean;
   downloading?: boolean;
+  /** The shell downloads this version later, because macOS says to spare the network it is on. */
+  waitingForNetwork?: boolean;
   /** ISO timestamp of the shell's most recent check, scheduled or asked for. */
   checkedAt?: string;
   /**

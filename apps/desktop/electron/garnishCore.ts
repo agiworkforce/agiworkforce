@@ -568,6 +568,7 @@ export interface GarnishPreferences {
   worktreeLocation: string;
   askWhereToSave: boolean;
   downloadFolder: string;
+  pauseUpdatesOnLowData: boolean;
   autoArchiveIdleDays: AutoArchiveIdleDays;
   terminal: HostTerminalPreferences;
   agiCode: boolean;
@@ -591,6 +592,7 @@ export const DEFAULT_PREFERENCES: GarnishPreferences = {
   worktreeLocation: '',
   askWhereToSave: true,
   downloadFolder: '',
+  pauseUpdatesOnLowData: true,
   autoArchiveIdleDays: 0,
   terminal: DEFAULT_TERMINAL_PREFERENCES,
   agiCode: false,
@@ -665,6 +667,7 @@ export function normalizePreferences(raw: unknown): GarnishPreferences {
       typeof source['downloadFolder'] === 'string' && path.isAbsolute(source['downloadFolder'])
         ? source['downloadFolder']
         : DEFAULT_PREFERENCES.downloadFolder,
+    pauseUpdatesOnLowData: source['pauseUpdatesOnLowData'] !== false,
     autoArchiveIdleDays: isAutoArchiveIdleDays(source['autoArchiveIdleDays'])
       ? source['autoArchiveIdleDays']
       : DEFAULT_PREFERENCES.autoArchiveIdleDays,
