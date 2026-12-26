@@ -486,14 +486,14 @@ each missed deadline once (`sla_breached`) for the metrics and queues one overdu
 Outbox: `support_notifications`, one row per event and dedupe key, written in the transaction of
 the change it reports, sent after the response and retried by the daily sweep (five attempts).
 
-| Event                   | To            | Says                                                            |
-| ----------------------- | ------------- | --------------------------------------------------------------- |
-| `staff_reply`           | customer      | you have a new reply, the reference, a link to the conversation |
-| `information_requested` | customer      | support needs more information, reference, link                 |
-| `case_resolved`         | customer      | marked resolved; replying reopens it; reference, link           |
-| `refund_update`         | customer      | there is an update on your refund; reference, link              |
-| `staff_case_opened`     | support inbox | a case opened or reopened: reference, category, priority, link  |
-| `staff_case_overdue`    | support inbox | reference, category, priority, desk link                        |
+| Event                   | To            | Says                                                                                                    |
+| ----------------------- | ------------- | ------------------------------------------------------------------------------------------------------- |
+| `staff_reply`           | customer      | you have a new reply, the reference, a link to the conversation                                         |
+| `information_requested` | customer      | support needs more information, reference, link                                                         |
+| `case_resolved`         | customer      | marked resolved; replying reopens it; reference, link                                                   |
+| `refund_update`         | customer      | there is an update on your refund; reference, link                                                      |
+| `staff_case_opened`     | support inbox | a case opened, reopened or given back to a person by the assistant: reference, category, priority, link |
+| `staff_case_overdue`    | support inbox | reference, category, priority, desk link                                                                |
 
 No email carries message text, a transcript, a note or an amount. Replies to the email are not
 read (inbound email does not reach a conversation, D-2026-12-13-10); the email says so. A signed-in

@@ -420,6 +420,12 @@ describe.skipIf(!connectionString)(
           answered: true,
           handler: 'human_requested',
         });
+        const alerts = await db.query<{ count: string }>(
+          `select count(*) from public.support_notifications
+            where ticket_id = $1 and event_type = 'staff_case_opened'`,
+          [ticketId],
+        );
+        expect(Number(alerts[0]?.count)).toBe(2);
         const waiting = await store.listDeskInbox(db, {
           viewerId: STAFF,
           canSeeEmail: true,
@@ -979,6 +985,15 @@ describe.skipIf(!connectionString)(
       expect(thread.replies).toEqual([]);
       const { tickets } = await listTicketsPage(CUSTOMER);
       expect(tickets.find((entry) => entry.id === ticket.id)?.message).toBe(message);
+    });
+
+    it('shows staff escalating a case the same ticket, and moves it out of new', async () => {
+      const { startTicketForStaff } = await import('../store');
+      const { ticketId } = await openCase(await newConversation());
+      expect(await startTicketForStaff(ticketId)).toMatchObject({
+        status: 'in_progress',
+        message: 'My invoice shows two charges this month.',
+      });
     });
 
     describe('a reply on the ticket itself', () => {

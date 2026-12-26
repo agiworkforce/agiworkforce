@@ -603,6 +603,14 @@ export async function openOrReopenCase(tx: Tx, input: OpenOrReopenCaseInput): Pr
     reason: input.escalationReason,
     dueAt,
   });
+  // Handed back by the assistant, it is a person's to answer again and nobody is watching it.
+  if (conversation.handler === 'ai' && !staffInitiated)
+    await queueSupportNotification(tx, {
+      conversationId: conversation.id,
+      ticketId: existing.id,
+      eventType: 'staff_case_opened',
+      dedupeKey: `staff_case_opened:${existing.id}:version-${existing.version + 1}`,
+    });
   return {
     ticketId: existing.id,
     reference: conversation.reference_id,
