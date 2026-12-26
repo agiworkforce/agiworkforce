@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { View, Modal, Dimensions } from 'react-native';
+import { View, Modal } from 'react-native';
 import { PressableBox } from '@/components/ui/PressableBox';
 import Animated, { FadeIn, FadeOut, SlideInDown, SlideOutDown } from 'react-native-reanimated';
 import {
@@ -158,7 +158,6 @@ export function CompanionDemoWalkthrough({ visible, onDone }: CompanionDemoWalkt
 
   if (!visible) return null;
 
-  const { width: screenWidth } = Dimensions.get('window');
   const Icon = step.icon;
 
   return (
@@ -198,7 +197,7 @@ export function CompanionDemoWalkthrough({ visible, onDone }: CompanionDemoWalkt
             paddingTop: 24,
             borderTopWidth: 1,
             borderColor: colors.border,
-            maxWidth: screenWidth,
+            maxWidth: '100%',
           }}
         >
           <View className="flex-row items-center justify-between mb-5">

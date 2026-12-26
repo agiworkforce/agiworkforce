@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { View, StyleSheet, Linking, Dimensions } from 'react-native';
+import { View, StyleSheet, Linking, useWindowDimensions } from 'react-native';
 import { PressableBox } from '@/components/ui/PressableBox';
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
 import Animated, {
@@ -21,12 +21,14 @@ interface QRScannerProps {
   onClose: () => void;
 }
 
-const SCREEN_WIDTH = Dimensions.get('window').width;
-const VIEWFINDER_SIZE = Math.min(SCREEN_WIDTH * 0.7, 280);
+const VIEWFINDER_MAX_SIZE = 280;
+const VIEWFINDER_WINDOW_SHARE = 0.7;
 
 export function QRScanner({ onScan, onClose }: QRScannerProps) {
   const { colors, isDark } = useTheme();
   const pageBackground = isDark ? colors.background : colors.surfaceBase;
+  const { width: windowWidth } = useWindowDimensions();
+  const viewfinderSize = Math.min(windowWidth * VIEWFINDER_WINDOW_SHARE, VIEWFINDER_MAX_SIZE);
   const [permission, requestPermission] = useCameraPermissions();
   const [flashEnabled, setFlashEnabled] = useState(false);
   const hasScanned = useRef(false);
@@ -34,15 +36,16 @@ export function QRScanner({ onScan, onClose }: QRScannerProps) {
   const scanLineY = useSharedValue(0);
 
   useEffect(() => {
+    scanLineY.value = 0;
     scanLineY.value = withRepeat(
-      withTiming(VIEWFINDER_SIZE - 4, {
+      withTiming(viewfinderSize - 4, {
         duration: motion.ambient,
         easing: Easing.inOut(Easing.ease),
       }),
       -1,
       true,
     );
-  }, [scanLineY]);
+  }, [scanLineY, viewfinderSize]);
 
   const scanLineStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: scanLineY.value }],
@@ -118,8 +121,8 @@ export function QRScanner({ onScan, onClose }: QRScannerProps) {
 
         <View
           style={{
-            width: VIEWFINDER_SIZE,
-            height: VIEWFINDER_SIZE,
+            width: viewfinderSize,
+            height: viewfinderSize,
             borderRadius: 16,
             overflow: 'hidden',
           }}
