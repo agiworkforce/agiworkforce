@@ -1,0 +1,129 @@
+name: Improvement runner
+
+# `verify` proves the worker on every change to it. `work` is the worker: it follows open
+# fixes and takes at most one task a run. It does nothing until the repository variable
+# IMPROVEMENT_RUNNER is `on`, because every task spends model credit. Setup, the token's
+# permissions and the limits: tools/improvement-runner/README.md.
+
+on:
+  pull_request:
+    paths:
+      - 'tools/improvement-runner/**'
+      - 'packages/contracts/cloud-contracts/src/improvement*.ts'
+      - '.github/workflows/improvement-runner.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'tools/improvement-runner/**'
+      - 'packages/contracts/cloud-contracts/src/improvement*.ts'
+      - '.github/workflows/improvement-runner.yml'
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+    inputs:
+      command:
+        description: 'What to run'
+        type: choice
+        options: [work, doctor, index-history]
+        default: work
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Improvement runner tests
+    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    runs-on: &linux ${{ github.event.repository.private == true && vars.AGI_RUNNERS == 'own' && 'agi-linux' || 'ubuntu-24.04' }}
+    timeout-minutes: 20
+    concurrency:
+      group: improvement-runner-verify-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Ubuntu 24.04 keeps unprivileged namespaces from programs without a profile.
+      - name: Allow the sandbox
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      - name: Check and test the runner
+        run: pnpm test:improvement-runner
+
+  work:
+    name: Improvement runner
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'schedule' && vars.IMPROVEMENT_RUNNER == 'on')
+    runs-on: *linux
+    # Above the longest task, 90 minutes, and its packages.
+    timeout-minutes: 120
+    environment: improvement-runner
+    # One at a time, and never cancelled: a cancelled run would leave its task to expire.
+    concurrency:
+      group: improvement-runner
+      cancel-in-progress: false
+    env:
+      IMPROVEMENT_API_URL: ${{ vars.IMPROVEMENT_API_URL }}
+      IMPROVEMENT_RUNNER_ID: github-actions
+      IMPROVEMENT_REPOSITORY: ${{ github.workspace }}
+      IMPROVEMENT_GITHUB_REPOSITORY: ${{ github.repository }}
+      IMPROVEMENT_ENGINE: claude
+      IMPROVEMENT_PRODUCTION_URL: ${{ vars.PRODUCTION_WEB_URL }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          # Whether a release holds a fix is read from the history.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: 'pnpm'
+
+      - name: Install the model program
+        run: |
+          mkdir -p "$RUNNER_TEMP/claude"
+          npm install --prefix "$RUNNER_TEMP/claude" --no-save @anthropic-ai/claude-code@2.1.358
+          echo "$RUNNER_TEMP/claude/node_modules/.bin" >> "$GITHUB_PATH"
+
+      - name: Allow the sandbox
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      - name: Name the commit author
+        env:
+          AUTHOR_NAME: ${{ vars.IMPROVEMENT_AUTHOR_NAME }}
+          AUTHOR_EMAIL: ${{ vars.IMPROVEMENT_AUTHOR_EMAIL }}
+        run: |
+          git config user.name "$AUTHOR_NAME"
+          git config user.email "$AUTHOR_EMAIL"
+
+      - name: Work
+        env:
+          COMMAND: ${{ inputs.command || 'work' }}
+          IMPROVEMENT_RUNNER_TOKEN: ${{ secrets.IMPROVEMENT_RUNNER_TOKEN }}
+          IMPROVEMENT_GITHUB_TOKEN: ${{ secrets.IMPROVEMENT_GITHUB_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.IMPROVEMENT_ANTHROPIC_API_KEY }}
+        run: |
+          runner=tools/improvement-runner/src/main.ts
+          if [ "$COMMAND" = work ]; then
+            node "$runner" watch-once
+            node "$runner" once
+          else
+            node "$runner" "$COMMAND"
+          fi
