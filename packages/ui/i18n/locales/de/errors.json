@@ -237,6 +237,7 @@
     "title": "Etwas ist schiefgelaufen",
     "message": "Leider ist etwas Unerwartetes passiert.",
     "sectionFailed": "{{name}} konnte nicht geladen werden",
+    "partFailed": "Dieser Teil wurde nicht geladen. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
     "tryAgain": "Erneut versuchen",
     "goHome": "Zur Startseite",
     "goToChat": "Zum Chat",

@@ -234,6 +234,7 @@
     "title": "Algo salió mal",
     "message": "Lo sentimos, ha ocurrido algo inesperado.",
     "sectionFailed": "No se pudo cargar {{name}}",
+    "partFailed": "Esta parte no se cargó. Comprueba tu conexión e inténtalo de nuevo.",
     "tryAgain": "Intentar de nuevo",
     "goHome": "Ir al inicio",
     "goToChat": "Ir al chat",

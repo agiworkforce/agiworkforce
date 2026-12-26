@@ -234,6 +234,7 @@
     "title": "Something went wrong",
     "message": "We're sorry, but something unexpected happened.",
     "sectionFailed": "{{name}} failed to load",
+    "partFailed": "This part didn't load. Check your connection and try again.",
     "tryAgain": "Try again",
     "goHome": "Go home",
     "goToChat": "Go to chat",

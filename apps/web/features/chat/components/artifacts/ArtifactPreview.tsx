@@ -8,7 +8,6 @@ import {
   useLayoutEffect,
   type ReactNode,
 } from 'react';
-import dynamic from 'next/dynamic';
 import {
   Tabs,
   TabsContent,
@@ -163,6 +162,7 @@ import { classifyArtifactDocument } from './artifact-document-classification';
 import { cn } from '@shared/lib/utils';
 import { safeOpenTarget } from '@shared/lib/safe-open-target';
 import { useMounted } from '@shared/hooks/useMounted';
+import { onDemand } from '@shared/components/OnDemand';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -440,14 +440,14 @@ function PreviewFrameLoading() {
   );
 }
 
-const ArtifactCodeEditor = dynamic(
+const ArtifactCodeEditor = onDemand(
   () => import('./ArtifactCodeEditor').then((module) => module.ArtifactCodeEditor),
-  { ssr: false, loading: EditorLoading },
+  { Loading: EditorLoading },
 );
 
-const ArtifactDocumentEditor = dynamic(
+const ArtifactDocumentEditor = onDemand(
   () => import('./ArtifactDocumentEditor').then((module) => module.ArtifactDocumentEditor),
-  { ssr: false, loading: EditorLoading },
+  { Loading: EditorLoading },
 );
 
 const MARKDOWN_SHORTCUTS: Readonly<
@@ -1129,6 +1129,13 @@ export function ArtifactPreview({
     !isDocx &&
     !isImage &&
     !designedDeck;
+
+  // Fetched while there is a connection, so the first press on Edit works without one.
+  useEffect(() => {
+    if (!canEditSource) return;
+    ArtifactCodeEditor.preload();
+    if (isMarkdownDoc) ArtifactDocumentEditor.preload();
+  }, [canEditSource, isMarkdownDoc]);
 
   const [editTrail, setEditTrail] = useState<{
     artifactId: string;

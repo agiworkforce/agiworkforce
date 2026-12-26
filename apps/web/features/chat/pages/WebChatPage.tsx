@@ -11,7 +11,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { flushSync } from 'react-dom';
-import dynamic from 'next/dynamic';
+import { onDemand } from '@shared/components/OnDemand';
 import { useHealthSpaceAvailable } from '@/features/health/hooks/use-health-space-available';
 import { StudyModeIndicator } from '@/features/study/components/StudyModeIndicator';
 import { isStudySessionActive } from '@/features/study/lib/study-session';
@@ -1214,9 +1214,8 @@ function findHighlightableMessageElement(messageId: string): HTMLElement | null 
   );
 }
 
-const AgentThreadPanel = dynamic(
-  () => import('@/features/agents/components/AgentThreadPanel').then((m) => m.AgentThreadPanel),
-  { ssr: false },
+const AgentThreadPanel = onDemand(() =>
+  import('@/features/agents/components/AgentThreadPanel').then((m) => m.AgentThreadPanel),
 );
 
 interface WebChatPageProps {

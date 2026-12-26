@@ -170,6 +170,7 @@
     "title": "出了点问题",
     "message": "抱歉，发生了意外情况。",
     "sectionFailed": "{{name}} 加载失败",
+    "partFailed": "此部分未能加载。请检查网络连接后重试。",
     "tryAgain": "重试",
     "goHome": "返回首页",
     "goToChat": "前往对话",

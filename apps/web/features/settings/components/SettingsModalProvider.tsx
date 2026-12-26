@@ -1,8 +1,8 @@
 'use client';
 
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import dynamic from 'next/dynamic';
 
+import { onDemand } from '@shared/components/OnDemand';
 import {
   buildSettingsHash,
   parseSettingsHash,
@@ -11,9 +11,8 @@ import {
 
 import { canonicalWebSettingsSection } from '../lib/web-settings-sections';
 
-const WebSettingsModal = dynamic(
-  () => import('./WebSettingsModal').then((m) => ({ default: m.WebSettingsModal })),
-  { ssr: false },
+const WebSettingsModal = onDemand(() =>
+  import('./WebSettingsModal').then((m) => m.WebSettingsModal),
 );
 
 interface SettingsModalContextValue {
@@ -125,6 +124,7 @@ export function SettingsModalProvider({ children }: { children: React.ReactNode 
           initialSection={request.section}
           sectionRequest={request.count}
           onSectionShown={reportShownSection}
+          onPartFailed={closeSettings}
         />
       ) : null}
     </SettingsModalContext.Provider>
