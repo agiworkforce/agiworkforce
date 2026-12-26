@@ -11,6 +11,7 @@ import {
   usageLimitsTool,
 } from './read/account';
 import { billingPaymentFailuresTool, billingTransactionsTool } from './read/billing';
+import { problemsStatusTool } from './read/problems';
 import {
   diagnosticsRecentErrorsTool,
   priorConversationsTool,
@@ -54,6 +55,7 @@ const registeredTools: readonly AnyTool[] = [
   serviceStatusTool,
   diagnosticsRecentErrorsTool,
   priorConversationsTool,
+  problemsStatusTool,
   refundEligibilityTool,
   refundStatusTool,
   refundRequestTool,

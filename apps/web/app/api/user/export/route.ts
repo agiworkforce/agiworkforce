@@ -3393,13 +3393,16 @@ async function collectUserData(
     ledger,
   });
 
+  // The account's own cases only: a recovery request filed by somebody signed out names the
+  // account but belongs to its requester. app_rls may not read the conversation that says so.
   exportData['support_tickets'] = await queryExportRows({
-    db,
-    sql: `select id, name, email, subject, message, status, priority,
-                 created_at, updated_at, resolved_at
-          from support_tickets
-          where user_id = $1
-          order by created_at asc`,
+    db: restrictedDb,
+    sql: `select t.id, t.name, t.email, t.subject, t.message, t.status, t.priority,
+                 t.created_at, t.updated_at, t.resolved_at
+          from public.support_tickets t
+          join public.support_handoff_sessions s on s.id = t.handoff_session_id
+          where t.user_id = $1 and s.owner_user_id = $1
+          order by t.created_at asc`,
     values: [user.id],
     schema: supportTicketExportSchema,
     section: 'support_tickets',
@@ -3410,11 +3413,12 @@ async function collectUserData(
   // The whole thread on the account's own tickets, staff answers included. The
   // replying staff member's user id is not the requester's personal data.
   exportData['support_ticket_replies'] = await queryExportRows({
-    db,
+    db: restrictedDb,
     sql: `select r.id, r.ticket_id, r.message, r.is_staff, r.created_at
-          from support_ticket_replies r
-          inner join support_tickets t on t.id = r.ticket_id
-          where t.user_id = $1
+          from public.support_ticket_replies r
+          join public.support_tickets t on t.id = r.ticket_id
+          join public.support_handoff_sessions s on s.id = t.handoff_session_id
+          where t.user_id = $1 and s.owner_user_id = $1
           order by r.created_at asc`,
     values: [user.id],
     schema: supportTicketReplyExportSchema,

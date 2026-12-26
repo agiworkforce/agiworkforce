@@ -1,5 +1,6 @@
 import 'server-only';
 
+import type { Capability } from '@/features/admin/lib/staff-capabilities';
 import { createError } from '@/lib/errors';
 import {
   readLastAuditedChanges,
@@ -29,6 +30,7 @@ export interface LeverActor {
   request: Request;
   /** Who reads the view this change returns; absent means a staff reader, who is not shown emails. */
   viewer?: AuditViewer;
+  holds: (capability: Capability) => boolean;
 }
 
 export interface PlatformLeverView extends LeverResolution {
@@ -43,6 +45,18 @@ export interface PlatformLeverView extends LeverResolution {
   lastChange: LastAuditedChange | null;
   /** The value a rollback would restore, when the last change recorded one. */
   rollbackTo: LeverSetting | null;
+  /** The directions this reader may not take, each with who may. */
+  refused: Partial<Record<LeverSetting, string>>;
+}
+
+type Holds = LeverActor['holds'];
+
+function refusedTo(lever: PlatformLever, holds: Holds): PlatformLeverView['refused'] {
+  return Object.fromEntries(
+    Object.entries(lever.needs ?? {}).flatMap(([setting, needed]) =>
+      holds(needed.capability) ? [] : [[setting, needed.refusal]],
+    ),
+  );
 }
 
 function asSetting(value: string | undefined): LeverSetting | null {
@@ -53,6 +67,7 @@ function present(
   lever: PlatformLever,
   stored: StoredLever,
   lastChange: LastAuditedChange | null,
+  holds: Holds,
 ): PlatformLeverView {
   const envRaw = lever.envValue();
   return {
@@ -67,24 +82,29 @@ function present(
     typedPhrase: lever.typedPhrase,
     lastChange,
     rollbackTo: asSetting(lastChange?.before[0]),
+    refused: refusedTo(lever, holds),
   };
 }
 
-export async function listPlatformLevers(viewer?: AuditViewer): Promise<PlatformLeverView[]> {
+export async function listPlatformLevers({
+  viewer,
+  holds,
+}: Pick<LeverActor, 'viewer' | 'holds'>): Promise<PlatformLeverView[]> {
   const keys = PLATFORM_LEVERS.map((lever) => lever.key);
   const [stored, lastChanges] = await Promise.all([
     Promise.all(keys.map((key) => readStoredLever(key))),
     readLastAuditedChanges(FLAG_CHANGED_EVENT, keys, undefined, viewer),
   ]);
   return PLATFORM_LEVERS.map((lever, index) =>
-    present(lever, stored[index] ?? 'unavailable', lastChanges.get(lever.key) ?? null),
+    present(lever, stored[index] ?? 'unavailable', lastChanges.get(lever.key) ?? null, holds),
   );
 }
 
 /**
  * Store a lever's runtime value. The direction a lever marks as harmful needs
  * its typed phrase here, not only in the page, and an explicit "off" in the
- * deployment variable refuses any attempt to turn the lever on.
+ * deployment variable refuses any attempt to turn the lever on. A direction that
+ * needs more than managing levers is refused here too, where a rollback passes as well.
  */
 export async function setPlatformLever(
   actor: LeverActor,
@@ -96,6 +116,10 @@ export async function setPlatformLever(
   const lever = platformLever(key);
   if (!lever) throw createError.notFound('No lever by that name');
 
+  const needed = lever.needs?.[setting];
+  if (needed && !actor.holds(needed.capability)) {
+    throw createError.forbidden(needed.refusal).asUserSafe();
+  }
   const phrase = lever.typedPhrase[setting];
   if (phrase !== undefined && confirm?.trim() !== phrase) {
     throw createError.validation(`Type "${phrase}" to confirm.`);
@@ -151,7 +175,7 @@ export async function setPlatformLever(
     undefined,
     actor.viewer,
   );
-  return present(lever, setting, lastChanges.get(lever.key) ?? null);
+  return present(lever, setting, lastChanges.get(lever.key) ?? null, actor.holds);
 }
 
 /** Put a lever back to the value its last audited change replaced. */

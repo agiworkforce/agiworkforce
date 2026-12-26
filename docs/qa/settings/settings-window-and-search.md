@@ -58,7 +58,7 @@ First run: to confirm
 | 7 | Click "Privacy" | The parts "Privacy" and "Safety" | 5 s |
 | 8 | Click "Capabilities" | The parts "Capabilities" and "Voice" | 5 s |
 | 9 | Click "Wellbeing" | The parts "Time and focus" and "Reflect", the second with a button "Show Reflect" | 5 s |
-| 10 | Click "Help" | "Documentation, support, and service status." with links "Documentation", "Help center", "Contact support", "Report a bug", "Release notes", "System status" and "Legal" | 5 s |
+| 10 | Click "Help" | "Documentation, support, and service status." with links "Documentation", "Help center", "Contact support", "Release notes", "System status" and "Legal", and a button "Report a bug" that opens the feedback form with "Something is broken" chosen | 5 s |
 | 11 | Click beside the window, on the dimmed page | Nothing happens; the window stays | 2 s |
 | 12 | Click the x at the top right ("Close settings") | The window closes, the chat page is as before and the address no longer ends in `#settings/` | 3 s |
 

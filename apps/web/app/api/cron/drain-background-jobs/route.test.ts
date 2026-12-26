@@ -3,10 +3,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import { DEFAULT_DATA_REGION } from '@agiworkforce/compliance';
 
 const mocks = vi.hoisted(() => ({
+  advance: vi.fn(),
   db: vi.fn(),
   dispatch: vi.fn(),
   drain: vi.fn(),
   lowPower: vi.fn(),
+  deadlines: vi.fn(),
+  alerts: vi.fn(),
 }));
 vi.mock('@/lib/logger', async (importOriginal) => ({
   ...((await importOriginal()) as Record<string, unknown>),
@@ -24,6 +27,16 @@ vi.mock('@/lib/jobs/job-drain', async (importOriginal) => ({
   ...((await importOriginal()) as Record<string, unknown>),
   drainBackgroundJobs: mocks.drain,
 }));
+vi.mock('@/lib/improvement/advance', async (importOriginal) => ({
+  ...((await importOriginal()) as Record<string, unknown>),
+  advanceImprovement: mocks.advance,
+}));
+vi.mock('@/lib/support/sla/sweep', () => ({ recordMissedDeadlines: mocks.deadlines }));
+vi.mock('@/lib/support/notifications/dispatch', async (importOriginal) => ({
+  ...((await importOriginal()) as Record<string, unknown>),
+  dispatchSupportNotifications: mocks.alerts,
+}));
+vi.mock('@/lib/improvement/intake', () => ({ sweepUnanalysedReports: vi.fn() }));
 vi.mock('@/lib/jobs/job-handlers', () => ({ BACKGROUND_JOB_HANDLERS: {} }));
 vi.mock('@/lib/server/cron-low-power', () => ({ lowPowerCronSkip: mocks.lowPower }));
 
@@ -44,7 +57,10 @@ beforeEach(() => {
   mocks.db.mockReturnValue(db);
   mocks.dispatch.mockResolvedValue(0);
   mocks.drain.mockResolvedValue({ drained: true });
+  mocks.advance.mockResolvedValue({ enabled: false, failed: [] });
   mocks.lowPower.mockReturnValue(null);
+  mocks.deadlines.mockResolvedValue({ breached: 0 });
+  mocks.alerts.mockResolvedValue({});
 });
 afterEach(() => vi.unstubAllEnvs());
 
@@ -55,6 +71,7 @@ describe('background cleanup cron admission', () => {
       expect((await GET(request(authorization))).status).toBe(401);
       expect(mocks.db).not.toHaveBeenCalled();
       expect(mocks.dispatch).not.toHaveBeenCalled();
+      expect(mocks.advance).not.toHaveBeenCalled();
       expect(mocks.drain).not.toHaveBeenCalled();
     },
   );
@@ -64,6 +81,22 @@ describe('background cleanup cron admission', () => {
     expect((await GET(request(`Bearer ${secret}`))).status).toBe(200);
     expect(mocks.db).not.toHaveBeenCalled();
     expect(mocks.dispatch).not.toHaveBeenCalled();
+  });
+
+  it('sends support alerts after it recorded what is overdue, and drains when that fails', async () => {
+    const order: string[] = [];
+    mocks.deadlines.mockImplementation(async () => {
+      order.push('deadlines');
+      return { breached: 1 };
+    });
+    mocks.alerts.mockImplementation(async () => {
+      order.push('alerts');
+      throw new Error('email provider down');
+    });
+    expect((await GET(request(`Bearer ${secret}`))).status).toBe(200);
+    expect(order).toEqual(['deadlines', 'alerts']);
+    expect(mocks.alerts).toHaveBeenCalledWith(db, { limit: 20 });
+    expect(mocks.drain).toHaveBeenCalledOnce();
   });
 
   it('dispatches the home-region outbox before claiming existing queue work', async () => {
@@ -80,6 +113,27 @@ describe('background cleanup cron admission', () => {
     expect(order).toEqual(['dispatch', 'drain']);
     expect(mocks.dispatch).toHaveBeenCalledWith(db, { region: DEFAULT_DATA_REGION });
     expect(mocks.drain).toHaveBeenCalledWith(expect.objectContaining({ db }));
+  });
+
+  it('runs the product improvement tick before the drain, so its jobs go in this invocation', async () => {
+    const order: string[] = [];
+    mocks.advance.mockImplementation(async () => {
+      order.push('advance');
+      return { enabled: true, failed: [] };
+    });
+    mocks.drain.mockImplementation(async () => {
+      order.push('drain');
+      return { drained: true };
+    });
+    expect((await GET(request(`Bearer ${secret}`))).status).toBe(200);
+    expect(order).toEqual(['advance', 'drain']);
+    expect(mocks.advance).toHaveBeenCalledWith(db);
+  });
+
+  it('drains all the same when the product improvement tick fails', async () => {
+    mocks.advance.mockRejectedValue(new Error('no such table'));
+    expect((await GET(request(`Bearer ${secret}`))).status).toBe(200);
+    expect(mocks.drain).toHaveBeenCalled();
   });
 
   it('drains only the region whose database it is connected to', async () => {

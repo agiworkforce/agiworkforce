@@ -10,6 +10,8 @@
     "agent.cloud_code_system": "runs inside a sandbox with the agent's file tools; the coding corpus grades written code, not a sandboxed agent loop",
     "tool.places_search_description": "needs live place results to grade a tool choice against; the tools corpus covers tool.url_fetch_description instead",
     "ads.classifier": "graded by its own labelled set in tools/evals/ads-classifier, not by a datasets corpus: its output is a four-key label graded by the no-ad predicate and a commercial-topic rate, which the harness's text suites cannot score; the set has a recorded live run on the Anthropic fast slot and an offline replay, and this entry moves to a corpus if the harness learns to grade labels",
-    "support.turn": "the support conversation turn answers from the help corpus, the support tool registry's account checks and a stored conversation, which the datasets harness cannot provide; graded by apps/web/lib/support/agent tests and the live conversation-route eval in tools/evals/support (live-turn-eval.mjs, support-turn-cases.json), not by a datasets corpus"
+    "support.turn": "the support conversation turn answers from the help corpus, the support tool registry's account checks and a stored conversation, which the datasets harness cannot provide; graded by apps/web/lib/support/agent tests and the live conversation-route eval in tools/evals/support (live-turn-eval.mjs, support-turn-cases.json), not by a datasets corpus",
+    "improvement.report_analysis": "graded outside this harness, by tools/evals/improvement: its output is a structured record (kind, severity, match, no personal data), which the text suites here cannot score",
+    "improvement.candidate_comparison": "graded outside this harness, by tools/evals/improvement, on labelled pairs of a report and the problems it may be about"
   }
 }

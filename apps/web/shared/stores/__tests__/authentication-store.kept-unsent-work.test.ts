@@ -288,6 +288,22 @@ describe('a session that ends by itself', () => {
     expect(localStorage.getItem(KEPT_KEY)).toBeNull();
   });
 
+  it('gives back feedback that had not been sent, and none of what a visitor wrote', async () => {
+    const page = await openPage();
+    leaveWorkBehind(page);
+    const mine = JSON.stringify({ format: 'agi-feedback-report/1', accountId: 'user-1' });
+    const visitors = JSON.stringify({ format: 'agi-feedback-report/1', accountId: null });
+    localStorage.setItem('agi.feedback-report:mine', mine);
+    localStorage.setItem('agi.feedback-report:visitors', visitors);
+    await page.sessionEnds();
+    expect(appKeys()).toEqual([KEPT_KEY]);
+
+    signInCookies('user-1');
+    await openPage();
+    expect(localStorage.getItem('agi.feedback-report:mine')).toBe(mine);
+    expect(localStorage.getItem('agi.feedback-report:visitors')).toBeNull();
+  });
+
   it('gives it back into a page that was already open, beside what was typed since', async () => {
     const page = await endedSession();
     page.composer.writePersistedDraft(null, 'typed as a visitor');
