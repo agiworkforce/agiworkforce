@@ -38,7 +38,8 @@ when signed in, else the `__Host-anon-session-id` value, never client-supplied).
 - `status`: `active` or `closed` for new conversations (legacy wait statuses stay for history).
 - `handler`: `ai` | `human_requested` | `human`.
   - `ai -> human_requested`: the customer asks for a person, or accepts the assistant's
-    recommendation, or a refund needs review. Opens or reopens the case.
+    recommendation, or a refund needs review, or the customer replies on the ticket itself
+    (`PATCH /api/support/tickets/:id`), which starts no assistant turn. Opens or reopens the case.
   - `human_requested -> human`, `ai -> human`: a specialist takes the case (claim, assign to self,
     takeover from a live assistant conversation, or first public reply).
   - `human | human_requested -> ai`: staff only ("Return to assistant"), with a system event.

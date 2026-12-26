@@ -353,6 +353,63 @@ describe.skipIf(!connectionString)(
       expect(ticket[0]).toMatchObject({ waiting_on: 'none', reopened_count: 1 });
     });
 
+    it.each(['closed', 'in progress'] as const)(
+      'puts a ticket reply in front of a person when the assistant holds the %s case',
+      async (state) => {
+        const { cases, store } = await modules();
+        const { closeTicket, replyToTicket } = await import('../service');
+        const conversationId = await newConversation();
+        const { ticketId } = await openCase(conversationId);
+        await db.transaction((tx) =>
+          cases.replyToCase(tx, {
+            ticketId,
+            staffUserId: STAFF,
+            clientMessageId: `hand${Math.random().toString(36).slice(2, 12)}`,
+            body: 'I have re-sent the invoice.',
+            then: 'awaiting_customer',
+          }),
+        );
+        const expectedVersion = await version(ticketId);
+        await db.transaction((tx) =>
+          cases.returnCaseToAssistant(tx, { ticketId, staffUserId: STAFF, expectedVersion }),
+        );
+        if (state === 'closed') await closeTicket(ticketId, CUSTOMER);
+
+        const thread = await replyToTicket({
+          ticketId,
+          userId: CUSTOMER,
+          message: 'It still shows two charges.',
+        });
+
+        expect(thread.ticket.status).toBe('in_progress');
+        expect(thread.replies.at(-1)?.message).toBe('It still shows two charges.');
+        const [row] = await db.query<Record<string, unknown>>(
+          `select t.status, t.waiting_on, t.reopened_count, t.escalation_reason,
+                  t.response_due_at is not null as due,
+                  t.last_customer_message_at > t.last_staff_message_at as answered, s.handler
+             from public.support_tickets t
+             join public.support_handoff_sessions s on s.id = t.handoff_session_id
+            where t.id = $1`,
+          [ticketId],
+        );
+        expect(row).toEqual({
+          status: 'in_progress',
+          waiting_on: 'support',
+          reopened_count: state === 'closed' ? 1 : 0,
+          escalation_reason: 'user_requested',
+          due: true,
+          answered: true,
+          handler: 'human_requested',
+        });
+        const waiting = await store.listDeskInbox(db, {
+          viewerId: STAFF,
+          canSeeEmail: true,
+          query: { view: 'mine', q: thread.ticket.subject },
+        });
+        expect(waiting.cases.some((entry) => entry.ticketId === ticketId)).toBe(true);
+      },
+    );
+
     it('shows the case in the views that match its state', async () => {
       const { store } = await modules();
       const conversationId = await newConversation();

@@ -177,7 +177,8 @@ export async function readTicket(
 
 /**
  * The customer answers on their case: a message in its conversation. A finished case
- * reopens (the case service decides, from the message).
+ * reopens, and support owes the answer even when the assistant held the conversation:
+ * nothing here starts an assistant turn, and the ticket view does not show one.
  */
 export async function replyToTicket(input: {
   ticketId: string;
@@ -201,7 +202,12 @@ export async function replyToTicket(input: {
       body,
     });
     if (!sent.replayed) {
-      await onCustomerMessage(tx, { conversationId, messageSeq: sent.message.seq, at: new Date() });
+      await onCustomerMessage(tx, {
+        conversationId,
+        messageSeq: sent.message.seq,
+        at: new Date(),
+        needsPerson: true,
+      });
     }
   });
   return readTicket(input.ticketId, input.userId);

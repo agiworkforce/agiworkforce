@@ -180,7 +180,11 @@ describe('replyToTicket', () => {
     );
     expect(mocks.onCustomerMessage).toHaveBeenCalledWith(
       mocks.tx,
-      expect.objectContaining({ conversationId: TICKET.handoffSessionId, messageSeq: 9 }),
+      expect.objectContaining({
+        conversationId: TICKET.handoffSessionId,
+        messageSeq: 9,
+        needsPerson: true,
+      }),
     );
   });
 

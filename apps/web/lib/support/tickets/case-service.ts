@@ -611,11 +611,12 @@ export async function openOrReopenCase(tx: Tx, input: OpenOrReopenCaseInput): Pr
  * Called by the conversation service in the transaction that stored a customer
  * message. While the assistant holds the conversation the case is left alone (the
  * assistant answers); otherwise the message puts the case back in support's court
- * and a finished case reopens.
+ * and a finished case reopens. A message written on the ticket itself starts no
+ * assistant turn, so `needsPerson` gives it to support whoever holds the conversation.
  */
 export async function onCustomerMessage(
   tx: Tx,
-  input: { conversationId: string; messageSeq: number; at: Date },
+  input: { conversationId: string; messageSeq: number; at: Date; needsPerson?: boolean },
 ): Promise<{ reopened: boolean; events: SupportEventMessageView[] }> {
   const existing = await lockCaseByConversation(tx, input.conversationId);
   if (!existing) return { reopened: false, events: [] };
@@ -626,7 +627,15 @@ export async function onCustomerMessage(
       `update public.support_tickets set last_customer_message_at = $2 where id = $1`,
       [existing.id, at],
     );
-    return { reopened: false, events: [] };
+    if (!input.needsPerson) return { reopened: false, events: [] };
+    const prior = existing.escalation_reason as SupportEscalationReason | null;
+    const opened = await openOrReopenCase(tx, {
+      conversationId: input.conversationId,
+      escalationReason: prior && prior !== 'staff_initiated' ? prior : 'user_requested',
+      actor: { kind: 'customer', userId: existing.owner_user_id },
+      now: input.at,
+    });
+    return { reopened: opened.reopened, events: opened.events };
   }
 
   const policy = await loadResponsePolicy();

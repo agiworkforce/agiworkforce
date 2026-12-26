@@ -442,7 +442,9 @@ shows the live counts. `/operator/support` (the retired live-wait queue) redirec
 - Return to assistant gives the conversation back: the assistant answers the customer's next
   messages, and the case stays open with no response deadline until it is resolved or the customer
   asks for a person again. It asks for confirmation first. Taking the case back gives it a new
-  deadline.
+  deadline. A reply the customer writes on the ticket itself (the phone's ticket screen) asks for a
+  person: the assistant does not answer there, so the case waits on support again, with a new
+  deadline, and a resolved or closed one reopens.
 - Access recovery and account appeals never go back to the assistant: the requester may not be the
   account holder, and the assistant acts with the account's tools.
 - Status and assignee changes ask for confirmation, because each posts a line in the customer's
