@@ -7747,6 +7747,37 @@ describe('ChatStateManager session compaction', () => {
     await first;
   });
 
+  it.each([
+    ['approve', { decision: 'approve' }, 'auto', true],
+    ['reject', { decision: 'reject', feedback: 'Keep the guard' }, 'plan', undefined],
+  ] as const)('carries out a plan after %s in the mode its button names', async (...given) => {
+    const [, payload, agentMode, requireShellApproval] = given;
+    const harness = makeHarness();
+    await harness.manager.handleMessage({ type: 'setMode', payload: { mode: 'plan' } });
+    const planned = harness.manager.handleMessage({
+      type: 'sendMessage',
+      payload: { text: 'Plan it' },
+    });
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+    await completeTurnFor(harness);
+    await planned;
+    Object.assign(harness.runtime, {
+      decidePlan: vi.fn().mockResolvedValue(undefined),
+      offers: vi.fn(async (capability: string) => capability === 'planDecisions'),
+    });
+
+    const decided = harness.manager.handleMessage({ type: 'planDecision', payload });
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledTimes(2));
+
+    const turn = harness.runtime.startTurn.mock.calls.at(-1)?.[0];
+    expect(turn).toMatchObject({ agentMode });
+    expect(turn?.requireShellApproval).toBe(requireShellApproval);
+    expect(harness.manager.sessionAgentMode()).toBe(agentMode);
+    expect(harness.manager.editsAutomatically()).toBe(agentMode === 'auto');
+    await completeTurnFor(harness);
+    await decided;
+  });
+
   it('ends the running state when the reply after a plan decision cannot start', async () => {
     const harness = await startedHarness();
     Object.assign(harness.runtime, {

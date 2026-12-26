@@ -6762,6 +6762,7 @@ export class ChatStateManager {
       }
       if (decision.decision === 'approve') {
         await thread.runtime.decidePlan(thread.id, 'approve');
+        await this.chooseAgentMode('auto', true);
       } else {
         await thread.runtime.decidePlan(thread.id, 'reject', decision.feedback);
       }
