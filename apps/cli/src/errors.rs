@@ -1357,12 +1357,20 @@ impl CliError {
     }
 
     /// Returns `true` if this error represents a context/token overflow,
-    /// either as an explicit `ContextOverflow` variant or by detecting
-    /// provider-specific overflow messages in `Api` errors.
+    /// either as an explicit `ContextOverflow` variant, by the code a failure
+    /// inside an open stream carries, or by detecting provider-specific
+    /// overflow messages in `Api` errors.
     pub fn is_context_overflow(&self) -> bool {
         match self {
             CliError::ContextOverflow { .. } => true,
             CliError::Api { message, .. } => detect_context_overflow(message),
+            CliError::StreamError { detail, .. } => {
+                detail
+                    .code
+                    .as_deref()
+                    .and_then(turn_failure_code_for_gateway_code)
+                    == Some(TurnFailureCode::ContextWindowExceeded)
+            }
             _ => false,
         }
     }
@@ -2400,6 +2408,24 @@ mod tests {
     fn stream_error_not_context_overflow() {
         let err = CliError::stream_error("openai", "connection reset", true);
         assert!(!err.is_context_overflow());
+    }
+
+    #[test]
+    fn an_overflow_reported_inside_the_stream_is_a_context_overflow() {
+        let err = CliError::stream_failure(
+            "lmstudio",
+            "prompt exceeds the context window",
+            false,
+            StreamFailureDetail {
+                code: Some(agiworkforce_llm::error::CONTEXT_OVERFLOW_CODE.to_string()),
+                ..StreamFailureDetail::default()
+            },
+        );
+        assert!(err.is_context_overflow());
+        assert_eq!(
+            err.turn_failure().code,
+            TurnFailureCode::ContextWindowExceeded
+        );
     }
 
     // -- detect_context_overflow patterns --

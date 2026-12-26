@@ -22,7 +22,8 @@ use serde_json::Value;
 use crate::assembler::{ToolCallAssembler, normalize_tool_arguments_value};
 use crate::decode::Utf8StreamDecoder;
 use crate::error::{
-    LlmError, StreamFailureDetail, classify_error_response, provider_name_from_url,
+    CONTEXT_OVERFLOW_CODE, LlmError, StreamFailureDetail, classify_error_response,
+    in_stream_failure, looks_like_context_overflow, provider_name_from_url,
 };
 use crate::events::{ChatOutcome, StreamEvent, Usage};
 use crate::serialize::{
@@ -462,29 +463,15 @@ async fn stream_anthropic(
 /// An `error` event sent after the HTTP 200, e.g. `overloaded_error`. Ignoring
 /// it would end the turn as a short answer that looks complete.
 fn anthropic_stream_error(event: &Value) -> LlmError {
-    let error = event.get("error").unwrap_or(&Value::Null);
-    let kind = error
-        .get("type")
-        .and_then(Value::as_str)
-        .filter(|kind| !kind.is_empty());
-    let message = error
-        .get("message")
-        .and_then(Value::as_str)
-        .filter(|text| !text.trim().is_empty())
-        .unwrap_or("Anthropic stopped the stream with an error.")
-        .to_string();
-    LlmError::StreamError {
-        provider: "anthropic".to_string(),
-        message,
-        retryable: matches!(
-            kind,
-            Some("overloaded_error" | "api_error" | "rate_limit_error")
-        ),
-        detail: StreamFailureDetail {
-            code: kind.map(str::to_string),
-            ..StreamFailureDetail::default()
+    let unstated = "Anthropic stopped the stream with an error.";
+    in_stream_failure("anthropic", event.get("error").unwrap_or(event), unstated).unwrap_or_else(
+        || LlmError::StreamError {
+            provider: "anthropic".to_string(),
+            message: unstated.to_string(),
+            retryable: false,
+            detail: StreamFailureDetail::default(),
         },
-    }
+    )
 }
 
 /// Decode an Anthropic Messages SSE byte stream.
@@ -1031,6 +1018,15 @@ where
                         detail: StreamFailureDetail::from_frame(stream_error),
                     });
                 }
+                if let Some(failure) = event.get("error").and_then(|error| {
+                    in_stream_failure(
+                        provider,
+                        error,
+                        "The provider stopped the stream with an error.",
+                    )
+                }) {
+                    return Err(failure);
+                }
                 {
                     let has_choices = event.get("choices").is_some();
                     let has_usage = event.get("usage").is_some();
@@ -1325,6 +1321,17 @@ fn openai_responses_error(event: &Value) -> LlmError {
         .get("message")
         .and_then(Value::as_str)
         .unwrap_or("OpenAI Responses stream failed");
+    if code == Some(CONTEXT_OVERFLOW_CODE) || looks_like_context_overflow(message) {
+        return LlmError::StreamError {
+            provider: "openai".to_string(),
+            message: message.to_string(),
+            retryable: false,
+            detail: StreamFailureDetail {
+                code: Some(CONTEXT_OVERFLOW_CODE.to_string()),
+                ..StreamFailureDetail::default()
+            },
+        };
+    }
     let message = match code.filter(|code| !code.is_empty()) {
         Some(code) => format!("{code}: {message}"),
         None => message.to_string(),
@@ -1729,33 +1736,6 @@ async fn stream_gemini(
     run_gemini_stream(llm_byte_stream(resp), req.idle_timeout, on_event).await
 }
 
-/// A `{"error": {code, message, status}}` frame sent after the HTTP 200.
-fn gemini_stream_error(error: &Value) -> LlmError {
-    let status = error
-        .get("status")
-        .and_then(Value::as_str)
-        .filter(|status| !status.is_empty());
-    let message = error
-        .get("message")
-        .and_then(Value::as_str)
-        .or_else(|| error.as_str())
-        .filter(|text| !text.trim().is_empty())
-        .unwrap_or("Gemini stopped the stream with an error.")
-        .to_string();
-    LlmError::StreamError {
-        provider: "google".to_string(),
-        message,
-        retryable: matches!(
-            status,
-            Some("UNAVAILABLE" | "RESOURCE_EXHAUSTED" | "INTERNAL" | "DEADLINE_EXCEEDED")
-        ),
-        detail: StreamFailureDetail {
-            code: status.map(str::to_string),
-            ..StreamFailureDetail::default()
-        },
-    }
-}
-
 /// Decode a Gemini `streamGenerateContent?alt=sse` byte stream.
 pub async fn run_gemini_stream<S>(
     mut stream: S,
@@ -1802,8 +1782,10 @@ where
                         continue;
                     }
                 };
-                if let Some(error) = event.get("error") {
-                    return Err(gemini_stream_error(error));
+                if let Some(failure) = event.get("error").and_then(|error| {
+                    in_stream_failure("google", error, "Gemini stopped the stream with an error.")
+                }) {
+                    return Err(failure);
                 }
                 {
                     let has_candidates = event.get("candidates").is_some();
@@ -2002,19 +1984,10 @@ fn handle_ollama_stream_event(
     on_event: OnEvent<'_>,
 ) -> Result<(), LlmError> {
     // Ollama reports a failure after the 200 as an `{"error": ...}` line.
-    if let Some(error) = event.get("error") {
-        let message = error
-            .as_str()
-            .or_else(|| error.get("message").and_then(Value::as_str))
-            .filter(|text| !text.trim().is_empty())
-            .unwrap_or("Ollama stopped the stream with an error.")
-            .to_string();
-        return Err(LlmError::StreamError {
-            provider: "ollama".to_string(),
-            message,
-            retryable: false,
-            detail: StreamFailureDetail::default(),
-        });
+    if let Some(failure) = event.get("error").and_then(|error| {
+        in_stream_failure("ollama", error, "Ollama stopped the stream with an error.")
+    }) {
+        return Err(failure);
     }
 
     if let Some(text) = event
@@ -3032,5 +3005,146 @@ mod in_stream_error_tests {
             .await
             .expect_err("an error line must not read as a completed answer");
         assert!(error.to_string().contains("running the model"), "{error}");
+    }
+
+    async fn openai_compat_failure(frames: &'static str) -> LlmError {
+        let stream = futures_util::stream::iter(vec![Ok::<Bytes, LlmError>(Bytes::from(frames))]);
+        run_openai_compat_stream(stream, Duration::from_secs(5), "lmstudio", &mut |_| {})
+            .await
+            .expect_err("the frame is an error, not an empty answer")
+    }
+
+    #[track_caller]
+    fn stated(error: &LlmError) -> (&str, Option<&str>, bool) {
+        match error {
+            LlmError::StreamError {
+                message,
+                detail,
+                retryable,
+                ..
+            } => (message, detail.code.as_deref(), *retryable),
+            other => panic!("unexpected error: {other}"),
+        }
+    }
+
+    #[tokio::test]
+    async fn an_lm_studio_overflow_ends_the_turn_with_the_engines_own_sentence() {
+        let error = openai_compat_failure(concat!(
+            "event: error\n",
+            r#"data: {"error":{"message":"Engine protocol predict request returned 400: {\"error\":{\"message\":\"prompt exceeds the context window: 9016 tokens > 8191 maximum input tokens\",\"type\":\"invalid_request_error\",\"code\":\"context_length_exceeded\"}}"},"message":"Engine protocol predict request returned 400: {\"error\":{\"message\":\"prompt exceeds the context window: 9016 tokens > 8191 maximum input tokens\",\"type\":\"invalid_request_error\",\"code\":\"context_length_exceeded\"}}"}"#,
+            "\n\n",
+        ))
+        .await;
+        assert_eq!(
+            stated(&error),
+            (
+                "prompt exceeds the context window: 9016 tokens > 8191 maximum input tokens",
+                Some("context_length_exceeded"),
+                false
+            )
+        );
+    }
+
+    #[tokio::test]
+    async fn an_error_beside_choices_is_an_error_and_only_a_passing_one_is_sent_again() {
+        let cases = [
+            (
+                concat!(
+                    r#"data: {"id":"gen-1","error":{"code":"server_error","message":"Provider disconnected unexpectedly"},"choices":[{"index":0,"delta":{"content":""},"finish_reason":"error"}]}"#,
+                    "\n\n"
+                ),
+                (
+                    "Provider disconnected unexpectedly",
+                    Some("server_error"),
+                    true,
+                ),
+            ),
+            (
+                concat!(
+                    r#"data: {"error":{"code":502,"message":"Upstream failed","metadata":{"raw":"{\"error\":{\"message\":\"The engine is restarting\"}}"}},"choices":[]}"#,
+                    "\n\n"
+                ),
+                ("The engine is restarting", Some("502"), true),
+            ),
+            (
+                "data: {\"error\":\"model crashed {not json\"}\n\n",
+                ("model crashed {not json", None, false),
+            ),
+            (
+                "data: {\"error\":{\"message\":\"Bad schema\",\"type\":\"invalid_request_error\"}}\n\n",
+                ("Bad schema", Some("invalid_request_error"), false),
+            ),
+        ];
+        for (frames, expected) in cases {
+            let error = openai_compat_failure(frames).await;
+            assert_eq!(stated(&error), expected, "{frames}");
+        }
+    }
+
+    #[tokio::test]
+    async fn a_null_error_changes_nothing_in_any_dialect() {
+        let bytes = |frames: &'static str| {
+            futures_util::stream::iter(vec![Ok::<Bytes, LlmError>(Bytes::from(frames))])
+        };
+        let wait = Duration::from_secs(5);
+        let openai = run_openai_compat_stream(
+            bytes("data: {\"error\":null,\"choices\":[{\"delta\":{\"content\":\"hi\"},\"finish_reason\":\"stop\"}]}\n\n"),
+            wait,
+            "lmstudio",
+            &mut |_| {},
+        )
+        .await;
+        let ollama = run_ollama_stream(
+            bytes("{\"error\":null,\"message\":{\"content\":\"hi\"},\"done\":true}\n"),
+            wait,
+            &mut |_| {},
+        )
+        .await;
+        let gemini = run_gemini_stream(
+            bytes("data: {\"error\":null,\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"hi\"}]},\"finishReason\":\"STOP\"}]}\n\n"),
+            wait,
+            &mut |_| {},
+        )
+        .await;
+        for outcome in [openai, ollama, gemini] {
+            assert_eq!(outcome.expect("null is not an error").text, "hi");
+        }
+    }
+
+    #[tokio::test]
+    async fn every_dialect_names_an_overflow_by_the_same_code() {
+        let bytes = |frames: &'static str| {
+            futures_util::stream::iter(vec![Ok::<Bytes, LlmError>(Bytes::from(frames))])
+        };
+        let wait = Duration::from_secs(5);
+        let ollama = run_ollama_stream(
+            bytes("{\"error\":\"the input length exceeds the context length\"}\n"),
+            wait,
+            &mut |_| {},
+        )
+        .await;
+        let gemini = run_gemini_stream(
+            bytes("data: {\"error\":{\"code\":400,\"status\":\"INVALID_ARGUMENT\",\"message\":\"The input token count (1200000) exceeds the maximum number of tokens allowed (1048576).\"}}\n\n"),
+            wait,
+            &mut |_| {},
+        )
+        .await;
+        let anthropic = run_anthropic_stream(
+            bytes("data: {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"prompt is too long: 208310 tokens > 200000 maximum\"}}\n\n"),
+            wait,
+            &mut |_| {},
+        )
+        .await;
+        let responses = run_openai_responses_stream(
+            bytes("data: {\"type\":\"response.failed\",\"response\":{\"error\":{\"code\":\"context_length_exceeded\",\"message\":\"Your input exceeds the context window of this model.\"}}}\n\n"),
+            wait,
+            &mut |_| {},
+        )
+        .await;
+        for outcome in [ollama, gemini, anthropic, responses] {
+            let error = outcome.expect_err("an overflow is an error");
+            let (_, code, retryable) = stated(&error);
+            assert_eq!((code, retryable), (Some("context_length_exceeded"), false));
+        }
     }
 }
