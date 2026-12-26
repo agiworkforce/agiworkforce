@@ -74,10 +74,16 @@ function mockSavedRow(
   ]);
 }
 
+const database = {
+  query: mockQuery,
+  execute: mockExecute,
+  transaction: (run: (tx: unknown) => Promise<unknown>) => run(database),
+};
+
 beforeEach(() => {
   vi.clearAllMocks();
   mockGetUserScopedDb.mockResolvedValue({
-    db: { query: mockQuery, execute: mockExecute },
+    db: database,
     userId: USER_ID,
     organizationId: null,
   });
@@ -96,7 +102,7 @@ describe('POST /api/chat/conversations/[id]/messages/bulk, artifact indexing', (
 
     expect(res.status).toBe(200);
     expect(scheduleArtifactIndexing).toHaveBeenCalledWith({
-      db: { query: mockQuery, execute: mockExecute },
+      db: database,
       userId: USER_ID,
       conversationId: CONVERSATION_ID,
       messageId,

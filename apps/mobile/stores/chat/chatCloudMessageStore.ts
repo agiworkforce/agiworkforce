@@ -36,7 +36,11 @@ interface CloudMessageState {
     conversation: ConversationSummary,
     load: CloudHistoryLoad,
   ) => void;
-  patchCloudConversation: (id: string, patch: Partial<ConversationSummary>) => void;
+  patchCloudConversation: (
+    id: string,
+    patch: Partial<ConversationSummary>,
+    source?: { reported: boolean },
+  ) => void;
   removeCloudConversation: (id: string) => void;
   /**
    * Put back a conversation an optimistic delete removed, at the position it
@@ -118,6 +122,28 @@ function serverLeafHidesAnswerBeingWritten(
   return false;
 }
 
+/**
+ * The same for a leaf the server reported. A question asked again keeps its earlier answer, and
+ * until the new one is saved the server ends the chat on the last turn below that. The person can
+ * still open the earlier answer meanwhile, which is why only a report is held back for it.
+ */
+function reportedLeafHidesAnswerBeingWritten(
+  local: ConversationSummary | undefined,
+  rows: ChatMessage[] | undefined,
+  serverLeaf: string | null | undefined,
+): boolean {
+  if (serverLeafHidesAnswerBeingWritten(local, rows, serverLeaf)) return true;
+  const byId = new Map((rows ?? []).map((row) => [row.id, row]));
+  const written = byId.get(local?.activeLeafMessageId ?? '');
+  if (written?.isStreaming !== true || !written.parentId || serverLeaf === written.id) return false;
+  const seen = new Set<string>();
+  for (let id = serverLeaf; id && !seen.has(id); id = byId.get(id)?.parentId) {
+    if (id === written.parentId) return true;
+    seen.add(id);
+  }
+  return false;
+}
+
 export const useChatCloudMessageStore = create<CloudMessageState>()(
   persist(
     (set, get) => ({
@@ -137,7 +163,11 @@ export const useChatCloudMessageStore = create<CloudMessageState>()(
             // silently collapse a branched transcript on the next refresh.
             const activeLeafMessageId =
               c.activeLeafMessageId !== undefined &&
-              !serverLeafHidesAnswerBeingWritten(local, state.messages[c.id], c.activeLeafMessageId)
+              !reportedLeafHidesAnswerBeingWritten(
+                local,
+                state.messages[c.id],
+                c.activeLeafMessageId,
+              )
                 ? c.activeLeafMessageId
                 : local?.activeLeafMessageId;
             const base: ConversationSummary = {
@@ -267,16 +297,17 @@ export const useChatCloudMessageStore = create<CloudMessageState>()(
         });
       },
 
-      patchCloudConversation: (id, patch) => {
+      patchCloudConversation: (id, patch, source) => {
+        const hidesAnswerBeingWritten = source?.reported
+          ? reportedLeafHidesAnswerBeingWritten
+          : serverLeafHidesAnswerBeingWritten;
         if (Object.prototype.hasOwnProperty.call(patch, 'activeLeafMessageId')) {
           recordCloudHistoryLeafWrite(id);
         }
         set((state) => ({
           conversations: state.conversations.map((c) => {
             if (c.id !== id) return c;
-            if (
-              serverLeafHidesAnswerBeingWritten(c, state.messages[id], patch.activeLeafMessageId)
-            ) {
+            if (hidesAnswerBeingWritten(c, state.messages[id], patch.activeLeafMessageId)) {
               const { activeLeafMessageId: _hidden, ...kept } = patch;
               return { ...c, ...kept };
             }

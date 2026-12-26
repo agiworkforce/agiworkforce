@@ -12,6 +12,7 @@ import { logger } from '@/lib/logger';
 import { withIsoTimestamps } from '@/lib/server/iso-timestamps';
 import { normalizeMessageMetadata, type ChatMessageRow } from '@/lib/server/neon-chat';
 import { getUserScopedDb } from '@/lib/server/rls-db';
+import { retryLockConflict } from '@/lib/server/lock-conflict-retry';
 import { assertFreeDailyAllowance } from '@/lib/services/tier-unit-quota-service';
 import { handleCorsPreflightRequest, withCorsRoute } from '@/lib/cors';
 import { TEMPORARY_CHAT_NOT_SAVED } from '@/lib/temporary-chat-policy';
@@ -26,6 +27,7 @@ import {
   isHttpError,
   lockConversationThread,
   resolveParentId,
+  resolveShownEnd,
   resolveThreadEnd,
   setActiveLeaf,
   storedMessage,
@@ -94,7 +96,7 @@ async function handleBulkSave(request: NextRequest, context: RouteContext) {
     requested: { message_writes: messages.length },
   });
 
-  const saved: ChatMessageRow[] = [];
+  let saved: ChatMessageRow[] = [];
 
   type MessageItem = (typeof messages)[number];
   const insertParams = (msg: MessageItem, parent: string | null): unknown[] => [
@@ -115,23 +117,28 @@ async function handleBulkSave(request: NextRequest, context: RouteContext) {
     messages.some((msg) => msg.parentId !== undefined);
 
   try {
-    if (!carriesThread) {
-      for (const msg of messages) {
-        const [row] = await db.query<ChatMessageRow>(INSERT_UNBRANCHED_MESSAGE_SQL, [
-          ...insertParams(msg, null),
-          userId,
-          organizationId,
-        ]);
-        if (!row) break;
-        saved.push(row);
-      }
-    }
-    // Also what is left of a batch when the chat was given versions part way through it.
-    const threaded = messages.slice(saved.length);
-    if (threaded.length > 0) {
-      await db.transaction(async (tx) => {
+    // One transaction for the whole batch: its first message holds the chat, so no other
+    // device can give it versions before the last one is saved.
+    saved = await retryLockConflict(() =>
+      db.transaction(async (tx) => {
+        const rows: ChatMessageRow[] = [];
+        if (!carriesThread) {
+          for (const msg of messages) {
+            const [row] = await tx.query<ChatMessageRow>(INSERT_UNBRANCHED_MESSAGE_SQL, [
+              ...insertParams(msg, null),
+              userId,
+              organizationId,
+            ]);
+            if (!row) break;
+            rows.push(row);
+          }
+        }
+        const threaded = messages.slice(rows.length);
+        if (threaded.length === 0) return rows;
+
         const lockedLeafMessageId = await lockConversationThread(tx, threadScope);
-        let leafMessageId = await resolveThreadEnd(tx, conversationId, lockedLeafMessageId);
+        const continuesFrom = threaded[0]?.role === 'user' ? resolveShownEnd : resolveThreadEnd;
+        let leafMessageId = await continuesFrom(tx, conversationId, lockedLeafMessageId);
         let endId = leafMessageId;
 
         // The batch chains through itself, so a caller that stamps only the
@@ -149,14 +156,15 @@ async function handleBulkSave(request: NextRequest, context: RouteContext) {
             await refuseEditedAssistantOverwrite({ db: tx, ...threadScope, messageId: msg.id });
             throw createError.validation('Message id belongs to another conversation');
           }
-          saved.push(row);
+          rows.push(row);
           leafMessageId = row.id;
           endId = await endAfterSave(tx, conversationId, endId, row.id, stored);
         }
 
         if (endId !== lockedLeafMessageId) await setActiveLeaf(tx, threadScope, endId);
-      });
-    }
+        return rows;
+      }),
+    );
 
     // Same fire-and-forget discovery aid as the single-message route: index
     // any artifacts these bulk-saved assistant messages produce.

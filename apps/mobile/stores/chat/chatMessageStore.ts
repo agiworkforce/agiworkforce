@@ -908,9 +908,13 @@ export const useChatMessageStore = create<MessageState>()(
               );
           } else {
             if (!load.leafChanged && loadedConversation.activeLeafMessageId !== undefined) {
-              cloudStore.getState().patchCloudConversation(conversationId, {
-                activeLeafMessageId: loadedConversation.activeLeafMessageId,
-              });
+              cloudStore
+                .getState()
+                .patchCloudConversation(
+                  conversationId,
+                  { activeLeafMessageId: loadedConversation.activeLeafMessageId },
+                  { reported: true },
+                );
             }
             const continuation = continuationPatch(loadedConversation);
             if (continuation) {

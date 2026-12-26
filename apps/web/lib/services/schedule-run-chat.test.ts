@@ -53,6 +53,10 @@ function fakeDb(state: FakeState) {
       }
       if (sql.includes('insert into web_conversations')) return [{ id: 'conv-new' }];
       if (sql.includes('insert into web_messages')) return [{ id: `msg-${++messageSeq}` }];
+      if (sql.includes('with recursive newest_child')) {
+        const [conversations, ends] = params as [string[], string[]];
+        return conversations.map((id, index) => ({ conversation_id: id, id: ends[index] }));
+      }
       if (sql.includes('as in_line')) return [{ in_line: state.readsInLine ?? false }];
       if (sql.includes('set parent_id = line_end.id')) {
         return state.lastTurn ? [{ id: state.lastTurn }] : [];

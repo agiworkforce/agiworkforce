@@ -29,6 +29,7 @@ import {
   withoutStoredCitationMarkup,
   withoutStoredCitationMarkupRow,
 } from '@/lib/server/stored-assistant-text';
+import { retryLockConflict } from '@/lib/server/lock-conflict-retry';
 import { getUserScopedDb } from '@/lib/server/rls-db';
 import {
   conversationContinuationSchemaReady,
@@ -55,13 +56,20 @@ import {
 import {
   conversationIsUnbranched,
   detachMessage,
+  END_HAS_TURNS_BELOW_SQL,
   lineNeedsRecording,
   lockConversationThread,
   mendThread,
+  newestDescendants,
+  nextMessageTimeSql,
+  readAsMended,
   recordLine,
+  resolveShownEnd,
   resolveThreadEnd,
   resolveUnrecordedLeaves,
   setActiveLeaf,
+  withMendedParent,
+  type MendedThread,
   type ThreadScope,
 } from '@/app/api/chat/conversations/[id]/messages/lib/message-thread';
 
@@ -143,7 +151,13 @@ async function handlePull(request: NextRequest) {
     );
     const readDeltas = () =>
       Promise.all([
-        db.query<ConversationDelta & { end_deleted: boolean; workspace_id: string | null }>(
+        db.query<
+          ConversationDelta & {
+            end_deleted: boolean;
+            end_has_turns_below: boolean;
+            workspace_id: string | null;
+          }
+        >(
           `
         select id, title, model, project_id, pinned, starred, archived,
                active_leaf_message_id::text as active_leaf_message_id,
@@ -153,6 +167,7 @@ async function handlePull(request: NextRequest) {
                   where gone.id = web_conversations.active_leaf_message_id
                     and gone.deleted_at is not null
                ) as end_deleted,
+               ${END_HAS_TURNS_BELOW_SQL},
                organization_id::text as workspace_id,
                created_at, updated_at, deleted_at, server_version
         from web_conversations
@@ -213,21 +228,30 @@ async function handlePull(request: NextRequest) {
             ),
       ]);
     let [conversations, messages, artifacts] = await readDeltas();
-    const broken = new Map([
-      ...conversations.flatMap((row) =>
-        row.end_deleted && !row.deleted_at ? [[row.id, row.workspace_id] as const] : [],
-      ),
-      ...messages.flatMap((row) =>
-        row.parent_deleted && !row.deleted_at
-          ? [[row.conversation_id, row.workspace_id] as const]
-          : [],
-      ),
-    ]);
+    const chatsWithGaps = () =>
+      new Map([
+        ...conversations.flatMap((row) =>
+          row.end_deleted && !row.deleted_at ? [[row.id, row.workspace_id] as const] : [],
+        ),
+        ...messages.flatMap((row) =>
+          row.parent_deleted && !row.deleted_at
+            ? [[row.conversation_id, row.workspace_id] as const]
+            : [],
+        ),
+      ]);
+    const broken = chatsWithGaps();
+    const unmended = new Map<string, MendedThread>();
     if (broken.size > 0) {
       for (const [conversationId, organizationId] of broken) {
         await mendThread(db, { conversationId, userId, organizationId });
       }
       [conversations, messages, artifacts] = await readDeltas();
+      for (const conversationId of chatsWithGaps().keys()) {
+        const recordedEndId = conversations.find(
+          (row) => row.id === conversationId,
+        )?.active_leaf_message_id;
+        unmended.set(conversationId, await readAsMended(db, conversationId, recordedEndId ?? null));
+      }
     }
 
     const convSaturated = conversations.length >= MAX_CONVERSATIONS_PULL;
@@ -253,23 +277,33 @@ async function handlePull(request: NextRequest) {
             conversationIds: conversations.map((conversation) => conversation.id),
           })
         : null;
-    const unrecordedLeaves = await resolveUnrecordedLeaves(
-      db,
-      conversations
-        .filter(
-          (conversation) =>
-            conversation.active_leaf_message_id === null && conversation.deleted_at === null,
-        )
-        .map((conversation) => conversation.id),
-    );
+    const kept = conversations.filter((conversation) => conversation.deleted_at === null);
+    const shownEnds = new Map<string, string | null>([
+      ...(await resolveUnrecordedLeaves(
+        db,
+        kept.flatMap((row) => (row.active_leaf_message_id === null ? [row.id] : [])),
+      )),
+      ...(await newestDescendants(
+        db,
+        new Map(
+          kept.flatMap((row) =>
+            row.end_has_turns_below && row.active_leaf_message_id
+              ? [[row.id, row.active_leaf_message_id] as const]
+              : [],
+          ),
+        ),
+      )),
+      ...[...unmended].map(([id, thread]) => [id, thread.endId] as const),
+    ]);
 
     return NextResponse.json(
       ChatSyncPullResponseSchema.parse({
         conversations: withIsoTimestamps(
           conversations.map((conversation) => ({
             ...conversation,
-            active_leaf_message_id:
-              conversation.active_leaf_message_id ?? unrecordedLeaves.get(conversation.id) ?? null,
+            active_leaf_message_id: shownEnds.has(conversation.id)
+              ? shownEnds.get(conversation.id)
+              : (conversation.active_leaf_message_id ?? null),
             ...(continuedFrom
               ? { continued_from: continuedFrom.get(conversation.id) ?? null }
               : {}),
@@ -277,7 +311,14 @@ async function handlePull(request: NextRequest) {
         ),
         messages: withIsoTimestamps(
           withoutStoredCitationMarkup(
-            messages.map((message) => withObjectMetadata(message, userId)),
+            messages.map((message) =>
+              withObjectMetadata(
+                message.deleted_at === null
+                  ? withMendedParent(message, unmended.get(message.conversation_id))
+                  : message,
+                userId,
+              ),
+            ),
           ),
         ).map(withClientMessageRole),
         artifacts: withIsoTimestamps(artifacts.map(withoutStoredCitationMarkupArtifact)),
@@ -366,7 +407,8 @@ const PUSH_MESSAGES_SQL = `
                      else incoming.metadata end,
                    -- One now() for every row of a batch tied a question and its
                    -- answer, and readers order by created_at at millisecond precision.
-                   now() + (incoming.position - 1) * interval '1 millisecond',
+                   ${nextMessageTimeSql('incoming.conversation_id')}
+                     + (incoming.position - 1) * interval '1 millisecond',
                    now() + (incoming.position - 1) * interval '1 millisecond',
                    case when incoming.should_delete then now() else null end,
                    thread.parent_id
@@ -637,7 +679,8 @@ async function pushMessages(
       if (leafMessageId === null && (await conversationIsUnbranched(tx, scope.conversationId))) {
         continue;
       }
-      leafMessageId = await resolveThreadEnd(tx, scope.conversationId, leafMessageId);
+      const continuesFrom = bucket[0]?.role === 'user' ? resolveShownEnd : resolveThreadEnd;
+      leafMessageId = await continuesFrom(tx, scope.conversationId, leafMessageId);
 
       for (const item of bucket) {
         threadParents.push({ id: item.id, parentId: leafMessageId });
@@ -850,7 +893,7 @@ async function handlePush(request: NextRequest) {
 
     if (messages.length > 0) {
       await markSyncedConversationsGoogleUserData(db, userId, organizationId ?? null, messages);
-      const rows = await pushMessages(db, userId, messages);
+      const rows = await retryLockConflict(() => pushMessages(db, userId, messages));
       collectBatchRows(rows, applied.messages, conflicts.messages);
 
       // Every message insert touches its conversation's timestamp

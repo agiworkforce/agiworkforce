@@ -14,6 +14,7 @@ import { scheduleConversationTitleGeneration } from './generate-title';
 import { serverProvisionalTitle } from '@agiworkforce/cloud-contracts';
 import { resolveSavedMessageSourceUrls } from './resolve-source-urls';
 import { refuseEditedAssistantOverwrite } from '@/lib/server/assistant-content-edits';
+import { retryLockConflict } from '@/lib/server/lock-conflict-retry';
 import {
   recordStoppedRunAssistantTurn,
   referencedCloudAgentRunId,
@@ -29,6 +30,7 @@ import {
   isHttpError,
   lockConversationThread,
   resolveParentId,
+  resolveShownEnd,
   resolveThreadEnd,
   setActiveLeaf,
   spliceMessageChildren,
@@ -135,31 +137,35 @@ export async function persistConversationMessage(input: {
     (id) => id !== requestedMessage.id,
   );
 
-  let persisted: ChatMessageRow | undefined;
+  let persisted: ChatMessageRow;
   try {
-    if (
-      replacedIds.length === 0 &&
-      requestedMessage.parentId === undefined &&
-      conversation.active_leaf_message_id === null &&
-      !conversation.has_thread_parents
-    ) {
-      [persisted] = await db.query<ChatMessageRow>(INSERT_UNBRANCHED_MESSAGE_SQL, [
-        ...insertParams(null),
-        scope.userId,
-        scope.organizationId,
-      ]);
-    }
-    // No row also when the chat was given versions since it was read above.
-    if (!persisted) {
-      persisted = await db.transaction(async (tx) => {
+    persisted = await retryLockConflict(async () => {
+      if (
+        replacedIds.length === 0 &&
+        requestedMessage.parentId === undefined &&
+        conversation.active_leaf_message_id === null &&
+        !conversation.has_thread_parents
+      ) {
+        const [inLine] = await db.query<ChatMessageRow>(INSERT_UNBRANCHED_MESSAGE_SQL, [
+          ...insertParams(null),
+          scope.userId,
+          scope.organizationId,
+        ]);
+        if (inLine) return inLine;
+      }
+      // No row also when the chat was given versions since it was read above.
+      return db.transaction(async (tx) => {
         const lockedLeafMessageId = await lockConversationThread(tx, scope);
         if (requestedMessage.parentId !== undefined && requestedMessage.parentId !== null) {
           await assertParentInConversation(tx, scope.conversationId, requestedMessage.parentId);
         }
         const lineEndId =
-          lockedLeafMessageId === null && (await conversationReadsInLine(tx, scope.conversationId))
-            ? await stampLinearParents(tx, scope.conversationId)
-            : lockedLeafMessageId;
+          requestedMessage.role === 'user' && requestedMessage.parentId === undefined
+            ? await resolveShownEnd(tx, scope.conversationId, lockedLeafMessageId)
+            : lockedLeafMessageId === null &&
+                (await conversationReadsInLine(tx, scope.conversationId))
+              ? await stampLinearParents(tx, scope.conversationId)
+              : lockedLeafMessageId;
         const leafMessageId = await removeReplacedMessages(tx, scope, replacedIds, lineEndId);
 
         const continuesFromId =
@@ -193,7 +199,7 @@ export async function persistConversationMessage(input: {
         if (endId !== lockedLeafMessageId) await setActiveLeaf(tx, scope, endId);
         return inserted;
       });
-    }
+    });
   } catch (error) {
     if (isHttpError(error)) throw error;
     logger.error({ error }, 'Failed to save message');
