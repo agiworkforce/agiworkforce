@@ -4980,12 +4980,17 @@ export function getWebviewContent(
     let lastSendPayload = null;
     let activeQueuedClientMessageId = null;
 
+    // Words that are being dictated are a message being written, though the box is still empty.
+    function draftBegun() {
+      return dictationPending || userInput.value.trim() !== '';
+    }
+
     function syncSendState() {
       var hasContent = userInput.value.trim() !== '' || pendingAttachmentCount > 0;
       sendBtn.disabled = composerBlocked() || awaitingComposerThread || !hasContent;
       var waiting = frontApproval();
       if (!waiting) return;
-      if (waiting.draftBefore && userInput.value.trim() === '') waiting.draftBefore = false;
+      if (waiting.draftBefore && !draftBegun()) waiting.draftBefore = false;
       syncFollowUpButton();
       syncComposerPlaceholder();
     }
@@ -7229,6 +7234,7 @@ export function getWebviewContent(
       dictationBtn.title = 'Dictate with AGI Cloud';
       dictationStatus.textContent = status;
       dictationSignIn.hidden = needsSignIn !== true;
+      syncSendState();
     }
     function cancelDictation() {
       if (!dictationPending) return;
@@ -8505,7 +8511,7 @@ export function getWebviewContent(
         if (index === 0 && entry.el.hidden) {
           entry.el.hidden = false;
           entry.shownAt = Date.now();
-          entry.draftBefore = userInput.value.trim() !== '';
+          entry.draftBefore = draftBegun();
           approvalAnnouncer.textContent = [entry.title].concat(entry.about || []).join(' ');
         }
         if (index !== 0) entry.el.hidden = true;

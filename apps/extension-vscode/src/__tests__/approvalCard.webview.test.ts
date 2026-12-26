@@ -1123,6 +1123,64 @@ describe('answering from the message box', () => {
     }
   });
 
+  describe('with a message that is being dictated', () => {
+    const input = () => document.getElementById('userInput') as HTMLTextAreaElement;
+    const microphone = () => document.getElementById('dictationBtn') as HTMLButtonElement;
+    const enter = () =>
+      input().dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+      );
+
+    function listening(): ReturnType<typeof vi.fn> {
+      const postMessage = waitForTurn();
+      deliver({ type: 'dictationAvailability', payload: { enabled: true } });
+      return postMessage;
+    }
+
+    it('keeps it a message when it was begun before the question came', () => {
+      const postMessage = listening();
+      microphone().click();
+      requestApproval();
+      expect(input().placeholder).toBe('Add a message. It waits until this is done.');
+      deliver({ type: 'dictationResult', payload: { id: 1, text: 'also update the changelog' } });
+      expect(document.getElementById('sendBtn')!.getAttribute('aria-label')).toBe(
+        'Queue follow-up',
+      );
+      enter();
+      expect(answers(postMessage)).toEqual([]);
+      expect(postMessage).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: 'sendMessage',
+          payload: expect.objectContaining({ text: 'also update the changelog' }),
+        }),
+      );
+    });
+
+    it.each(['cancelled', 'failed'])('answers with the next words once it was %s', (end) => {
+      const postMessage = listening();
+      microphone().click();
+      requestApproval();
+      if (end === 'cancelled') microphone().click();
+      else deliver({ type: 'dictationResult', payload: { id: 1, error: 'No speech was heard.' } });
+      expect(input().placeholder).toBe('Or tell AGI what to do instead');
+      type('no, use npm');
+      expect(answers(postMessage)).toEqual([
+        { requestId: 'req-1', decision: 'deny', guidance: 'no, use npm' },
+      ]);
+    });
+
+    it('answers with it when it was begun at the question', () => {
+      const postMessage = listening();
+      requestApproval();
+      microphone().click();
+      deliver({ type: 'dictationResult', payload: { id: 1, text: 'no, use npm' } });
+      enter();
+      expect(answers(postMessage)).toEqual([
+        { requestId: 'req-1', decision: 'deny', guidance: 'no, use npm' },
+      ]);
+    });
+  });
+
   it('takes a path at the start of the words for words', () => {
     const postMessage = waitForTurn();
     requestApproval();

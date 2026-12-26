@@ -4844,12 +4844,17 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
     let lastSendPayload = null;
     let activeQueuedClientMessageId = null;
 
+    // Words that are being dictated are a message being written, though the box is still empty.
+    function draftBegun() {
+      return dictationPending || userInput.value.trim() !== '';
+    }
+
     function syncSendState() {
       var hasContent = userInput.value.trim() !== '' || pendingAttachmentCount > 0;
       sendBtn.disabled = composerBlocked() || awaitingComposerThread || !hasContent;
       var waiting = frontApproval();
       if (!waiting) return;
-      if (waiting.draftBefore && userInput.value.trim() === '') waiting.draftBefore = false;
+      if (waiting.draftBefore && !draftBegun()) waiting.draftBefore = false;
       syncFollowUpButton();
       syncComposerPlaceholder();
     }
@@ -7093,6 +7098,7 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
       dictationBtn.title = 'Dictate with AGI Cloud';
       dictationStatus.textContent = status;
       dictationSignIn.hidden = needsSignIn !== true;
+      syncSendState();
     }
     function cancelDictation() {
       if (!dictationPending) return;
@@ -8367,7 +8373,7 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
         if (index === 0 && entry.el.hidden) {
           entry.el.hidden = false;
           entry.shownAt = Date.now();
-          entry.draftBefore = userInput.value.trim() !== '';
+          entry.draftBefore = draftBegun();
           approvalAnnouncer.textContent = [entry.title].concat(entry.about || []).join(' ');
         }
         if (index !== 0) entry.el.hidden = true;
@@ -16362,12 +16368,17 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
     let lastSendPayload = null;
     let activeQueuedClientMessageId = null;
 
+    // Words that are being dictated are a message being written, though the box is still empty.
+    function draftBegun() {
+      return dictationPending || userInput.value.trim() !== '';
+    }
+
     function syncSendState() {
       var hasContent = userInput.value.trim() !== '' || pendingAttachmentCount > 0;
       sendBtn.disabled = composerBlocked() || awaitingComposerThread || !hasContent;
       var waiting = frontApproval();
       if (!waiting) return;
-      if (waiting.draftBefore && userInput.value.trim() === '') waiting.draftBefore = false;
+      if (waiting.draftBefore && !draftBegun()) waiting.draftBefore = false;
       syncFollowUpButton();
       syncComposerPlaceholder();
     }
@@ -18611,6 +18622,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
       dictationBtn.title = 'Dictate with AGI Cloud';
       dictationStatus.textContent = status;
       dictationSignIn.hidden = needsSignIn !== true;
+      syncSendState();
     }
     function cancelDictation() {
       if (!dictationPending) return;
@@ -19885,7 +19897,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
         if (index === 0 && entry.el.hidden) {
           entry.el.hidden = false;
           entry.shownAt = Date.now();
-          entry.draftBefore = userInput.value.trim() !== '';
+          entry.draftBefore = draftBegun();
           approvalAnnouncer.textContent = [entry.title].concat(entry.about || []).join(' ');
         }
         if (index !== 0) entry.el.hidden = true;
@@ -27880,12 +27892,17 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
     let lastSendPayload = null;
     let activeQueuedClientMessageId = null;
 
+    // Words that are being dictated are a message being written, though the box is still empty.
+    function draftBegun() {
+      return dictationPending || userInput.value.trim() !== '';
+    }
+
     function syncSendState() {
       var hasContent = userInput.value.trim() !== '' || pendingAttachmentCount > 0;
       sendBtn.disabled = composerBlocked() || awaitingComposerThread || !hasContent;
       var waiting = frontApproval();
       if (!waiting) return;
-      if (waiting.draftBefore && userInput.value.trim() === '') waiting.draftBefore = false;
+      if (waiting.draftBefore && !draftBegun()) waiting.draftBefore = false;
       syncFollowUpButton();
       syncComposerPlaceholder();
     }
@@ -30129,6 +30146,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
       dictationBtn.title = 'Dictate with AGI Cloud';
       dictationStatus.textContent = status;
       dictationSignIn.hidden = needsSignIn !== true;
+      syncSendState();
     }
     function cancelDictation() {
       if (!dictationPending) return;
@@ -31403,7 +31421,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
         if (index === 0 && entry.el.hidden) {
           entry.el.hidden = false;
           entry.shownAt = Date.now();
-          entry.draftBefore = userInput.value.trim() !== '';
+          entry.draftBefore = draftBegun();
           approvalAnnouncer.textContent = [entry.title].concat(entry.about || []).join(' ');
         }
         if (index !== 0) entry.el.hidden = true;
