@@ -6,7 +6,7 @@ Owner: Repository maintainers
 
 Last updated: 2026-12-25
 
-The inbox of support cases, a case with its conversation, replies and notes, account actions, refund decisions, the review list and the metrics. The customer side is in `support/messenger.md`. Act only on cases the test accounts opened.
+The inbox of support cases, a case with its conversation, replies and notes, every support conversation, reports and feedback, account actions, refund decisions, the review list and the metrics. The customer side is in `support/messenger.md`. Act only on cases the test accounts opened.
 
 ## Covers
 
@@ -20,6 +20,9 @@ The inbox of support cases, a case with its conversation, replies and notes, acc
 - `panel:web/desk-composer`
 - `panel:web/desk-case-panel`
 - `panel:web/desk-live-conversations`
+- `panel:web/desk-conversations`
+- `panel:web/conversation-preview`
+- `panel:web/feedback-inbox-panel`
 - `panel:web/desk-case-actions`
 - `panel:web/desk-review`
 - `panel:web/desk-metrics`
@@ -65,7 +68,7 @@ First run: to confirm
 | 21 | Type `qa-tag` in "Add a tag" | "Add" is ready | 3 s |
 | 22 | Click "Add" | The tag "qa-tag" with an x | 10 s |
 | 23 | Click the x (read as "Remove tag qa-tag") | The tag is gone | 10 s |
-| 24 | Look at the right side | "Customer", "Actions", "Assistant investigation" ("No handover was written for this case." or the handover), "Refunds", "Internal notes", "Tags", "History" | 5 s |
+| 24 | Look at the right side | "Report" on a case opened from a report (flow 4), "Customer", "Actions", "Assistant investigation" ("No handover was written for this case." or the handover), "Refunds", "Internal notes", "Tags", "History" | 5 s |
 | 25 | Look for "Diagnostics the customer shared" | A line that opens when the customer shared them, else absent | 3 s |
 | 26 | Click "Return to assistant" | "Give this conversation back to the assistant?" | 5 s |
 | 27 | Click "Return to assistant" in the question | "Assistant answering" | 20 s |
@@ -287,3 +290,138 @@ Take a screenshot of the whole window, and write the step number, what you saw w
 ### Reset
 
 1. `pnpm dev:accounts reset lane-credits`, then set up GATE-NORMAL and BROWSER-ONLINE.
+
+## Flow SUPPORT-DESK-04: Answer a report from the desk
+
+Covers: `web:/admin/support`, `panel:web/support-desk`, `panel:web/feedback-inbox-panel`, `panel:web/desk-case-panel`
+
+First run: to confirm
+
+### Preconditions and visual anchors
+
+- Start: `http://localhost:3000/admin/support`, signed in as `staff`, window 1280 by 800, gate on Normal.
+- State: as `free`, send "Something is broken" from "Get help", "Send feedback", with an image, the diagnostics box ticked and the text `QA report`; then rate one answer in a chat.
+- Anchors: "Reports and feedback" in the view column.
+
+### Steps
+
+| Step | Do | See | Wait |
+| --- | --- | --- | --- |
+| 1 | Click "Reports and feedback" | "Reports (" and "Ratings (" with numbers, "Reports" and "New" chosen, the lists "Kind" and "Source", and `QA report` at the top | 30 s |
+| 2 | Look at `QA report` | The picture, "Kind" bug, "Source" web, the address of `free`, "Diagnostics" | 10 s |
+| 3 | Click "Ratings" | The rating, and not `QA report` | 20 s |
+| 4 | Click "Reports" | `QA report` again | 20 s |
+| 5 | Choose "Desktop" in "Source" | Only reports sent from the Desktop window, or "Nothing here." | 20 s |
+| 6 | Choose "All apps" in "Source" | `QA report` again | 20 s |
+| 7 | Click "Reply with a ticket" on it | "Open a support ticket for" the address "?" saying this feedback then has the status of the ticket, with nothing about email | 5 s |
+| 8 | Click "Open ticket" | "Ticket opened. Reply to it in its case." and "Open the case" in place of the other buttons | 30 s |
+| 9 | Click "Open the case" | The case with `QA report` as its first message and "Feedback" in "Category" | 30 s |
+| 10 | Look at the right side | "Report" with when it was sent, the page, the kind, the source and the picture; "Diagnostics the customer shared" | 10 s |
+| 11 | Choose yourself in "Assignee" | "Assign this case to" your name "?" | 5 s |
+| 12 | Click "Assign" | Your name shows | 20 s |
+| 13 | Type `QA answer` in the reply box | "Send reply" is ready | 3 s |
+| 14 | Click "Send reply" | The reply is in the conversation | 30 s |
+| 15 | Choose "Resolved" in "Status" | "Mark this case resolved?" | 5 s |
+| 16 | Click "Mark resolved" | The list reads "Resolved" | 20 s |
+| 17 | Click "Open the report" | The report alone, "Resolved", with "Open the case" and no "Mark" button | 30 s |
+| 18 | Click "Show all feedback" | The list with its filters | 20 s |
+| 19 | Look at the end of a list of more than 50 | "Show more", which adds the next 50 | 20 s |
+
+### Edge cases
+
+| Step | Case | Do | See | Wait |
+| --- | --- | --- | --- | --- |
+| 20 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 3 s |
+| 21 | Loading | Reload | "Loading…", never "Nothing here." first | 40 s |
+| 22 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
+| 23 | Repeated press | Click "Reply with a ticket" on another report | The question | 5 s |
+| 24 | Repeated press | Rapid-click "Open ticket" | One case for the report | 30 s |
+| 25 | Session ends while idle | Set up SESSION-REVOKED | The page has not moved | 90 s |
+| 26 | Session ends while idle | Click "Resolved" | A red line or the sign-in page; write the words | 30 s |
+| 27 | Session ends mid-action | Set up SIGN-IN staff | Signed in | 60 s |
+| 28 | Session ends mid-action | Open `http://localhost:3000/admin/support?pane=feedback` | The list | 30 s |
+| 29 | Session ends mid-action | Click "Reply with a ticket" on a report without a case | The question | 5 s |
+| 30 | Session ends mid-action | Set up SESSION-END | The question is open or the tab moved to sign-in | 30 s |
+| 31 | Session ends mid-action | Click "Open ticket" | No case is opened, as the list shows after signing in | 30 s |
+| 32 | Input limits | Look for a field to type in | There is none in this list; "Kind" and "Source" are lists | 5 s |
+| 33 | Empty | Choose a kind with no report | "Nothing here." | 10 s |
+| 34 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 3 s |
+| 35 | Error | Reload | A red line with "Try again", the filters without numbers | 40 s |
+| 36 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
+| 37 | Error | Click "Try again" | The list | 30 s |
+| 38 | Offline | Set up BROWSER-OFFLINE | The page stays | 10 s |
+| 39 | Offline | Click "Mark read" on a report without a case | "You appear to be offline. Check your connection." and the old status | 20 s |
+| 40 | Offline | Set up BROWSER-ONLINE | The old status still shows | 10 s |
+| 41 | Refresh | Reload | The same pane with "New" chosen | 30 s |
+
+### Pass
+
+The report became one case with everything it was sent with, and it was resolved with its case.
+
+### Fail
+
+Take a screenshot of the whole window, and write the step number, what you saw word for word, the account, the window size and how long you waited. Add the case reference.
+
+### Reset
+
+1. Choose "Closed" in the status of the case, then set up GATE-NORMAL and BROWSER-ONLINE.
+
+## Flow SUPPORT-DESK-05: Read any support conversation
+
+Covers: `web:/admin/support`, `panel:web/desk-conversations`, `panel:web/conversation-preview`
+
+First run: to confirm
+
+### Preconditions and visual anchors
+
+- Start: `http://localhost:3000/admin/support`, signed in as `staff`, window 1280 by 800, gate on Normal.
+- State: as `free`, ask the assistant a question in the messenger, wait for the answer and close the conversation.
+- Anchors: "All conversations" in the view column.
+
+### Steps
+
+| Step | Do | See | Wait |
+| --- | --- | --- | --- |
+| 1 | Click "All conversations" | "All conversations" with "All", "Open" and "Finished", newest first, each with who has it or "Finished" | 30 s |
+| 2 | Click "Finished" | The conversation of `free` | 20 s |
+| 3 | Click "Read the conversation" on it | "Conversation, read only" with the question and the whole answer, no reply box and no "Take over" | 30 s |
+| 4 | Click "Close" | The panel closes | 3 s |
+| 5 | Look at the end of a list of more than 25 | "Show more", which adds the next ones | 20 s |
+| 6 | Click "Open the case" on a conversation that has one | The case; BLOCKED with none | 20 s |
+| 7 | Switch to the window of `free` | The same conversation with no line that a specialist joined | 30 s |
+
+### Edge cases
+
+| Step | Case | Do | See | Wait |
+| --- | --- | --- | --- | --- |
+| 8 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 3 s |
+| 9 | Loading | Click "All conversations" | "Loading conversations", never "No conversations here." first | 40 s |
+| 10 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
+| 11 | Repeated press | Rapid-click "Read the conversation" on one line | One panel with that conversation | 30 s |
+| 12 | Session ends while idle | Set up SESSION-REVOKED | The page has not moved | 90 s |
+| 13 | Session ends while idle | Click "Open" | A red line that the conversations could not be loaded, or the expired session words; write which | 30 s |
+| 14 | Session ends mid-action | Set up SIGN-IN staff | Signed in | 60 s |
+| 15 | Session ends mid-action | Open `http://localhost:3000/admin/support?pane=conversations` | The list | 30 s |
+| 16 | Session ends mid-action | Set up SESSION-END | The first tab has no name in it or shows sign-in | 60 s |
+| 17 | Session ends mid-action | Click "Read the conversation" on one line | No message of a customer shows | 30 s |
+| 18 | Input limits | Look for a field to type in | There is none in this list or beside it | 5 s |
+| 19 | Empty | Click "Open" with none open | "No conversations here." | 10 s |
+| 20 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 3 s |
+| 21 | Error | Click "Finished" | A red line that the conversations could not be loaded | 40 s |
+| 22 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
+| 23 | Offline | Set up BROWSER-OFFLINE | The page stays | 10 s |
+| 24 | Offline | Click "Read the conversation" on another line | A red line, and no message of it | 20 s |
+| 25 | Offline | Set up BROWSER-ONLINE | The list still shows | 10 s |
+| 26 | Refresh | Reload | The same pane with "All" chosen | 30 s |
+
+### Pass
+
+A finished conversation was read in full, and its customer saw nothing change.
+
+### Fail
+
+Take a screenshot of the whole window, and write the step number, what you saw word for word, the account, the window size and how long you waited. Add the conversation reference.
+
+### Reset
+
+1. Set up GATE-NORMAL and BROWSER-ONLINE.

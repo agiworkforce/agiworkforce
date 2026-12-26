@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F088-02 Contact support and support tickets
 
@@ -37,7 +38,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 ## 1. Purpose and user value
 
-**What it does.** Creates and lists support tickets for the signed-in user, shows the thread, lets the user reply or close, and tells the user whether the support team was emailed (staffNotified) (apps/web/app/api/support/tickets/route.ts:45-79, apps/web/features/support/components/SupportTicketsPanel.tsx:235-392).
+**What it does.** Creates and lists support tickets for the signed-in user, shows the thread, and lets the user reply or close. The case is in the support desk the moment it is stored, and nothing claims an email (apps/web/app/api/support/tickets/route.ts, apps/web/lib/support/tickets/service.ts, openTicket).
 
 **Why it exists.** The brief requires that a signed-in user can reach support, describe a problem and follow the replies (doc: knowledge-base/data/area-briefs/088-support-trust-and-policy-product.md, S88.03).
 
@@ -91,7 +92,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- 'Ticket raised, and the support team has been emailed about it.' or 'Ticket raised and saved, but the email that tells the support team about it was not sent...' (apps/web/features/support/components/SupportTicketsPanel.tsx:43-44).
+- Mobile: 'Ticket raised' with 'The support team can see it now. Replies appear here.' (apps/mobile/src/features/support/SupportTicketsScreen.tsx).
 - Status text per ticket (TICKET_STATUS_MEANING) and priority shown on the web thread (apps/web/features/support/components/SupportTicketsPanel.tsx:294-298).
 - Replies from staff are also emailed to the customer (apps/web/lib/support/tickets/service.ts:129-151).
 
@@ -109,8 +110,8 @@ From reading the code. Not a test result.
 - Web: list, open, create, reply, close, paging (50 per page) (apps/web/app/api/support/tickets/route.ts, apps/web/app/api/support/tickets/[ticketId]/route.ts:45-90, packages/contracts/cloud-contracts/src/support.ts:370-372).
 - Server: create needs sign-in, anti-forgery token, rate limit 'support-tickets-write', valid body, and a reply email before the ticket is opened (apps/web/app/api/support/tickets/route.ts:46-59).
 - Server: priority resolved from the contracted support tier (apps/web/lib/support/tickets/service.ts:159, apps/web/lib/support/handoff/priority.ts:60-98).
-- Server: response carries staffNotified; the team is emailed and failures are logged (apps/web/lib/support/tickets/service.ts:109-127).
-- Server: reply on a resolved ticket reopens it to 'in_progress'; closed ticket refuses replies (apps/web/lib/support/tickets/service.ts:196-229).
+- Server: response carries staffNotified, always false, because the alert to the support inbox is queued and may never be sent (apps/web/lib/support/tickets/service.ts, openTicket).
+- Server: a reply on a resolved or closed ticket reopens it, to 'in_progress' when someone is assigned and to 'open' when nobody is (apps/web/lib/support/tickets/case-service.ts, openOrReopenCase).
 - Mobile: list and ticket screens, create, reply, close, paging, Cloud-only guard (apps/mobile/src/features/support/SupportTicketsScreen.tsx, SupportTicketScreen.tsx, service.ts:77-132).
 - Desktop: Help, Support opens the public page (apps/desktop/electron/main.ts:2271-2273).
 
@@ -144,9 +145,9 @@ From reading the code. Not a test result.
 1. A signed-out request to POST /api/support/tickets is refused.
 2. A request without a valid anti-forgery token is refused and nothing is written.
 3. A body with no message is refused with a validation error.
-4. A new ticket returns HTTP 201 with ticket and staffNotified.
+4. A new ticket returns HTTP 201 with ticket and staffNotified false.
 5. A user can never read another user's ticket (404).
-6. A reply to a closed ticket returns the 'This ticket is closed. Raise a new one...' message.
+6. A reply to a closed ticket is stored and reopens it.
 7. A reply to a resolved ticket sets it to In progress.
 8. The 21st create in an hour from one user is rate limited.
 
@@ -191,7 +192,7 @@ From reading the code. Not a test result.
 | User fills the form; web adds an anti-forgery header, mobile sends its bearer token. | device | apps/web/features/support/lib/ticket-client.ts:53-61, apps/mobile/src/features/support/service.ts:99 |
 | Server authenticates, checks anti-forgery (bearer tokens that validate skip it), applies the write rate limit and validates the body. | our servers | apps/web/app/api/support/tickets/route.ts:46-57, apps/web/lib/csrf.ts:190-207 |
 | Server requires a reply email, resolves priority from the organisation support contract, redacts and clamps text, inserts the ticket. | our servers | apps/web/app/api/support/tickets/route.ts:59, apps/web/lib/support/tickets/service.ts:159-176 |
-| Server emails the support team and returns staffNotified true or false. | outside service | apps/web/lib/support/tickets/service.ts:109-127 (email sender provider is unknown) |
+| Server puts the case in the support desk, queues an alert to the support inbox when email is configured, and returns staffNotified false. | outside service | apps/web/lib/support/tickets/service.ts:109-127 (email sender provider is unknown) |
 | Client opens the new thread; later reads call GET and show replies. | device and our servers | apps/web/features/support/components/SupportTicketsPanel.tsx:516-521 |
 | A staff reply is stored and emailed to the customer. | our servers | apps/web/lib/support/tickets/service.ts:129-151 |
 
@@ -227,8 +228,8 @@ From reading the code. Not a test result.
 | Paging error | Separate message 'Your older tickets could not be loaded.' | apps/web/features/support/components/SupportTicketsPanel.tsx:435,555-559 |
 | Validation failure | Server returns a validation error; the form shows 'That ticket was not raised.' or the server's own sentence. | apps/web/app/api/support/tickets/route.ts:55-57, apps/web/features/support/lib/ticket-client.ts:33-39 |
 | Email missing or unconfirmed | Validation error before the ticket opens. | apps/web/lib/auth/email-confirmation.ts:56-66 |
-| Support team not notified | Ticket kept; warning with fallback address. | apps/web/features/support/components/SupportTicketsPanel.tsx:44 |
-| Closed ticket | No reply form; closing needs confirmation and cannot be undone. | apps/web/features/support/components/SupportTicketsPanel.tsx:46-49,340 |
+| Support inbox alert not sent | Ticket kept and in the support desk; the customer is told only that support can see it. | apps/web/lib/support/tickets/service.ts (openTicket) |
+| Closed ticket | Still readable with a reply form; closing asks first, and a reply reopens it. | apps/mobile/src/features/support/SupportTicketScreen.tsx |
 | Signed out (mobile) | CloudAccountRequired prompt. | apps/mobile/src/features/support/SupportTicketsScreen.tsx:45-53 |
 | Offline / timeout | Not handled in the code beyond the generic error messages. | No timeout or offline branch in apps/web/features/support/lib/ticket-client.ts:41-51 |
 
@@ -238,7 +239,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 **Existing tests**
 
-- `apps/web/app/api/support/tickets/__tests__/routes.test.ts`: Own-ticket listing, paging, offset refusal, 201 with staffNotified, reply email rules, CSRF stop, validation, 404, closed ticket.
+- `apps/web/app/api/support/tickets/__tests__/routes.test.ts`: Own-ticket listing, paging, offset refusal, 201 with the app it came from, reply email rules, CSRF stop, validation, 404.
 - `apps/web/lib/support/tickets/__tests__/service.test.ts`: Ticket service.
 - `apps/web/lib/support/tickets/__tests__/escalation.test.ts`: Escalation.
 - `apps/web/lib/support/handoff/__tests__/priority.test.ts`: Priority mapping.
@@ -271,7 +272,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - Log lines '[support-ticket] opened', '[support-ticket] support team was not emailed about a new ticket', '[support-ticket] listed', '[support-ticket] read'.
 - Tables support_tickets and support_ticket_replies.
-- Response field staffNotified.
+- Response field staffNotified (always false).
 
 **Hands-on test plans**
 

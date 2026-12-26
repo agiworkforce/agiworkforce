@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F100-11 Support cases
 
@@ -48,7 +49,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - A bug report reaches staff with redacted diagnostics.
 - Enterprise customers are not queued behind free visitors.
 - Customers get an email when staff reply.
-- A resolved ticket reopens when the customer answers.
+- A resolved or closed ticket reopens when the customer answers.
 
 **Use cases**
 
@@ -85,14 +86,14 @@ The first column was derived from this page's text by a second, cheaper pass and
 1. Person opens Help (web) or Support (mobile).
 2. Writes subject and message; optionally reviews diagnostics to attach.
 3. Presses 'Raise ticket'; the client posts with a CSRF token.
-4. Server checks sign-in, CSRF, rate limit and the reply email, resolves priority, stores the ticket and emails the support team.
+4. Server checks sign-in, CSRF, rate limit and the reply email, resolves priority, records which app it came from and opens the case in the support desk.
 5. The list shows the new ticket; opening it shows replies.
 6. Staff reply; the customer gets an email with 'Re: <subject>' and sees the reply in the thread.
-7. Customer can reply or close; a reply on a resolved ticket reopens it as in progress.
+7. Customer can reply or close; a reply on a resolved or closed ticket reopens it.
 
 **What the person sees and gets**
 
-- Response includes the ticket and staffNotified flag (apps/web/app/api/support/tickets/route.ts:72-75).
+- Response includes the ticket and a staffNotified flag that is always false, so no client claims an email (apps/web/lib/support/tickets/service.ts, openTicket).
 - Email to the customer: 'Support replied to your ticket "<subject>":' (apps/web/lib/support/tickets/service.ts, emailStaffReply).
 - Mobile states: 'Loading your tickets', 'No tickets yet', 'Your tickets could not be loaded' (apps/mobile/src/features/support/SupportTicketsScreen.tsx:239-252).
 - Panel states: spinner 'Reading your tickets' (apps/web/features/support/components/SupportTicketsPanel.tsx:507).
@@ -111,7 +112,7 @@ From reading the code. Not a test result.
 - Create with CSRF, rate limits support-tickets-write, reply email check, diagnostics normalising (apps/web/app/api/support/tickets/route.ts:48-75).
 - List with rate limit support-tickets-read and offset paging (apps/web/app/api/support/tickets/route.ts:28-46; apps/web/lib/support/tickets/service.ts, listTicketsPage).
 - Priority resolution from the contracted support tier (apps/web/lib/support/tickets/service.ts, openTicket; apps/web/lib/support/handoff/priority.ts:65).
-- Support team email on open; failure to email is logged and the ticket is still saved with staffNotified false (apps/web/lib/support/tickets/service.ts, notifySupportTeam).
+- The case is in the desk at once; an alert to the support inbox is queued when email is configured, and the answer never claims it was sent (apps/web/lib/support/tickets/service.ts, openTicket).
 - Staff reply with email to the customer using idempotency key support-ticket-reply-<reply id> (apps/web/lib/support/tickets/service.ts, emailStaffReply).
 - Customer reply and close; resolved reopens on reply (apps/web/lib/support/tickets/service.ts, replyToTicket and moveTicket).
 - Escalation to engineering with paging for urgent severities (apps/web/lib/support/tickets/service.ts, escalateTicket).
@@ -145,9 +146,9 @@ From reading the code. Not a test result.
 1. A signed-in person with a confirmed email can raise a ticket; without a confirmed email the request is refused with a plain message.
 2. A write without a CSRF token is refused.
 3. A ticket from an account with a contracted support tier gets the mapped priority; an account with no contract gets normal.
-4. If the team email fails the ticket still exists and staffNotified is false.
+4. The case is in the support desk whether or not an email can be sent, and staffNotified is always false.
 5. A staff reply sends exactly one customer email even if retried (same idempotency key).
-6. A customer reply on a resolved ticket sets it to in progress; a reply on a closed ticket is refused.
+6. A customer reply on a resolved or closed ticket reopens it: in progress when someone is assigned, open when nobody is.
 7. On mobile, Local mode shows a prompt to use Cloud instead of calling the account.
 
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
@@ -194,7 +195,7 @@ From reading the code. Not a test result.
 | Client collects subject, message and optional diagnostics and posts with CSRF. | device | apps/web/features/support/lib/ticket-client.ts; apps/mobile/src/features/support/service.ts:9-10 |
 | Server authenticates, rate limits, validates, confirms the reply email. | our servers | apps/web/app/api/support/tickets/route.ts:48-62 |
 | Server resolves priority from the contract support tier and stores the ticket. | our servers | apps/web/lib/support/tickets/service.ts (openTicket); apps/web/lib/support/handoff/priority.ts:65 |
-| Server emails the support team through the email provider. | outside service | apps/web/lib/support/handoff/escalation-email.ts; apps/web/lib/support/handoff/resend-client.ts |
+| Server queues an alert to the support inbox, sent through the email provider when one is configured. | outside service | apps/web/lib/support/handoff/escalation-email.ts; apps/web/lib/support/handoff/resend-client.ts |
 | Staff reply is stored, then the customer is emailed with an idempotency key, then status moves. | our servers | apps/web/lib/support/tickets/service.ts (replyToTicketAsStaff) |
 | Escalation of p0 or p1 pages on-call through the incident notifier. | outside service | apps/web/lib/support/tickets/service.ts (escalateTicket, notifyIncident) |
 
@@ -229,8 +230,8 @@ From reading the code. Not a test result.
 | Loading | Mobile 'Loading your tickets'; web spinner 'Reading your tickets'. | apps/mobile/src/features/support/SupportTicketsScreen.tsx:248; apps/web/features/support/components/SupportTicketsPanel.tsx:507 |
 | Empty | Mobile 'No tickets yet'. | apps/mobile/src/features/support/SupportTicketsScreen.tsx:252 |
 | Error | Mobile 'Your tickets could not be loaded'; older tickets 'could not be loaded'. | apps/mobile/src/features/support/SupportTicketsScreen.tsx:239, 274 |
-| Team email failed | Ticket kept, staffNotified false, error logged. | apps/web/lib/support/tickets/service.ts (notifySupportTeam) |
-| Closed ticket reply | TicketClosedError. | apps/web/lib/support/tickets/service.ts (replyToTicket) |
+| Team email failed | The case is in the desk; the alert row records why it was not sent. | apps/web/lib/support/tickets/service.ts (notifySupportTeam) |
+| Closed ticket reply | The reply is stored and the ticket reopens. | apps/web/lib/support/tickets/service.ts (replyToTicket) |
 | Status changed under us | InvalidTicketTransitionError rather than retry. | apps/web/lib/support/tickets/service.ts (moveTicket) |
 | Diagnostics invalid | Dropped, ticket still created. | apps/web/app/api/support/tickets/route.ts:60-66 |
 | No mail app on mobile | A no-mail-app alert hook exists. | apps/mobile/src/features/support/useNoMailAppAlert.ts |
@@ -273,7 +274,7 @@ What has actually been seen by a person is in the Status table above. This secti
 **Where to look when it fails**
 
 - Log lines '[support-ticket] opened', '[support-ticket] support team was not emailed about a new ticket', '[support-ticket] customer was not emailed a staff reply', '[support-ticket] escalated to engineering' (apps/web/lib/support/tickets/service.ts).
-- Errors TicketNotFoundError, TicketClosedError, InvalidTicketTransitionError.
+- Errors TicketNotFoundError, InvalidTicketTransitionError.
 - Tables support_tickets, support_ticket_replies, support_ticket_escalations.
 
 **Hands-on test plans**

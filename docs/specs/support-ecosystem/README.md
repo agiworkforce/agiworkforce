@@ -103,16 +103,30 @@ Customer (owner predicate on every query; CSRF on writes; rate-limited):
 
 Staff (capability from `staff-capabilities.ts`, server-filtered fields, step-up where consequential):
 
-| Route                                                                     | Purpose                                                                        |
-| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `GET /api/support/staff/tickets`                                          | inbox with views, filters, search, cursor                                      |
-| `GET /api/support/staff/tickets/:id`                                      | case, full thread, notes, events, tool runs, refund requests, customer context |
-| `POST /api/support/staff/tickets/:id/replies`                             | public reply into the conversation (`clientMessageId`)                         |
-| `POST /api/support/staff/tickets/:id/notes`                               | internal note                                                                  |
-| `PATCH /api/support/staff/tickets/:id`                                    | `{ expectedVersion, status?, priority?, category?, assignee?, tags? }`         |
-| `POST /api/support/staff/tickets/:id/takeover` and `/return-to-assistant` | handler changes                                                                |
-| `GET /api/support/staff/conversations`                                    | live assistant conversations a specialist may take over                        |
-| `GET /api/support/staff/metrics`                                          | operational metrics from the tables above, never constants                     |
+| Route                                                                     | Purpose                                                                                                                       |
+| ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/support/staff/tickets`                                          | inbox with views, filters, search, cursor                                                                                     |
+| `GET /api/support/staff/tickets/:id`                                      | case, full thread, notes, events, tool runs, refund requests, customer context                                                |
+| `POST /api/support/staff/tickets/:id/replies`                             | public reply into the conversation (`clientMessageId`)                                                                        |
+| `POST /api/support/staff/tickets/:id/notes`                               | internal note                                                                                                                 |
+| `PATCH /api/support/staff/tickets/:id`                                    | `{ expectedVersion, status?, priority?, category?, assignee?, tags? }`                                                        |
+| `POST /api/support/staff/tickets/:id/takeover` and `/return-to-assistant` | handler changes                                                                                                               |
+| `GET /api/support/staff/conversations`                                    | conversations by `state` (`active`, `finished`, `all`) and handler, with a cursor; the live list is `state=active&handler=ai` |
+| `GET /api/support/staff/conversations/:id?after=<seq>`                    | one conversation read only, no takeover; each read is audited                                                                 |
+| `GET /api/support/staff/metrics`                                          | operational metrics from the tables above, never constants                                                                    |
+
+### A report and its case
+
+A report or feedback item stays in `feedback`. Staff turn it into a case once
+(`feedback.support_ticket_id`, `apps/web/features/admin/services/founder-feedback.ts`); the case
+gets the report's text, app, diagnostics and the category `feedback`. The case reads the report's
+screenshot and context through that link (`apps/web/lib/support/tickets/case-report.ts`), so
+nothing is copied twice. A linked report has no status of its own: it reads as resolved while its
+case is resolved or closed and as read otherwise, and a direct change is refused with 409.
+
+`GET /api/operator?view=feedback` filters by list (reports or ratings), status, kind and source,
+returns counts over every row and pages with a cursor. The founder console and the desk show the
+same panel.
 
 ## Seams between owners
 
