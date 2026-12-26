@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useForm, type Resolver } from 'react-hook-form';
-import { useRouter } from 'next/navigation';
 import { ChevronRight, LogOut } from 'lucide-react';
+import { toast } from 'sonner';
 import { useConfirmAction } from '@agiworkforce/ui';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useUserSettings, useUpdateSettings } from '@features/settings/hooks/use-settings-queries';
@@ -54,12 +54,16 @@ const sessionRowStyle = {
 const sessionLabelStyle = { margin: 0, fontSize: 14, color: 'var(--text-1)' } as const;
 const sessionHintStyle = { margin: 0, fontSize: 12, color: 'var(--text-3)' } as const;
 
+const OTHERS_UNCONFIRMED =
+  'You are logged out here. We could not confirm that your other devices were logged out too. Sign in and check Active sessions.';
+const OTHERS_STILL_IN =
+  'Your session here ended first, so your other devices were not logged out. Sign in and log them out again.';
+
 function SessionsPanel() {
   const { confirm, dialog: confirmDialog } = useConfirmAction();
   const { withStepUp, dialog: stepUpDialog } = useStepUp();
   const logout = useAuthStore((s) => s.logout);
   const sessionHasEnded = useSessionEndCheck();
-  const router = useRouter();
   const signedOutPath = useEmbeddedSignInPath() ?? '/login';
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState<string | null>(null);
@@ -89,22 +93,21 @@ function SessionsPanel() {
       return;
     }
     const authority = createRequestAuthority(session, () => mounted.current);
-    let answered = false;
-    const leave = async () => {
-      await logout({ alreadyEnded: true, redirectUrl: signedOutPath });
-      router.replace(signedOutPath);
-    };
+    let request: 'unsent' | 'sent' | 'answered' = 'unsent';
+    const leave = () => logout({ alreadyEnded: true, redirectUrl: signedOutPath });
     try {
       const response = await withStepUp(
         async (stepUpHeaders) => {
-          answered = false;
-          const sent = await fetch('/api/settings/sessions', {
+          request = 'unsent';
+          const headers = { ...(await addCsrfHeaders()), ...stepUpHeaders };
+          request = 'sent';
+          const response = await fetch('/api/settings/sessions', {
             method: 'DELETE',
-            headers: { ...(await addCsrfHeaders()), ...stepUpHeaders },
+            headers,
             signal: AbortSignal.timeout(TimeoutPresets.LONG_RUNNING),
           });
-          answered = true;
-          return sent;
+          request = 'answered';
+          return response;
         },
         null,
         { authority },
@@ -114,18 +117,22 @@ function SessionsPanel() {
       await leave();
     } catch (err) {
       const cancelled = isStepUpCancelled(err);
-      // Without an answer the sessions can be over all the same; the sign-in service knows.
-      if (!cancelled && !answered && (await sessionHasEnded(session.sessionId))) {
+      const unanswered = !cancelled && request !== 'answered';
+      if (unanswered && (await sessionHasEnded(session.sessionId))) {
+        // This session can be over for a reason of its own, which says nothing about the others.
         await leave();
+        toast.warning(request === 'sent' ? OTHERS_UNCONFIRMED : OTHERS_STILL_IN, {
+          duration: Infinity,
+        });
         return;
       }
       setLoggingOut(false);
-      if (!cancelled && !answered) throw err;
+      if (unanswered) throw err;
       if (!cancelled) setLogoutError(toUserMessage(err, 'Sign out failed.'));
     } finally {
       authority.retire();
     }
-  }, [captureSession, logout, router, sessionHasEnded, signedOutPath, withStepUp]);
+  }, [captureSession, logout, sessionHasEnded, signedOutPath, withStepUp]);
 
   const handleLogOutAll = useCallback(async () => {
     offeredAgain.current = !(await logOutOrOfferAgain(endEverySession));
