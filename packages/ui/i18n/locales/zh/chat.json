@@ -700,6 +700,13 @@
     "shareText": "分享回复文本",
     "failed": "无法分享此回复"
   },
+  "messageActions": {
+    "notDeleted": "消息未删除",
+    "notRated": "您的评分未保存",
+    "notPinned": "消息未置顶",
+    "notUnpinned": "消息未取消置顶",
+    "tryAgain": "请重试。"
+  },
   "composerPaste": {
     "tooLong": "粘贴的内容有 {{count}} 个字符，超过一条消息可容纳的 {{limit}} 个字符，因此未放入消息。",
     "attachInstead": "请将其作为文件附加，以便完整发送。",

@@ -5626,6 +5626,19 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     router,
   ]);
 
+  const notDeletedLabel = t('chat:messageActions.notDeleted', 'The message was not deleted');
+  // The red line above the composer belongs to a failed answer, and its Retry
+  // sends the turn again. An action on a message that did not happen says so here.
+  const reportMessageActionFailure = useCallback(
+    (title: string, messageId: string, error: unknown) => {
+      toast.error(title, {
+        id: `message-action:${messageId}`,
+        description: toUserMessage(error, t('chat:messageActions.tryAgain', 'Try again.')),
+      });
+    },
+    [t],
+  );
+
   const deletePersistedMessages = useCallback(
     async (ids: string[], options: { missingIsDeleted?: boolean } = {}): Promise<boolean> => {
       if (!displayedConversationId || ids.length === 0) return false;
@@ -5652,7 +5665,11 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
 
         const authToken = await getToken();
         if (!authToken) {
-          setChatError('Not authenticated', conversationId);
+          reportMessageActionFailure(
+            notDeletedLabel,
+            mutationIds[0] ?? conversationId,
+            new Error('Not authenticated'),
+          );
           return false;
         }
 
@@ -5671,7 +5688,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         removeImageTranscriptRecoveriesForMessages(mutationIds);
         return true;
       } catch (error) {
-        setChatError(toUserMessage(error, 'Failed to delete message'), conversationId);
+        reportMessageActionFailure(notDeletedLabel, mutationIds[0] ?? conversationId, error);
         return false;
       } finally {
         releaseImageTranscriptMutation(mutationIds);
@@ -5681,9 +5698,10 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       deleteMessage,
       displayedConversationId,
       getToken,
+      notDeletedLabel,
       releaseImageTranscriptMutation,
       removeImageTranscriptRecoveriesForMessages,
-      setChatError,
+      reportMessageActionFailure,
       tryAcquireImageTranscriptMutation,
     ],
   );
@@ -5825,7 +5843,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
           }
           const authToken = await getToken();
           if (!authToken) {
-            setChatError('Not authenticated', conversationId);
+            reportMessageActionFailure(notDeletedLabel, messageId, new Error('Not authenticated'));
             return;
           }
           const activeLeafMessageId = await deleteConversationMessage({
@@ -5843,7 +5861,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
           );
           removeImageTranscriptRecoveriesForMessages(doomedIds);
         } catch (error) {
-          setChatError(toUserMessage(error, 'Failed to delete this response'), conversationId);
+          reportMessageActionFailure(notDeletedLabel, messageId, error);
         } finally {
           releaseImageTranscriptMutation(doomedIds);
         }
@@ -5853,9 +5871,10 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       deleteMessageSubtree,
       displayedConversationId,
       getToken,
+      notDeletedLabel,
       releaseImageTranscriptMutation,
       removeImageTranscriptRecoveriesForMessages,
-      setChatError,
+      reportMessageActionFailure,
       tryAcquireImageTranscriptMutation,
     ],
   );
@@ -7186,9 +7205,10 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     async (id: string, reactionType: 'up' | 'down' | null) => {
       if (!displayedConversationId) return;
       const conversationId = displayedConversationId;
+      const notSaved = t('chat:messageActions.notRated', 'Your rating was not saved');
       const authToken = await getToken();
       if (!authToken) {
-        setChatError('Not authenticated', conversationId);
+        reportMessageActionFailure(notSaved, id, new Error('Not authenticated'));
         return;
       }
 
@@ -7218,10 +7238,10 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
           conversationId,
         );
       } catch (error) {
-        setChatError(toUserMessage(error, 'Failed to update reaction'), conversationId);
+        reportMessageActionFailure(notSaved, id, error);
       }
     },
-    [displayedConversationId, getToken, setChatError, updateMessage],
+    [displayedConversationId, getToken, reportMessageActionFailure, t, updateMessage],
   );
 
   // Pin/unpin a message (persists messages.metadata.isPinned; renders as the
@@ -7230,16 +7250,20 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     async (id: string) => {
       if (!displayedConversationId) return;
       const conversationId = displayedConversationId;
+      // Scoped to the owning conversation (see handleReactMessage).
+      const readMetadata = () =>
+        selectConversationMessages(conversationId)(useChatStore.getState()).find(
+          (message) => message.id === id,
+        )?.metadata as (MessageMetadata & { isPinned?: boolean }) | undefined;
+      const nextPinned = !readMetadata()?.isPinned;
+      const notSaved = nextPinned
+        ? t('chat:messageActions.notPinned', 'The message was not pinned')
+        : t('chat:messageActions.notUnpinned', 'The message was not unpinned');
       const authToken = await getToken();
       if (!authToken) {
-        setChatError('Not authenticated', conversationId);
+        reportMessageActionFailure(notSaved, id, new Error('Not authenticated'));
         return;
       }
-      // Scoped to the owning conversation (see handleReactMessage).
-      const current = selectConversationMessages(conversationId)(useChatStore.getState()).find(
-        (message) => message.id === id,
-      );
-      const nextPinned = !(current?.metadata as { isPinned?: boolean } | undefined)?.isPinned;
       try {
         await patchConversationMessageMetadata({
           conversationId,
@@ -7251,17 +7275,17 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
           id,
           {
             metadata: {
-              ...current?.metadata,
+              ...readMetadata(),
               isPinned: nextPinned,
             },
           },
           conversationId,
         );
       } catch (error) {
-        setChatError(toUserMessage(error, 'Failed to pin message'), conversationId);
+        reportMessageActionFailure(notSaved, id, error);
       }
     },
-    [displayedConversationId, getToken, setChatError, updateMessage],
+    [displayedConversationId, getToken, reportMessageActionFailure, t, updateMessage],
   );
 
   const chatMessageProjection = useMemo(

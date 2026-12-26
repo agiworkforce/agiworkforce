@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import type { ImageRevisionRequest } from '../../components/ImageGenerationCard';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+type SonnerModule = typeof import('sonner');
 type ScanModule0 = typeof import('react-i18next');
 type ScanModule1 = typeof import('@/app/settings/_lib/preferences-client');
 type ScanModule2 = typeof import('@/lib/hooks/useMediaGeneration');
@@ -31,10 +32,20 @@ const mocks = vi.hoisted(() => ({
     undefined | ((messageId: string, options: ImageRevisionRequest) => Promise<string>),
   deleteMessage: undefined as undefined | ((messageId: string) => void),
   paywallDismiss: undefined as undefined | ((messageId: string) => void),
+  deleteVariant: undefined as undefined | ((messageId: string) => void),
+  pinMessage: undefined as undefined | ((messageId: string) => void),
+  reactToMessage: undefined as
+    undefined | ((messageId: string, reaction: 'up' | 'down' | null) => void),
+  toastError: vi.fn(),
   routerReplace: vi.fn(),
   openSettings: vi.fn(),
   refreshUsage: vi.fn(),
 }));
+
+vi.mock('sonner', async (importOriginal) => {
+  const actual = await importOriginal<SonnerModule>();
+  return { ...actual, toast: Object.assign(vi.fn(), actual.toast, { error: mocks.toastError }) };
+});
 
 const CONVERSATION_ID = '00000000-0000-4000-8000-000000000401';
 const GENERATED_ASSET_URL = '/api/files/00000000-0000-4000-8000-000000000402';
@@ -214,6 +225,9 @@ vi.mock('../../components/messages/ChatMessageList', async (importOriginal) => {
       messages,
       onRegenerateImage,
       onDelete,
+      onDeleteVariant,
+      onPin,
+      onReact,
       onPaywallDismiss,
     }: {
       messages?: Array<{
@@ -225,10 +239,16 @@ vi.mock('../../components/messages/ChatMessageList', async (importOriginal) => {
       }>;
       onRegenerateImage?: typeof mocks.regenerateImage;
       onDelete?: typeof mocks.deleteMessage;
+      onDeleteVariant?: typeof mocks.deleteVariant;
+      onPin?: typeof mocks.pinMessage;
+      onReact?: typeof mocks.reactToMessage;
       onPaywallDismiss?: typeof mocks.paywallDismiss;
     }) => {
       mocks.regenerateImage = onRegenerateImage;
       mocks.deleteMessage = onDelete;
+      mocks.deleteVariant = onDeleteVariant;
+      mocks.pinMessage = onPin;
+      mocks.reactToMessage = onReact;
       mocks.paywallDismiss = onPaywallDismiss;
       return (
         <div data-testid="message-list">
@@ -419,6 +439,7 @@ vi.mock('../../hooks/useMailSendCapability', () => ({
   MessageMailSendScope: ({ children }: { children?: ReactNode }) => <>{children}</>,
 }));
 
+import { ManagedCloudMessageMarkSchema } from '@agiworkforce/cloud-contracts';
 import WebChatPage from '../WebChatPage';
 
 const workspaceFixture = createWebChatWorkspaceFixture();
@@ -1698,11 +1719,84 @@ describe('WebChatPage saved free limit cards', () => {
 
     act(() => mocks.paywallDismiss?.(CARD_ID));
 
-    await waitFor(() => expect(useChatStore.getState().error).not.toBeNull());
+    await waitFor(() =>
+      expect(mocks.toastError).toHaveBeenCalledWith(
+        'chat:messageActions.notDeleted',
+        expect.objectContaining({ id: `message-action:${CARD_ID}` }),
+      ),
+    );
+    expect(useChatStore.getState().error).toBeNull();
     expect(
       useChatStore
         .getState()
         .messagesByConversation[CONVERSATION_ID]?.some((message) => message.id === CARD_ID),
     ).toBe(true);
+  });
+});
+
+describe('an action on a message that does not go through', () => {
+  const QUESTION_ID = '00000000-0000-4000-8000-000000000411';
+  const ANSWER_ID = '00000000-0000-4000-8000-000000000412';
+
+  beforeEach(() => {
+    mocks.sessionId = 'fixture-session';
+    mocks.userId = 'fixture-user';
+    mocks.temporaryConversation = false;
+    mocks.pinMessage = undefined;
+    mocks.toastError.mockReset();
+    useChatStore.getState().reset();
+    useChatStore.getState().setConversations([CONVERSATION]);
+    useChatStore.getState().setActiveConversationWithMessages(CONVERSATION_ID, [
+      { id: QUESTION_ID, role: 'user', content: 'q', createdAt: '2026-08-10T00:00:00.000Z' },
+      { id: ANSWER_ID, role: 'assistant', content: 'a', createdAt: '2026-08-10T00:01:00.000Z' },
+    ]);
+  });
+
+  async function renderPage(fetchMock: typeof fetch) {
+    vi.stubGlobal('fetch', fetchMock);
+    render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+    await waitFor(() => expect(mocks.pinMessage).toBeTypeOf('function'));
+  }
+
+  it.each([
+    ['a delete', 'notDeleted', () => mocks.deleteMessage?.(ANSWER_ID)],
+    ['a version delete', 'notDeleted', () => mocks.deleteVariant?.(ANSWER_ID)],
+    ['a pin', 'notPinned', () => mocks.pinMessage?.(ANSWER_ID)],
+    ['a rating', 'notRated', () => mocks.reactToMessage?.(ANSWER_ID, 'up')],
+  ])('names %s and offers no resend of the turn', async (_action, key, run) => {
+    await renderPage(
+      vi.fn(async () => {
+        throw new TypeError('Failed to fetch');
+      }),
+    );
+
+    await act(async () => run());
+
+    await waitFor(() =>
+      expect(mocks.toastError).toHaveBeenCalledWith(`chat:messageActions.${key}`, {
+        id: `message-action:${ANSWER_ID}`,
+        description: expect.any(String),
+      }),
+    );
+    const state = useChatStore.getState();
+    expect(state.error).toBeNull();
+    expect(state.messages.map((row) => row.id)).toEqual([QUESTION_ID, ANSWER_ID]);
+    expect(state.messages[1]?.metadata?.reaction).toBeUndefined();
+  });
+
+  it('sends a pin the message route accepts', async () => {
+    const bodies: unknown[] = [];
+    await renderPage(
+      vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+        if (init?.method === 'PATCH') bodies.push(JSON.parse(String(init.body)));
+        return jsonResponse(200, { ok: true });
+      }),
+    );
+
+    await act(async () => mocks.pinMessage?.(ANSWER_ID));
+
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(ManagedCloudMessageMarkSchema.parse(bodies[0])).toEqual({ isPinned: true });
+    expect(mocks.toastError).not.toHaveBeenCalled();
   });
 });
