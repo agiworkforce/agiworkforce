@@ -59,20 +59,20 @@ export function conversationSpeaker(entry: SupportStaffLiveConversationEntry): s
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
-const DAY = 24 * HOUR;
 
 /** "45 min", "3 h 20 min", "2 d 4 h". */
 export function formatDuration(ms: number): string {
-  const value = Math.max(0, ms);
-  if (value < HOUR) return `${Math.max(1, Math.round(value / MINUTE))} min`;
-  if (value < DAY) {
-    const hours = Math.floor(value / HOUR);
-    const minutes = Math.round((value % HOUR) / MINUTE);
-    return minutes > 0 && hours < 10 ? `${hours} h ${minutes} min` : `${hours} h`;
+  const minutes = Math.max(1, Math.round(ms / MINUTE));
+  if (minutes < 60) return `${minutes} min`;
+  if (minutes < 24 * 60) {
+    const hours = Math.floor(minutes / 60);
+    const rest = minutes % 60;
+    return rest > 0 && hours < 10 ? `${hours} h ${rest} min` : `${hours} h`;
   }
-  const days = Math.floor(value / DAY);
-  const hours = Math.round((value % DAY) / HOUR);
-  return hours > 0 ? `${days} d ${hours} h` : `${days} d`;
+  const hours = Math.round(ms / HOUR);
+  const days = Math.floor(hours / 24);
+  const rest = hours % 24;
+  return rest > 0 ? `${days} d ${rest} h` : `${days} d`;
 }
 
 export function formatAgo(iso: string | null, now: number): string {
