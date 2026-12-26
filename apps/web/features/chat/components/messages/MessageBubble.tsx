@@ -124,7 +124,7 @@ import {
   describeAttachmentTruncation,
   SHARED_ATTACHMENTS_NOT_COPIED,
 } from '@agiworkforce/cloud-contracts';
-import { isFreeRouteLane } from '@agiworkforce/cloud-contracts';
+import { councilAnswerIn, isFreeRouteLane } from '@agiworkforce/cloud-contracts';
 import {
   turnAttemptedSearch,
   turnDeclinedSearch,
@@ -2298,7 +2298,10 @@ const MessageBubbleComponent = function MessageBubble({
         : turnRowOwnsFailure(message)
           ? turnFailureRowReason(message)
           : undefined);
-  const storedProse = mediaTurnProse(message);
+  // What a council's message says without an answer is for apps that cannot show the council itself.
+  const storedProse = message.metadata?.council
+    ? councilAnswerIn(message.content)
+    : mediaTurnProse(message);
   const proseContent = turnFailed ? splitAssistantErrorContent(storedProse).answer : storedProse;
   const toolTextOffsets = message.metadata?.toolTextOffsets;
   const providerToolTextOffsets = message.metadata?.providerToolTextOffsets;
@@ -3091,10 +3094,7 @@ const MessageBubbleComponent = function MessageBubble({
           )}
 
           {!isUser && message.metadata?.council ? (
-            <CouncilActivity
-              reference={message.metadata.council}
-              hasText={cleanedContent.trim().length > 0}
-            />
+            <CouncilActivity reference={message.metadata.council} />
           ) : null}
 
           {!isUser && onAgiWorkPlanDecision && message.metadata?.agiWorkPlan?.length ? (

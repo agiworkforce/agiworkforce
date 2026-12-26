@@ -172,7 +172,7 @@ First run: to confirm
 | 10 | Click the square in the message box ("Stop generation") | A question "Stop this council?": "Answers still being written are lost and no final answer is written. What it already used stays used.", with "Keep going" and "Stop council" | 5 s |
 | 11 | Click "Keep going" | The question closes and the council goes on | 3 s |
 | 12 | Click "Stop", bottom right of the panel | The same question | 5 s |
-| 13 | Click "Stop council" | "Stopping…", then "Council of 5 agents" and a time, and the answer says "You stopped the council before it had an answer." | 60 s |
+| 13 | Click "Stop council" | "Stopping…", then "Council of 5 agents", a time and "Council stopped." | 60 s |
 | 14 | Click "Continue from here" in the chat | **Uses usage.** "Continuing…", then the line of work again in the same answer; your question is not sent a second time | 30 s |
 | 15 | Click "Progress" in the panel | Finished tasks are kept under "Done", and one that was carried over says "Used an earlier result, at no cost." BLOCKED when none was finished before the stop | 10 s |
 | 16 | Click "Finish now", bottom of the panel | A question "Finish now?": "No new task starts, and the final answer is written from what is there. Reviews and checks still open are skipped.", with "Keep going" and "Finish now" | 5 s |
@@ -221,7 +221,7 @@ Other reasons a council waits, each with "Resume": your usage ran out (the sente
 | 52 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 53 | Refresh | Reload | The council at the stage it is in now. When it has ended meanwhile, write BLOCKED for the next two steps | 20 s |
 | 54 | Refresh | Click the square in the message box ("Stop generation") | The question "Stop this council?" | 5 s |
-| 55 | Refresh | Click "Stop council" | "You stopped the council before it had an answer." | 60 s |
+| 55 | Refresh | Click "Stop council" | "Council stopped." | 60 s |
 
 ### Pass
 

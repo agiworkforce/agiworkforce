@@ -9,7 +9,7 @@ vi.mock('@/lib/client/csrf', async (importOriginal) => ({
 import { councilReferenceFrom } from '@/features/council/lib/council-reference';
 import { receiveCouncilRun, resetCouncilRuns } from '@/features/council/stores/council-run-store';
 import { runFixture, settledRun } from '@/features/council/__tests__/council-fixtures';
-import type { CouncilRun } from '@agiworkforce/cloud-contracts';
+import { COUNCIL_NOTICES, type CouncilRun } from '@agiworkforce/cloud-contracts';
 
 import { MessageBubble } from '../MessageBubble';
 
@@ -102,5 +102,26 @@ describe('an answer a council writes', () => {
     render(bubble(failed, '', false));
     expect(screen.getByText('The council could not finish.')).toBeInTheDocument();
     expect(screen.queryByText(EMPTY_NOTICE)).not.toBeInTheDocument();
+  });
+
+  it('says once that a council was stopped, without the sentence for apps that show no council', () => {
+    const stopped = settledRun({ outcome: 'cancelled', answer: null });
+    receiveCouncilRun(stopped);
+    render(bubble(stopped, COUNCIL_NOTICES.cancelled, false));
+    expect(screen.getByText('Council stopped.')).toBeInTheDocument();
+    expect(screen.queryByText(COUNCIL_NOTICES.cancelled)).not.toBeInTheDocument();
+    expect(screen.queryByText(EMPTY_NOTICE)).not.toBeInTheDocument();
+  });
+
+  it('does not pass the earlier answer off as one of a council that was stopped', () => {
+    const stopped = settledRun({
+      outcome: 'cancelled',
+      answer: null,
+      continuedFromRunId: '99999999-9999-4999-8999-999999999999',
+    });
+    receiveCouncilRun(stopped);
+    render(bubble(stopped, 'Keep two ledgers until March.', false));
+    expect(screen.getByText('Council stopped.')).toBeInTheDocument();
+    expect(screen.getByText('Keep two ledgers until March.')).toBeInTheDocument();
   });
 });

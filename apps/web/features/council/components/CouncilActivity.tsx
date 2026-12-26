@@ -176,11 +176,9 @@ const ENDING: Partial<
 function SettledLine({
   reference,
   run,
-  hasText,
 }: {
   reference: CouncilMessageReference;
   run: CouncilRun | null;
-  hasText: boolean;
 }) {
   const { t, plural } = useUiTranslation('chat');
   const seconds = secondsOf(reference, run);
@@ -206,7 +204,7 @@ function SettledLine({
       <div className={LINE_CLASS}>
         <Icon className={cn('h-4 w-4 shrink-0', failed && 'text-danger')} aria-hidden="true" />
         <span>{summary}</span>
-        {ending && (status === 'partial' || !hasText) ? (
+        {ending ? (
           <span className="text-[var(--chat-text-primary)]">{say(t, ending.words)}</span>
         ) : null}
         <OpenButton
@@ -229,14 +227,7 @@ function SettledLine({
  * The council inside its answer: what it is doing while it runs, what it waits
  * for when it is held, and one quiet line above the answer once it is over.
  */
-export function CouncilActivity({
-  reference,
-  hasText = false,
-}: {
-  reference: CouncilMessageReference;
-  /** Whether the message below says something itself, such as why there is no answer. */
-  hasText?: boolean;
-}) {
+export function CouncilActivity({ reference }: { reference: CouncilMessageReference }) {
   const { t } = useUiTranslation('chat');
   const open = isOpenCouncilReference(reference);
   const { run, unreachable, gone } = useCouncilRun(
@@ -248,7 +239,7 @@ export function CouncilActivity({
   return (
     <div className="mb-3 space-y-1.5" data-testid="council-activity" data-status={reference.status}>
       {!live ? (
-        <SettledLine reference={reference} run={run} hasText={hasText} />
+        <SettledLine reference={reference} run={run} />
       ) : !run || gone ? (
         <div className={LINE_CLASS} role="status">
           {unreachable ? null : <AgiMark size={16} spinning aria-hidden="true" />}
