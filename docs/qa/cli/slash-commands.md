@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 The commands typed in the chat screen of `agi` that are not in `cli/install-sign-in-and-chat.md`. Words were read from the built program 0.0.11 on Linux, in a Local chat. A Mac has a clipboard and a system sandbox, so the lines of `/copy`, `/sandbox` and `/doctor` differ there.
 
@@ -27,6 +27,7 @@ The commands typed in the chat screen of `agi` that are not in `cli/install-sign
 - `slash:cli/mcp`, `slash:cli/skills`, `slash:cli/plugin`, `slash:cli/agents`, `slash:cli/tasks`, `slash:cli/team`
 - `slash:cli/control`, `slash:cli/memory`, `slash:cli/chrome`, `slash:cli/add-dir`, `slash:cli/files`
 - `slash:cli/voice`, `slash:cli/schedule`, `slash:cli/create-skill`, `slash:cli/save-skill`, `slash:cli/save-routine`
+- `slash:cli/workflow`
 
 ## Flow CLI-SLASH-MODEL-01: Model, look, numbers and the Local boundary
 
@@ -406,3 +407,62 @@ Take a screenshot of the whole window with the list open if it was, and write th
 ### Reset
 
 Type `/permissions remove allow ls` and press Return, leave with `/exit`, then run `rm -rf .agiworkforce/agents` in `proj`.
+
+## Flow CLI-SLASH-WORKFLOW-01: Run a goal as steps for subagents
+
+Covers: `slash:cli/workflow`
+
+First run: to confirm.
+
+### Preconditions and visual anchors
+
+- Start: Terminal, set up CLI-CHAT, window at least 120 columns by 40 rows.
+- State: A new Local chat in the mode "Default".
+- Anchors: the header line; the box "Message AGI... / for commands"; the mode "Default" at the bottom left.
+
+### Steps
+
+| Step | Do | See | Wait |
+| --- | --- | --- | --- |
+| 1 | Type `/workflow` | "/workflow (/workflows)" and "Plan a goal into steps and run them as subagents (/workflow <goal>)" are marked | 2 s |
+| 2 | Press Return | "Usage: /workflow <goal>. Plans the goal into stages and runs each step as a subagent." Terminal 1 prints nothing | 3 s |
+| 3 | Type `/workflow tidy the notes` | The command stands at the top of the list | 2 s |
+| 4 | Press Return | A message that begins "Run this goal as a workflow of subagent steps:", with "tidy the notes" and four numbered points, then an answer | 15 s |
+| 5 | Type `/workflows tidy the notes` | The command stands at the top of the list | 2 s |
+| 6 | Press Return | The same message and an answer: the other name does the same | 15 s |
+| 7 | Type `/plan` | "/plan" is marked | 2 s |
+| 8 | Press Return | The mode reads "Plan" | 3 s |
+| 9 | Type `/workflow tidy the notes` | The command stands at the top of the list | 2 s |
+| 10 | Press Return | "Plan mode is on. Approve the plan or leave Plan mode, then run /workflow again." Terminal 1 prints nothing | 3 s |
+
+### Edge cases
+
+| Step | Case | Do | See | Wait |
+| --- | --- | --- | --- | --- |
+| 11 | Loading | Not applicable: the command itself reads nothing; the answer streams like any other. | - | - |
+| 12 | Repeated press | Type `/workflows tidy the notes` | The command stands at the top of the list | 2 s |
+| 13 | Repeated press | Press Return | The same "Plan mode is on." sentence once more, and nothing is sent | 3 s |
+| 14 | Session ends while idle | Not applicable: a Local chat has no account session. | - | - |
+| 15 | Session ends mid-action | Not applicable: a Local chat has no account session. | - | - |
+| 16 | Input limits | Not applicable: a goal is as long as any message may be. | - | - |
+| 17 | Empty | Type `/workflows` | "/workflow (/workflows)" is marked | 2 s |
+| 18 | Empty | Press Return | "Usage: /workflow <goal>. Plans the goal into stages and runs each step as a subagent." | 3 s |
+| 19 | Error | Type `/plan` | "/plan" is marked | 2 s |
+| 20 | Error | Press Return | The mode reads "Default" again | 3 s |
+| 21 | Error | Type `/workflow QA error` | The command stands at the top of the list | 2 s |
+| 22 | Error | Press Return | An error and a way on; the chat still takes commands | 40 s |
+| 23 | Offline | Not applicable: the test model is on this computer. | - | - |
+| 24 | Refresh | Type `/exit` | "/exit" is marked | 2 s |
+| 25 | Refresh | Press Return | The shell prompt | 5 s |
+
+### Pass
+
+A goal was sent as staged steps under both names, and without a goal or in Plan mode one sentence said why nothing was sent.
+
+### Fail
+
+Take a screenshot of the whole window with the list open if it was, and write the step number, what you typed, the marked line and the words printed.
+
+### Reset
+
+Type `/exit` and press Return.
