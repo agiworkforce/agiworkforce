@@ -27,10 +27,7 @@ export const resyncSubscriptionTool: SupportToolDefinition<NoInput> = {
   needsAccount: true,
   async run(context: SupportToolContext): Promise<SupportToolOutcome> {
     const userId = requireAccount(context);
-    const outcome = await resyncSubscriptionFromStripe(context.db, {
-      userId,
-      conversationId: context.subject.conversationId,
-    });
+    const outcome = await resyncSubscriptionFromStripe(context.db, { userId });
     if (outcome.kind === 'refused') {
       return {
         status: 'refused',

@@ -50,6 +50,7 @@ function makeStripe() {
     customers: {
       retrieve: vi.fn().mockResolvedValue({ id: 'cus_1', email: UNVERIFIED_EMAIL, deleted: false }),
     },
+    invoices: { list: async () => ({ has_more: false, data: [] }) },
     subscriptions: {
       retrieve: vi.fn().mockResolvedValue({
         id: 'sub_live_1',

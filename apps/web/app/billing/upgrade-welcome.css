@@ -338,7 +338,10 @@
 
 [data-design='agi'].uw .uw-actions {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
+  gap: 20px 24px;
   margin-top: 32px;
 }
 

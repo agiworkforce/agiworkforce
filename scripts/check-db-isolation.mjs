@@ -1201,6 +1201,17 @@ const ALLOWLIST = [
       'module constants issued only by reconcileStripeSettlement.',
   },
   {
+    match: /lib\/services\/paid-subscription-recovery-service\.ts$/,
+    tables: ['subscriptions', 'profiles'],
+    functions: ['readHeldIds', 'accountOf'],
+    reason:
+      'the search for paid Stripe subscriptions no account holds, reached only from ' +
+      'api/cron/reconcile-credits: readHeldIds asks which of the ids Stripe just listed are stored ' +
+      'and returns only those ids, and accountOf maps the customer of one listed subscription to its ' +
+      'account, as the webhook does. There is no request subject; every write goes through ' +
+      'resyncSubscriptionFromStripe, which is bound to one account.',
+  },
+  {
     match: /lib\/server\/copyright-notices\.ts$/,
     tables: ['copyright_notices'],
     functions: ['recordCopyrightNotice'],

@@ -6,6 +6,15 @@ import { raiseBillingFault } from '@/lib/services/billing-fault-alert';
 
 import { OperatorSettlesStripeEventError } from './unprocessable-event';
 
+export async function isAccountErased(db: DatabaseAdapter, userId: string): Promise<boolean> {
+  const [row] = await db.query<{ erased: boolean }>(
+    `select exists (select 1 from public.erasure_tombstones where user_id = $1)
+            and not exists (select 1 from public.profiles where id = $1) as erased`,
+    [userId],
+  );
+  return row?.erased === true;
+}
+
 /**
  * A credit checkout can be paid after its buyer erased the account. There is
  * nothing left to credit and nothing to bring back, so no delivery of the event
@@ -21,12 +30,7 @@ export async function assertBuyerNotErased(
     currency: string;
   },
 ): Promise<void> {
-  const [row] = await db.query<{ erased: boolean }>(
-    `select exists (select 1 from public.erasure_tombstones where user_id = $1)
-            and not exists (select 1 from public.profiles where id = $1) as erased`,
-    [purchase.userId],
-  );
-  if (row?.erased !== true) return;
+  if (!(await isAccountErased(db, purchase.userId))) return;
 
   const amount = `${(purchase.amountCents / 100).toFixed(2)} ${purchase.currency.toUpperCase()}`;
   await raiseBillingFault({

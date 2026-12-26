@@ -15,6 +15,7 @@ function input(over: Partial<ReconciliationInput> = {}): ReconciliationInput {
     videoAlertFailure: null,
     stripeFailure: null,
     stripeDivergenceAlertDelivered: null,
+    paidSubscriptionFailure: null,
     ...over,
   };
 }

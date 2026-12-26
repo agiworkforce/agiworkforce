@@ -9,20 +9,8 @@ import { getStripeWebhookDb } from '@/lib/server/neon-db';
 import { logger } from '@/lib/logger';
 import { withSpan, type ActiveSpan } from '@/lib/observability/span';
 import { getStripeClientOrNull } from '@/lib/server/stripe-client';
-import { loadStripePriceRegistry } from '@/lib/stripe-price-registry';
 import { checkRateLimit, verifyStripeSignature } from './lib/verify';
-import {
-  checkIdempotency,
-  markEventSucceeded,
-  markEventFailed,
-  markEventUnprocessable,
-  readEventDeliveryHistory,
-} from './lib/idempotency';
-import {
-  isPermanentlyUnprocessable,
-  UnprocessableStripeEventError,
-} from './lib/unprocessable-event';
-import { dispatchStripeEvent } from './lib/handlers';
+import { processStripeEvent } from './lib/process-event';
 
 const STRIPE_SECRET_KEY = process.env['STRIPE_SECRET_KEY'];
 const STRIPE_WEBHOOK_SECRET = process.env['STRIPE_WEBHOOK_SECRET'];
@@ -77,72 +65,30 @@ async function handleStripeWebhook(request: NextRequest, span: ActiveSpan) {
     return NextResponse.json({ error: 'Event mode does not match' }, { status: 400 });
   }
 
-  const idempotencyResult = await checkIdempotency(db, event.id);
-  if ('error' in idempotencyResult) {
-    span.setAttributes({ 'stripe.webhook.outcome': 'idempotency_error' });
-    return idempotencyResult.error;
-  }
-  if (!idempotencyResult.shouldProcess) {
-    span.setAttributes({ 'stripe.webhook.outcome': `skipped_${idempotencyResult.state}` });
-    if (idempotencyResult.state === 'processing') {
-      return NextResponse.json(
-        { error: 'Event processing is still in progress' },
-        { status: 503, headers: { 'Retry-After': '10' } },
-      );
-    }
-    return NextResponse.json({ received: true, message: 'Event already processed' });
-  }
-
-  // Price ids resolve to plans through the account's own price list; a price
-  // this snapshot misses is refused and the event retried, never guessed.
-  await loadStripePriceRegistry(stripe);
-
-  try {
-    await db.transaction(async (tx) => {
-      await dispatchStripeEvent(tx, stripe, event);
-      await markEventSucceeded(tx, event.id);
-    });
-  } catch (err) {
-    const errorMessage = err instanceof Error ? err.message : 'Unknown error';
-    logger.error(
-      {
-        error: errorMessage,
-        eventType: event.type,
-        eventId: event.id,
-        stack: err instanceof Error ? err.stack : undefined,
-      },
-      'Error handling Stripe webhook event',
-    );
-
-    if (
-      err instanceof UnprocessableStripeEventError &&
-      isPermanentlyUnprocessable(err, await readEventDeliveryHistory(db, event.id))
-    ) {
-      try {
-        await markEventUnprocessable(db, event.id, errorMessage);
-        logger.warn(
-          { eventType: event.type, eventId: event.id },
-          'Stripe event can never be processed here; acknowledged so Stripe stops retrying',
-        );
-        span.setAttributes({ 'stripe.webhook.outcome': 'unprocessable' });
-        return NextResponse.json({ received: true, unprocessable: true }, { status: 200 });
-      } catch (markError) {
-        logger.error(
-          { eventId: event.id, error: markError },
-          'Could not record an unprocessable Stripe event; failing the delivery so it is retried',
+  const result = await processStripeEvent(db, stripe, event);
+  switch (result.state) {
+    case 'idempotency_error':
+      span.setAttributes({ 'stripe.webhook.outcome': 'idempotency_error' });
+      return result.response;
+    case 'skipped':
+      span.setAttributes({ 'stripe.webhook.outcome': `skipped_${result.reason}` });
+      if (result.reason === 'processing') {
+        return NextResponse.json(
+          { error: 'Event processing is still in progress' },
+          { status: 503, headers: { 'Retry-After': '10' } },
         );
       }
-    }
-
-    await markEventFailed(db, event.id, errorMessage);
-    span.setAttributes({ 'stripe.webhook.outcome': 'dispatch_failed' });
-
-    return new NextResponse(JSON.stringify({ error: 'Internal server error' }), {
-      status: 500,
-    });
+      return NextResponse.json({ received: true, message: 'Event already processed' });
+    case 'unprocessable':
+      span.setAttributes({ 'stripe.webhook.outcome': 'unprocessable' });
+      return NextResponse.json({ received: true, unprocessable: true }, { status: 200 });
+    case 'failed':
+      span.setAttributes({ 'stripe.webhook.outcome': 'dispatch_failed' });
+      return new NextResponse(JSON.stringify({ error: 'Internal server error' }), {
+        status: 500,
+      });
+    case 'processed':
+      span.setAttributes({ 'stripe.webhook.outcome': 'processed' });
+      return NextResponse.json({ received: true, eventType: event.type }, { status: 200 });
   }
-
-  logger.info({ eventType: event.type, eventId: event.id }, 'Webhook processed successfully');
-  span.setAttributes({ 'stripe.webhook.outcome': 'processed' });
-  return NextResponse.json({ received: true, eventType: event.type }, { status: 200 });
 }
