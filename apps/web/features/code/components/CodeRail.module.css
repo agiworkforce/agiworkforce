@@ -64,45 +64,9 @@
 .action:focus-visible,
 .row:focus-visible,
 .iconButton:focus-visible,
-.segment:focus-visible,
 .toggle:focus-visible {
   outline: 2px solid var(--chat-focus-ring);
   outline-offset: -2px;
-}
-
-.switch {
-  display: grid;
-  flex: 0 0 auto;
-  grid-template-columns: 1fr 1fr;
-  height: 32px;
-  margin-bottom: 8px;
-  padding: 2px;
-  border-radius: var(--chat-radius-md);
-  background: var(--chat-surface-hover);
-}
-
-.segment {
-  display: grid;
-  place-items: center;
-  border-radius: var(--corner-control);
-  color: var(--chat-text-muted);
-  font-size: 13px;
-  font-weight: 500;
-  text-decoration: none;
-}
-
-.segment:hover {
-  color: var(--chat-text-primary);
-}
-
-.segmentCurrent {
-  background: var(--chat-surface-elevated);
-  color: var(--chat-text-primary);
-}
-
-:global(html.dark) .segmentCurrent {
-  background: var(--chat-border-strong);
-  box-shadow: none;
 }
 
 .section {

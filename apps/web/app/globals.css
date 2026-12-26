@@ -287,7 +287,7 @@
     --popover: 0 0% 100%;
     --popover-foreground: 220.9 39.3% 11%;
 
-    --primary: var(--neutral-0);
+    --primary: var(--foreground);
     --primary-foreground: var(--neutral-fg-1);
 
     --secondary: 220 12% 95.1%;
@@ -831,8 +831,10 @@
     textarea,
     select
   ):not([data-composer-textarea], .chat-quiet-field, [data-site] *):is(:focus, :focus-visible) {
-  outline: none;
-  box-shadow: inset 0 0 0 1px var(--rule-strong);
+  border-color: var(--rule-strong);
+  outline: 1px solid var(--rule-strong);
+  outline-offset: -1px;
+  box-shadow: none;
 }
 
 /* Transcript prose rhythm. Unlayered on purpose: the shared markdown renderer
@@ -1390,6 +1392,8 @@ html[data-desktop-host^='electron-darwin'] {
   --agi-window-title-strip: calc(var(--chat-window-title-strip) / var(--agi-window-zoom));
   --agi-window-history-width: 62px;
   --agi-window-traffic-inset: calc(var(--chat-window-title-strip-inset) / var(--agi-window-zoom));
+  --agi-window-fold-left: calc(var(--agi-window-traffic-inset) + 12px);
+  --agi-window-history-left: var(--agi-window-traffic-inset);
   --agi-window-title-strip-inset: var(--agi-window-traffic-inset);
 }
 
@@ -1397,6 +1401,14 @@ html[data-desktop-host^='electron-darwin'] {
    aside for them starts at the edge. */
 html[data-desktop-host^='electron-darwin'][data-host-full-screen] {
   --agi-window-traffic-inset: calc(16px / var(--agi-window-zoom));
+  --agi-window-fold-left: 12px;
+}
+
+/* The top row reads fold, back, forward, as in AGI Code, with the list open and
+   with it folded. */
+html[data-desktop-host^='electron-darwin']:has([data-sidebar-fold]) {
+  --agi-window-history-left: calc(var(--agi-window-fold-left) + 32px);
+  --agi-window-title-strip-inset: var(--agi-window-history-left);
 }
 
 /* The history controls the page draws beside the window buttons take the next
@@ -1405,7 +1417,7 @@ html[data-desktop-host^='electron-darwin'][data-host-full-screen] {
    they are drawn. */
 html[data-desktop-host^='electron-darwin'][data-host-navigation] {
   --agi-window-title-strip-inset: calc(
-    var(--agi-window-traffic-inset) + var(--agi-window-history-width)
+    var(--agi-window-history-left) + var(--agi-window-history-width)
   );
 }
 
@@ -1421,25 +1433,51 @@ html[data-desktop-host] [data-sidebar-region='header-first-row'] {
   padding-bottom: 0;
 }
 
-/* Beside the window buttons the row has room for the switch and one more
-   control. The brand mark leads home, which the switch does too. */
-html[data-desktop-host^='electron-darwin'] [data-sidebar-brand] a {
-  display: none;
+/* The top row of the list and the header beside it are one row with one line
+   under it, so where a zoomed-out window needs a higher strip both take its
+   height. */
+html[data-desktop-host^='electron-darwin']
+  :is([data-sidebar-region='rail-top'], [data-window-edge='offset']) {
+  min-height: var(--agi-window-title-strip);
 }
 
-html[data-desktop-host^='electron-darwin'] [data-sidebar-brand] > * {
-  justify-content: flex-end;
+/* The brand mark leads home, which the switch in this row does too. */
+html[data-desktop-host^='electron-darwin'] [data-sidebar-brand] {
+  display: none;
 }
 
 html[data-desktop-host^='electron-darwin'] [data-sidebar-region='header-first-row'] {
   padding-left: calc(
-    var(--agi-window-title-strip-inset) -
-      var(--agi-window-title-strip-region-padding, var(--chat-sidebar-header-padding))
+    var(--agi-window-title-strip-inset) - var(--agi-window-title-strip-region-padding, 0px)
   );
 }
 
-html[data-desktop-host^='electron-darwin'] [data-sidebar-region='rail'] {
-  padding-top: var(--agi-window-title-strip);
+html[data-desktop-host^='electron-darwin']
+  [data-sidebar-region='header-first-row']:has([data-sidebar-fold]) {
+  padding-left: var(--agi-window-fold-left);
+}
+
+/* Dragged to its narrowest, the list still holds this row: fold, back, forward,
+   Home and Code. */
+html[data-desktop-host^='electron-darwin']
+  nav:has(> [data-sidebar-region='header'] [data-sidebar-fold]) {
+  min-width: calc(
+    var(--agi-window-fold-left) + 32px + var(--agi-window-history-width) + 66px + 11px
+  );
+}
+
+/* With the list folded the top row still runs through from edge to edge, and its
+   button stays where it was, over the header. */
+html[data-desktop-host^='electron-darwin'] [data-sidebar-region='rail-top'] {
+  margin-inline-end: -1px;
+  background: var(--chat-sidebar-bg);
+}
+
+html[data-desktop-host^='electron-darwin'] [data-sidebar-region='rail-top'] [data-sidebar-fold] {
+  position: fixed;
+  top: calc((max(48px, var(--agi-window-title-strip)) - 28px) / 2);
+  left: var(--agi-window-fold-left);
+  z-index: var(--z-sticky);
 }
 
 /* A screen with no header row of its own, the signed-out pages and the route
@@ -1458,7 +1496,7 @@ html[data-desktop-host^='electron-darwin'] [data-window-edge='left'] {
    left edge steps aside only by what is left of the inset there. */
 html[data-desktop-host^='electron-darwin'] [data-window-edge='offset'] {
   padding-left: max(
-    1rem,
+    0.75rem,
     calc(var(--agi-window-title-strip-inset) - var(--window-edge-offset, 0px) + 0.5rem)
   );
 }
@@ -1473,7 +1511,11 @@ html[data-desktop-host] [data-surface='web'] {
 /* Nothing drags a window that fills the screen, and while AGI Code covers the
    page the strip under it would take the presses meant for its top row. */
 html[data-desktop-host^='electron-darwin']:not([data-host-full-screen], [data-agi-code-shown])
-  :is([data-sidebar-region='header-first-row'], [data-sidebar-region='rail'], [data-app-header]) {
+  :is(
+    [data-sidebar-region='header-first-row'],
+    [data-sidebar-region='rail-top'],
+    [data-app-header]
+  ) {
   -webkit-app-region: drag;
 }
 

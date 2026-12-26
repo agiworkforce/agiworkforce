@@ -8,6 +8,19 @@ import { describe, expect, it } from 'vitest';
 const repoRoot = resolve(import.meta.dirname, '../../../../..');
 
 const ROOTS = [
+  ...[
+    'admin',
+    'billing',
+    'chat',
+    'code',
+    'quick-ask',
+    'settings',
+    'share',
+    'shared-artifact',
+    'tasks',
+    'upgrade',
+    'workspace',
+  ].map((segment) => `apps/web/app/${segment}`),
   'apps/web/features',
   'apps/web/shared/components',
   'packages/ui/ui/src',
@@ -56,6 +69,21 @@ function findings(pattern: RegExp, allowed?: RegExp, files = FILES): string[] {
     ),
   );
 }
+
+function passages(pattern: RegExp, files = FILES): string[] {
+  return files.flatMap(({ name, lines }) => {
+    const text = lines.join('\n');
+    return [...text.matchAll(pattern)].map(
+      (match) =>
+        `${name}:${text.slice(0, match.index).split('\n').length} ${match[0].replace(/\s+/g, ' ')}`,
+    );
+  });
+}
+
+const source = (path: string) => readFileSync(resolve(repoRoot, path), 'utf8');
+
+const TINT =
+  '--(?:settings-)?(?:destructive|danger|warning|success|info|accent|action|focus)[a-z-]*';
 
 const STATUS =
   'destructive|danger|danger-fill|danger-text|warning-fill|warning-text|success-fill|success-text|info-fill|info-text';
@@ -110,8 +138,27 @@ describe('the look of every signed-in screen', () => {
     ).toEqual([]);
   });
 
+  it('writes a failed state on a grey badge in red words', () => {
+    const failed = source('packages/ui/ui/src/primitives/Badge.tsx').match(
+      /destructive:\s*'([^']*)'/,
+    );
+    expect(failed?.[1]).toBe('border-border bg-muted text-[color:var(--danger-text)]');
+  });
+
   it('puts no dot between words', () => {
     expect(findings(/ · |\\u00b7|&middot;|>·</i, /split\(' · '\)/)).toEqual([]);
+  });
+
+  it('ends no words with an arrow in any language', () => {
+    const locales = resolve(repoRoot, 'packages/ui/i18n/locales');
+    const texts = readdirSync(locales).flatMap((language) =>
+      readdirSync(join(locales, language)).map((file) => ({
+        name: `${language}/${file}`,
+        lines: readFileSync(join(locales, language, file), 'utf8').split('\n'),
+      })),
+    );
+    expect(texts.length).toBeGreaterThan(50);
+    expect(findings(/[\u2190\u2192]/, undefined, texts)).toEqual([]);
   });
 
   it('draws no sparkles', () => {
@@ -127,5 +174,47 @@ describe('the look of every signed-in screen', () => {
     expect(findings(/(?<![\w-])uppercase\b.*tracking-|tracking-.*(?<![\w-])uppercase\b/)).toEqual(
       [],
     );
+  });
+
+  it('draws no coloured line in a style written on the element either', () => {
+    expect(
+      passages(new RegExp(`\\bborder(?:[A-Z]\\w*)?:\\s[^,;}]*?(?:currentColor|${TINT})`, 'g')),
+    ).toEqual([]);
+    expect(
+      findings(new RegExp(`(?<!-)border(?:-[tblrsexy])?-\\[(?:color:)?var\\(${TINT}`)),
+    ).toEqual([]);
+  });
+
+  it('gives a field with the caret the stronger grey line, whatever colour the field asks for', () => {
+    const rule = source('apps/web/app/globals.css').match(
+      /:is\(:focus, :focus-visible\) \{([^}]*)\}/,
+    )?.[1];
+    expect(rule).toContain('border-color: var(--rule-strong);');
+    expect(rule).toContain('outline: 1px solid var(--rule-strong);');
+    expect(
+      findings(
+        /focus(?:-visible|-within)?:border-(?:ring|primary|\[(?:color:)?var\(--(?:chat-)?(?:accent|focus|action))/,
+      ),
+    ).toEqual([]);
+  });
+
+  it('says a failure in the red of a failure and never in the blue of a link', () => {
+    expect(passages(/role="alert"[^>]*--chat-accent-primary-text[^>]*/g)).toEqual([]);
+  });
+
+  it('shows a passing message as a plain card', () => {
+    expect(source('apps/web/app/Providers.tsx')).toContain('<SonnerToaster');
+    expect(source('apps/web/app/Providers.tsx')).not.toMatch(/richColors/);
+  });
+
+  it('fills a main button with the ink of the words, not with a second black', () => {
+    const light = source('apps/web/app/globals.css').match(
+      /:root \{\s*color-scheme: light;([^}]*)\}/,
+    );
+    expect(light?.[1]).toMatch(/--primary: var\(--foreground\);/);
+  });
+
+  it('leaves no broken class name behind', () => {
+    expect(findings(/className="(?:[^"]*\s)?[a-z](?:\s[^"]*)?"/)).toEqual([]);
   });
 });

@@ -76,7 +76,7 @@ export function UpgradeOrderScreen({ plan }: { plan: SelfServeIndividualPlanTier
                 type="button"
                 aria-pressed={selected === capacity}
                 onClick={() => setSelected(capacity)}
-                className={`rounded-2xl border p-4 text-start text-sm transition-colors ${
+                className={`rounded-xl border p-4 text-start text-sm transition-colors ${
                   selected === capacity
                     ? 'border-border bg-[var(--chat-surface-selected)] text-foreground'
                     : 'border-border bg-card hover:border-input'

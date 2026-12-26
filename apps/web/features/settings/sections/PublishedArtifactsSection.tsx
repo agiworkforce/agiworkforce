@@ -497,7 +497,7 @@ export function PublishedArtifactsSection() {
         </p>
       ) : null}
       {view?.error ? (
-        <div role="alert" style={{ color: 'var(--chat-accent-primary-text)', fontSize: 13 }}>
+        <div role="alert" style={{ color: 'var(--settings-destructive-text)', fontSize: 13 }}>
           {view.error}{' '}
           {view.inventory
             ? 'The previously loaded page is still shown and may be out of date. '
@@ -561,10 +561,11 @@ export function PublishedArtifactsSection() {
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
-                    gap: 'var(--space-4)',
+                    flexWrap: 'wrap',
+                    gap: 'var(--space-3) var(--space-4)',
                   }}
                 >
-                  <div style={{ minWidth: 0 }}>
+                  <div className="max-md:basis-full!" style={{ minWidth: 0, flex: '1 1 0' }}>
                     <div
                       style={{
                         color: 'var(--text-1)',
@@ -620,7 +621,7 @@ export function PublishedArtifactsSection() {
                       disabled={busy}
                       style={{
                         ...actionButtonStyle,
-                        color: 'var(--chat-accent-primary-text)',
+                        color: 'var(--settings-destructive-text)',
                         cursor: busy ? 'not-allowed' : 'pointer',
                       }}
                       onClick={() => {

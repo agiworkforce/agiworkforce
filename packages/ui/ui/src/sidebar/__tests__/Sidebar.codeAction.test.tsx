@@ -57,7 +57,9 @@ describe('sidebar Code control', () => {
     renderSidebar({ onOpenCode: vi.fn() });
     const group = screen.getByRole('group', { name: 'Switch between Home and Code' });
     expect(group.className).toContain('gap-0.5');
-    expect(group.className).toContain('-me-1.5');
+    expect(group.closest('[data-sidebar-region="header-first-row"]')?.className).toContain(
+      'px-2.5',
+    );
     expect(group.className).not.toMatch(/border|bg-|rounded|shadow/);
     for (const segment of screen.getAllByRole('button', { name: /^(Home|Code)$/ }))
       expect(segment.className.split(' ')).toEqual(

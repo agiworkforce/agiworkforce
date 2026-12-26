@@ -24,7 +24,7 @@ export function SchedulesEntitlementLoading({ embedded = false }: { embedded?: b
     >
       <Skeleton className="h-9 w-52" />
       <Skeleton className="h-20 w-full rounded-xl" />
-      <Skeleton className="h-52 w-full rounded-2xl" />
+      <Skeleton className="h-52 w-full rounded-xl" />
       <span className="sr-only">Loading schedule access…</span>
     </section>
   );

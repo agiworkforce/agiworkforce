@@ -7,6 +7,7 @@ import {
   HelpCircle,
   Keyboard,
   CreditCard,
+  Download,
   ShieldCheck,
   FileText,
   Scale,
@@ -31,6 +32,8 @@ import {
   settingsSectionPath,
   type WebSettingsContentSection,
 } from '@/features/settings/lib/web-settings-sections';
+import { useDesktopHost } from '@/features/desktop-host/lib/host';
+import { isReleased, surfaceCta } from '@/lib/surface-status';
 import { confirmLogout } from '@shared/components/layout/LogoutConfirmation';
 import { WorkspaceMenuItems } from '@/features/workspaces/components/WorkspaceMenuItems';
 
@@ -68,6 +71,8 @@ export function AccountMenuItems({
   onLogout,
 }: AccountMenuItemsProps) {
   const { t } = useTranslation(['common', 'settings']);
+  // Offered once Desktop ships, and never inside the Desktop window itself.
+  const desktop = useDesktopHost() === null && isReleased('desktop') ? surfaceCta('desktop') : null;
 
   return (
     <>
@@ -139,6 +144,14 @@ export function AccountMenuItems({
           {t('common:navUpgrade')}
         </DropdownMenuItem>
       ) : null}
+      {desktop && (
+        <DropdownMenuItem asChild>
+          <a href={desktop.href}>
+            <Download className="me-2 h-4 w-4" aria-hidden="true" />
+            {desktop.label}
+          </a>
+        </DropdownMenuItem>
+      )}
       <DropdownMenuSub>
         <DropdownMenuSubTrigger>
           <BookOpen className="me-2 h-4 w-4" />

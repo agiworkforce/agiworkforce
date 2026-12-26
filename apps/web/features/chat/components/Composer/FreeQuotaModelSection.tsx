@@ -384,7 +384,7 @@ export function FreeQuotaModelSection({
   };
 
   return (
-    <div className="border-b border-[var(--chat-border)]">
+    <div className="border-[var(--chat-border)] [&:not(:last-child)]:border-b">
       <button
         type="button"
         {...PICKER_ROW}

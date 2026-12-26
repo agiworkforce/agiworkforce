@@ -107,7 +107,7 @@ describe('the work stylesheet keeps to the web app palette and to scale', () => 
 
   it('uses only the web app tokens', () => {
     const allowed =
-      /^--(?:u|app-w|corner-pill|font-geist-mono|chat-(?:bg|sidebar-bg|input-bg|surface-hover|border|border-strong|text-primary|text-secondary|text-muted|text-placeholder|user-bubble-bg|success|success-text|destructive|destructive-text|code-bg|code-syntax-[a-z]+))$/u;
+      /^--(?:u|app-w|corner-pill|chat-font-mono|chat-(?:bg|sidebar-bg|input-bg|surface-hover|border|border-strong|text-primary|text-secondary|text-muted|text-placeholder|user-bubble-bg|success|success-text|destructive|destructive-text|code-bg|code-syntax-[a-z]+))$/u;
     const used = new Set(Array.from(css.matchAll(/var\((--[a-z0-9-]+)/gu), (match) => match[1]));
     expect(used.size).toBeGreaterThan(3);
     for (const token of used) expect(token).toMatch(allowed);
@@ -297,7 +297,7 @@ describe('Work run in the thread', () => {
     ]);
     expectSource('apps/web/features/chat/components/Composer/SendButton.tsx', [
       '<Square className="h-4 w-4" fill="currentColor" aria-hidden="true" />',
-      'rounded-full bg-foreground text-background',
+      'rounded-md bg-foreground text-background',
     ]);
   });
 });

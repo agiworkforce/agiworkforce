@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { AgentActivityState } from '@agiworkforce/client-runtime';
 import { ToolApprovalProvider } from '@/lib/hooks/useChatStream';
+import { ApprovalDockProvider, type ApprovalDock } from '../approvals/ApprovalDock';
 import { useChatToolAllowanceStore } from '../../stores/chat-tool-allowance-store';
 import { MessageBubble } from './MessageBubble';
 
@@ -220,5 +221,55 @@ for (const canonical of [false, true]) {
     fireEvent.click(screen.getByRole('button', { name: 'Resend' }));
     expect(onRegenerate).toHaveBeenCalledExactlyOnceWith('scope-message');
     expect(resolve).not.toHaveBeenCalled();
+  });
+}
+
+function dock(resume: ApprovalDock['resume'] = null): ApprovalDock {
+  return {
+    holds: (messageId, callId) => messageId === 'scope-message' && callId === toolCallId,
+    holdsTurn: (messageId) => messageId === 'scope-message',
+    shownKey: resume ? null : `scope-message:${toolCallId}`,
+    resume,
+  };
+}
+
+for (const canonical of [false, true]) {
+  describe(`a request asked at the message box, ${canonical ? 'canonical' : 'legacy'}`, () => {
+    it('leaves one line in the transcript and no second set of answers', () => {
+      render(
+        <ApprovalDockProvider value={dock()}>
+          <ToolApprovalProvider value={resolve}>
+            <MessageBubble message={message(canonical, ['once', 'session'])} />
+          </ToolApprovalProvider>
+        </ApprovalDockProvider>,
+      );
+      expect(screen.queryByRole('button', { name: 'Allow' })).toBeNull();
+      expect(screen.queryByRole('group', { name: /Decision for/ })).toBeNull();
+      expect(screen.queryByText('Waiting for your answer')).toBeNull();
+      expect(screen.queryByText(/This response is partial/)).toBeNull();
+      expect(screen.queryByRole('button', { name: /^Copy/ })).toBeNull();
+      const line = screen.getByRole('button', {
+        name: canonical ? /agent activity: Needs approval/ : 'Toggle tool timeline',
+      });
+      expect(line).toHaveTextContent(/approval/i);
+      fireEvent.click(line);
+      expect(screen.getByText('Waiting for your answer')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Allow' })).toBeNull();
+    });
+
+    it('offers the way back to a question that was set aside', () => {
+      const resume = vi.fn();
+      render(
+        <ApprovalDockProvider value={dock(resume)}>
+          <ToolApprovalProvider value={resolve}>
+            <MessageBubble message={message(canonical, ['once'])} />
+          </ToolApprovalProvider>
+        </ApprovalDockProvider>,
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Answer' }));
+      expect(resume).toHaveBeenCalledTimes(1);
+      expect(screen.getByRole('button', { name: /^Copy/ })).toBeInTheDocument();
+      expect(resolve).not.toHaveBeenCalled();
+    });
   });
 }

@@ -21,7 +21,7 @@ import {
   type AdsOverview,
 } from './ads-panel-model';
 
-const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
+const CARD_CLASS = 'rounded-xl border border-border bg-card p-5';
 const FIELD_CLASS =
   'w-full max-w-sm rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-border';
 

@@ -166,7 +166,7 @@ export function ReflectSection({ active = true }: { active?: boolean } = {}) {
       {recap && recap.stats.totalConversations > 0 ? (
         <>
           <section className="rounded-xl border border-border bg-card p-6">
-            <p className="text-xs font-medium r text-muted-foreground">{recap.period.label}</p>
+            <p className="text-xs font-medium text-muted-foreground">{recap.period.label}</p>
             <h2 className="mt-2 text-h1 text-foreground">{recap.summary.headline}</h2>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">{recap.summary.body}</p>
           </section>
@@ -321,7 +321,7 @@ export function ReflectSection({ active = true }: { active?: boolean } = {}) {
             <div className="grid gap-3 sm:grid-cols-2">
               {recap.insights.map((insight) => (
                 <article key={insight.dimension} className="rounded-lg border border-border p-4">
-                  <p className="text-xs font-medium r text-muted-foreground">{insight.dimension}</p>
+                  <p className="text-xs font-medium text-muted-foreground">{insight.dimension}</p>
                   <h3 className="mt-2 text-h5 text-foreground">{insight.title}</h3>
                   <p className="mt-2 text-sm text-muted-foreground">{insight.observation}</p>
                   <p className="mt-3 text-sm text-foreground">{insight.nextStep}</p>

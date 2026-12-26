@@ -9,7 +9,7 @@ import type { ServiceDashboardsReport } from '@/lib/observability/dashboards';
 
 const SERVICE_DASHBOARDS_ENDPOINT = '/api/admin/service-dashboards';
 
-const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
+const CARD_CLASS = 'rounded-xl border border-border bg-card p-5';
 
 const AGGREGATION_LABEL: Record<string, string> = {
   rate: 'per-second rate',

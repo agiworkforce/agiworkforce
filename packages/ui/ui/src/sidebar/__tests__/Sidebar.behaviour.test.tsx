@@ -138,7 +138,7 @@ describe('sidebar behaviour', () => {
       (button) => button.getAttribute('aria-label') ?? button.textContent?.trim() ?? '',
     );
 
-    expect(labels).toEqual(['Home', 'Code', 'Toggle sidebar', 'Search', 'New chat']);
+    expect(labels).toEqual(['Toggle sidebar', 'Home', 'Code', 'New chat', 'Search']);
   });
 
   it('leaves every header and rail control in the natural tab order', () => {
@@ -172,7 +172,7 @@ describe('sidebar behaviour', () => {
     const collapsed = renderSidebar({ collapsed: true });
     const collapsedWidth = rootOf(collapsed.container).style.width;
 
-    expect(expandedWidth).toBe('260px');
+    expect(expandedWidth).toBe('272px');
     expect(Number.parseInt(collapsedWidth, 10)).toBeLessThan(Number.parseInt(expandedWidth, 10));
   });
 

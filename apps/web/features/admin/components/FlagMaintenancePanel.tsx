@@ -16,7 +16,7 @@ import { sendWithStepUp } from './staff-admin-request';
 
 const ENDPOINT = OPERATOR_STALE_FLAGS_PATH;
 const STALE_FLAGS_TARGET = 'stale-flags';
-const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
+const CARD_CLASS = 'rounded-xl border border-border bg-card p-5';
 
 type StaleList = OperatorStaleFlagsList;
 

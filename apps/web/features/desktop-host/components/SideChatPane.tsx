@@ -1,12 +1,14 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { usePathname, useRouter } from 'next/navigation';
 import { serverProvisionalTitle } from '@agiworkforce/cloud-contracts';
 import { getHostBridge } from '@agiworkforce/local-runtime-contract';
 import { MarkdownContent } from '@agiworkforce/unified-chat';
 import { isImeComposingKey } from '@agiworkforce/unified-chat/ime-composition';
 import { Spinner } from '@agiworkforce/ui';
+import { MessageSquareText } from '@agiworkforce/icons';
 import { conversationHref } from '@shared/components/layout/sidebar-session-actions';
 import { onAppCommand } from '@shared/lib/app-commands';
 import { selectConversationMessages, useChatStore } from '@shared/stores/web-chat-store';
@@ -16,6 +18,7 @@ import { isUuid } from '@/lib/uuid';
 import type { DesktopChatRuntime } from '../hooks/use-dispatch-task-runner';
 import { chatIdFromPath } from '../lib/adjacent-chat';
 import { desktopChatModelId } from '../lib/desktop-chat-model';
+import { useSideChatSlot } from '../lib/side-chat-slot';
 import {
   createDesktopConversation,
   inFlight,
@@ -25,6 +28,10 @@ import {
 
 const PANE_BUTTON =
   'rounded-md border border-border bg-background px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60';
+
+const NEW_SIDE_CHAT = 'New side chat';
+const ROW_BUTTON =
+  'flex h-8 min-h-0 shrink-0 flex-row items-center gap-1 rounded-md px-[var(--chat-composer-control-pad-x)] text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-9 sm:text-sm pointer-coarse:min-h-11';
 
 const ABOUT = 'A chat of its own beside this one. Neither chat sees the other.';
 const ABOUT_TEMPORARY = `${ABOUT} It is temporary, so it is not kept.`;
@@ -171,6 +178,7 @@ export function SideChatPane({
     setOpen(false);
   }, [showingSideChat]);
 
+  const slot = useSideChatSlot();
   const logRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const log = logRef.current;
@@ -180,13 +188,28 @@ export function SideChatPane({
   if (!available || showingSideChat) return null;
 
   if (!open) {
+    if (slot) {
+      return createPortal(
+        <button
+          type="button"
+          onClick={startFreshSideChat}
+          aria-label={NEW_SIDE_CHAT}
+          title={NEW_SIDE_CHAT}
+          className={ROW_BUTTON}
+        >
+          <MessageSquareText className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="whitespace-nowrap @max-2xl/composer:hidden">{NEW_SIDE_CHAT}</span>
+        </button>,
+        slot,
+      );
+    }
     return (
       <button
         type="button"
         onClick={startFreshSideChat}
         className={`fixed bottom-4 end-4 z-[var(--z-popover)] ${PANE_BUTTON}`}
       >
-        New side chat
+        {NEW_SIDE_CHAT}
       </button>
     );
   }
@@ -194,7 +217,7 @@ export function SideChatPane({
   return (
     <aside
       aria-label="Side chat"
-      className="fixed bottom-4 end-4 z-[var(--z-popover)] flex max-h-[min(70vh,36rem)] w-[min(92vw,24rem)] flex-col gap-2 rounded-xl border border-border bg-background p-3 shadow-lg"
+      className="fixed bottom-4 end-4 z-[var(--z-panel-raised)] flex max-h-[min(70vh,36rem)] w-[min(92vw,24rem)] flex-col gap-2 rounded-xl border border-border bg-background p-3 shadow-lg [body:has([data-docked-approval])_&]:bottom-auto [body:has([data-docked-approval])_&]:top-14 [body:has([data-docked-approval])_&]:max-h-[calc(42dvh-8.5rem)] [body:has([data-docked-approval])_&]:overflow-y-auto"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-medium text-foreground">Side chat</h2>
@@ -205,7 +228,7 @@ export function SideChatPane({
             </button>
           )}
           <button type="button" onClick={startFreshSideChat} className={PANE_BUTTON}>
-            New side chat
+            {NEW_SIDE_CHAT}
           </button>
           <button type="button" onClick={closeSideChat} className={PANE_BUTTON}>
             Close side chat

@@ -5,6 +5,7 @@ import type {
   HostAgentNotificationKind,
   HostAgentNotificationPreferences,
 } from '@agiworkforce/local-runtime-contract';
+import { TOOL_APPROVAL_RISK_LABELS } from '@agiworkforce/cloud-contracts';
 import { redactSecrets } from '@agiworkforce/utils';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { approvalNeedsMain, type PendingApprovalReview } from './runtime/approvalReview';
@@ -200,11 +201,7 @@ export const DENY_ACTION_INDEX = 1;
 
 const MAX_REMEMBERED = 500;
 
-const RISK_LABELS: Record<string, string> = {
-  low: 'Low risk',
-  medium: 'Medium risk',
-  high: 'High risk',
-};
+const CARE_LABELS: Readonly<Record<string, string>> = TOOL_APPROVAL_RISK_LABELS;
 
 /**
  * A notification banner is shown on a locked screen and mirrored to other
@@ -221,7 +218,7 @@ export function approvalBody(
   answerable: boolean,
 ): string {
   const facts = [
-    request.riskLevel ? RISK_LABELS[request.riskLevel] : undefined,
+    request.riskLevel ? CARE_LABELS[request.riskLevel] : undefined,
     request.reversible === false ? 'Cannot be undone' : undefined,
   ].filter((fact): fact is string => fact !== undefined);
   return [

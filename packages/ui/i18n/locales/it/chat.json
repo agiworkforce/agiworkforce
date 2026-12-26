@@ -155,6 +155,7 @@
     "rename": "Rinomina",
     "renameProject": "Rinomina progetto",
     "restore": "Ripristina",
+    "resize": "Larghezza dell’elenco",
     "running": "In esecuzione",
     "unread": "Non letto",
     "noPinnedChats": "Ancora nessuna chat fissata",
@@ -674,7 +675,12 @@
     "leftWaiting": "Un messaggio in coda è ancora in attesa nella chat che hai lasciato. Non verrà inviato finché non riapri quella chat."
   },
   "question": {
-    "sendFailed": "La tua risposta non è stata inviata. Riprova."
+    "sendFailed": "La tua risposta non è stata inviata. Riprova.",
+    "position": "Domanda {{position}} di {{count}}",
+    "writeInstead": "Scrivi invece un messaggio",
+    "writeInsteadHint": "Inviandolo si chiude questa domanda.",
+    "answer": "Rispondi",
+    "waiting": "In attesa della tua risposta"
   },
   "editMessageTooLong": "Troppo lungo di {{over}}. Un messaggio può contenere {{limit}} caratteri. Accorcialo per salvarlo.",
   "reportResponse": {

@@ -67,6 +67,7 @@ vi.mock('../../../utils/navigation', () => ({
   openPricingPage: vi.fn(),
 }));
 
+import { COMPANY_SITE_NAME } from '@agiworkforce/types';
 import { ClerkAuthError, type ClerkSignIn } from '../../../services/clerkNativeAuth';
 import { NativeSignInExchangeError } from '../../../services/desktopNativeSignIn';
 import { useAppModeStore } from '../../../stores/appModeStore';
@@ -89,7 +90,11 @@ function signIn(overrides: Partial<ClerkSignIn> = {}): ClerkSignIn {
 
 const CONTINUE = /^continue$/i;
 
+const LOG_IN = /^log in$/i;
+
 function submitEmail(email = 'demo@example.com') {
+  const logIn = screen.queryByRole('button', { name: LOG_IN });
+  if (logIn) fireEvent.click(logIn);
   fireEvent.change(screen.getByLabelText('Email address'), { target: { value: email } });
   fireEvent.click(screen.getByRole('button', { name: CONTINUE }));
 }
@@ -135,8 +140,30 @@ describe('NativeSignInCard', () => {
     vi.restoreAllMocks();
   });
 
-  it('asks for the email first, inline, with no child window and no device code', () => {
+  it('starts like the website: other accounts, then Log in and Sign up, and no field', () => {
     render(<NativeSignInCard />);
+
+    expect(screen.getByRole('heading', { name: 'Log in or sign up' })).toBeInTheDocument();
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Log in' })).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Sign up' }));
+    expect(openExternalUrl).toHaveBeenCalledWith(
+      expect.stringMatching(/\/signup\?surface=desktop$/),
+    );
+  });
+
+  it('names the site at the address step, and goes back to the first screen', () => {
+    render(<NativeSignInCard />);
+    fireEvent.click(screen.getByRole('button', { name: LOG_IN }));
+
+    expect(screen.getByText(`Log in to ${COMPANY_SITE_NAME}.`)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(screen.getByRole('heading', { name: 'Log in or sign up' })).toHaveFocus();
+  });
+
+  it('asks for the email after Log in, inline, with no child window and no device code', () => {
+    render(<NativeSignInCard />);
+    fireEvent.click(screen.getByRole('button', { name: LOG_IN }));
 
     expect(screen.getByLabelText('Email address')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: CONTINUE })).toBeInTheDocument();
@@ -285,6 +312,7 @@ describe('NativeSignInCard', () => {
     clerk.createIdentifierSignIn.mockResolvedValue(passwordAccount());
 
     render(<NativeSignInCard />);
+    fireEvent.click(screen.getByRole('button', { name: LOG_IN }));
     fireEvent.click(screen.getByRole('button', { name: CONTINUE }));
 
     expect(await screen.findByTestId('native-sign-in-error')).toHaveTextContent(

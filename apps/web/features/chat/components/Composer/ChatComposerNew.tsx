@@ -69,7 +69,10 @@ import { OfficialConnectorLogo } from '@/features/connectors/components/Official
 import { DragDropOverlay } from './DragDropOverlay';
 import { VoiceInputButton } from './VoiceInputButton';
 import { VoiceEntryButton } from './VoiceEntryButton';
+import { offerSideChatSlot } from '@/features/desktop-host/lib/side-chat-slot';
 import { DictationStrip } from './DictationStrip';
+import { DOCKED_APPROVAL_SELECTOR, takeDockedApprovalFocus } from '../approvals/DockedApproval';
+import { useBoxYieldsToQuestion, writesOn } from '../../hooks/use-box-yields-to-question';
 import type { RequestAuthority } from '@/lib/identity/request-authority';
 import { useReadonlyIdentityLifetime } from '@/lib/identity/useSessionSnapshot';
 import { getProviderModeForModel } from '@shared/lib/provider-mode-for-model';
@@ -484,6 +487,8 @@ interface ChatComposerProps {
   projectId?: string | null;
   isLoading?: boolean;
   awaitingApproval?: boolean;
+  /** What AGI waits on. It takes the place of the message box, which keeps its draft. */
+  question?: React.ReactNode;
   /**
    * True while an SSE stream is actively generating output.
    * Combined with isLoading so Stop remains available for the entire turn and
@@ -913,6 +918,7 @@ const ChatComposerNewComponent = ({
   onSend,
   conversationId = null,
   toggleScope,
+  question,
   isLoading = false,
   isGenerating = false,
   placeholder = 'Ask anything. Type / for commands',
@@ -2365,6 +2371,40 @@ const ChatComposerNewComponent = ({
     if (suppressAutoFocus) return;
     takeIdleFocus();
   }, [suppressAutoFocus, takeIdleFocus]);
+
+  const asked = Boolean(question);
+  const { yielded, takeBack } = useBoxYieldsToQuestion(asked, message);
+  const boxHidden = yielded && !dictation.isActive;
+  const boxWasHiddenRef = useRef(false);
+  const writingOnRef = useRef(false);
+  const handleQuestionKeyDown = useCallback(
+    (event: React.KeyboardEvent<HTMLDivElement>) => {
+      const onQuestion = (event.target as HTMLElement).matches(DOCKED_APPROVAL_SELECTOR);
+      if (!onQuestion || !writesOn(event.nativeEvent, messageRef.current)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      writingOnRef.current = true;
+      appendComposerMessage(event.key);
+      takeBack();
+    },
+    [appendComposerMessage, takeBack],
+  );
+  useEffect(() => {
+    if (writingOnRef.current && !boxHidden) {
+      writingOnRef.current = false;
+      focusComposerEnd();
+    } else if (boxHidden) {
+      const active = document.activeElement;
+      if (!active || active === document.body || composerCardRef.current?.contains(active)) {
+        document.querySelector<HTMLElement>(DOCKED_APPROVAL_SELECTOR)?.focus({
+          preventScroll: true,
+        });
+      }
+    } else if (boxWasHiddenRef.current && !asked && takeDockedApprovalFocus()) {
+      takeIdleFocus();
+    }
+    boxWasHiddenRef.current = boxHidden;
+  }, [asked, boxHidden, focusComposerEnd, takeIdleFocus]);
 
   const wasTurnActiveRef = useRef(isTurnActive);
   useEffect(() => {
@@ -6071,16 +6111,26 @@ const ChatComposerNewComponent = ({
         </div>
       ) : null}
 
+      {question ? (
+        <div className={cn(!boxHidden && 'mb-2')} onKeyDown={handleQuestionKeyDown}>
+          {question}
+        </div>
+      ) : null}
+
       <div
         id="chat-composer"
         ref={composerCardRef}
+        hidden={boxHidden}
         onFocusCapture={() => void preloadTranscriptMarkdown()}
         onPointerDownCapture={(event) => {
           composerFocusEvents.onPointerDownCapture(event);
           void preloadTranscriptMarkdown();
         }}
         onBlurCapture={composerFocusEvents.onBlurCapture}
-        className="chat-composer-focus @container relative z-[var(--z-control)] rounded-xl border-[length:var(--chat-composer-border-width)] border-solid border-[var(--chat-border-strong)] bg-[var(--chat-input-bg)]"
+        className={cn(
+          'chat-composer-focus @container relative z-[var(--z-control)] rounded-xl border-[length:var(--chat-composer-border-width)] border-solid border-[var(--chat-border-strong)] bg-[var(--chat-input-bg)]',
+          boxHidden && 'hidden',
+        )}
       >
         {notice}
         {/* Slash Command Menu */}
@@ -7423,6 +7473,7 @@ const ChatComposerNewComponent = ({
           </span>
           <span className="min-w-0 flex-1 @md/composer:hidden" />
 
+          {desktopHost !== null && <span ref={offerSideChatSlot} className="contents" />}
           {!videoMode && <ComposerApprovalModeControl disabled={composerDisabled} />}
 
           {/* Per-chat Memory-off marker: visible without opening the menu,
@@ -7827,6 +7878,7 @@ export const ChatComposerNew = memo(ChatComposerNewComponent, (prev, next) => {
     prev.conversationId === next.conversationId &&
     prev.isLoading === next.isLoading &&
     prev.awaitingApproval === next.awaitingApproval &&
+    prev.question === next.question &&
     prev.isGenerating === next.isGenerating &&
     prev.placeholder === next.placeholder &&
     prev.disabled === next.disabled &&

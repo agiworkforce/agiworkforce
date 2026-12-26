@@ -98,11 +98,9 @@ function EnforcementBadge({ enforcement }: { enforcement: PostureEnforcement }) 
         //
         // The distinction lives in the WORDS, which is what a screen reader and
         // a colour-blind reader both get: "Enforced" against "Stated position".
-        // The border keeps a colour cue for everyone else without making colour
-        // the only carrier, and the text stays at full contrast.
+        // The text stays at full contrast.
         color: 'var(--text-1)',
-        borderColor:
-          enforcement === 'stated' ? 'var(--settings-destructive)' : 'var(--settings-border)',
+        borderColor: 'var(--settings-border)',
       }}
     >
       {text}

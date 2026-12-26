@@ -69,7 +69,7 @@ function shortSha(value: string | null): string {
 
 function Claim({ label, value, warn }: { label: string; value: string; warn?: boolean }) {
   return (
-    <div className="rounded-compact border border-border p-3">
+    <div className="rounded-md border border-border p-3">
       <p className="text-sm text-muted-foreground">{label}</p>
       <p className={warn ? 'mt-1 text-sm text-danger-text' : 'mt-1 text-sm text-foreground'}>
         {value}
@@ -124,7 +124,7 @@ export default function ReleaseDashboardPage() {
             type="button"
             onClick={() => void load()}
             disabled={loading}
-            className="mt-4 rounded-compact border border-input px-3 py-1 text-sm text-foreground disabled:opacity-50"
+            className="mt-4 rounded-md border border-input px-3 py-1 text-sm text-foreground disabled:opacity-50"
           >
             Refresh
           </button>
@@ -148,7 +148,7 @@ export default function ReleaseDashboardPage() {
 
         {data ? (
           <>
-            <section className="rounded-md border border-border bg-card p-5">
+            <section className="rounded-xl border border-border bg-card p-5">
               <h2 className="text-h4 text-foreground">Serving now</h2>
               <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <Claim label="Commit" value={shortSha(data.serving.commit)} />
@@ -180,7 +180,7 @@ export default function ReleaseDashboardPage() {
               </div>
             </section>
 
-            <section className="rounded-md border border-border bg-card p-5">
+            <section className="rounded-xl border border-border bg-card p-5">
               <h2 className="text-h4 text-foreground">Rollback readiness</h2>
               <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <Claim
@@ -212,7 +212,7 @@ export default function ReleaseDashboardPage() {
               </p>
             </section>
 
-            <section className="rounded-md border border-border bg-card p-5">
+            <section className="rounded-xl border border-border bg-card p-5">
               <h2 className="text-h4 text-foreground">Migration ledger</h2>
               {data.ledger.length === 0 ? (
                 <p className="mt-2 text-sm text-muted-foreground">
@@ -225,7 +225,7 @@ export default function ReleaseDashboardPage() {
                   {data.ledger.map((entry) => (
                     <li
                       key={`${entry.surface}-${entry.commitSha}`}
-                      className="rounded-compact border border-border p-3"
+                      className="rounded-md border border-border p-3"
                     >
                       <p className="text-sm text-foreground">
                         {entry.surface} at {shortSha(entry.commitSha)}
@@ -241,7 +241,7 @@ export default function ReleaseDashboardPage() {
               )}
             </section>
 
-            <section className="rounded-md border border-border bg-card p-5">
+            <section className="rounded-xl border border-border bg-card p-5">
               <h2 className="text-h4 text-foreground">Release audit trail</h2>
               {data.events.length === 0 ? (
                 <p className="mt-2 text-sm text-muted-foreground">
@@ -252,7 +252,7 @@ export default function ReleaseDashboardPage() {
               ) : (
                 <ul className="mt-4 flex flex-col gap-3">
                   {data.events.map((event) => (
-                    <li key={event.id} className="rounded-compact border border-border p-3">
+                    <li key={event.id} className="rounded-md border border-border p-3">
                       <p className="text-sm text-foreground">
                         {EVENT_LABELS[event.event]}, {event.surface}, {event.environment}
                         {event.outcome === 'failed' ? (

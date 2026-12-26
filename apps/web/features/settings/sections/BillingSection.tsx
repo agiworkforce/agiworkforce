@@ -198,14 +198,13 @@ function cardExpiry(card: SavedCard): string {
 }
 
 function PlanIcon({ tier }: { tier: string }) {
-  const isPaid = !isFreeBillingPlanTier(tier);
   return (
     <div
       style={{
         width: 48,
         height: 48,
         borderRadius: '50%',
-        background: isPaid ? 'var(--chat-accent-primary)' : 'var(--bg-hover)',
+        background: 'var(--bg-hover)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -216,7 +215,7 @@ function PlanIcon({ tier }: { tier: string }) {
         size={26}
         mono
         ariaLabel=""
-        style={{ color: isPaid ? 'var(--chat-accent-on-primary)' : 'var(--text-3)' }}
+        style={{ color: isFreeBillingPlanTier(tier) ? 'var(--text-3)' : 'var(--text-1)' }}
       />
     </div>
   );

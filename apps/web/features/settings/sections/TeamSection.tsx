@@ -80,6 +80,9 @@ const controlStyle = {
 } as const;
 
 const primaryButtonStyle = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
   minHeight: 38,
   border: 0,
   borderRadius: 'var(--radius-md)',
@@ -92,6 +95,9 @@ const primaryButtonStyle = {
 } as const;
 
 const secondaryButtonStyle = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
   minHeight: 36,
   border: '1px solid var(--settings-border)',
   borderRadius: 'var(--radius-md)',
@@ -430,7 +436,7 @@ export function TeamSection({
           onClick={() => void overviewQuery.refetch()}
           style={{ ...primaryButtonStyle, alignSelf: 'flex-start' }}
         >
-          <RefreshCw size={14} style={{ marginRight: 'var(--space-2)', verticalAlign: -2 }} />
+          <RefreshCw size={14} style={{ marginInlineEnd: 'var(--space-2)' }} />
           Try again
         </button>
       </div>
@@ -798,7 +804,7 @@ export function TeamSection({
                 disabled={createOrganization.isPending || createOrganization.canMutate === false}
                 style={{ ...primaryButtonStyle, justifySelf: 'start' }}
               >
-                <Building2 size={14} style={{ marginRight: 'var(--space-2)', verticalAlign: -2 }} />
+                <Building2 size={14} style={{ marginInlineEnd: 'var(--space-2)' }} />
                 {createOrganization.isPending ? 'Creating…' : 'Create workspace'}
               </button>
             </form>
@@ -1146,7 +1152,7 @@ export function TeamSection({
               disabled={createInvitation.isPending || seatsAvailable === 0}
               style={primaryButtonStyle}
             >
-              <Mail size={14} style={{ marginRight: 'var(--space-2)', verticalAlign: -2 }} />
+              <Mail size={14} style={{ marginInlineEnd: 'var(--space-2)' }} />
               {createInvitation.isPending ? 'Creating…' : 'Create invitation'}
             </button>
             <div style={{ flexBasis: '100%' }}>
@@ -1214,7 +1220,7 @@ export function TeamSection({
                   onClick={() => void copyInvitationLink()}
                   style={primaryButtonStyle}
                 >
-                  <Copy size={14} style={{ marginRight: 'var(--space-2)', verticalAlign: -2 }} />
+                  <Copy size={14} style={{ marginInlineEnd: 'var(--space-2)' }} />
                   {copyStatus === 'copied' ? 'Copied' : 'Copy link'}
                 </button>
               </div>
@@ -1312,7 +1318,7 @@ export function TeamSection({
                 >
                   <RotateCw
                     size={13}
-                    style={{ marginRight: 'var(--space-2)', verticalAlign: -2 }}
+                    style={{ marginInlineEnd: 'var(--space-2)' }}
                   />
                   New link
                 </button>
@@ -1378,6 +1384,7 @@ export function TeamSection({
                 key={member.id}
                 style={{
                   display: 'flex',
+                  flexWrap: 'wrap',
                   alignItems: 'center',
                   gap: 'var(--space-3)',
                   minHeight: 66,
@@ -1402,7 +1409,7 @@ export function TeamSection({
                 >
                   {member.name.slice(0, 2).toUpperCase()}
                 </div>
-                <div style={{ minWidth: 0, flex: 1 }}>
+                <div style={{ minWidth: 0, flex: '1 1 150px' }}>
                   <div
                     style={{
                       color: 'var(--text-1)',

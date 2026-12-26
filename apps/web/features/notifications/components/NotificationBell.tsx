@@ -78,13 +78,18 @@ function NotificationRow({ item, onOpen }: NotificationRowProps) {
   );
 }
 
-export function NotificationBell() {
-  const { isLoaded, isSignedIn, userId } = useSession();
-  if (!isLoaded || !isSignedIn) return null;
-  return <AccountNotificationBell key={userId ?? ''} />;
+interface NotificationBellProps {
+  /** Where its list opens: over the foot of the list, or beside the folded one. */
+  side?: 'top' | 'right';
 }
 
-function AccountNotificationBell() {
+export function NotificationBell({ side = 'top' }: NotificationBellProps) {
+  const { isLoaded, isSignedIn, userId } = useSession();
+  if (!isLoaded || !isSignedIn) return null;
+  return <AccountNotificationBell key={userId ?? ''} side={side} />;
+}
+
+function AccountNotificationBell({ side }: Required<NotificationBellProps>) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [markAllError, setMarkAllError] = useState(false);
@@ -121,20 +126,22 @@ function AccountNotificationBell() {
           data-testid="notification-bell"
           className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[var(--chat-text-secondary)] outline-none transition-colors hover:bg-[var(--chat-surface-hover)] hover:text-[var(--chat-text-primary)] focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)] pointer-coarse:h-11 pointer-coarse:w-11"
         >
-          <Bell className="h-4 w-4" aria-hidden />
-          {feed.unreadCount > 0 && (
-            <span
-              aria-hidden
-              className="absolute end-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-compact bg-primary px-1 text-xs font-semibold leading-none text-primary-foreground"
-            >
-              {badge}
-            </span>
-          )}
+          <span className="relative">
+            <Bell className="h-4 w-4" aria-hidden />
+            {feed.unreadCount > 0 && (
+              <span
+                aria-hidden
+                className="absolute -end-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-compact bg-primary px-1 text-xs font-semibold leading-none text-primary-foreground"
+              >
+                {badge}
+              </span>
+            )}
+          </span>
         </button>
       </PopoverTrigger>
       <PopoverContent
         align="end"
-        side="bottom"
+        side={side}
         aria-label={PANEL_TITLE}
         data-testid="notification-panel"
         className="w-[min(22rem,calc(100vw-2rem))] p-0"

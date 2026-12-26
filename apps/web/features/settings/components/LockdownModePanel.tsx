@@ -79,7 +79,7 @@ export function LockdownModePanel() {
             connected.
           </p>
           {enabled ? (
-            <p className="mt-2 text-xs font-medium text-[var(--chat-accent-primary-text)]">
+            <p className="mt-2 text-xs font-medium text-foreground">
               Connector tools and web tools are unavailable in every chat on this account.
             </p>
           ) : null}

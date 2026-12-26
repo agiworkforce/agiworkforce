@@ -102,13 +102,13 @@ function grantsSessionHistory(decision: PermissionDecision, root: WorkspaceRoot)
 }
 
 const BUTTON_CLASS =
-  'min-h-[32px] rounded-md border border-border/60 px-3 py-1 text-xs text-foreground transition-colors hover:bg-muted/60 disabled:cursor-not-allowed disabled:opacity-60';
+  'min-h-[32px] rounded-md border border-border px-3 py-1 text-xs text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60';
 const CHIP_CLASS =
-  'inline-flex min-h-[28px] items-center gap-2 rounded-full border border-border/50 px-3 py-1 font-mono text-xs text-foreground';
+  'inline-flex min-h-[28px] items-center gap-2 rounded-full border border-border px-3 py-1 font-mono text-xs text-foreground';
 const CHIP_REMOVE_CLASS =
   'min-h-[24px] min-w-[24px] rounded-full text-muted-foreground transition-colors hover:text-foreground';
 const FIELD_CLASS =
-  'min-h-[32px] w-40 rounded-md border border-border/60 bg-background px-3 py-1 font-mono text-xs text-foreground outline-none focus-visible:border-[var(--chat-accent-primary)]';
+  'min-h-[32px] w-40 rounded-md border border-border bg-background px-3 py-1 font-mono text-xs text-foreground outline-none';
 const SUB_HEADING_CLASS = 'text-xs font-medium text-muted-foreground';
 
 const MODELS_HEADING = 'Local models';
@@ -122,7 +122,7 @@ const MODELS_URL_FOOTNOTE =
   'Only a localhost address is accepted. A model reached over the network would not be local, so the Local label would be untrue.';
 const MODELS_URL_SAVE_FAILED = 'That address was not saved.';
 const MODEL_URL_FIELD_CLASS =
-  'min-h-[32px] w-56 rounded-md border border-border/60 bg-background px-3 py-1 font-mono text-xs text-foreground outline-none focus-visible:border-[var(--chat-accent-primary)]';
+  'min-h-[32px] w-56 rounded-md border border-border bg-background px-3 py-1 font-mono text-xs text-foreground outline-none';
 
 function messageFor(error: unknown, fallback: string): string | null {
   if (error instanceof DesktopRuntimeError) {
@@ -170,7 +170,7 @@ function LocalModeModelsPanel() {
   );
 
   return (
-    <div className="flex flex-col gap-3 border-t border-border/40 pt-4">
+    <div className="flex flex-col gap-3 border-t border-border pt-4">
       <div>
         <h4 className={SUB_HEADING_CLASS}>{MODELS_HEADING}</h4>
         <p className="mt-1 text-xs text-muted-foreground">{MODELS_INTRO}</p>
@@ -200,13 +200,13 @@ function LocalModeModelsPanel() {
           return (
             <li
               key={serverId}
-              className="flex flex-wrap items-end justify-between gap-3 rounded-lg border border-border/40 p-4"
+              className="flex flex-wrap items-end justify-between gap-3 rounded-lg border border-border p-4"
             >
               <div className="min-w-0">
                 <p className="text-sm font-medium text-foreground">{server?.label ?? serverId}</p>
                 <p className="text-xs text-muted-foreground">
                   {server?.reachable
-                    ? `${MODELS_RUNNING} · ${plural('counts.models', server.modelCount, {
+                    ? `${MODELS_RUNNING}, ${plural('counts.models', server.modelCount, {
                         one: '{{count}} model',
                         other: '{{count}} models',
                       })}`
@@ -420,7 +420,7 @@ export function LocalAccessSection() {
           {roots.map((root) => (
             <li
               key={root.id}
-              className="flex items-center justify-between gap-4 rounded-lg border border-border/40 p-4"
+              className="flex items-center justify-between gap-4 rounded-lg border border-border p-4"
             >
               <div className="min-w-0">
                 <p className="text-sm font-medium text-foreground">{root.name}</p>
@@ -454,7 +454,7 @@ export function LocalAccessSection() {
       </div>
 
       {worktrees && worktreeRoot !== undefined && (
-        <div className="border-t border-border/40 pt-4">
+        <div className="border-t border-border pt-4">
           <LocalWorktreeSettings
             rootId={worktreeRoot.id}
             headingClassName={SUB_HEADING_CLASS}
@@ -472,7 +472,7 @@ export function LocalAccessSection() {
         </div>
       )}
 
-      <div className="flex flex-col gap-3 border-t border-border/40 pt-4">
+      <div className="flex flex-col gap-3 border-t border-border pt-4">
         <div>
           <h4 className={SUB_HEADING_CLASS}>{COMMANDS_HEADING}</h4>
           <p className="mt-1 text-xs text-muted-foreground">{COMMANDS_INTRO}</p>
@@ -556,7 +556,7 @@ export function LocalAccessSection() {
       </div>
 
       {permissions === null ? null : (
-        <div className="flex flex-col gap-3 border-t border-border/40 pt-4">
+        <div className="flex flex-col gap-3 border-t border-border pt-4">
           <div>
             <h4 className={SUB_HEADING_CLASS}>{PERMISSIONS_HEADING}</h4>
             <p className="mt-1 text-xs text-muted-foreground">{PERMISSIONS_INTRO}</p>
@@ -582,12 +582,12 @@ export function LocalAccessSection() {
                 return (
                   <li
                     key={permissionKey(decision.capability, decision.scope)}
-                    className="flex items-center justify-between gap-4 rounded-lg border border-border/40 p-4"
+                    className="flex items-center justify-between gap-4 rounded-lg border border-border p-4"
                   >
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-foreground">{title}</p>
                       <p className="break-words text-xs text-muted-foreground">
-                        {subject} · {permissionStanding(decision)}
+                        {subject}, {permissionStanding(decision)}
                       </p>
                     </div>
                     <button

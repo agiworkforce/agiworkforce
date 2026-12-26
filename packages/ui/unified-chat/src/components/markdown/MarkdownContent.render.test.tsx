@@ -128,14 +128,15 @@ describe('MarkdownContent task lists', () => {
     expect(list?.className).not.toContain('list-none');
   });
 
-  it('paints the checked box with the accent fill and the on-fill token declared for it', () => {
+  it('paints a finished step in the grey of quiet text with a tick in the page colour, never in blue', () => {
     const { container } = render(<MarkdownContent content={TASK_LIST} />);
 
     const boxes = Array.from(container.querySelectorAll('input[type="checkbox"]'));
     const checkedBox = boxes[0]?.parentElement;
     const openBox = boxes[1]?.parentElement;
-    expect(checkedBox?.className).toContain('bg-[var(--chat-accent-primary)]');
-    expect(checkedBox?.className).toContain('text-[var(--chat-accent-on-primary)]');
+    expect(checkedBox?.className).toContain('bg-[var(--chat-text-muted)]');
+    expect(checkedBox?.className).toContain('text-[var(--chat-bg)]');
+    expect(checkedBox?.className).not.toContain('accent');
     expect(checkedBox?.querySelector('svg')).not.toBeNull();
     expect(openBox?.className).toContain('border-[var(--chat-text-muted)]');
     expect(checkedBox?.className).toContain('border-[var(--chat-text-muted)]');

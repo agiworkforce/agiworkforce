@@ -29,7 +29,7 @@ import { sendWithStepUp } from './staff-admin-request';
 
 const ROUTING_PATH = '/api/admin/routing';
 const PROPOSALS_PATH = '/api/admin/routing/proposals';
-const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
+const CARD_CLASS = 'rounded-xl border border-border bg-card p-5';
 const FIELD_CLASS =
   'rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-border';
 const DEFAULT_PERCENT = 10;

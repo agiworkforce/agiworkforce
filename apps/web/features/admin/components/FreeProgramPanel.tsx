@@ -24,7 +24,7 @@ import { sendWithStepUp } from './staff-admin-request';
 
 const ENDPOINT = OPERATOR_FREE_PROGRAM_PATH;
 const FREE_PROGRAM_TARGET = 'free_program';
-const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
+const CARD_CLASS = 'rounded-xl border border-border bg-card p-5';
 const FIELD_CLASS =
   'rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-border';
 

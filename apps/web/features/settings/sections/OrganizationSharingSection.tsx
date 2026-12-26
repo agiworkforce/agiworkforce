@@ -711,7 +711,7 @@ export function OrganizationSharingSection() {
   }
 
   return (
-    <div style={{ display: 'grid', gap: 'var(--space-4)' }}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 'var(--space-4)' }}>
       <SectionCard
         icon={<Users size={14} aria-hidden />}
         title="Who is in your organization"

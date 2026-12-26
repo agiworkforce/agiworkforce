@@ -155,6 +155,7 @@
     "rename": "Renombrar",
     "renameProject": "Renombrar proyecto",
     "restore": "Restaurar",
+    "resize": "Ancho de la lista",
     "running": "En ejecución",
     "unread": "No leído",
     "noPinnedChats": "Aún no hay chats fijados",
@@ -674,7 +675,12 @@
     "leftWaiting": "Un mensaje en cola sigue esperando en el chat que dejaste. No se enviará hasta que vuelvas a abrir ese chat."
   },
   "question": {
-    "sendFailed": "Tu respuesta no se envió. Inténtalo de nuevo."
+    "sendFailed": "Tu respuesta no se envió. Inténtalo de nuevo.",
+    "position": "Pregunta {{position}} de {{count}}",
+    "writeInstead": "Escribir un mensaje en su lugar",
+    "writeInsteadHint": "Al enviarlo se cierra esta pregunta.",
+    "answer": "Responder",
+    "waiting": "Esperando tu respuesta"
   },
   "editMessageTooLong": "Sobran {{over}}. Un mensaje admite {{limit}} caracteres. Acórtalo para guardarlo.",
   "reportResponse": {

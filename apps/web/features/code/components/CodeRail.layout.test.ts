@@ -31,15 +31,10 @@ describe('Code rail header layout', () => {
     expect(title).toContain('grid-row: 2');
   });
 
-  // Regression for desktop VQ-5: the switch was two unlabelled icons squeezed into
-  // the strip beside the history controls, where a labelled one cannot fit.
-  it('draws the labelled Home and Code switch as a full-width group, never inside the strip', () => {
-    const group = ruleBody(/^\.surfaceSwitch \{/m);
-    const segment = ruleBody(/^\.surfaceSegment \{/m);
+  it('puts the Home and Code switch beside the title there, never inside the strip', () => {
+    const place = ruleBody(new RegExp(`${WINDOW_CONTROLS}[^{]*\\.railSwitch \\{`));
 
-    expect(group).toContain('grid-template-columns: 1fr 1fr');
-    expect(segment).toContain('font-size: 14px');
-    expect(css).not.toMatch(/\.segmented\b/);
-    expect(css).not.toMatch(/\.railTopActions\b/);
+    expect(place).toContain('grid-row: 2');
+    expect(place).toContain('grid-column: 3');
   });
 });

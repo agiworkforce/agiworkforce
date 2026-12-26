@@ -57,7 +57,7 @@ function Notice({
       role={tone === 'destructive' ? 'alert' : undefined}
       className={
         tone === 'destructive'
-          ? 'flex flex-col gap-3 rounded-md border border-[var(--settings-destructive-text)] p-3 text-[13px] leading-relaxed text-[color:var(--settings-destructive-text)]'
+          ? 'flex flex-col gap-3 rounded-md border border-border bg-card p-3 text-[13px] leading-relaxed text-[color:var(--settings-destructive-text)]'
           : 'flex flex-col gap-3 rounded-md border border-border bg-card p-3 text-[13px] leading-relaxed'
       }
     >
@@ -167,7 +167,7 @@ export function BillingPlanNotices({
                   href={openInvoice.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex h-9 items-center rounded-md border border-[var(--settings-destructive-text)] px-3 font-medium pointer-coarse:h-11"
+                  className="inline-flex h-9 items-center rounded-md border border-border px-3 font-medium pointer-coarse:h-11"
                 >
                   Pay {formatBillingMoney(openInvoice.amountCents, openInvoice.currency)} now
                 </a>

@@ -300,7 +300,10 @@ export function WorkspaceAuditStreaming() {
               disabled={remove.isPending}
               onClick={() => askToRemove(destination)}
               className={secondaryButtonClass}
-              style={{ borderColor: 'currentColor', color: 'var(--settings-destructive-text)' }}
+              style={{
+                borderColor: 'var(--settings-border)',
+                color: 'var(--settings-destructive-text)',
+              }}
             >
               Remove
             </button>

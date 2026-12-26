@@ -23,8 +23,14 @@ const frame: AgiCodeDesktopFrame = {
   },
 
   onChange(callback: (next: AgiCodeFrame) => void): () => void {
+    if (typeof callback !== 'function') throw new TypeError('onChange needs a function');
     const listener = (_event: unknown, next: unknown) => {
-      if (isAgiCodeFrame(next)) callback(next);
+      if (!isAgiCodeFrame(next)) return;
+      try {
+        callback(next);
+      } catch (error) {
+        console.error('A listener of the desktop frame failed', error);
+      }
     };
     ipcRenderer.on(AGI_CODE_FRAME_CHANNELS.changed, listener);
     return () => {

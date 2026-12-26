@@ -155,6 +155,7 @@
     "rename": "Umbenennen",
     "renameProject": "Projekt umbenennen",
     "restore": "Wiederherstellen",
+    "resize": "Breite der Liste",
     "running": "Wird ausgeführt",
     "unread": "Ungelesen",
     "noPinnedChats": "Noch keine angehefteten Chats",
@@ -674,7 +675,12 @@
     "leftWaiting": "Im verlassenen Chat wartet noch eine Nachricht. Sie wird erst gesendet, wenn du den Chat wieder öffnest."
   },
   "question": {
-    "sendFailed": "Deine Antwort wurde nicht gesendet. Versuche es erneut."
+    "sendFailed": "Deine Antwort wurde nicht gesendet. Versuche es erneut.",
+    "position": "Frage {{position}} von {{count}}",
+    "writeInstead": "Stattdessen eine Nachricht schreiben",
+    "writeInsteadHint": "Das Senden schließt diese Frage.",
+    "answer": "Antworten",
+    "waiting": "Wartet auf deine Antwort"
   },
   "editMessageTooLong": "Um {{over}} zu lang. Eine Nachricht fasst {{limit}} Zeichen. Kürze sie, um sie zu speichern.",
   "reportResponse": {

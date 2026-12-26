@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import {
   memo,
@@ -49,6 +50,7 @@ import {
   DropdownMenuTrigger,
   shortcutLabel,
   Spinner,
+  SurfaceSwitch,
 } from '@agiworkforce/ui';
 import {
   CLOUD_CODE_SESSION_STATUS_FILTER_LABELS,
@@ -520,6 +522,7 @@ export function CodeRail({
   localSection,
 }: CodeRailProps) {
   const { t } = useTranslation('settings');
+  const router = useRouter();
   const openAgiCode = useOpenAgiCode();
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const pins = useSettingsStore((state) => state.codeRailPins);
@@ -595,15 +598,12 @@ export function CodeRail({
           )}
           <h2 className={frame['railTitle']}>{CODE_COPY.surface}</h2>
         </div>
-      </div>
-
-      <div role="group" aria-label={CODE_COPY.surfaceSwitch} className={styles['switch']}>
-        <Link href={CODE_ROUTES.chat} className={styles['segment']}>
-          {CODE_COPY.home}
-        </Link>
-        <span className={`${styles['segment']} ${styles['segmentCurrent']}`} aria-current="page">
-          {CODE_COPY.toCode}
-        </span>
+        <SurfaceSwitch
+          className={frame['railSwitch']}
+          current="code"
+          onHome={() => router.push(CODE_ROUTES.chat)}
+          onCode={() => router.push(CODE_ROUTES.root)}
+        />
       </div>
 
       {openAgiCode !== null && (

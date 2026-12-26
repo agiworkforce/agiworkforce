@@ -580,7 +580,7 @@ describe('WebChatPage share entry', () => {
 });
 
 describe('WebChatPage tab title', () => {
-  const SERVER_TITLE = 'Pineapple identity check · AGI';
+  const SERVER_TITLE = 'Pineapple identity check | AGI';
   let titleBefore: string;
 
   beforeEach(() => {
@@ -607,6 +607,6 @@ describe('WebChatPage tab title', () => {
 
     act(() => listConversationOnly());
 
-    await waitFor(() => expect(document.title).toBe(`${TITLE} · AGI`));
+    await waitFor(() => expect(document.title).toBe(`${TITLE} | AGI`));
   });
 });

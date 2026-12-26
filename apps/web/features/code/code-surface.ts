@@ -149,9 +149,6 @@ export const CODE_TIMING = {
 export const CODE_COPY = {
   surface: 'Code',
   loading: 'Loading Code',
-  home: 'Home',
-  surfaceSwitch: 'Switch between Home and Code',
-  toCode: 'Code',
   newSessionTitle: 'New session',
   artifacts: 'Artifacts',
   search: 'Search',

@@ -562,11 +562,8 @@ function hasClassToken(className: unknown, token: string): boolean {
  * The native disabled checkbox paints a white tick on light grey, about 1.5:1,
  * so a completed item read as an open box. The box is drawn here instead: the
  * input keeps the role and the checked state for assistive technology while
- * the square takes the accent fill and the on-fill token declared for it.
- * White is not that token on this surface: apps/web/app/globals.css overrides
- * both accents, and white measures 3.11:1 on what it resolves them to. The
- * boundary stays on the text-muted token in both states, because the accent
- * fill alone reaches only 2.82:1 against the page.
+ * the square takes the grey of secondary text, with the tick in the colour of
+ * the page. A finished step is quiet: blue is kept for what a person can press.
  */
 const MarkdownTaskCheckbox = ({ checked, disabled }: { checked?: boolean; disabled?: boolean }) => {
   const toggle = useContext(TaskToggleContext);
@@ -577,9 +574,7 @@ const MarkdownTaskCheckbox = ({ checked, disabled }: { checked?: boolean; disabl
       className={cn(
         'relative me-2 inline-flex h-[15px] w-[15px] shrink-0 items-center justify-center',
         'translate-y-[0.15em] rounded-compact border border-[var(--chat-text-muted)] align-top',
-        checked
-          ? 'bg-[var(--chat-accent-primary)] text-[var(--chat-accent-on-primary)]'
-          : 'bg-transparent',
+        checked ? 'bg-[var(--chat-text-muted)] text-[var(--chat-bg)]' : 'bg-transparent',
         interactive && 'cursor-pointer has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring',
       )}
     >

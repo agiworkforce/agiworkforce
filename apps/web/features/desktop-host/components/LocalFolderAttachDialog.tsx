@@ -41,7 +41,7 @@ const PARENT_LABEL = 'Back';
 const ROOT_SEGMENT = '';
 const SUB_HEADING_CLASS = 'px-3 pt-2 text-xs font-medium text-muted-foreground';
 const FIELD_CLASS =
-  'min-h-[32px] min-w-0 flex-1 rounded-md border border-border/60 bg-background px-3 py-1 text-sm text-foreground outline-none focus-visible:border-[var(--chat-accent-primary)]';
+  'min-h-[32px] min-w-0 flex-1 rounded-md border border-border bg-background px-3 py-1 text-sm text-foreground outline-none';
 
 type AttachableEntry = Pick<FileEntry, 'name' | 'path'>;
 
@@ -72,11 +72,11 @@ function groupTextMatches(
 }
 
 const BUTTON_CLASS =
-  'min-h-[32px] rounded-md border border-border/60 px-3 py-1 text-xs text-foreground transition-colors hover:bg-muted/60 disabled:cursor-not-allowed disabled:opacity-60';
+  'min-h-[32px] rounded-md border border-border px-3 py-1 text-xs text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60';
 const ENTRY_CLASS =
-  'flex w-full min-h-[36px] items-center gap-3 rounded-md px-3 py-2 text-start text-sm text-foreground transition-colors hover:bg-muted/60 disabled:cursor-not-allowed disabled:opacity-60';
+  'flex w-full min-h-[36px] items-center gap-3 rounded-md px-3 py-2 text-start text-sm text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60';
 const ROW_ACTION_CLASS =
-  'min-h-[32px] shrink-0 rounded-md px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-60';
+  'min-h-[32px] shrink-0 rounded-md px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-60';
 
 export interface LocalFolderAttachDialogProps {
   open: boolean;
@@ -336,7 +336,7 @@ export function LocalFolderAttachDialog({ open, onClose, onAttach }: LocalFolder
       onClick={onClose}
     >
       <div
-        className="flex max-h-[70vh] w-full max-w-md flex-col gap-3 rounded-xl border border-border/60 bg-popover p-4 shadow-lg"
+        className="flex max-h-[70vh] w-full max-w-md flex-col gap-3 rounded-xl border border-border bg-popover p-4 shadow-lg"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-3">

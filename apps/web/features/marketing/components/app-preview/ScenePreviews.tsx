@@ -3,7 +3,6 @@ import type { ReactNode } from 'react';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { formatUpdatedLabel } from '@agiworkforce/utils/format';
 import {
-  AlertCircle,
   BarChart3,
   Boxes,
   Brain,
@@ -31,7 +30,6 @@ import {
   PanelRightOpen,
   PauseCircle,
   Pin,
-  Play,
   PlugZap,
   Puzzle,
   ScrollText,
@@ -58,6 +56,7 @@ import {
 } from '@agiworkforce/types';
 import { RESEARCH_PLAN_AUTOSTART_SECONDS } from '@/features/chat/utils/research-plan';
 import { WEB_SETTINGS_NAV_GROUPS } from '@/features/settings/components/web-settings-navigation';
+import { workspaceIdentityHint } from '@/features/workspace-console/identity-hint';
 import { WRITE_FILE_TOOL } from '@/lib/e2b/execution-tools';
 import {
   AppComposer,
@@ -565,7 +564,7 @@ export const MEMORY_SCENE_DAYS_AGO: readonly number[] = MEMORY_FACTS.map((fact) 
 const DAY_MS = 86_400_000;
 
 function memoryFactUpdated(daysAgo: number): string {
-  return ` · ${formatUpdatedLabel(-daysAgo * DAY_MS, 0)}`;
+  return `, ${formatUpdatedLabel(-daysAgo * DAY_MS, 0)}`;
 }
 
 export const MEMORY_SCENE_REQUESTS: readonly ManagedMemoryCreateRequest[] = MEMORY_FACTS.map(
@@ -904,7 +903,7 @@ export function ResearchReportPreview() {
           <span className="agi-scene-report-status">
             <CircleCheck className="agi-scene-icon" />
             <b>Research complete</b>
-            <span className="agi-app-end">{report.counts.join(' · ')}</span>
+            <span className="agi-app-end">{report.counts.join(', ')}</span>
           </span>
           <p className="agi-app-heading">{report.title}</p>
           <p>{report.summary}</p>
@@ -923,7 +922,7 @@ export function ResearchReportPreview() {
                 </i>
               ))}
             </span>
-            Sources{report.sources > 1 ? ` · ${report.sources}` : ''}
+            Sources{report.sources > 1 ? ` (${report.sources})` : ''}
           </span>
           <ReplyActions />
         </div>
@@ -938,11 +937,7 @@ export const APPROVAL_SCENE_REQUEST = {
   content:
     '# Q3 launch summary\n\nShipped: project sharing, voice in five languages.\nSlipped: offline mode, now planned for Q4.\nOpen risk: support volume is up 40% since launch.',
 } as const;
-const APPROVAL_ACTIONS = [
-  TOOL_APPROVAL_ACTION_LABELS.allow,
-  TOOL_APPROVAL_ACTION_LABELS.allowForChat,
-  TOOL_APPROVAL_ACTION_LABELS.deny,
-];
+const APPROVAL_ANSWERS = [TOOL_APPROVAL_ACTION_LABELS.deny, TOOL_APPROVAL_ACTION_LABELS.allow];
 
 export function ApprovalScenePreview({
   children,
@@ -992,20 +987,21 @@ export function ApprovalScenePreview({
               </div>
               <div className="agi-scene-tool-body">
                 <div className="agi-scene-tool-banner">
-                  <AlertCircle className="agi-scene-icon" />
                   <span>This tool requires approval before execution.</span>
                   <span className="agi-scene-tool-actions">
-                    {APPROVAL_ACTIONS.map((action, index) => (
+                    {APPROVAL_ANSWERS.map((answer) => (
                       <span
-                        key={action}
+                        key={answer}
                         className="agi-scene-btn"
                         data-size="xs"
-                        data-ink={index === 0 || undefined}
+                        data-allow={answer === TOOL_APPROVAL_ACTION_LABELS.allow || undefined}
                       >
-                        {index === 0 ? <Play className="agi-scene-tool-play" /> : null}
-                        {action}
+                        {answer}
                       </span>
                     ))}
+                    <span className="agi-scene-btn" data-size="xs">
+                      <MoreHorizontal className="agi-scene-icon" />
+                    </span>
                   </span>
                 </div>
                 <div>
@@ -1039,7 +1035,7 @@ const CONSOLE_NAV: ReadonlyArray<{
     links: [
       ['Members', 'Roles, invitations, seats', Users],
       ['Roles', 'Permissions, custom roles, groups', UserCog],
-      ['Identity', 'SSO, domains, SCIM provisioning', KeyRound],
+      ['Identity', workspaceIdentityHint(), KeyRound],
     ],
   },
   {
@@ -1404,7 +1400,7 @@ export function ComposerScenePreview({
                   <FileText className="agi-app-icon agi-app-quiet" />
                   <span>
                     <b>deck-v7.pdf</b>
-                    <i>PDF · 2.4 MB</i>
+                    <i>PDF, 2.4 MB</i>
                   </span>
                 </span>
                 <span className="agi-scene-attachment-remove">

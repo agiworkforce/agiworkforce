@@ -128,6 +128,10 @@ export interface AgentActivityTimelineProps {
   stepImagesFor?: StepImagesFor;
   renderInputRequest?: (entry: AgentActivityToolEntry) => ReactNode;
   renderApprovalRequest?: (toolCallId: string) => ReactNode;
+  /** The open request is asked outside this timeline, which then keeps one line. */
+  approvalAskedElsewhere?: boolean;
+  /** Sits beside that line, for a request the person set aside. */
+  approvalAction?: ReactNode;
   /**
    * The connector's own logo for a step, by its server id. Brand assets and the
    * connector catalogue belong to one surface, so they arrive here; a surface
@@ -1107,6 +1111,8 @@ export function AgentActivityTimeline({
   stepImagesFor,
   renderInputRequest,
   renderApprovalRequest,
+  approvalAskedElsewhere = false,
+  approvalAction,
   renderConnectorMark,
   sourceCount,
   citedSourceUrls,
@@ -1152,7 +1158,10 @@ export function AgentActivityTimeline({
   const isOpen = userForcedClosed
     ? false
     : !isStreamingCollapsed &&
-      (settledStatus === 'awaiting-approval' || waitingForInput || hasConnectRequest || expanded);
+      ((settledStatus === 'awaiting-approval' && !approvalAskedElsewhere) ||
+        waitingForInput ||
+        hasConnectRequest ||
+        expanded);
 
   const prevActive = useRef(isActive);
   useEffect(() => {
@@ -1333,7 +1342,10 @@ export function AgentActivityTimeline({
     notes.length > 0 ||
     shownReasoning.length > 0;
   const reasoningSlots = placeReasoning(shownReasoning, visibleEntries);
-  const liveNote = settledStatus === 'running' ? notes[notes.length - 1] : undefined;
+  const liveNote =
+    settledStatus === 'running' || (settledStatus === 'awaiting-approval' && approvalAskedElsewhere)
+      ? notes[notes.length - 1]
+      : undefined;
   const canExpand = expandable && !isStreamingCollapsed;
   const completedSearchOnly = settledStatus === 'completed' && isSearchOnlyRun(rowEntries);
   const lastVisibleSearchId = completedSearchOnly
@@ -1436,6 +1448,9 @@ export function AgentActivityTimeline({
         </button>
         {!isOpen && headerImages.length > 0 ? (
           <StepThumbnails images={headerImages} onOpen={onOpenStepImage} className="ms-auto" />
+        ) : null}
+        {approvalAction && settledStatus === 'awaiting-approval' ? (
+          <div className="flex shrink-0 items-center">{approvalAction}</div>
         ) : null}
         {failureActions && <div className="flex shrink-0 items-center">{failureActions}</div>}
       </div>

@@ -132,6 +132,17 @@ describe('AGI Code in the Code tab', () => {
     expect(screen.getByRole('status')).toHaveTextContent('This can take a minute the first time.');
   });
 
+  it('gives no advice about F6 when a zoomed window rounds its size to whole pixels', async () => {
+    place = { left: 0, top: 0 };
+    size = { width: window.innerWidth - 0.2, height: window.innerHeight - 0.33 };
+    open();
+    await tell(SHOWN);
+    expect(screen.queryByText(/Press F6/)).toBeNull();
+    expect(screen.getByRole('region', { name: 'AGI Code' })).not.toHaveAttribute(
+      'aria-keyshortcuts',
+    );
+  });
+
   it('has the window to itself: no list of the app and no row above it', async () => {
     place = { left: 0, top: 0 };
     size = { width: window.innerWidth, height: window.innerHeight };

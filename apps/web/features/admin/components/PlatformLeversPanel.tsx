@@ -14,7 +14,7 @@ import { ACTION_CLASS, DESTRUCTIVE_CLASS } from '../lib/operator-styles';
 import { sendWithStepUp } from './staff-admin-request';
 
 const LEVERS_ENDPOINT = OPERATOR_PLATFORM_LEVERS_PATH;
-const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
+const CARD_CLASS = 'rounded-xl border border-border bg-card p-5';
 const FIELD_CLASS =
   'w-full max-w-sm rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-border';
 

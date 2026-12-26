@@ -26,6 +26,7 @@ import {
   TOOL_APPROVAL_ACTION_LABELS,
   type ManagedMemoryCreateRequest,
   type ResearchStep,
+  enterpriseSsoReleased,
 } from '@agiworkforce/types';
 import { englishResources } from '@agiworkforce/i18n/en';
 import { hasUnsavedChanges } from '@agiworkforce/ui';
@@ -43,6 +44,7 @@ import {
   RESEARCH_PLAN_AUTOSTART_SECONDS,
 } from '@/features/chat/utils/research-plan';
 import { ProjectSettingsDialog } from '@/features/projects/components/ProjectSettingsDialog';
+import { workspaceIdentityHint } from '@/features/workspace-console/identity-hint';
 import { WEB_SETTINGS_NAV_GROUPS } from '@/features/settings/components/web-settings-navigation';
 import { e2bExecutionToolDefs, WRITE_FILE_TOOL } from '@/lib/e2b/execution-tools';
 import { CLI_LOCAL_RUNTIMES } from '@/lib/marketing-constants';
@@ -244,7 +246,7 @@ describe('the scene stylesheet keeps to the web app palette and to scale', () =>
 
   it('uses only the chat tokens the brief allows', () => {
     const allowed =
-      /^--(?:u|app-w|app-content-w|app-content-scale|corner-pill|agi-shadow(?:-lift)?|font-geist-mono|agi-scene-text-(?:meta|reading|heading)|chat-(?:bg|sidebar-bg|input-bg|surface-hover|border|border-strong|text-primary|text-secondary|text-muted|text-placeholder|user-bubble-bg|success-text|destructive-text|code-[a-z-]+))$/u;
+      /^--(?:u|action-primary(?:-foreground)?|app-w|app-content-w|app-content-scale|corner-pill|agi-shadow(?:-lift)?|chat-font-mono|agi-scene-text-(?:meta|reading|heading)|chat-(?:bg|sidebar-bg|input-bg|surface-hover|border|border-strong|text-primary|text-secondary|text-muted|text-placeholder|user-bubble-bg|success-text|destructive-text|code-[a-z-]+))$/u;
     const used = new Set(Array.from(css.matchAll(/var\((--[a-z0-9-]+)/gu), (match) => match[1]));
     expect(used.size).toBeGreaterThan(8);
     for (const token of used) expect(token).toMatch(allowed);
@@ -498,7 +500,7 @@ describe('memory settings', () => {
     const rows = facts.querySelectorAll('.agi-scene-fact');
     expect(rows).toHaveLength(5);
     for (const footer of texts(facts, '.agi-scene-fact-foot > span:first-child')) {
-      expect(footer).toMatch(/^Added by you · Updated (?:today|\d+ (?:day|week)s? ago)$/u);
+      expect(footer).toMatch(/^Added by you, Updated (?:today|\d+ (?:day|week)s? ago)$/u);
     }
     for (const row of rows) expect(row.querySelectorAll('svg')).toHaveLength(2);
     expect(facts.querySelector('.agi-scene-pane-title')).toBeNull();
@@ -535,7 +537,7 @@ describe('memory settings', () => {
       'placeholder="Search memory"',
       "return <>{fact.source ? 'Added by you' : 'Added'}</>;",
       'formatUpdatedLabel(fact.updatedAt || fact.createdAt)',
-      'return label && ` · ${label}`;',
+      'return label && `, ${label}`;',
       '<Pin size={13} strokeWidth={1.75} />',
       '<Trash2 size={13} strokeWidth={1.75} />',
     ]);
@@ -605,7 +607,7 @@ describe('research plan awaiting start', () => {
 describe('tool approval in chat', () => {
   const container = draw(<ApprovalScenePreview />);
 
-  it('shows the waiting tool row with the three decisions in order', () => {
+  it('shows the waiting tool row with Deny and Allow in sight and the rest behind one button', () => {
     expect(text(container, '.agi-scene-tool-badge')).toBe('F');
     expect(text(container, '.agi-scene-tool-name')).toBe('Write File');
     expect(text(container, '.agi-scene-tool-status')).toBe('Waiting for your approval');
@@ -613,15 +615,15 @@ describe('tool approval in chat', () => {
       'This tool requires approval before execution.',
     );
     expect(texts(container, '.agi-scene-tool-actions .agi-scene-btn')).toEqual([
-      TOOL_APPROVAL_ACTION_LABELS.allow,
-      TOOL_APPROVAL_ACTION_LABELS.allowForChat,
       TOOL_APPROVAL_ACTION_LABELS.deny,
+      TOOL_APPROVAL_ACTION_LABELS.allow,
+      '',
     ]);
-    expect(texts(container, '.agi-scene-tool-actions .agi-scene-btn[data-ink]')).toEqual([
+    expect(texts(container, '.agi-scene-tool-actions .agi-scene-btn[data-allow]')).toEqual([
       TOOL_APPROVAL_ACTION_LABELS.allow,
     ]);
     expect(
-      container.querySelector('.agi-scene-tool-actions .agi-scene-btn[data-ink] svg'),
+      container.querySelector('.agi-scene-tool-actions .agi-scene-btn:last-child svg'),
     ).not.toBeNull();
     expect(text(container, '.agi-scene-tool-label')).toBe('Request');
     expect(JSON.parse(text(container, '.agi-scene-tool-request') ?? '')).toEqual(
@@ -632,11 +634,10 @@ describe('tool approval in chat', () => {
   it('the tool card still ships what the scene shows', () => {
     expectSource('packages/ui/unified-chat/src/components/ToolCallCard.tsx', [
       ": 'This tool requires approval before execution.'}",
-      '<AlertCircle',
-      '<Play className="h-2.5 w-2.5" />',
-      '{TOOL_APPROVAL_ACTION_LABELS.allow}',
-      '{TOOL_APPROVAL_ACTION_LABELS.allowForChat}',
-      '{TOOL_APPROVAL_ACTION_LABELS.deny}',
+      '<ApprovalAnswers',
+      'label: TOOL_APPROVAL_ACTION_LABELS.allow,',
+      'label: TOOL_APPROVAL_ACTION_LABELS.deny,',
+      'label: TOOL_APPROVAL_ACTION_LABELS.allowForChat,',
       '>Request</p>',
       '{JSON.stringify(args, null, 2)}',
       "iconStyle = 'badge',",
@@ -658,6 +659,14 @@ describe('tool approval in chat', () => {
 });
 
 describe('workspace console', () => {
+  it('names single sign-on only once it is released', () => {
+    const picture = draw(<ConsoleScenePreview />).textContent;
+    expect(/\bSSO\b/.test(picture ?? '')).toBe(enterpriseSsoReleased());
+    expect(picture).toContain(workspaceIdentityHint());
+    expect(workspaceIdentityHint(false)).not.toContain('SSO');
+    expect(workspaceIdentityHint(true)).toContain('SSO');
+  });
+
   const members = draw(<ConsoleScenePreview />);
   const policy = draw(<ConsoleScenePreview view="policy" />);
   const audit = draw(<ConsoleScenePreview view="audit" />);
@@ -709,8 +718,9 @@ describe('workspace console', () => {
       expect(nav).toContain(`title: '${title}',`);
     for (const label of texts(members, '.agi-scene-console-link b'))
       expect(nav).toContain(`label: '${label}'`);
+    expect(nav).toContain('hint: workspaceIdentityHint(),');
     for (const hint of texts(members, '.agi-scene-console-link i'))
-      expect(nav).toContain(`hint: '${hint}'`);
+      if (hint !== workspaceIdentityHint()) expect(nav).toContain(`hint: '${hint}'`);
     for (const href of ['/workspace/people', '/workspace/policy', '/workspace/audit'])
       expect(nav).toContain(`href: '${href}',`);
     expectSource('apps/web/features/workspace-console/components/WorkspaceConsoleShell.tsx', [
@@ -899,7 +909,7 @@ describe('composer', () => {
   });
 
   it('attachments view shows the chips above the box and no menu', () => {
-    expect(text(attachments, '.agi-scene-attachment-file')).toBe('deck-v7.pdfPDF · 2.4 MB');
+    expect(text(attachments, '.agi-scene-attachment-file')).toBe('deck-v7.pdfPDF, 2.4 MB');
     expect(attachments.querySelector('.agi-scene-attachment-image')).toHaveAttribute(
       'data-file',
       'screenshot.png',
@@ -936,9 +946,9 @@ describe('composer', () => {
       'return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;',
       "const PDF_KIND: DocumentKind = { Icon: FileText, label: 'PDF' };",
       "if (mimeType === 'application/pdf') return PDF_KIND;",
-      '{`${kindLabel} · ${formatSize(preview.file.size)}`}',
+      '{`${kindLabel}, ${formatSize(preview.file.size)}`}',
       "'max-w-[180px]',",
-      'className="relative h-14 w-14 overflow-hidden rounded-lg border border-border/50 bg-muted/30"',
+      'className="relative h-14 w-14 overflow-hidden rounded-lg border border-border bg-card"',
       "'absolute -end-1.5 -top-1.5 z-[var(--z-control)]',",
     ]);
   });
@@ -1101,9 +1111,9 @@ describe('approval example is a pending request the real tool accepts', () => {
   it('shows the canonical choices without invented activity or a completed result', () => {
     const root = draw(<ApprovalScenePreview />);
     expect(texts(root, '.agi-scene-tool-actions .agi-scene-btn')).toEqual([
-      TOOL_APPROVAL_ACTION_LABELS.allow,
-      TOOL_APPROVAL_ACTION_LABELS.allowForChat,
       TOOL_APPROVAL_ACTION_LABELS.deny,
+      TOOL_APPROVAL_ACTION_LABELS.allow,
+      '',
     ]);
     expect(texts(root, '.agi-scene-tool-status')).toEqual(['Waiting for your approval']);
     expect(text(root, '.agi-app-url')).toBe('agiworkforce.com/chat');
@@ -1478,7 +1488,7 @@ describe('memory facts correspond to the native editor', () => {
       })),
     ).toEqual(native.rows);
     expect(native.rows.map((row) => row.text)).toEqual(requests.map((request) => request.content));
-    for (const row of native.rows) expect(row.footer).toMatch(/^Added by you · Updated /u);
+    for (const row of native.rows) expect(row.footer).toMatch(/^Added by you, Updated /u);
     expect(sceneRoot(root).getAttribute('aria-label')).toMatch(/authored example/iu);
     requireMemoryEditor(pane(root), native);
     expect(text(draw(<MemoryScenePreview />), '.agi-scene-memory-count > span')).toBe(
@@ -2459,7 +2469,7 @@ describe('the /web close-up and research steps are scaled pictures of the produc
     expect(text(root, '.agi-scene-report-status b')).toBe(
       requiredNode(native, '[data-testid="research-activity"] > span').textContent,
     );
-    expect(native.textContent).toContain(report.counts.join(' · '));
+    expect(native.textContent).toContain(report.counts.join(', '));
     expect(report.counts[0]).toBe(`${RESEARCH_STEPS_PLAN.length} searches`);
     expect(texts(root, '.agi-scene-cite')).toEqual(
       report.findings.map(([, source]) => `[${source}]`),
@@ -2469,12 +2479,12 @@ describe('the /web close-up and research steps are scaled pictures of the produc
       expect(source).toBeLessThanOrEqual(report.sources);
     }
     expect(root.querySelectorAll('.agi-scene-sources-icons i')).toHaveLength(report.sources);
-    expect(text(root, '.agi-scene-sources')).toBe(`Sources · ${report.sources}`);
+    expect(text(root, '.agi-scene-sources')).toBe(`Sources (${report.sources})`);
   });
 
   it('the chat still ships the sources control and the stripped source list the report shows', () => {
     expectSource('apps/web/features/chat/components/research/ResearchPanel.tsx', [
-      '<span className="font-medium">Sources{shownCount > 1 ? ` · ${shownCount}` : \'\'}</span>',
+      '<span className="font-medium">Sources{shownCount > 1 ? ` (${shownCount})` : \'\'}</span>',
       'const preview = (cited.length > 0 ? cited : more).slice(0, 3);',
     ]);
     expectSource('packages/ui/unified-chat/src/lib/report-sources.ts', [
@@ -2540,7 +2550,7 @@ describe('every web scene composer shows what the web chat renders in that state
       "if (mode === 'stop') {",
       'aria-label="Stop the current response"',
       '<Square className="h-4 w-4" fill="currentColor" aria-hidden="true" />',
-      'rounded-full bg-foreground text-background',
+      'rounded-md bg-foreground text-background',
     ]);
     expectSource('apps/web/features/chat/components/messages/MessageBubble.tsx', [
       'const awaitingApproval = hasPendingMessageApproval(message);',

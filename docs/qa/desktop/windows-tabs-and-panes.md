@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 How the windows of the program behave: two at once, the row of tabs, find, the side chat, the small Quick Ask panel, panels in windows of their own, the Code tab with AGI Code in it, and what is asked before work is stopped. The screens inside AGI Code are in `docs/qa/agi-code`; the coding sessions of the program itself are in `code/local-code-in-desktop-sessions.md`.
 
@@ -72,7 +72,7 @@ First run: to confirm
 | 14 | Click the arrow down ("Next match") | The next place | 2 s |
 | 15 | Click the arrow up ("Previous match") | The place before | 2 s |
 | 16 | Press Escape | The box and the mark are gone | 2 s |
-| 17 | Look at the bottom right of the window | A button "New side chat" | 3 s |
+| 17 | Look at the row under the message box | A button "New side chat" beside "Tool approvals"; in a narrow window only its icon. It covers nothing | 3 s |
 | 18 | Click "New side chat" | A box "Side chat" with "A chat of its own beside this one. Neither chat sees the other.", a field "Message", "Send" greyed out, "New side chat" and "Close side chat" | 3 s |
 | 19 | Type `QA echo from the side` in "Message" | The words are there and "Send" is dark | 3 s |
 | 20 | Press Return | The answer "from the side" in the box, and "Open as full chat". The chat behind it is unchanged, and the sidebar lists the side chat by its first words | 20 s |

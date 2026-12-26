@@ -22,6 +22,7 @@ import {
   ChevronDown,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { workspaceIdentityHint } from '../identity-hint';
 
 interface ConsoleLink {
   href: string;
@@ -66,7 +67,7 @@ const SECTIONS: { title: string; links: ConsoleLink[] }[] = [
         href: '/workspace/identity',
         label: 'Identity',
         icon: KeyRound,
-        hint: 'SSO, domains, SCIM provisioning',
+        hint: workspaceIdentityHint(),
       },
     ],
   },

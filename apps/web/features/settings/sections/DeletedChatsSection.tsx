@@ -61,7 +61,7 @@ export function DeletedChatsSection() {
       </div>
 
       {error ? (
-        <div role="alert" style={{ color: 'var(--chat-accent-primary-text)', fontSize: 13 }}>
+        <div role="alert" style={{ color: 'var(--settings-destructive-text)', fontSize: 13 }}>
           {error}{' '}
           <button type="button" onClick={manager.retry} style={actionButtonStyle}>
             Retry

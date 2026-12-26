@@ -266,7 +266,7 @@ export function UpgradeWaitlistPanel({ request, onAccessGranted }: UpgradeWaitli
   return (
     <section
       aria-labelledby={headingId}
-      className="rounded-2xl border border-border bg-card p-5 text-sm"
+      className="rounded-xl border border-border bg-card p-5 text-sm"
     >
       <h2 id={headingId} className="text-h4">
         {waitlistTitle(waitlist.planLabel, waitlist.joined)}

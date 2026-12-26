@@ -4,7 +4,7 @@
   max-inline-size: calc(var(--dev-w) * 1px);
   margin-block: 0;
   margin-inline: auto;
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-family: var(--chat-font-sans);
   color: var(--chat-text-primary);
   -webkit-mask-image: none;
   mask-image: none;
@@ -502,7 +502,7 @@ html[data-theme='light']
   justify-content: center;
   inline-size: calc(var(--u) * 36);
   block-size: calc(var(--u) * 36);
-  border-radius: var(--corner-pill);
+  border-radius: calc(var(--u) * 6);
   background: var(--chat-surface-hover);
   color: var(--chat-text-primary);
 }
@@ -842,7 +842,7 @@ html[data-theme='light']
 :is([data-design='agi'], [data-site]) .agi-app-approval-change,
 :is([data-design='agi'], [data-site]) .agi-app-code-lines,
 :is([data-design='agi'], [data-site]) .agi-app-diffstat {
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-family: var(--chat-font-mono);
 }
 
 :is([data-design='agi'], [data-site]) .agi-app-diffstat {
@@ -1077,7 +1077,7 @@ html[data-theme='light']
   gap: calc(var(--u) * 16);
   min-block-size: 0;
   padding: calc(var(--u) * 16) calc(var(--u) * 18);
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-family: var(--chat-font-mono);
   font-size: calc(var(--u) * 14);
   line-height: 1.55;
 }

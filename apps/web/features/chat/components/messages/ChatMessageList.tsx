@@ -83,6 +83,7 @@ import { GreetingBanner } from '../GreetingBanner/GreetingBanner';
 import { ComposerFeedbackDialog } from '../Composer/ComposerFeedbackDialog';
 import { useSoftKeyboardInset } from '../Composer/soft-keyboard-inset';
 import { TranscriptNotice } from './TranscriptNotice';
+import { useApprovalDock } from '../approvals/ApprovalDock';
 import { useVoiceModeActive } from '@/features/chat/stores/voice-session-store';
 import { ChevronDown, CircleAlert, RefreshCw, ShieldAlert, Square } from '@agiworkforce/icons';
 import { cn } from '@shared/lib/utils';
@@ -1191,7 +1192,11 @@ const VirtualizedTranscriptRow = memo(function VirtualizedTranscriptRow({
 
   if (!group) {
     return (
-      <div style={style} className="min-w-0 pb-24" data-testid="transcript-end">
+      <div
+        style={style}
+        className="min-w-0 pb-24 [body:has([data-docked-approval])_&]:pb-6"
+        data-testid="transcript-end"
+      >
         {footer}
       </div>
     );
@@ -1851,6 +1856,16 @@ const ChatMessageListComponent = ({
     },
     [requestScrollToBottom],
   );
+
+  const askedQuestionKey = useApprovalDock()?.shownKey ?? null;
+  const shownQuestionKeyRef = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    if (shownQuestionKeyRef.current === askedQuestionKey) return;
+    shownQuestionKeyRef.current = askedQuestionKey;
+    if (askedQuestionKey === null) return;
+    if (userScrolledUp && !questionPinnedRef.current) return;
+    followBottom('auto');
+  }, [askedQuestionKey, followBottom, userScrolledUp]);
 
   useEffect(
     () => () => {

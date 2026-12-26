@@ -216,7 +216,7 @@ export default function FeedbackInboxPanel() {
             <li
               key={row.id}
               data-testid="feedback-item"
-              className="rounded-2xl border border-border bg-card p-4"
+              className="rounded-xl border border-border bg-card p-4"
             >
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <span className="text-sm font-medium">{row.subject || 'No subject'}</span>

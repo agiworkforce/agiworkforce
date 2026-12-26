@@ -106,7 +106,7 @@ export function ThinkingBlock({
   const durationLabel = formatThinkingDuration(resolvedDuration);
 
   const headerLabel = isStreaming
-    ? `${deriveReasoningPhrase(content)} • ${durationLabel}`
+    ? `${deriveReasoningPhrase(content)}, ${durationLabel}`
     : resolvedDuration > 0
       ? `Thought for ${durationLabel}`
       : 'Thought process';

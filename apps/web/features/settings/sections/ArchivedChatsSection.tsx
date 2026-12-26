@@ -89,7 +89,7 @@ export function ArchivedChatsSection() {
       </div>
 
       {error ? (
-        <div role="alert" style={{ color: 'var(--chat-accent-primary-text)', fontSize: 13 }}>
+        <div role="alert" style={{ color: 'var(--settings-destructive-text)', fontSize: 13 }}>
           {error}{' '}
           <button type="button" onClick={manager.retry} style={actionButtonStyle}>
             Retry
@@ -184,7 +184,7 @@ export function ArchivedChatsSection() {
                     disabled={busy || streaming}
                     style={{
                       ...actionButtonStyle,
-                      color: 'var(--chat-accent-primary-text)',
+                      color: 'var(--settings-destructive-text)',
                       cursor: busy || streaming ? 'not-allowed' : 'pointer',
                     }}
                   >
@@ -216,7 +216,7 @@ export function ArchivedChatsSection() {
             disabled={!manager.ready || hasStreamingChat}
             style={{
               ...actionButtonStyle,
-              color: 'var(--chat-accent-primary-text)',
+              color: 'var(--settings-destructive-text)',
               cursor: !manager.ready || hasStreamingChat ? 'not-allowed' : 'pointer',
             }}
           >

@@ -203,7 +203,7 @@ export const PLUGIN_PERMISSIONS_COPY =
 export const PLUGIN_SCAN_HEADING = 'Security scan';
 export const PLUGIN_SCAN_VERDICT_LABELS: Record<DirectoryPluginScanVerdict, string> = {
   pass: 'Passed. No unsafe patterns were found.',
-  review: 'Needs your review. It may carry risk depending on where it came from.',
+  review: 'Needs your review. Whether it is safe depends on where it came from.',
   block: 'Blocked. It cannot be installed.',
 };
 export const PLUGIN_SCAN_DATE_PREFIX = 'Scanned';
@@ -429,7 +429,7 @@ export const UPLOAD_DONE_LABEL = 'Done';
 export const UPLOAD_BUSY_LABEL = 'Uploading';
 export const UPLOAD_CAUTION_TITLE = 'This upload could not be fully verified';
 export const UPLOAD_CAUTION_BODY =
-  'The security scan found patterns that may carry risk depending on where the file came from. Continue only if you trust its source.';
+  'The security scan found patterns that can be unsafe, depending on where the file came from. Continue only if you trust its source.';
 export const UPLOAD_CAUTION_CONTINUE_LABEL = 'Continue anyway';
 
 export const CREATE_PLUGIN_LABEL = 'Create a plugin';

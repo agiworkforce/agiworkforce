@@ -113,7 +113,7 @@ function ReviewCard({ entry, canDecide }: { entry: RefundReviewEntry; canDecide:
 
   if (!review) {
     return (
-      <article className="rounded-2xl border border-border p-4 text-sm">
+      <article className="rounded-xl border border-border p-4 text-sm">
         <p className="font-medium">
           <span className="font-mono text-xs">{entry.case.reference}</span> {entry.case.title}
         </p>
@@ -218,7 +218,7 @@ function ReviewCard({ entry, canDecide }: { entry: RefundReviewEntry; canDecide:
   };
 
   return (
-    <article className="flex flex-col gap-3 rounded-2xl border border-border p-4 text-sm">
+    <article className="flex flex-col gap-3 rounded-xl border border-border p-4 text-sm">
       {dialog}
       {stepUpDialog}
       <header className="flex flex-wrap items-baseline justify-between gap-2">

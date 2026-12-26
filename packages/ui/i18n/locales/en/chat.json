@@ -156,6 +156,7 @@
     "rename": "Rename",
     "renameProject": "Rename project",
     "restore": "Restore",
+    "resize": "Width of the list",
     "running": "Running",
     "unread": "Unread",
     "noPinnedChats": "No pinned chats yet",
@@ -674,7 +675,12 @@
     "leftWaiting": "A queued message is still waiting in the chat you left. It is not sent until you open that chat again."
   },
   "question": {
-    "sendFailed": "Your answer was not sent. Try again."
+    "sendFailed": "Your answer was not sent. Try again.",
+    "position": "Question {{position}} of {{count}}",
+    "writeInstead": "Write a message instead",
+    "writeInsteadHint": "Sending it closes this question.",
+    "answer": "Answer",
+    "waiting": "Waiting for your answer"
   },
   "editMessageTooLong": "Too long by {{over}}. A message can hold {{limit}} characters. Shorten it to save.",
   "reportResponse": {

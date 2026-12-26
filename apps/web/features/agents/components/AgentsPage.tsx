@@ -150,7 +150,7 @@ function AssistantOffer({ creating, onCreate }: { creating: boolean; onCreate: (
   return (
     <section
       aria-label="Your assistant"
-      className="flex flex-col gap-4 rounded-2xl border border-border p-5 sm:flex-row sm:items-center"
+      className="flex flex-col gap-4 rounded-xl border border-border p-5 sm:flex-row sm:items-center"
     >
       <AgentAvatar icon={PERSONAL_ASSISTANT_ENTRY.icon} size="lg" />
       <div className="min-w-0 flex-1">
@@ -211,7 +211,7 @@ function AgentsSignInRequired() {
   return (
     <section
       aria-labelledby="agents-signed-out"
-      className="flex flex-col items-center gap-3 rounded-2xl border border-border px-5 py-12 text-center"
+      className="flex flex-col items-center gap-3 rounded-xl border border-border px-5 py-12 text-center"
     >
       <Lock className="h-6 w-6 text-muted-foreground" aria-hidden="true" />
       <h2 id="agents-signed-out" className="text-base font-medium text-foreground">

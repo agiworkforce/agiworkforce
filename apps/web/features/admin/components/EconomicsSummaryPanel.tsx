@@ -20,8 +20,8 @@ const DEFAULT_WINDOW_DAYS = 30;
 const PERCENT_SCALE = 100;
 const RATIO_DIGITS = 2;
 
-const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
-const TABLE_WRAP_CLASS = 'max-w-full min-w-0 overflow-x-auto rounded-2xl border border-border';
+const CARD_CLASS = 'rounded-xl border border-border bg-card p-5';
+const TABLE_WRAP_CLASS = 'max-w-full min-w-0 overflow-x-auto rounded-xl border border-border';
 const FIELD_CLASS =
   'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-border';
 const CONTROL_LABEL_CLASS = 'flex flex-col gap-1 text-sm text-muted-foreground';

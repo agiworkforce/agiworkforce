@@ -26,7 +26,7 @@ import { formatDateTime } from '../lib/operator-format';
 import { ACTION_CLASS } from '../lib/operator-styles';
 import { sendWithStepUp } from './staff-admin-request';
 
-const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
+const CARD_CLASS = 'rounded-xl border border-border bg-card p-5';
 const FIELD_CLASS =
   'w-full max-w-xs rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-border';
 

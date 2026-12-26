@@ -33,7 +33,7 @@ const CLOCK_TICK_MS = 30_000;
 const STATUS_UNREADABLE = 'The free model gates could not be read.';
 const RECORD_FAILED = 'The console check could not be recorded.';
 
-const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
+const CARD_CLASS = 'rounded-xl border border-border bg-card p-5';
 const ACTION_CLASS =
   'rounded-md border border-border px-4 py-2 text-sm transition-colors hover:border-input disabled:opacity-50 pointer-coarse:min-h-11';
 const LINK_CLASS =
@@ -281,7 +281,7 @@ function NoticeLine({ notice, role }: { notice: Notice; role?: 'status' | 'alert
     <p
       role={role}
       data-tone={notice.tone}
-      className={`rounded-2xl border px-4 py-3 text-sm ${TONE_CLASS[notice.tone]}`}
+      className={`rounded-xl border px-4 py-3 text-sm ${TONE_CLASS[notice.tone]}`}
     >
       {notice.text}
     </p>

@@ -267,7 +267,8 @@ export function WorkspaceUsageAnalytics() {
               onClick={() => setDays(window.days)}
               className="rounded-md border px-3 py-1.5 text-xs transition-colors hover:bg-[var(--bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               style={{
-                borderColor: days === window.days ? 'currentColor' : 'var(--settings-border)',
+                borderColor: 'var(--settings-border)',
+                background: days === window.days ? 'var(--surface-active)' : undefined,
                 color: days === window.days ? 'var(--text-1)' : 'var(--text-3)',
               }}
             >

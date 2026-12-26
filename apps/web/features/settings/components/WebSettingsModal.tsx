@@ -415,7 +415,7 @@ export function WebSettingsModal({
       />,
     ]),
     team: (
-      <div style={{ display: 'grid', gap: 'var(--space-4)' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 'var(--space-4)' }}>
         <WorkspaceConsolePointer />
         <TeamSection active={open && activeSection === 'team'} />
       </div>

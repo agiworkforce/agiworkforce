@@ -889,7 +889,7 @@ export function WorkspaceRoles() {
   }
   if (roles.isError) {
     return (
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col items-start gap-2">
         <ErrorLine error={roles.error} />
         <button
           type="button"

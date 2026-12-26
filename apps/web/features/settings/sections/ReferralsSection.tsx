@@ -14,7 +14,7 @@ import { BILLING_PLAN_PRICING, formatCredits } from '@agiworkforce/types';
 import { safeClipboard } from '@shared/utils/browser-utils';
 import { addCsrfHeaders } from '@/lib/client/csrf';
 import { CANONICAL_POLICY_ROUTES } from '@/lib/legal-constants';
-import { SITE_NAME } from '@/lib/seo/site';
+import { SITE_DISPLAY_NAME } from '@/lib/seo/site';
 import { toUserMessage } from '@/lib/user-error-message';
 import { SettingsPageLink } from '../components/SettingsSectionLink';
 import { formatDaysAgo } from '@agiworkforce/utils/format';
@@ -145,8 +145,8 @@ export function ReferralsSection() {
 
   const shareLink = async (link: string, program: ReferralProgram) => {
     setNotice(null);
-    const title = `Join me on ${SITE_NAME}`;
-    const text = `Try ${SITE_NAME} with ${program.friendTrialDays} days of ${BILLING_PLAN_PRICING.premium.label} free.`;
+    const title = `Join me on ${SITE_DISPLAY_NAME}`;
+    const text = `Try ${SITE_DISPLAY_NAME} with ${program.friendTrialDays} days of ${BILLING_PLAN_PRICING.premium.label} free.`;
     if (!canShare) {
       window.location.href = `mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(`${text}\n\n${link}`)}`;
       return;
@@ -168,7 +168,7 @@ export function ReferralsSection() {
         <p className="mt-1 max-w-2xl text-xs text-muted-foreground">
           {program
             ? `Friends get ${program.friendTrialDays} days of ${BILLING_PLAN_PRICING.premium.label} free. You each get ${wholeCredits(program.rewardCredits)} after their first payment.`
-            : `Invite friends to ${SITE_NAME} and earn bonus credits when they subscribe.`}
+            : `Invite friends to ${SITE_DISPLAY_NAME} and earn bonus credits when they subscribe.`}
         </p>
       </header>
 

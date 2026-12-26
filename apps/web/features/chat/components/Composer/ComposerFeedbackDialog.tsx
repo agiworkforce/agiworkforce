@@ -398,7 +398,7 @@ export function ComposerFeedbackDialog({
                         ? 'Explain why this request was appropriate and what response you expected.'
                         : 'What happened, what did you expect, or what should we build?'
                     }
-                    className="w-full resize-y rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-ring focus:ring-2 focus:ring-ring/25"
+                    className="w-full resize-y rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground"
                   />
                   <p className="text-xs leading-relaxed text-muted-foreground">
                     {isSafetyAppeal

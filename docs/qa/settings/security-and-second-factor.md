@@ -218,7 +218,7 @@ First run: to confirm
 | 1 | Look at "Passkeys" | "Sign in with your fingerprint, face or device PIN instead of a password." and "Add a passkey" | 20 s |
 | 2 | Click "Add a passkey" | The Mac or Chrome asks how to save a passkey | 15 s |
 | 3 | Press Escape | The question closes; no passkey is added | 10 s |
-| 4 | Look at "Advanced Account Security" | "For accounts at higher risk. Sign-in needs a passkey or security key; recovery is stricter.", a list of what changes, a warning that you can lose the account for good, and "Set up". The card may be missing when the server has it off: then mark steps 5 to 8 BLOCKED | 15 s |
+| 4 | Look at "Advanced Account Security" | "For accounts that others may try to break into. Sign-in needs a passkey or security key; recovery is stricter.", a list of what changes, a warning that you can lose the account for good, and "Set up". The card may be missing when the server has it off: then mark steps 5 to 8 BLOCKED | 15 s |
 | 5 | Click "Set up" | "Step 1 of 3: Add your sign-in methods", a field "Name for the new passkey or security key" (grey words "Name, for example YubiKey or iPhone"), "Add passkey or security key", "Needed: at least 2 passkeys or security keys", "Needed: one that works across devices", a greyed out "Continue" and "Not now" | 5 s |
 | 6 | Type `QA key` in "Name for the new passkey or security key" | The words stand in the field | 3 s |
 | 7 | Click "Not now" | The first view with "Set up" | 3 s |

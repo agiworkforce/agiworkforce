@@ -47,7 +47,7 @@ describe('qualified MCP tool names', () => {
       toolName: 'create_pull-request',
       serverLabel: 'GitHub',
       toolLabel: 'Create Pull Request',
-      label: 'GitHub · Create Pull Request',
+      label: 'Create Pull Request in GitHub',
     });
     expect(describeMcpTool('read_file')).toBeNull();
   });

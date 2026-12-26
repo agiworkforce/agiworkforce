@@ -1,7 +1,7 @@
 'use client';
 
 import { useLayoutEffect } from 'react';
-import { ChevronLeft, ChevronRight } from '@agiworkforce/icons';
+import { ArrowLeft, ArrowRight } from '@agiworkforce/icons';
 import {
   HOST_MENU_SHORTCUTS,
   describeAccelerator,
@@ -53,8 +53,8 @@ function Control({ label, chord, disabled, onClick, children }: ControlProps) {
 }
 
 /**
- * Back and forward, beside the window buttons the shell floats over
- * the title strip.
+ * Back and forward, beside the window buttons the shell floats over the title
+ * strip, and after the fold button wherever the list draws one.
  *
  * Only macOS hands the strip to the page, and only a shell that exposes its
  * window history gets the controls, so a browser and an older shell render
@@ -80,7 +80,7 @@ export function DesktopHistoryControls({ host }: { host: HostBridge }) {
       <div
         role="toolbar"
         aria-label="Window history"
-        className="fixed left-[var(--agi-window-traffic-inset)] top-0 z-[var(--z-sticky)] flex h-[var(--agi-window-title-strip)] items-center gap-0.5"
+        className="fixed left-[var(--agi-window-history-left)] top-0 z-[var(--z-sticky)] flex h-[max(48px,var(--agi-window-title-strip))] items-center gap-0.5"
       >
         <Control
           label="Back"
@@ -88,7 +88,7 @@ export function DesktopHistoryControls({ host }: { host: HostBridge }) {
           disabled={!navigation.canGoBack}
           onClick={() => navigation.go('back')}
         >
-          <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         </Control>
         <Control
           label="Forward"
@@ -96,7 +96,7 @@ export function DesktopHistoryControls({ host }: { host: HostBridge }) {
           disabled={!navigation.canGoForward}
           onClick={() => navigation.go('forward')}
         >
-          <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Control>
       </div>
     </TooltipProvider>

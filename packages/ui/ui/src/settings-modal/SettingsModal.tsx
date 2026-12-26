@@ -1180,7 +1180,7 @@ function ConnectorsPanel({
 
           {suggested.length > 0 ? (
             <section aria-labelledby="connector-suggestions" className="flex flex-col gap-2">
-              <h3 id="connector-suggestions" className="text-caption r text-muted-foreground">
+              <h3 id="connector-suggestions" className="text-caption text-muted-foreground">
                 Suggested for {workRole}
               </h3>
               <div className="flex flex-wrap gap-2">
@@ -1489,7 +1489,7 @@ function SkillsPanel({ adapter }: { adapter?: SettingsDataAdapter }) {
         <div className="overflow-x-auto overscroll-contain rounded-lg border border-border">
           <table className="w-full table-fixed border-collapse text-start">
             <thead>
-              <tr className="border-b border-border text-caption r text-muted-foreground">
+              <tr className="border-b border-border text-caption text-muted-foreground">
                 <th
                   scope="col"
                   className={cn(
@@ -1739,7 +1739,7 @@ function PluginsPanel({ adapter }: { adapter?: SettingsDataAdapter }) {
         <div className="overflow-x-auto overscroll-contain rounded-lg border border-border">
           <table className="w-full table-fixed border-collapse text-start">
             <thead>
-              <tr className="border-b border-border text-caption r text-muted-foreground">
+              <tr className="border-b border-border text-caption text-muted-foreground">
                 <th
                   scope="col"
                   className={cn(
@@ -2356,7 +2356,7 @@ export function SettingsModal({
         onInteractOutside={(event) => event.preventDefault()}
         onEscapeKeyDown={keepOpenForMenuEscape}
         className={cn(
-          'flex h-[100dvh] w-screen max-w-none flex-col gap-0 overflow-hidden rounded-none border-border bg-background p-0 shadow-e4 cramped:max-h-none cramped:border-0 roomy:h-[min(90vh,800px)]',
+          'flex h-[100dvh] w-screen max-w-none flex-col gap-0 overflow-clip rounded-none border-border bg-background p-0 shadow-e4 cramped:max-h-none cramped:border-0 roomy:h-[min(90vh,800px)]',
           sizeClasses.dialog,
           "roomy:flex-row roomy:rounded-xl pointer-coarse:[&_[role=switch][data-state]]:relative pointer-coarse:[&_[role=switch][data-state]]:after:absolute pointer-coarse:[&_[role=switch][data-state]]:after:inset-x-0 pointer-coarse:[&_[role=switch][data-state]]:after:-inset-y-2.5 pointer-coarse:[&_[role=switch][data-state]]:after:content-[''] pointer-coarse:[&_select]:min-h-11",
         )}

@@ -6,9 +6,9 @@ import { isImeComposingKey } from '@agiworkforce/ui/ime-composition';
 import {
   Archive,
   ArchiveRestore,
-  ChevronDown,
   Download,
   GitFork,
+  MoreHorizontal,
   Pencil,
   Printer,
   Share2,
@@ -157,7 +157,7 @@ export function ConversationTitleMenu({
             <button
               type="button"
               aria-label="Conversation options"
-              className="flex min-w-0 items-center gap-1 rounded-md px-2 py-0.5 text-sm font-medium text-[var(--chat-text-secondary)] transition-colors hover:bg-black/[0.04] hover:text-[var(--chat-text-primary)] dark:hover:bg-white/[0.05] outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+              className="flex min-w-0 items-center gap-2.5 h-8 rounded-md px-2 text-sm font-medium text-foreground transition-colors hover:bg-accent data-[state=open]:bg-accent outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
               <span className="truncate">{displayedTitle}</span>
               {agiWork && (
@@ -165,7 +165,10 @@ export function ConversationTitleMenu({
                   {AGI_WORK_TITLE_SUFFIX}
                 </span>
               )}
-              <ChevronDown className="h-3.5 w-3.5 shrink-0 opacity-60" aria-hidden="true" />
+              <MoreHorizontal
+                className="h-4 w-4 shrink-0 text-muted-foreground"
+                aria-hidden="true"
+              />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-52">

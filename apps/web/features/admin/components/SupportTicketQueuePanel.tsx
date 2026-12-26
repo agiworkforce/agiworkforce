@@ -53,7 +53,7 @@ export default function SupportTicketQueuePanel() {
   return (
     <section
       aria-labelledby="support-desk-entry"
-      className="rounded-2xl border border-border bg-card p-5"
+      className="rounded-xl border border-border bg-card p-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="support-desk-entry" className="text-lg font-semibold">

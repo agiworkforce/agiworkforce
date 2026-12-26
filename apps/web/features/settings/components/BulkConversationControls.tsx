@@ -112,7 +112,7 @@ function BulkRows({
                 fontWeight: 600,
                 color: deleting ? 'var(--settings-destructive-text)' : 'var(--text-1)',
                 background: 'transparent',
-                border: `1px solid ${deleting ? 'var(--settings-destructive-text)' : 'var(--settings-border)'}`,
+                border: '1px solid var(--settings-border)',
                 borderRadius: 'var(--radius-md)',
                 cursor: disabled ? 'not-allowed' : 'pointer',
               }}
@@ -351,7 +351,7 @@ function OwnedBulkControls({
           style={{
             padding: 'var(--space-3) var(--space-5)',
             borderBottom: '1px solid var(--settings-border)',
-            color: view.error ? 'var(--chat-accent-primary)' : 'var(--text-2)',
+            color: view.error ? 'var(--settings-destructive-text)' : 'var(--text-2)',
             fontSize: 14,
           }}
         >

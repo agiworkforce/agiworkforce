@@ -40,8 +40,14 @@ const APP_SETTINGS_SECTION = 'desktop';
 
 type Target = { thread: string } | 'settings';
 
+// A zoomed window has a fractional size, and `innerWidth` rounds it.
+const ROUNDING_PX = 1;
+
 const fillsWindow = ({ x, y, width, height }: BrowserPaneBounds): boolean =>
-  x <= 0 && y <= 0 && width >= window.innerWidth && height >= window.innerHeight;
+  x < ROUNDING_PX &&
+  y < ROUNDING_PX &&
+  x + width > window.innerWidth - ROUNDING_PX &&
+  y + height > window.innerHeight - ROUNDING_PX;
 
 function targetIn(params: URLSearchParams): Target | null {
   const thread = params.get(AGI_CODE_THREAD_PARAM);

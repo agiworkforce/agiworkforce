@@ -118,7 +118,7 @@ describe('WeatherCard on the phone', () => {
     expect(within(card).getByText('Chicago weather for Saturday, November 28')).toBeTruthy();
     expect(within(card).getByText('Chicago, Illinois · Tomorrow')).toBeTruthy();
     expect(within(card).getByTestId('weather-temperatures').props.children).toBe('49°F / 33°F');
-    expect(within(card).getByText('High 9°C · Low 1°C')).toBeTruthy();
+    expect(within(card).getByText('High 9°C, Low 1°C')).toBeTruthy();
     expect(iconsIn(card)[0]).toBe('partly-cloudy');
     expect(screen.queryByTestId('weather-now')).toBeNull();
 

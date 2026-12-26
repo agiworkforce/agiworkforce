@@ -14,8 +14,9 @@ import {
 import { CodeRail } from './CodeRail';
 import { LocalSessionsSection } from './LocalSessionsSection';
 
+const push = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  useRouter: () => ({ push, replace: vi.fn() }),
   usePathname: () => '/code',
 }));
 
@@ -260,19 +261,21 @@ describe('CodeRail session groups', () => {
   });
 });
 
-// Regression for desktop VQ-5: Code mode replaced the labelled Home and Code
-// switch with two unlabelled icons, so the way back to Home lost its name.
+// Regression for desktop VQ-5: the way back to Home once lost its name. The marks are the ones the
+// list on Home has, and each says what it is to a screen reader and in a tooltip.
 describe('CodeRail surface switch', () => {
-  it('names both surfaces and links Home back to chat', () => {
+  it('names both surfaces and leads back to chat', async () => {
     render(<Harness />);
 
-    const group = screen.getByRole('group', { name: CODE_COPY.surfaceSwitch });
-    const home = within(group).getByRole('link', { name: 'Home' });
-    expect(home).toHaveAttribute('href', '/chat');
-    expect(home).toHaveTextContent('Home');
-
-    const code = within(group).getByText('Code');
-    expect(code).toHaveAttribute('aria-current', 'page');
-    expect(code).toHaveTextContent('Code');
+    const group = screen.getByRole('group', { name: 'Switch between Home and Code' });
+    expect(within(group).getByRole('button', { name: 'Code' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    const home = within(group).getByRole('button', { name: 'Home' });
+    await userEvent.hover(home);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Home');
+    await userEvent.click(home);
+    expect(push).toHaveBeenCalledWith('/chat');
   });
 });

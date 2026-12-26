@@ -316,7 +316,7 @@ export function SharedLinksSection() {
       </div>
 
       {error ? (
-        <div role="alert" style={{ color: 'var(--chat-accent-primary-text)', fontSize: 13 }}>
+        <div role="alert" style={{ color: 'var(--settings-destructive-text)', fontSize: 13 }}>
           {error}{' '}
           <button
             type="button"
@@ -457,7 +457,7 @@ export function SharedLinksSection() {
                     disabled={busy}
                     style={{
                       ...actionButtonStyle,
-                      color: 'var(--chat-accent-primary-text)',
+                      color: 'var(--settings-destructive-text)',
                       cursor: busy ? 'not-allowed' : 'pointer',
                     }}
                   >

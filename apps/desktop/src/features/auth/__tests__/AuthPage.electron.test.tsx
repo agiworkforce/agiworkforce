@@ -32,8 +32,9 @@ describe('the sign-in page outside a native host', () => {
   it('shows only Cloud sign-in claims and controls', () => {
     render(<AuthPage />);
 
-    expect(screen.getByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
-    expect(screen.getByLabelText('Email address')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Log in or sign up' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Log in' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sign up' })).toBeInTheDocument();
     expect(screen.queryByText(/Local Mode/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /use local mode/i })).not.toBeInTheDocument();
   });

@@ -61,13 +61,13 @@ First run: to confirm
 
 - Start: `http://localhost:3000/chat`, signed in as `premium` (Set up SIGN-IN premium), window 1280 by 800, gate on Normal.
 - State: the steps use "Run now" in Scheduled. Run `pnpm dev:accounts reset premium` first. Do Not Disturb is off for the notification flows.
-- Anchors: a bell at the top of the sidebar, beside the product name, with a number when something is unread.
+- Anchors: a bell at the foot of the sidebar, beside your name, with a number when something is unread.
 
 ### Steps
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Click the bell at the top of the sidebar, beside the product name (read aloud "Notifications", or with a number and "unread") | A small panel "Notifications" with a turning ring, then a list or "When a run finishes, a report is ready or something needs you, it shows up here." | 10 s |
+| 1 | Click the bell at the foot of the sidebar, beside your name (read aloud "Notifications", or with a number and "unread") | A small panel "Notifications" with a turning ring, then a list or "When a run finishes, a report is ready or something needs you, it shows up here." | 10 s |
 | 2 | Press Escape | The panel closes | 3 s |
 | 3 | Open `http://localhost:3000/chat/schedules` | "New task" | 20 s |
 | 4 | Click "New task" | A dialog "Create schedule" with "Schedule name" and "Task instructions" | 5 s |

@@ -1,13 +1,12 @@
 export {
   Sidebar,
   MOBILE_NAV_DRAWER_WIDTH,
-  SIDEBAR_EXPANDED_WIDTH,
-  SIDEBAR_RAIL_WIDTH,
   OPEN_SEARCH_SHORTCUT,
   openSearchShortcutLabel,
   TOGGLE_SIDEBAR_SHORTCUT,
   type SidebarProps,
 } from './Sidebar';
+export { SIDEBAR_EXPANDED_WIDTH, SIDEBAR_RAIL_WIDTH } from './width';
 export { SurfaceSwitch, type ProductSurface, type SurfaceSwitchProps } from './SurfaceSwitch';
 export { SessionItem, type SessionItemProps, type SessionItemHandlers } from './SessionItem';
 export { Menu, MenuItem, MenuSeparator, type MenuProps, type MenuItemProps } from './Menu';
@@ -19,7 +18,6 @@ export {
   INLINE_EDIT_ATTRIBUTE,
   MENU_PANEL_ATTRIBUTE,
 } from './escape-guard';
-export { getTemporalGroup, TEMPORAL_LABELS, toSafeDate } from './temporal';
 export { adjacentSidebarSessionId, sidebarSessionOrder } from './order';
 export {
   PROJECT_ICON_REGISTRY,
@@ -37,7 +35,6 @@ export type {
   SidebarSession,
   SidebarProject,
   SidebarMode,
-  SidebarTemporalGroup,
   SidebarNavItem,
   SidebarIconComponent,
 } from './types';

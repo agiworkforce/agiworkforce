@@ -27,9 +27,9 @@ const STOP_FAILED = 'That command could not be stopped from here. It ends at its
 const LOAD_FAILED = 'Approved folders could not be read.';
 
 const BUTTON_CLASS =
-  'min-h-[32px] rounded-md border border-border/60 px-3 py-1 text-xs text-foreground transition-colors hover:bg-muted/60 disabled:cursor-not-allowed disabled:opacity-60';
+  'min-h-[32px] rounded-md border border-border px-3 py-1 text-xs text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60';
 const FIELD_CLASS =
-  'min-h-[36px] w-full rounded-md border border-border/60 bg-background px-3 py-2 font-mono text-xs text-foreground outline-none focus-visible:border-[var(--chat-accent-primary)]';
+  'min-h-[36px] w-full rounded-md border border-border bg-background px-3 py-2 font-mono text-xs text-foreground outline-none';
 
 export interface LocalCommandDialogProps {
   open: boolean;
@@ -226,7 +226,7 @@ export function LocalCommandDialog({ open, onClose, onAttach }: LocalCommandDial
       onClick={close}
     >
       <div
-        className="flex max-h-[85vh] w-full max-w-xl flex-col gap-3 overflow-y-auto rounded-xl border border-border/60 bg-popover p-4 shadow-lg"
+        className="flex max-h-[85vh] w-full max-w-xl flex-col gap-3 overflow-y-auto rounded-xl border border-border bg-popover p-4 shadow-lg"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-3">
@@ -325,7 +325,7 @@ export function LocalCommandDialog({ open, onClose, onAttach }: LocalCommandDial
           <pre
             ref={outputRef}
             aria-label="Command output"
-            className={`max-h-64 overflow-auto whitespace-pre-wrap rounded-md border border-border/40 bg-muted/30 p-3 font-mono text-xs ${
+            className={`max-h-64 overflow-auto whitespace-pre-wrap rounded-md border border-border bg-muted p-3 font-mono text-xs ${
               hasStderr ? 'text-foreground' : 'text-muted-foreground'
             }`}
           >

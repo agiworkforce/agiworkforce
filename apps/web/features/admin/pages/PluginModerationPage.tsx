@@ -31,7 +31,7 @@ import { formatDateTime } from '../lib/operator-format';
 
 const LIST_ENDPOINT = '/api/admin/plugins';
 
-const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
+const CARD_CLASS = 'rounded-xl border border-border bg-card p-5';
 const FIELD_CLASS =
   'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-border pointer-coarse:min-h-11';
 const ACTION_CLASS =

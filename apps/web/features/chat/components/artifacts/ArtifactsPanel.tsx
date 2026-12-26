@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 import {
-  Code2,
+  PanelsTopLeft,
   X,
   FileCode,
   FilePlus2,
@@ -189,7 +189,7 @@ function generatedImageAliasArtifacts(
 function ArtifactsEmptyState() {
   return (
     <EmptyState
-      icon={Code2}
+      icon={PanelsTopLeft}
       title="No artifacts yet"
       description="Renderable code and generated files will appear here"
       className="flex-1"
@@ -1052,7 +1052,7 @@ export function ArtifactsToggleButton({ onToggle }: { onToggle?: () => void } = 
       aria-label={panelOpen ? 'Close artifacts panel' : 'Open artifacts panel'}
       title="Artifacts"
     >
-      <Code2 className="h-4 w-4" />
+      <PanelsTopLeft className="h-4 w-4" />
       {artifacts.length > 0 && !panelOpen && (
         <span className="absolute -end-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-primary px-1 text-caption font-bold text-primary-foreground">
           {artifacts.length}

@@ -57,7 +57,7 @@ function OutcomeChip({ sweep }: { sweep: RetentionSweepRecord }) {
         fontSize: 12,
         whiteSpace: 'nowrap',
         color: alarming ? 'var(--settings-destructive-text)' : 'var(--text-2)',
-        border: `1px solid ${alarming ? 'currentColor' : 'var(--settings-border)'}`,
+        border: '1px solid var(--settings-border)',
         borderRadius: 'var(--radius-sm)',
         padding: 'var(--space-1) var(--space-2)',
       }}
@@ -211,7 +211,10 @@ function HoldRow({
             disabled={releasing}
             onClick={() => onRelease(hold)}
             className="rounded-md border px-3 py-1.5 text-xs font-medium transition-colors hover:bg-[var(--bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
-            style={{ borderColor: 'currentColor', color: 'var(--settings-destructive-text)' }}
+            style={{
+              borderColor: 'var(--settings-border)',
+              color: 'var(--settings-destructive-text)',
+            }}
           >
             {releasing ? 'Releasing…' : 'Release hold'}
           </button>

@@ -31,7 +31,7 @@ const CHIP_CLASS =
 function chip(active: boolean): string {
   return `${CHIP_CLASS} ${
     active
-      ? 'border-foreground bg-foreground text-background'
+      ? 'border-border bg-[var(--chat-surface-selected)] text-foreground'
       : 'border-border text-muted-foreground hover:text-foreground'
   }`;
 }

@@ -141,7 +141,7 @@ export function scheduleTiming(schedule: ScheduleTask): string {
 
 function statusVariant(status: ScheduleTask['status']) {
   if (status === 'failed' || status === 'expired') return 'destructive' as const;
-  if (status === 'active') return 'default' as const;
+  if (status === 'active') return 'outline' as const;
   return 'secondary' as const;
 }
 

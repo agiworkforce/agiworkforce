@@ -153,6 +153,7 @@
     "rename": "重命名",
     "renameProject": "重命名项目",
     "restore": "恢复",
+    "resize": "列表宽度",
     "running": "运行中",
     "unread": "未读",
     "noPinnedChats": "还没有置顶的聊天",
@@ -672,7 +673,12 @@
     "leftWaiting": "你离开的聊天中仍有一条排队的消息。重新打开该聊天之前不会发送。"
   },
   "question": {
-    "sendFailed": "你的回答未发送。请重试。"
+    "sendFailed": "你的回答未发送。请重试。",
+    "position": "第 {{position}} 个问题，共 {{count}} 个",
+    "writeInstead": "改为写消息",
+    "writeInsteadHint": "发送后，此问题将关闭。",
+    "answer": "回答",
+    "waiting": "等待你的回答"
   },
   "editMessageTooLong": "超出 {{over}} 个字符。一条消息最多 {{limit}} 个字符。请缩短后再保存。",
   "reportResponse": {

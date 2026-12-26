@@ -15,7 +15,12 @@ live in `foundation.css` and `chat.css`; no page asks for them and none has its 
 - Dark is pure black. A surface is one step up, a row under the pointer the next, the chosen row the
   one after. Light is white with the website's greys.
 - Every surface is solid: no blur, no opacity on a surface, no gradient behind words.
-- One soft grey hairline. A state never colours a line or a box; its words carry the colour.
+- One soft grey hairline. A state never colours a line or a box; its words carry the colour, a failure
+  in red and never in the blue of a link. A field with the caret gets the stronger grey line from
+  `globals.css`, and asks for no focus colour itself.
+- Corners are 6 or 8 on a control and 12 on a box. The main button takes the ink of the words
+  (`--primary`), and there is one ink in each theme.
+- A passing message is a card like any other, drawn by `SonnerToaster`. `richColors` stays off.
 - Blue is for Send, Allow, links, focus and the current choice. The chosen row or card is filled with
   `--chat-surface-selected`; it gets no outline.
 - Mona Sans for words, Mona Sans Mono for code, with joined characters off.

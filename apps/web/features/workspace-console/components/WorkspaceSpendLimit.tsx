@@ -284,7 +284,10 @@ export function WorkspaceSpendLimit() {
           <div
             role="status"
             className="rounded-md border px-3 py-2 text-xs leading-relaxed"
-            style={{ borderColor: 'currentColor', color: 'var(--settings-destructive-text)' }}
+            style={{
+              borderColor: 'var(--settings-border)',
+              color: 'var(--settings-destructive-text)',
+            }}
           >
             Saving this starts refusing members&rsquo; Cloud turns once the cap is reached. Work
             already running is unaffected; new turns are declined until the cap is raised or the

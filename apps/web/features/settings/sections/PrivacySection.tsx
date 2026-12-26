@@ -868,7 +868,7 @@ export function PrivacySection() {
             margin: '0 0 var(--space-1)',
             fontSize: 14,
             fontWeight: 600,
-            color: 'var(--chat-accent-primary-text)',
+            color: 'var(--text-1)',
           }}
         >
           Danger zone

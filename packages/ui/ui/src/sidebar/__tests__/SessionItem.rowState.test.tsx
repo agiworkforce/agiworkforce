@@ -132,26 +132,29 @@ describe('a Recents row says what has been done to the conversation', () => {
 
     renderRow();
     expect(screen.getByText('Quarterly revenue model').getAttribute('class')).toContain(
-      'font-medium',
+      'font-normal',
     );
     expect(itemLabels(openRowMenu())).toContain('Mark as unread');
   });
 
-  it('marks an unread row with a trailing dot that gives way to the row actions', () => {
-    const { unmount } = renderRow({ unread: true });
-    const dot = screen.getByTestId('session-unread-s1');
-    expect(dot.getAttribute('aria-hidden')).toBe('true');
-    expect(dot.className).toContain('bg-[var(--chat-info)]');
-    expect(dot.className).toContain('end-3');
-    expect(dot.className).toContain('group-hover:opacity-0');
-    expect(dot.className).toContain('group-focus-within:opacity-0');
+  it('says unread by weight and in its name, with no mark beside the title', () => {
+    renderRow({ unread: true });
     expect(rowLink().getAttribute('aria-label')).toBe('Quarterly revenue model, Unread');
-    unmount();
-
-    renderRow();
-    expect(screen.queryByTestId('session-unread-s1')).toBeNull();
+    expect(rowLink().querySelector('[class*="rounded-full"]')).toBeNull();
+    expect(rowLink().textContent).toBe('Quarterly revenue model');
   });
 
+  it('keeps the date for hover and focus, and reads it out with the row', () => {
+    renderRow({ updatedAt: new Date(Date.now() - 3 * 3_600_000).toISOString(), projectId: 'p1' });
+    const note = document.getElementById(rowLink().getAttribute('aria-describedby')!)!;
+    expect(note.textContent).toBe('3h ago in Atlas');
+    expect(rowLink().textContent).toBe('Quarterly revenue model');
+    const strip = note.parentElement as HTMLElement;
+    expect(strip.className).toContain('w-0');
+    expect(strip.className).toContain('group-hover:w-auto');
+    expect(strip.className).toContain('group-focus-within:w-auto');
+    expect(strip.contains(screen.getByLabelText(/^More options for/))).toBe(true);
+  });
   it('says a turn is still running in words, not only with a turning ring', () => {
     renderRow({ runState: 'running' });
     const marker = screen.getByTestId('session-running-s1');
@@ -163,11 +166,20 @@ describe('a Recents row says what has been done to the conversation', () => {
     const state = screen.getByTestId('session-needs-you-s1');
     expect(state.textContent).toBe('Needs you');
     expect(state.className).toContain('ms-auto');
-    expect(state.className).toContain('group-hover:invisible');
+    expect(state.className).toContain('group-hover:hidden');
     expect(screen.queryByTestId('session-running-s1')).toBeNull();
     expect(rowLink().getAttribute('aria-label')).toBe(
       'Quarterly revenue model, Needs you, Running',
     );
+  });
+
+  it('keeps the button of an open menu in its place when the pointer leaves the row', () => {
+    renderRow();
+    const strip = screen.getByLabelText(/^More options for/).closest('.w-0') as HTMLElement;
+    expect(strip).toBeTruthy();
+    openRowMenu();
+    expect(strip.className).toMatch(/(?:^| )w-auto(?: |$)/);
+    expect(strip.className).not.toMatch(/(?:^| )(?:w-0|overflow-hidden|opacity-0)(?: |$)/);
   });
 
   it('gives every row its own actions trigger, named for that conversation', () => {

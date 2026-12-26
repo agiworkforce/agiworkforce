@@ -20,6 +20,7 @@
     "./search-shortcut": "./src/sidebar/searchShortcut.ts",
     "./settings-nav": "./src/settings-nav.ts",
     "./sheet": "./src/primitives/Sheet.tsx",
+    "./sidebar-width": "./src/sidebar/width.ts",
     "./sonner": "./src/primitives/SonnerToaster.tsx",
     "./switch": "./src/primitives/Switch.tsx",
     "./network-error": "./src/lib/network-error.ts",

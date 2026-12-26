@@ -45,7 +45,7 @@ describe('the usage window name a host hands the sidebar', () => {
       />,
     );
 
-    const label = screen.getByTestId('sidebar-usage-label').textContent;
+    const label = screen.getByTestId('sidebar-usage-ring').closest('button')!.getAttribute('aria-label');
     expect(label).toBe('Cette semaine : 30 % utilisé');
     expect(label).not.toContain(window.windowLabel);
   });
@@ -80,10 +80,10 @@ describe('the usage window name a host hands the sidebar', () => {
       />,
     );
 
-    const button = screen.getByTestId('sidebar-usage-label').closest('button');
+    const button = screen.getByTestId('sidebar-usage-ring').closest('button');
     expect(button?.getAttribute('aria-label')).toBe(
       'Cette semaine : 30 % utilisé. Réinitialisation dans 3 h 5 min',
     );
-    expect(button?.getAttribute('title')).not.toContain('Resets');
+    expect(button?.getAttribute('aria-label')).not.toContain('Resets');
   });
 });

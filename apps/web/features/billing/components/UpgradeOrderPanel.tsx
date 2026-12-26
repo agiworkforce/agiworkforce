@@ -388,7 +388,7 @@ export function UpgradeOrderPanel({ plan, returnPath, onUpgraded }: UpgradeOrder
         aria-label="Order details"
         aria-busy={access === 'checking' || (access === 'order' && previewing)}
         aria-live="polite"
-        className="rounded-2xl border border-border bg-card p-5 text-sm"
+        className="rounded-xl border border-border bg-card p-5 text-sm"
       >
         <h2 className="mb-4 text-h4">Order details</h2>
 
@@ -573,7 +573,7 @@ export function UpgradeOrderPanel({ plan, returnPath, onUpgraded }: UpgradeOrder
           ) : null}
 
           {!previewing && (charge || amountDue || checkoutRequired) ? (
-            <p className="rounded-2xl border border-border bg-card p-4 text-sm text-muted-foreground">
+            <p className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
               {checkoutRequired?.trial
                 ? `Your free trial ends on ${formatRenewalDate(checkoutRequired.trial.convertsAt)}. You will then be charged ${formatMoney(checkoutRequired.trial.amountCents, checkoutRequired.currency)}/month + tax until you cancel. Cancel before ${formatRenewalDate(checkoutRequired.trial.convertsAt)} in Settings > Billing and you won't be charged.`
                 : charge?.renewsAt
@@ -590,7 +590,7 @@ export function UpgradeOrderPanel({ plan, returnPath, onUpgraded }: UpgradeOrder
           {checkoutRequired ? null : (
             <section
               aria-label="Payment method"
-              className="rounded-2xl border border-border bg-card p-4"
+              className="rounded-xl border border-border bg-card p-4"
             >
               <div className="flex items-center justify-between gap-4">
                 <div>

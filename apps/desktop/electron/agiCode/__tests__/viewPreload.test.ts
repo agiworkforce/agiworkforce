@@ -59,6 +59,22 @@ describe('what the Code view finds in its page', () => {
     expect(renderer.removeListener).toHaveBeenCalledWith(channel, listener);
   });
 
+  it('keeps a listener that fails from silencing the others, and refuses what is not a function', () => {
+    const reported = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const fails = new Error('no');
+    frame.onChange(() => {
+      throw fails;
+    });
+    const listener = renderer.on.mock.calls[0]![1];
+    expect(() => listener({}, FRAME)).not.toThrow();
+    expect(reported).toHaveBeenCalledWith(expect.any(String), fails);
+    reported.mockRestore();
+
+    for (const wrong of [null, undefined, 'x', {}])
+      expect(() => frame.onChange(wrong as unknown as () => void)).toThrow(TypeError);
+    expect(renderer.on).toHaveBeenCalledOnce();
+  });
+
   it('asks for the two places it may ask for', () => {
     frame.ask('home');
     frame.ask('settings');

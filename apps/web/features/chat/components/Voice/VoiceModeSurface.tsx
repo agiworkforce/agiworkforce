@@ -121,6 +121,7 @@ function VoiceToolApproval({
         {...(parameters ? { parameters } : {})}
         {...(review ? { review } : {})}
         decided={approval.deciding}
+        className="max-h-[40dvh]"
         onDecide={(callId, decision) => {
           const allowed = voiceDecision(decision);
           if (allowed) onDecide(callId, allowed);

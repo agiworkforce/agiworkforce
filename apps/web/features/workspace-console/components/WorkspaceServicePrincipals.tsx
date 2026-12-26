@@ -213,7 +213,7 @@ export function WorkspaceServicePrincipals() {
                     onClick={() => change(principal, !disabled)}
                     className={secondaryButtonClass}
                     style={{
-                      borderColor: 'currentColor',
+                      borderColor: 'var(--settings-border)',
                       color: disabled ? 'var(--text-1)' : 'var(--settings-destructive-text)',
                     }}
                   >

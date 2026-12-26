@@ -34,7 +34,7 @@ export default async function AdminPage() {
       <div className="mx-auto flex w-full max-w-6xl justify-end px-6 pt-6">
         <Link
           href="/admin/staff"
-          className="rounded-full border border-border px-4 py-1.5 text-sm text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground"
+          className="rounded-md border border-border px-4 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
           Staff access
         </Link>

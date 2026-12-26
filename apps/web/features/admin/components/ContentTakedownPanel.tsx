@@ -11,7 +11,7 @@ import { ACTION_CLASS, DESTRUCTIVE_CLASS } from '../lib/operator-styles';
 
 const TAKEDOWN_ENDPOINT = '/api/admin/takedown';
 
-const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
+const CARD_CLASS = 'rounded-xl border border-border bg-card p-5';
 const FIELD_CLASS =
   'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-border';
 

@@ -130,7 +130,7 @@ function GrowthChart({ points }: { points: OperatorOverview['growth'] }) {
   const total = points.reduce((sum, p) => sum + p.signups, 0);
 
   return (
-    <div className="rounded-2xl border border-border bg-card p-5">
+    <div className="rounded-xl border border-border bg-card p-5">
       <div className="flex items-baseline justify-between">
         <h2 className="text-h5">Signups, last 30 days</h2>
         <span className="text-sm text-muted-foreground">
@@ -161,7 +161,7 @@ function GrowthChart({ points }: { points: OperatorOverview['growth'] }) {
 
 function StatCard({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <div className="rounded-2xl border border-border bg-card p-5">
+    <div className="rounded-xl border border-border bg-card p-5">
       <p className="text-sm text-muted-foreground">{label}</p>
       <p className="mt-1 text-3xl font-semibold tabular-nums">{value}</p>
       {sub ? <p className="mt-1 text-sm text-muted-foreground">{sub}</p> : null}
@@ -582,7 +582,7 @@ export function OperatorDashboardPage() {
                 inputMode="numeric"
                 value={grantAmount}
                 onChange={(event) => setGrantAmount(event.target.value)}
-                className="w-40 rounded-compact border border-border bg-background px-3 py-1.5 text-sm text-foreground"
+                className="w-40 rounded-md border border-border bg-background px-3 py-1.5 text-sm text-foreground"
               />
             </label>
             <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm text-muted-foreground">
@@ -591,7 +591,7 @@ export function OperatorDashboardPage() {
                 value={grantReason}
                 onChange={(event) => setGrantReason(event.target.value)}
                 maxLength={280}
-                className="rounded-compact border border-border bg-background px-3 py-1.5 text-sm text-foreground"
+                className="rounded-md border border-border bg-background px-3 py-1.5 text-sm text-foreground"
               />
             </label>
           </div>
@@ -617,7 +617,7 @@ export function OperatorDashboardPage() {
 
       {tab === 'accounts' ? (
         users ? (
-          <div className="overflow-x-auto rounded-2xl border border-border">
+          <div className="overflow-x-auto rounded-xl border border-border">
             <table className="w-full min-w-[720px] text-sm">
               <thead className="bg-card text-start">
                 <tr>

@@ -392,7 +392,7 @@ vi.mock('@agiworkforce/ui', async (importOriginal) => {
           {children}
         </button>
       ),
-    DropdownMenuLabel: () => null,
+    DropdownMenuLabel: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
     DropdownMenuSeparator: () => null,
     DropdownMenuSub: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
     DropdownMenuSubTrigger: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
@@ -1088,19 +1088,19 @@ describe('WebAppShell responsive navigation', () => {
   });
 
   /**
-   * SHELL-NAV-IA-006: the chat shell offered free-tier users a "Free plan /
-   * Upgrade" pill and an Upgrade badge in the account footer; this lighter
+   * SHELL-NAV-IA-006: the chat shell offered free-tier users an Upgrade
+   * in the account footer; this lighter
    * shell (/tasks, /chat/library, /chat/projects, /chat/schedules) rendered
    * neither, so leaving /chat removed the only in-product upgrade route.
    */
-  it('free tier: offers the upgrade nudge and routes it to billing', () => {
+  it('free tier: names the plan, offers one Upgrade beside it and routes it to billing', () => {
     render(
       <WebAppShell>
         <main>content</main>
       </WebAppShell>,
     );
 
-    expect(screen.getByText('Free plan')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Account menu for/ })).toHaveTextContent('Free');
     expect(screen.getAllByText('Upgrade')).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: 'Upgrade' }));
     expect(settingsModalState.openSettings).toHaveBeenCalledWith('billing');

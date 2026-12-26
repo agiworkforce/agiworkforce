@@ -1150,14 +1150,14 @@ export function SchedulesPage({
         {listStatus === 'loading' && (
           <section role="status" aria-label="Loading schedules" className="space-y-4">
             {[0, 1, 2].map((item) => (
-              <Skeleton key={item} className="h-52 w-full rounded-2xl" />
+              <Skeleton key={item} className="h-52 w-full rounded-xl" />
             ))}
             <span className="sr-only">Loading schedules…</span>
           </section>
         )}
 
         {listStatus === 'error' && (
-          <section className="rounded-2xl border border-border bg-card p-6 text-center">
+          <section className="rounded-xl border border-border bg-card p-6 text-center">
             <p role="alert" className="text-sm text-danger">
               {listError ?? 'Schedules could not be loaded.'}
               {/check your connection/i.test(listError ?? '')
@@ -1177,7 +1177,7 @@ export function SchedulesPage({
         )}
 
         {listStatus === 'success' && sortedSchedules.length === 0 && (
-          <section className="rounded-2xl border border-dashed border-border bg-card px-6 py-16 text-center max-md:px-4 max-md:py-10">
+          <section className="rounded-xl border border-dashed border-border bg-card px-6 py-16 text-center max-md:px-4 max-md:py-10">
             <CalendarClock className="mx-auto h-9 w-9 text-muted-foreground" aria-hidden="true" />
             <h2 className="mt-4 text-xl font-semibold">
               {scope ? 'No scheduled tasks in this project yet' : 'No schedules yet'}
@@ -1220,7 +1220,7 @@ export function SchedulesPage({
             <section
               id="schedule-template-gallery"
               aria-labelledby="schedule-template-gallery-heading"
-              className="rounded-2xl border border-border bg-card p-5"
+              className="rounded-xl border border-border bg-card p-5"
             >
               <div className="flex items-start justify-between gap-3">
                 <h2
@@ -1337,7 +1337,7 @@ export function SchedulesPage({
               </p>
             )}
             {filteredSchedules.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-border bg-card px-6 py-10 text-center">
+              <div className="rounded-xl border border-dashed border-border bg-card px-6 py-10 text-center">
                 <p className="text-sm text-muted-foreground">
                   No {statusFilter === 'all' ? '' : `${statusFilterLabel.toLowerCase()} `}
                   schedules{projectFilter === 'all' ? '' : ` in ${projectFilterLabel}`}

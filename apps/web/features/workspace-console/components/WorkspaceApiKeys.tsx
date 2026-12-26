@@ -128,7 +128,10 @@ function KeyRow({
           disabled={revoking}
           onClick={() => onRevoke(apiKey)}
           className={secondaryButtonClass}
-          style={{ borderColor: 'currentColor', color: 'var(--settings-destructive-text)' }}
+          style={{
+            borderColor: 'var(--settings-border)',
+            color: 'var(--settings-destructive-text)',
+          }}
         >
           {revoking ? 'Revoking…' : 'Revoke'}
         </button>

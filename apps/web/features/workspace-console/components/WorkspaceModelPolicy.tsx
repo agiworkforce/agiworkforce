@@ -60,7 +60,7 @@ function EffectiveChip({ state }: { state: Effective }) {
       className="shrink-0 rounded-sm border px-1.5 py-0.5 text-caption"
       style={{
         color: alarming ? 'var(--settings-destructive-text)' : 'var(--text-3)',
-        borderColor: alarming ? 'currentColor' : 'var(--settings-border)',
+        borderColor: 'var(--settings-border)',
       }}
     >
       {text}
@@ -228,7 +228,8 @@ export function WorkspaceModelPolicy() {
                     }
                     className="rounded-md border px-2.5 py-1 text-caption transition-colors hover:bg-[var(--bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
                     style={{
-                      borderColor: allowed ? 'currentColor' : 'var(--settings-border)',
+                      borderColor: 'var(--settings-border)',
+                      background: allowed ? 'var(--surface-active)' : undefined,
                       color: allowed ? 'var(--text-1)' : 'var(--text-3)',
                     }}
                   >
@@ -250,7 +251,8 @@ export function WorkspaceModelPolicy() {
                     }
                     className="rounded-md border px-2.5 py-1 text-caption transition-colors hover:bg-[var(--bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
                     style={{
-                      borderColor: blocked ? 'currentColor' : 'var(--settings-border)',
+                      borderColor: 'var(--settings-border)',
+                      background: blocked ? 'var(--surface-active)' : undefined,
                       color: blocked ? 'var(--settings-destructive-text)' : 'var(--text-3)',
                     }}
                   >
@@ -343,7 +345,8 @@ export function WorkspaceModelPolicy() {
                       }
                       className="rounded-md border px-2.5 py-1 text-caption transition-colors hover:bg-[var(--bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
                       style={{
-                        borderColor: explicitlyAllowed ? 'currentColor' : 'var(--settings-border)',
+                        borderColor: 'var(--settings-border)',
+                        background: explicitlyAllowed ? 'var(--surface-active)' : undefined,
                         color: explicitlyAllowed ? 'var(--text-1)' : 'var(--text-3)',
                       }}
                     >
@@ -364,7 +367,8 @@ export function WorkspaceModelPolicy() {
                       }
                       className="rounded-md border px-2.5 py-1 text-caption transition-colors hover:bg-[var(--bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
                       style={{
-                        borderColor: explicitlyBlocked ? 'currentColor' : 'var(--settings-border)',
+                        borderColor: 'var(--settings-border)',
+                        background: explicitlyBlocked ? 'var(--surface-active)' : undefined,
                         color: explicitlyBlocked
                           ? 'var(--settings-destructive-text)'
                           : 'var(--text-3)',

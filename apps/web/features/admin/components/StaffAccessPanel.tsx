@@ -20,7 +20,7 @@ const ROLES_PATH = '/api/admin/staff-roles';
 const LIMITS_PATH = '/api/admin/staff-roles/limits';
 const LIMITS_RESOURCE_ID = 'staff_limits';
 
-const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
+const CARD_CLASS = 'rounded-xl border border-border bg-card p-5';
 const FIELD_CLASS =
   'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-border';
 const QUIET_BUTTON_CLASS =

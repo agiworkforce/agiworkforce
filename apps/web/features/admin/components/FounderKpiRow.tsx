@@ -33,7 +33,7 @@ function KpiCard<T>({
   sub?: (value: T) => ReactNode;
 }) {
   return (
-    <div role="group" aria-label={label} className="rounded-2xl border border-border bg-card p-5">
+    <div role="group" aria-label={label} className="rounded-xl border border-border bg-card p-5">
       <p className="text-sm text-muted-foreground">{label}</p>
       {kpi.state === 'value' ? (
         <>

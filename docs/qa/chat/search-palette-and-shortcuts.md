@@ -38,7 +38,7 @@ First run: to confirm
 
 - Start: `http://localhost:3000/chat`, signed in as `premium`, window 1280 by 800, gate on Normal.
 - State: two chats made with `QA echo lantern` and `QA echo harbor`. The search history is empty, or note what it holds.
-- Anchors: the magnifier in the sidebar; the message box.
+- Anchors: "Search" in the sidebar; the message box.
 
 ### Steps
 

@@ -153,6 +153,7 @@
     "rename": "名前を変更",
     "renameProject": "プロジェクト名を変更",
     "restore": "復元",
+    "resize": "リストの幅",
     "running": "実行中",
     "unread": "未読",
     "noPinnedChats": "ピン留めされたチャットはまだありません",
@@ -672,7 +673,12 @@
     "leftWaiting": "離れたチャットに、送信待ちのメッセージが残っています。そのチャットをもう一度開くまで送信されません。"
   },
   "question": {
-    "sendFailed": "回答は送信されませんでした。もう一度お試しください。"
+    "sendFailed": "回答は送信されませんでした。もう一度お試しください。",
+    "position": "質問 {{position}} / {{count}}",
+    "writeInstead": "代わりにメッセージを書く",
+    "writeInsteadHint": "送信するとこの質問は閉じます。",
+    "answer": "回答する",
+    "waiting": "回答を待っています"
   },
   "editMessageTooLong": "{{over}} 文字超えています。1 件のメッセージは {{limit}} 文字までです。保存するには短くしてください。",
   "reportResponse": {

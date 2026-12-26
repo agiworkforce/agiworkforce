@@ -16,6 +16,15 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - A chat in the list that waits for you says "Needs you" at the end of its row.
 - Home and Code are two marks at the top right of the list, a house and two brackets.
 - In AGI Desktop on a Mac, the controls at the top move to the left edge while the window fills the screen, and the row there holds back, forward, notifications and the switch between Home and Code.
+- Short messages at the top of the screen are plain cards in the same font, with only the sign in front in colour.
+- Billing, workspace, staff, schedule, agent and shared pages have the same corners, lines and buttons as the rest. A field you type in gets a stronger grey line, and no button or notice has a red or yellow frame.
+- The sign-in page of the desktop app starts like the website: other accounts first, then Log in and Sign up. The email field comes after Log in, and Back leads to the first page.
+
+### Fixed
+
+- Opening Security or Voice from a link no longer pushes the title and the close button of the settings window out of view.
+- An error in shared links, archived chats, recently deleted chats and published pages is shown in red, not in the blue of a link.
+- The workspace menu names single sign-on only once it is available.
 
 ## [Unreleased, new look in VS Code], 2026-12-26
 

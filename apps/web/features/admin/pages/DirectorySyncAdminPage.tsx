@@ -461,7 +461,7 @@ export default function DirectorySyncAdminPage({
             <button
               type="button"
               onClick={() => setRemovalReceipt(null)}
-              className="rounded-compact border border-border px-3 py-1 text-sm text-foreground"
+              className="rounded-md border border-border px-3 py-1 text-sm text-foreground"
             >
               Dismiss
             </button>
@@ -470,7 +470,7 @@ export default function DirectorySyncAdminPage({
 
         {loading ? <p className="text-sm text-muted-foreground">Loading directory sync…</p> : null}
 
-        <section className="rounded-md border border-border bg-card p-5">
+        <section className="rounded-xl border border-border bg-card p-5">
           <h2 className="text-h4 text-foreground">Connections</h2>
           {readFailed.connections ? (
             <p className="mt-2 text-sm text-muted-foreground">The connections could not be read.</p>
@@ -481,7 +481,7 @@ export default function DirectorySyncAdminPage({
               {connections.map((connection) => (
                 <li
                   key={connection.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-compact border border-border p-3"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border p-3"
                 >
                   <div>
                     <p className="text-sm text-foreground">
@@ -505,7 +505,7 @@ export default function DirectorySyncAdminPage({
                         onConfirm: () => deleteConnection(connection.id),
                       })
                     }
-                    className="rounded-compact border border-border px-3 py-1 text-sm text-danger-text disabled:opacity-50"
+                    className="rounded-md border border-border px-3 py-1 text-sm text-danger-text disabled:opacity-50"
                   >
                     Remove
                   </button>
@@ -520,7 +520,7 @@ export default function DirectorySyncAdminPage({
               <select
                 value={provider}
                 onChange={(event) => setProvider(event.target.value)}
-                className="rounded-compact border border-input bg-background px-2 py-1 text-sm text-foreground"
+                className="rounded-md border border-input bg-background px-2 py-1 text-sm text-foreground"
               >
                 {PROVIDERS.map((entry) => (
                   <option key={entry.value} value={entry.value}>
@@ -536,7 +536,7 @@ export default function DirectorySyncAdminPage({
                 onChange={(event) => setDirectoryId(event.target.value)}
                 required
                 maxLength={255}
-                className="rounded-compact border border-input bg-background px-2 py-1 text-sm text-foreground"
+                className="rounded-md border border-input bg-background px-2 py-1 text-sm text-foreground"
               />
             </label>
             <label className="flex flex-col gap-1 text-sm text-muted-foreground">
@@ -545,20 +545,20 @@ export default function DirectorySyncAdminPage({
                 value={displayName}
                 onChange={(event) => setDisplayName(event.target.value)}
                 maxLength={255}
-                className="rounded-compact border border-input bg-background px-2 py-1 text-sm text-foreground"
+                className="rounded-md border border-input bg-background px-2 py-1 text-sm text-foreground"
               />
             </label>
             <button
               type="submit"
               disabled={busy}
-              className="rounded-compact bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+              className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
             >
               Add connection
             </button>
           </form>
         </section>
 
-        <section className="rounded-md border border-border bg-card p-5">
+        <section className="rounded-xl border border-border bg-card p-5">
           <h2 className="text-h4 text-foreground">SCIM tokens</h2>
           <p className="mt-2 text-sm text-muted-foreground">
             A token is shown once, when it is minted. Only its hash is stored, so it cannot be
@@ -581,7 +581,7 @@ export default function DirectorySyncAdminPage({
               {tokens.map((token) => (
                 <li
                   key={token.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-compact border border-border p-3"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border p-3"
                 >
                   <div>
                     <p className="text-sm text-foreground">
@@ -608,7 +608,7 @@ export default function DirectorySyncAdminPage({
                           onConfirm: () => revokeToken(token.id),
                         })
                       }
-                      className="rounded-compact border border-border px-3 py-1 text-sm text-danger-text disabled:opacity-50"
+                      className="rounded-md border border-border px-3 py-1 text-sm text-danger-text disabled:opacity-50"
                     >
                       Revoke
                     </button>
@@ -625,7 +625,7 @@ export default function DirectorySyncAdminPage({
                 value={tokenConnectionId}
                 onChange={(event) => setTokenConnectionId(event.target.value)}
                 required
-                className="rounded-compact border border-input bg-background px-2 py-1 text-sm text-foreground"
+                className="rounded-md border border-input bg-background px-2 py-1 text-sm text-foreground"
               >
                 <option value="">Select a connection</option>
                 {connections.map((connection) => (
@@ -642,20 +642,20 @@ export default function DirectorySyncAdminPage({
                 onChange={(event) => setTokenName(event.target.value)}
                 required
                 maxLength={120}
-                className="rounded-compact border border-input bg-background px-2 py-1 text-sm text-foreground"
+                className="rounded-md border border-input bg-background px-2 py-1 text-sm text-foreground"
               />
             </label>
             <button
               type="submit"
               disabled={busy || connections.length === 0}
-              className="rounded-compact bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+              className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
             >
               Mint token
             </button>
           </form>
         </section>
 
-        <section className="rounded-md border border-border bg-card p-5">
+        <section className="rounded-xl border border-border bg-card p-5">
           <h2 className="text-h4 text-foreground">Group role mapping</h2>
           <p className="mt-2 text-sm text-muted-foreground">
             A provisioned user gets the strongest role among the groups they belong to. Leave a
@@ -679,7 +679,7 @@ export default function DirectorySyncAdminPage({
               {groups.map((group) => (
                 <li
                   key={group.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-compact border border-border p-3"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border p-3"
                 >
                   <div>
                     <p className="text-sm text-foreground">{group.display_name}</p>
@@ -701,7 +701,7 @@ export default function DirectorySyncAdminPage({
                           event.target.value === '' ? null : (event.target.value as MappedRole),
                         )
                       }
-                      className="rounded-compact border border-input bg-background px-2 py-1 text-sm text-foreground disabled:opacity-50"
+                      className="rounded-md border border-input bg-background px-2 py-1 text-sm text-foreground disabled:opacity-50"
                     >
                       <option value="">No mapping (member)</option>
                       {mappableRoles.map((role) => (
@@ -717,7 +717,7 @@ export default function DirectorySyncAdminPage({
           )}
         </section>
 
-        <section className="rounded-md border border-border bg-card p-5">
+        <section className="rounded-xl border border-border bg-card p-5">
           <h2 className="text-h4 text-foreground">Recent IdP activity</h2>
           {readFailed.connections ? (
             <p className="mt-2 text-sm text-muted-foreground">The activity could not be read.</p>

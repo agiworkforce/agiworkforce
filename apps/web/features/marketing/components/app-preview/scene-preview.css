@@ -157,6 +157,12 @@
   color: var(--chat-bg);
 }
 
+:is([data-design='agi'], [data-site]) .agi-scene-btn[data-allow] {
+  border-color: var(--action-primary);
+  background: var(--action-primary);
+  color: var(--action-primary-foreground);
+}
+
 :is([data-design='agi'], [data-site]) .agi-scene-btn[data-idle] {
   border-color: transparent;
   background: var(--chat-surface-hover);
@@ -1190,7 +1196,7 @@
   border: 1px solid var(--chat-border);
   border-radius: calc(var(--u) * 8);
   background: var(--chat-code-bg);
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-family: var(--chat-font-mono);
   font-size: calc(var(--u) * 12);
 }
 
@@ -1214,11 +1220,6 @@
   display: inline-flex;
   flex: none;
   gap: calc(var(--u) * 6);
-}
-
-:is([data-design='agi'], [data-site]) .agi-scene-tool-play {
-  inline-size: calc(var(--u) * 10);
-  block-size: calc(var(--u) * 10);
 }
 
 :is([data-design='agi'], [data-site]) .agi-scene-tool-label {
@@ -1593,7 +1594,7 @@
 }
 
 :is([data-design='agi'], [data-site]) .agi-scene-slash code {
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-family: var(--chat-font-mono);
   font-size: calc(var(--u) * 14);
   font-weight: 600;
 }

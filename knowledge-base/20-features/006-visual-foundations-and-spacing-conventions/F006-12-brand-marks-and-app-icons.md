@@ -61,7 +61,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Where to find it**
 
-- Web: sidebar wordmark with the AGI mark, browser tab icon, install-to-home-screen icon. (apps/web/shared/components/layout/SidebarBrandRow.tsx:6-17; apps/web/app/manifest.ts)
+- Web: sidebar wordmark with the AGI mark, browser tab icon, install-to-home-screen icon. (apps/web/shared/components/agi/SidebarWordmark.tsx; apps/web/app/manifest.ts)
 - Desktop: macOS Dock and app bundle icon. (apps/desktop/electron-builder.yml:70-71; electron/main.ts:2592-2593)
 - Mobile: home screen icon, Android adaptive icon, notification icon, loading mark. (apps/mobile/app.config.js:143,159,295-296)
 - VS Code: marketplace icon and chat icon. (apps/extension-vscode/package.json:84; src/__tests__/brandAssets.test.ts)
@@ -98,7 +98,7 @@ From reading the code. Not a test result.
 
 - Web manifest uses PRODUCT_BRAND for name and lists 192, 512 and 180 pixel icons; background and theme colour near black. (apps/web/app/manifest.ts:4-30)
 - Web files present: logo-192.png, logo-512.png, apple-touch-icon.png, app/icon.png, favicon.ico. (apps/web/public listing; apps/web/app listing)
-- Web sidebar shows AgiMark with the wordmark. (SidebarBrandRow.tsx:5-17; shared/components/agi/SidebarWordmark.tsx:5,14)
+- Web sidebar shows AgiMark with the wordmark. (shared/components/agi/SidebarWordmark.tsx:5,14)
 - Shared mark has a moving shine, paused by data-paused, hidden ribbon and no animation under OS reduced motion. (foundation.css:540-592)
 - Desktop mac build uses electron/resources/icon.icns; Dock icon set from assets/app-icon.png when present. (electron-builder.yml:70-71; main.ts:2592-2593)
 - Mobile config sets icon, Android adaptive icon (background colour #070B14) and notification icon. (app.config.js:143,159,295-296 and notification plugin block)
@@ -152,7 +152,6 @@ From reading the code. Not a test result.
 |---|---|---|---|
 | config | web manifest | `apps/web/app/manifest.ts` | Name, colours and three icon sizes. |
 | other | web icon files | `apps/web/public/logo-512.png` | Install icons (also logo-192.png, apple-touch-icon.png, app/icon.png, app/favicon.ico). |
-| component | SidebarBrandRow | `apps/web/shared/components/layout/SidebarBrandRow.tsx` | Sidebar wordmark and bell. |
 | component | SidebarWordmark | `apps/web/shared/components/agi/SidebarWordmark.tsx` | Draws AgiMark with the wordmark. |
 | component | AgiMark (web) | `apps/web/shared/components/agi/AgiMark.tsx` | Re-exports AgiMark from packages/ui. |
 | config | mark animation CSS | `packages/ui/design-tokens/src/foundation.css` | agi-mark-shine and ribbon styles; reduced-motion rule (540-592). |
@@ -207,7 +206,6 @@ From reading the code. Not a test result.
 | Reduced motion | Ribbon hidden and shine animation off (web); static mark (mobile). | foundation.css:585-592; AgiMark.tsx:82-94 |
 | Paused mark | data-paused pauses the shine. | foundation.css:572-574 |
 | Desktop icon missing | Dock icon is only set when the image is not empty. | main.ts:2592-2593 |
-| Narrow sidebar (web) | Brand row is the container the wordmark measures so the name steps aside before the bell. | SidebarBrandRow.test.tsx:11 |
 | Offline, error, loading | not handled in the code for icons (static files). | apps/web/app/manifest.ts (static list only) |
 
 ## 9. Verification
@@ -217,7 +215,6 @@ What has actually been seen by a person is in the Status table above. This secti
 **Existing tests**
 
 - `apps/web/app/brand-assets.test.ts`: Browser icon uses the symbol artwork; favicon is multi-resolution.
-- `apps/web/shared/components/layout/__tests__/SidebarBrandRow.test.tsx`: Wordmark container measuring.
 - `apps/extension/__tests__/brand-icons.test.ts`: Symbol artwork present and 16, 32, 48, 128 px manifest icons.
 - `apps/extension-vscode/src/__tests__/brandAssets.test.ts`: Symbol 512px, icon 128px, chat icon 32px, removed placeholder files.
 - `apps/extension/__tests__/manifest-contract.test.ts`: Manifest contract (detail not opened).

@@ -262,6 +262,7 @@ import {
 } from '@/lib/hooks/useChatStream';
 import { hasPendingMessageApproval } from '../../lib/pending-approval';
 import { ToolApprovalCard } from '../approvals/ToolApprovalCard';
+import { useApprovalDock } from '../approvals/ApprovalDock';
 import { ConnectorInputRequestForm } from '@/features/connectors/components/ConnectorInputRequestForm';
 import { OfficialConnectorLogo } from '@/features/connectors/components/OfficialConnectorLogo';
 import { CONNECTORS } from '@/features/connectors/data/connectors';
@@ -1158,8 +1159,33 @@ const MessageBubbleComponent = function MessageBubble({
     },
     [message.id, resolveToolApproval],
   );
+  const { t } = useUiTranslation('chat');
+  const approvalDock = useApprovalDock();
+  const askedAtMessageBox = approvalDock?.holdsTurn(message.id) ?? false;
+  const questionOnShow = askedAtMessageBox && approvalDock?.shownKey != null;
+  const resumeQuestion = askedAtMessageBox ? (approvalDock?.resume ?? null) : null;
+  const approvalAction = useMemo(
+    () =>
+      resumeQuestion ? (
+        <button
+          type="button"
+          onClick={resumeQuestion}
+          className="rounded-md px-2 py-1 text-sm font-medium text-[var(--chat-accent-primary-text)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11"
+        >
+          {t('question.answer', 'Answer')}
+        </button>
+      ) : null,
+    [resumeQuestion, t],
+  );
   const renderApprovalRequest = useCallback(
     (toolCallId: string) => {
+      if (approvalDock?.holds(message.id, toolCallId)) {
+        return (
+          <p className="py-1 text-muted-foreground">
+            {t('question.waiting', 'Waiting for your answer')}
+          </p>
+        );
+      }
       if (!resolveToolApproval || approvalTurnExpired) return null;
       const tool = message.metadata?.tools?.find(
         (candidate) => candidate.toolCallId === toolCallId,
@@ -1184,11 +1210,21 @@ const MessageBubbleComponent = function MessageBubble({
         />
       );
     },
-    [approvalTurnExpired, handleToolDecision, message.metadata?.tools, resolveToolApproval],
+    [
+      approvalDock,
+      approvalTurnExpired,
+      handleToolDecision,
+      message.id,
+      message.metadata?.tools,
+      resolveToolApproval,
+      t,
+    ],
   );
   const approvalHandlers = resolveToolApproval
     ? {
         renderApprovalRequest,
+        approvalAskedElsewhere: askedAtMessageBox,
+        approvalAction,
         onApprove: handleApproveTool,
         onReject: handleRejectTool,
         expired: approvalTurnExpired,
@@ -1288,7 +1324,6 @@ const MessageBubbleComponent = function MessageBubble({
     return '';
   });
 
-  const { t } = useUiTranslation('chat');
   const [reportDialogOpen, setReportDialogOpen] = useState(false);
   const [moreActionsOpen, setMoreActionsOpen] = useState(false);
   const reported = useReportedResponsesStore((state) => state.messageIds.includes(message.id));
@@ -3132,6 +3167,7 @@ const MessageBubbleComponent = function MessageBubble({
           {!isUser &&
             activityTimeline &&
             !generationOnlyActivity &&
+            !(askedAtMessageBox && !canonicalOwnsToolActivity) &&
             !voiceModeActive &&
             !message.metadata?.research && (
               <AgentActivityTimeline
@@ -3171,6 +3207,8 @@ const MessageBubbleComponent = function MessageBubble({
                 {...(stepImagesFor ? { stepImagesFor } : {})}
                 renderInputRequest={renderActivityInputRequest}
                 renderApprovalRequest={renderApprovalRequest}
+                approvalAskedElsewhere={askedAtMessageBox}
+                approvalAction={approvalAction}
                 renderConnectorMark={renderConnectorStepMark}
                 {...connectRetryHandler}
               />
@@ -4161,7 +4199,7 @@ const MessageBubbleComponent = function MessageBubble({
               </div>
             )}
 
-          {awaitingApproval && (
+          {awaitingApproval && !askedAtMessageBox && (
             <div className="mt-2">
               <TranscriptNotice
                 role="status"
@@ -4256,13 +4294,13 @@ const MessageBubbleComponent = function MessageBubble({
                 data-testid="message-action-row"
                 className={cn(
                   'flex min-w-0 max-w-full flex-wrap items-center gap-0 transition-opacity',
-                  ACTION_ROW_MIN_HEIGHT,
+                  !questionOnShow && ACTION_ROW_MIN_HEIGHT,
                   isUser || !isLatestTurn
                     ? 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 has-[[aria-expanded=true]]:opacity-100 [@media(hover:none)]:opacity-100'
                     : 'opacity-100',
                 )}
               >
-                {!message.isStreaming && (
+                {!message.isStreaming && !questionOnShow && (
                   <TooltipProvider delayDuration={300}>
                     {isUser && onRegenerate && !voiceModeActive && (
                       <Tooltip>

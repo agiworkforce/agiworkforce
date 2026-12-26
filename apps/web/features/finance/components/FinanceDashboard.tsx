@@ -375,7 +375,7 @@ export function FinanceDashboard() {
             onClick={() => setPeriod(option)}
             className={
               period === option
-                ? 'min-h-9 rounded-md border border-foreground bg-foreground px-3 text-sm font-medium text-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+                ? 'min-h-9 rounded-md border border-border bg-[var(--chat-surface-selected)] px-3 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
                 : 'min-h-9 rounded-md border border-border px-3 text-sm text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
             }
           >

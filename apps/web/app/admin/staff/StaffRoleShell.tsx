@@ -67,13 +67,13 @@ function panelFor(id: StaffPanelId, role: StaffRole): ReactNode {
         <div className="flex flex-wrap gap-2">
           <a
             href={REFUNDS_PATH}
-            className="self-start rounded-full border border-border px-4 py-1.5 text-sm transition-colors hover:border-foreground/20"
+            className="self-start rounded-md border border-border px-4 py-1.5 text-sm transition-colors hover:bg-muted"
           >
             Refunds and disputes
           </a>
           <a
             href={SUPPORT_REFUND_REVIEW_PATH}
-            className="self-start rounded-full border border-border px-4 py-1.5 text-sm transition-colors hover:border-foreground/20"
+            className="self-start rounded-md border border-border px-4 py-1.5 text-sm transition-colors hover:bg-muted"
           >
             Support refund reviews
           </a>

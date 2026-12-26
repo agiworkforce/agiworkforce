@@ -59,10 +59,8 @@
 }
 
 /* Beside the window buttons and history controls the first row has room for
-   nothing, so it stays the empty strip and the title and the tools take a second
-   row that starts at the rail edge. The labelled Home and Code switch is too
-   wide for what is left of the strip, so it sits below the header, as it does
-   in the sidebar on Home. */
+   nothing, so it stays the empty strip, and the title and the Home and Code
+   switch take a second row that starts at the rail edge. */
 :global(html[data-desktop-host^='electron-darwin'][data-host-navigation])
   .railTop[data-sidebar-region='header-first-row'] {
   display: grid;
@@ -87,37 +85,11 @@
   grid-row: 2;
 }
 
-/* The same labelled switch the sidebar shows on Home, in the same place. */
-.surfaceSwitch {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 2px;
-  margin: 0 4px 8px;
-  padding: 2px;
-  border: 1px solid var(--chat-border-subtle);
-  border-radius: var(--chat-radius-md);
-}
-
-.surfaceSegment {
-  display: flex;
-  height: 32px;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--chat-radius-sm);
-  color: var(--chat-text-secondary);
-  font-size: 14px;
-  font-weight: 500;
-  text-decoration: none;
-}
-
-.surfaceSegment:hover {
-  background: var(--chat-surface-hover);
-  color: var(--chat-text-primary);
-}
-
-.surfaceSegmentActive {
-  background: var(--chat-surface-hover);
-  color: var(--chat-text-primary);
+:global(html[data-desktop-host^='electron-darwin'][data-host-navigation])
+  .railTop[data-sidebar-region='header-first-row']
+  .railSwitch {
+  grid-column: 3;
+  grid-row: 2;
 }
 
 .railRow {

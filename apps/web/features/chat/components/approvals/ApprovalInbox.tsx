@@ -29,7 +29,11 @@ import {
 import { humanizeToolName } from '../messages/ToolTimeline';
 import { isAwaitingToolApproval } from '../../lib/pending-approval';
 import { cn } from '@shared/lib/utils';
-import { ToolApprovalActionDetails, ToolApprovalFacts } from './ToolApprovalActionDetails';
+import {
+  ToolApprovalActionDetails,
+  ToolApprovalChange,
+  ToolApprovalFacts,
+} from './ToolApprovalActionDetails';
 
 export interface PendingApprovalItem {
   assistantMessageId: string;
@@ -128,7 +132,7 @@ export function collectPendingApprovals(messages: Message[]): PendingApprovalIte
   return approvals;
 }
 
-function approvalKey(item: PendingApprovalItem) {
+export function approvalKey(item: Pick<PendingApprovalItem, 'assistantMessageId' | 'toolCallId'>) {
   return `${item.assistantMessageId}:${item.toolCallId}`;
 }
 
@@ -207,7 +211,7 @@ export function ApprovalInbox({
 
         {approvals.length === 0 ? (
           <div className="px-4 py-8 text-center text-sm text-muted-foreground">
-            New requests will appear here and inline in the conversation.
+            New requests appear here and at the message box.
           </div>
         ) : (
           <div className="max-h-[min(30rem,70vh)] overflow-y-auto p-2">
@@ -222,7 +226,9 @@ export function ApprovalInbox({
                   <h3 className="break-words text-sm font-semibold">{`${item.label}?`}</h3>
                   <ToolApprovalFacts request={item.request} destructive={effective.destructive} />
 
-                  <ToolApprovalActionDetails parameters={item.parameters} />
+                  <ToolApprovalChange label={item.label} className="-mx-4 mt-3 max-h-60">
+                    <ToolApprovalActionDetails parameters={item.parameters} />
+                  </ToolApprovalChange>
 
                   {expired ? (
                     <div className="mt-3 rounded-md bg-muted px-2.5 py-2 text-sm text-warning-text">

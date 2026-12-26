@@ -224,7 +224,7 @@ export default function WorkspaceDeletionPage() {
         ) : null}
 
         {workspace ? (
-          <section className="rounded-md border border-border bg-card p-5">
+          <section className="rounded-xl border border-border bg-card p-5">
             <h2 className="text-h4 text-foreground">{workspace.name}</h2>
             <p className="mt-1 text-sm text-muted-foreground">
               {workspace.slug},{' '}
@@ -247,7 +247,7 @@ export default function WorkspaceDeletionPage() {
                     type="button"
                     disabled={busy || !isOwner}
                     onClick={() => void cancelDeletion(workspace.id)}
-                    className="self-start rounded-compact border border-border px-3 py-2 text-sm text-foreground disabled:opacity-50"
+                    className="self-start rounded-md border border-border px-3 py-2 text-sm text-foreground disabled:opacity-50"
                   >
                     Cancel deletion and keep this workspace
                   </button>
@@ -277,12 +277,12 @@ export default function WorkspaceDeletionPage() {
                   value={typedConfirmation}
                   onChange={(event) => setTypedConfirmation(event.target.value)}
                   autoComplete="off"
-                  className="w-full rounded-compact border border-border bg-background px-3 py-2 text-sm"
+                  className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
                 />
                 <button
                   type="submit"
                   disabled={busy || !confirmationMatches || !isOwner}
-                  className="self-start rounded-compact border border-border px-3 py-2 text-sm text-danger-text disabled:opacity-50"
+                  className="self-start rounded-md border border-border px-3 py-2 text-sm text-danger-text disabled:opacity-50"
                 >
                   Schedule deletion
                 </button>

@@ -457,7 +457,7 @@ function OwnedAdvancedAccountSecurityPanel({ session }: { session: SessionAuthor
         <CardDescription className="text-xs">
           {status?.state === 'enrolled'
             ? `On since ${formatWhen(status.enrolledAt)}. Every sign-in needs one of your passkeys or security keys.`
-            : 'For accounts at higher risk. Sign-in needs a passkey or security key; recovery is stricter.'}
+            : 'For accounts that others may try to break into. Sign-in needs a passkey or security key; recovery is stricter.'}
         </CardDescription>
       </CardHeader>
 

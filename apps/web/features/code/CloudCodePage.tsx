@@ -2819,6 +2819,12 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
         {narrow && !pane && (
           <Sheet open={railDrawerOpen} onOpenChange={setRailDrawerOpen}>
             <SheetContent
+              // The switch at the top of the list has tooltips, and one opened by the first
+              // focus would take the Escape meant for the drawer.
+              onOpenAutoFocus={(event) => {
+                event.preventDefault();
+                (event.currentTarget as HTMLElement).focus();
+              }}
               id={CODE_RAIL_DRAWER_ID}
               side="left"
               className="w-[290px] max-w-[85vw] gap-0 overflow-y-auto p-0"

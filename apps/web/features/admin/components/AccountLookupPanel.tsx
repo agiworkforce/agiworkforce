@@ -70,11 +70,11 @@ interface SupportGrant {
 }
 
 const FIELD_CLASS =
-  'rounded-compact border border-border bg-background px-3 py-1.5 text-sm text-foreground';
+  'rounded-md border border-border bg-background px-3 py-1.5 text-sm text-foreground';
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4">
+    <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
       <h3 className="text-sm font-medium">{title}</h3>
       {children}
     </section>

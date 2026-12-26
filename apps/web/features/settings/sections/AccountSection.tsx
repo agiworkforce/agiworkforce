@@ -206,7 +206,7 @@ const dangerButtonStyle: CSSProperties = {
   fontWeight: 500,
   color: 'var(--settings-destructive-text)',
   background: 'transparent',
-  border: '1px solid var(--settings-destructive)',
+  border: '1px solid var(--settings-border)',
   borderRadius: 'var(--radius-md)',
   cursor: 'pointer',
 };
@@ -215,7 +215,6 @@ const blockedDangerButtonStyle: CSSProperties = {
   ...dangerButtonStyle,
   color: 'var(--text-disabled)',
   background: 'var(--bg-hover)',
-  border: '1px solid var(--settings-border)',
   cursor: 'not-allowed',
 };
 

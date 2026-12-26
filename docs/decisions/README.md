@@ -51,6 +51,9 @@ its date; a later record or the code can supersede it):
 - `2026-12-22-closed-models-from-their-creator.md` (D-2026-12-22-01 to 03, D-2026-12-23-01: open-weight models
   through OpenRouter, closed models from their creator, two routes let past the legal exclusion, and
   no text-only chat model)
+- `2026-12-26-one-look-and-code-in-desktop.md` (D-2026-12-26-01 to 03: dark is pure black, every
+  signed-in screen has one look, AGI Code fills the Desktop window through a small typed channel while
+  its source stays private, and how to go back)
 - `2026-12-08-staff-console-roles.md` (staff roles and access for the founder console and employee dashboards; design in `docs/specs/ceo-dashboard/staff-roles.md`)
 - `2026-12-12-extension-autonomous-auto.md` (D-2026-12-12-01 to 04: the Chrome extension offers two permission modes, Auto and Ask first; Auto asks only before payments, deleting, the final send, program downloads, app access, signing in and sensitive sites, and the person's own words can answer first; releases accept the store's broad host warning)
 - `2026-12-13-extension-page-dialogs.md` (D-2026-12-13-01 to 05: a website's own dialogs are judged by the step that raised them and their text can only tighten; money in a dialog is never answered by words or an earlier approval; a card approval covers that step's same-class confirm once; late questions are cancelled or carded; prompts are never typed; a declined control is never pressed again)

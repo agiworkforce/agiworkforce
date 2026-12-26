@@ -1,7 +1,13 @@
 'use client';
 
 import { useMemo } from 'react';
-import { APPROVAL_BOX_CLASS, ApprovalAnswers, useConfirmAction } from '@agiworkforce/ui';
+import {
+  APPROVAL_BOX_CLASS,
+  ApprovalAnswers,
+  useConfirmAction,
+  type ApprovalFurtherAnswer,
+} from '@agiworkforce/ui';
+import { cn } from '@shared/lib/utils';
 import {
   TOOL_APPROVAL_EXPIRED,
   TOOL_APPROVAL_SCOPE_DECISIONS,
@@ -19,7 +25,11 @@ import {
   type ToolApprovalScope,
 } from '@agiworkforce/cloud-contracts';
 import { TOOL_APPROVAL_ACTION_LABELS } from '@agiworkforce/types';
-import { ToolApprovalActionDetails, ToolApprovalFacts } from './ToolApprovalActionDetails';
+import {
+  ToolApprovalActionDetails,
+  ToolApprovalChange,
+  ToolApprovalFacts,
+} from './ToolApprovalActionDetails';
 import type { ToolApprovalDecision } from '@/lib/hooks/useChatStream';
 
 const EXPIRY_FORMAT = new Intl.DateTimeFormat(undefined, {
@@ -39,6 +49,15 @@ export interface ToolApprovalCardProps {
   request?: ToolApprovalRequestContext;
   decided: boolean;
   onDecide: (toolCallId: string, decision: ToolApprovalDecision) => void;
+  /** "Question 2 of 3", when more than one waits. */
+  position?: string;
+  /** One more sentence to read before answering. */
+  notice?: string;
+  /** What went wrong with the last answer. */
+  problem?: string;
+  /** Answers of the place that asks, after the ones the server reviewed. */
+  extraAnswers?: readonly ApprovalFurtherAnswer[];
+  className?: string;
 }
 
 export function ToolApprovalCard({
@@ -51,6 +70,11 @@ export function ToolApprovalCard({
   request,
   decided,
   onDecide,
+  position,
+  notice,
+  problem,
+  extraAnswers = [],
+  className,
 }: ToolApprovalCardProps) {
   const effective = effectiveToolApprovalReview(review);
   const { confirm, dialog } = useConfirmAction();
@@ -112,48 +136,69 @@ export function ToolApprovalCard({
     : [];
 
   return (
-    <section aria-label={`Approve ${label}`} className={APPROVAL_BOX_CLASS}>
-      <p className="text-base font-semibold">{`${label}?`}</p>
-      <ToolApprovalFacts request={request} destructive={effective.destructive} />
-      {request?.cloudComputer ? (
-        <p className="mt-2 break-words text-foreground">
-          {cloudComputerApprovalNotice(request.cloudComputer)}
-        </p>
-      ) : null}
+    <section
+      aria-label={`Approve ${label}`}
+      className={cn(
+        APPROVAL_BOX_CLASS,
+        'flex max-h-[min(32rem,58dvh)] flex-col overflow-y-auto p-0',
+        className,
+      )}
+    >
+      <div className="shrink-0 px-4 pb-3 pt-3.5">
+        <div className="flex items-baseline gap-3">
+          <p className="min-w-0 flex-1 break-words text-base font-semibold">{`${label}?`}</p>
+          {position ? <span className="shrink-0 text-muted-foreground">{position}</span> : null}
+        </div>
+        <ToolApprovalFacts request={request} destructive={effective.destructive} />
+        {notice ? <p className="mt-1 text-muted-foreground">{notice}</p> : null}
+        {request?.cloudComputer ? (
+          <p className="mt-2 break-words text-foreground">
+            {cloudComputerApprovalNotice(request.cloudComputer)}
+          </p>
+        ) : null}
+      </div>
 
-      <ToolApprovalActionDetails parameters={parameters} />
+      <ToolApprovalChange label={label} className="min-h-16 flex-auto">
+        <ToolApprovalActionDetails parameters={parameters} />
+        {raw ? (
+          <details className="mt-3">
+            <summary className="cursor-pointer rounded-compact text-muted-foreground hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
+              All details
+            </summary>
+            <pre className="mt-2 overflow-x-auto whitespace-pre-wrap break-words font-mono leading-relaxed text-[color:var(--chat-code-text)]">
+              {raw}
+            </pre>
+          </details>
+        ) : null}
+        {expiresAt && !expired ? (
+          <p className="mt-3 text-muted-foreground">
+            {`Expires ${EXPIRY_FORMAT.format(expiresAt)}`}
+          </p>
+        ) : null}
+      </ToolApprovalChange>
 
-      {raw ? (
-        <details className="mt-3">
-          <summary className="cursor-pointer rounded-compact text-muted-foreground hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
-            All details
-          </summary>
-          <pre className="mt-2 max-h-60 overflow-auto rounded-md bg-[var(--chat-code-bg)] p-3 font-mono leading-relaxed text-[color:var(--chat-code-text)]">
-            {raw}
-          </pre>
-        </details>
-      ) : null}
-
-      <ApprovalAnswers
-        className="mt-4"
-        aria-label={`Decision for ${label}`}
-        allow={{
-          label: TOOL_APPROVAL_ACTION_LABELS.allow,
-          disabled: closed,
-          onChoose: () => allow('once'),
-        }}
-        deny={{
-          label: TOOL_APPROVAL_ACTION_LABELS.deny,
-          disabled: closed,
-          onChoose: () => decide('rejected'),
-        }}
-        more={[...task, ...further]}
-      />
-      {expiresAt ? (
-        <p className="mt-2 text-muted-foreground">
-          {expired ? TOOL_APPROVAL_EXPIRED : `Expires ${EXPIRY_FORMAT.format(expiresAt)}`}
-        </p>
-      ) : null}
+      <div className="sticky bottom-0 shrink-0 bg-card px-4 py-3">
+        {problem ? (
+          <p role="alert" className="mb-3 text-warning-text">
+            {problem}
+          </p>
+        ) : null}
+        {expired ? <p className="mb-3 text-muted-foreground">{TOOL_APPROVAL_EXPIRED}</p> : null}
+        <ApprovalAnswers
+          aria-label={`Decision for ${label}`}
+          allow={{
+            label: TOOL_APPROVAL_ACTION_LABELS.allow,
+            disabled: closed,
+            onChoose: () => allow('once'),
+          }}
+          deny={{
+            label: TOOL_APPROVAL_ACTION_LABELS.deny,
+            disabled: closed,
+            onChoose: () => decide('rejected'),
+          }}
+          more={[...task, ...further, ...extraAnswers]}
+        />
+      </div>
       {dialog}
     </section>
   );

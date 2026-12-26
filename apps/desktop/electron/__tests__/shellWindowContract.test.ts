@@ -97,18 +97,29 @@ describe('the strip the shell hands back to the page', () => {
     expect(rules[0]?.[1]).toContain(':not([data-host-full-screen], [data-agi-code-shown])');
   });
 
-  it('leaves the first row of the list room for the bell and the Home and Code switch', () => {
+  it('leaves the first row of the list room for fold, back, forward, Home and Code', () => {
     const list = Number(
-      readFileSync(resolve(REPO, 'packages/ui/ui/src/sidebar/Sidebar.tsx'), 'utf8').match(
+      readFileSync(resolve(REPO, 'packages/ui/ui/src/sidebar/width.ts'), 'utf8').match(
         /SIDEBAR_EXPANDED_WIDTH = (\d+)/,
       )?.[1],
     );
     const history = Number(HOSTED_PAGE_CSS.match(/--agi-window-history-width: (\d+)px/)?.[1]);
     const switchWidth = 32 + 2 + 32;
-    const bellAndGap = 32 + 4;
+    const foldAndGap = 28 + 4;
     const edge = 10 + 1;
-    expect(list - token('chat-window-title-strip-inset') - history - edge).toBeGreaterThanOrEqual(
-      switchWidth + bellAndGap,
+    expect(HOSTED_PAGE_CSS).toContain(
+      '--agi-window-fold-left: calc(var(--agi-window-traffic-inset) + 12px)',
+    );
+    const fold = token('chat-window-title-strip-inset') + 12;
+    expect(list - fold - history - edge).toBeGreaterThanOrEqual(foldAndGap + switchWidth);
+  });
+
+  it('puts the fold button before back and forward, with the list open and with it folded', () => {
+    expect(HOSTED_PAGE_CSS).toMatch(
+      /:has\(\[data-sidebar-fold\]\) \{\s*--agi-window-history-left: calc\(var\(--agi-window-fold-left\) \+ 32px\)/,
+    );
+    expect(HOSTED_PAGE_CSS).toMatch(
+      /\[data-sidebar-region='rail-top'\] \[data-sidebar-fold\] \{\s*position: fixed;[^}]*left: var\(--agi-window-fold-left\)/,
     );
   });
 });

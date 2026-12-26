@@ -381,7 +381,7 @@ describe('agent notifications', () => {
     const body = shown[0]?.options.body ?? '';
     expect(body).not.toContain(token);
     expect(body).toContain('$ git push');
-    expect(body).toContain('Medium risk');
+    expect(body).toContain('Check it first');
     const commandLine = body.split('\n').find((line) => line.startsWith('$ ')) ?? '';
     expect(commandLine.length).toBeLessThanOrEqual(102);
   });
