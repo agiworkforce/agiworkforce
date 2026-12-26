@@ -7,23 +7,26 @@ import { act, cleanup, render } from '@testing-library/react';
 const mocks = vi.hoisted(() => ({
   auth: {
     user: { id: 'u1' },
-    logout: vi.fn(async () => undefined),
+    logout: vi.fn(async (_scope?: LogoutScope): Promise<void> => undefined),
     isAuthenticated: true,
   },
   settings: { data: { session_timeout: 15 } as Record<string, unknown> },
   warning: vi.fn(),
   info: vi.fn(),
+  dismiss: vi.fn(),
 }));
 
 vi.mock('sonner', () => ({
   toast: {
     warning: (...args: unknown[]) => mocks.warning(...args),
     info: (...args: unknown[]) => mocks.info(...args),
+    error: vi.fn(),
+    dismiss: (...args: unknown[]) => mocks.dismiss(...args),
   },
 }));
 vi.mock('@shared/stores/authentication-store', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  useAuthStore: () => mocks.auth,
+  useAuthStore: (select: (state: unknown) => unknown = (state) => state) => select(mocks.auth),
 }));
 vi.mock('@features/settings/hooks/use-settings-queries', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -35,10 +38,16 @@ vi.mock('@/lib/client/csrf', async (importOriginal) => ({
   clearCsrfToken: vi.fn(),
 }));
 
+import type { LogoutScope } from '@shared/stores/authentication-store';
 import { keepUnsentWork } from '@shared/stores/kept-unsent-work';
 import { SessionTimeoutGuard } from '../SessionTimeoutGuard';
 
 const MINUTE_MS = 60_000;
+const WAITS_TO_BE_READ = {
+  id: 'signed-out-inactivity',
+  duration: Infinity,
+  onDismiss: expect.any(Function),
+};
 let visibility: DocumentVisibilityState = 'visible';
 
 async function advance(ms: number) {
@@ -66,7 +75,8 @@ beforeEach(() => {
   });
   localStorage.clear();
   sessionStorage.clear();
-  mocks.auth.logout = vi.fn(async () => undefined);
+  mocks.auth.logout = vi.fn(async (scope?: LogoutScope) => scope?.onEnded?.());
+  mocks.dismiss.mockClear();
   mocks.auth.isAuthenticated = true;
   mocks.settings.data = { session_timeout: 15 };
   mocks.warning.mockClear();
@@ -92,12 +102,12 @@ describe('SessionTimeoutGuard with a person who stopped using the page', () => {
     await advance(2 * MINUTE_MS);
     expect(mocks.auth.logout).toHaveBeenCalledTimes(1);
     expect(mocks.info).toHaveBeenCalledExactlyOnceWith('Signed out due to inactivity.', {
-      id: 'signed-out-inactivity',
+      ...WAITS_TO_BE_READ,
     });
   });
 
   it('says that unsent work was kept, when it was', async () => {
-    mocks.auth.logout = vi.fn(async () => {
+    mocks.auth.logout = vi.fn(async (scope?: LogoutScope) => {
       localStorage.setItem('agi.cache-scope', 'user-1/personal');
       localStorage.setItem('agi.session-note', JSON.stringify({ accountId: 'user-1' }));
       localStorage.setItem(
@@ -105,11 +115,15 @@ describe('SessionTimeoutGuard with a person who stopped using the page', () => {
         JSON.stringify({ accountId: 'user-1', text: 'half a sentence' }),
       );
       keepUnsentWork('user-1', 'inactivity');
+      scope?.onEnded?.();
     });
     render(<SessionTimeoutGuard />);
     await advance(16 * MINUTE_MS);
 
-    expect(mocks.auth.logout).toHaveBeenCalledWith({ endedByItself: true });
+    expect(mocks.auth.logout).toHaveBeenCalledWith({
+      endedByItself: true,
+      onEnded: expect.any(Function),
+    });
     expect(mocks.info.mock.calls[0]?.[0]).toMatch(
       /^Signed out due to inactivity\. Anything you had not sent stays on this device for 7 days/,
     );
@@ -141,7 +155,7 @@ describe('SessionTimeoutGuard with a person who stopped using the page', () => {
 
     showPage('visible');
     expect(mocks.info).toHaveBeenCalledExactlyOnceWith('Signed out due to inactivity.', {
-      id: 'signed-out-inactivity',
+      ...WAITS_TO_BE_READ,
     });
 
     showPage('hidden');
@@ -160,23 +174,47 @@ describe('SessionTimeoutGuard with a person who stopped using the page', () => {
     render(<SessionTimeoutGuard />);
 
     expect(mocks.info).toHaveBeenCalledExactlyOnceWith('Signed out due to inactivity.', {
-      id: 'signed-out-inactivity',
+      ...WAITS_TO_BE_READ,
     });
-    expect(sessionStorage.getItem('agi.notice.signed-out-inactivity')).toBeNull();
+    expect(sessionStorage.getItem('agi.notice.signed-out-inactivity')).not.toBeNull();
   });
 
-  it('forgets the reason once a page that stayed put has shown it, so a later page load does not repeat it', async () => {
+  it('waits until the person closes it, and is not repeated after that', async () => {
     const first = render(<SessionTimeoutGuard />);
     await advance(16 * MINUTE_MS);
     expect(mocks.info).toHaveBeenCalledTimes(1);
+    await advance(60 * MINUTE_MS);
+    expect(mocks.dismiss).not.toHaveBeenCalledWith('signed-out-inactivity');
 
-    await advance(20_000);
-    expect(sessionStorage.getItem('agi.notice.signed-out-inactivity')).toBeNull();
-
+    mocks.info.mock.calls[0]![1].onDismiss();
     first.unmount();
     mocks.info.mockClear();
     render(<SessionTimeoutGuard />);
     expect(mocks.info).not.toHaveBeenCalled();
+  });
+
+  it('goes away when somebody signs in, and not while the ended account is still shown', async () => {
+    const view = render(<SessionTimeoutGuard />);
+    await advance(16 * MINUTE_MS);
+    view.unmount();
+    const next = render(<SessionTimeoutGuard />);
+    expect(mocks.dismiss).not.toHaveBeenCalledWith('signed-out-inactivity');
+
+    document.cookie = '__client_uat=1760000000; path=/';
+    mocks.auth.user = { id: 'u2' };
+    next.rerender(<SessionTimeoutGuard />);
+    expect(mocks.dismiss).toHaveBeenCalledWith('signed-out-inactivity');
+    expect(sessionStorage.getItem('agi.notice.signed-out-inactivity')).toBeNull();
+    document.cookie = '__client_uat=; path=/; max-age=0';
+    mocks.auth.user = { id: 'u1' };
+  });
+
+  it('says nothing of a sign-out that did not happen', async () => {
+    mocks.auth.logout = vi.fn().mockRejectedValue(new Error('unreachable'));
+    render(<SessionTimeoutGuard />);
+    await advance(16 * MINUTE_MS);
+    expect(mocks.info).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem('agi.notice.signed-out-inactivity')).toBeNull();
   });
 
   it('keeps its reason through the store cleanup that signing out runs', async () => {
