@@ -138,6 +138,7 @@ import {
   imageRegenerationPendingMetadata,
   mergeImageGenerationMetadata,
 } from '../lib/imageGenerationPersistence';
+import { addMediaAnswer, mediaRowParent } from '../lib/media-request-rows';
 import { CHAT_MESSAGE_PERSISTENCE_TIMEOUT_MS } from '@shared/config/network';
 import { runDurableImageGenerationTurn } from '../lib/durableImageGenerationTurn';
 import { startVideoAfterTranscriptCommit } from '../lib/durableVideoGenerationTurn';
@@ -3619,6 +3620,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
             await persistImageGenerationUserMessage({
               conversationId: turn.conversationId,
               messageId: turn.userMessageId,
+              ...mediaRowParent(turn.conversationId, turn.userMessageId),
               content: turn.prompt,
               getAuthToken,
               updateMessage: updateOwnMessage,
@@ -3632,7 +3634,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
           // before the paid request starts; any later transcript failure gets
           // its own result-phase recovery using this same assistant UUID.
           removeImageTranscriptRecovery(turn.assistantMessageId);
-          addMessage(
+          addMediaAnswer(
             {
               id: turn.assistantMessageId,
               role: 'assistant',
@@ -3647,6 +3649,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                 imageStage: 'sending',
               },
             },
+            savedUserMessageId,
             turn.conversationId,
           );
           requestPicturesStored = storeRequestPictures(
@@ -3693,6 +3696,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
             await persistImageGenerationAssistantMessage({
               conversationId: turn.conversationId,
               messageId: turn.assistantMessageId,
+              ...mediaRowParent(turn.conversationId, turn.assistantMessageId),
               model: generatedImage?.model ?? turn.requestedModel,
               metadata: resultMetadata(imageUrl),
               getAuthToken,
@@ -3731,6 +3735,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
           const persistence = await persistImageGenerationAssistantMessage({
             conversationId: turn.conversationId,
             messageId: turn.assistantMessageId,
+            ...mediaRowParent(turn.conversationId, turn.assistantMessageId),
             model: turn.requestedModel,
             metadata: failure.metadata,
             content: failure.content,
@@ -3774,7 +3779,6 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       removeImageTranscriptRecovery(turn.assistantMessageId);
     },
     [
-      addMessage,
       applyImageError,
       generateImage,
       refreshManagedUsageSummary,
@@ -4164,7 +4168,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       recovery = { ...recovery, authority };
       setImageTranscriptRecovery(recovery);
       const mutationKeys = imageTranscriptMutationKeys(recovery);
-      const ownerMessages = selectConversationMessages(recovery.conversationId)(
+      const ownerMessages = selectConversationAllRows(recovery.conversationId)(
         useChatStore.getState(),
       );
       if (recovery.phase === 'prompt') {
@@ -4239,6 +4243,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
           await persistImageGenerationAssistantMessage({
             conversationId: recovery.conversationId,
             messageId: recovery.assistantMessageId,
+            ...mediaRowParent(recovery.conversationId, recovery.assistantMessageId),
             model: recovery.model,
             metadata: recovery.metadata,
             ...(recovery.content ? { content: recovery.content } : {}),
@@ -4530,7 +4535,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
             ...(videoOptions?.durationSecs ? { videoDurationSecs: videoOptions.durationSecs } : {}),
             ...(videoInputKind ? { videoInputKind } : {}),
           };
-          addMessage(
+          addMediaAnswer(
             {
               id: assistantMessageId,
               role: 'assistant',
@@ -4540,6 +4545,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
               // No videoUrl: the shimmer branch is keyed off its absence.
               metadata: placeholderMetadata,
             },
+            userMessageId,
             convId,
           );
 
@@ -4558,6 +4564,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                   await persistImageGenerationUserMessage({
                     conversationId: convId,
                     messageId: userMessageId,
+                    ...mediaRowParent(convId, userMessageId),
                     content: prompt,
                     ...(videoOptions?.attachments ? { attachments: videoOptions.attachments } : {}),
                     getAuthToken,
@@ -4571,6 +4578,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                   await persistImageGenerationAssistantMessage({
                     conversationId: convId,
                     messageId: assistantMessageId,
+                    ...mediaRowParent(convId, assistantMessageId),
                     model: undefined,
                     metadata: placeholderMetadata,
                     getAuthToken,

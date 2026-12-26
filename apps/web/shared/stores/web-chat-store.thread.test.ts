@@ -75,6 +75,57 @@ describe('web chat store, message thread', () => {
     ).toEqual(['u1', 'a1', 'a1b']);
   });
 
+  it('continues a branched chat from where the reader is when a new row names no parent', () => {
+    const store = useChatStore.getState();
+    store.setActiveConversationWithMessages(
+      CONVERSATION_ID,
+      [
+        message('u1', { parentId: null, minute: 0 }),
+        message('a1', { parentId: 'u1', minute: 1, role: 'assistant' }),
+        message('a1b', { parentId: 'u1', minute: 2, role: 'assistant' }),
+      ],
+      'a1',
+    );
+    store.addMessage(message('picture request', { minute: 3 }));
+    store.addMessage(message('working card', { minute: 4, role: 'assistant' }));
+
+    expect(useChatStore.getState().messages.map((m) => m.id)).toEqual([
+      'u1',
+      'a1',
+      'picture request',
+      'working card',
+    ]);
+    expect(selectActiveLeafId(CONVERSATION_ID)(useChatStore.getState())).toBe('working card');
+  });
+
+  it('continues a chat that has parents and no recorded end from its last row', () => {
+    const store = useChatStore.getState();
+    store.setActiveConversationWithMessages(
+      CONVERSATION_ID,
+      [
+        message('u1', { parentId: null, minute: 0 }),
+        message('a1', { parentId: 'u1', minute: 1, role: 'assistant' }),
+      ],
+      null,
+    );
+    store.addMessage(message('u2', { minute: 2 }));
+
+    expect(useChatStore.getState().messages.map((m) => [m.id, m.parentId])).toEqual([
+      ['u1', null],
+      ['a1', 'u1'],
+      ['u2', 'a1'],
+    ]);
+  });
+
+  it('gives a row no parent while the chat has never branched', () => {
+    const store = useChatStore.getState();
+    store.setActiveConversationWithMessages(CONVERSATION_ID, linearRows());
+    store.addMessage(message('u3', { minute: 4 }));
+
+    expect(useChatStore.getState().messages.at(-1)).not.toHaveProperty('parentId');
+    expect(selectActiveLeafId(CONVERSATION_ID)(useChatStore.getState())).toBeNull();
+  });
+
   it('swaps the visible path when the leaf moves to the other variant', () => {
     const store = useChatStore.getState();
     store.setActiveConversationWithMessages(

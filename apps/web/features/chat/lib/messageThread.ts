@@ -1,5 +1,6 @@
 export {
   EMPTY_VARIANT_INFO,
+  appendToThread,
   compareThreadOrder,
   deepestDescendant,
   isUnbranchedThread,

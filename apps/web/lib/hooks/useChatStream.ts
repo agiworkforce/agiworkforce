@@ -904,7 +904,7 @@ async function saveMessageToDb(
       if (error.status === RATE_LIMITED_SAVE_STATUS) {
         console.warn('[useChatStream] Message persistence rate-limited; every retry was refused');
       }
-      throw new Error(`Failed to save message to DB: ${error.status}`);
+      throw new Error(`Failed to save message to DB: ${error.status}`, { cause: error });
     }
     throw error;
   } finally {

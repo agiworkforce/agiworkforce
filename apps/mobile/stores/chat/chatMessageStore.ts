@@ -37,6 +37,7 @@ import { settleRunningSteps } from './conversationTurnState';
 import { normalizeManagedCloudConversationForMobile } from './managedCloudConversationSummary';
 import { uuidv7 } from '@agiworkforce/utils/uuidv7';
 import {
+  appendToThread,
   CONVERSATION_TITLE_MAX_LENGTH,
   MANAGED_CLOUD_CHAT_MAX_PAGE_SIZE,
   ManagedCloudChatHttpError,
@@ -88,6 +89,7 @@ import {
   invalidateAllCloudHistoryLoads,
   isCloudHistoryLoadCurrent,
   publishCloudHistoryLoading,
+  recordCloudHistoryLeafWrite,
   subscribeCloudHistoryLoading,
 } from './cloudHistoryLoad';
 
@@ -402,6 +404,20 @@ interface MessageState {
     conversationId: string,
     turn: { id: string; role: 'user' | 'assistant'; content: string; model: string },
   ) => void;
+}
+
+/** Rows this phone adds to a chat, and the leaf to record when that chat has versions. */
+function continuedThread(
+  conversations: readonly ConversationSummary[],
+  conversationId: string,
+  rows: readonly ChatMessage[],
+  added: readonly ChatMessage[],
+): { rows: ChatMessage[]; leaf: Pick<ConversationSummary, 'activeLeafMessageId'> } {
+  const leafId = conversations.find((c) => c.id === conversationId)?.activeLeafMessageId;
+  const next = appendToThread(rows, leafId, added);
+  if (next.activeLeafId === (leafId ?? null)) return { rows: next.rows, leaf: {} };
+  recordCloudHistoryLeafWrite(conversationId);
+  return { rows: next.rows, leaf: { activeLeafMessageId: next.activeLeafId } };
 }
 
 function setConversationUnread(id: string, unread: boolean): void {
@@ -1206,12 +1222,14 @@ export const useChatMessageStore = create<MessageState>()(
         ownerStore.setState((state) => {
           const existing = state.messages[conversationId] ?? [];
           if (existing.some((m) => m.id === turn.id)) return state;
+          const thread = continuedThread(state.conversations, conversationId, existing, [message]);
           return {
-            messages: { ...state.messages, [conversationId]: [...existing, message] },
+            messages: { ...state.messages, [conversationId]: thread.rows },
             conversations: state.conversations.map((conversation) =>
               conversation.id === conversationId
                 ? {
                     ...conversation,
+                    ...thread.leaf,
                     lastMessage: turn.content,
                     messageCount: (conversation.messageCount ?? 0) + 1,
                     updatedAt: now,
@@ -1263,16 +1281,19 @@ export const useChatMessageStore = create<MessageState>()(
         };
 
         ownerStore.setState((state) => {
-          const existingMessages = state.messages[conversationId] ?? [];
+          const thread = continuedThread(
+            state.conversations,
+            conversationId,
+            state.messages[conversationId] ?? [],
+            [userMessage, assistantMessage],
+          );
           return {
-            messages: {
-              ...state.messages,
-              [conversationId]: [...existingMessages, userMessage, assistantMessage],
-            },
+            messages: { ...state.messages, [conversationId]: thread.rows },
             conversations: state.conversations.map((conversation) =>
               conversation.id === conversationId
                 ? {
                     ...conversation,
+                    ...thread.leaf,
                     lastMessage: commandContent,
                     messageCount: (conversation.messageCount ?? 0) + 2,
                     updatedAt: now,
@@ -1497,16 +1518,19 @@ export const useChatMessageStore = create<MessageState>()(
         };
 
         ownerStore.setState((state) => {
-          const existingMessages = state.messages[conversationId] ?? [];
+          const thread = continuedThread(
+            state.conversations,
+            conversationId,
+            state.messages[conversationId] ?? [],
+            [userMessage, assistantMessage],
+          );
           return {
-            messages: {
-              ...state.messages,
-              [conversationId]: [...existingMessages, userMessage, assistantMessage],
-            },
+            messages: { ...state.messages, [conversationId]: thread.rows },
             conversations: state.conversations.map((conversation) =>
               conversation.id === conversationId
                 ? {
                     ...conversation,
+                    ...thread.leaf,
                     lastMessage: commandContent,
                     messageCount: (conversation.messageCount ?? 0) + 2,
                     updatedAt: now,

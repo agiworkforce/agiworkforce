@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   EMPTY_VARIANT_INFO,
+  appendToThread,
   compareThreadOrder,
   deepestDescendant,
   linearTail,
@@ -376,6 +377,41 @@ describe('subtreeIds', () => {
     ];
 
     expect(subtreeIds(rows, 'a').sort()).toEqual(['a', 'b', 'c']);
+  });
+});
+
+describe('appendToThread', () => {
+  const pair = () => [
+    message('u3', { minute: 5 }),
+    message('a3', { minute: 6, role: 'assistant' }),
+  ];
+
+  it('continues the version the reader is on, not the newest one', () => {
+    const next = appendToThread(threadedRows(), 'a2', pair());
+
+    expect(next.activeLeafId).toBe('a3');
+    expect(resolveVisibleThread(next.rows, next.activeLeafId).map((row) => row.id)).toEqual([
+      'u1',
+      'a1',
+      'u2',
+      'a2',
+      'u3',
+      'a3',
+    ]);
+  });
+
+  it('continues a tree that never recorded an end from its last row', () => {
+    const next = appendToThread(threadedRows().slice(0, 2), null, pair());
+
+    expect(next.rows.slice(2).map((row) => row.parentId)).toEqual(['a1', 'u3']);
+    expect(next.activeLeafId).toBe('a3');
+  });
+
+  it('leaves a chat that has never branched without parents', () => {
+    const next = appendToThread([message('u1'), message('a1', { minute: 1 })], undefined, pair());
+
+    expect(next.rows.every((row) => row.parentId === undefined)).toBe(true);
+    expect(next.activeLeafId).toBeNull();
   });
 });
 

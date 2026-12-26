@@ -340,3 +340,31 @@ export function linearTail(rows: readonly ThreadedMessage[]): string | null {
   const ordered = [...rows].sort(compareThreadOrder);
   return ordered[ordered.length - 1]?.id ?? null;
 }
+
+/**
+ * Adds rows written after what the reader sees, a question and the answer it
+ * asked for, and says where the reader ends up.
+ *
+ * The client mirror of the server's `resolveParentId` for a write that names no
+ * parent: a chat with versions continues from the reader's leaf, or from its last
+ * row when it never recorded one, and the last added row becomes the end of the
+ * path. Left out of the tree they would be saved and yet shown to nobody. A chat
+ * that has never branched keeps naming no parents.
+ */
+export function appendToThread<TMessage extends ThreadedMessage>(
+  rows: readonly TMessage[],
+  activeLeafId: string | null | undefined,
+  added: readonly TMessage[],
+): { rows: TMessage[]; activeLeafId: string | null } {
+  const leafId = activeLeafId ?? null;
+  if (added.length === 0 || isUnbranchedThread(rows, leafId)) {
+    return { rows: [...rows, ...added], activeLeafId: leafId };
+  }
+  let end = leafId ?? linearTail(rows);
+  const placed = added.map((row) => {
+    const parentId = end;
+    end = row.id;
+    return { ...row, parentId };
+  });
+  return { rows: [...rows, ...placed], activeLeafId: end };
+}

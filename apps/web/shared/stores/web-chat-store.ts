@@ -65,6 +65,7 @@ import type {
   AgiWorkPlanStep,
 } from '@/features/chat/utils/agiwork-plan';
 import {
+  appendToThread,
   resolveLeafForSibling,
   resolveSurvivingLeaf,
   resolveVisibleThread,
@@ -896,6 +897,11 @@ interface ChatState {
    * that can only act on what is currently rendered.
    */
   setMessages: (messages: Message[], conversationId?: string) => void;
+  /**
+   * A row that names no parent continues a chat with versions from where the
+   * reader is and becomes the end of what they see, as the server's
+   * `resolveParentId` places it. One that names its parent leaves the reader alone.
+   */
   addMessage: (message: Message, conversationId?: string) => void;
   updateMessage: (id: string, updates: Partial<Message>, conversationId?: string) => void;
   appendToMessage: (id: string, content: string, conversationId?: string) => void;
@@ -1571,11 +1577,16 @@ export const useChatStore = create<ChatState>()(
 
         addMessage: (message, conversationId) =>
           set(
-            (state) =>
-              updateConversationMessages(state, conversationId, (messages) => [
-                ...messages,
-                message,
-              ]),
+            (state) => {
+              const key = conversationKey(conversationId ?? state.activeConversationId);
+              const rows = readConversationMessages(state, key);
+              const leafId = state.activeLeafByConversation[key] ?? null;
+              if (message.parentId !== undefined) {
+                return writeThread(state, key, [...rows, message], leafId);
+              }
+              const next = appendToThread(rows, leafId, [message]);
+              return writeThread(state, key, next.rows, next.activeLeafId);
+            },
             undefined,
             'chat/addMessage',
           ),
