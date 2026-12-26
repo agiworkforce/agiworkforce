@@ -427,16 +427,9 @@ export class TaskTabs {
     const listed = await this.list();
     const tabs: TaskTabScope[number][] = [];
     for (const reference of listed.tabs) {
-      let tab: Awaited<ReturnType<typeof this.readDocument>>;
-      try {
-        tab = await this.readDocument(reference.tabId);
-      } catch (error) {
-        // An opened tab the task never went to may be on a site it has no permission for, or still
-        // loading: the next task does without it.
-        await this.assertCurrent();
-        if (!this.opened.has(reference.tabId)) throw error;
-        continue;
-      }
+      // A tab the task never went to was never read, and is not read now for the next task either.
+      if (this.opened.has(reference.tabId)) continue;
+      const tab = await this.readDocument(reference.tabId);
       tabs.push({
         tabId: reference.tabId,
         windowId: tab.windowId,

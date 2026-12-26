@@ -10,8 +10,8 @@ import {
 import {
   assertDestinationAllowlisted,
   scanForInjection,
-  SETTLED_AFTER_ACTIONS,
-  SETTLED_BETWEEN_ACTIONS,
+  SETTLED_AFTER_CHOICE,
+  SETTLED_AFTER_LAST_CHOICE,
   waitForStable,
   registerActiveTab,
   unregisterActiveTab,
@@ -540,13 +540,23 @@ function pointerTarget(args: Record<string, unknown>, prefix = ''): cdp.BrowserT
 const STILL_CHANGING =
   'The page was still loading or changing when this was read: check it again before you rely on it.';
 
-/** Waits for what an action started, and no longer: the read after the turn waits for the rest. */
-async function settleAfterAction(tabId: number, signal?: AbortSignal): Promise<boolean> {
-  const settled = await waitForStable(tabId, {
-    timeoutMs: 1_500,
-    stableCount: SETTLED_BETWEEN_ACTIONS,
-    ...(signal ? { signal } : {}),
-  });
+// Runs whose last action was followed by the whole wait a read needs.
+const readyToRead = new WeakSet<AgentLoopOptions>();
+
+/** Waits for what an action started; false when the page was still changing as the time ran out. */
+async function settleAfterAction(
+  tabId: number,
+  options: AgentLoopOptions,
+  choice = false,
+): Promise<boolean> {
+  const settled = await runOwnedOperation(options, () =>
+    waitForStable(tabId, {
+      timeoutMs: 1_500,
+      ...(choice ? { stableCount: SETTLED_AFTER_CHOICE } : {}),
+      signal: options.signal,
+    }),
+  );
+  if (!choice) readyToRead.add(options);
   return settled !== false;
 }
 
@@ -556,7 +566,7 @@ async function interactionReceipt(
   description: string,
   options: AgentLoopOptions,
 ): Promise<ToolExecution> {
-  const settled = await runOwnedOperation(options, () => settleAfterAction(tabId, options.signal));
+  const settled = await settleAfterAction(tabId, options);
   await waitForPageDialogToClose(tabId, APPROVAL_TIMEOUT_MS, options.signal);
   const after = await runOwnedOperation(options, () =>
     cdp.readInteractionState(tabId, options.signal),
@@ -866,8 +876,20 @@ async function executeTool(
       }
       if (point) options.onActionPoint?.(point);
 
-      const settled = await runOwnedOperation(options, () =>
-        settleAfterAction(tabId, options.signal),
+      const readControl = () =>
+        runOwnedOperation(options, () =>
+          cdp.getTargetControlState(
+            tabId,
+            pointerTarget(args),
+            approvedTargets?.targetSignature,
+            options.signal,
+          ),
+        );
+      const pressed = await readControl();
+      const settled = await settleAfterAction(
+        tabId,
+        options,
+        typeof pressed?.state.checked === 'boolean',
       );
       // A question the press raised late may still be on the person's card: read the page after it.
       await waitForPageDialogToClose(tabId, APPROVAL_TIMEOUT_MS, options.signal);
@@ -881,14 +903,7 @@ async function executeTool(
           );
         }
       }
-      const control = await runOwnedOperation(options, () =>
-        cdp.getTargetControlState(
-          tabId,
-          pointerTarget(args),
-          approvedTargets?.targetSignature,
-          options.signal,
-        ),
-      );
+      const control = await readControl();
       const controlState = control ? JSON.stringify(control.state) : null;
       return {
         result: `${clickResult}\nverified: page URL after click = ${urlAfter ?? 'unknown'}${controlState ? `\nObserved clicked control state: ${controlState}` : ''}${settled ? '' : `\n${STILL_CHANGING}`}`,
@@ -1873,6 +1888,7 @@ export async function runAgentLoop(
           observeAfterBatch = true;
           continue;
         }
+        readyToRead.delete(options);
         const result = await dispatchToolCall(
           drivenTabId,
           toolCall,
@@ -1927,13 +1943,14 @@ export async function runAgentLoop(
       }
       if (observeAfterBatch && !options.pendingTakeover?.()) {
         await syncTarget();
-        await runOwnedOperation(options, () =>
-          waitForStable(drivenTabId, {
-            timeoutMs: 1_500,
-            stableCount: SETTLED_AFTER_ACTIONS,
-            signal: options.signal,
-          }),
-        );
+        if (!readyToRead.has(options))
+          await runOwnedOperation(options, () =>
+            waitForStable(drivenTabId, {
+              timeoutMs: 1_500,
+              stableCount: SETTLED_AFTER_LAST_CHOICE,
+              signal: options.signal,
+            }),
+          );
         const currentDom = await readGuardedPageContent(drivenTabId, options);
         const lastResult = toolResults[toolResults.length - 1]!;
         lastResult.content = `${lastResult.content}\n\n${DOM_SUMMARY_HEADING}:\n${currentDom}`;

@@ -401,6 +401,18 @@ describe('a tab a click of the task opened', () => {
     });
   });
 
+  it('is not read, nor handed to the next task, while the task has not gone there', async () => {
+    tabs.set(2, tab(2, OPENED.url, true));
+    documents.set(2, 'document-2');
+    const tasks = taskTabs();
+    await tasks.joinOpened(OPENED);
+    expect((await tasks.snapshot()).map((entry) => entry.tabId)).toEqual([1]);
+    expect(authorizeBrowserToolTab).not.toHaveBeenCalledWith(2, expect.anything());
+    expect(chrome.scripting.executeScript).not.toHaveBeenCalledWith(
+      expect.objectContaining({ target: expect.objectContaining({ tabId: 2 }) }),
+    );
+  });
+
   it('is not read, and does not break the task, without permission for its site', async () => {
     tabs.set(2, tab(2, OPENED.url, true));
     documents.set(2, 'document-2');

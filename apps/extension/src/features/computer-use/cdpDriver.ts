@@ -899,10 +899,13 @@ export function ensureOnDetachListener(): void {
 const SETTLE_POLL_MS = 50;
 /** Looks a page must hold still for before it is read: about half a second. */
 const SETTLED_FOR_READING = 9;
-/** And before the next action of the same turn. What an action started late is met by the read after. */
-export const SETTLED_BETWEEN_ACTIONS = 2;
-/** And before the read that follows a turn, whose last action already saw it hold still. */
-export const SETTLED_AFTER_ACTIONS = 6;
+/**
+ * And after a tick of a checkbox, a radio button or a switch, which holds a choice and starts little
+ * else. A page reacts to any other press on a timer of its own, which nothing shows until it fires.
+ */
+export const SETTLED_AFTER_CHOICE = 2;
+/** What such a tick leaves of the half second, before the read that follows the turn. */
+export const SETTLED_AFTER_LAST_CHOICE = 6;
 
 export interface WaitForStableOptions {
   timeoutMs?: number;

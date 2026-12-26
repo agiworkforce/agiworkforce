@@ -72,6 +72,33 @@ describe('waiting for a page to take an action', () => {
     expect(lastResults()[0]).toContain('Twelve rows');
   });
 
+  it.each([
+    ['replaced', 'replaceWith'],
+    ['switched off', 'disabled'],
+    ['given another meaning', 'textContent'],
+  ])('never presses a control the press before it got %s a moment later', async (_name, change) => {
+    const { document } = run.page('<button>First</button><button>Second</button>');
+    const [first, second] = [...document.querySelectorAll('button')];
+    const pressed: string[] = [];
+    document.addEventListener('click', (event) => {
+      pressed.push((event.target as Element).textContent ?? '');
+    });
+    first!.addEventListener('click', () => {
+      setTimeout(() => {
+        if (change === 'disabled') second!.disabled = true;
+        else if (change === 'textContent') second!.textContent = 'Remove everything';
+        else {
+          const other = document.createElement('button');
+          other.textContent = 'Remove everything';
+          second!.replaceWith(other);
+        }
+      }, 250);
+    });
+    run.model([{ calls: [click(1), click(2)] }, { text: 'Done.' }]);
+    await runAgentLoop('Press both', TAB);
+    expect(pressed).toEqual(['First']);
+  });
+
   it('does not wait for a page that keeps ticking', async () => {
     const { document } = run.page('<button>Save</button><time>0</time>');
     let ticks = 0;
