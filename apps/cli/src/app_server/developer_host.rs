@@ -931,6 +931,7 @@ impl CliDeveloperSessionHost {
     /// repository its git bookkeeping is pinned to, and lock the worktree it
     /// serves so cleanup leaves it alone from the start.
     pub async fn prepare(&self) {
+        crate::cloud::resume_removals(self.config.account_privacy_mode());
         review::pin_workspace(&self.workspace_root).await;
         if let Some(checkout) = self.worktree_checkout.as_deref() {
             agiworkforce_worktree::managed::lock_checkout(
@@ -2246,8 +2247,8 @@ impl CliDeveloperSessionHost {
         .ok()
         .flatten();
         if let Some(local) = &local {
-            let linked = local.names_account_messages()
-                || crate::cloud::account_holds_conversation(privacy, thread_id);
+            let linked =
+                local.in_account() || crate::cloud::account_holds_conversation(privacy, thread_id);
             if !linked {
                 return;
             }
@@ -3645,14 +3646,10 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
         .map_err(internal_error)?
         .map_err(invalid_request)?;
         if let Some(agent) = live_agent.as_mut() {
-            if let Some(managed) = agent.managed_session.as_mut() {
-                match followed.as_ref() {
-                    Some(renamed) => managed.adopt_rename(renamed),
-                    None => managed.set_title(Some(title.clone())),
-                }
-            }
-            if followed.is_some() {
-                agent.loaded_fingerprint = crate::runtime::session::session_fingerprint(&path);
+            match (followed.as_ref(), agent.managed_session.as_mut()) {
+                (Some(renamed), _) => agent.follow_rename(renamed),
+                (None, Some(managed)) => managed.set_title(Some(title.clone())),
+                (None, None) => {}
             }
         }
         drop(live_agent);
@@ -3969,11 +3966,15 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
         let checkpoints = log
             .summaries(&session.messages)
             .into_iter()
-            .map(|summary| ThreadCheckpoint {
+            .zip(log.checkpoints())
+            .map(|(summary, checkpoint)| ThreadCheckpoint {
                 checkpoint_index: u32::try_from(summary.index).unwrap_or(u32::MAX),
                 created_at: summary.created_at.to_rfc3339(),
                 message_index: summary
                     .message_index
+                    .filter(|_| {
+                        !session.is_behind_summary(&session.messages, checkpoint.message_count)
+                    })
                     .and_then(|index| u32::try_from(index).ok()),
                 tracked_files: u32::try_from(summary.tracked_files).unwrap_or(u32::MAX),
                 prompt: summary.prompt,
@@ -4072,7 +4073,9 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
             }
             .map_err(invalid_request)?;
             let persisted = if outcome.conversation_restored {
-                agent.persist_managed_session()
+                agent
+                    .persist_managed_session()
+                    .inspect(|()| agent.remove_taken_back())
             } else {
                 Ok(())
             };
@@ -4660,12 +4663,20 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
         let task_mcp_reloads = self.mcp_reloads.clone();
         let process_owner = crate::process_tree::ProcessTreeOwner::new();
         let handle = tokio::spawn(crate::process_tree::scope(process_owner, async move {
-            let _lease_heartbeat = AbortOnDrop(tokio::spawn(renew_writer_lease(
-                task_session_path,
-                task_writer,
-                task_thread_id.clone(),
-                task_notifications.clone(),
-            )));
+            let _kept_lease = {
+                let (thread_id, notifications) =
+                    (task_thread_id.clone(), task_notifications.clone());
+                writer_lease::keep(task_session_path, task_writer, move |holder| {
+                    emit_writer_change(
+                        &notifications,
+                        task_writer,
+                        &thread_id,
+                        DeveloperSessionWriterChange::TakenOver,
+                        Some(holder),
+                        None,
+                    );
+                })
+            };
             if start_receiver.await.is_err() {
                 leave_bypass(&mut *task_session.lock().await);
                 close_running_turn_claim(
@@ -6757,11 +6768,9 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
             None
         };
         if let (Some(mark), false) = (&mark, params.preview) {
-            agent.messages.truncate(mark.message_count);
-            if let Some(managed_session) = agent.managed_session.as_mut() {
-                managed_session.context_truncated_to(mark.message_count);
-            }
+            agent.take_back_to(mark.message_count);
             agent.persist_managed_session().map_err(internal_error)?;
+            agent.remove_taken_back();
         }
         let outcome = outcome.unwrap_or_default();
         Ok(ThreadRevertResponse {
@@ -6925,14 +6934,6 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
     }
 }
 
-struct AbortOnDrop(tokio::task::JoinHandle<()>);
-
-impl Drop for AbortOnDrop {
-    fn drop(&mut self) {
-        self.0.abort();
-    }
-}
-
 fn emit_writer_change(
     notifications: &broadcast::Sender<AppServerNotification>,
     identity: &WriterIdentity,
@@ -6951,35 +6952,6 @@ fn emit_writer_change(
         },
     ) {
         let _ = notifications.send(notification);
-    }
-}
-
-/// Keep a running turn's lease alive. When another process has explicitly
-/// taken the thread, say so once; the turn still finishes and its messages are
-/// kept by the collision check on save.
-async fn renew_writer_lease(
-    session_path: PathBuf,
-    identity: &'static WriterIdentity,
-    thread_id: String,
-    notifications: broadcast::Sender<AppServerNotification>,
-) {
-    let mut interval = tokio::time::interval(writer_lease::WRITER_LEASE_RENEW_INTERVAL);
-    interval.tick().await;
-    loop {
-        interval.tick().await;
-        let path = session_path.clone();
-        let claim = tokio::task::spawn_blocking(move || writer_lease::claim(&path, identity)).await;
-        if let Ok(Ok(LeaseClaim::HeldBy(holder))) = claim {
-            emit_writer_change(
-                &notifications,
-                identity,
-                &thread_id,
-                DeveloperSessionWriterChange::TakenOver,
-                Some(holder),
-                None,
-            );
-            return;
-        }
     }
 }
 
@@ -9902,8 +9874,18 @@ mod tests {
             let store = tempdir().expect("store");
             let (host, thread) = thread_with_two_turns(&root, store.path()).await;
             let session = host.load_agent(&thread.id).await.expect("agent");
-            let snapshot = session.lock().await.cloud_snapshot().expect("snapshot");
-            let pushed = crate::cloud::chat::build_push(&snapshot, &Default::default());
+            let pushed = {
+                let mut agent = session.lock().await;
+                let mut snapshot = agent.cloud_snapshot().expect("snapshot");
+                let pushed = crate::cloud::chat::build_push(&snapshot, &Default::default());
+                for turn in &mut snapshot.turns {
+                    turn.standing = crate::runtime::account_copy::Standing::Held;
+                }
+                snapshot.copy.record(&snapshot.turns);
+                agent.record_sync(snapshot.copy);
+                pushed
+            };
+            let sent: Vec<String> = pushed.messages.iter().map(|row| row.id.clone()).collect();
             let account = crate::cloud::chat::HostedConversation {
                 id: thread.id.clone(),
                 title: "The chat".to_string(),
@@ -9950,6 +9932,22 @@ mod tests {
 
             let (saved, _) = saved_and_kept(&host, &thread.id).await;
             assert_eq!(saved, ["ask 1", "answer 1"], "reverted: {reverts}");
+
+            let session = host.load_agent(&thread.id).await.expect("agent");
+            let mut agent = session.lock().await;
+            let pending = agent.cloud_snapshot().expect("snapshot").copy.pending();
+            assert_eq!(
+                pending.into_iter().map(|row| row.id).collect::<Vec<_>>(),
+                sent[2..],
+                "reverted: {reverts}"
+            );
+            agent
+                .messages
+                .push(crate::models::Message::text("user", "asked instead"));
+            let snapshot = agent.cloud_snapshot().expect("snapshot");
+            let held = snapshot.turns.iter().filter(|turn| turn.is_held());
+            assert_eq!(held.count(), 2);
+            assert!(!sent.contains(&snapshot.turns[2].id), "reverted: {reverts}");
         }
     }
 

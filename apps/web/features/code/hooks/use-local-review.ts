@@ -130,7 +130,7 @@ export function useLocalReview(
   const callbacksRef = useRef(callbacks);
   callbacksRef.current = callbacks;
 
-  const { rootId, id: threadId } = session;
+  const { rootId, id: threadId, trustMode } = session;
 
   const refresh = useCallback(() => {
     setLoading(true);
@@ -280,9 +280,9 @@ export function useLocalReview(
         const consequence =
           restore === 'both'
             ? preview.files.length === 0
-              ? `${LOCAL_REVIEW_COPY.nothingToRewindHere} ${localRewindConsequence([], preview.messagesRemoved)}`
-              : localRewindConsequence(preview.files, preview.messagesRemoved)
-            : localRestoreConsequence(restore, preview.files, preview.messagesRemoved);
+              ? `${LOCAL_REVIEW_COPY.nothingToRewindHere} ${localRewindConsequence([], preview.messagesRemoved, trustMode)}`
+              : localRewindConsequence(preview.files, preview.messagesRemoved, trustMode)
+            : localRestoreConsequence(restore, preview.files, preview.messagesRemoved, trustMode);
         confirm({
           title:
             index === null
@@ -310,7 +310,7 @@ export function useLocalReview(
         return null;
       });
     },
-    [act, confirm, refresh, rootId, threadId],
+    [act, confirm, refresh, rootId, threadId, trustMode],
   );
 
   const offer = useCallback(

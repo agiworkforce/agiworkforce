@@ -40,6 +40,9 @@ pub enum CloudError {
     /// The session ended, and the account service failed when asked to renew
     /// it. The message is the whole of what a person is told.
     ServiceFailed(String),
+    /// The session ended and could not be renewed on this device or was refused.
+    /// The account answered nothing about what was asked.
+    NotRenewed(String),
     Decode(String),
     LocalFile(String),
     /// The deployment refused this build's contract version. Held as the CLI
@@ -101,7 +104,9 @@ impl std::fmt::Display for CloudError {
                 crate::terminal_text::sanitize_terminal_text(message)
             ),
             CloudError::AccountUnavailable(refusal) => f.write_str(&refusal.render()),
-            CloudError::ServiceFailed(message) => f.write_str(message),
+            CloudError::ServiceFailed(message) | CloudError::NotRenewed(message) => {
+                f.write_str(message)
+            }
             CloudError::UpgradeRequired(error) => error.fmt(f),
             CloudError::LocalFile(message) => f.write_str(message),
             CloudError::Decode(message) => {
@@ -251,6 +256,19 @@ pub struct CloudClient {
 }
 
 impl CloudClient {
+    #[cfg(test)]
+    pub(crate) fn for_test(base: &str) -> Self {
+        Self {
+            base: base.to_string(),
+            jwt: "fixture-token".to_string(),
+            auth_base: format!("{base}/api"),
+            owner: "fixture-owner".to_string(),
+            workspace: None,
+            source_surface: None,
+            http: reqwest::Client::new(),
+        }
+    }
+
     pub(crate) fn with_source_surface(&self, surface: &'static str) -> Self {
         let mut client = self.clone();
         client.source_surface = Some(surface);
@@ -694,10 +712,7 @@ impl CloudClient {
                     other => other,
                 }
             }
-            RejectedSessionRecovery::Refused(message) => Err(CloudError::Api {
-                status: 403,
-                message,
-            }),
+            RejectedSessionRecovery::Refused(message) => Err(CloudError::NotRenewed(message)),
             RejectedSessionRecovery::ServiceFailed(message) => {
                 Err(CloudError::ServiceFailed(message))
             }

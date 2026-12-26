@@ -7,6 +7,7 @@ const VISIBLE_ROWS: usize = 10;
 const EMPTY: &str = "(no checkpoints yet: each prompt you send makes one)";
 const PICK_HINT: &str = "↑↓ choose a prompt   Enter pick   Esc close";
 const ACT_HINT: &str = "↑↓ choose   Enter apply   Esc back";
+const LEAVES_ACCOUNT: &str = "Later messages also leave your account.";
 const COMPACTED: &str =
     "The conversation before this prompt was compacted or cleared, so only its code can come back.";
 
@@ -25,6 +26,7 @@ enum Stage {
 
 pub struct CheckpointPickerView {
     entries: Vec<CheckpointEntry>,
+    in_account: bool,
     state: SelectionState,
     stage: Stage,
     actions: SelectionState,
@@ -32,10 +34,13 @@ pub struct CheckpointPickerView {
 }
 
 impl CheckpointPickerView {
-    pub fn new(entries: Vec<CheckpointEntry>) -> Self {
+    /// `in_account` is for a chat the account keeps too, which a rewind of the
+    /// conversation shortens there as well.
+    pub fn new(entries: Vec<CheckpointEntry>, in_account: bool) -> Self {
         let len = entries.len();
         Self {
             entries,
+            in_account,
             state: SelectionState::with_page_size(len, VISIBLE_ROWS),
             stage: Stage::Pick,
             actions: SelectionState::new(0),
@@ -112,6 +117,8 @@ impl InteractiveView for CheckpointPickerView {
                         &format!(" {COMPACTED}"),
                         POPUP_INNER_WIDTH,
                     )));
+                } else if self.in_account {
+                    out.push_str(&popup_row(&format!(" {LEAVES_ACCOUNT}")));
                 }
                 out.push_str(&popup_row(""));
                 for (row, (label, _)) in Self::actions_for(entry).iter().enumerate() {
@@ -174,5 +181,29 @@ impl InteractiveView for CheckpointPickerView {
 
     fn title(&self) -> Option<&str> {
         Some(TITLE)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_cloud_chat_says_where_else_the_messages_go_before_anything_is_applied() {
+        for in_account in [true, false] {
+            let mut picker = CheckpointPickerView::new(
+                vec![CheckpointEntry {
+                    steps: 1,
+                    label: "12:00  the prompt".to_string(),
+                    tracked_files: 0,
+                    conversation_available: true,
+                }],
+                in_account,
+            );
+            picker.handle_key(KeyAction::Enter);
+            let shown = picker.render();
+            assert!(shown.contains("Restore conversation"), "{shown}");
+            assert_eq!(shown.contains(LEAVES_ACCOUNT), in_account, "{shown}");
+        }
     }
 }
