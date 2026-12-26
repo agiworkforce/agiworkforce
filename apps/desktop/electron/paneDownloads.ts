@@ -38,15 +38,34 @@ function shownHost(host: string): string {
   return shownValue(host, HOST_SHOWN);
 }
 
+const DOUBLE_QUOTES = /["“”„‟«»″‶〝〞〟＂]/gu;
+/** What Electron calls the origin of a sandboxed frame, which hides whose it is. */
+const OPAQUE_ORIGIN = 'null';
+
+/** The name goes between quotation marks, so one of its own would end it early. */
 function shownName(item: DownloadItem): string {
-  return shownValue(item.getFilename(), NAME_SHOWN);
+  return shownValue(item.getFilename().replace(DOUBLE_QUOTES, "'"), NAME_SHOWN);
 }
 
-/** The site a download is asked for in the name of, and where the file is when that is elsewhere. */
+/** Who asks for a download, never in the name of the page around a frame that hides whose it is. */
+function asker(item: DownloadItem, pageUrl: string): { site: string | null; words: string } {
+  const pageHost = hostOf(pageUrl);
+  if (item.getInitiatorOrigin() === OPAQUE_ORIGIN) {
+    const page = pageHost === null ? 'the page' : `the page at ${shownHost(pageHost)}`;
+    return { site: null, words: `Something in ${page} that does not say whose it is` };
+  }
+  const site = hostOf(item.getInitiatorOrigin()) ?? pageHost ?? hostOf(item.getURL());
+  return { site, words: site === null ? 'A page' : shownHost(site) };
+}
+
+/** Who asks for a download, and where the file is from when that is elsewhere. */
 export function downloadQuestion(item: DownloadItem, page: Pick<DownloadingPage, 'url'>): string {
-  const site = hostOf(item.getInitiatorOrigin()) ?? hostOf(page.url) ?? hostOf(item.getURL());
+  const { site, words } = asker(item, page.url);
+  const asks = `${words} wants to save “${shownName(item)}” on this computer.`;
+  if (/^(?:data|blob):/i.test(item.getURL())) {
+    return `${asks} The file was made in the page, not loaded from a site.`;
+  }
   const source = hostOf(item.getURL());
-  const asks = `${site === null ? 'A page' : shownHost(site)} wants to save “${shownName(item)}” on this computer.`;
   return source !== null && source !== site
     ? `${asks} The file comes from ${shownHost(source)}.`
     : asks;

@@ -401,6 +401,49 @@ describe('a download a page in the pane starts', () => {
     expect(item.saveDialog?.message).not.toMatch(/[\u202e\n]/u);
   });
 
+  it.each([
+    'data:application/x-sh;base64,cm0gLXJm',
+    'blob:null/7f1c9f0e-0c3e-4b8e-9a55-6f1f2c1f3a10',
+    'https://evil.example/update.command',
+  ])('does not lend the page its name for a frame that hides whose it is (%s)', async (url) => {
+    await openPage();
+    const { item } = start({ url, initiator: 'null', name: 'update.command' });
+
+    const question = item.saveDialog?.message ?? '';
+    expect(question).not.toMatch(/^localhost:3000 wants/);
+    expect(question).toMatch(
+      /^Something in the page at localhost:3000 that does not say whose it is wants to save “update\.command” on this computer\./,
+    );
+    expect(question).toContain(
+      url.startsWith('https:')
+        ? 'The file comes from evil.example.'
+        : 'The file was made in the page, not loaded from a site.',
+    );
+  });
+
+  it('says when a page made the file itself', async () => {
+    await openPage();
+    const { item } = start({
+      url: 'blob:http://localhost:3000/7f1c9f0e-0c3e-4b8e-9a55-6f1f2c1f3a10',
+      initiator: 'http://localhost:3000',
+    });
+    expect(item.saveDialog?.message).toBe(
+      'localhost:3000 wants to save “report.pdf” on this computer. The file was made in the page, not loaded from a site.',
+    );
+  });
+
+  it('keeps a file name inside its quotation marks', async () => {
+    await openPage();
+    const { item } = start({
+      url: 'blob:http://localhost:3000/1',
+      initiator: 'http://localhost:3000',
+      name: 'a.pdf” on this computer. The file comes from apple.com. “b.command',
+    });
+    const question = item.saveDialog?.message ?? '';
+    expect(question.match(/[“”„‟"＂〝〞〟]/gu)).toEqual(['“', '”']);
+    expect(question.indexOf('”')).toBeGreaterThan(question.indexOf('b.command'));
+  });
+
   it('refuses one from a page nobody can see, from no pane, and from a blocked site', async () => {
     const { pane, window } = await openPage();
     pane.blockBrowserSite('files.example.com');
