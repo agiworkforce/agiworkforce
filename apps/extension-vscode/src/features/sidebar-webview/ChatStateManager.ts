@@ -221,6 +221,7 @@ import { isCloudThread, showCloudSession } from '../trees/cloudSessions';
 import {
   previewSentContext,
   copyTypedMessages,
+  forgetSentMessages,
   matchSentMessages,
   rememberSentMessage,
   sentContextFor,
@@ -784,6 +785,8 @@ export type ExtToWebviewMessage =
         references: WorkspaceFileReference[];
         submit?: boolean;
         restored?: true;
+        /** Goes before what is in the box instead of replacing it. */
+        keepsDraft?: true;
         expectedComposer?: ComposerBinding & { epoch: number };
       };
     }
@@ -1033,6 +1036,14 @@ interface PendingChatSend {
   autosaveEditor?: { editor: vscode.TextEditor; version: number; dismissed: ReadonlySet<string> };
 }
 
+/** A message sent into a running turn, kept until the turn says which ones it never read. */
+interface SteeredSend {
+  request: PendingChatSend;
+  attachments: PendingAttachment[];
+  /** Settles once the runtime has taken or refused it. */
+  answered: Promise<void>;
+}
+
 const USAGE_METER_UPGRADE_THRESHOLD = 0.2;
 const DEVELOPER_ACCESS_PLAN_LABEL = developerAccessPlanLabel();
 
@@ -1247,6 +1258,7 @@ export class ChatStateManager {
   private readonly _queuedSendPayloads = new Map<string, PendingChatSend>();
   private _inFlightSend?: PendingChatSend;
   private readonly _steeringSends = new Set<PendingChatSend>();
+  private _steered: { turnId: string; sends: SteeredSend[] } | undefined;
   private _loadedConversation?: ConversationLoadedPayload;
   private _lastUserTurn?: ChatTurn;
   private _mode: AgentMode | undefined;
@@ -6291,6 +6303,18 @@ export class ChatStateManager {
     if (requestedModel !== thread.model) return false;
 
     this._steeringSends.add(request);
+    let answered!: () => void;
+    const steered: SteeredSend = {
+      request,
+      attachments: [],
+      answered: new Promise((resolve) => {
+        answered = resolve;
+      }),
+    };
+    if (this._steered?.turnId !== active.turnId) {
+      this._steered = { turnId: active.turnId, sends: [] };
+    }
+    const { sends } = this._steered;
     try {
       const { input, context } = await this._buildFollowUpInputs(
         request,
@@ -6301,15 +6325,19 @@ export class ChatStateManager {
         this._enqueueSend(request, 'queue-fallback');
         return true;
       }
-      await active.runtime.steerTurn({
-        threadId: active.threadId,
-        expectedTurnId: active.turnId,
-        input,
-      });
+      steered.attachments = [...request.attachments];
+      sends.push(steered);
+      await active.runtime
+        .steerTurn({ threadId: active.threadId, expectedTurnId: active.turnId, input })
+        .catch((error: unknown) => {
+          sends.splice(sends.indexOf(steered), 1);
+          throw error;
+        });
       if (Boolean(request.cancelled) || request.epoch !== this._conversationEpoch) return true;
       void rememberSentMessage(this._context.workspaceState, active.threadId, {
         typed: request.text,
         turnId: active.turnId,
+        after: this._newestMessageIndex(active.threadId),
         context,
       });
       this._postSentContext(request.clientMessageId, context);
@@ -6356,7 +6384,68 @@ export class ChatStateManager {
       return true;
     } finally {
       this._steeringSends.delete(request);
+      answered();
     }
+  }
+
+  /**
+   * The runtime reads a steered message only after a step of the turn. One it never read goes back
+   * to the composer, before what is there by then, with its attachments.
+   */
+  private async _returnUnsentSteers({
+    threadId,
+    turnId,
+    unsentSteers = 0,
+  }: {
+    threadId: string;
+    turnId: string;
+    unsentSteers?: number | undefined;
+  }): Promise<void> {
+    if (this._steered?.turnId !== turnId) return;
+    const { sends } = this._steered;
+    await Promise.all(sends.map(({ answered }) => answered));
+    const back = unsentSteers > 0 ? sends.splice(-unsentSteers) : [];
+    const [first] = back;
+    if (first === undefined || first.request.epoch !== this._conversationEpoch) return;
+    // Stop has already told of one that was still on its way, and released its attachments.
+    const taken = back.filter(({ request }) => request.cancelled !== true);
+    void forgetSentMessages(this._context.workspaceState, threadId, turnId, taken.length);
+    const message =
+      back.length === 1
+        ? 'The reply ended before AGI read 1 message you sent into it. It is back in the composer.'
+        : `The reply ended before AGI read ${back.length} messages you sent into it. They are back in the composer.`;
+    this._pendingAttachments.push(...back.flatMap(({ attachments }) => attachments));
+    for (const { request, attachments } of taken) {
+      for (const { id, label } of attachments) {
+        this._post({ type: 'contextAttached', payload: { id, name: label } });
+      }
+      this._post({
+        type: 'followUpStatus',
+        payload: {
+          kind: 'cancelled',
+          message,
+          queueDepth: this._sendQueue.size(),
+          attachmentIds: [],
+          clientMessageId: request.clientMessageId,
+        },
+      });
+    }
+    this._post({
+      type: 'composerDraft',
+      payload: {
+        text: back.map(({ request }) => request.text).join('\n\n'),
+        references: [],
+        restored: true,
+        keepsDraft: true,
+      },
+    });
+    this._post({ type: 'sessionNotice', payload: { message } });
+  }
+
+  private _newestMessageIndex(threadId: string): number | undefined {
+    const loaded = this._loadedConversation;
+    if (loaded?.threadId !== threadId) return undefined;
+    return Math.max(-1, ...loaded.messages.map(({ index }) => index ?? -1));
   }
 
   private _restoreUnconsumedAttachments(request: PendingChatSend): void {
@@ -6921,6 +7010,7 @@ export class ChatStateManager {
         void rememberSentMessage(this._context.workspaceState, thread.id, {
           typed: request.text,
           turnId: turn.id,
+          after: this._newestMessageIndex(thread.id),
           context: sentContext,
         });
         const active: NonNullable<ChatStateManager['_activeTurn']> = {
@@ -6971,7 +7061,7 @@ export class ChatStateManager {
         await completion;
         this._runningTurnRecord.end();
         if (this._thread?.id === thread.id && this._thread.runtime === runtime) {
-          await this._refreshLoadedConversation(runtime, thread.id, reloadedFromDisk);
+          await this._refreshLoadedConversation(runtime, thread.id, reloadedFromDisk, turn.id);
         }
       } finally {
         notificationSubscription.dispose();
@@ -6999,6 +7089,7 @@ export class ChatStateManager {
     runtime: LocalRuntimeClient,
     threadId: string,
     announce = false,
+    endedTurnId?: string,
   ): Promise<boolean> {
     try {
       const response = await runtime.readThread(threadId);
@@ -7013,7 +7104,12 @@ export class ChatStateManager {
       ) {
         return false;
       }
-      await matchSentMessages(this._context.workspaceState, threadId, response.messages);
+      await matchSentMessages(
+        this._context.workspaceState,
+        threadId,
+        response.messages,
+        endedTurnId,
+      );
       if (this._thread !== current) return false;
       if (this._unfinishedTurn?.threadId === threadId) {
         const unfinished = this._unfinishedTurn;
@@ -8563,6 +8659,7 @@ export class ChatStateManager {
           : { managedRequestIds: event.managedRequestIds }),
       });
       this._conversationTreeProvider?.refresh();
+      if (event.unsentSteers !== undefined) await this._returnUnsentSteers(event);
       complete();
       return;
     }
@@ -8579,6 +8676,7 @@ export class ChatStateManager {
       this._servedModelByTurn.delete(event.turnId);
       this._post({ type: 'done', payload: { stopped: true, ...written.named } });
       written.list();
+      if (event.unsentSteers !== undefined) await this._returnUnsentSteers(event);
       complete();
       return;
     }
@@ -8616,6 +8714,7 @@ export class ChatStateManager {
         retryable: true,
       });
     }
+    if (event.unsentSteers !== undefined) await this._returnUnsentSteers(event);
     complete();
   }
 

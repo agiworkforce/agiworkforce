@@ -10251,9 +10251,13 @@ export function getWebviewContent(
               composerMove.to === composerBinding.revision)) ||
           expectedComposer.epoch !== sessionBinding.epoch
         )) return;
-        userInput.value = msg.payload.text || '';
+        var keptText = msg.payload.keepsDraft ? userInput.value : '';
+        userInput.value = [msg.payload.text || '', keptText]
+          .filter(function(part) { return part.trim() !== ''; })
+          .join('\\n\\n');
         saveComposerDraft();
         syncSendState();
+        var keptReferences = msg.payload.keepsDraft ? pendingFileReferences : [];
         pendingFileReferences = (msg.payload.references || []).map(function(reference) {
           var range = reference.range;
           var endLine = range && range.endCharacter === 0 && range.endLine > range.startLine
@@ -10261,7 +10265,7 @@ export function getWebviewContent(
             : range ? range.endLine + 1 : 0;
           var suffix = range ? '#L' + (range.startLine + 1) + '-L' + endLine : '';
           return { token: '@' + reference.path + suffix, reference: reference };
-        });
+        }).concat(keptReferences);
         autoResize();
         if (msg.payload.restored) focusUnasked(userInput);
         else userInput.focus();

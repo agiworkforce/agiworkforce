@@ -1214,6 +1214,8 @@ const turnFailureSchema = z.object({
   resetsAt: z.string().min(1).max(64).optional().catch(undefined),
   recoveryHref: z.string().min(1).max(2_048).optional().catch(undefined),
 });
+/** Follow-ups steered into the turn that it ended before reading, the newest last. */
+const unsentSteersSchema = z.number().int().positive().optional().catch(undefined);
 const turnTerminalEventSchema = z.object({
   threadId: z.string().min(1),
   turnId: z.string().min(1),
@@ -1227,6 +1229,7 @@ const turnTerminalEventSchema = z.object({
   failure: turnFailureSchema.nullable().optional().catch(null),
   managedRequestIds: z.array(z.string().min(1).max(200)).max(500).optional().catch(undefined),
   contextTokens: z.number().int().nonnegative().optional().catch(undefined),
+  unsentSteers: unsentSteersSchema,
 });
 const turnModelEventSchema = z.object({
   threadId: z.string().min(1),
@@ -1339,6 +1342,7 @@ const turnInterruptedEventSchema = z.object({
   threadId: z.string().min(1),
   turnId: z.string().min(1),
   status: z.literal('interrupted'),
+  unsentSteers: unsentSteersSchema,
 });
 const mcpStatusEventSchema = z.object({
   threadId: z.string().min(1),

@@ -2500,6 +2500,150 @@ describe('ChatStateManager local turn lifecycle', () => {
     await first;
   });
 
+  describe('a steered message the reply ended before it read', () => {
+    const ended = (over: Record<string, unknown>) =>
+      ({ threadId: 'thread-1', turnId: 'turn-1', unsentSteers: 1, ...over }) as LocalRuntimeEvent;
+    const stopped = ended({ type: 'turn_interrupted', status: 'interrupted' });
+    const failed = ended({
+      type: 'turn_failed',
+      status: 'failed',
+      response: '',
+      inputTokens: 1,
+      outputTokens: 0,
+      error: 'The model did not answer.',
+    });
+    const send = (harness: ReturnType<typeof makeHarness>, text: string, steer = true) =>
+      harness.manager.handleMessage({
+        type: 'sendMessage',
+        payload: {
+          text,
+          clientMessageId: `msg ${text}`,
+          ...(steer ? { followUpBehavior: 'steer' as const } : {}),
+        },
+      });
+    const drafts = (harness: ReturnType<typeof makeHarness>) =>
+      harness.posted.filter(({ type }) => type === 'composerDraft');
+    const stateOf = (harness: ReturnType<typeof makeHarness>, text: string) =>
+      harness.posted
+        .flatMap((message) =>
+          message.type === 'followUpStatus' && message.payload.clientMessageId === `msg ${text}`
+            ? [message.payload.kind]
+            : [],
+        )
+        .at(-1);
+    const attach = async (harness: ReturnType<typeof makeHarness>) => {
+      await harness.manager.handleMessage({
+        type: 'attachFiles',
+        payload: {
+          files: [
+            {
+              name: 'steer.png',
+              mimeType: 'image/png',
+              sizeBytes: 3,
+              dataUrl: 'data:image/png;base64,AQID',
+            },
+          ],
+        },
+      });
+      const added = harness.posted.flatMap((message) =>
+        message.type === 'attachFilesAck' ? message.payload.added : [],
+      );
+      return added[0]!.id;
+    };
+
+    it.each(['stopped', 'failed'])('is back in the message box when it %s', async (how) => {
+      const harness = makeHarness();
+      const first = send(harness, 'Initial', false);
+      await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+      await send(harness, 'read by the model');
+      const attachment = await attach(harness);
+      await send(harness, 'also update the docs');
+
+      if (how === 'stopped') {
+        harness.runtime.interruptTurn.mockImplementationOnce(async () => harness.emit(stopped));
+        await harness.manager.handleMessage({ type: 'cancel' });
+      } else harness.emit(failed);
+      await first;
+
+      expect(drafts(harness)).toEqual([
+        {
+          type: 'composerDraft',
+          payload: {
+            text: 'also update the docs',
+            references: [],
+            restored: true,
+            keepsDraft: true,
+          },
+        },
+      ]);
+      expect(stateOf(harness, 'also update the docs')).toBe('cancelled');
+      expect(stateOf(harness, 'read by the model')).toBe('steered');
+      expect(harness.posted).toContainEqual({
+        type: 'sessionNotice',
+        payload: { message: expect.stringContaining('It is back in the composer.') },
+      });
+      expect(harness.posted).toContainEqual({
+        type: 'contextAttached',
+        payload: { id: attachment, name: 'steer.png' },
+      });
+      expect(
+        JSON.stringify(harness.context.workspaceState.get('agiWorkforce.typedMessages') ?? {}),
+      ).not.toContain('also update the docs');
+
+      const again = send(harness, 'also update the docs', false);
+      await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledTimes(2));
+      expect(harness.runtime.startTurn.mock.calls.at(1)).toEqual([
+        expect.objectContaining({
+          input: expect.arrayContaining([
+            { type: 'image', image_url: 'data:image/png;base64,AQID' },
+          ]),
+        }),
+      ]);
+      harness.emit({ ...failed, unsentSteers: undefined } as LocalRuntimeEvent);
+      await again;
+    });
+
+    it('counts a message that was still on its way when the person pressed Stop', async () => {
+      let accept!: (turn: { id: string }) => void;
+      const harness = makeHarness();
+      const first = send(harness, 'Initial', false);
+      await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+      await send(harness, 'read by the model');
+      harness.runtime.steerTurn.mockReturnValueOnce(
+        new Promise<{ id: string }>((resolve) => {
+          accept = resolve;
+        }),
+      );
+      const late = send(harness, 'on its way');
+      await vi.waitFor(() => expect(harness.runtime.steerTurn).toHaveBeenCalledTimes(2));
+      harness.runtime.interruptTurn.mockImplementationOnce(async () => {
+        harness.emit(stopped);
+        accept({ id: 'turn-1' });
+      });
+      await harness.manager.handleMessage({ type: 'cancel' });
+      await Promise.all([late, first]);
+
+      await vi.waitFor(() =>
+        expect(drafts(harness)).toMatchObject([{ payload: { text: 'on its way' } }]),
+      );
+      expect(stateOf(harness, 'read by the model')).toBe('steered');
+    });
+
+    it('stays with the chat it was sent in', async () => {
+      const harness = makeHarness();
+      const first = send(harness, 'Initial', false);
+      await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+      await send(harness, 'also update the docs');
+      harness.runtime.interruptTurn.mockImplementationOnce(async () => harness.emit(stopped));
+      vi.mocked(vscode.window.showWarningMessage).mockResolvedValueOnce(
+        'Stop and start new chat' as never,
+      );
+      await harness.manager.handleMessage({ type: 'newChat' });
+      await first;
+      expect(drafts(harness)).toEqual([]);
+    });
+  });
+
   it('falls back to FIFO when the active turn changes before steering', async () => {
     const harness = makeHarness({
       steerFailure: new LocalRuntimeProtocolError('active turn changed', -32009),

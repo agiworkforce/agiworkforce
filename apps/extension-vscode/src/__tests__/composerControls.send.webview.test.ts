@@ -313,6 +313,28 @@ describe('composer send state and controls', () => {
     deliver({ type: 'composerDraft', payload: draft });
     expect(document.activeElement).toBe(input());
   });
+  it('puts a message that comes back before what is in the box, with the files it names', () => {
+    const post = boot();
+    const range = { startLine: 1, startCharacter: 0, endLine: 2, endCharacter: 4 };
+    const typed = { path: 'src/typed.ts', range };
+    deliver({
+      type: 'composerDraft',
+      payload: { text: 'look at @src/typed.ts#L2-L3', references: [typed] },
+    });
+    const back = { text: 'also update the docs', references: [], restored: true, keepsDraft: true };
+    deliver({ type: 'composerDraft', payload: back });
+    expect(input().value).toBe('also update the docs\n\nlook at @src/typed.ts#L2-L3');
+    send().click();
+    expect(post).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'sendMessage',
+        payload: expect.objectContaining({ references: [typed] }),
+      }),
+    );
+
+    deliver({ type: 'composerDraft', payload: back });
+    expect(input().value).toBe('also update the docs');
+  });
   it('applies an unchanged action draft with the exact composer and session binding', () => {
     const post = boot();
     const expectedComposer = { ...composer(post), epoch: 0 };
