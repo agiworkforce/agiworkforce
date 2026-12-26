@@ -5714,6 +5714,41 @@ describe('ChatStateManager local turn lifecycle', () => {
     await turn.finish();
   });
 
+  it('says a turn ran out of steps, and says nothing on the turn after it', async () => {
+    const harness = makeHarness();
+    const turn = await runApprovalTurn(harness);
+    harness.emit({
+      type: 'agent_event',
+      threadId: 'thread-1',
+      turnId: 'turn-1',
+      envelope: {
+        sessionId: 'thread-1',
+        turnId: 'turn-1',
+        sequence: 9,
+        emittedAtMs: 0,
+        event: { type: 'error', message: 'Out of steps.', code: 'step_limit_reached' },
+      },
+    } as unknown as LocalRuntimeEvent);
+    await turn.finish();
+    const kinds = () => harness.posted.map((message) => message.type);
+    expect(harness.posted).toContainEqual({
+      type: 'turnUnfinished',
+      payload: {
+        category: 'runtime',
+        headline: 'This turn reached its step limit before the work was done.',
+        retryable: false,
+        continuation: { label: 'Continue' },
+      },
+    });
+    expect(kinds().indexOf('turnUnfinished')).toBeGreaterThan(kinds().indexOf('done'));
+
+    vi.mocked(harness.runtime.startTurn).mockClear();
+    const next = await runApprovalTurn(harness);
+    await next.finish();
+    expect(kinds().filter((kind) => kind === 'done')).toHaveLength(2);
+    expect(kinds().filter((kind) => kind === 'turnUnfinished')).toHaveLength(1);
+  });
+
   it('marks an answer to an approval the runtime no longer holds as expired, keeping the turn', async () => {
     const harness = makeHarness({
       approvalFailure: new LocalRuntimeProtocolError(

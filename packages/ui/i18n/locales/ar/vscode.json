@@ -58,6 +58,8 @@
   "chatError.providerCouldNotAnswer": "تعذّر على {provider} الرد.",
   "chatError.tooLong": "هذه المحادثة أطول مما يستطيع النموذج قراءته دفعة واحدة.",
   "chatError.outputLimit": "بلغت الإجابة الحد الأقصى لطول هذا النموذج وتوقفت عنده. اطلب إجابة أقصر، أو قسّم الطلب.",
+  "chatError.stepLimit": "بلغت هذه الجولة الحد الأقصى للخطوات قبل اكتمال العمل.",
+  "chatError.continue": "متابعة",
   "chatError.safety": "رفض نظام الأمان لدى المزوّد هذا الطلب.",
   "chatError.toolDenied": "توقفت الجولة لأنه لم يُسمح بتشغيل إحدى الأدوات.",
   "chatError.interrupted": "تم إيقاف الجولة.",

@@ -241,6 +241,9 @@ pub enum TurnEvent {
     },
     /// The cumulative spend cap was reached; the loop stops after this.
     BudgetExceeded { cumulative_usd: f64, cap_usd: f64 },
+    /// The turn took every round it may and the model still asks for tools.
+    /// Those calls are not run; the turn ends with work left.
+    IterationLimitReached { max: usize },
     /// The turn finished. Carries the final assistant text and token totals.
     TurnComplete {
         response: String,

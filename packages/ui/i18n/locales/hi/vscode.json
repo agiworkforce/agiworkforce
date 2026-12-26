@@ -46,6 +46,8 @@
   "chatError.providerCouldNotAnswer": "{provider} उत्तर नहीं दे सका।",
   "chatError.tooLong": "यह बातचीत इतनी लंबी है कि मॉडल इसे एक बार में नहीं पढ़ सकता।",
   "chatError.outputLimit": "उत्तर इस मॉडल की अधिकतम लंबाई तक पहुँच गया और वहीं रुक गया। छोटा उत्तर माँगें, या अनुरोध को विभाजित करें।",
+  "chatError.stepLimit": "काम पूरा होने से पहले यह टर्न अपनी चरण सीमा तक पहुँच गया।",
+  "chatError.continue": "जारी रखें",
   "chatError.safety": "प्रदाता की सुरक्षा प्रणाली ने यह अनुरोध अस्वीकार कर दिया।",
   "chatError.toolDenied": "टर्न रुक गया क्योंकि एक टूल को चलने की अनुमति नहीं थी।",
   "chatError.interrupted": "टर्न रोक दिया गया।",

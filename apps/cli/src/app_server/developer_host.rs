@@ -8495,9 +8495,11 @@ fn settled_stop_reason(
             Some(crate::errors::IncompleteTurnCause::StreamEndedEarly) => {
                 AgentEventStopReason::Error
             }
-            Some(crate::errors::IncompleteTurnCause::NoResponse) | None => {
-                AgentEventStopReason::EndTurn
-            }
+            Some(
+                crate::errors::IncompleteTurnCause::NoResponse
+                | crate::errors::IncompleteTurnCause::StepLimitReached,
+            )
+            | None => AgentEventStopReason::EndTurn,
         },
         TurnStatus::Interrupted => AgentEventStopReason::Cancelled,
         // `Running` is not terminal and never reaches here; a turn that
@@ -15943,6 +15945,15 @@ mod tests {
             ),
             AgentEventStopReason::MaxTokens,
             "a delivered answer cut at the model's limit is not an ordinary end of turn"
+        );
+        assert_eq!(
+            settled_stop_reason(
+                TurnStatus::Completed,
+                None,
+                Some(crate::errors::IncompleteTurnCause::StepLimitReached)
+            ),
+            AgentEventStopReason::EndTurn,
+            "a turn that has stopped is not a turn still using tools"
         );
         assert_eq!(
             settled_stop_reason(TurnStatus::Interrupted, None, None),

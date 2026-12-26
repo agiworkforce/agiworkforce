@@ -15,6 +15,7 @@ import { ACCOUNT_REFUSAL_TEXT_MAX_LENGTH } from '../utils/accountRefusal';
 import {
   presentChatError,
   presentTurnFailure,
+  presentUnfinishedTurn,
 } from '../features/sidebar-webview/errorPresentation';
 import { getWebviewContent } from '../features/sidebar-webview/webviewContent';
 import { vscodeApiStub } from './vscodeApiStub';
@@ -616,6 +617,37 @@ describe('the chat webview error block', () => {
       type: 'resolveTurnFailure',
       payload: { kind: 'sign-in-provider', provider: 'deepseek' },
     });
+  });
+
+  it('goes on with the work when the turn ran out of steps', () => {
+    const postMessage = boot();
+    deliver({
+      type: 'turnUnfinished',
+      payload: presentUnfinishedTurn({ message: 'Out of steps.', code: 'step_limit_reached' }),
+    });
+    const goOn = errorBlock()?.querySelector(
+      '[data-action="continue-turn"]',
+    ) as HTMLButtonElement | null;
+    expect(goOn?.textContent).toBe('Continue');
+
+    goOn?.click();
+    expect(postMessage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'sendMessage',
+        payload: expect.objectContaining({ text: 'Continue' }),
+      }),
+    );
+    expect(errorBlock()).toBeNull();
+  });
+
+  it('only says so when an answer was cut for a reason going on does not mend', () => {
+    boot();
+    deliver({
+      type: 'turnUnfinished',
+      payload: presentUnfinishedTurn({ message: 'Too long.', code: 'output_limit_reached' }),
+    });
+    expect(errorBlock()?.querySelector('.error-headline')?.textContent).toContain('maximum length');
+    expect(errorBlock()?.querySelector('button')).toBeNull();
   });
 
   it('offers no action button when the runtime named none', () => {

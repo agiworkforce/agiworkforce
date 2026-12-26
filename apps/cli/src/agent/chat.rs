@@ -241,6 +241,8 @@ fn tool_event_summary(name: &str, args: &serde_json::Value) -> String {
 /// unbounded subprocess or connector response to dominate the event channel.
 const MAX_TOOL_EVENT_OUTPUT_CHARS: usize = 16_384;
 const INTERRUPTED_TOOL_RESULT: &str = "Interrupted by the user before this tool finished";
+const OUT_OF_STEPS_TOOL_RESULT: &str =
+    "Not run: this turn reached its step limit. Call it again if the user asks you to go on";
 const TOOL_EVENT_TRUNCATION_MARKER: &str = "\n… output truncated";
 
 fn tool_event_output(output: &str) -> String {
@@ -657,6 +659,10 @@ impl AgentSession {
     /// providers refuse a history in which a tool call goes unanswered, so the
     /// session's next turn would fail before it started.
     pub fn close_unanswered_tool_calls(&mut self) -> usize {
+        self.answer_open_tool_calls(INTERRUPTED_TOOL_RESULT)
+    }
+
+    fn answer_open_tool_calls(&mut self, answer: &str) -> usize {
         let Some(asked_at) = self
             .messages
             .iter()
@@ -685,7 +691,7 @@ impl AgentSession {
                 ContentBlock::ToolUse { id, .. } if !answered.contains(id.as_str()) => {
                     Some(ContentBlock::ToolResult {
                         tool_use_id: id.clone(),
-                        content: INTERRUPTED_TOOL_RESULT.to_string(),
+                        content: answer.to_string(),
                         is_error: true,
                     })
                 }
@@ -2492,6 +2498,11 @@ impl TurnHostAdapter<'_> {
         completion: Completion,
         cause: IncompleteTurnCause,
     ) -> Result<Completion> {
+        self.say_incomplete(cause);
+        Ok(completion)
+    }
+
+    fn say_incomplete(&mut self, cause: IncompleteTurnCause) {
         self.incomplete = Some(cause);
         if self.session.json_events {
             crate::agent_events::AgentEvent::turn_incomplete(
@@ -2505,7 +2516,6 @@ impl TurnHostAdapter<'_> {
             // reads it as the whole one.
             crate::output::print_warn(&cause.notice());
         }
-        Ok(completion)
     }
 
     fn incomplete_turn_error(&self, cause: IncompleteTurnCause) -> anyhow::Error {
@@ -3893,6 +3903,11 @@ impl TurnHost for TurnHostAdapter<'_> {
                 if let Some(ref sink) = self.session.on_budget_exhausted {
                     (sink.0)(*cumulative_usd, *cap_usd);
                 }
+            }
+            TurnEvent::IterationLimitReached { .. } => {
+                self.session
+                    .answer_open_tool_calls(OUT_OF_STEPS_TOOL_RESULT);
+                self.say_incomplete(IncompleteTurnCause::StepLimitReached);
             }
             // Text/reasoning deltas are rendered app-locally inside `complete`;
             // `TurnComplete` is observed post-loop by the orchestrator.
@@ -5441,10 +5456,15 @@ mod tests {
             events: Vec::new(),
         };
         let mut tracker = RunawayTracker::new();
+        let effective_max = host
+            .adapter
+            .session
+            .max_turns
+            .unwrap_or(MAX_AGENTIC_ITERATIONS);
         run_turn(
             &mut host,
             TurnParams {
-                effective_max: MAX_AGENTIC_ITERATIONS,
+                effective_max,
                 max_budget_usd: None,
             },
             &mut tracker,
@@ -5481,6 +5501,50 @@ mod tests {
             .find(|(id, ..)| id == tool_use_id)
             .map(|(_, content, is_error)| (content, is_error))
             .unwrap_or_else(|| panic!("no tool result was committed for {tool_use_id}"))
+    }
+
+    /// The calls the limit cut off were never run and nobody interrupted them,
+    /// so the next turn must read that and not a user's stop.
+    #[tokio::test]
+    async fn a_turn_out_of_steps_leaves_no_call_unanswered_and_can_go_on() {
+        let scratch = workspace_scratch();
+        let readable = scratch.path().join("notes.txt");
+        std::fs::write(&readable, "body").unwrap();
+        let read = |id: &str| {
+            live_call(
+                id,
+                "read_file",
+                serde_json::json!({"path": readable.to_string_lossy(), "start_line": id.len()}),
+            )
+        };
+        let mut session = live_session();
+        session.max_turns = Some(1);
+        let events = run_live_turn(
+            &mut session,
+            LiveTurnTools {
+                available: &["read_file"],
+                concurrency_safe: &["read_file"],
+                plan_mode_mutating: &[],
+            },
+            vec![
+                live_completion("first", vec![read("a")]),
+                live_completion("second", vec![read("bb")]),
+            ],
+        )
+        .await;
+
+        assert!(events
+            .iter()
+            .any(|event| matches!(event, TurnEvent::IterationLimitReached { max: 1 })));
+        assert_eq!(
+            committed_result(&session, "bb"),
+            (OUT_OF_STEPS_TOOL_RESULT.to_string(), true)
+        );
+        assert_eq!(
+            session.close_unanswered_tool_calls(),
+            0,
+            "the next message starts from a complete history"
+        );
     }
 
     #[tokio::test]

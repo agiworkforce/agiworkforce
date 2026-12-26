@@ -87,6 +87,7 @@ pub async fn run_turn(
         }
     }
 
+    let mut rounds = 0;
     for iteration in 0..params.effective_max {
         // --- Cancellation guard (loop-top) -------------------------------------
         // A user stop that arrived while the previous completion was streaming
@@ -295,6 +296,13 @@ pub async fn run_turn(
         {
             break;
         }
+        rounds += 1;
+    }
+
+    if rounds == params.effective_max && !current_tool_calls.is_empty() && !host.is_cancelled() {
+        host.on_event(&TurnEvent::IterationLimitReached {
+            max: params.effective_max,
+        });
     }
 
     host.on_event(&TurnEvent::TurnComplete {

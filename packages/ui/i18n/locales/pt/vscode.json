@@ -49,6 +49,8 @@
   "chatError.providerCouldNotAnswer": "{provider} não conseguiu responder.",
   "chatError.tooLong": "Esta conversa é mais longa do que o modelo consegue ler de uma só vez.",
   "chatError.outputLimit": "A resposta atingiu o tamanho máximo deste modelo e parou ali. Peça uma resposta mais curta ou divida a solicitação.",
+  "chatError.stepLimit": "Este turno atingiu o limite de etapas antes de concluir o trabalho.",
+  "chatError.continue": "Continuar",
   "chatError.safety": "O sistema de segurança do provedor recusou esta solicitação.",
   "chatError.toolDenied": "O turno parou porque uma ferramenta não teve permissão para ser executada.",
   "chatError.interrupted": "O turno foi interrompido.",

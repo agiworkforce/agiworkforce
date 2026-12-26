@@ -99,6 +99,7 @@ import type { DeveloperChildTask } from '@agiworkforce/types/protocol';
 import {
   presentChatError,
   presentTurnFailure,
+  presentUnfinishedTurn,
   withOnDeviceAlternative,
   safeRecoveryHref,
   type ChatErrorHint,
@@ -568,6 +569,7 @@ export type ExtToWebviewMessage =
         refusedSend?: { clientMessageId: string; text: string };
       };
     }
+  | { type: 'turnUnfinished'; payload: ChatErrorPresentation }
   | { type: 'sessionNotice'; payload: { message: string } }
   | { type: 'signInPending'; payload: PendingSignInView | null }
   | { type: 'streamReplaced'; payload: { text: string } }
@@ -1193,6 +1195,8 @@ export class ChatStateManager {
   private _lastMeterBoundary: string | undefined;
   private _dictation?: { id: number; controller: AbortController };
   private readonly _servedModelByTurn = new Map<string, string>();
+  private _unfinishedTurn:
+    { turnId: string; message: string; code?: string | undefined } | undefined;
   private readonly _writtenFilesByTurn = new Map<string, Set<string>>();
   /**
    * Turns the user stopped. The CLI can still flush text it had in flight; shown
@@ -7601,6 +7605,10 @@ export class ChatStateManager {
           event.envelope.event.decision,
         );
       }
+      if (event.envelope.event.type === 'error') {
+        const { message, code } = event.envelope.event;
+        this._unfinishedTurn = { turnId: event.turnId, message, code };
+      }
       this._foldAgentEvent(event.envelope);
       return;
     }
@@ -7812,6 +7820,13 @@ export class ChatStateManager {
             : {}),
         },
       });
+      if (this._unfinishedTurn?.turnId === event.turnId) {
+        this._post({
+          type: 'turnUnfinished',
+          payload: presentUnfinishedTurn(this._unfinishedTurn),
+        });
+      }
+      this._unfinishedTurn = undefined;
       if (writtenFiles.length > 0)
         void this._refreshTurnChangeCount(event.threadId, event.turnId, writtenFiles.length);
       if (event.contextTokens === undefined) {

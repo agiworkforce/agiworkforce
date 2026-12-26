@@ -345,8 +345,8 @@ pub struct Cli {
     team: bool,
 
     /// Reasoning effort for this run, plus a run preset: low (at most 3 turns, 2048 output
-    /// tokens), medium (no preset), high (at most 50 turns, 16384 tokens), max (at most 100
-    /// turns, 32768 tokens). --max-turns and --max-tokens win over the preset.
+    /// tokens), medium (no preset), high (16384 tokens), max (32768 tokens). --max-turns and
+    /// --max-tokens win over the preset.
     #[arg(long, value_name = "LEVEL", value_enum)]
     effort: Option<EffortLevel>,
 
@@ -505,9 +505,9 @@ enum EffortLevel {
     Low,
     /// Medium reasoning effort, no turn or output preset
     Medium,
-    /// High reasoning effort, at most 50 turns and 16384 output tokens
+    /// High reasoning effort, at most 16384 output tokens
     High,
-    /// Maximum reasoning effort, at most 100 turns and 32768 output tokens
+    /// Maximum reasoning effort, at most 32768 output tokens
     Max,
 }
 
@@ -9156,11 +9156,11 @@ fn apply_run_overrides(cli: &Cli, config: &mut config::CliConfig) -> Option<usiz
         Some(EffortLevel::Medium) => None,
         Some(EffortLevel::High) => {
             config.default.max_tokens = 16384;
-            Some(50usize)
+            None
         }
         Some(EffortLevel::Max) => {
             config.default.max_tokens = 32768;
-            Some(100usize)
+            None
         }
         None => None,
     };
@@ -9789,6 +9789,7 @@ pub async fn run_oneshot(
                             }
                             Some(errors::IncompleteTurnCause::RefusedBySafety) => Some("refusal"),
                             Some(errors::IncompleteTurnCause::StreamEndedEarly) => None,
+                            Some(errors::IncompleteTurnCause::StepLimitReached) => Some("tool_use"),
                             Some(errors::IncompleteTurnCause::NoResponse) | None => {
                                 Some("end_turn")
                             }

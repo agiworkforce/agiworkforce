@@ -5134,7 +5134,13 @@ export function getWebviewContent(
 
       var canRetry = presentation.retryable === true && lastSendPayload !== null;
       var canContinueElsewhere = Boolean(presentation.alternative) && lastSendPayload !== null;
-      if (canRetry || canContinueElsewhere || presentation.detail || presentation.action) {
+      if (
+        canRetry ||
+        canContinueElsewhere ||
+        presentation.detail ||
+        presentation.action ||
+        presentation.continuation
+      ) {
         var actions = document.createElement('div');
         actions.className = 'error-actions';
         if (canRetry) {
@@ -5148,6 +5154,19 @@ export function getWebviewContent(
             resendLastTurn(block);
           });
           actions.appendChild(retry);
+        }
+        if (presentation.continuation) {
+          var goOn = document.createElement('button');
+          goOn.type = 'button';
+          goOn.className = 'error-retry';
+          goOn.dataset.action = 'continue-turn';
+          goOn.textContent = presentation.continuation.label;
+          goOn.addEventListener('click', function () {
+            if (streaming || composerBlocked() || awaitingComposerThread) return;
+            block.remove();
+            sendMessage(undefined, presentation.continuation.label);
+          });
+          actions.appendChild(goOn);
         }
         if (canContinueElsewhere) {
           var continueWith = document.createElement('button');
@@ -9267,6 +9286,10 @@ export function getWebviewContent(
           activeQueuedClientMessageId = null;
         }
         currentAssistantEl = null;
+      }
+
+      else if (msg.type === 'turnUnfinished') {
+        addErrorMessage(msg.payload, true);
       }
 
       else if (msg.type === 'sessionNotice') {

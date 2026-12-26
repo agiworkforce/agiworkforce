@@ -333,6 +333,16 @@ fn params(effective_max: usize, max_budget_usd: Option<f64>) -> TurnParams {
     }
 }
 
+fn limits_reached(host: &ScriptedHost) -> Vec<usize> {
+    host.events
+        .iter()
+        .filter_map(|event| match event {
+            TurnEvent::IterationLimitReached { max } => Some(*max),
+            _ => None,
+        })
+        .collect()
+}
+
 async fn drive(host: &mut ScriptedHost, params: TurnParams) -> anyhow::Result<()> {
     let mut tracker = RunawayTracker::new();
     TurnEngine::run_turn(host, params, &mut tracker).await?;
@@ -675,6 +685,34 @@ async fn iteration_limit_trips() {
     assert_eq!(iterations, 2);
     assert_eq!(host.committed.len(), 2);
     assert_eq!(host.runaway_confirmed, 0);
+    assert_eq!(limits_reached(&host), [2]);
+}
+
+#[tokio::test]
+async fn a_turn_that_ends_by_itself_reached_no_limit() {
+    let used_its_last_round = || {
+        ScriptedHost::new(vec![
+            completion("i0", vec![tc("a", "read_file")]),
+            completion("done", vec![]),
+        ])
+        .result("read_file", true, "0")
+    };
+    for max in [1, 5] {
+        let mut host = used_its_last_round();
+        drive(&mut host, params(max, None)).await.unwrap();
+        assert!(limits_reached(&host).is_empty(), "max {max}");
+    }
+
+    let mut out_of_budget = ScriptedHost::new(vec![
+        completion("i0", vec![tc("a", "read_file")]),
+        completion("i1", vec![tc("b", "grep_files")]),
+    ])
+    .result("read_file", true, "0");
+    out_of_budget.cost = 1.0;
+    drive(&mut out_of_budget, params(1, Some(0.5)))
+        .await
+        .unwrap();
+    assert!(limits_reached(&out_of_budget).is_empty());
 }
 
 #[tokio::test]
