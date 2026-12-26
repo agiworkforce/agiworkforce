@@ -6,6 +6,7 @@ import {
   failWorkspaceRead,
   finishWorkspaceSwitch,
   observeWorkspaceOwner,
+  retryWorkspaceRead,
   workspaceOwnerIsCurrent,
   workspaceQueryKey,
 } from './workspace-admission';
@@ -109,6 +110,23 @@ describe('a workspace read that failed', () => {
 
     failWorkspaceRead(owner, owner.epoch, serverError);
     vi.advanceTimersByTime(A_MINUTE);
+    expect(owner.phase).toBe('resolving');
+    identity.retire();
+  });
+
+  it('is left to a press once the server has stayed away for several minutes', () => {
+    const identity = session('long-outage');
+    const owner = observeWorkspaceOwner(identity.identity)!;
+    let unasked = 0;
+    do {
+      failWorkspaceRead(owner, owner.epoch, serverError);
+      vi.advanceTimersByTime(A_MINUTE);
+      unasked += 1;
+    } while (owner.phase === 'resolving' && unasked < 50);
+
+    expect(unasked).toBeGreaterThan(5);
+    expect(owner.phase).toBe('unavailable');
+    retryWorkspaceRead(owner);
     expect(owner.phase).toBe('resolving');
     identity.retire();
   });

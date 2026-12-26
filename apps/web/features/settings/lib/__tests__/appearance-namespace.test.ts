@@ -162,13 +162,15 @@ describe('the appearance namespace web and mobile share', () => {
     expect(appearanceDelta(older, toAppearanceNamespace(WEB_DEFAULTS))).toBeNull();
   });
 
-  it('ignores recorded keys it cannot read', () => {
+  it('ignores recorded keys it cannot read, or that would take over plain typing', () => {
     for (const shortcutBindings of [
       [],
       'E',
       { 'copy-last-message': null },
       { 'copy-last-message': { key: '' } },
-      { 'copy-last-message': { key: 'E', shift: 'yes' } },
+      { 'copy-last-message': { ...RECORDED, shift: 'yes' } },
+      { 'copy-last-message': { key: 'E' } },
+      { 'copy-last-message': { ...RECORDED, alt: true } },
     ]) {
       expect(fromAppearanceNamespace({ shortcutBindings })).toEqual({});
     }

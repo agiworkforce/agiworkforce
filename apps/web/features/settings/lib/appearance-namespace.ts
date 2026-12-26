@@ -122,6 +122,8 @@ function isChord(value: unknown): value is ShortcutChord {
   return (
     typeof key === 'string' &&
     key !== '' &&
+    (held['ctrl'] === true || held['meta'] === true) &&
+    held['alt'] !== true &&
     CHORD_MODIFIERS.every(
       (modifier) => held[modifier] === undefined || typeof held[modifier] === 'boolean',
     )
