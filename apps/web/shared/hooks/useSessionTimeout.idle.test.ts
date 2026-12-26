@@ -1,15 +1,21 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from 'vitest';
 import React from 'react';
 import { render, cleanup, act } from '@testing-library/react';
 
 const authState = vi.hoisted(() => ({
-  value: { user: { id: 'u1' }, logout: vi.fn(async () => undefined), isAuthenticated: true },
+  value: { user: { id: 'u1' }, logout: vi.fn(async () => undefined), isAuthenticated: true } as {
+    user: { id: string };
+    logout: Mock<(scope?: LogoutScope) => Promise<void>>;
+    isAuthenticated: boolean;
+  },
 }));
 const settingsState = vi.hoisted(() => ({
   value: { data: { session_timeout: 15 } as UserSettings },
 }));
 
+const notice = vi.hoisted(() => ({ error: vi.fn(), dismiss: vi.fn() }));
+vi.mock('sonner', () => ({ toast: notice }));
 vi.mock('@shared/stores/authentication-store', async (importOriginal) => ({
   ...(await importOriginal<ImportedModule1>()),
   useAuthStore: () => authState.value,
@@ -19,6 +25,7 @@ vi.mock('@features/settings/hooks/use-settings-queries', async (importOriginal) 
   useUserSettings: () => settingsState.value,
 }));
 
+import type { LogoutScope } from '@shared/stores/authentication-store';
 import type { UserSettings } from '@features/settings/services/user-preferences';
 import { useSessionTimeout } from './useSessionTimeout';
 
@@ -54,7 +61,7 @@ describe('useSessionTimeout idle enforcement', () => {
     localStorage.clear();
     authState.value = {
       user: { id: 'u1' },
-      logout: vi.fn(async () => undefined),
+      logout: vi.fn(async (scope?: LogoutScope) => scope?.onEnded?.()),
       isAuthenticated: true,
     };
     settingsState.value = { data: { session_timeout: 15 } };
@@ -172,6 +179,32 @@ describe('useSessionTimeout idle enforcement', () => {
 
     expect(onTimeout).toHaveBeenCalledTimes(1);
     expect(authState.value.logout).toHaveBeenCalledTimes(1);
+  });
+
+  it('stays signed in, says so and tries again when the session could not be ended', async () => {
+    authState.value.logout.mockRejectedValueOnce(new Error('unreachable'));
+    const { onTimeout } = mountGuard();
+    await advance(15 * MINUTE_MS + 1000);
+
+    expect(notice.error).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining('could not log you out'),
+      expect.objectContaining({ duration: Infinity, action: expect.anything() }),
+    );
+    expect(onTimeout).not.toHaveBeenCalled();
+    expect(localStorage.getItem(ACTIVITY_STORAGE_KEY)).not.toBeNull();
+
+    await advance(31_000);
+    expect(authState.value.logout).toHaveBeenCalledTimes(2);
+    expect(onTimeout).toHaveBeenCalledOnce();
+  });
+
+  it('leaves a person signed in who came back after the log out failed', async () => {
+    authState.value.logout.mockRejectedValueOnce(new Error('unreachable'));
+    mountGuard();
+    await advance(15 * MINUTE_MS + 1000);
+    window.dispatchEvent(new Event('mousemove'));
+    await advance(5 * MINUTE_MS);
+    expect(authState.value.logout).toHaveBeenCalledOnce();
   });
 
   it('does not let a future stored timestamp keep an idle session alive', async () => {

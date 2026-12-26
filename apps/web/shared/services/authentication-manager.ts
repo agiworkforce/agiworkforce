@@ -1,7 +1,13 @@
 import { parseMeResponse } from '@agiworkforce/cloud-contracts';
 import { isDesktopHost } from '@/features/desktop-host/lib/host';
 import { signedOutRedirectUrl } from '@/lib/identity/client';
-import { endSession, type SessionEndingClient } from '@/lib/identity/end-session';
+import {
+  endSession,
+  SessionNotEndedError,
+  type EndSessionOptions,
+  type SessionEndingClient,
+} from '@/lib/identity/end-session';
+import { hasClerkSessionCookie } from '@/lib/clerk-session';
 import { requestMe } from './me-request';
 
 export interface AuthUser {
@@ -29,6 +35,13 @@ export interface AuthResponse {
   transient?: boolean;
   /** The session that was confirmed, and when the server ends it however much it is used. */
   session?: { id: string; endsAt: number };
+}
+
+export type LogoutOptions = Pick<EndSessionOptions, 'sessionId' | 'redirectUrl' | 'onEnded'>;
+
+export interface LogoutResult {
+  error: string | null;
+  cause?: SessionNotEndedError;
 }
 
 class AuthService {
@@ -68,28 +81,29 @@ class AuthService {
   }
 
   /**
-   * This is the sign-out that actually navigates.
-   *
-   * Every caller follows it with `identitySignOut({ redirectUrl })`, and that
-   * second call never runs: the provider has already sent the page to its own
-   * after-sign-out URL, the marketing home. In a browser that is the intended
-   * destination. Inside the desktop shell it is a page the shell hands to the
-   * browser, so the window stayed on the screen the user had just signed out
-   * of; the destination is resolved here instead.
+   * Ends the session and moves the page. Without a `redirectUrl` that is the marketing home; the
+   * desktop shell would hand that page to the browser and leave its window on the screen the person
+   * just signed out of, so there it is the sign-in page.
    */
-  async logout(options?: { sessionId?: string }): Promise<{ error: string | null }> {
-    const clerk = this.clerk();
-    if (!canEndSession(clerk)) return { error: null };
-    const redirectUrl = signedOutRedirectUrl(undefined, isDesktopHost());
-    const signOutOptions = {
-      ...(options?.sessionId === undefined ? {} : { sessionId: options.sessionId }),
-      ...(redirectUrl === undefined ? {} : { redirectUrl }),
-    };
+  async logout({ redirectUrl, ...options }: LogoutOptions = {}): Promise<LogoutResult> {
     try {
-      await endSession(clerk, signOutOptions);
+      const clerk = this.clerk();
+      if (!clerk) {
+        if (hasClerkSessionCookie()) throw new SessionNotEndedError();
+        return { error: null };
+      }
+      const destination = signedOutRedirectUrl(redirectUrl, isDesktopHost());
+      await endSession(clerk, {
+        ...options,
+        redirectWithoutSession: true,
+        ...(destination === undefined ? {} : { redirectUrl: destination }),
+      });
       return { error: null };
-    } catch (error) {
-      return { error: error instanceof Error ? error.message : String(error) };
+    } catch (cause) {
+      return {
+        error: cause instanceof Error ? cause.message : String(cause),
+        ...(cause instanceof SessionNotEndedError ? { cause } : {}),
+      };
     }
   }
 
@@ -98,17 +112,11 @@ class AuthService {
     return typeof active === 'string' && active !== sessionId;
   }
 
-  private clerk(): ClerkBrowserHandle | undefined {
+  private clerk(): SessionEndingClient | undefined {
     if (typeof window === 'undefined') return undefined;
     return (window as unknown as Record<string, unknown>)['Clerk'] as
-      ClerkBrowserHandle | undefined;
+      SessionEndingClient | undefined;
   }
-}
-
-type ClerkBrowserHandle = Partial<SessionEndingClient> & { session?: { id?: string } | null };
-
-function canEndSession(clerk: ClerkBrowserHandle | undefined): clerk is SessionEndingClient {
-  return typeof clerk?.signOut === 'function';
 }
 
 export const authService = new AuthService();

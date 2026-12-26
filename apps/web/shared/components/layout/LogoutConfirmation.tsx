@@ -7,16 +7,26 @@ import { logger } from '@shared/lib/logger';
 type LogOut = () => unknown;
 type AskBeforeLogout = (loss: string, logOut: LogOut) => void;
 
+const CHECK_LIMIT_MS = 5_000;
+
 let askBeforeLogout: AskBeforeLogout | null = null;
 
 /** Loaded when it is needed: every page has the account menu, few have artifacts. */
 async function unsavedWork(): Promise<string | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const { artifactWorkLostOnLogOut } = await import('@/features/chat/lib/unsaved-artifact-work');
+    const { artifactWorkLostOnLogOut } = await Promise.race([
+      import('@/features/chat/lib/unsaved-artifact-work'),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error('The check did not load.')), CHECK_LIMIT_MS);
+      }),
+    ]);
     return artifactWorkLostOnLogOut();
   } catch (error) {
     logger.error('Could not check for unsaved artifact changes before logging out:', error);
     return null;
+  } finally {
+    clearTimeout(timer);
   }
 }
 

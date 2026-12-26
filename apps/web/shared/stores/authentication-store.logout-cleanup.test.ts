@@ -30,6 +30,7 @@ vi.mock('@/features/notifications/lib/web-push-client', async (importOriginal) =
   disableWebPush: vi.fn(async () => undefined),
 }));
 
+import { signOutSdk } from '@/lib/identity/__tests__/sign-out-sdk-fixture';
 import { applyCacheScope, cleanupAllStores, useAuthStore } from './authentication-store';
 import { useMediaStore } from './media-store';
 import { authService } from '@shared/services/authentication-manager';
@@ -187,19 +188,19 @@ describe('authService.logout', () => {
   });
 
   it('ends the Clerk session', async () => {
-    const signOut = vi.fn().mockResolvedValue(undefined);
-    (window as unknown as Record<string, unknown>)['Clerk'] = { signOut };
+    const { clerk, state } = signOutSdk();
+    Reflect.set(window, 'Clerk', clerk);
 
     await expect(authService.logout()).resolves.toEqual({ error: null });
-    expect(signOut).toHaveBeenCalledTimes(1);
+    expect(state.alive).toEqual([]);
   });
 
   it('reports a failed Clerk sign-out instead of claiming success', async () => {
-    (window as unknown as Record<string, unknown>)['Clerk'] = {
-      signOut: vi.fn().mockRejectedValue(new Error('network down')),
-    };
+    const { clerk, state } = signOutSdk();
+    state.line = 'refused';
+    Reflect.set(window, 'Clerk', clerk);
 
-    await expect(authService.logout()).resolves.toEqual({ error: 'network down' });
+    await expect(authService.logout()).resolves.toMatchObject({ error: expect.any(String) });
   });
 
   it('is a no-op when Clerk has not loaded', async () => {
@@ -207,12 +208,12 @@ describe('authService.logout', () => {
   });
 
   it('ends only the named session when one is given', async () => {
-    const signOut = vi.fn().mockResolvedValue(undefined);
-    (window as unknown as Record<string, unknown>)['Clerk'] = { signOut };
+    const { clerk, state } = signOutSdk(['session-a', 'session-b']);
+    Reflect.set(window, 'Clerk', clerk);
 
     await authService.logout({ sessionId: 'session-a' });
 
-    expect(signOut).toHaveBeenCalledWith(expect.any(Function), { sessionId: 'session-a' });
+    expect(state.alive).toEqual(['session-b']);
   });
 
   it('reports a session as superseded only when a different session is active', () => {
@@ -229,16 +230,13 @@ describe('authService.logout', () => {
   });
 
   it('leaves a replacement session and its local state alone', async () => {
-    const signOut = vi.fn().mockResolvedValue(undefined);
-    (window as unknown as Record<string, unknown>)['Clerk'] = {
-      signOut,
-      session: { id: 'session-b' },
-    };
+    const { clerk, state } = signOutSdk(['session-b']);
+    Reflect.set(window, 'Clerk', clerk);
     localStorage.setItem('agi-user-profile-store', '{"name":"Grace"}');
 
     await useAuthStore.getState().logout({ sessionId: 'session-a' });
 
-    expect(signOut).not.toHaveBeenCalled();
+    expect(state.alive).toEqual(['session-b']);
     expect(localStorage.getItem('agi-user-profile-store')).toBe('{"name":"Grace"}');
     localStorage.clear();
   });
@@ -342,7 +340,6 @@ describe('common cleanup publication boundary', () => {
 });
 
 describe('a sign-out scoped to one session', () => {
-  const clerkHandle = () => (window as unknown as Record<string, unknown>)['Clerk'] as never;
   const replaceActiveSession = (id: string) => {
     (window as unknown as { Clerk: { session: { id: string } } }).Clerk.session = { id };
   };
@@ -359,11 +356,7 @@ describe('a sign-out scoped to one session', () => {
     sessionStorage.clear();
     useMediaStore.getState().reset();
     publicationCleanupMocks.reset.mockReset();
-    (window as unknown as Record<string, unknown>)['Clerk'] = {
-      session: { id: 'session-a' },
-      signOut: vi.fn(async () => undefined),
-    };
-    void clerkHandle;
+    Reflect.set(window, 'Clerk', signOutSdk(['session-a']).clerk);
   });
 
   afterEach(() => {

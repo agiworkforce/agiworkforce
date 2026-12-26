@@ -4,6 +4,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 
 import { registerNotificationWorker } from '@/features/notifications/lib/web-push-client';
 import { useMemoryStore } from '@agiworkforce/unified-chat';
+import { signOutSdk } from '@/lib/identity/__tests__/sign-out-sdk-fixture';
 import { cleanupAllStores, useAuthStore } from '@shared/stores/authentication-store';
 
 const WEB_ROOT = path.join(__dirname, '..', '..');
@@ -42,25 +43,38 @@ const APP_SOURCES = SOURCE_DIRECTORIES.flatMap((directory) =>
 interface InstalledBrowser {
   register: ReturnType<typeof vi.fn>;
   unsubscribe: ReturnType<typeof vi.fn>;
-  signOut: ReturnType<typeof vi.fn>;
+  subscribe: ReturnType<typeof vi.fn>;
   fetch: ReturnType<typeof vi.fn>;
   events: string[];
 }
 
-function installBrowser(options: { deleteFails?: boolean } = {}): InstalledBrowser {
+function installBrowser(
+  options: { deleteFails?: boolean; sessionStays?: boolean } = {},
+): InstalledBrowser {
   const events: string[] = [];
   const unsubscribe = vi.fn(async () => {
     events.push('unsubscribe');
+    held = null;
     return true;
   });
-  const subscription = { endpoint: PUSH_ENDPOINT, unsubscribe };
+  const subscription = { endpoint: PUSH_ENDPOINT, unsubscribe, toJSON: () => ({}) };
+  let held: typeof subscription | null = subscription;
+  const subscribe = vi.fn(async () => {
+    events.push('subscribe');
+    held = subscription;
+    return subscription;
+  });
   const registration = {
-    pushManager: { getSubscription: vi.fn(async () => subscription) },
+    pushManager: { getSubscription: vi.fn(async () => held), subscribe },
   };
   const register = vi.fn(async () => registration);
   Object.defineProperty(navigator, 'serviceWorker', {
     configurable: true,
-    value: { register, ready: Promise.resolve(registration) },
+    value: {
+      register,
+      getRegistration: async () => registration,
+      ready: Promise.resolve(registration),
+    },
   });
   vi.stubGlobal('PushManager', class {});
   vi.stubGlobal('Notification', { permission: 'granted' });
@@ -68,6 +82,9 @@ function installBrowser(options: { deleteFails?: boolean } = {}): InstalledBrows
   const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input.toString();
     if (url === '/api/csrf') return Response.json({ token: 'csrf', expiresIn: 3_600_000 });
+    if (url === '/api/web-push' && init?.method === undefined)
+      return Response.json({ publicKey: 'AQAB' });
+    if (url === '/api/web-push' && init?.method === 'POST') return Response.json({});
     if (url === '/api/web-push' && init?.method === 'DELETE') {
       events.push('revoke');
       if (options.deleteFails) throw new TypeError('Failed to fetch');
@@ -77,12 +94,16 @@ function installBrowser(options: { deleteFails?: boolean } = {}): InstalledBrows
   });
   vi.stubGlobal('fetch', fetch);
 
-  const signOut = vi.fn(async () => {
+  const { clerk, state } = signOutSdk();
+  const { removeSessions } = clerk.client!;
+  clerk.client!.removeSessions = async () => {
     events.push('sign-out');
-  });
-  Object.defineProperty(window, 'Clerk', { configurable: true, value: { signOut } });
+    await removeSessions();
+  };
+  state.line = options.sessionStays ? 'refused' : 'open';
+  Object.defineProperty(window, 'Clerk', { configurable: true, value: clerk });
 
-  return { register, unsubscribe, signOut, fetch, events };
+  return { unsubscribe, subscribe, register, fetch, events };
 }
 
 beforeEach(() => {
@@ -160,8 +181,17 @@ describe('signing out', () => {
     await useAuthStore.getState().logout();
 
     expect(browser.unsubscribe).toHaveBeenCalledTimes(1);
-    expect(browser.signOut).toHaveBeenCalledTimes(1);
     expect(browser.events).toEqual(['revoke', 'unsubscribe', 'sign-out']);
+  });
+
+  it('takes notifications again when the session could not be ended', async () => {
+    const browser = installBrowser({ sessionStays: true });
+
+    await expect(useAuthStore.getState().logout()).rejects.toThrow();
+
+    await vi.waitFor(() => expect(browser.subscribe).toHaveBeenCalledOnce());
+    expect(browser.events).toEqual(['revoke', 'unsubscribe', 'sign-out', 'subscribe']);
+    expect(localStorage.getItem('agi.web-push.disabled')).toBeNull();
   });
 
   it('forgets the account memories held in this browser without erasing them on the server', async () => {

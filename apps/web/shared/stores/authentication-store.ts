@@ -4,6 +4,8 @@ import { devtools } from 'zustand/middleware';
 import { immer } from 'zustand/middleware/immer';
 import { authService, AuthUser, type AuthResponse } from '@shared/services/authentication-manager';
 import { logger } from '@shared/lib/logger';
+import { releaseWebPush } from '@/features/notifications/lib/release-web-push';
+import { isBrowserOffline, SessionNotEndedError } from '@/lib/identity/end-session';
 import { useMediaStore } from './media-store';
 import { DRAFT_DOCUMENT_OWNER_KEY, notePageAccount, pageAuthorId } from './page-account';
 import {
@@ -313,8 +315,7 @@ function purgeStorageKeys(area: Storage | undefined, patterns: readonly RegExp[]
 /**
  * Central cleanup on sign-out. Resets every user-scoped store's in-memory
  * state AND clears its persisted payload, then sweeps any remaining app-owned
- * storage keys. Exported so BOTH sign-out paths (`useAuthStore.logout()` and
- * `useBillingStore.signOut()`) run the exact same cleanup.
+ * storage keys.
  *
  * Every step is independent and runs through `Promise.allSettled`: this
  * function's whole purpose is preventing cross-user data leaks, so one module
@@ -940,6 +941,17 @@ export async function applyCacheScope(
   return true;
 }
 
+export interface LogoutScope {
+  sessionId?: string;
+  endedByItself?: boolean;
+  /** This product's server has ended the session already, so the account goes from here either way. */
+  alreadyEnded?: boolean;
+  /** Where the page goes; the home page when it is left out. */
+  redirectUrl?: string;
+  /** Runs once the session is over, before the page moves. */
+  onEnded?: () => void;
+}
+
 export interface AuthState {
   user: AuthUser | null;
   isLoading: boolean;
@@ -949,7 +961,11 @@ export interface AuthState {
   /** Set while a session cookie is present and no lookup could say whose it is. */
   unconfirmedSession: UnconfirmedSession | null;
   /** `endedByItself` is the inactivity limit: nobody was there to be asked about unsent work. */
-  logout: (scope?: { sessionId?: string; endedByItself?: boolean }) => Promise<void>;
+  /**
+   * Rejects, with nothing changed, when the session is still alive: only a session that is over
+   * takes what this browser holds of the account with it.
+   */
+  logout: (scope?: LogoutScope) => Promise<void>;
   fetchUser: () => Promise<void>;
   initialize: () => Promise<void>;
   resyncSession: () => Promise<void>;
@@ -1450,92 +1466,90 @@ export const useAuthStore = create<AuthState>()(
           await get().resyncSession();
           return;
         }
-        const keptFor =
-          keepsWork && previousAccountId && keepUnsentWork(previousAccountId, 'inactivity')
-            ? previousAccountId
-            : null;
-        if (!keepsWork) noteLoggingOut(previousAccountId ?? recordedAccountId());
+        const alreadyEnded = scope?.alreadyEnded === true;
+        if (!alreadyEnded && isBrowserOffline()) throw new SessionNotEndedError();
         // A replacement session leaves this account's data to its own resolution.
         const abandon = () => {
           markUnfinishedCleanup(previousAccountId);
           set({ isLoading: false });
         };
-        set({ isLoading: true });
+        let keptFor: string | null = null;
+        let over = false;
+        // Not before the session is over: another tab believes the note, and unsent work moves.
+        const sessionIsOver = () => {
+          if (over) return;
+          over = true;
+          if (!keepsWork) noteLoggingOut(previousAccountId ?? recordedAccountId());
+          else if (previousAccountId && keepUnsentWork(previousAccountId, 'inactivity'))
+            keptFor = previousAccountId;
+          scope?.onEnded?.();
+        };
 
         // Before the session goes: the push subscription is bound to this
         // browser, not to the tab, so leaving it registered keeps delivering the
         // signed-out account's notifications to whoever uses this machine next.
         // The DELETE needs the session cookie, so it has to run first.
-        try {
-          const { disableWebPush } = await import('@/features/notifications/lib/web-push-client');
+        const putPushBack = await releaseWebPush();
+        if (superseded()) {
+          abandon();
+          return;
+        }
+
+        const forgetAccount = async () => {
+          await retireAccountMutationsNow();
+          await cleanupAllStores({
+            ...(sessionId !== undefined ? { isCurrent: () => !superseded() } : {}),
+            sparesUnsentWorkOf: keptFor,
+          });
+
           if (superseded()) {
             abandon();
             return;
           }
-          await disableWebPush();
-        } catch (err) {
-          console.warn('[Auth] Web Push revocation failed, proceeding with cleanup:', err);
-        }
 
-        if (superseded()) {
-          abandon();
-          return;
-        }
+          await forgetQueryCache();
 
-        // The steps before this may have taken longer than the note lasts.
-        if (!keepsWork) noteLoggingOut(previousAccountId ?? recordedAccountId());
-        try {
-          const result = await (sessionId !== undefined
-            ? authService.logout({ sessionId })
-            : authService.logout());
-          if (result?.error) {
-            console.warn('[Auth] Clerk sign-out failed, proceeding with cleanup:', result.error);
+          if (superseded()) {
+            abandon();
+            return;
           }
-        } catch (err) {
-          console.warn('[Auth] authService.logout() failed, proceeding with cleanup:', err);
-        }
 
-        if (superseded()) {
-          abandon();
-          return;
-        }
+          _unfinishedCleanup = null;
+          _endedSessionSweepOwed = false;
+          _endedUserWasShown = false;
+          takeSessionEndedWhileShown();
+          // The session change that follows finds no account left to clean up.
+          _seenSubject = null;
+          clearSessionResolution();
+          retireAccountEpoch();
 
-        await retireAccountMutationsNow();
-        await cleanupAllStores({
-          ...(sessionId !== undefined ? { isCurrent: () => !superseded() } : {}),
-          sparesUnsentWorkOf: keptFor,
+          set({
+            user: null,
+            isAuthenticated: false,
+            isLoading: false,
+            initialized: false,
+            unconfirmedSession: null,
+          });
+
+          logger.auth('User logged out, all stores reset');
+        };
+
+        const { error, cause } = await authService.logout({
+          ...(sessionId === undefined ? {} : { sessionId }),
+          ...(scope?.redirectUrl === undefined ? {} : { redirectUrl: scope.redirectUrl }),
+          onEnded: sessionIsOver,
         });
-
         if (superseded()) {
           abandon();
           return;
         }
-
-        await forgetQueryCache();
-
-        if (superseded()) {
-          abandon();
-          return;
+        if (error !== null && !alreadyEnded) {
+          void putPushBack();
+          void cause?.endedAfterAll?.then(forgetAccount);
+          throw cause ?? new SessionNotEndedError();
         }
-
-        _unfinishedCleanup = null;
-        _endedSessionSweepOwed = false;
-        _endedUserWasShown = false;
-        takeSessionEndedWhileShown();
-        // The session change that follows finds no account left to clean up.
-        _seenSubject = null;
-        clearSessionResolution();
-        retireAccountEpoch();
-
-        set({
-          user: null,
-          isAuthenticated: false,
-          isLoading: false,
-          initialized: false,
-          unconfirmedSession: null,
-        });
-
-        logger.auth('User logged out, all stores reset');
+        sessionIsOver();
+        await forgetAccount();
       },
 
       fetchUser: async () => {

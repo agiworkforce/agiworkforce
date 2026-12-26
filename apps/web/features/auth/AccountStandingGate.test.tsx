@@ -7,13 +7,9 @@ const APPEAL = 'Your account has been suspended. You can appeal.';
 const mocks = vi.hoisted(() => {
   const network = vi.fn();
   window.fetch = network as unknown as typeof fetch;
-  return { network, signOut: vi.fn(), logout: vi.fn(), readAppeal: vi.fn() };
+  return { network, logout: vi.fn(), readAppeal: vi.fn() };
 });
 
-vi.mock('@/lib/identity/client', async (importOriginal) => ({
-  ...(await importOriginal()),
-  useSignOut: () => mocks.signOut,
-}));
 vi.mock('@shared/stores/authentication-store', async (importOriginal) => ({
   ...(await importOriginal()),
   useAuthStore: (select: (state: { logout: typeof mocks.logout }) => unknown) => select(mocks),
@@ -52,7 +48,6 @@ describe('account standing gate', () => {
     vi.clearAllMocks();
     mocks.readAppeal.mockResolvedValue(null);
     mocks.logout.mockResolvedValue(undefined);
-    mocks.signOut.mockResolvedValue(undefined);
     useBillingStore.getState()._reset();
   });
 
@@ -87,8 +82,9 @@ describe('account standing gate', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Sign out' }));
 
-    await waitFor(() => expect(mocks.logout).toHaveBeenCalled());
-    await waitFor(() => expect(mocks.signOut).toHaveBeenCalledWith({ redirectUrl: '/login' }));
+    await waitFor(() =>
+      expect(mocks.logout).toHaveBeenCalledWith(expect.objectContaining({ redirectUrl: '/login' })),
+    );
   });
 
   it('sends a locked account to its recovery page instead of an appeal', () => {

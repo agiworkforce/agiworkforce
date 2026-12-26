@@ -184,6 +184,10 @@ export async function enableWebPush(): Promise<WebPushEnableResult> {
 
   const permission = await Notification.requestPermission();
   if (permission !== 'granted') return permission === 'denied' ? 'denied' : 'dismissed';
+  return subscribeThisBrowser();
+}
+
+async function subscribeThisBrowser(): Promise<WebPushEnableResult> {
   markDisabled(false);
 
   const [registration, key] = await Promise.all([registerNotificationWorker(), readPushKey()]);
@@ -195,6 +199,17 @@ export async function enableWebPush(): Promise<WebPushEnableResult> {
   } catch {
     return 'unavailable';
   }
+}
+
+/** Whether this browser takes notifications for the account that is signed in. */
+export async function holdsWebPushSubscription(): Promise<boolean> {
+  const registration = await readNotificationWorker();
+  return ((await registration?.pushManager.getSubscription()) ?? null) !== null;
+}
+
+/** Puts back what `disableWebPush` took away. It asks nothing: the permission was given before. */
+export async function resumeWebPush(): Promise<void> {
+  if (readNotificationPermission() === 'granted') await subscribeThisBrowser();
 }
 
 export async function disableWebPush(): Promise<boolean> {

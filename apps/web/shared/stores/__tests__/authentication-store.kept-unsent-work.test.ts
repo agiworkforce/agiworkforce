@@ -374,9 +374,9 @@ describe('a session that ends by itself', () => {
   it('is what the inactivity limit is, too', async () => {
     const page = await openPage();
     leaveWorkBehind(page);
-    const signingOut = page.auth.getState().logout({ endedByItself: true });
-    expect(page.kept.hasKeptUnsentWork()).toBe(true);
-    await signingOut;
+    const saidSo = vi.fn(() => expect(page.kept.hasKeptUnsentWork()).toBe(true));
+    await page.auth.getState().logout({ endedByItself: true, onEnded: saidSo });
+    expect(saidSo).toHaveBeenCalledOnce();
     expect(appKeys()).toEqual([KEPT_KEY]);
   });
 });

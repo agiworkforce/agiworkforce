@@ -7,6 +7,7 @@ import {
   SESSION_TIMEOUT_OFF,
   resolveSessionTimeout,
 } from '@agiworkforce/cloud-contracts/account-security';
+import { logOutOrOfferAgain } from '@shared/hooks/useLogOut';
 import { logger } from '@shared/lib/logger';
 import { ACTIVITY_STORAGE_KEY, noteInactivityLimit } from '@shared/stores/session-note';
 import { clearCsrfToken, getCsrfToken } from '@/lib/client/csrf';
@@ -38,6 +39,7 @@ export interface SessionTimeoutState {
 
 export interface UseSessionTimeoutOptions {
   enabled?: boolean;
+  /** Runs once the session is over, before the page moves on. */
   onTimeout?: () => void;
   onWarning?: (secondsRemaining: number) => void;
   onSessionExtended?: () => void;
@@ -245,7 +247,6 @@ export function useSessionTimeout(options: UseSessionTimeoutOptions = {}): UseSe
     hasLoggedOutRef.current = true;
 
     logger.auth('[SessionTimeout] Force logout triggered');
-    clearLastActivity();
 
     setState((prev) => ({
       ...prev,
@@ -253,10 +254,19 @@ export function useSessionTimeout(options: UseSessionTimeoutOptions = {}): UseSe
       isWarningActive: false,
     }));
 
-    // The unsent work is set aside as this starts, so the reason shown can say so.
-    const signingOut = logout({ endedByItself: true });
-    callbacksRef.current.onTimeout?.();
-    await signingOut;
+    const loggedOut = await logOutOrOfferAgain(() =>
+      logout({
+        endedByItself: true,
+        onEnded: () => {
+          clearLastActivity();
+          callbacksRef.current.onTimeout?.();
+        },
+      }),
+    );
+    if (loggedOut) return;
+    // Still signed in and still idle: the next check tries again, unless somebody is back by then.
+    hasLoggedOutRef.current = false;
+    setState((prev) => ({ ...prev, isTimedOut: false }));
   }, [logout]);
 
   const checkTimeout = useCallback(() => {

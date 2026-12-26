@@ -134,7 +134,10 @@ describe('Authentication Store', () => {
 
       await useAuthStore.getState().logout({ sessionId: 'session-a' });
 
-      expect(mockAuthService.logout).toHaveBeenCalledWith({ sessionId: 'session-a' });
+      expect(mockAuthService.logout).toHaveBeenCalledWith({
+        sessionId: 'session-a',
+        onEnded: expect.any(Function),
+      });
       expect(logoutStoreMocks.artifactReset).toHaveBeenCalled();
     });
 
@@ -154,13 +157,58 @@ describe('Authentication Store', () => {
       vi.mocked(mockAuthService.isSessionSuperseded)
         .mockReturnValueOnce(false)
         .mockReturnValueOnce(false)
-        .mockReturnValueOnce(false)
         .mockReturnValue(true);
       vi.mocked(mockAuthService.logout).mockResolvedValue({ error: null });
 
       await useAuthStore.getState().logout({ sessionId: 'session-a' });
 
       expect(logoutStoreMocks.artifactReset).not.toHaveBeenCalled();
+    });
+
+    it('changes nothing when the session is still alive, and works on the next try', async () => {
+      useAuthStore.getState().updateUser({ id: 'user-a', email: 'a@example.com', role: 'user' });
+      vi.mocked(mockAuthService.logout).mockResolvedValueOnce({ error: 'unreachable' });
+
+      await expect(useAuthStore.getState().logout()).rejects.toBeInstanceOf(Error);
+
+      expect(logoutStoreMocks.artifactReset).not.toHaveBeenCalled();
+      expect(useAuthStore.getState()).toMatchObject({
+        isAuthenticated: true,
+        isLoading: false,
+        user: { id: 'user-a' },
+      });
+
+      vi.mocked(mockAuthService.logout).mockResolvedValue({ error: null });
+      await useAuthStore.getState().logout();
+      expect(useAuthStore.getState().user).toBeNull();
+    });
+
+    it('sends nothing from a browser that knows it is offline', async () => {
+      vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+      await expect(useAuthStore.getState().logout()).rejects.toBeInstanceOf(Error);
+      expect(mockAuthService.logout).not.toHaveBeenCalled();
+      vi.restoreAllMocks();
+    });
+
+    it('forgets the account once a late answer says the session is over', async () => {
+      const { SessionNotEndedError } = await import('@/lib/identity/end-session');
+      useAuthStore.getState().updateUser({ id: 'user-a', email: 'a@example.com', role: 'user' });
+      let answer: () => void = () => undefined;
+      const cause = new SessionNotEndedError(new Promise((resolve) => (answer = resolve)));
+      vi.mocked(mockAuthService.logout).mockResolvedValueOnce({ error: 'late', cause });
+
+      await expect(useAuthStore.getState().logout()).rejects.toBe(cause);
+      expect(useAuthStore.getState().user).not.toBeNull();
+
+      answer();
+      await vi.waitFor(() => expect(useAuthStore.getState().user).toBeNull());
+      expect(logoutStoreMocks.artifactReset).toHaveBeenCalled();
+    });
+
+    it('forgets the account when our own server ended the session and nobody else can be asked', async () => {
+      vi.mocked(mockAuthService.logout).mockResolvedValue({ error: 'unreachable' });
+      await useAuthStore.getState().logout({ alreadyEnded: true });
+      expect(logoutStoreMocks.artifactReset).toHaveBeenCalled();
     });
 
     it('should cleanup other stores on logout', async () => {

@@ -16,8 +16,7 @@ import {
 
 const mocks = vi.hoisted(() => ({
   logout: vi.fn(),
-  signOut: vi.fn(),
-  replace: vi.fn(),
+  noticeError: vi.fn(),
   dialog: vi.fn(),
   sessionCurrent: true,
 }));
@@ -35,14 +34,8 @@ vi.mock('@/lib/identity/useSessionSnapshot', async (importOriginal) => ({
       : null,
 }));
 
-vi.mock('next/navigation', async (importOriginal) => ({
-  ...(await importOriginal<ImportedModule1>()),
-  useRouter: () => ({ replace: mocks.replace }),
-}));
-
-vi.mock('@/lib/identity/client', async (importOriginal) => ({
-  ...(await importOriginal<ImportedModule2>()),
-  useSignOut: () => mocks.signOut,
+vi.mock('sonner', () => ({
+  toast: { error: mocks.noticeError, dismiss: vi.fn(), success: vi.fn(), info: vi.fn() },
 }));
 
 vi.mock('@shared/stores/authentication-store', async (importOriginal) => ({
@@ -199,8 +192,6 @@ async function beyondRetryWindow() {
 
 function expectNoSignOut() {
   expect(mocks.logout).not.toHaveBeenCalled();
-  expect(mocks.signOut).not.toHaveBeenCalled();
-  expect(mocks.replace).not.toHaveBeenCalled();
 }
 
 beforeEach(() => {
@@ -415,9 +406,23 @@ describe('account deletion session authority', () => {
       await deletion.signOutAfterDeletion();
     });
 
-    expect(mocks.logout).toHaveBeenCalledWith({ sessionId: 'session-1' });
-    expect(mocks.signOut).toHaveBeenCalledWith({ sessionId: 'session-1', redirectUrl: '/' });
-    expect(mocks.replace).toHaveBeenCalledWith('/');
+    expect(mocks.logout).toHaveBeenCalledExactlyOnceWith({
+      sessionId: 'session-1',
+      redirectUrl: '/',
+    });
+  });
+
+  it('stays, and offers it again, when the session could not be ended', async () => {
+    await scheduleSuccessfully();
+    mocks.logout.mockRejectedValueOnce(new Error('still active'));
+
+    await act(async () => {
+      await deletion.signOutAfterDeletion();
+    });
+
+    expect(mocks.noticeError).toHaveBeenCalledOnce();
+    mocks.noticeError.mock.calls[0]![1].action.onClick();
+    await waitFor(() => expect(mocks.logout).toHaveBeenCalledTimes(2));
   });
 
   it('does nothing on Continue after the receipt session was replaced', async () => {
@@ -429,21 +434,6 @@ describe('account deletion session authority', () => {
     });
 
     expectNoSignOut();
-  });
-
-  it('stops before the identity sign-out and navigation when a replacement session appears during logout', async () => {
-    await scheduleSuccessfully();
-    mocks.logout.mockImplementation(async () => {
-      (window as unknown as Record<string, unknown>)['Clerk'] = { session: { id: 'session-2' } };
-    });
-
-    await act(async () => {
-      await deletion.signOutAfterDeletion();
-    });
-
-    expect(mocks.logout).toHaveBeenCalledTimes(1);
-    expect(mocks.signOut).not.toHaveBeenCalled();
-    expect(mocks.replace).not.toHaveBeenCalled();
   });
 });
 
@@ -569,8 +559,6 @@ describe('account deletion mutation receipts with production retry defaults', ()
 });
 
 type ImportedModule0 = typeof import('@/lib/identity/useSessionSnapshot');
-type ImportedModule1 = typeof import('next/navigation');
-type ImportedModule2 = typeof import('@/lib/identity/client');
 type ImportedModule3 = typeof import('@shared/stores/authentication-store');
 type ImportedModule4 = typeof import('@shared/lib/get-auth-token');
 type ImportedModule5 = typeof import('@/lib/client/csrf');

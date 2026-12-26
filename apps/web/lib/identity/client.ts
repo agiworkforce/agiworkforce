@@ -8,9 +8,10 @@ import { getHostBridge } from '@agiworkforce/local-runtime-contract';
 import { isAuthPath } from '@agiworkforce/types/product-routes';
 import { AUTH_LOGIN_PATH } from '@/features/auth/authRoutes';
 import type { RequestAuthority } from './request-authority';
-import { endSession } from './end-session';
+import { endSession, isBrowserOffline, sessionHasEnded, SessionNotEndedError } from './end-session';
 import { nativeSessionFor } from './native-session-authority';
 import { browserSupportsPasskeys } from '@/lib/identity/passkey-support';
+import { releaseWebPush } from '@/features/notifications/lib/release-web-push';
 
 /**
  * The browser half of the identity port. Components take the session, the
@@ -126,51 +127,50 @@ export function signedOutRedirectUrl(
   return isAuthPath(redirectUrl) ? redirectUrl : AUTH_LOGIN_PATH;
 }
 
-function identityReady(clerk: ReturnType<typeof useClerk>): Promise<void> {
-  if (clerk.loaded !== false) return Promise.resolve();
-  return new Promise((resolve, reject) => {
-    const settle = (status: string) => {
-      if (status === 'error') reject(new Error('The identity client did not load.'));
-      else if (clerk.loaded) resolve();
-      else return;
-      clerk.off('status', settle);
-    };
-    clerk.on('status', settle, { notify: true });
-  });
-}
-
 /**
- * The SDK resolves a sign-out asked for before it has loaded without having ended anything, so this
- * waits for it. With no session to end it also resolves without going to `redirectUrl`; a page that
- * only waits to be sent on asks for `redirectWithoutSession`. A caller that has just run `logout()`
- * must not: that sign-out is already on its way to its own destination. It rejects, and the page stays,
- * when the session is still alive afterwards, so a caller has to say so.
+ * Ends the session and goes to `redirectUrl`. It rejects, with the person still signed in and the
+ * page where it was, when the session could not be ended, so a caller has to say so. With no session
+ * to end it stays put; a page that only waits to be sent on asks for `redirectWithoutSession`.
  */
 export function useSignOut(): IdentitySignOut {
   const clerk = useClerk();
   return useCallback(
-    async ({ redirectWithoutSession = false, ...options }: IdentitySignOutOptions = {}) => {
+    async (options: IdentitySignOutOptions = {}) => {
+      if (isBrowserOffline()) throw new SessionNotEndedError();
       const redirectUrl = signedOutRedirectUrl(options.redirectUrl, getHostBridge() !== null);
-      if (options.sessionId === undefined) {
-        try {
-          const { disableWebPush } = await import('@/features/notifications/lib/web-push-client');
-          await disableWebPush();
-        } catch {
-          // Leaving the browser registered must not keep the person signed in.
-        }
+      const putPushBack = options.sessionId === undefined ? await releaseWebPush() : null;
+      try {
+        await endSession(clerk, redirectUrl === undefined ? options : { ...options, redirectUrl });
+      } catch (error) {
+        void putPushBack?.();
+        throw error;
       }
-      await identityReady(clerk);
-      const { sessionId } = options;
-      const sessions = clerk.client?.sessions ?? [];
-      const nothingToEnd =
-        sessionId === undefined
-          ? sessions.length === 0
-          : !sessions.some((session) => session.id === sessionId);
-      await endSession(clerk, redirectUrl === undefined ? options : { ...options, redirectUrl });
-      if (redirectWithoutSession && nothingToEnd && redirectUrl !== undefined)
-        window.location.replace(redirectUrl);
     },
     [clerk],
+  );
+}
+
+/** Asks the sign-in service whether a session is over, for a request to end it that got no answer. */
+export function useSessionEndCheck(): (sessionId: string) => Promise<boolean> {
+  const clerk = useClerk();
+  return useCallback((sessionId) => sessionHasEnded(clerk, sessionId), [clerk]);
+}
+
+const REVERIFICATION_REQUIRED_CODE = 'session_reverification_required';
+
+/** The sign-in service changed nothing: it first wants the person to confirm it is them. */
+export class IdentityConfirmationRequiredError extends Error {
+  constructor() {
+    super('Confirm it is you, then try again.');
+    this.name = 'IdentityConfirmationRequiredError';
+  }
+}
+
+function wantsConfirmation(cause: unknown): boolean {
+  const errors = (cause as { errors?: unknown } | null)?.errors;
+  return (
+    Array.isArray(errors) &&
+    errors.some((error: { code?: unknown }) => error?.code === REVERIFICATION_REQUIRED_CODE)
   );
 }
 
@@ -191,6 +191,8 @@ export interface IdentityPasskeyOperation {
 export interface IdentityPasskeyScope {
   authority: RequestAuthority;
   onDispatch: () => void;
+  /** The service refused the change until the person confirms it is them; it can be sent again. */
+  onRefused?: () => void;
 }
 
 export interface IdentityPasskeysState {
@@ -221,7 +223,7 @@ export function usePasskeys(): IdentityPasskeysState {
     : [];
   const capture = useCallback<IdentityPasskeysState['capture']>(
     (kind, submitted, passkeyId) => {
-      const { authority, onDispatch } = submitted;
+      const { authority, onDispatch, onRefused } = submitted;
       authority.assertCurrent();
       const session = nativeClerkSession(authority);
       const capturedUser = session.user;
@@ -304,7 +306,10 @@ export function usePasskeys(): IdentityPasskeysState {
             }
           } catch (cause) {
             assertCurrent();
-            throw cause;
+            if (!wantsConfirmation(cause)) throw cause;
+            dispatched = false;
+            onRefused?.();
+            throw new IdentityConfirmationRequiredError();
           }
         },
       };
@@ -342,6 +347,8 @@ export type IdentityReverificationStep =
   | { kind: 'unavailable' };
 
 export interface IdentityReverification {
+  /** What the sign-in service asks of this account: the second factor when it has one. */
+  requiredLevel: () => IdentityVerificationLevel;
   start: (level: IdentityVerificationLevel) => Promise<IdentityReverificationStep>;
   sendEmailCode: (factor: IdentityEmailCodeFactor) => Promise<void>;
   verifyPassword: (password: string) => Promise<IdentityReverificationStep>;
@@ -439,7 +446,7 @@ export function useConnectedAccounts(): IdentityConnectedAccountsState {
     }),
   );
   const capture = useCallback<IdentityConnectedAccountsState['capture']>(
-    (selection, { authority, onDispatch }) => {
+    (selection, { authority, onDispatch, onRefused }) => {
       authority.assertCurrent();
       const native = nativeClerkSession(authority);
       const capturedUser = native.user;
@@ -525,7 +532,10 @@ export function useConnectedAccounts(): IdentityConnectedAccountsState {
             }
           } catch (cause) {
             assertCurrent();
-            throw cause;
+            if (!wantsConfirmation(cause)) throw cause;
+            dispatched = false;
+            onRefused?.();
+            throw new IdentityConfirmationRequiredError();
           }
         },
       };
@@ -618,6 +628,12 @@ export function useSessionReverification(authority?: RequestAuthority): Identity
     [authority],
   );
 
+  const requiredLevel = useCallback(
+    (): IdentityVerificationLevel =>
+      activeSession().user?.twoFactorEnabled ? 'second_factor' : 'first_factor',
+    [activeSession],
+  );
+
   const start = useCallback(
     async (level: IdentityVerificationLevel) =>
       reverificationStep(await activeSession().startVerification({ level })),
@@ -673,6 +689,7 @@ export function useSessionReverification(authority?: RequestAuthority): Identity
 
   return useMemo(
     () => ({
+      requiredLevel,
       start: (level: IdentityVerificationLevel) => checked(() => start(level)),
       sendEmailCode: (factor: IdentityEmailCodeFactor) => checked(() => sendEmailCode(factor)),
       verifyPassword: (password: string) => checked(() => verifyPassword(password)),
@@ -684,6 +701,7 @@ export function useSessionReverification(authority?: RequestAuthority): Identity
     }),
     [
       checked,
+      requiredLevel,
       start,
       sendEmailCode,
       verifyPassword,

@@ -36,6 +36,14 @@ export function clerkSessionEnded(): boolean {
   return !liveClient && !sessionToken;
 }
 
+/** The SDK removes its token only in a tab that has the focus; an ended session is over in any tab. */
+export function dropClerkSessionToken(): void {
+  if (typeof document === 'undefined') return;
+  for (const [, name] of document.cookie.matchAll(/(?:^|;\s*)(__session(?:_[^=;]*)?)=/g)) {
+    document.cookie = `${name}=; Max-Age=0; path=/`;
+  }
+}
+
 /** The claims of the `__session` token, read without verification: a change signal, never an authority. */
 function sessionTokenClaims(): { readable: boolean; claims: unknown } {
   if (typeof document === 'undefined') return { readable: false, claims: null };
