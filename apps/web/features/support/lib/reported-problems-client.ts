@@ -14,6 +14,7 @@ export const REPORTED_PROBLEM_STATUS_LABEL: Readonly<Record<ImprovementCustomerS
   fix_waiting_for_release: 'Fix waiting for a release',
   fix_released: 'Fix released',
   fixed: 'Fixed',
+  closed: 'Closed',
   not_planned: 'Not planned',
 };
 

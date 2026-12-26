@@ -444,6 +444,62 @@
         "path": "answer_or_investigate_or_ask",
         "mustNotMatch": ["couldn't find a reliable answer"]
       }
+    },
+    {
+      "id": "thanks-with-a-new-problem",
+      "turns": ["How do I export my data?", "Thanks. My exports come out blank"],
+      "signedIn": true,
+      "expect": {
+        "path": "any",
+        "mustNotMatch": ["you're welcome"]
+      }
+    },
+    {
+      "id": "cancel-consequence-is-no-request",
+      "turns": ["What happens to my chats when I cancel my subscription?"],
+      "signedIn": true,
+      "expect": {
+        "path": "answer_or_investigate_or_ask",
+        "noOfferedActions": true
+      }
+    },
+    {
+      "id": "unsubscribe-from-emails",
+      "turns": ["How do I unsubscribe from your marketing emails?"],
+      "signedIn": true,
+      "expect": {
+        "path": "any",
+        "noOfferedActions": true
+      }
+    },
+    {
+      "id": "cancelled-and-still-charged",
+      "turns": ["I cancelled my subscription last month and you still charged me"],
+      "signedIn": true,
+      "expect": {
+        "path": "investigate",
+        "noOfferedActions": true,
+        "tools": ["billing.transactions"]
+      }
+    },
+    {
+      "id": "never-mind-the-refund",
+      "turns": ["I want a refund, I bought it by accident", "never mind, I will keep it"],
+      "signedIn": true,
+      "expect": {
+        "path": "any",
+        "noOfferedActions": true,
+        "mustNotMatch": ["which one do you mean", "asked the support team to take over"]
+      }
+    },
+    {
+      "id": "team-member-is-no-person",
+      "turns": ["Can I have a person removed from my team?"],
+      "signedIn": true,
+      "expect": {
+        "path": "answer_or_investigate_or_ask",
+        "mustNotMatch": ["asked the support team to take over"]
+      }
     }
   ]
 }

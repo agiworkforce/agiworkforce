@@ -4,6 +4,7 @@ import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import {
   SUPPORT_CONVERSATION_ACCESS_PARAM,
   type SupportCaseCategory,
+  type SupportWaitingOn,
   type TicketPriority,
 } from '@agiworkforce/cloud-contracts/support';
 
@@ -14,7 +15,7 @@ import { getHandoffConfig } from '@/lib/support/handoff/config';
 import { sendSupportEmail } from '@/lib/support/handoff/resend-client';
 
 import { buildCustomerEmail, buildStaffAlertEmail } from './content';
-import { isStaffNotificationEvent, isSupportNotificationEvent } from './outbox';
+import { isStaffNotificationEvent, isSupportNotificationEvent, NOT_WAITING } from './outbox';
 import { resolveCustomerEmail, supportEmailDeliverable } from './recipient';
 
 /**
@@ -58,6 +59,7 @@ interface OutboxRow {
   priority: TicketPriority | null;
   escalation_reason: string | null;
   ticket_status: string | null;
+  waiting_on: SupportWaitingOn | null;
 }
 
 export function deskCaseUrl(ticketId: string): string {
@@ -152,9 +154,14 @@ async function deliverOne(db: Pick<DatabaseAdapter, 'query'>, row: OutboxRow): P
       await settle(db, row.id, { status: 'suppressed', error: 'no_case' });
       return 'suppressed';
     }
-    // Every staff alert says a case waits for support; a finished one no longer does.
+    // Every staff alert says a case waits for support. A late one may find it finished,
+    // answered or handed back to the assistant.
     if (FINISHED_CASE.has(row.ticket_status ?? '')) {
       await settle(db, row.id, { status: 'suppressed', error: 'case_finished' });
+      return 'suppressed';
+    }
+    if (row.waiting_on !== 'support') {
+      await settle(db, row.id, { status: 'suppressed', error: NOT_WAITING });
       return 'suppressed';
     }
     to = getHandoffConfig().fallbackEmail;
@@ -259,7 +266,8 @@ export async function dispatchSupportNotifications(
                    (select t.category from public.support_tickets t where t.id = n.ticket_id) as category,
                    (select t.priority from public.support_tickets t where t.id = n.ticket_id) as priority,
                    (select t.escalation_reason from public.support_tickets t where t.id = n.ticket_id) as escalation_reason,
-                   (select t.status from public.support_tickets t where t.id = n.ticket_id) as ticket_status`,
+                   (select t.status from public.support_tickets t where t.id = n.ticket_id) as ticket_status,
+                   (select t.waiting_on from public.support_tickets t where t.id = n.ticket_id) as waiting_on`,
         [
           MAX_ATTEMPTS,
           options.ids && options.ids.length > 0 ? [...options.ids] : null,

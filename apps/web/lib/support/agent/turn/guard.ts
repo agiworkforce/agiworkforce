@@ -8,7 +8,9 @@
  *   reply that repeats "your refund of $40" because the customer said $40
  *   asserts something nobody verified.
  * - A reply may say an action was done only when a stored system event records
- *   one. The assistant never executes anything itself.
+ *   one, or a check shows it for the very payment, problem or case it names.
+ *   The assistant never executes anything itself, and what it promises for
+ *   somebody else needs a source too.
  * - A verified fact must quote a value from the account check it names.
  */
 
@@ -16,7 +18,8 @@ import { normalizeText } from '../retrieval/tokenize';
 import type { SupportToolFindings } from '@/lib/support/tools/types';
 
 export { unsupportedAccountState } from './account-state';
-export { doneClaims, stateValues, unprovenDoneClaims } from './done-claims';
+export { stateValues, unprovenDoneClaims } from './claim-evidence';
+export { doneClaims } from './done-claims';
 
 /** Digits with their separators, so "1,200", "12.50", "2026-12-01" and "5:30" stay whole. */
 const FIGURE = /\d(?:[\d,.:/-]*\d)?/g;

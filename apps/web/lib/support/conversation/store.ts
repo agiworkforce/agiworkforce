@@ -480,8 +480,9 @@ export interface SetHandlerInput {
 /**
  * Moves who answers. Leaving `ai` also ends any assistant turn in flight, so a
  * reply it produces afterwards is discarded by the insert guard rather than
- * shown under a specialist. Going back to `ai` leaves a customer message no
- * specialist answered as the assistant's to answer, and nothing older.
+ * shown under a specialist; the question it was answering stays unanswered.
+ * Going back to `ai` leaves a customer message nobody answered as the
+ * assistant's to answer, and nothing older.
  */
 export async function setConversationHandler(
   tx: Tx,
@@ -514,14 +515,14 @@ export async function setConversationHandler(
             ai_turn_started_at = case when $2 = 'ai' then ai_turn_started_at else null end,
             ai_turn_through_seq = case when $2 = 'ai' then ai_turn_through_seq else null end,
             ai_answered_seq = case
-              when $2 = 'ai' and exists (
+              when $2 = 'ai' and not exists (
                 select 1 from public.support_handoff_messages m
                  where m.session_id = s.id and m.author = 'user' and m.kind = 'message'
                    and m.seq > greatest(s.ai_answered_seq, coalesce((
                          select max(a.seq) from public.support_handoff_messages a
                           where a.session_id = s.id and a.author = 'agent'), 0)))
-                then ai_answered_seq
-              else last_customer_seq end,
+                then last_customer_seq
+              else ai_answered_seq end,
             updated_at = now()
       where id = $1`,
     [input.conversationId, input.to, input.changedBy],
@@ -681,8 +682,8 @@ export async function claimAssistantTurn(
 
 /**
  * Inserts the assistant's reply only while this lease is still the live one
- * and the assistant still handles the conversation (D-2026-12-13-03). Returns
- * null when the guard refused it: a specialist took over, the turn expired, or
+ * and the assistant still handles the conversation (D-2026-12-13-03), and in the
+ * same statement counts the messages it covers as answered. Returns null when the guard refused it: a specialist took over, the turn expired, or
  * the conversation closed.
  */
 export async function appendAssistantMessage(
@@ -699,6 +700,7 @@ export async function appendAssistantMessage(
     `with s as (
        update public.support_handoff_sessions
           set message_seq = message_seq + 1,
+              ai_answered_seq = greatest(ai_answered_seq, $6),
               last_ai_message_at = now(),
               last_activity_at = now(),
               updated_at = now()
@@ -711,7 +713,14 @@ export async function appendAssistantMessage(
      insert into public.support_handoff_messages (session_id, seq, author, kind, body, payload)
      select s.id, s.message_seq, 'ai', 'message', $3, $4::jsonb from s
      returning ${MESSAGE_COLUMNS}`,
-    [input.conversationId, input.lease.token, input.body, JSON.stringify(payload), BOUND],
+    [
+      input.conversationId,
+      input.lease.token,
+      input.body,
+      JSON.stringify(payload),
+      BOUND,
+      input.lease.throughSeq,
+    ],
   );
   return rows[0] ?? null;
 }

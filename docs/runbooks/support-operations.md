@@ -50,7 +50,12 @@ including requests wrapped in product or error terminology. Answers must have
 real retrieved citations and pass the existing grounding checks. Program source
 is refused even when an answer names a real citation. Missing documentation,
 malformed answers and provider failures keep the existing help or human-handoff
-path. Actions remain proposals behind the existing confirmation flow.
+path. Actions remain proposals behind the existing confirmation flow, and a
+cancellation card is prepared only when the customer asks to cancel or says yes
+to our offer of it. What a reply says was done, is fixed, is released or will
+happen needs a stored event or a check about the very payment, problem or case it
+names (`apps/web/lib/support/agent/turn/claim-evidence.ts`); without one it is
+written once more and then withheld.
 
 The published support prompt remains at its existing stable version; version 2
 is still internal in the release ledger and requires its separate evaluation
@@ -190,8 +195,12 @@ in the product.
   `lost` is `password`, `email` or `factor`). It is CSRF-checked, rate limited
   and bot-challenged, and always answers 202 so it does not reveal which
   addresses have accounts. For an account that exists and does not have
-  Advanced Account Security on, it opens a case owned by the account, with the
-  requester's contact address; nothing is mailed to that address. Only the CEO can remove a second factor or replace the sign-in
+  Advanced Account Security on, it opens a case about the account, with the
+  requester's contact address; nothing is mailed to that address. The case belongs
+  to the requester: whoever is signed in to the account, who may have taken it over,
+  cannot list, read, answer, close or export it (`ownedBy` in
+  `apps/web/lib/support/tickets/store.ts`), and the requester follows it through the
+  emailed link. Only the CEO can remove a second factor or replace the sign-in
   email, from the desk's Actions on that case
   (`apps/web/app/api/support/staff/tickets/[ticketId]/recovery/route.ts`); each
   ends every signed-in session and is audited, and the case never goes back to
@@ -444,8 +453,9 @@ shows the live counts. `/operator/support` (the retired live-wait queue) redirec
 
 - Your first public reply on a case takes the conversation from the assistant and, if nobody is
   assigned, assigns it to you. Take over does the same without a reply.
-- Return to assistant gives the conversation back: the assistant answers the customer's next
-  messages, and the case stays open with no response deadline until it is resolved or the customer
+- Return to assistant gives the conversation back: the assistant answers at once what the customer
+  asked and nobody has answered, a question its own answer was cut off from when you took over
+  included, and then their next messages. The case stays open with no response deadline until it is resolved or the customer
   asks for a person again. It asks for confirmation first. Taking the case back gives it a new
   deadline.
 - Access recovery and account appeals never go back to the assistant: the requester may not be the
@@ -533,6 +543,9 @@ by it. An unreadable setting deletes nothing.
   `blocked` means this deployment cannot send email.
 - **A case is missing from a view**: check its status and `waiting_on`; returned-to-assistant cases
   have no deadline and are only in All open.
+- **A staff alert was not sent**: `suppressed` with `not_waiting_for_support` or `case_finished`
+  means support had answered, handed back or finished the case before the alert could go out. If
+  the customer waits again, the alert is queued again.
 - **"Someone else changed this case"** is expected when two people edit at once; check and repeat.
 
 ## 19. Known limits (2026-12-26)

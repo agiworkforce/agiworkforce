@@ -3,6 +3,9 @@ export const COPY = Object.freeze({
   greeting:
     "Hi. Tell me what you need help with: your account, billing, a feature, or something that isn't working. What is it about?",
   thanks: "You're welcome. If anything else comes up, write here.",
+  subjectDropped: "Okay, I won't go any further with that. If you need anything else, write here.",
+  whichPaymentUnclear:
+    "I still can't tell which payment you mean, and I can request a refund for one payment at a time. Reply with its date or its amount, or a person on the support team can help you with it.",
   humanHandover:
     "I've asked the support team to take over this conversation. A specialist will reply here, and the case status shows where it stands.",
   signInForAccount:

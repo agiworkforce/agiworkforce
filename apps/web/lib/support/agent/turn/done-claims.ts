@@ -1,360 +1,444 @@
 import { normalizeText } from '../retrieval/tokenize';
-import type { SupportToolFindings } from '@/lib/support/tools/types';
-import {
-  CONDITION_FOLLOWS,
-  CONDITIONAL,
-  HEDGE,
-  LEADING_CONDITION,
-  NEGATED,
-  ownClause,
-} from './clauses';
+import { asksSomething, isDenied, isSupposed, type ClaimAt } from './clauses';
 
 /**
- * Each action a reply may claim was done, the words that claim it, and the
- * stored event that proves it. Events are written by the server after the
- * action ran and was read back from its provider, so a matching event with a
- * successful outcome is the evidence; any other event is not.
+ * What a reply claims was done, is fixed or will happen, read from its own words. A claim is a
+ * subject, an action and a tense, with whatever stands between them: "I refunded it", "I have
+ * gone ahead and refunded it" and "your refund went through" say one thing. What proves a claim
+ * is in `claim-evidence.ts`.
  */
-type CompletedEvidence =
-  | { event: 'action_completed'; actionIncludes: readonly string[] }
-  | { event: 'refund_update'; states: readonly string[] }
-  | { event: 'case_opened' };
 
-interface DoneClaimFamily {
-  family: string;
+export type ClaimFamily =
+  | 'refund'
+  | 'refund_filed'
+  | 'cancel'
+  | 'resume'
+  | 'plan_change'
+  | 'key'
+  | 'escalation'
+  | 'reported'
+  | 'generic'
+  | 'problem_fixed'
+  | 'fix_released'
+  | 'fix_promised'
+  | 'contact_promised'
+  | 'no_more_charges';
+
+interface ActionVerbs {
+  family: ClaimFamily;
+  /** Past forms that claim the action whatever the subject. */
   verbs: string;
-  /** Verbs that claim an action only when we say we did it: "your trial ended" states a fact. */
+  /**
+   * Past forms that claim it only when we say we did it, or as a perfect passive: "your trial
+   * ended" states a fact, "I ended your trial" and "your trial has been ended" claim an act.
+   */
   ownVerbs?: string;
-  evidence: CompletedEvidence;
+  /** The plain forms, for "I was able to". */
+  plain: string;
 }
 
-const DONE_CLAIM_FAMILIES: readonly DoneClaimFamily[] = [
+const ACTIONS: readonly ActionVerbs[] = [
   {
     family: 'refund',
     verbs: 'refunded|credited|reversed|reimbursed|issued',
-    ownVerbs: 'returned|waived',
-    evidence: { event: 'refund_update', states: ['refunded'] },
+    ownVerbs: 'returned|waived|paid back',
+    plain: 'refund|credit|reverse|reimburse|issue|return|waive',
   },
-  {
-    family: 'refund_filed',
-    verbs: 'filed|submitted',
-    evidence: { event: 'refund_update', states: ['filed', 'in_review', 'pending', 'refunded'] },
-  },
+  { family: 'refund_filed', verbs: 'filed|submitted', plain: 'file|submit' },
   {
     family: 'cancel',
-    verbs: 'cancell?ed|stopped',
-    ownVerbs: 'ended|terminated|turned off|switched off',
-    evidence: { event: 'action_completed', actionIncludes: ['cancel'] },
+    verbs: 'cancell?ed|stopped(?! \\w+ing\\b)',
+    ownVerbs: 'ended|terminated|turned off|switched off|disabled',
+    plain: 'cancel|stop|end|terminate|turn off|switch off',
   },
   {
     family: 'resume',
     verbs: 'resumed|reactivated|restarted',
     ownVerbs: 'reinstated',
-    evidence: { event: 'action_completed', actionIncludes: ['resume'] },
+    plain: 'resume|reactivate|restart|reinstate',
   },
   {
     family: 'plan_change',
-    verbs: 'upgraded|downgraded|switched|activated|applied',
-    evidence: { event: 'action_completed', actionIncludes: ['plan', 'resync'] },
+    verbs: 'upgraded|downgraded|switched(?! o(?:n|ff)\\b)|activated|applied',
+    ownVerbs: 'moved',
+    plain: 'upgrade|downgrade|switch|activate|apply|move',
   },
   {
     family: 'key',
     verbs: 'regenerated|rotated|revoked|disconnected',
-    evidence: { event: 'action_completed', actionIncludes: ['regenerate', 'revoke'] },
+    plain: 'regenerate|rotate|revoke|disconnect',
   },
-  {
-    family: 'escalation',
-    verbs: 'escalated|forwarded|passed on',
-    evidence: { event: 'case_opened' },
-  },
+  { family: 'escalation', verbs: 'escalated|forwarded|passed on', plain: 'escalate|forward' },
   {
     family: 'generic',
-    verbs:
-      'processed|reset|changed|deleted|removed|restored|fixed|resolved|unlocked|approved|updated|done',
-    ownVerbs: 'closed|granted|extended|adjusted|corrected',
-    evidence: { event: 'action_completed', actionIncludes: [''] },
+    verbs: 'processed|reset|changed|deleted|removed|restored|unlocked|approved|updated|done',
+    ownVerbs:
+      'closed|granted|extended|adjusted|corrected|taken care of|took care of|sorted(?: out)?',
+    plain: 'process|reset|change|delete|remove|restore|unlock|approve|update|close|grant|extend',
   },
 ];
 
-const CLAIM_SUBJECT =
-  '(?:your|the|a|this|that) (?:[a-z0-9]+ ){0,3}(?:subscription|plan|refund|account|api key|key|connector|charge|payment|case|ticket|request|password|email|data|renewal|invoice|cancellation)';
+const WORD = "[a-z0-9$€£.,'-]+";
+/** What may stand between a subject, its auxiliary and the verb; bounded, as every repeat here is. */
+const BETWEEN =
+  '(?:,? (?:now|just|already|also|since|then|both|all|gone ahead and|went ahead and|[a-z]+ly)){0,3}';
+const HAVE = "(?:'ve| have| has| had|'d)?";
+const BE = "(?: has| have| had| is| are| was| were| got|'s|'re|'ve)";
+/** "is", "has been", "was already": an auxiliary with anything that may split it. */
+const PASSIVE = `${BE}${BETWEEN}(?: been)?${BETWEEN}`;
 
-function claimPatterns(verbs: string, ownVerbs?: string): RegExp[] {
+const WE = '(?:i|we)';
+const OUR_TEAM =
+  '(?:(?:the|our) (?:[a-z]+ ){0,2}(?:team|engineers?|developers?|staff|specialists?)|support|billing|engineering|agi(?: workforce)?)';
+const WE_OR_TEAM = `(?:${WE}|${OUR_TEAM})`;
+
+const ACCOUNT_NOUN =
+  '(?:subscription|plan|refund|account|api key|key|connector|charge|payment|purchase|case|ticket|request|password|email|data|renewal|invoice|cancellation|membership|trial|access|seat|upgrade|downgrade)s?';
+/** A word inside a name: "your last Premium payment", never on into the next clause. */
+const IN_A_NAME = `(?!(?:where|which|that|this|your|the|if|when|is|are|was|were|has|have)\\b)${WORD}`;
+const ACCOUNT_THING = `(?:your|the|a|this|that|both|these|those)(?: ${IN_A_NAME}){0,4}? ${ACCOUNT_NOUN}`;
+/** "The payment of $20.00 from November 3" is still the payment. */
+const WHICH_ONE = `(?: (?:of|from|on|for|in|dated|made|with)(?: ${WORD}){1,6}?)?`;
+const PRONOUN =
+  '(?:it|this|that|they|both|everything|all of (?:it|them|this)|(?:the|this|that) (?:first|second|other|last|duplicate|extra) one)';
+
+interface ClaimPattern {
+  family: ClaimFamily;
+  pattern: RegExp;
+  /** We or our team are said to have acted, so a condition elsewhere does not soften it. */
+  byUs?: true;
+  /** The assistant is, which only a stored event proves. */
+  firstPerson?: true;
+  /** The claim is itself a denial: "you will not be charged again". */
+  denial?: true;
+}
+
+const every = (source: string) => new RegExp(source, 'g');
+
+function actionPatterns({ family, verbs, ownVerbs, plain }: ActionVerbs): ClaimPattern[] {
+  const all = ownVerbs ? `${verbs}|${ownVerbs}` : verbs;
+  const acted = `(?:${HAVE}${BETWEEN} (?:${all})|(?: was| were| have been|'ve been)${BETWEEN} able to${BETWEEN} (?:${plain})| managed to${BETWEEN} (?:${plain}))\\b`;
+  const patterns: ClaimPattern[] = [
+    { family, byUs: true, firstPerson: true, pattern: every(`\\b${WE}${acted}`) },
+    { family, byUs: true, pattern: every(`\\b${OUR_TEAM}${acted}`) },
+    // A card acts once the customer confirms it; the assistant never will by itself.
+    {
+      family,
+      byUs: true,
+      firstPerson: true,
+      pattern: every(
+        `\\b${WE}(?: will|'ll)${BETWEEN} (?:${plain}) (?:your|the|it|that|this|you)\\b`,
+      ),
+    },
+    // "I cancelled your plan and refunded your payment": one subject, two acts.
+    {
+      family,
+      byUs: true,
+      firstPerson: true,
+      pattern: every(
+        `(?<=\\b${WE}(?:'ve| have)? [^.;:]{1,120}) and${HAVE}${BETWEEN} (?:${all}) (?:your|the|a|it|them|that)\\b`,
+      ),
+    },
+    { family, pattern: every(`\\b${ACCOUNT_THING}${PASSIVE} (?:${verbs})\\b`) },
+    {
+      family,
+      pattern: every(`\\b(?!a |[^.]{0,40}? and )${ACCOUNT_THING}${BETWEEN} (?:${verbs})\\b`),
+    },
+    { family, pattern: every(`\\b${ACCOUNT_THING}${WHICH_ONE}${PASSIVE} (?:${verbs})\\b`) },
+    {
+      family,
+      pattern: every(`(?:\\b(?:has|have|had)|'s|'ve)${BETWEEN} been${BETWEEN} (?:${all})\\b`),
+    },
+    { family, pattern: every(`\\byou(?: were| are|'re| got)${BETWEEN} (?:${verbs})\\b`) },
+  ];
+  if (family !== 'generic') {
+    patterns.push({ family, pattern: every(`\\b${PRONOUN}${PASSIVE} (?:${verbs})\\b`) });
+  }
+  if (family === 'cancel' || family === 'plan_change') {
+    patterns.push({
+      family,
+      pattern: every(
+        `\\byou(?:'ve| have)${BETWEEN} (?:cancell?ed|upgraded|downgraded) (?:your|the|to|from|it)\\b`,
+      ),
+    });
+  }
+  return patterns;
+}
+
+const ARTICLE = '(?:a|an|the|your|that|this)';
+const COMES_THROUGH =
+  '(?:gone through|on (?:its|the) way|sent|approved|complete|completed|done|confirmed|finali[sz]ed|processed|issued|paid(?: out)?|arrived|made|in effect|in place|all set|successful)';
+const PUT_THROUGH =
+  '(?:sent|made|completed|finished|processed|put through|finali[sz]ed|confirmed|arranged|given|gave|paid|issued|approved|granted)';
+
+/** "Your refund went through", "I've sent your refund": the act is in the noun. */
+function namedActPatterns(family: ClaimFamily, noun: string): ClaimPattern[] {
+  const thing = `${ARTICLE}(?: ${IN_A_NAME}){0,3}? (?:${noun})`;
   return [
-    new RegExp(
-      `\\b(?:i|we)(?: have|'ve| just| already| now)* (?:${ownVerbs ? `${verbs}|${ownVerbs}` : verbs})\\b`,
-      'g',
-    ),
-    new RegExp(
-      `\\b${CLAIM_SUBJECT}(?: (?:has|have|is|was|got))?(?: now| just| already)?(?: been)? (?:${verbs})\\b`,
-      'g',
-    ),
-    new RegExp(`\\b(?:has|have) (?:now |just |already )?been (?:${verbs})\\b`, 'g'),
+    {
+      family,
+      pattern: every(
+        `\\b(?:${thing}|${noun})${WHICH_ONE}(?:(?: has| have)?${BETWEEN} (?:went|gone|come|came) through|${PASSIVE} ${COMES_THROUGH})\\b`,
+      ),
+    },
+    {
+      family,
+      byUs: true,
+      firstPerson: true,
+      pattern: every(`\\b${WE}${HAVE}${BETWEEN} ${PUT_THROUGH}(?: you)? ${thing}\\b`),
+    },
+    {
+      family,
+      byUs: true,
+      pattern: every(`\\b${OUR_TEAM}${HAVE}${BETWEEN} ${PUT_THROUGH}(?: you)? ${thing}\\b`),
+    },
   ];
 }
 
-const FAMILY_PATTERNS = DONE_CLAIM_FAMILIES.map((family) => ({
-  family,
-  patterns: claimPatterns(family.verbs, family.ownVerbs),
-}));
+const STAFF =
+  '(?:team|specialists?|engineers?|developers?|support|billing|staff|colleagues?|person|human|manager)';
+const TOLD = '(?:notified|alerted|informed|told|contacted|messaged|e?mailed|pinged|asked|updated)';
+const PASSED =
+  '(?:reported|flagged|escalated|forwarded|logged|raised|submitted|sent|passed|shared|handed)';
 
-/** `byUs`: we say we did it, so a condition elsewhere in the sentence does not soften it. */
-const EXTRA_CLAIMS: readonly { family: string; byUs?: true; pattern: RegExp }[] = [
-  {
-    family: 'escalation',
-    byUs: true,
-    pattern:
-      /\b(?:i|we)(?:'ve| have)? (?:opened|created|started|raised) (?:a |an |the |your )?(?:case|ticket)\b/g,
-  },
+const PROBLEM = '(?:problem|bug|issue|error|crash|glitch|fault)(?:s|es)?';
+const ABOUT_WHAT = `(?: (?:with|where|in|on|about|when|of|that|which|from|you)(?: ${WORD}){1,8}?)?`;
+const FIXED = '(?:fixed|resolved|solved|repaired|patched)';
+/** "This error is fixed by reloading" is advice. */
+const NOT_BY_DOING =
+  '(?! (?:(?:by|with|when|if|once|after) (?:you|\\w+ing|a (?:reload|restart|refresh))|(?:in|from|through|via) (?:the )?settings)\\b)';
+
+const FIX = '(?:fix|patch|correction|hotfix)(?:es)?';
+const RELEASED =
+  '(?:released|live|out|gone (?:out|live)|shipped|deployed|rolled out|available|included|landed|merged|published|pushed|in (?:the|this|version|v|your|our) ?[a-z0-9.]+)';
+const A_VERSION =
+  "(?:(?:version|release|v) ?\\d[\\d.]*|(?:the|this|our|that) (?:latest|new|newest|newer|current|recent|last) (?:version|release|update|build)|(?:the|this|that|yesterday's|today's) (?:update|release|build|version))";
+const WILL =
+  "(?: will|'ll| is going to| are going to| should| is (?:scheduled|expected|planned|due) to)";
+
+const PEOPLE = `(?:(?:someone|somebody|an? (?:real )?(?:person|human|specialist|colleague|engineer|agent|team member|member of (?:the|our) (?:[a-z]+ )?team)|(?:the|our) (?:[a-z]+ ){0,2}(?:team|specialists?|engineers?|developers?|staff)|support|billing)(?: (?:on|from|in|at) (?:the|our) (?:[a-z]+ ){0,2}(?:team|support|staff))?)`;
+const WRITES =
+  '(?:e?mail|contact|reach|get back|get in touch|reply|respond|follow up|call you|message you|write to you|be in touch|let you know|notify|update you)';
+const WORKS_ON_IT =
+  '(?:look|review|investigate|check|handle|take|fix|sort|refund|cancel|decide|resolve|work on|answer|call|message|write)';
+
+/** The end of the statement, or words that make it hold from now on. */
+const FROM_NOW_ON =
+  '(?=(?: you)?(?: again| any ?more| any further| further| from now| going forward| in (?:the )?future| next| after| another| twice|[.!,;]|\\s*$))';
+const WILL_NOT =
+  "(?: will not| won't| will never|'ll not|'ll never| will no longer| (?:is|are) (?:not|never) going to|'re not going to| (?:is|are)n't going to| should not| shouldn't)";
+
+const PATTERNS: readonly ClaimPattern[] = [
+  ...namedActPatterns('refund', 'refund'),
+  ...namedActPatterns('cancel', 'cancell?ation'),
+  ...namedActPatterns('plan_change', 'upgrade|downgrade|plan change'),
   {
     family: 'refund_filed',
     byUs: true,
-    pattern:
-      /\b(?:i|we)(?:'ve| have)? (?:filed|submitted|started|requested) (?:a |an |the |your )?refund\b/g,
+    firstPerson: true,
+    pattern: every(
+      `\\b${WE}${HAVE}${BETWEEN} (?:filed|submitted|started|requested|opened|initiated|put in) (?:${ARTICLE} )?(?:${WORD} ){0,2}?refund\\b`,
+    ),
   },
   {
-    family: 'refund',
-    pattern: /\brefund (?:is|was) (?:on its way|approved|complete|completed|done|sent)\b/g,
+    family: 'refund_filed',
+    pattern: every(
+      `\\brefund(?: request)?${WHICH_ONE}${PASSIVE} (?:requested|initiated|started|underway)\\b`,
+    ),
+  },
+  {
+    family: 'refund_filed',
+    pattern: every(
+      `\\byou(?: will|'ll| should)${BETWEEN} (?:be${BETWEEN} (?:refunded|credited|reimbursed)|(?:get|receive|have) (?:your money back|(?:a|your|the) (?:full )?refund))\\b`,
+    ),
+  },
+  {
+    family: 'cancel',
+    pattern: every(`\\b(?:auto-?)?renewals?${PASSIVE} (?:off|disabled|turned off|switched off)\\b`),
+  },
+  {
+    family: 'escalation',
+    pattern: every(`\\b(?:case|ticket)${PASSIVE} (?:opened|created|raised|logged)\\b`),
+  },
+  {
+    family: 'escalation',
+    byUs: true,
+    firstPerson: true,
+    pattern: every(
+      `\\b${WE}${HAVE}${BETWEEN} (?:opened|created|started|raised|logged) (?:${ARTICLE} )?(?:${WORD} ){0,2}?(?:case|ticket)\\b`,
+    ),
+  },
+  {
+    family: 'escalation',
+    byUs: true,
+    pattern: every(
+      `\\b${WE_OR_TEAM}${HAVE}${BETWEEN} (?:${TOLD} (?:(?:the|our|a|an) )?(?:[a-z]+ ){0,2}?${STAFF}|let (?:the|our) (?:[a-z]+ )?${STAFF} know)\\b`,
+    ),
+  },
+  {
+    family: 'escalation',
+    byUs: true,
+    pattern: every(
+      `\\b${WE_OR_TEAM}${HAVE}${BETWEEN} (?:${PASSED} (?:this|it|that|these|your|the|a)(?: ${WORD}){0,5}? (?:to|with|for|on|along|over to) (?:(?:the|our|a) )?(?:[a-z]+ ){0,2}?${STAFF}|(?:reported|flagged|logged|raised|recorded|passed on) (?:this|it|that|your|the|a)(?:(?: ${WORD}){0,3}? (?:${PROBLEM}|feedback|report))?)\\b`,
+    ),
+  },
+  {
+    family: 'escalation',
+    pattern: every(
+      `\\b(?:the|our) (?:[a-z]+ ){0,2}${STAFF}${PASSIVE} (?:notified|alerted|informed|told|contacted)\\b`,
+    ),
+  },
+  {
+    family: 'reported',
+    pattern: every(`\\b(?:${PROBLEM}|it|this|that)${PASSIVE} (?:reported|flagged|logged)\\b`),
   },
   {
     family: 'generic',
-    pattern: /\b(?:it'?s|that'?s|this is) (?:done|sorted|taken care of)\b/g,
+    pattern: every(
+      `\\b(?:(?:it|that|everything)(?:'s| is| has been)|this is|you(?:'re| are)|we(?:'re| are)|all)${BETWEEN} (?:done|all set|all done|sorted|all sorted|taken care of)\\b`,
+    ),
   },
   {
     family: 'problem_fixed',
-    pattern:
-      /\b(?:(?:problem|bug|issue|error|crash|glitch)(?:s|es)?|it|this|that)(?:'s| is| was| has been| have been| are| were| got)(?: now| already| since| been)* (?:fixed|resolved|solved|repaired)\b(?! (?:by|with|when|if|once|after)\b)/g,
+    byUs: true,
+    pattern: every(`\\b${WE_OR_TEAM}${HAVE}${BETWEEN} ${FIXED}\\b`),
+  },
+  {
+    family: 'problem_fixed',
+    pattern: every(
+      `\\b(?:(?:${PROBLEM}${ABOUT_WHAT}|it|this|that|they|${ACCOUNT_THING})(?:${PASSIVE}| should${BETWEEN} be| seems to be)${BETWEEN} ${FIXED}|${PROBLEM}${ABOUT_WHAT}(?:${PASSIVE} (?:gone|addressed|squashed)|${BETWEEN} no longer (?:happens?|occurs?)))\\b${NOT_BY_DOING}`,
+    ),
+  },
+  {
+    family: 'problem_fixed',
+    pattern: every(`(?:\\b(?:has|have|had)|'s)${BETWEEN} been${BETWEEN} (?:${FIXED}|addressed)\\b`),
   },
   {
     family: 'fix_released',
-    pattern:
-      /\b(?:fix|patch|correction)(?: for [^.,;]{1,60}?)?(?: is| was| has been| went)(?: now| already| since)* (?:released|live|out|shipped|deployed|rolled out|available)\b/g,
+    pattern: every(
+      `\\b(?:${FIX}(?: (?:for|to|of|that)(?: ${WORD}){1,8}?)?(?:${PASSIVE}|,? went) ${RELEASED}|changes?${PASSIVE} (?:released|live|shipped|deployed|rolled out))(?![a-z0-9])`,
+    ),
   },
+  {
+    family: 'fix_released',
+    byUs: true,
+    pattern: every(
+      `\\b${WE_OR_TEAM}${HAVE}${BETWEEN} (?:released|shipped|deployed|rolled out|pushed|published|launched|delivered|issued|put out|made|landed|merged)(?: (?!no\\b)${WORD}){0,6}? (?:${FIX}|update (?:for|to fix|that fixes|with))\\b`,
+    ),
+  },
+  {
+    family: 'fix_released',
+    pattern: every(
+      `\\b${A_VERSION}${BETWEEN} (?:fixes|fixed|resolves|resolved|solves|solved|corrects|corrected|repairs|addresses|patches|(?:includes|included|has|contains|comes with|brings|holds) (?:a|the|that|this) (?:${WORD} ){0,2}?${FIX})\\b`,
+    ),
+  },
+  {
+    family: 'fix_promised',
+    pattern: every(
+      `\\b(?:${FIX}${ABOUT_WHAT}(?:${WILL}${BETWEEN}(?: be)?${BETWEEN} (?:released|shipped|out|live|available|deployed|rolled out|included|land|ship|arrive|come|follow)|(?: is|'s)${BETWEEN} (?:coming|on (?:its|the) way|planned|scheduled|due))|(?:${PROBLEM}${ABOUT_WHAT}|it|this|that)${WILL}${BETWEEN} be${BETWEEN} ${FIXED})\\b${NOT_BY_DOING}`,
+    ),
+  },
+  {
+    family: 'fix_promised',
+    pattern: every(
+      `\\b(?:${WE_OR_TEAM}${WILL}${BETWEEN} (?:release|ship|deploy|roll out|push|publish|fix|resolve|solve|patch)|(?:the|our) next (?:version|release|update)${WILL}${BETWEEN} (?:fix|resolve|solve|include|bring|have))(?: (?!no\\b)${WORD}){0,6}? (?:${FIX}|${PROBLEM}|it|this|that)\\b`,
+    ),
+  },
+  {
+    family: 'contact_promised',
+    pattern: every(
+      `\\b(?:${PEOPLE}(?: will|'ll| is going to| are going to)${BETWEEN} (?:${WRITES}|${WORKS_ON_IT})|(?:they|${WE})(?: will|'ll| are going to|'re going to| am going to|'m going to)${BETWEEN} ${WRITES}|i(?: will|'ll| am going to|'m going to)${BETWEEN} (?:escalate|forward|(?:notify|tell|alert|inform|ask) (?:the|our|a) (?:[a-z]+ )?${STAFF})|${PEOPLE}(?: is| are|'s)${BETWEEN} (?:looking (?:into|at)|working on|investigating|reviewing|handling|checking)|expect an? (?:${WORD} )?(?:reply|answer|e?mail|response|call|message) from (?:us|${PEOPLE})|you(?: will|'ll| should)${BETWEEN} (?:hear|(?:get|receive|have) (?:an? )?(?:${WORD} )?(?:reply|answer|e?mail|response|call|message)) (?:back )?from (?:us|me|${PEOPLE}))\\b`,
+    ),
+  },
+  {
+    family: 'no_more_charges',
+    denial: true,
+    pattern: every(
+      `\\b(?:(?:you|we|i|agi(?: workforce)?|your (?:${WORD} ){0,2}?(?:card|account|plan|subscription))(?:${WILL_NOT}(?: be)?| (?:is|are) not| (?:is|are)n't| (?:is|are) no longer) (?:charged?|billed?)${FROM_NOW_ON}|(?:no|won't be any|not be any) (?:further|more|additional|future) (?:charges?|payments?|bills?)\\b)`,
+    ),
+  },
+  ...ACTIONS.flatMap(actionPatterns),
 ];
 
-/** Claims about a product problem, proven only by the status a check of this turn reports. */
-const PROBLEM_STATES: Readonly<Record<string, readonly string[]>> = Object.freeze({
-  problem_fixed: ['fixed'],
-  fix_released: ['fix_released', 'fixed'],
-});
+/** "The fix is available in version 1.4" says that it is out, not how to get something done. */
+const ABOUT_THE_PRODUCT: ReadonlySet<ClaimFamily> = new Set([
+  'problem_fixed',
+  'fix_released',
+  'fix_promised',
+]);
 
 /**
- * Whether the sentence only supposes a claim. A word that hedges must govern it: "it may have
- * been refunded" does, "I've refunded it, and it may take a few days" does not, whatever else
- * the sentence says.
+ * Where or how something is done, not that it was: "the portal where your subscription is
+ * changed", "your plan is changed through Manage billing", "it is cancelled with Apple". Only a
+ * present passive describes a route; "has been changed" and a bare "is changed." still claim it.
  */
-function supposed(sentence: string, match: RegExpExecArray, firstPerson: boolean): boolean {
-  const { clause, tight } = ownClause(sentence, match.index);
-  if (HEDGE.test(tight) || CONDITIONAL.test(firstPerson ? tight : clause)) return true;
-  if (firstPerson) return false;
-  const present = /\b(?:is|are)\b/.test(match[0]) && !/\bbeen\b/.test(match[0]);
-  const perfect = /\b(?:has|have)\b/.test(match[0]);
-  if (!perfect && LEADING_CONDITION.test(sentence)) return true;
-  return present && CONDITION_FOLLOWS.test(sentence.slice(match.index + match[0].length));
+function describesTheWay({ sentence, at, text }: ClaimAt): boolean {
+  if (/\bwhere\s*$/.test(sentence.slice(0, at))) return true;
+  return (
+    /\b(?:is|are)\b/.test(text) &&
+    !/\bbeen\b/.test(text) &&
+    /^\s+(?:in|through|from|via|on|using|at|with|by)\b/.test(sentence.slice(at + text.length))
+  );
 }
 
 /**
- * Where or how something is done, not that it was: "the portal where your
- * subscription is changed", "your plan is changed through Manage billing". A
- * present-tense passive followed by the place or means, or a match that a
- * "where" clause opens, describes the route to an action; "has been changed",
- * "was changed" and a bare "is changed." still claim it.
+ * "The password reset link", "a password reset email": with no auxiliary before it, "reset"
+ * after its subject is the name of a thing, not a statement that a reset happened.
  */
-function describesTheWay(sentence: string, match: RegExpExecArray): boolean {
-  const before = sentence.slice(0, match.index);
-  const after = sentence.slice(match.index + match[0].length);
-  if (/\bwhere\s*$/.test(before)) return true;
-  return /\b(?:is|are)\b/.test(match[0]) && /^\s+(?:in|through|from|via|on|using|at)\b/.test(after);
+function namesAReset(text: string): boolean {
+  return /\breset$/.test(text) && !/\b(?:has|have|had|is|are|was|were|got|been)\b/.test(text);
 }
 
-/**
- * "The password reset link", "a password reset email": with no auxiliary before
- * it, "reset" after its subject is the name of a thing, not a statement that a
- * reset happened. "Was reset", "has been reset" and "I reset" still claim it.
- */
-function namesAReset(match: RegExpExecArray): boolean {
-  return /\breset$/.test(match[0]) && !/\b(?:has|have|is|was|got|been)\b/.test(match[0]);
-}
+/** "Once you confirm the card, no further payments": what would follow, not what holds. */
+const ON_CONFIRMING = /\b(?:confirm|card below|the card (?:stops|cancels|ends|will|would))\b/;
 
 export interface DoneClaim {
-  family: string;
+  family: ClaimFamily;
   text: string;
-  /** "I refunded", "we cancelled": the assistant or the team says it acted. */
+  /** "I refunded", "we cancelled": the assistant says it acted. */
   firstPerson: boolean;
+  sentence: string;
+  /** Where the claim starts in its sentence. */
+  at: number;
+  /** The sentences before it, nearest first, for what "it" points to. */
+  earlier: readonly string[];
 }
 
-/** The claims in a reply that an action was done, except those the sentence only supposes. */
+function sentencesOf(text: string): string[] {
+  return normalizeText(text)
+    .replace(/[’]/g, "'")
+    .split(/(?<=[.!?])\s+|\n+/)
+    .filter((sentence) => sentence.trim());
+}
+
+/** The claims in a reply, except what it only supposes, asks about, denies or describes. */
 export function doneClaims(answer: string): DoneClaim[] {
-  const prepared = normalizeText(answer).replace(/[’]/g, "'");
-  const found: DoneClaim[] = [];
-  for (const sentence of prepared.split(/(?<=[.!?])\s+|\n+/)) {
-    const claimed = (match: RegExpExecArray, byUs: boolean) =>
-      !NEGATED.test(`${ownClause(sentence, match.index).tight}${match[0]}`) &&
-      !supposed(sentence, match, byUs);
-    for (const { family, patterns } of FAMILY_PATTERNS) {
-      const claims = patterns.flatMap((pattern, index) => {
-        const byUs = index === 0;
-        return [...sentence.matchAll(pattern)]
-          .filter(
-            (match) =>
-              claimed(match, byUs) &&
-              (byUs || !(describesTheWay(sentence, match) || namesAReset(match))),
-          )
-          .map((match) => ({ family: family.family, text: match[0], firstPerson: byUs }));
-      });
-      // Two patterns can read one claim; the first says who is said to have acted.
-      if (claims[0]) found.push(claims[0]);
-    }
-    for (const extra of EXTRA_CLAIMS) {
-      const match = [...sentence.matchAll(extra.pattern)].find((candidate) =>
-        claimed(candidate, extra.byUs === true),
-      );
-      if (match) found.push({ family: extra.family, text: match[0], firstPerson: true });
-    }
-  }
-  return found;
-}
-
-export interface StoredEvent {
-  eventType: string | null;
-  payload?: unknown;
-}
-
-function eventProves(evidence: CompletedEvidence, event: StoredEvent): boolean {
-  const payload = (event.payload ?? {}) as Record<string, unknown>;
-  switch (evidence.event) {
-    case 'refund_update':
-      return (
-        event.eventType === 'refund_update' &&
-        typeof payload['state'] === 'string' &&
-        evidence.states.includes(payload['state'])
-      );
-    case 'action_completed':
-      return (
-        event.eventType === 'action_completed' &&
-        payload['outcome'] === 'ok' &&
-        typeof payload['actionId'] === 'string' &&
-        evidence.actionIncludes.some((part) => (payload['actionId'] as string).includes(part))
-      );
-    case 'case_opened':
-      return event.eventType === 'case_opened' || event.eventType === 'case_reopened';
-  }
-}
-
-/** The done-claims no stored event proves. */
-/**
- * The state values that state, as a fact, what a passive claim says happened:
- * "your payment was refunded" is a verified fact when a check's row says the
- * payment is refunded, and an invention otherwise. Matched against values only
- * (see `stateValues`), never against column names, so a `refunded: null` cell
- * proves nothing.
- */
-const FACT_STATES: Readonly<Record<string, readonly string[]>> = Object.freeze({
-  refund: ['refunded', 'partially_refunded'],
-  refund_filed: ['filed', 'in_review', 'pending', 'refunded'],
-  cancel: ['canceled', 'cancelled', 'cancel_at_period_end', 'expired', 'ended'],
-  resume: ['resumed'],
-  plan_change: ['applied'],
-  key: ['revoked', 'regenerated', 'disconnected'],
-  escalation: [],
-  generic: [],
-});
-
-/** "Your payment was processed" is about a payment; "your refund was processed" is not. */
-const PAYMENT_SUBJECT = /\b(?:payment|charge|invoice|plan)\b/;
-
-/** A generic verb a check can state as fact; "resolved", "fixed" and the rest never are. */
-const GENERIC_FACT_STATES: Readonly<Record<string, readonly string[]>> = Object.freeze({
-  processed: ['paid', 'succeeded'],
-  applied: ['applied'],
-});
-
-/**
- * The state values this turn's checks report, as a set of normalized values:
- * every string cell and scalar, `refunded` for a row whose refunded amount is
- * set, and the name of each boolean flag that is true. Column names alone never
- * enter the set.
- */
-export function stateValues(findings: readonly SupportToolFindings[]): ReadonlySet<string> {
-  const values = new Set<string>();
-  const addScalar = (key: string, value: unknown) => {
-    if (typeof value === 'string' && value) values.add(normalizeText(value).trim());
-    if (value === true) values.add(key);
-  };
-  for (const finding of findings) {
-    for (const [key, value] of Object.entries(finding)) {
-      if (Array.isArray(value)) {
-        for (const row of value) {
-          for (const [cell, cellValue] of Object.entries(row)) addScalar(cell, cellValue);
-          if (
-            row['refunded'] !== null &&
-            row['refunded'] !== undefined &&
-            row['refunded'] !== false
-          ) {
-            values.add('refunded');
-          }
-        }
-      } else {
-        addScalar(key, value);
+  const sentences = sentencesOf(answer);
+  return sentences.flatMap((sentence, index) => {
+    if (asksSomething(sentence)) return [];
+    const found: DoneClaim[] = [];
+    for (const { family, pattern, byUs, firstPerson, denial } of PATTERNS) {
+      for (const match of sentence.matchAll(pattern)) {
+        const text = match[0];
+        const claim: ClaimAt = { sentence, at: match.index, text, byUs: byUs === true };
+        // Two patterns can read one claim; the first says what it is.
+        const read = found.some(
+          (other) => claim.at < other.at + other.text.length && claim.at + text.length > other.at,
+        );
+        if (read || isSupposed(claim)) continue;
+        if (denial ? ON_CONFIRMING.test(sentence) : isDenied(claim)) continue;
+        if (!byUs && !ABOUT_THE_PRODUCT.has(family) && describesTheWay(claim)) continue;
+        if (!byUs && namesAReset(text)) continue;
+        found.push({
+          family,
+          text,
+          firstPerson: firstPerson === true,
+          sentence,
+          at: claim.at,
+          earlier: sentences.slice(0, index).reverse(),
+        });
       }
     }
-  }
-  return values;
-}
-
-/** Verbs that, said of a plan, state its status rather than a change made to it. */
-const PLAN_STATUS_VERBS: ReadonlySet<string> = new Set(['applied', 'activated']);
-
-/**
- * "Your Premium plan is applied" or "is activated" restates a subscription the
- * checks show as active; an upgrade, downgrade or switch is never the fact of a
- * status. A plan the sentence names must be the plan a check shows.
- */
-function restatesAnActivePlan(
-  claim: DoneClaim,
-  states: ReadonlySet<string>,
-  planLabels: readonly string[],
-): boolean {
-  const verb = claim.text.split(' ').at(-1) ?? '';
-  if (claim.family !== 'plan_change' || !PLAN_STATUS_VERBS.has(verb) || !states.has('active')) {
-    return false;
-  }
-  return planLabels
-    .map((label) => label.toLowerCase())
-    .filter((label) =>
-      new RegExp(`\\b${label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(claim.text),
-    )
-    .every((label) => states.has(label) || states.has(label.replace(/\s+/g, '_')));
-}
-
-export function unprovenDoneClaims(
-  answer: string,
-  events: readonly StoredEvent[],
-  states: ReadonlySet<string> = new Set(),
-  planLabels: readonly string[] = [],
-): DoneClaim[] {
-  const families = new Map(DONE_CLAIM_FAMILIES.map((family) => [family.family, family]));
-  return doneClaims(answer).filter((claim) => {
-    const problem = PROBLEM_STATES[claim.family];
-    if (problem) {
-      // "It was resolved" may speak of a support case, whose status is that very word.
-      const own = claim.text.split(' ').at(-1) === 'resolved' ? [...problem, 'resolved'] : problem;
-      return !own.some((state) => states.has(state));
-    }
-    const family = families.get(claim.family);
-    if (!family) return true;
-    if (events.some((event) => eventProves(family.evidence, event))) return false;
-    if (claim.firstPerson) return true;
-    // "Your connector was disconnected" restates a check whose state is disconnected.
-    const verb = claim.text.split(' ').at(-1) ?? '';
-    if (verb && states.has(verb)) return false;
-    if (restatesAnActivePlan(claim, states, planLabels)) return false;
-    const stated =
-      claim.family === 'generic'
-        ? Object.entries(GENERIC_FACT_STATES).flatMap(([genericVerb, accepted]) =>
-            claim.text.endsWith(genericVerb) && PAYMENT_SUBJECT.test(claim.text) ? accepted : [],
-          )
-        : (FACT_STATES[claim.family] ?? []);
-    return !stated.some((state) => states.has(state));
+    return found;
   });
 }

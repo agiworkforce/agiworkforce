@@ -158,7 +158,10 @@ export function rejectReply(
 
   const findings = succeeded.map((check) => findingsText(check.summary, check.findings));
   const states = stateValues(succeeded.map((check) => check.findings));
-  const unproven = unprovenDoneClaims(answer, events, states, PLAN_LABELS);
+  const unproven = unprovenDoneClaims(answer, events, states, PLAN_LABELS, {
+    specialists: specialist,
+    sources,
+  });
   if (unproven.length > 0) {
     // The family and verb only, never the reply text, so the log stays free of customer content.
     const claim = unproven[0]!;

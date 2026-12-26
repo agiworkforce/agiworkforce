@@ -65,7 +65,7 @@ const MONTH_WORD =
   '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
 const MONTH_THEN_DAY = new RegExp(`\\b${MONTH_WORD}\\.? (\\d{1,2})(?:st|nd|rd|th)?\\b`);
 const DAY_THEN_MONTH = new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?(?: of)? ${MONTH_WORD}\\b`);
-const MONTH_ALONE = new RegExp(`\\b(?:in|from|for|my|the|on) ${MONTH_WORD}\\b`);
+const MONTH_ALONE = new RegExp(`\\b(?:in|from|for|my|your|the|on) ${MONTH_WORD}\\b`);
 const ISO_DATE = /\b\d{4}-(\d{2})-(\d{2})\b/;
 const SLASH_DATE = /\b(\d{1,2})\/(\d{1,2})(?:\/\d{2,4})?\b/;
 const MONEY =
@@ -73,7 +73,7 @@ const MONEY =
 /** The whole message is a number: the answer to "reply with its amount". */
 const BARE_AMOUNT = /^\s*(\d[\d,]*(?:\.\d{1,2})?)\s*$/;
 const NEWEST =
-  /\b(?:last|latest|most recent|newest) (?:payment|charge|purchase|bill|invoice|renewal|month)\b/;
+  /\b(?:(?:last|latest|most recent|newest) (?:payment|charge|purchase|bill|invoice|renewal|month)|(?:latest|most recent|newest) one)\b/;
 
 interface NamedDay {
   month: number;
@@ -114,7 +114,10 @@ function amountOf(text: string): number | null {
 }
 
 /** The payments these words name, or null when they name none by date, amount or "the last one". */
-function namedPayments(message: string, rows: readonly SupportToolRow[]): SupportToolRow[] | null {
+export function namedPayments(
+  message: string,
+  rows: readonly SupportToolRow[],
+): SupportToolRow[] | null {
   const text = message.toLowerCase().replace(/,(?=\s)/g, '');
   const amount = amountOf(text);
   // Without the amount, whose digits would otherwise read as a date.
@@ -133,6 +136,46 @@ function namedPayments(message: string, rows: readonly SupportToolRow[]): Suppor
     const amountMatches = amount === null || amountOf(String(row['amount'] ?? '')) === amount;
     return dayMatches && amountMatches;
   });
+}
+
+const PLACES = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth'] as const;
+/** "The second one", "number 2". A bare "3rd" is as likely a day, so it needs the noun. */
+const PLACE = new RegExp(
+  `(?<!\\b(?:not|except|than) (?:the )?)\\b(?:(${PLACES.join('|')})(?= (?:one|payment|charge)\\b|[ .]*$)|([1-6])(?:st|nd|rd|th)(?= (?:one|payment|charge)\\b)|(?:number|option) ([1-6])\\b)`,
+  'g',
+);
+
+function labelOf(row: SupportToolRow): string {
+  return [row['date'], row['amount']].filter(Boolean).join(': ');
+}
+
+/** The payments a question of ours listed, in its order; empty for any other message. */
+export function listedPayments(body: string): string[] {
+  return body.includes(WHICH_ONE)
+    ? [...body.matchAll(/^- (.+)$/gm)].map((match) => match[1]!.trim())
+    : [];
+}
+
+/** The payment at the one place in our list these words point to. */
+function placedPayment(
+  message: string,
+  listed: readonly string[],
+  candidates: readonly SupportToolRow[],
+): SupportToolRow | null {
+  const text = message.toLowerCase().trim();
+  const places = new Set(
+    [...text.matchAll(PLACE)].map((match) =>
+      match[1]
+        ? PLACES.indexOf(match[1] as (typeof PLACES)[number]) + 1
+        : Number(match[2] ?? match[3]),
+    ),
+  );
+  if (/^[1-6]$/.test(text)) places.add(Number(text));
+  const [place] = places;
+  const label = place === undefined ? undefined : listed[place - 1];
+  if (places.size !== 1 || label === undefined) return null;
+  const before = listed.slice(0, place! - 1).filter((line) => line === label).length;
+  return candidates.filter((row) => labelOf(row) === label)[before] ?? null;
 }
 
 export type RefundPaymentChoice =
@@ -155,12 +198,14 @@ function interchangeable(rows: readonly SupportToolRow[]): boolean {
 
 /**
  * The payment a refund card is for. `messages` are the customer's own on this subject, newest
- * first, so a correction ("no, the December one") wins over what they said before.
+ * first, so a correction ("no, the December one") wins over what they said before. `listed` are
+ * the payments our own question had just named, which "the second one" points into.
  */
 export function chooseRefundPayment(
   eligibility: SupportToolFindings,
   messages: readonly string[],
   reason: string,
+  listed: readonly string[] = [],
 ): RefundPaymentChoice {
   const rows = Object.values(eligibility)
     .filter((value): value is readonly SupportToolRow[] => Array.isArray(value))
@@ -169,8 +214,11 @@ export function chooseRefundPayment(
   const candidates = rows.filter(qualifies);
   if (candidates.length === 0) return { kind: 'none' };
 
-  for (const message of messages) {
+  for (const [index, message] of messages.entries()) {
     const named = namedPayments(message, rows);
+    const placed =
+      index === 0 && !named?.length ? placedPayment(message, listed, candidates) : null;
+    if (placed) return { kind: 'payment', ref: String(placed['ref']) };
     if (!named) continue;
     if (named.length === 0) return { kind: 'ask', payments: candidates, notFound: true };
     const refundable = named.filter(qualifies);
@@ -185,15 +233,15 @@ export function chooseRefundPayment(
     : { kind: 'ask', payments: candidates, notFound: false };
 }
 
+const WHICH_ONE = 'Which one do you mean? Reply with its date or its amount.';
+
 /** The question the turn asks when the payment is unclear: each choice by its date and amount. */
 export function whichPaymentQuestion(
   choice: Extract<RefundPaymentChoice, { kind: 'ask' }>,
 ): string {
-  const lines = choice.payments
-    .slice(0, 6)
-    .map((row) => `- ${[row['date'], row['amount']].filter(Boolean).join(': ')}`);
+  const lines = choice.payments.slice(0, 6).map((row) => `- ${labelOf(row)}`);
   const opening = choice.notFound
     ? "I checked your recent payments and can't find one like that. These can be considered for a refund:"
     : 'I checked your recent payments, and more than one can be considered for a refund:';
-  return `${opening}\n${lines.join('\n')}\nWhich one do you mean? Reply with its date or its amount.`;
+  return `${opening}\n${lines.join('\n')}\n${WHICH_ONE}`;
 }

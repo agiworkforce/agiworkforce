@@ -37,6 +37,11 @@ function ReportedProblemRow({ reported }: { reported: ReportedProblem }) {
           {' · '}
           <time dateTime={problem.reportedAt}>Reported {formatDaysAgo(problem.reportedAt)}</time>
         </p>
+        {problem.status === 'closed' ? (
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            We looked into this. If it still happens, send it again.
+          </p>
+        ) : null}
       </div>
       {answer === 'sent' ? (
         <p className="text-xs text-muted-foreground" role="status">

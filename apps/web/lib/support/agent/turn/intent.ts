@@ -13,6 +13,7 @@ import { classifyHardAbstain } from '../policy/hard-abstain';
 import type { SupportTurnIntent, SupportTurnThreadMessage } from '../turn-types';
 import { acceptsHumanOffer, isExplicitHumanRequest } from './human-request';
 import { namedInterval, namedPaidPlan } from './plan-choice';
+import { endsTheSubject, mentionsCancelling } from './plan-request';
 import { refundReason } from './refund-choice';
 import { prepareTurnText as prepare } from './text';
 
@@ -20,15 +21,11 @@ export { acceptsHumanOffer, isExplicitHumanRequest } from './human-request';
 
 interface IntentRule {
   intent: SupportTurnIntent;
-  patterns: readonly RegExp[];
+  patterns: readonly Pick<RegExp, 'test'>[];
 }
 
 const THE_SERVICE =
   '(?:agi(?: workforce)?|the (?:site|app|service|website|api|server|platform|whole thing)|your (?:site|app|service|servers?|website|api|platform)|(?:site|app|service|servers?|website|api)|it|you)';
-
-/** "Cancel the upload", "cancel a scheduled task": something other than the plan is cancelled. */
-const NOT_A_PLAN =
-  '(?! (?:a |an |the |my |this |that |one |all )?(?:[a-z]+ )?(?:upload|download|task|schedule|run|response|reply|generation|request|job|invite|invitation|meeting|event|agent|chat|message|research|export|import|sync|order|refund|call|session|video|image)s?\\b)';
 
 /** Ordered: the first match wins, so the more specific rule comes first. */
 const INTENT_RULES: readonly IntentRule[] = [
@@ -44,6 +41,7 @@ const INTENT_RULES: readonly IntentRule[] = [
       /\b(charged|billed) (me )?(twice|double|after)/,
       /\bwhy (was|were|am|did) i (charged|billed)\b/,
       /\bcharge(d)? (on|to) my (card|account|statement)\b/,
+      /\b(cancel+ed|cancell?ation|unsubscribed)\b.*\b(charged|billed|charging|billing me|debited|(took|taken|take) (the |my |more |another )?(money|payment))\b/,
     ],
   },
   {
@@ -92,17 +90,7 @@ const INTENT_RULES: readonly IntentRule[] = [
   },
   {
     intent: 'cancel',
-    patterns: [
-      /\bcancel+(ing|ed)?\b.*\b(subscription|plan|membership|renewal|pro|max|team)\b/,
-      new RegExp(
-        `\\b(?:want|need|like|how|let me|can i|could i|help me)(?: (?:do|can|would|should) (?:i|we))?(?: to)? cancel\\b${NOT_A_PLAN}`,
-      ),
-      new RegExp(`^(?:please )?cancel\\b${NOT_A_PLAN}`),
-      /\bcancel at the end of the period\b/,
-      /\bstop (the |my )?(subscription|renewal|auto ?renew|billing|payments?)\b/,
-      /\bturn off (auto ?renew|renewal)\b/,
-      /\bunsubscribe\b/,
-    ],
+    patterns: [{ test: mentionsCancelling }],
   },
   {
     intent: 'plan_change',
@@ -362,7 +350,7 @@ const QUESTION_OPENING =
   /^(?:how|what|why|where|when|who|which|can|could|do|does|did|is|are|will|would|should)\b/;
 
 /** The last thing the assistant said ended by asking the customer something. */
-function assistantAsked(thread: readonly SupportTurnThreadMessage[]): boolean {
+export function assistantAsked(thread: readonly SupportTurnThreadMessage[]): boolean {
   for (let index = thread.length - 2; index >= 0; index -= 1) {
     const message = thread[index];
     if (!message || message.author === 'user') return false;
@@ -392,12 +380,18 @@ function answeredTopic(
   return topic;
 }
 
+/** The customer turned down or gave up what the conversation was about. */
+export function closesTopic(text: string, thread: readonly SupportTurnThreadMessage[]): boolean {
+  return endsTheSubject(text, previousTopic(thread), thread);
+}
+
 /** The intent of the latest earlier customer message that says what it is about. */
 function previousTopic(thread: readonly SupportTurnThreadMessage[]): SupportTurnIntent | null {
   for (let index = thread.length - 2; index >= 0; index -= 1) {
     const message = thread[index];
     if (!message || message.author !== 'user') continue;
     if (isExplicitHumanRequest(message.body)) return null;
+    if (closesTopic(message.body, thread.slice(0, index + 1))) return null;
     const intent = classifyIntent(message.body);
     if (intent === 'legal' || intent === 'security') return null;
     if (intent !== 'general') return intent;
@@ -408,7 +402,7 @@ function previousTopic(thread: readonly SupportTurnThreadMessage[]): SupportTurn
 /**
  * The customer's messages on this turn's subject, newest first: the latest one and the
  * earlier ones that led to it. A detail given two messages ago ("it was an accident") counts;
- * one given about something else does not.
+ * one given about something else, or before the customer dropped the subject, does not.
  */
 export function topicMessages(
   intent: SupportTurnIntent,
@@ -420,6 +414,8 @@ export function topicMessages(
   for (let index = thread.length - 1; index >= 0; index -= 1) {
     const message = thread[index];
     if (!message || message.author !== 'user' || message.kind !== 'message') continue;
+    const upToHere = thread.slice(0, index + 1);
+    if (messages.length > 0 && endsTheSubject(message.body, intent, upToHere)) break;
     const own = classifyIntent(message.body);
     const belongs =
       messages.length === 0 ||

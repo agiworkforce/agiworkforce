@@ -35,9 +35,11 @@ import { COPY } from './turn/copy';
 import { stripInternalReferences, stripLinks } from './turn/guard';
 import { buildHandover, offerHuman } from './turn/handover';
 import {
+  assistantAsked,
   categoryFromThread,
   classifyIntent,
   classifySupportTurn,
+  closesTopic,
   topicMessages,
   type SupportTurnClassification,
 } from './turn/intent';
@@ -174,9 +176,13 @@ async function runTurn(context: SupportAssistantTurnContext): Promise<SupportAss
     };
   }
 
-  if (isThanks(question) && classifyIntent(question) === 'general') {
+  const dropsIt = closesTopic(question, context.thread);
+  if (
+    dropsIt ||
+    (isThanks(question, assistantAsked(context.thread)) && classifyIntent(question) === 'general')
+  ) {
     return {
-      body: COPY.thanks,
+      body: dropsIt ? COPY.subjectDropped : COPY.thanks,
       payload: { ...EMPTY_SUPPORT_ASSISTANT_PAYLOAD },
       toolRuns: [],
       recommendation: { kind: 'none' },
@@ -261,11 +267,12 @@ async function runTurn(context: SupportAssistantTurnContext): Promise<SupportAss
     const prepared = await prepareProposal(context, intent, said, state.checks, seq);
     if (prepared.card) state.proposals.push(prepared.card);
     if (prepared.question) {
+      const offered = classification.frustrated || prepared.offersPerson;
       return {
         body: prepared.question,
-        payload: { ...EMPTY_SUPPORT_ASSISTANT_PAYLOAD, humanOffered: classification.frustrated },
+        payload: { ...EMPTY_SUPPORT_ASSISTANT_PAYLOAD, humanOffered: offered },
         toolRuns: toolRuns(state),
-        recommendation: classification.frustrated
+        recommendation: offered
           ? offerHuman(classification, 'ai_recommended', context.thread, state.checks, [])
           : { kind: 'none' },
         trace: trace(classification, 'ask', null, null),

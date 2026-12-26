@@ -153,6 +153,39 @@ async function giveBack(ticketId: string): Promise<void> {
   );
 }
 
+async function takeOver(ticketId: string): Promise<void> {
+  const { cases } = await modules();
+  const [row] = await db.query<{ version: number }>(
+    'select version from public.support_tickets where id = $1',
+    [ticketId],
+  );
+  await db.transaction((tx) =>
+    cases.takeOverCase(tx, { ticketId, staffUserId: STAFF, expectedVersion: row!.version }),
+  );
+}
+
+type SentMessage = Awaited<ReturnType<typeof send>>;
+
+function turnFor(sent: SentMessage) {
+  return {
+    request,
+    conversation: sent.conversation,
+    ownerSessionKey: CUSTOMER,
+    userId: CUSTOMER,
+    viewer: { isSignedIn: true, userId: CUSTOMER, organizationId: null },
+    lease: sent.lease!,
+  };
+}
+
+/** What each turn was given to read, oldest turn first. */
+function threadsRead(): string[][] {
+  return mocks.run.mock.calls.map(([context]) =>
+    (context as { thread: { kind: string; body: string }[] }).thread
+      .filter((message) => message.kind === 'message')
+      .map((message) => message.body),
+  );
+}
+
 async function assistantReplies(id: string): Promise<string[]> {
   const { store } = await modules();
   const rows = await store.listMessageRows(db, id, { after: 0, limit: 200 });
@@ -231,6 +264,104 @@ describe.skipIf(!connectionString)(
         false,
       );
       expect(mocks.run).not.toHaveBeenCalled();
+    });
+
+    it('answers a question whose answer was discarded when a specialist took over and gave the case back unanswered', async () => {
+      const { turn, store } = await modules();
+      const id = await start();
+      const ticketId = await heldByPerson(id);
+      await giveBack(ticketId);
+      const sent = await send(id, 'And how do I export my data?');
+      mocks.run.mockImplementationOnce(async () => {
+        await takeOver(ticketId);
+        return turnResult.current;
+      });
+      await turn.runAssistantTurns(turnFor(sent));
+      expect(await assistantReplies(id)).toEqual([]);
+
+      await giveBack(ticketId);
+      expect((await store.getOwnedConversation(db, CUSTOMER, id))?.assistant_due).toBe(true);
+      await expect(turn.answerReturnedConversation({ request, conversationId: id })).resolves.toBe(
+        true,
+      );
+      expect(await assistantReplies(id)).toEqual([ANSWER.body]);
+    });
+
+    it('does not answer again what the assistant answered before a specialist took over', async () => {
+      const { turn } = await modules();
+      const id = await start();
+      const ticketId = await heldByPerson(id);
+      await giveBack(ticketId);
+      await turn.runAssistantTurns(turnFor(await send(id, 'How do I export my data?')));
+      await takeOver(ticketId);
+      await giveBack(ticketId);
+      await expect(turn.answerReturnedConversation({ request, conversationId: id })).resolves.toBe(
+        false,
+      );
+      expect(await assistantReplies(id)).toEqual([ANSWER.body]);
+    });
+
+    it('answers a second quick message with its first answer in view, after what it answered', async () => {
+      const { turn } = await modules();
+      const id = await start();
+      const sent = await send(id, 'How do I cancel?');
+      mocks.run.mockImplementationOnce(async () => {
+        await send(id, 'yes please');
+        await send(id, 'at the end of the month');
+        return { ...ANSWER, body: 'Do you want me to prepare that?' };
+      });
+      await turn.runAssistantTurns(turnFor(sent));
+      expect(threadsRead()).toEqual([
+        ['How do I cancel?'],
+        [
+          'How do I cancel?',
+          'Do you want me to prepare that?',
+          'yes please',
+          'at the end of the month',
+        ],
+      ]);
+    });
+
+    it('keeps a question a specialist answered before their answer', async () => {
+      const { turn } = await modules();
+      const id = await start();
+      const ticketId = await heldByPerson(id);
+      await send(id, 'Where is my refund?');
+      await staffReplies(ticketId);
+      await send(id, 'And how do I export my data?');
+      await giveBack(ticketId);
+      await turn.answerReturnedConversation({ request, conversationId: id });
+      expect(threadsRead()).toEqual([
+        [
+          'Your refund is on its way.',
+          'Where is my refund?',
+          'Your refund is on its way.',
+          'And how do I export my data?',
+        ],
+      ]);
+    });
+
+    it('hands the next message back when too little time is left to answer it', async () => {
+      const { turn, store } = await modules();
+      const id = await start();
+      const sent = await send(id, 'How do I export my data?');
+      const clock = vi.spyOn(Date, 'now');
+      mocks.run.mockImplementationOnce(async () => {
+        await send(id, 'And my files?');
+        const late = performance.timeOrigin + performance.now() + 40_000;
+        clock.mockImplementation(() => late);
+        return turnResult.current;
+      });
+      try {
+        await turn.runAssistantTurns(turnFor(sent));
+      } finally {
+        clock.mockRestore();
+      }
+      expect(mocks.run).toHaveBeenCalledTimes(1);
+      const conversation = await store.getOwnedConversation(db, CUSTOMER, id);
+      expect(conversation).toMatchObject({ assistant_due: true, assistant_pending: false });
+      const rows = await store.listMessageRows(db, id, { after: 0, limit: 50 });
+      expect(rows.map((row) => row.event_type)).not.toContain('assistant_unavailable');
     });
 
     it('leaves a message sent through an emailed link into an account conversation to a person', async () => {

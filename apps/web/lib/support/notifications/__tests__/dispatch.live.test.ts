@@ -259,6 +259,58 @@ describe.skipIf(!connectionString)(
       expect(email.send).toHaveBeenCalledTimes(1);
     });
 
+    it('drops a late alert once support answered or handed the case back, and sends it if the wait starts again', async () => {
+      const { cases, dispatch } = await modules();
+      vi.stubEnv('RESEND_API_KEY', '');
+      const answered = await openCase();
+      const handedBack = await openCase();
+      const waiting = await openCase();
+      const ids = (
+        await Promise.all([answered, handedBack, waiting].map(({ ticketId }) => alerts(ticketId)))
+      ).map((rows) => rows[0]!.id);
+      await dispatch.dispatchSupportNotifications(db, { ids });
+
+      await staffReplies(answered.ticketId, 'awaiting_customer');
+      const version = async (ticketId: string) =>
+        (
+          await db.query<{ version: number }>(
+            'select version from public.support_tickets where id = $1',
+            [ticketId],
+          )
+        )[0]!.version;
+      const takeOver = async (ticketId: string) => {
+        const expectedVersion = await version(ticketId);
+        await db.transaction((tx) =>
+          cases.takeOverCase(tx, { ticketId, staffUserId: STAFF, expectedVersion }),
+        );
+      };
+      const giveBack = async (ticketId: string) => {
+        const expectedVersion = await version(ticketId);
+        await db.transaction((tx) =>
+          cases.returnCaseToAssistant(tx, { ticketId, staffUserId: STAFF, expectedVersion }),
+        );
+      };
+      await takeOver(handedBack.ticketId);
+      await customerSays(handedBack.conversationId, 'Are you there?');
+      await giveBack(handedBack.ticketId);
+      const [, late] = await alerts(handedBack.ticketId);
+      expect(late).toMatchObject({ event_type: 'staff_customer_waiting', status: 'pending' });
+
+      vi.stubEnv('RESEND_API_KEY', 'test-sender');
+      await dispatch.dispatchSupportNotifications(db, { ids: [...ids, late!.id] });
+      const dropped = { status: 'suppressed', error: 'not_waiting_for_support' };
+      expect((await alerts(answered.ticketId))[0]).toMatchObject(dropped);
+      expect(await alerts(handedBack.ticketId)).toMatchObject([dropped, dropped]);
+      expect((await alerts(waiting.ticketId))[0]?.status).toBe('sent');
+      expect(email.send).toHaveBeenCalledTimes(1);
+
+      await takeOver(handedBack.ticketId);
+      await customerSays(handedBack.conversationId, 'Hello again?');
+      await dispatch.dispatchSupportNotifications(db, { ids: [late!.id] });
+      expect((await alerts(handedBack.ticketId))[1]).toMatchObject({ status: 'sent', error: null });
+      expect(email.send).toHaveBeenCalledTimes(2);
+    });
+
     it('says the team was alerted only when the email was accepted', async () => {
       const { alert } = await modules();
       const { ticketId } = await openCase();

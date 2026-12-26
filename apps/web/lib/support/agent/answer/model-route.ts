@@ -99,7 +99,7 @@ export const SUPPORT_TURN_PROMPT_ID = 'support.turn';
 /** One try may not use the whole turn: a provider that hangs leaves room for the second. */
 const ATTEMPT_TIMEOUT_MS = 20_000;
 /** A try started with less than this left would be cut off before it could answer. */
-const MIN_ATTEMPT_MS = 8_000;
+export const MIN_ATTEMPT_MS = 8_000;
 
 function timeLeftForAnother(input: { signal?: AbortSignal; deadlineAt?: number }): boolean {
   if (input.signal?.aborted) return false;

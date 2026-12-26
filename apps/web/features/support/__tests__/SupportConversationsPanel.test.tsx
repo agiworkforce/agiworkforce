@@ -87,6 +87,8 @@ describe('SupportConversationsPanel', () => {
       screen.queryByRole('button', { name: /refund for a duplicate charge/i }),
     ).not.toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('Loading your conversations');
+    // The spinner is a div, which a paragraph may not hold.
+    expect(document.querySelector('p div')).toBeNull();
     expect(listReads()).toHaveLength(2);
 
     act(() => {

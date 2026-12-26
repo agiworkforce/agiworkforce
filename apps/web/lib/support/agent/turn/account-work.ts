@@ -4,16 +4,25 @@ import type { SupportAssistantPayload } from '@agiworkforce/cloud-contracts/supp
 import { logger } from '@/lib/logger';
 import type { SupportToolResult } from '@/lib/support/tools/types';
 import type { SupportAssistantTurnContext, SupportTurnIntent } from '../turn-types';
+import { COPY } from './copy';
+import { lastAssistantMessage } from './human-request';
 import { firstNamed, knownInterval, namedInterval, namedPaidPlan } from './plan-choice';
 import { MAX_READS_PER_TURN, PROPOSAL_FOR_INTENT } from './plan';
-import { chooseRefundPayment, refundReason, whichPaymentQuestion } from './refund-choice';
+import { asksForPlanCard } from './plan-request';
+import {
+  chooseRefundPayment,
+  listedPayments,
+  refundReason,
+  whichPaymentQuestion,
+} from './refund-choice';
 
 /**
  * What a turn does on the customer's account, planned here and never by the model: the reads,
  * the one resync that needs no confirmation, and the card for an action they asked for.
  */
 
-const READ_TIMEOUT_MS = 8_000;
+/** The longest one account read may take. */
+export const READ_TIMEOUT_MS = 8_000;
 
 export async function runReads(
   context: SupportAssistantTurnContext,
@@ -65,9 +74,11 @@ export interface PreparedAction {
   card: SupportToolResult | null;
   /** What the customer must say before a card can be prepared, asked in our own words. */
   question: string | null;
+  /** The question was asked before and is still open, so it names a person who can help. */
+  offersPerson: boolean;
 }
 
-const NOTHING_PREPARED: PreparedAction = { card: null, question: null };
+const NOTHING_PREPARED: PreparedAction = { card: null, question: null, offersPerson: false };
 
 /**
  * A confirmable card, prepared only when the customer's own messages asked for the action and
@@ -91,13 +102,14 @@ export async function prepareProposal(
       (check) => check.tool === 'billing.subscription' && check.status === 'succeeded',
     )?.findings;
     if (!name || !offered.has(name) || !subscription) return NOTHING_PREPARED;
+    if (!asksForPlanCard(intent, said, context.thread)) return NOTHING_PREPARED;
     const ending = subscription['cancel_at_period_end'] === true;
     if (subscription['changeable_here'] !== true || ending !== (intent === 'resume')) {
       return NOTHING_PREPARED;
     }
     if (!['active', 'trialing'].includes(String(subscription['status']))) return NOTHING_PREPARED;
     const card = okProposal(await invokeBounded(context, name, {}, idempotencyKey(seq, name)));
-    return { card, question: null };
+    return { ...NOTHING_PREPARED, card };
   }
 
   if (intent === 'refund') {
@@ -107,9 +119,17 @@ export async function prepareProposal(
     )?.findings;
     const reason = firstNamed(said, refundReason);
     if (!offered.has(name) || !eligibility || !reason) return NOTHING_PREPARED;
-    const choice = chooseRefundPayment(eligibility, said, reason);
+    const choice = chooseRefundPayment(eligibility, said, reason, paymentsJustListed(context));
     if (choice.kind === 'none') return NOTHING_PREPARED;
-    if (choice.kind === 'ask') return { card: null, question: whichPaymentQuestion(choice) };
+    if (choice.kind === 'ask') {
+      const question = whichPaymentQuestion(choice);
+      const asked = context.thread.some(
+        (message) => message.author === 'ai' && message.body.trim() === question,
+      );
+      return asked
+        ? { card: null, question: COPY.whichPaymentUnclear, offersPerson: true }
+        : { ...NOTHING_PREPARED, question };
+    }
     const card = okProposal(
       await invokeBounded(
         context,
@@ -118,10 +138,15 @@ export async function prepareProposal(
         idempotencyKey(seq, `${name}.${choice.ref}`),
       ),
     );
-    return { card, question: null };
+    return { ...NOTHING_PREPARED, card };
   }
 
   return NOTHING_PREPARED;
+}
+
+/** The payments our question before this message named, for "the second one". */
+function paymentsJustListed(context: SupportAssistantTurnContext): string[] {
+  return listedPayments(lastAssistantMessage(context.thread)?.body ?? '');
 }
 
 const RESYNC_SUBSCRIPTION = 'billing.resync_subscription';
