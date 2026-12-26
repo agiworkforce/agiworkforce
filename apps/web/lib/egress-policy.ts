@@ -15,8 +15,10 @@
  * service-allowlist semantics.
  */
 
-import { ALLOWED_MANAGED_PROVIDER_HOSTS } from '@agiworkforce/provider-runtime';
+import { ALLOWED_MANAGED_PROVIDER_HOSTS, validateBaseUrl } from '@agiworkforce/provider-runtime';
+import { isLoopbackHostname } from '@agiworkforce/types';
 
+import { deploymentEnvironment } from '@/lib/config/runtime-environment';
 import { webSearchProviderHosts } from '@/lib/web-search/search-provider';
 
 import { lookup } from 'node:dns/promises';
@@ -347,6 +349,31 @@ export function validateEgressUrl(urlString: string): void {
   if (allowedEgressHostnames().has(url.hostname)) return;
 
   throw new EgressPolicyError(urlString);
+}
+
+function hostnameOf(urlString: string | undefined): string | null {
+  try {
+    return new URL(urlString ?? '').hostname;
+  } catch {
+    return null;
+  }
+}
+
+function runsOnThisMachine(): boolean {
+  const own = hostnameOf(process.env['NEXT_PUBLIC_APP_URL']);
+  return own !== null && isLoopbackHostname(own) && deploymentEnvironment() !== 'production';
+}
+
+/**
+ * The address an operator set for a provider. A site that runs on this machine
+ * may use a model on this machine; every other site keeps the policy above.
+ * The runtime's own check comes first: an address it would refuse falls back to
+ * the vendor, so letting one through here would send the chat there.
+ */
+export function validateProviderBaseUrl(urlString: string): void {
+  const dialled = validateBaseUrl(urlString, { allowedHosts: ALLOWED_MANAGED_PROVIDER_HOSTS });
+  if (dialled.ok && isLoopbackHostname(dialled.hostname) && runsOnThisMachine()) return;
+  validateEgressUrl(urlString);
 }
 
 const INTERNAL_SERVICE_PORTS = new Set([

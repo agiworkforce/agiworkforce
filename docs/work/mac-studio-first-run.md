@@ -24,21 +24,19 @@ it is empty.
 
 ## 1. The machine and the server
 
-1. Prove the scripts on macOS's own bash 3.2:
-   `AGI_MAC_RUNNER_TEST_SHELL=/bin/bash node --test infrastructure/self-host/*.test.mjs scripts/ci-mac-runner.test.mjs`
-2. Follow `docs/MAC_STUDIO_SETUP.md`, steps 1 to 7. They end with "the database is empty". Steps 8,
+1. Follow `docs/MAC_STUDIO_SETUP.md`, steps 1 to 7. They end with "the database is empty". Steps 8,
    10, 11 and 12 wait for the live database.
-3. Measure `docker stats` inside the live machine during a long chat, a file upload and a backup.
+2. Measure `docker stats` inside the live machine during a long chat, a file upload and a backup.
    Correct `share_memory` in `infrastructure/self-host/host.sh` and the memory line in
    `docs/runbooks/self-host.md`.
-4. In Cloudflare, the lock and the lifecycle rule of `agi-backups` name the prefix `backups/` only,
+3. In Cloudflare, the lock and the lifecycle rule of `agi-backups` name the prefix `backups/` only,
    never the whole bucket: `erasures/` must stay writable and must not expire.
-5. After the first two real backups read `live.sh check`. It gives the oldest backup's age and says
+4. After the first two real backups read `live.sh check`. It gives the oldest backup's age and says
    nothing of a cut listing, a foreign file or a small backup. If it does, the real storage answers
    differently from our stand-in: fix `scripts/lib/object-store.mjs` first.
-6. Rehearse the restore once before the switch: `live.sh recover`, then `live.sh update <commit>`. It
+5. Rehearse the restore once before the switch: `live.sh recover`, then `live.sh update <commit>`. It
    stays shut until deleted accounts are gone and then says "The product is open".
-7. Break a version on purpose once and check that the old one returns. Restart with
+6. Break a version on purpose once and check that the old one returns. Restart with
    `sudo fdesetup authrestart` and check that the product returns without a login.
 
 ## 2. Everything that needs `.env.local`

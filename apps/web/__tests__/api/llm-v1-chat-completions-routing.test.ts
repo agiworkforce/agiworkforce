@@ -62,7 +62,6 @@ vi.mock('@/lib/egress-policy', async (importOriginal) => ({
   ...(await importOriginal()),
   validateEgressUrl: vi.fn(),
   validateUserImageUrl: vi.fn(),
-  EgressPolicyError: class EgressPolicyError extends Error {},
 }));
 
 vi.mock('@/lib/cors', async (importOriginal) => ({
@@ -586,6 +585,23 @@ describe('POST /api/llm/v1/chat/completions, canonical Premium-tier routing', ()
 
     expect(data.x_agi_workforce?.provider).toBe('openai');
     expect(data.choices?.[0]?.message?.content).toBe('GPT says hi.');
+  });
+
+  it.each([
+    ['https://agiworkforce.com', 403],
+    ['http://localhost:3000', 200],
+  ])('answers from a model on this machine only for a site there: %s', async (site, status) => {
+    vi.stubEnv('NEXT_PUBLIC_APP_URL', site);
+    vi.stubEnv('GOOGLE_BASE_URL', 'http://127.0.0.1:4010');
+    try {
+      const response = await POST(makeRequestForModel(GOOGLE_CHAT_MODEL, 'hello'));
+      const data = (await response.json()) as { error?: { code?: string } };
+
+      expect(response.status).toBe(status);
+      expect(data.error?.code).toBe(status === 403 ? 'egress_blocked' : undefined);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });
 
