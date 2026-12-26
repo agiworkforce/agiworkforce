@@ -1568,7 +1568,8 @@
       "accounts": ["lane-vscode"],
       "run": "mac",
       "parts": [
-        "panel:vscode/webview-content",
+        "panel:vscode/webview-content-surface-menu-rows",
+        "panel:vscode/webview-content-get-webview-content",
         "view:vscode/*",
         "walkthrough:vscode/*",
         "outside:vscode/*"
@@ -1581,7 +1582,7 @@
       "risk": 1,
       "accounts": ["lane-vscode"],
       "run": "mac",
-      "parts": ["panel:vscode/webview-content", "panel:vscode/*", "chat-command:vscode/*"]
+      "parts": ["panel:vscode/*", "chat-command:vscode/*"]
     },
     {
       "file": "vscode/commands-editing-and-review.md",
@@ -1655,12 +1656,13 @@
     },
     {
       "file": "vscode/commands-cloud-work.md",
-      "title": "VS Code commands: cloud tasks, schedules, AGI Code sessions",
+      "title": "VS Code commands: cloud tasks, schedules, AGI Code sessions, Cloud models",
       "slot": 6,
       "risk": 2,
       "accounts": ["lane-vscode"],
       "run": "mac",
       "parts": [
+        "command:vscode/code-review",
         "command:vscode/show-cloud-tasks",
         "command:vscode/refresh-cloud-tasks",
         "command:vscode/open-cloud-tasks-on-web",

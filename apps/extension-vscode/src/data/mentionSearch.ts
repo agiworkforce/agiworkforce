@@ -25,13 +25,14 @@ interface MentionCandidate {
 const FILE_RESULT_LIMIT = 15;
 const FOLDER_RESULT_LIMIT = 5;
 const SYMBOL_RESULT_LIMIT = 8;
+const OPEN_FILE_LIMIT = 8;
 const CANDIDATES_PER_RESULT = 4;
 
 function lineLabel(range: WorkspaceFileReference['range']): string {
   if (range === undefined) return '';
-  if (range.startLine === range.endLine) return ` · line ${range.startLine + 1}`;
+  if (range.startLine === range.endLine) return `, line ${range.startLine + 1}`;
   const lastLine = range.endCharacter === 0 ? range.endLine : range.endLine + 1;
-  return ` · lines ${range.startLine + 1}-${lastLine}`;
+  return `, lines ${range.startLine + 1}-${lastLine}`;
 }
 
 function selectionIn(uri: vscode.Uri): WorkspaceFileReference['range'] {
@@ -146,7 +147,7 @@ async function folderMatches(
         const up = segments.length - depth;
         folders.set(folderPath, {
           uri: vscode.Uri.file(nodePath.resolve(uri.fsPath, ...Array<string>(up).fill('..'))),
-          target: { path: folderPath, label: `${folderPath} · folder` },
+          target: { path: folderPath, label: `${folderPath}, folder` },
         });
       }
       break;
@@ -191,7 +192,7 @@ async function symbolMatches(query: string): Promise<MentionCandidate[]> {
       target: {
         path,
         range,
-        label: `${symbol.name} · ${symbolKindLabel(symbol.kind)} · ${path}${lineLabel(range)}`,
+        label: `${symbol.name}, ${symbolKindLabel(symbol.kind)}, ${path}${lineLabel(range)}`,
       },
     });
     if (candidates.length === SYMBOL_RESULT_LIMIT * CANDIDATES_PER_RESULT) break;
@@ -230,10 +231,35 @@ export function searchMentionTargets(query: string): Promise<MentionTarget[]> {
   return result;
 }
 
+/** Before anything is typed after `@`: the files open in tabs, the one in front first. */
+function openFiles(): MentionCandidate[] {
+  const active = vscode.window.tabGroups.activeTabGroup;
+  const groups = [active, ...vscode.window.tabGroups.all.filter((group) => group !== active)];
+  const tabs = groups.flatMap((group) =>
+    [...group.tabs].sort((a, b) => Number(b.isActive) - Number(a.isActive)),
+  );
+  const seen = new Set<string>();
+  return tabs.flatMap((tab) => {
+    const uri = tab.input instanceof vscode.TabInputText ? tab.input.uri : undefined;
+    if (uri === undefined || uri.scheme !== 'file' || seen.has(uri.toString())) return [];
+    seen.add(uri.toString());
+    const path = vscode.workspace.asRelativePath(uri);
+    return [{ uri, target: { path, label: path } }];
+  });
+}
+
 async function searchMentionTargetsWith(
   query: string,
   token: vscode.CancellationToken,
 ): Promise<MentionTarget[]> {
+  if (query === '') {
+    const offered: MentionTarget[] = [];
+    for (const candidate of openFiles()) {
+      if (offered.length === OPEN_FILE_LIMIT || token.isCancellationRequested) break;
+      if ((await resolveContextFile(candidate.uri.fsPath)).ok) offered.push(candidate.target);
+    }
+    return offered;
+  }
   const [symbols, files, folders] = await Promise.all([
     symbolMatches(query).catch(() => [] as MentionCandidate[]),
     fileMatches(query, token).catch(() => [] as MentionCandidate[]),

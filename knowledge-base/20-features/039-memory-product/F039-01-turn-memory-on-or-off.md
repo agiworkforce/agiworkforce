@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F039-01 Turn Memory on or off
 
@@ -63,7 +64,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web (and public Desktop, which shows the hosted web app, doc: AGENTS.md section 5): Settings, Personalization, then the Memory heading. PersonalizationSection renders MemorySection (apps/web/features/settings/sections/PersonalizationSection.tsx:604). Privacy settings also show a Memory preferences row with a Manage link to Personalization (apps/web/features/settings/sections/PrivacySection.tsx:835-860).
 - Mobile: Profile, then the Memory row (apps/mobile/app/(app)/profile/index.tsx:199) opens the Memory screen titled Cloud Memory or Memory, with a MEMORY CONTROLS card (apps/mobile/src/features/memory/components/MemoryControlsCard.tsx:60; apps/mobile/app/(app)/settings/memory.tsx:538,709).
 - CLI: agi memory on, agi memory off, agi memory status (apps/cli/src/lib.rs:1477-1481, 4225-4235). The flag --no-memory runs one session without memory (apps/cli/src/lib.rs:888-890).
-- VS Code: command Code: Turn Memory On or Off, or the Code: Memory menu entry (apps/extension-vscode/package.json:479-486; apps/extension-vscode/src/core/commandSetup.ts:1949-1962, 2037).
+- VS Code: command AGI Code: Turn Memory On or Off, or the AGI Code: Memory menu entry (apps/extension-vscode/package.json:479-486; apps/extension-vscode/src/core/commandSetup.ts:1949-1962, 2037).
 - Tauri desktop build (internal code, not the public Desktop): Settings Memory tab with Enable memories (apps/desktop/src/features/settings/tabs/Memory.tsx:185-191).
 - Chrome: no switch found in the memory sheet (apps/extension/src/features/side-panel/memorySheet.ts, whole file searched).
 

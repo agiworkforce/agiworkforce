@@ -92,7 +92,7 @@ describe('subagent group', () => {
     expect(panel.hidden).toBe(false);
     expect(panel.open).toBe(true);
     expect(document.getElementById('subagentsSummary')?.textContent).toBe(
-      'Subagents (3) · 1 running · 1 done · 1 failed',
+      'Subagents (3), 1 running, 1 done, 1 failed',
     );
     expect(
       Array.from(panel.querySelectorAll('.subagents__row')).map((row) => [
@@ -138,7 +138,7 @@ describe('subagent group', () => {
     });
 
     expect(panel.open).toBe(false);
-    expect(panel.querySelector('.subagents__state')?.textContent).toBe('Done · 2.5 s');
+    expect(panel.querySelector('.subagents__state')?.textContent).toBe('Done, 2.5 s');
   });
 
   it('sends the identity of the selected subagent and omits Stop for saved tasks', () => {

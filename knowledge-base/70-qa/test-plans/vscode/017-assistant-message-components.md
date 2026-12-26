@@ -38,14 +38,14 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** An answer offers a collapsible summary of the model's reasoning and/or the work it did (steps, tools), expandable on demand.
 - **Code:** done. Evidence moved: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:8989; apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:6109 (quoted code not found in the file now); apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:7943
-- **Where to find it:** AGI Code sidebar > send a message that makes AGI use a tool (for example 'Read the README in this workspace') > click the 'Activity' row above the answer (labels found in the code)
+- **Where to find it:** AGI Code sidebar > send a message that makes AGI use a tool (for example 'Read the README in this workspace') > click the line above the answer that says what was done, such as 'Read 1 file' (labels found in the code)
 - **Needs:** an account or local runtime that can answer, and a workspace folder
 
 ## S17.05 Tool-activity section.
 
 - **Expected:** Tool calls made for the answer appear in a tool-activity section with each tool's name, status and result.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:7946; apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:7961
-- **Where to find it:** AGI Code sidebar > send a message that makes AGI use a tool > click the 'Activity' row > expand one tool step (labels found in the code)
+- **Where to find it:** AGI Code sidebar > send a message that makes AGI use a tool > open the line above the answer > expand one tool step (labels found in the code)
 - **Needs:** an account or local runtime that can answer, and a workspace folder
 
 ## S17.15 Copy plain text.

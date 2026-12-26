@@ -70,9 +70,9 @@ report. It is stored without your account.
   anything else. Start with `/feedback feature` for a feature request. `/bug`
   attaches a short diagnostics report; start with `/bug --no-diagnostics` to
   leave it out.
-- **VS Code extension:** run **Code: Help** from the Command Palette and choose **Send feedback**. Use
-  **Export diagnostics** in the same menu to save a redacted report you can
-  attach to an email.
+- **VS Code extension:** run **AGI Code: Help** from the Command Palette and choose
+  **Send feedback**. Use **Export diagnostics** in the same menu to save a
+  redacted report you can attach to an email.
 - **Chrome extension:** open the extension options and choose **Write a
   report** under **Report a problem**. **Export diagnostics** in the options
   saves a redacted report.

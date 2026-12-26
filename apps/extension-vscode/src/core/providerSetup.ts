@@ -9,15 +9,19 @@ import {
 } from '../features/inline-completions/firstRunNotice';
 import { AgiCodeLensProvider } from '../features/code-lens';
 import { AgiDiagnosticsProvider } from '../providers/diagnosticsProvider';
+import { onTurnWritten } from '../features/sidebar-webview/turnFiles';
+import { AgentEditMarks } from '../providers/agentEditMarks';
 import { DiffDecorationProvider } from '../providers/diffDecorationProvider';
 import { activateTokenCounter } from '../data/tokenCounter';
 import { activateTerminal } from '../providers/terminalProvider';
 import { activateErrorExplainer } from '../providers/errorExplainerProvider';
+import { setEditReview } from '../platform/applyEdit';
 import { Config } from '../platform/config';
 import { registerPathLinks } from '../features/path-links';
 
 export interface ProviderState {
   diffDecorationProvider: DiffDecorationProvider;
+  agentEditMarks: AgentEditMarks;
   diagnosticsProvider: AgiDiagnosticsProvider;
   codeLensProvider: AgiCodeLensProvider;
   syncCodeLensProvider: () => void;
@@ -119,10 +123,19 @@ export function setupProviders(context: vscode.ExtensionContext): ProviderState 
   context.subscriptions.push(
     diffDecorationProvider,
     vscode.languages.registerCodeLensProvider('*', diffDecorationProvider.codeLensProvider),
+    setEditReview(diffDecorationProvider),
+  );
+
+  const agentEditMarks = new AgentEditMarks();
+  context.subscriptions.push(
+    agentEditMarks,
+    vscode.languages.registerCodeLensProvider('*', agentEditMarks),
+    onTurnWritten((files) => void agentEditMarks.showTurn(files)),
   );
 
   return {
     diffDecorationProvider,
+    agentEditMarks,
     diagnosticsProvider,
     codeLensProvider,
     syncCodeLensProvider,
@@ -133,11 +146,18 @@ export function setupProviders(context: vscode.ExtensionContext): ProviderState 
 export function createDegradedProviderState(context: vscode.ExtensionContext): ProviderState {
   const diagnosticsProvider = new AgiDiagnosticsProvider();
   const diffDecorationProvider = new DiffDecorationProvider();
+  const agentEditMarks = new AgentEditMarks();
   const codeLensProvider = new AgiCodeLensProvider();
-  context.subscriptions.push(diagnosticsProvider, diffDecorationProvider, codeLensProvider);
+  context.subscriptions.push(
+    diagnosticsProvider,
+    diffDecorationProvider,
+    agentEditMarks,
+    codeLensProvider,
+  );
 
   return {
     diffDecorationProvider,
+    agentEditMarks,
     diagnosticsProvider,
     codeLensProvider,
     syncCodeLensProvider: () => {},

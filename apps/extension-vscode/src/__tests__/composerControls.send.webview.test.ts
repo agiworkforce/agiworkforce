@@ -371,8 +371,8 @@ describe('composer send state and controls', () => {
   it('leads the mode chip with a codicon per mode and shows the mode name only', () => {
     for (const [m, icon] of [
       ['ask', 'shield'],
-      ['auto', 'zap'],
-      ['plan', 'checklist'],
+      ['auto', 'play-circle'],
+      ['plan', 'tasklist'],
       ['bypass', 'warning'],
     ] as const) {
       boot(m);

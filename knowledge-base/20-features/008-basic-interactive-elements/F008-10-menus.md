@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F008-10 Menus
 
@@ -64,7 +65,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Desktop public (Electron): hosted web, same menus (doc: AGENTS.md section 5). Retained Tauri code: right-click file menu with New file, New folder, Rename, Delete (apps/desktop/src/features/code/FileTree.tsx:582-660) and tab context menu (apps/desktop/src/features/code/CodeWorkspace.tsx:279,601).
 - Mobile: long-press a project card opens project actions (apps/mobile/app/(app)/(tabs)/projects.tsx:149-154,401); filter menu 'Show projects' (projects.tsx:176-188); audio route picker (apps/mobile/src/features/voice/components/AudioRoutePicker.tsx).
 - CLI: slash popup opened by typing / and @ popup (apps/cli/src/tui/widgets/command_popup.rs, mention_popup.rs).
-- VS Code: editor right-click group 'agi-workforce' with commands such as explain, fix, refactor (apps/extension-vscode/package.json:980-1032).
+- VS Code: the submenu 'AGI Code' in the editor right-click menu, with commands such as Explain Selection, Fix Issue and Refactor Code (apps/extension-vscode/package.json, agi-workforce.editorMenu).
 - Chrome: browser right-click items from chrome.contextMenus: ask, explain, translate, rewrite, ask about page, summarize page, add to tab group (apps/extension/src/background.ts:7455-7488).
 
 **Before you start**
@@ -105,7 +106,7 @@ From reading the code. Not a test result.
 - useMenuKeyboard gives hand-built menus ArrowUp, ArrowDown, Home, End and Escape handling in the capture phase (packages/ui/ui/src/primitives/useMenuKeyboard.ts:5-50).
 - Retained desktop FileTree context menu opens at the pointer, is kept in the window, closes on click or another context menu, and uses useMenuKeyboard (FileTree.tsx:449-490).
 - Mobile long-press opens an actions list (projects.tsx:149-154).
-- VS Code contributes editor context menu entries (package.json:980-1032) and Chrome registers browser context items (background.ts:7455-7488).
+- VS Code contributes one submenu to the editor context menu (package.json, agi-workforce.editorMenu) and Chrome registers browser context items (background.ts:7455-7488).
 
 **Incomplete**
 
@@ -136,7 +137,7 @@ From reading the code. Not a test result.
 3. In the retained desktop file tree, right-click near the window edge keeps the whole menu visible.
 4. In the retained desktop tree, pressing Escape closes the menu.
 5. On mobile, long-pressing a project opens its actions and Close dismisses them.
-6. In VS Code, selecting code and right-clicking shows the agi-workforce group.
+6. In VS Code, selecting code and right-clicking shows one entry 'AGI Code' that opens to its commands.
 
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
 
