@@ -341,6 +341,7 @@ function dispatch(
   });
 }
 
+const ALL_SITES_KEY = 'agi_cu_all_sites_approval';
 const PANEL = 'panel-under-test';
 let allowances = 0;
 
@@ -369,13 +370,84 @@ async function allowedFor(taskId: string, origin = SITE_A): Promise<boolean> {
 const endTask = (taskId: string): Promise<unknown> =>
   dispatch({ type: 'REVOKE_SITE_ONCE', taskId });
 
-async function startRun(runId: string): Promise<CapturedAgentLoopOptions> {
+type CallerHandoff = Record<'handoffId' | 'toolCallId' | 'clientInstanceId' | 'streamId', string>;
+type ToolHandoff = (calls: unknown[]) => Promise<Record<string, unknown>>;
+/** The chat replies being written now, by reply id, as the worker's own chat handler sees them. */
+const replies = new Map<string, { onToolHandoff: ToolHandoff; finish: () => void }>();
+let steps = 0;
+
+/**
+ * A chat reply asks for a browser task, as in the product: the reply is written by the worker, its
+ * step waits in the worker, and what comes back is the link the panel puts on the task it starts.
+ */
+async function askedByReply(reply: string): Promise<CallerHandoff> {
+  if (!replies.has(reply)) {
+    harness.executeChat.mockImplementationOnce(
+      (request: { signal?: AbortSignal }, dependencies: { onToolHandoff: ToolHandoff }) =>
+        new Promise((resolve) => {
+          const finish = (): void =>
+            resolve({ status: 'error', code: 'cancelled', message: 'Cancelled.' });
+          request.signal?.addEventListener('abort', finish, { once: true });
+          replies.set(reply, { onToolHandoff: dependencies.onToolHandoff, finish });
+        }),
+    );
+    const { owner } = await dispatch({ type: 'GET_CLOUD_AUTH_TOKEN', refresh: false });
+    expect(
+      await dispatch({
+        type: 'CHAT_MESSAGE',
+        owner,
+        clientInstanceId: PANEL,
+        id: reply,
+        text: 'Read the page',
+        historyConversationId: `conversation-of-${reply}`,
+      }),
+    ).toMatchObject({ success: true });
+    await vi.waitFor(() => expect(replies.has(reply)).toBe(true), { interval: 1 });
+  }
+  steps += 1;
+  const toolCallId = `call-task-${steps}`;
+  const sent = (): Record<string, unknown> | undefined =>
+    (harness.chromeMock.runtime.sendMessage.mock.calls as unknown as unknown[][])
+      .map(([message]) => message as Record<string, unknown>)
+      .find(
+        (message) =>
+          message?.['type'] === 'CHAT_TOOL_HANDOFF' &&
+          (message['calls'] as Array<{ id: string }>)[0]!.id === toolCallId,
+      );
+  // A reply gets a browser step only once the person agreed to AGI working on websites. Which sites the
+  // task may use is the case's own matter, so its setting comes back before the task starts.
+  const allSites = harness.localStore[ALL_SITES_KEY];
+  harness.localStore[ALL_SITES_KEY] = true;
+  void replies
+    .get(reply)!
+    .onToolHandoff([
+      {
+        id: toolCallId,
+        type: 'function',
+        function: { name: 'browser_task', arguments: '{"goal":"read the page"}' },
+      },
+    ])
+    .catch(() => undefined);
+  await vi.waitFor(() => expect(sent()).toBeDefined(), { interval: 1 });
+  harness.localStore[ALL_SITES_KEY] = allSites;
+  return {
+    handoffId: sent()!['handoffId'] as string,
+    toolCallId,
+    clientInstanceId: PANEL,
+    streamId: reply,
+  };
+}
+
+/** Starts a task in the tab under test: for the chat reply named, or from the composer. */
+async function startRun(runId: string, reply?: string): Promise<CapturedAgentLoopOptions> {
+  const callerHandoff = reply === undefined ? undefined : await askedByReply(reply);
   harness.captured.options = null;
   const response = await dispatch({
     type: 'AGI_START_COMPUTER_USE',
     goal: 'complete the application',
     tabId: RUN_TAB_ID,
     runId,
+    ...(callerHandoff ? { callerHandoff } : {}),
   });
   expect(response['success'], String(response['error'])).toBe(true);
   const options = harness.captured.options;
@@ -435,6 +507,8 @@ describe('background service worker security guards', () => {
     // it is stopped the way a person stops every task.
     await dispatch({ type: 'CANCEL_COMPUTER_USE', reason: 'user_cleared' });
     await dispatch({ type: 'REVOKE_SITE_ONCE', clientInstanceId: PANEL });
+    for (const { finish } of replies.values()) finish();
+    replies.clear();
     harness.withoutAgentEvidence = false;
     forgetNavigationEvidence(RUN_TAB_ID);
     harness.runAgentLoop.mockClear();
@@ -3056,8 +3130,8 @@ describe('background service worker security guards', () => {
       // the record and must not read as this run's approval being withdrawn.
       putStorage(CONSENT_KEY, []);
       putStorage('agi_cu_all_sites_approval', false);
-      await allowForTask('cu_run_task_only');
-      const options = await startRun('cu_run_task_only');
+      await allowForTask('reply-task-only');
+      const options = await startRun('cu_run_task_only', 'reply-task-only');
 
       putStorage(CONSENT_KEY, [SITE_B]);
 
@@ -3089,8 +3163,8 @@ describe('background service worker security guards', () => {
 
       it('goes on for the task it was given for, and ends soon after that task', async () => {
         const runId = 'cu_run_long_task';
-        await allow(runId);
-        const options = await startRun(runId);
+        await allow('reply-long-task');
+        const options = await startRun(runId, task);
         for (let minute = 0; minute < 95; minute += 1) {
           if (minute % 10 === 0) options.onProgress({ kind: 'tool_call', toolName: 'click' });
           await vi.advanceTimersByTimeAsync(60_000);
@@ -3104,8 +3178,8 @@ describe('background service worker security guards', () => {
       });
 
       it('ends, with its task, when the task has reported nothing for a quarter of an hour', async () => {
-        await allow('cu_run_silent');
-        const options = await startRun('cu_run_silent');
+        await allow('reply-silent');
+        const options = await startRun('cu_run_silent', task);
         await vi.advanceTimersByTimeAsync(25 * 60_000);
         options.onProgress({ kind: 'tool_call', toolName: 'click' });
         await vi.advanceTimersByTimeAsync(14 * 60_000);
@@ -3119,9 +3193,9 @@ describe('background service worker security guards', () => {
       it('goes on while the task is paused, and asks nothing again when it is handed back', async () => {
         const LOCAL = 'http://localhost:8123';
         const runId = 'cu_run_paused_long';
-        await allow(runId, LOCAL);
+        await allow('reply-paused-long', LOCAL);
         harness.tab.url = `${LOCAL}/start`;
-        const options = await startRun(runId);
+        const options = await startRun(runId, task);
         await vi.advanceTimersByTimeAsync(20 * 60_000);
         options.onProgress({ kind: 'tool_call', toolName: 'click' });
         await vi.advanceTimersByTimeAsync(9 * 60_000);
@@ -3140,7 +3214,8 @@ describe('background service worker security guards', () => {
       });
 
       it('ends soon after a task whose page stopped answering during a wait', async () => {
-        await allow('cu_run_frozen_page');
+        await allow('reply-frozen-page');
+        const callerHandoff = await askedByReply(task);
         const { runAgentLoop } = harness;
         const waited = vi.fn();
         runAgentLoop.mockImplementationOnce((_goal, tabId, options) => {
@@ -3155,7 +3230,13 @@ describe('background service worker security guards', () => {
         const answers = harness.debuggerMock.sendCommand.getMockImplementation()!;
         harness.debuggerMock.sendCommand.mockImplementation(() => undefined);
         try {
-          await startRun('cu_run_frozen_page');
+          await dispatch({
+            type: 'AGI_START_COMPUTER_USE',
+            goal: 'save the contact',
+            tabId: RUN_TAB_ID,
+            runId: 'cu_run_frozen_page',
+            callerHandoff,
+          });
           await vi.advanceTimersByTimeAsync(60_000);
           expect(waited).toHaveBeenCalledWith('cuPageNotResponding');
           const state = await dispatch({ type: 'GET_COMPUTER_USE_STATE' });
@@ -3186,8 +3267,8 @@ describe('background service worker security guards', () => {
       });
 
       it('names itself as the reason when it is taken back under a running task', async () => {
-        await allow('cu_run_grant_taken');
-        const options = await startRun('cu_run_grant_taken');
+        await allow('reply-grant-taken');
+        const options = await startRun('cu_run_grant_taken', task);
         await endTask(task);
         expect(options.signal.reason).toMatchObject({ reasonCode: 'site_task_approval_ended' });
         expect(describeCancellationReason('site_task_approval_ended')).toContain(
@@ -3227,7 +3308,7 @@ describe('background service worker security guards', () => {
       async function twoTasks(): Promise<CapturedAgentLoopOptions> {
         putStorage(SITE_ALLOWLIST_KEY, [SITE_A]);
         putStorage(CONSENT_KEY, [SITE_A]);
-        await allowForTask('cu_run_holds_grant', LOCAL, OTHER_TAB);
+        await allowForTask('reply-holds-grant', LOCAL, OTHER_TAB);
         pages.clear();
         for (const [id, url] of [
           [RUN_TAB_ID, `${SITE_A}/start`],
@@ -3247,19 +3328,21 @@ describe('background service worker security guards', () => {
             { documentId: `document-${target.tabId}`, result: pages.get(target.tabId) },
           ],
         );
-        const start = async (tabId: number, runId: string) => {
+        const start = async (tabId: number, runId: string, reply: string) => {
+          const callerHandoff = await askedByReply(reply);
           harness.captured.options = null;
           const answer = await dispatch({
             type: 'AGI_START_COMPUTER_USE',
             goal: 'read the reports',
             tabId,
             runId,
+            callerHandoff,
           });
           expect(answer['success'], String(answer['error'])).toBe(true);
           return harness.captured.options!;
         };
-        const first = await start(OTHER_TAB, 'cu_run_holds_grant');
-        const second = await start(RUN_TAB_ID, 'cu_run_beside');
+        const first = await start(OTHER_TAB, 'cu_run_holds_grant', 'reply-holds-grant');
+        const second = await start(RUN_TAB_ID, 'cu_run_beside', 'reply-beside');
         await first.assertOwnership();
         const joined = { windowId: harness.tab.windowId };
         await second.taskTabs!.joinOpened({ ...joined, tabId: WORKED_IN, url: `${SITE_A}/work` });
@@ -3331,11 +3414,11 @@ describe('background service worker security guards', () => {
         pages.set(WORKED_IN, `${LOCAL}/reports`);
         const { authorizeBrowserToolTab } =
           await import('../src/features/browser-tools/tabAuthority');
-        expect(second.siteTask).toBe('cu_run_beside');
+        expect(second.siteTask).toBe('reply-beside');
         for (const task of [second.siteTask, undefined])
           await expect(authorizeBrowserToolTab(WORKED_IN, { task })).rejects.toThrow();
         await expect(
-          authorizeBrowserToolTab(WORKED_IN, { task: 'cu_run_holds_grant' }),
+          authorizeBrowserToolTab(WORKED_IN, { task: 'reply-holds-grant' }),
         ).resolves.toMatchObject({ origin: LOCAL });
       });
     });
@@ -3345,7 +3428,8 @@ describe('background service worker security guards', () => {
       const chats = ['A', 'B', 'C', 'D'] as const;
       type Chat = (typeof chats)[number];
       const tabOf = (chat: Chat): number => 60 + chats.indexOf(chat);
-      const taskOf = (chat: Chat): string => `cu_run_chat_${chat}`;
+      const runOf = (chat: Chat): string => `cu_run_chat_${chat}`;
+      const replyOf = (chat: Chat): string => `reply-of-chat-${chat}-${cases}`;
       const tasks = new Map<Chat, CapturedAgentLoopOptions>();
       let cases = 0;
 
@@ -3379,13 +3463,15 @@ describe('background service worker security guards', () => {
         );
       });
 
-      const askToStart = (chat: Chat) =>
+      const startFor = (chat: Chat, callerHandoff: CallerHandoff) =>
         dispatch({
           type: 'AGI_START_COMPUTER_USE',
           goal: 'read the page',
           tabId: tabOf(chat),
-          runId: taskOf(chat),
+          runId: runOf(chat),
+          callerHandoff,
         });
+      const askToStart = async (chat: Chat) => startFor(chat, await askedByReply(replyOf(chat)));
 
       async function start(chat: Chat): Promise<void> {
         harness.captured.options = null;
@@ -3404,7 +3490,7 @@ describe('background service worker security guards', () => {
 
       const allowedChats = async (): Promise<string> => {
         const allowed: string[] = [];
-        for (const chat of chats) if (await allowedFor(taskOf(chat), LOCAL)) allowed.push(chat);
+        for (const chat of chats) if (await allowedFor(replyOf(chat), LOCAL)) allowed.push(chat);
         return allowed.join('');
       };
       const working = (): string =>
@@ -3424,11 +3510,11 @@ describe('background service worker security guards', () => {
       const EVENTS: ReadonlyArray<
         readonly [string, () => Promise<unknown> | void, string, string]
       > = [
-        ['the reply of B ends', () => endTask(taskOf('B')), 'AC', 'AC'],
-        ['the reply of A ends', () => endTask(taskOf('A')), 'BC', 'BC'],
+        ['the reply of B ends', () => endTask(replyOf('B')), 'AC', 'AC'],
+        ['the reply of A ends', () => endTask(replyOf('A')), 'BC', 'BC'],
         [
           'the person stops the task of B',
-          () => dispatch({ type: 'CANCEL_COMPUTER_USE', runId: taskOf('B') }),
+          () => dispatch({ type: 'CANCEL_COMPUTER_USE', runId: runOf('B') }),
           'ABC',
           'AC',
         ],
@@ -3437,7 +3523,7 @@ describe('background service worker security guards', () => {
           async () => {
             const back = tasks.get('A')!.requestTakeover('Enter the code.');
             await wait(10, 'B', 'C');
-            await dispatch({ type: 'RESUME_COMPUTER_USE', runId: taskOf('A') });
+            await dispatch({ type: 'RESUME_COMPUTER_USE', runId: runOf('A') });
             await back;
           },
           'ABC',
@@ -3447,7 +3533,7 @@ describe('background service worker security guards', () => {
         [
           'the tab of B leaves the site after its task was stopped',
           async () => {
-            await dispatch({ type: 'CANCEL_COMPUTER_USE', runId: taskOf('B') });
+            await dispatch({ type: 'CANCEL_COMPUTER_USE', runId: runOf('B') });
             moved(tabOf('B'), `${SITE_B}/x`);
           },
           'AC',
@@ -3477,7 +3563,7 @@ describe('background service worker security guards', () => {
         (_name, order) => {
           it.each(EVENTS)('%s', async (_event, act, allowed, works) => {
             for (const chat of ['A', 'B', 'C'] as const)
-              await allowForTask(taskOf(chat), LOCAL, tabOf(chat));
+              await allowForTask(replyOf(chat), LOCAL, tabOf(chat));
             for (const chat of order) await start(chat);
             expect(await allowedChats()).toBe('ABC');
             await act();
@@ -3488,7 +3574,7 @@ describe('background service worker security guards', () => {
       );
 
       it('refuses to start a task on what another chat was allowed', async () => {
-        await allowForTask(taskOf('B'), LOCAL, tabOf('B'));
+        await allowForTask(replyOf('B'), LOCAL, tabOf('B'));
         const answer = await askToStart('A');
         expect(answer['success']).toBe(false);
         await start('B');
@@ -3496,17 +3582,120 @@ describe('background service worker security guards', () => {
       });
 
       it('keeps what a task waiting in line was allowed, and starts it when its turn comes', async () => {
-        for (const chat of chats) await allowForTask(taskOf(chat), LOCAL, tabOf(chat));
+        for (const chat of chats) await allowForTask(replyOf(chat), LOCAL, tabOf(chat));
         for (const chat of ['A', 'B', 'C'] as const) await start(chat);
+        const askedForD = await askedByReply(replyOf('D'));
         harness.captured.options = null;
-        const waiting = askToStart('D');
+        const waiting = startFor('D', askedForD);
         await wait(60, 'A', 'B', 'C');
         expect(harness.captured.options).toBeNull();
         expect(await allowedChats()).toBe('ABCD');
-        await dispatch({ type: 'CANCEL_COMPUTER_USE', runId: taskOf('A') });
+        await dispatch({ type: 'CANCEL_COMPUTER_USE', runId: runOf('A') });
         expect(await waiting).toMatchObject({ success: true });
         expect(harness.captured.options).not.toBeNull();
       });
+    });
+
+    describe('a frame of the site a task started on, once its page is on another site', () => {
+      const LOCAL = 'http://localhost:8123';
+      const lists = (allowed: string[], controlled = allowed): void => {
+        putStorage(SITE_ALLOWLIST_KEY, allowed);
+        putStorage(CONSENT_KEY, controlled);
+      };
+      const cards = (): Array<Record<string, unknown>> =>
+        (harness.chromeMock.runtime.sendMessage.mock.calls as unknown as unknown[][])
+          .map((call) => call[0] as Record<string, unknown>)
+          .filter((message) => message?.['type'] === 'AGI_CU_APPROVE_REQUEST');
+
+      it.each([
+        ['is used while the permission for this task holds', 'task', () => undefined, 0],
+        [
+          'asks once the panel that gave the permission is closed',
+          'task',
+          () => dispatch({ type: 'REVOKE_SITE_ONCE', clientInstanceId: PANEL }),
+          1,
+        ],
+        ['asks once the reply that asked has ended', 'task', () => endTask('reply-framed'), 1],
+        ['is used while the site stays approved', 'always', () => undefined, 0],
+        [
+          'asks once the site is off the approved-sites list',
+          'always',
+          () => lists([SITE_B], [SITE_B, LOCAL]),
+          1,
+        ],
+        [
+          'asks once browser control of the site is taken back',
+          'always',
+          () => lists([SITE_B, LOCAL], [SITE_B]),
+          1,
+        ],
+        ['asks when the task never worked on the site', 'never', () => undefined, 1],
+      ] as const)('%s', async (_name, approval, ends, asked) => {
+        putStorage(ALL_SITES_KEY, false);
+        lists(approval === 'always' ? [SITE_B, LOCAL] : [SITE_B]);
+        if (approval === 'task') await allowForTask('reply-framed', LOCAL);
+        harness.tab.url = approval === 'never' ? `${SITE_B}/start` : `${LOCAL}/start`;
+        const task = (await startRun('cu_run_framed', 'reply-framed')) as CapturedAgentLoopOptions &
+          Required<Pick<AgentLoopOptions, 'admitFrame'>>;
+        await task.onActionStateChange(true);
+        harness.tab.url = `${SITE_B}/work`;
+        await task.onActionStateChange(false);
+        await ends();
+        expect(task.signal.aborted).toBe(false);
+        harness.chromeMock.runtime.sendMessage.mockClear();
+
+        const admitted = task.admitFrame(`${LOCAL}/embed`, 'act').then(
+          () => 'admitted',
+          (error: Error) => error.message,
+        );
+        if (asked) {
+          await vi.waitFor(() => expect(cards()).toHaveLength(1), { interval: 1 });
+          expect(cards()[0]).toMatchObject({ toolName: 'site_access', title: 'cuFrameSiteTitle' });
+          await dispatch({
+            type: 'AGI_CU_APPROVE_RESPONSE',
+            requestId: cards()[0]!['requestId'],
+            allowed: false,
+          });
+        }
+        await expect(admitted).resolves.toBe(asked ? 'cuFrameDeclined' : 'admitted');
+        expect(cards()).toHaveLength(asked);
+      });
+    });
+
+    it('records a page the person watches again as soon as it reloads, not only once it has loaded', async () => {
+      const { getPageWatch } = await import('../src/features/browser-tools/pageWatch');
+      const watching = await dispatch({ type: 'SET_PAGE_WATCH', watching: true });
+      expect(watching['success'], String(watching['error'])).toBe(true);
+      try {
+        for (const listener of harness.tabUpdatedListeners)
+          listener(RUN_TAB_ID, { status: 'loading' });
+        expect(getPageWatch(RUN_TAB_ID)).toMatchObject({ suspended: true });
+        await vi.waitFor(
+          () => expect(getPageWatch(RUN_TAB_ID)).toMatchObject({ suspended: false }),
+          { interval: 1 },
+        );
+      } finally {
+        await dispatch({ type: 'SET_PAGE_WATCH', watching: false });
+      }
+    });
+
+    it('starts a task from the composer on approved sites only: no permission for one task is its own', async () => {
+      putStorage(SITE_ALLOWLIST_KEY, []);
+      putStorage(CONSENT_KEY, []);
+      const start = (extra: Record<string, unknown>) =>
+        dispatch({
+          type: 'AGI_START_COMPUTER_USE',
+          goal: 'read the page',
+          tabId: RUN_TAB_ID,
+          runId: 'cu_run_from_composer',
+          ...extra,
+        });
+      await allowForTask('cu_run_from_composer');
+      expect((await start({}))['success']).toBe(false);
+      await allowForTask('reply-that-asked');
+      const answer = await start({ callerHandoff: await askedByReply('reply-that-asked') });
+      expect(answer['success'], String(answer['error'])).toBe(true);
+      expect(harness.captured.options!.siteTask).toBe('reply-that-asked');
     });
 
     it('keeps a frame card\u2019s yes on its own task: withdrawing the stored record still ends another task there', async () => {
@@ -3634,11 +3823,13 @@ describe('background service worker security guards', () => {
       await expect(navigate(RUN_TAB_ID, 'https://evil.example/steal')).rejects.toThrow(
         /not on your AGI approved-sites list/,
       );
-      await expect(assertDestinationAllowlisted(`${SITE_B}/inbox`)).rejects.toThrow(
-        /full Chrome DevTools Protocol control/,
-      );
+      await expect(
+        assertDestinationAllowlisted(`${SITE_B}/inbox`, { task: undefined }),
+      ).rejects.toThrow(/full Chrome DevTools Protocol control/);
       putStorage(CONSENT_KEY, [SITE_A, SITE_B]);
-      await expect(assertDestinationAllowlisted(`${SITE_B}/inbox`)).resolves.toBeUndefined();
+      await expect(
+        assertDestinationAllowlisted(`${SITE_B}/inbox`, { task: undefined }),
+      ).resolves.toBeUndefined();
     });
   });
 

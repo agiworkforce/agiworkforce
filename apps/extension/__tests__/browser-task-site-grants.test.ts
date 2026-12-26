@@ -62,10 +62,7 @@ class World {
           tabIntentUrl: `${SITE}/${chat}`,
           authOwner: { accountId: 'account', authIncarnation: 'session' },
           credential: 'token',
-          siteTask: siteTaskOf({
-            runId: runOf(chat),
-            callerHandoff: { streamId: replyOf(chat) },
-          }),
+          siteTask: siteTaskOf({ callerHandoff: { streamId: replyOf(chat) } }),
         });
       },
       () => undefined,
@@ -270,11 +267,9 @@ describe('a site allowed for one task belongs to that task', () => {
     expect(grants.sitesOf('reply-A')).toEqual([]);
   });
 
-  it('names a run by the reply that started it, or by itself', () => {
-    expect(siteTaskOf({ runId: 'cu_run_1', callerHandoff: { streamId: 'reply-A' } })).toBe(
-      'reply-A',
-    );
-    expect(siteTaskOf({ runId: 'cu_run_1' })).toBe('cu_run_1');
+  it('names a run by the reply that started it; one from the composer has no name and no grant', () => {
+    expect(siteTaskOf({ callerHandoff: { streamId: 'reply-A' } })).toBe('reply-A');
+    expect(siteTaskOf({})).toBeUndefined();
   });
 
   it.each([

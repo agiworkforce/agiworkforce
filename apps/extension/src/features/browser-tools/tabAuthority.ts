@@ -45,7 +45,7 @@ export async function readAuthorizedBrowserTab(
   options: {
     assertCurrent: () => void | Promise<void>;
     reauthorizeNavigation: (snapshot: AuthorizedTabSnapshot) => boolean | Promise<boolean>;
-    run?: RunSiteApproval;
+    run: RunSiteApproval;
   },
 ): Promise<AuthorizedTabSnapshot> {
   const read = async (): Promise<AuthorizedTabSnapshot> => {
@@ -79,7 +79,7 @@ export async function readAuthorizedBrowserTab(
  */
 export async function authorizeBrowserToolTab(
   tabId: number,
-  run?: RunSiteApproval,
+  run: RunSiteApproval,
 ): Promise<AuthorizedTab> {
   let tab: chrome.tabs.Tab;
   try {
@@ -100,7 +100,7 @@ export async function authorizeBrowserToolTab(
  */
 export async function authorizeBrowserToolUrl(
   url: string,
-  run: RunSiteApproval = {},
+  run: RunSiteApproval,
 ): Promise<Omit<AuthorizedTab, 'tabId'>> {
   const authorized = await authorizeBrowserToolCapability(url, 'automation', run);
 
@@ -129,8 +129,11 @@ export async function authorizeBrowserToolUrl(
  */
 export interface RunSiteApproval {
   readonly runApproved?: (origin: string) => boolean;
-  /** The task that asks. Only a site allowed for this task counts, and with no task named, none. */
-  readonly task?: string | undefined;
+  /**
+   * The task that asks. Only a site allowed for this task counts. A caller that works for no task
+   * writes `task: undefined` and counts none, so leaving the task out by mistake does not compile.
+   */
+  readonly task: string | undefined;
 }
 
 function approvedByRun(run: RunSiteApproval, origin: string): boolean {
@@ -144,7 +147,7 @@ function approvedByRun(run: RunSiteApproval, origin: string): boolean {
 export async function authorizeBrowserToolCapability(
   url: string,
   capability: BrowserProfileCapability,
-  run: RunSiteApproval = {},
+  run: RunSiteApproval,
 ): Promise<Omit<AuthorizedTab, 'tabId'>> {
   const parsed = new URL(url);
   if (parsed.username || parsed.password)

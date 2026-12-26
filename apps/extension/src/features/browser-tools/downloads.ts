@@ -261,7 +261,7 @@ export function initDownloadLedger(): void {
 export async function resolveDownloadUrl(
   rawUrl: string,
   tabUrl: string,
-  run?: RunSiteApproval,
+  run: RunSiteApproval,
 ): Promise<string> {
   let resolved: URL;
   try {
@@ -285,7 +285,7 @@ export interface DownloadStartOptions {
   readonly signal?: AbortSignal;
   readonly assertCurrent?: () => void | Promise<void>;
   /** What the task that downloads was itself allowed. */
-  readonly run?: RunSiteApproval;
+  readonly run: RunSiteApproval;
 }
 
 async function cancelOwnedDownloadStart(id: number, url: string, startedAt: number): Promise<void> {
@@ -304,8 +304,8 @@ async function cancelOwnedDownloadStart(id: number, url: string, startedAt: numb
 export async function startBrowserToolDownload(
   tabId: number,
   rawUrl: string,
-  siteRules?: WebDomainRules,
-  options: DownloadStartOptions = {},
+  siteRules: WebDomainRules | undefined,
+  options: DownloadStartOptions,
 ): Promise<DownloadRecord> {
   const assertCurrent = async (): Promise<void> => {
     throwIfCdpCancelled(options.signal);

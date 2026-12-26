@@ -258,6 +258,7 @@ import {
   hasBrowserControlConsent,
   grantBrowserControlConsent,
   originApprovedForSensitiveRead,
+  hasBrowserControlHostPermission,
   originApprovedForTask,
   readBrowserControlConsent,
   removeBrowserControlHostPermission,
@@ -3030,7 +3031,7 @@ async function handleReplayShortcut(
   if (
     shortcut.createdByOrigin &&
     shortcut.createdByOrigin !== ORIGIN_EXTENSION_PAGE &&
-    !isOriginApprovedForAutomation(shortcut.createdByOrigin)
+    !isOriginApprovedForAutomation(shortcut.createdByOrigin, undefined)
   ) {
     return {
       success: false,
@@ -3114,7 +3115,7 @@ async function handleReplayShortcut(
   }
   const replayOrigin = normalizeShortcutStartUrl(shortcut.startUrl)!;
   await siteAllowlistReady;
-  if (!isOriginApprovedForAutomation(replayOrigin)) {
+  if (!isOriginApprovedForAutomation(replayOrigin, undefined)) {
     return {
       success: false,
       error: `${new URL(replayOrigin).host} is not approved for browser automation. Approve the site, then run this workflow again.`,
@@ -4652,7 +4653,7 @@ function refreshUserBlocklistCache(): void {
     });
 }
 
-function isOriginApprovedForAutomation(origin: string, task?: string): boolean {
+function isOriginApprovedForAutomation(origin: string, task: string | undefined): boolean {
   // The user's block outranks every approval, on every path that asks this question: the in-page
   // assistant, page access, the autofill profile and shortcut replay among them. Until the list has
   // been read nothing is approved.
@@ -4680,7 +4681,7 @@ function isOriginApprovedForAutomation(origin: string, task?: string): boolean {
  * watching, so they keep asking the allowlist alone. A site the person allowed for one task counts
  * only when that task is named.
  */
-function isOriginApprovedForBrowserTasks(origin: string, task?: string): boolean {
+function isOriginApprovedForBrowserTasks(origin: string, task: string | undefined): boolean {
   // Until the blocklist has been read, nothing is approved: it outranks every approval.
   const normalized = normalizeApprovedSiteOrigin(origin);
   if (userBlocklistCache === null) refreshUserBlocklistCache();
@@ -4766,7 +4767,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== 'local' || !changes[IN_PAGE_PANEL_ENABLED_STORAGE_KEY]) return;
   void siteAllowlistReady.then(() =>
-    notifyPageAccessChanged((origin) => isOriginApprovedForBrowserTasks(origin)),
+    notifyPageAccessChanged((origin) => isOriginApprovedForBrowserTasks(origin, undefined)),
   );
 });
 
@@ -4994,14 +4995,11 @@ async function resolveLeaseDestination(lease: ComputerUseRunLease, url: string):
     case 'continue':
       return;
     case 'ask-site': {
-      // One answer covers this origin for the task, whichever of its pages is opened next.
-      const site = originKeyOf(url);
-      if (site && lease.approvedSites.has(site)) return;
       if (!(await askLeaseSiteApproval(lease, url)))
         throw new Error(t('cuNavigationDeclined', [host]));
       await rememberLeaseSiteApproval(url);
       computerUseRuns.assertCurrent(lease);
-      if (site) lease.approvedSites.add(site);
+      noteWorkedSite(lease, url);
       return;
     }
     case 'stop':
@@ -5055,12 +5053,17 @@ async function admitLeaseFrame(
               : t('spSiteAccessLocalPageNext', [host]))),
     );
   if (plan.action === 'needs-approval') throw new Error(t('spAllSitesNeededNext'));
-  if (lease.approvedSites.has(site)) return;
+  if (lease.frameSites.has(site)) return;
   // A frame the person declined in this task is not asked about again in it.
   const declined = leaseFrameDeclines.get(lease)?.get(site);
   if (declined) throw new Error(declined);
   const taskSite = lease.tabIntentUrl ? originKeyOf(lease.tabIntentUrl) : null;
-  if (plan.action === 'grant' && (use === 'read' || site === taskSite)) return;
+  if (plan.action === 'grant') {
+    if (use === 'read' || site === taskSite) return;
+    const stillApproved = lease.workedSites.has(site) && (await siteApprovedOnItsOwn(lease, site));
+    computerUseRuns.assertCurrent(lease);
+    if (stillApproved) return;
+  }
   const allowed = await askLeaseSiteApproval(lease, url, {
     title: t('cuFrameSiteTitle', [host]),
     description: t('cuFrameSiteAsk', [host]),
@@ -5075,15 +5078,31 @@ async function admitLeaseFrame(
   }
   // For this task only: kept on the task itself, never in the shared grants that other tasks, the
   // in-page assistant, autofill and scheduled work read.
-  lease.approvedSites.add(site);
+  lease.frameSites.add(site);
+}
+
+/** Notes a site the person approved for the task's own page: its frames are then not asked about. */
+function noteWorkedSite(lease: ComputerUseRunLease, url: string): void {
+  const site = originKeyOf(url);
+  if (site) lease.workedSites.add(site);
+}
+
+/**
+ * Whether a site's own approval, or a grant for this task, holds now. It is read each time and never
+ * remembered on the task, so what the person took back or what ended counts no longer.
+ */
+function siteApprovedOnItsOwn(lease: ComputerUseRunLease, site: string): Promise<boolean> {
+  return taskSiteGrants.covers(lease.siteTask, site)
+    ? hasBrowserControlHostPermission(site).catch(() => false)
+    : originApprovedForTask(site, lease.siteTask, async () => false).catch(() => false);
 }
 
 const leaseFrameDeclines = new WeakMap<ComputerUseRunLease, Map<string, string>>();
-/** Whether this task approved a site for itself; false once the task is no longer current. */
+/** Whether the person allowed this task a site on a frame's card; false once the task has ended. */
 function leaseApprovedSite(lease: ComputerUseRunLease, origin: string): boolean {
   if (!computerUseRuns.isCurrent(lease)) return false;
   const site = originKeyOf(origin);
-  return site !== null && lease.approvedSites.has(site);
+  return site !== null && lease.frameSites.has(site);
 }
 
 const leaseNavigationResolutions = new WeakMap<ComputerUseRunLease, Promise<void>>();
@@ -5163,16 +5182,12 @@ async function resolveLeaseNavigationOnce(lease: ComputerUseRunLease): Promise<v
         computerUseRuns.commitTabIntent(lease, url);
         return;
       case 'ask-site': {
-        // One answer covers this origin for the task, whichever of its pages is opened next.
-        const site = originKeyOf(url);
-        if (!site || !lease.approvedSites.has(site)) {
-          const allowed = await askLeaseSiteApproval(lease, url);
-          computerUseRuns.assertCurrent(lease);
-          if (!allowed) rejectComputerUseOwnership(lease, 'site_declined');
-          await rememberLeaseSiteApproval(url);
-          computerUseRuns.assertCurrent(lease);
-          if (site) lease.approvedSites.add(site);
-        }
+        const allowed = await askLeaseSiteApproval(lease, url);
+        computerUseRuns.assertCurrent(lease);
+        if (!allowed) rejectComputerUseOwnership(lease, 'site_declined');
+        await rememberLeaseSiteApproval(url);
+        computerUseRuns.assertCurrent(lease);
+        noteWorkedSite(lease, url);
         report?.clearPageMove();
         computerUseRuns.commitTabIntent(lease, url);
         return;
@@ -5350,8 +5365,9 @@ async function inPageAssistantAllowed(
   } catch {
     return false;
   }
-  if (isOriginApprovedForAutomation(origin)) return true;
-  if (typeof tabId !== 'number' || !isOriginApprovedForBrowserTasks(origin)) return false;
+  if (isOriginApprovedForAutomation(origin, undefined)) return true;
+  if (typeof tabId !== 'number' || !isOriginApprovedForBrowserTasks(origin, undefined))
+    return false;
   return (await taskSiteAddressOf(tabId, pageUrl)) === 'public';
 }
 
@@ -5389,7 +5405,7 @@ function isAllowlistedSender(
   // websites included; the page's own commands still need the allowlist. The page a run drives also
   // answers for that run (the person's input there, its site tools) under what that run was allowed.
   if (messageType && IN_PAGE_ASSISTANT_MESSAGE_TYPES.has(messageType))
-    return isOriginApprovedForBrowserTasks(origin);
+    return isOriginApprovedForBrowserTasks(origin, undefined);
   return isOriginApprovedForAutomation(origin, siteTaskDriving(sender.tab.id));
 }
 
@@ -5632,7 +5648,8 @@ async function listDesktopBrowserTabs(): Promise<BrowserTabSummary[]> {
       desktopTabSummary(
         { id: tab.id as number, url: tab.url as string, title: tab.title },
         tab.id === target,
-        (origin) => isOriginApprovedForAutomation(origin) && !isExtensionAccountOrigin(origin),
+        (origin) =>
+          isOriginApprovedForAutomation(origin, undefined) && !isExtensionAccountOrigin(origin),
       ),
     );
 }
@@ -5781,7 +5798,7 @@ async function pollDesktopBrowserCommands(): Promise<void> {
           if (!namedTab) return driver.assertOwnership(tabId);
           throwIfCdpCancelled(driver.signal);
           assertPairedWork();
-          const current = await authorizeBrowserToolTab(tabId);
+          const current = await authorizeBrowserToolTab(tabId, { task: undefined });
           if (tabId !== namedTab.tabId || current.url !== namedTab.url)
             throw new Error('The chosen browser tab changed during paired work.');
           assertPairedWork();
@@ -5814,7 +5831,11 @@ async function pollDesktopBrowserCommands(): Promise<void> {
                 tabId,
                 message['url'],
                 message['siteRules'] as WebDomainRules | undefined,
-                { signal: driver.signal, assertCurrent: () => assertTabOwnership(tabId) },
+                {
+                  signal: driver.signal,
+                  assertCurrent: () => assertTabOwnership(tabId),
+                  run: { task: undefined },
+                },
               );
               await assertTabOwnership(tabId);
               return { success: true, download };
@@ -6654,7 +6675,7 @@ async function handleMessageAsync(
     case 'GET_AUTOFILL_PROFILE': {
       const pageUrl = contentScriptPageUrl(sender, chrome.runtime.id);
       if (!pageUrl) return { success: false, error: CONTENT_SENDER_REFUSAL } as ExtensionResponse;
-      if (!isOriginApprovedForAutomation(new URL(pageUrl).origin))
+      if (!isOriginApprovedForAutomation(new URL(pageUrl).origin, undefined))
         return { success: false, error: AUTOFILL_NOT_APPROVED_ERROR } as ExtensionResponse;
       if (!isJobApplicationHostUrl(pageUrl))
         return { success: false, error: AUTOFILL_UNSUPPORTED_PAGE_ERROR } as ExtensionResponse;
@@ -7646,10 +7667,8 @@ async function handleMessageAsync(
         );
       }
       // The person already answered for the start page's site (its own approval or a grant for this
-      // task): the task's later pages on the same origin do not ask about it again.
-      const startSite = originKeyOf(cuTab.url);
-      if (startSite && isOriginApprovedForAutomation(cuOrigin, siteTask))
-        lease.approvedSites.add(startSite);
+      // task): its frames on later pages are not asked about while that answer holds.
+      if (isOriginApprovedForAutomation(cuOrigin, siteTask)) noteWorkedSite(lease, cuTab.url);
       if (callerTask) chatLinkedRunIds.add(lease.runId);
       if (notificationTarget)
         runConversationIds.set(lease.runId, notificationTarget.conversationId);
@@ -8323,6 +8342,7 @@ async function handleMessageAsync(
           downloadTabId,
           downloadMsg.url,
           (message as { siteRules?: { allow: string[]; deny: string[] } }).siteRules,
+          { run: { task: undefined } },
         );
         return { success: true, download: record } as ExtensionResponse;
       } catch (error) {
@@ -8358,7 +8378,7 @@ async function handleMessageAsync(
       }
       try {
         if (watchMsg.watching === true) {
-          const watch = await startPageWatch(watchTabId, 'user');
+          const watch = await startPageWatch(watchTabId, 'user', { task: undefined });
           return { success: true, watching: true, origin: watch.origin } as ExtensionResponse;
         }
         await stopPageWatch(watchTabId, 'user');
@@ -8375,7 +8395,7 @@ async function handleMessageAsync(
         return { success: false, error: 'No tab to read the console of' } as ExtensionResponse;
       }
       try {
-        const consoleTab = await authorizeBrowserToolTab(consoleTabId);
+        const consoleTab = await authorizeBrowserToolTab(consoleTabId, { task: undefined });
         return {
           success: true,
           watching: getPageWatch(consoleTabId)?.suspended === false,
@@ -8398,7 +8418,7 @@ async function handleMessageAsync(
         return { success: false, error: 'No tab to read requests for' } as ExtensionResponse;
       }
       try {
-        const networkTab = await authorizeBrowserToolTab(networkTabId);
+        const networkTab = await authorizeBrowserToolTab(networkTabId, { task: undefined });
         return {
           success: true,
           watching: getPageWatch(networkTabId)?.suspended === false,
@@ -8784,7 +8804,7 @@ async function recordingRefusal(url: string | undefined): Promise<string | null>
     origin: normalizeShortcutStartUrl(url),
     isAccountOrigin: isExtensionAccountOrigin,
     isBlocked: isUserBlockedSite,
-    approvedByName: isOriginApprovedForAutomation,
+    approvedByName: (origin) => isOriginApprovedForAutomation(origin, undefined),
     allSitesCovers: allSitesApprovalCovers,
   });
 }
@@ -9235,7 +9255,9 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
   if (changeInfo.url !== undefined || changeInfo.status === 'loading') {
     suspendPageWatchForNavigation(tabId);
   }
-  if (changeInfo.url !== undefined || changeInfo.status === 'complete') {
+  // Chrome reports 'loading' once the new document is the tab's own, and a reload carries no address:
+  // the site is asked about again at once, so what the page does while it loads is recorded too.
+  if (changeInfo.url !== undefined || changeInfo.status !== undefined) {
     void resumePageWatchAfterNavigation(tabId);
   }
   if (changeInfo.url === undefined && changeInfo.status !== 'loading') return;
@@ -9307,7 +9329,7 @@ async function captureCurrentPage(): Promise<void> {
     }
 
     try {
-      await authorizeBrowserToolTab(tab.id);
+      await authorizeBrowserToolTab(tab.id, { task: undefined });
     } catch (error) {
       showNotification(
         PAGE_CAPTURE_UNDELIVERED_TITLE,
@@ -10731,7 +10753,8 @@ function cancelInPagePrompts(tabId: number, requestId?: string): void {
 function cancelInPagePromptsOnUnapprovedOrigins(): void {
   for (const active of activeChatStreams.values()) {
     if (active.inPageTabId === undefined) continue;
-    if (active.inPageOrigin && isOriginApprovedForBrowserTasks(active.inPageOrigin)) continue;
+    if (active.inPageOrigin && isOriginApprovedForBrowserTasks(active.inPageOrigin, undefined))
+      continue;
     active.cancelRequested = true;
     active.controller.abort();
   }

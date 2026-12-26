@@ -14,7 +14,7 @@ export async function admitSelectedContextTabs(
   value: unknown,
   windowId: number | undefined,
   assertCurrent: () => Promise<void>,
-  run?: RunSiteApproval,
+  run: RunSiteApproval,
 ): Promise<readonly BrowserContextTabReference[]> {
   if (value === undefined) return [];
   if (
@@ -156,7 +156,7 @@ export interface TaskTabContext {
   readonly windowId: number | undefined;
   readonly signal?: AbortSignal;
   /** What this task itself was allowed; the approvals of another task are not its own. */
-  readonly run?: RunSiteApproval;
+  readonly run: RunSiteApproval;
   readonly currentTabId: () => number;
   readonly assertCurrent: () => Promise<void>;
   readonly beginTransition: (tabId: number) => symbol;

@@ -98,7 +98,7 @@ export class NativeBrowserDriver {
       throwIfCdpCancelled(this.signal);
     };
     check();
-    await authorizeBrowserToolUrl(url);
+    await authorizeBrowserToolUrl(url, { task: undefined });
     check();
     const tab = await chrome.tabs.create({ url, active: true });
     check();
@@ -183,6 +183,7 @@ export class NativeBrowserDriver {
         },
         reauthorizeNavigation: (snapshot) =>
           this.destination !== null && snapshot.tab.url === this.destination,
+        run: { task: undefined },
       });
       const window = await chrome.windows.getLastFocused();
       const [active] = await chrome.tabs.query({ active: true, windowId: this.windowId });
@@ -279,7 +280,7 @@ export class NativeBrowserDriver {
 
   async navigate(tabId: number, url: string): Promise<void> {
     await this.assertOwnership(tabId);
-    await authorizeBrowserToolUrl(url);
+    await authorizeBrowserToolUrl(url, { task: undefined });
     this.destination = new URL(url).href;
     await navigate(tabId, this.destination, this.signal);
     await new Promise<void>((resolve, reject) => {
@@ -333,7 +334,7 @@ export class NativeBrowserDriver {
     await this.assertOwnership(tabId);
     const target = await resolveHistoryTarget(tabId, direction, this.signal);
     if (!target) throw new Error(`This tab has no web page to go ${direction} to.`);
-    await authorizeBrowserToolUrl(target.url);
+    await authorizeBrowserToolUrl(target.url, { task: undefined });
     const current = await chrome.tabs.get(tabId);
     if (!current.url || (current.url !== this.sourceUrl && current.url !== this.destination))
       throw new Error('The paired browser page changed outside the approved action.');

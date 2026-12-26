@@ -21,12 +21,12 @@ import { taskSiteGrants } from './taskSiteGrants';
  */
 export async function planSiteAccessForUrl(
   url: string,
-  scope: SiteAccessScope = 'act',
+  scope: SiteAccessScope,
   options: {
     servedFromLocalAddress?: boolean;
-    /** The task that asks: a site allowed for another task never answers for it. */
-    task?: string | undefined;
-  } = {},
+    /** The task that asks, or undefined for none: a site allowed for another task never counts. */
+    task: string | undefined;
+  },
 ): Promise<SiteAccessPlan> {
   let origin: string | null;
   try {

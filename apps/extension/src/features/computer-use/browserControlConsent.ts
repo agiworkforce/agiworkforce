@@ -132,8 +132,8 @@ export async function hasBrowserControlConsent(
   origin: string,
   storage: BrowserControlConsentStorage = chromeStorage(),
   permissions: BrowserControlPermissions = chromePermissions(),
-  /** The task that asks: a site allowed for it counts, and one allowed for another task never does. */
-  task?: string,
+  /** The task that asks, or undefined for none: a site allowed for another task never counts. */
+  task: string | undefined,
 ): Promise<boolean> {
   const normalized = normalizeApprovedSiteOrigin(origin);
   if (!normalized || isExtensionAccountOrigin(normalized)) return false;
@@ -272,7 +272,8 @@ export async function removeAllSitesPermission(
 export async function originApprovedForBrowserControl(
   origin: string,
   readAllowlist: () => Promise<string[]> = readUserSiteAllowlist,
-  consent: (origin: string) => Promise<boolean> = hasBrowserControlConsent,
+  consent: (origin: string) => Promise<boolean> = (value) =>
+    hasBrowserControlConsent(value, undefined, undefined, undefined),
   allSites: (origin: string) => Promise<boolean> = (value) =>
     allSitesApprovalCovers(value).catch(() => false),
 ): Promise<boolean> {
@@ -284,7 +285,10 @@ export async function originApprovedForBrowserControl(
   return (allowlist.includes(origin) || everywhere) && controlled;
 }
 
-/** The same question for one task, which a site allowed for that task alone can answer too. */
+/**
+ * The same question for one task: a grant for it stands in for the browser-control record, never for
+ * the approved-sites list.
+ */
 export function originApprovedForTask(
   origin: string,
   task: string | undefined,

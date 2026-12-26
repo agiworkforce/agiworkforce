@@ -110,12 +110,16 @@ describe('every consumer uses it', () => {
       i18n: { getMessage: (key: string, subs: string[] = []) => `${key}:${subs.join(',')}` },
     });
     await expect(
-      authorizeBrowserToolUrl('http://other-site-1209.com:8765/compare-b.html'),
+      authorizeBrowserToolUrl('http://other-site-1209.com:8765/compare-b.html', {
+        task: undefined,
+      }),
     ).rejects.toThrow(/spSiteBlockedByYou/);
     // The same destination is a deny in the site plan the lease uses before an agent move.
     const { planSiteAccessForUrl } = await import('../src/features/computer-use/siteAccessFacts');
     await expect(
-      planSiteAccessForUrl('http://www.other-site-1209.com:8765/compare-b.html', 'act'),
+      planSiteAccessForUrl('http://www.other-site-1209.com:8765/compare-b.html', 'act', {
+        task: undefined,
+      }),
     ).resolves.toMatchObject({ action: 'deny', denial: 'blocked-by-user' });
   });
 

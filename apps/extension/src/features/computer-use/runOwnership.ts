@@ -39,11 +39,16 @@ export interface ComputerUseRunLease {
   readonly authOwner: ManagedCloudOwner;
   readonly initialCredential: string;
   /** The task this run belongs to, as the owner of a site allowed for one task (`siteTaskOf`). */
-  readonly siteTask: string;
+  readonly siteTask: string | undefined;
   readonly controller: AbortController;
   tabIntentUrl: string;
-  /** The origins (scheme, host and port) the person allowed during this task: asked once each. */
-  readonly approvedSites: Set<string>;
+  /** The origins (scheme, host and port) the person allowed this task on a frame's card. */
+  readonly frameSites: Set<string>;
+  /**
+   * The origins the task's own page was on under the site's own approval or a grant for this task. It
+   * says where the task has been, never that it may act: that is asked of the live approval.
+   */
+  readonly workedSites: Set<string>;
   actionInFlight: boolean;
   /** When the action now in flight, or the last one, began. */
   actionStartedAt: number;
@@ -63,7 +68,7 @@ export interface ComputerUseTakeover {
 export interface ComputerUseStartIntent {
   readonly runId: string;
   readonly generation: number;
-  readonly siteTask: string;
+  readonly siteTask: string | undefined;
 }
 
 export class ComputerUseRunCancelledError extends Error {
@@ -106,7 +111,7 @@ export class ComputerUseStartCoordinator {
     runId: string,
     generation: number,
     tabId?: number,
-    siteTask = runId,
+    siteTask?: string,
   ): ComputerUseStartIntent {
     if (tabId !== undefined && this.holdsTab(tabId, runId))
       throw new ComputerUseTabBusyError(tabId);
@@ -168,7 +173,7 @@ export class ComputerUseRunCoordinator {
     tabIntentUrl: string;
     authOwner: ManagedCloudOwner;
     credential: string;
-    siteTask?: string;
+    siteTask: string | undefined;
   }): ComputerUseRunLease {
     if (this.forTab(input.tabId)) throw new ComputerUseTabBusyError(input.tabId);
     this.cancel('superseded', input.runId);
@@ -181,10 +186,11 @@ export class ComputerUseRunCoordinator {
       },
       ...(input.windowId === undefined ? {} : { windowId: input.windowId }),
       tabIntentUrl: input.tabIntentUrl,
-      approvedSites: new Set<string>(),
+      frameSites: new Set<string>(),
+      workedSites: new Set<string>(),
       authOwner: input.authOwner,
       initialCredential: input.credential,
-      siteTask: input.siteTask ?? input.runId,
+      siteTask: input.siteTask,
       controller: new AbortController(),
       actionInFlight: false,
       actionStartedAt: 0,

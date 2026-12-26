@@ -23,7 +23,7 @@ export interface BrowserAgentSiteToolsContext {
   readonly signal: AbortSignal;
   readonly currentTabId: () => number;
   /** The task that runs the tools: only a site allowed for it, or approved for good, is used. */
-  readonly siteTask: string;
+  readonly siteTask: string | undefined;
   readonly navigationGeneration: (tabId: number) => number;
   readonly assertCurrent: () => Promise<void>;
   readonly send: (tabId: number, message: ExtensionMessage) => Promise<ExtensionResponse>;

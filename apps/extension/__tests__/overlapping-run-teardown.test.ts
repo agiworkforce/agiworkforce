@@ -68,7 +68,7 @@ it('keeps successor guards and its watch when an overlapping cancelled run final
     },
   }).catch((error) => error as Error);
   await vi.waitFor(() => expect(oldCredentialRequested).toHaveBeenCalled());
-  await startPageWatch(tabId, 'user');
+  await startPageWatch(tabId, 'user', { task: undefined });
 
   let finishNew!: (reply: Awaited<ReturnType<typeof cloud.callCloud>>) => void;
   const newReply = new Promise<Awaited<ReturnType<typeof cloud.callCloud>>>((resolve) => {

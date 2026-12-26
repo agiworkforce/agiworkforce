@@ -1752,7 +1752,7 @@ export async function uploadUserFiles(
       base64: fileBytesBase64(bytes),
     };
   });
-  await authorizeBrowserToolCapability(expectedUrl, 'upload');
+  await authorizeBrowserToolCapability(expectedUrl, 'upload', pageApprovalFor(tabId));
   return withDebugger(
     tabId,
     async () => {
@@ -1774,7 +1774,7 @@ export async function uploadUserFiles(
         if (current.exceptionDetails || typeof current.result.value !== 'string')
           throw new Error('The frame of the file input could not be verified.');
         documentUrl = current.result.value;
-        await authorizeBrowserToolCapability(documentUrl, 'upload');
+        await authorizeBrowserToolCapability(documentUrl, 'upload', runApprovalFor(tabId));
       }
       // The files go where the person was told they go: that frame's document, or the page itself.
       if (frame ? documentUrl !== expectedDestination : expectedDestination !== null)
@@ -1810,8 +1810,9 @@ export async function uploadUserFiles(
         if (!prepared.result.objectId)
           throw new Error('The browser could not prepare the approved files.');
         throwIfCdpCancelled(signal);
-        await authorizeBrowserToolCapability(expectedUrl, 'upload');
-        if (frame) await authorizeBrowserToolCapability(documentUrl, 'upload');
+        await authorizeBrowserToolCapability(expectedUrl, 'upload', pageApprovalFor(tabId));
+        if (frame)
+          await authorizeBrowserToolCapability(documentUrl, 'upload', runApprovalFor(tabId));
         const retained = `location.href === ${toScriptLiteral(documentUrl)} && this.target.isConnected && this.target === ${buildIndexedElementExpression(target.selector, expectedSignature)}`;
         const commit = await sendIn<CdpObjectResult>(
           tabId,
@@ -4810,7 +4811,7 @@ export function getOrigin(url: string): string {
  */
 export async function assertDestinationAllowlisted(
   url: string,
-  run?: RunSiteApproval,
+  run: RunSiteApproval,
 ): Promise<void> {
   const parsed = new URL(url);
   if (parsed.username || parsed.password)
@@ -4943,7 +4944,7 @@ export async function navigateHistoryTarget(
   signal?: AbortSignal,
 ): Promise<void> {
   throwIfCdpCancelled(signal);
-  await assertDestinationAllowlisted(target.url);
+  await assertDestinationAllowlisted(target.url, pageApprovalFor(tabId));
   await assertNavigationOriginConsented(tabId, target.url);
   return withDebugger(
     tabId,

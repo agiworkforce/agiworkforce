@@ -10348,7 +10348,7 @@ function originApprovedOnItsOwn(origin: string): Promise<boolean> {
   return originApprovedForBrowserControl(
     origin,
     readUserSiteAllowlist,
-    hasBrowserControlConsent,
+    (site) => hasBrowserControlConsent(site, undefined, undefined, undefined),
     async () => false,
   );
 }

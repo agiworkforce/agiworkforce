@@ -52,7 +52,12 @@ import {
   type ConsoleLevel,
 } from '../browser-tools/consoleCapture';
 import { formatNetworkEntries, readNetworkEntries } from '../browser-tools/networkCapture';
-import { startPageWatch, stopPageWatch } from '../browser-tools/pageWatch';
+import {
+  getPageWatch,
+  startPageWatch,
+  stopPageWatch,
+  type PageWatchOwner,
+} from '../browser-tools/pageWatch';
 import {
   formatDownloadRecord,
   startBrowserToolDownload,
@@ -219,8 +224,11 @@ export interface AgentLoopOptions {
    * approvals other runs or the in-page assistant read.
    */
   frameApprovedForRun?: (origin: string) => boolean;
-  /** The task this run belongs to: a site allowed for another task never lets this one onto it. */
-  siteTask?: string;
+  /**
+   * The task this run belongs to, or undefined for none: a site allowed for another task never lets
+   * this one onto it.
+   */
+  siteTask: string | undefined;
   /** The hand-back the user asked for between steps, when there is one. */
   pendingTakeover?: () => Promise<void> | null;
   isTakenOver?: () => boolean;
@@ -529,6 +537,50 @@ function keyOutcomesFor(options: AgentLoopOptions): KeyOutcomeLedger {
   return ledger;
 }
 
+// Each run's name as a holder of the console and network capture of the tab it drives.
+const pageWatchOwners = new WeakMap<AgentLoopOptions, PageWatchOwner>();
+
+function pageWatchOwnerOf(options: AgentLoopOptions): PageWatchOwner {
+  const owner = pageWatchOwners.get(options) ?? (`run:${crypto.randomUUID()}` as const);
+  pageWatchOwners.set(options, owner);
+  return owner;
+}
+
+/** Opens the run's capture on this tab; false when it could not be opened. */
+function holdPageWatch(tabId: number, options: AgentLoopOptions): Promise<boolean> {
+  return startPageWatch(tabId, pageWatchOwnerOf(options), { task: options.siteTask }).then(
+    () => true,
+    () => false,
+  );
+}
+
+/**
+ * What a read of the console or the requests answers when nothing was recorded, so an empty list is
+ * never taken for a page without errors; null when this tab is being recorded. It opens the capture,
+ * so a later read has an answer.
+ */
+async function nothingRecorded(
+  tabId: number,
+  options: AgentLoopOptions,
+  what: 'The console' | 'The network activity',
+): Promise<ToolExecution | null> {
+  if (getPageWatch(tabId)?.suspended === false) return null;
+  const recording = await runOwnedOperation(options, () => holdPageWatch(tabId, options));
+  return {
+    result: `${what} of this page was not being recorded, so what happened until now is not known. ${
+      recording
+        ? 'It is being recorded from now on: to see what the page does as it loads, reload it and read again.'
+        : 'It could not be recorded now either. Do not report that there were no errors or requests.'
+    }`,
+    verification: {
+      check: `${what.toLowerCase()} of this tab was recorded for the run`,
+      passed: false,
+      observed: recording ? 'recording started with this read' : 'no recording',
+    },
+    target: await runOwnedOperation(options, () => getTabUrl(tabId)),
+  };
+}
+
 function pointerTarget(args: Record<string, unknown>, prefix = ''): cdp.BrowserTarget {
   const field = (name: string): string =>
     prefix ? prefix + name[0]!.toUpperCase() + name.slice(1) : name;
@@ -589,7 +641,7 @@ async function interactionReceipt(
     cdp.readInteractionState(tabId, options.signal),
   );
   const url = await runOwnedOperation(options, () => getTabUrl(tabId));
-  if (url) await assertDestinationAllowlisted(url);
+  if (url) await assertDestinationAllowlisted(url, { task: options.siteTask });
   const changed = before !== null && after !== null && before !== after;
   let focus: string | null = null;
   let controlState: string | null = null;
@@ -803,7 +855,9 @@ async function executeTool(
       );
       const actualUrl = await runOwnedOperation(options, () => getTabUrl(tabId));
       if (actualUrl)
-        await runOwnedOperation(options, () => assertDestinationAllowlisted(actualUrl));
+        await runOwnedOperation(options, () =>
+          assertDestinationAllowlisted(actualUrl, { task: options.siteTask }),
+        );
       const reverseTarget = target
         ? await runOwnedOperation(options, () =>
             cdp.resolveHistoryTarget(
@@ -910,7 +964,7 @@ async function executeTool(
       const urlAfter = await runOwnedOperation(options, () => getTabUrl(tabId));
       if (urlAfter) {
         try {
-          await assertDestinationAllowlisted(urlAfter);
+          await assertDestinationAllowlisted(urlAfter, { task: options.siteTask });
         } catch {
           throw new NavigationOffAllowlistError(
             `Post-click check: tab navigated to "${urlAfter}" which is not on the site allowlist.`,
@@ -1259,7 +1313,7 @@ async function executeTool(
         cdp.selectOption(tabId, index, choice, options.signal, approvedTargets?.targetSignature),
       );
       const url = await runOwnedOperation(options, () => getTabUrl(tabId));
-      if (url) await assertDestinationAllowlisted(url);
+      if (url) await assertDestinationAllowlisted(url, { task: options.siteTask });
       const eventReceipt = selected.changed
         ? 'DOM input/change events were sent; this was not trusted native input.'
         : 'The option was already selected; no new input/change events were sent.';
@@ -1406,6 +1460,8 @@ async function executeTool(
 
     case 'read_console': {
       await assertRunOwnership(options);
+      const missing = await nothingRecorded(tabId, options, 'The console');
+      if (missing) return missing;
       const pattern = args['pattern'];
       const level = args['level'];
       const limit = args['limit'];
@@ -1427,6 +1483,8 @@ async function executeTool(
 
     case 'read_network': {
       await assertRunOwnership(options);
+      const missing = await nothingRecorded(tabId, options, 'The network activity');
+      if (missing) return missing;
       const pattern = args['pattern'];
       const resourceType = args['resourceType'];
       const failedOnly = args['failedOnly'];
@@ -1697,7 +1755,7 @@ function firstLine(content: unknown): string {
 export async function runAgentLoop(
   goal: string,
   tabId: number,
-  options: AgentLoopOptions = {},
+  options: AgentLoopOptions = { siteTask: undefined },
 ): Promise<AgentLoopResult> {
   const stepAllowance = options.maxSteps ?? DEFAULT_MAX_AGENT_STEPS;
   let maxSteps = stepAllowance;
@@ -1742,7 +1800,7 @@ export async function runAgentLoop(
     drivenTabId,
     betweenStepsDialogResponder(options),
   );
-  const pageWatchOwner = `run:${crypto.randomUUID()}` as const;
+  const pageWatchOwner = pageWatchOwnerOf(options);
   const syncTarget = async (): Promise<void> => {
     await assertRunOwnership(options);
     const currentTabId = options.currentTabId?.() ?? tabId;
@@ -1757,7 +1815,7 @@ export async function runAgentLoop(
     drivenTabId = currentTabId;
     registration = registerTab(drivenTabId);
     releaseBetweenSteps = setPageDialogResponder(drivenTabId, betweenStepsDialogResponder(options));
-    await startPageWatch(drivenTabId, pageWatchOwner).catch(() => undefined);
+    await holdPageWatch(drivenTabId, options);
     await assertRunOwnership(options);
   };
 
@@ -1772,7 +1830,7 @@ export async function runAgentLoop(
   try {
     // The run holds the capture open so read_console and read_network answer
     // for the whole run, not only for the moment the tool was called.
-    await startPageWatch(tabId, pageWatchOwner).catch(() => undefined);
+    await holdPageWatch(tabId, options);
     await cdp.keepPageFocused(tabId, options.signal).catch(() => undefined);
     const gatewayBase = await runOwnedOperation(options, resolveGatewayBase);
     let model = options.model;
@@ -2559,7 +2617,7 @@ export async function resolveApprovalRequirement(
   tabId: number,
   toolName: string,
   args: Record<string, unknown>,
-  options: AgentLoopOptions = {},
+  options: AgentLoopOptions = { siteTask: undefined },
   targets?: ActionTargetSignatures,
 ): Promise<ActionApprovalRequirement> {
   const pageUrl = await runOwnedOperation(options, () => getTabUrl(tabId));

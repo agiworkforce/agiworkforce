@@ -179,7 +179,7 @@ describe('origins Chrome grants at install', () => {
         ACCOUNT_ORIGIN_REFUSAL,
       );
       await expect(
-        authorizeBrowserToolCapability(`${origin}/settings`, 'automation'),
+        authorizeBrowserToolCapability(`${origin}/settings`, 'automation', { task: undefined }),
       ).rejects.toThrow(ACCOUNT_ORIGIN_REFUSAL);
     },
   );

@@ -5,14 +5,14 @@ import { normalizeApprovedSiteOrigin } from '../options/site-allowlist';
  * panel keeps none and asks by message. No other module decides who holds one.
  *
  * Owner. A grant belongs to one task and is never passed on. A task's name is the id of the chat
- * reply that asked, or the run's own id when the person started the run from the composer
- * (`siteTaskOf`). An id is made once, for one chat of one account, and never used again, so the name
- * says which run of which chat. A run that a reply starts is part of that reply's task.
+ * reply that asked (`siteTaskOf`). An id is made once, for one chat of one account, and never used
+ * again. A run that a reply starts is part of that reply's task. A run the person started from the
+ * composer has no name: it is never offered such a grant and works on approved sites only.
  *
  * - Create: only the person's press on the site card, for the task that asked, one site at a time.
  * - Use: only a caller that names the owner. Another task on the same site is asked for itself, and a
- *   caller with no task (the in-page assistant, a shortcut, a schedule, the paired desktop) never
- *   counts a grant.
+ *   caller with no task (a run from the composer, the in-page assistant, a shortcut, a schedule, the
+ *   paired desktop) never counts a grant. Where a run has been is no permission: it asks again here.
  * - Renew: only the owner's own run, while it is at work, paused for the person or waiting in line.
  *   Without one a grant ends 30 minutes after it was given.
  * - End: the reply ends or is stopped; its tab closes or leaves the site while none of its runs is
@@ -54,12 +54,11 @@ export interface TaskSiteGrantHost {
   ended(grant: TaskSiteGrant, heir: TaskSiteGrant | null): Promise<void> | void;
 }
 
-/** A run's name as the owner of a grant: the reply that started it, or the run itself. */
+/** A run's name as the owner of a grant: the reply that started it, or none. */
 export function siteTaskOf(run: {
-  runId: string;
   callerHandoff?: { streamId: string } | undefined;
-}): string {
-  return run.callerHandoff?.streamId ?? run.runId;
+}): string | undefined {
+  return run.callerHandoff?.streamId;
 }
 
 function isName(value: unknown): value is string {
