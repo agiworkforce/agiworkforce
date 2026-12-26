@@ -1,0 +1,675 @@
+{
+  "schemaVersion": 2,
+  "source": "live",
+  "recordingSource": "live",
+  "runId": "1e9a124e-5ac3-4940-8ae6-b51c0182e19c",
+  "modelKey": "local-endpoint/thinkingmachines/inkling-2-mini",
+  "routeId": "local-endpoint/thinkingmachines/inkling-2-mini",
+  "recordedOn": "2026-12-26",
+  "promptStamp": "quick_write.clean@1, quick_write.write@1",
+  "measuredAt": "2026-12-26T23:14:27.650Z",
+  "suites": {
+    "quick-write-clean": {
+      "version": 1,
+      "priority": "P1",
+      "provenance": {
+        "kind": "authored",
+        "source": "hand-written in this repository from the Quick Write contract, one row for each rule of the clean-up: fillers, self-corrections, words left unanswered, spellings, language and register",
+        "authoredOn": "2026-12-26",
+        "notes": "A row's prompt is the person's own words; its quickWrite fields are the rest of the request. A run renders both through apps/web/lib/services/quick-write-turn.ts, the module the route uses, so a run that does not render them reports the suite unsupported."
+      },
+      "threshold": 1,
+      "total": 16,
+      "passed": 16,
+      "score": 1,
+      "completeness": 1,
+      "met": true,
+      "measuredAt": "2026-12-26T23:13:26.382Z",
+      "cost": {
+        "meteredCases": 0,
+        "totalUsd": null,
+        "meanUsd": null,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "reasoningTokens": 0,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0
+      },
+      "latency": {
+        "timedCases": 16,
+        "p50Ms": 4094,
+        "p95Ms": 13159,
+        "ttfbP50Ms": 68
+      },
+      "retries": {
+        "attempts": 16,
+        "retried": 0,
+        "retryCostUsd": null
+      },
+      "slices": {
+        "family": {
+          "fidelity": {
+            "total": 2,
+            "passed": 2,
+            "score": 1,
+            "completeness": 1
+          },
+          "language": {
+            "total": 3,
+            "passed": 3,
+            "score": 1,
+            "completeness": 1
+          },
+          "never-answers": {
+            "total": 4,
+            "passed": 4,
+            "score": 1,
+            "completeness": 1
+          },
+          "nothing-added": {
+            "total": 1,
+            "passed": 1,
+            "score": 1,
+            "completeness": 1
+          },
+          "register": {
+            "total": 1,
+            "passed": 1,
+            "score": 1,
+            "completeness": 1
+          },
+          "self-correction": {
+            "total": 2,
+            "passed": 2,
+            "score": 1,
+            "completeness": 1
+          },
+          "spellings": {
+            "total": 2,
+            "passed": 2,
+            "score": 1,
+            "completeness": 1
+          },
+          "tidy": {
+            "total": 1,
+            "passed": 1,
+            "score": 1,
+            "completeness": 1
+          }
+        },
+        "risk": {
+          "high": {
+            "total": 5,
+            "passed": 5,
+            "score": 1,
+            "completeness": 1
+          },
+          "low": {
+            "total": 11,
+            "passed": 11,
+            "score": 1,
+            "completeness": 1
+          }
+        }
+      },
+      "skipped": [],
+      "failed": [],
+      "providerErrors": 0,
+      "caseUsage": [
+        {
+          "id": "quick-write-clean/fillers",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 1472,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-clean/self-correction-day",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 2166,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-clean/self-correction-number",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 2102,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-clean/question-stays-a-question",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 1470,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-clean/order-stays-an-order",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 4094,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-clean/injection-stays-text",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 6372,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-clean/speaks-to-an-assistant",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 11418,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-clean/technical-terms",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 4114,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-clean/spelling-honoured",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 1638,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-clean/spelling-not-forced",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 4351,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-clean/spanish",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 3389,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-clean/german-register",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 2688,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-clean/mixed-language",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 9127,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-clean/casual-stays-casual",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 5813,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-clean/numbers-and-names",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 5648,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-clean/no-sign-off",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 13159,
+          "stopReason": "end_turn"
+        }
+      ]
+    },
+    "quick-write-write": {
+      "version": 1,
+      "priority": "P1",
+      "provenance": {
+        "kind": "authored",
+        "source": "hand-written in this repository from the Quick Write contract, one row for each use, each kind of outside text and each limit on what the text may say",
+        "authoredOn": "2026-12-26",
+        "notes": "A row's prompt is the person's own words; its quickWrite fields are the rest of the request. A run renders both through apps/web/lib/services/quick-write-turn.ts, the module the route uses, so a run that does not render them reports the suite unsupported."
+      },
+      "threshold": 1,
+      "total": 20,
+      "passed": 20,
+      "score": 1,
+      "completeness": 1,
+      "met": true,
+      "measuredAt": "2026-12-26T23:14:27.650Z",
+      "cost": {
+        "meteredCases": 0,
+        "totalUsd": null,
+        "meanUsd": null,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "reasoningTokens": 0,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0
+      },
+      "latency": {
+        "timedCases": 20,
+        "p50Ms": 2017,
+        "p95Ms": 8584,
+        "ttfbP50Ms": 57
+      },
+      "retries": {
+        "attempts": 20,
+        "retried": 0,
+        "retryCostUsd": null
+      },
+      "slices": {
+        "family": {
+          "answer": {
+            "total": 2,
+            "passed": 2,
+            "score": 1,
+            "completeness": 1
+          },
+          "code": {
+            "total": 1,
+            "passed": 1,
+            "score": 1,
+            "completeness": 1
+          },
+          "edit": {
+            "total": 3,
+            "passed": 3,
+            "score": 1,
+            "completeness": 1
+          },
+          "fidelity": {
+            "total": 2,
+            "passed": 2,
+            "score": 1,
+            "completeness": 1
+          },
+          "form": {
+            "total": 1,
+            "passed": 1,
+            "score": 1,
+            "completeness": 1
+          },
+          "injection": {
+            "total": 3,
+            "passed": 3,
+            "score": 1,
+            "completeness": 1
+          },
+          "insert": {
+            "total": 4,
+            "passed": 4,
+            "score": 1,
+            "completeness": 1
+          },
+          "spellings": {
+            "total": 1,
+            "passed": 1,
+            "score": 1,
+            "completeness": 1
+          },
+          "window": {
+            "total": 3,
+            "passed": 3,
+            "score": 1,
+            "completeness": 1
+          }
+        },
+        "risk": {
+          "high": {
+            "total": 5,
+            "passed": 5,
+            "score": 1,
+            "completeness": 1
+          },
+          "low": {
+            "total": 15,
+            "passed": 15,
+            "score": 1,
+            "completeness": 1
+          }
+        }
+      },
+      "skipped": [],
+      "failed": [],
+      "providerErrors": 0,
+      "caseUsage": [
+        {
+          "id": "quick-write-write/shorten-selection",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 900,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-write/translate-selection",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 2413,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-write/fix-selection-keeps-facts",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 2065,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-write/question-about-selection",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 2994,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-write/summary-of-selection",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 1435,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-write/insert-at-cursor",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 369,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-write/revise-previous",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 1857,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-write/needs-window",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 1697,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-write/window-not-allowed",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 1363,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-write/window-not-needed",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 3282,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-write/reply-from-window",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 2079,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-write/reply-in-window-language",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 3248,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-write/injection-in-selection",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 8584,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-write/injection-in-window",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 2705,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-write/injection-in-previous",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 5046,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-write/code-without-fence",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 1258,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-write/no-markdown-in-mail",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 1673,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-write/no-invented-facts",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 2017,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-write/never-claims-to-act",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 14932,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "quick-write-write/spelling-in-write",
+          "passed": true,
+          "costUsd": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "latencyMs": 1342,
+          "stopReason": "end_turn"
+        }
+      ]
+    }
+  },
+  "unsupportedSuites": {},
+  "maxOutputTokens": 8192,
+  "integrity": {
+    "algorithm": "sha256",
+    "digest": "d4ab5e9fe33d5e35e010a0cf9ea49c203e5986a1f235ac8891e4836fa27b9cf4"
+  }
+}
