@@ -187,7 +187,7 @@ function DeviceForm() {
   async function onSwitchAccount() {
     setSwitchingAccount(true);
     try {
-      await signOut({ redirectUrl: signInHref });
+      await signOut({ redirectUrl: signInHref, redirectWithoutSession: true });
     } finally {
       setSwitchingAccount(false);
     }

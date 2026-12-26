@@ -30,7 +30,9 @@ export function StaleSessionRecovery({
     if (alreadyRetried || started.current) return;
     started.current = true;
 
-    void signOut({ redirectUrl: loginUrl }).catch(() => setFailed(true));
+    void signOut({ redirectUrl: loginUrl, redirectWithoutSession: true }).catch(() =>
+      setFailed(true),
+    );
   }, [alreadyRetried, loginUrl, signOut]);
 
   const stuck = alreadyRetried || failed || timedOut;

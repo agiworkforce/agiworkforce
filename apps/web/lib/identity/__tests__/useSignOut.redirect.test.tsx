@@ -45,19 +45,45 @@ afterEach(() => {
 });
 
 describe('where a sign-out sends the page', () => {
-  it('goes to the redirect itself when there is no session to end', async () => {
+  it.each([undefined, { sessions: [] }])(
+    'goes to the redirect itself when asked to and there is no session to end',
+    async (client) => {
+      clerk.client = client;
+      const { result } = renderHook(useSignOut);
+
+      await result.current({ redirectUrl: '/login?authRetry=1', redirectWithoutSession: true });
+
+      expect(replace).toHaveBeenCalledExactlyOnceWith('/login?authRetry=1');
+      expect(clerk.signOut).toHaveBeenCalledExactlyOnceWith({ redirectUrl: '/login?authRetry=1' });
+    },
+  );
+
+  it('goes there when the one session it was asked to end is already gone', async () => {
+    clerk.client = { sessions: [{ id: 'session-2' }] };
     const { result } = renderHook(useSignOut);
 
-    await result.current({ redirectUrl: '/login?authRetry=1' });
+    await result.current({
+      redirectUrl: '/login',
+      sessionId: 'session-1',
+      redirectWithoutSession: true,
+    });
 
-    expect(replace).toHaveBeenCalledExactlyOnceWith('/login?authRetry=1');
+    expect(replace).toHaveBeenCalledExactlyOnceWith('/login');
+  });
+
+  it('does not override where a log out that already ran is going', async () => {
+    const { result } = renderHook(useSignOut);
+
+    await result.current({ redirectUrl: '/login' });
+
+    expect(replace).not.toHaveBeenCalled();
   });
 
   it('leaves the move to the sign-out that ends a session', async () => {
     clerk.client = { sessions: [{ id: 'session-1' }] };
     const { result } = renderHook(useSignOut);
 
-    await result.current({ redirectUrl: '/login' });
+    await result.current({ redirectUrl: '/login', redirectWithoutSession: true });
 
     expect(clerk.signOut).toHaveBeenCalledExactlyOnceWith({ redirectUrl: '/login' });
     expect(replace).not.toHaveBeenCalled();
@@ -67,7 +93,7 @@ describe('where a sign-out sends the page', () => {
     clerk.loaded = false;
     clerk.client = undefined;
     const { result } = renderHook(useSignOut);
-    const signedOut = result.current({ redirectUrl: '/login' });
+    const signedOut = result.current({ redirectUrl: '/login', redirectWithoutSession: true });
     await vi.waitFor(() => expect(listeners.size).toBe(1));
 
     settle('loading');

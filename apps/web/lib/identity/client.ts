@@ -49,6 +49,8 @@ export interface IdentityCurrentUserState {
 export interface IdentitySignOutOptions {
   redirectUrl?: string;
   sessionId?: string;
+  /** Goes to `redirectUrl` even when the session has already ended and the SDK would stay put. */
+  redirectWithoutSession?: boolean;
 }
 
 export type IdentitySignOut = (options?: IdentitySignOutOptions) => Promise<void>;
@@ -137,16 +139,17 @@ function identityReady(clerk: ReturnType<typeof useClerk>): Promise<void> {
 }
 
 /**
- * The SDK resolves a sign-out asked for before it has loaded without having ended anything, and one
- * with no session to end without going to `redirectUrl`. A page that waits to be sent on would wait
- * for ever, so this waits for the SDK and goes there itself.
+ * The SDK resolves a sign-out asked for before it has loaded without having ended anything, so this
+ * waits for it. With no session to end it also resolves without going to `redirectUrl`; a page that
+ * only waits to be sent on asks for `redirectWithoutSession`. A caller that has just run `logout()`
+ * must not: that sign-out is already on its way to its own destination.
  */
 export function useSignOut(): IdentitySignOut {
   const clerk = useClerk();
   return useCallback(
-    async (options?: IdentitySignOutOptions) => {
-      const redirectUrl = signedOutRedirectUrl(options?.redirectUrl, getHostBridge() !== null);
-      if (options?.sessionId === undefined) {
+    async ({ redirectWithoutSession = false, ...options }: IdentitySignOutOptions = {}) => {
+      const redirectUrl = signedOutRedirectUrl(options.redirectUrl, getHostBridge() !== null);
+      if (options.sessionId === undefined) {
         try {
           const { disableWebPush } = await import('@/features/notifications/lib/web-push-client');
           await disableWebPush();
@@ -155,9 +158,15 @@ export function useSignOut(): IdentitySignOut {
         }
       }
       await identityReady(clerk);
-      const nothingToEnd = clerk.client?.sessions.length === 0;
+      const { sessionId } = options;
+      const sessions = clerk.client?.sessions ?? [];
+      const nothingToEnd =
+        sessionId === undefined
+          ? sessions.length === 0
+          : !sessions.some((session) => session.id === sessionId);
       await clerk.signOut(redirectUrl === undefined ? options : { ...options, redirectUrl });
-      if (nothingToEnd && redirectUrl !== undefined) window.location.replace(redirectUrl);
+      if (redirectWithoutSession && nothingToEnd && redirectUrl !== undefined)
+        window.location.replace(redirectUrl);
     },
     [clerk],
   );

@@ -289,6 +289,7 @@ export function StepUpDialog({
     setBusy(true);
     void signOut({
       redirectUrl: signInAgainUrl(),
+      redirectWithoutSession: true,
       ...(authority ? { sessionId: authority.session.sessionId } : {}),
     });
   }, [authority, signOut]);
