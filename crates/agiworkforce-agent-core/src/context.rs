@@ -69,6 +69,9 @@ pub struct ContextCompactionConfig {
     pub preserve_recent_messages: usize,
     pub max_tool_result_tokens: usize,
     pub summary_instruction: String,
+    /// What a summary must not lose, such as the agent's to-do list. It opens
+    /// the summary word for word, so shortening the summary keeps it longest.
+    pub carried_note: Option<String>,
 }
 
 impl Default for ContextCompactionConfig {
@@ -82,8 +85,26 @@ impl Default for ContextCompactionConfig {
             preserve_recent_messages: 8,
             max_tool_result_tokens: 1_000,
             summary_instruction: DEFAULT_SUMMARY_INSTRUCTION.to_string(),
+            carried_note: None,
         }
     }
+}
+
+/// A turn that is still being worked on, by where it stands in the history.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RunningTurn {
+    /// The person's message the turn answers. It is never summarized.
+    pub opening: usize,
+    /// The first message the model has not read yet. No tool output from here
+    /// on is shortened, or the model would ask for the same output again.
+    pub unread_from: usize,
+}
+
+#[derive(Debug, Clone)]
+pub struct RunningTurnCompaction {
+    pub result: ContextCompactionResult,
+    /// Where the turn's opening message stands in `result.messages`.
+    pub opening: usize,
 }
 
 #[derive(Debug, Clone)]
@@ -357,7 +378,7 @@ pub async fn compact_context(
 
     let mut compacted = Vec::with_capacity(pruned.len() - prefix.len() + 1);
     compacted.extend_from_slice(&pruned[..summary_index]);
-    compacted.push(summary_message(&summary));
+    compacted.push(summary_message(&with_carried_note(&summary, config)));
     compacted.extend_from_slice(&pruned[split_index..]);
 
     let drop_oldest: fn(&mut Vec<Message>, usize) -> bool = if within_one_turn {
@@ -409,6 +430,186 @@ pub async fn compact_context(
         after,
         summary_source,
         stages,
+    }
+}
+
+/// Make room between two model requests of a turn that is still running.
+///
+/// Turns before it are summarized first, then the early steps of the turn
+/// itself. Its opening message and every message the person sent since stay
+/// word for word, as do the latest steps that fit, cut only at an assistant
+/// message so no tool result is parted from its call.
+pub async fn compact_running_turn(
+    messages: &[Message],
+    turn: RunningTurn,
+    config: &ContextCompactionConfig,
+    usage_anchor: Option<ContextUsageAnchor>,
+    summarizer: Option<&dyn ContextSummarizer>,
+) -> RunningTurnCompaction {
+    let before = budget(messages, config, usage_anchor);
+    let mut kept = messages.to_vec();
+    let mut opening = turn.opening;
+    let mut messages_compacted = 0;
+    let mut summary_source = SummarySource::None;
+    let mut summaries = Vec::new();
+    let mut pruned_any = false;
+    let mut after = before.clone();
+    if before.needs_compaction() && messages.get(opening).is_some_and(starts_a_turn) {
+        for message in kept.iter_mut().take(turn.unread_from) {
+            if tool_output_needs_pruning(message, config.max_tool_result_tokens) {
+                *message = prune_tool_outputs(message, config.max_tool_result_tokens);
+                pruned_any = true;
+            }
+        }
+        after = budget(&kept, config, usage_anchor);
+    }
+    let room = RoomForSteps::new(&before, usage_anchor);
+
+    if (pruned_any || before.needs_compaction()) && after.used_tokens > before.target_tokens {
+        let system_count = leading_system_count(&kept).min(opening);
+        let recent = split_index_at_turn_boundary(
+            &kept,
+            system_count,
+            config.preserve_recent_messages.max(1),
+        )
+        .min(opening);
+        let split = if room.fits(&kept[..system_count], &kept[recent..]) {
+            recent
+        } else {
+            opening
+        };
+        if !is_nothing_but_a_summary(&kept[system_count..split]) {
+            let earlier: Vec<Message> = kept[system_count..split].to_vec();
+            let (summary, source) = summarize(&earlier, config, summarizer).await;
+            summary_source = source;
+            messages_compacted += earlier.len();
+            kept.splice(
+                system_count..split,
+                [summary_message(&with_carried_note(&summary, config))],
+            );
+            opening = opening + 1 - earlier.len();
+            summaries.push(system_count);
+            after = budget(&kept, config, usage_anchor);
+        }
+    }
+
+    if before.needs_compaction()
+        && after.used_tokens > before.target_tokens
+        && let Some(cut) = recent_steps_start(&kept, opening, &room, config)
+    {
+        let (said, worked): (Vec<Message>, Vec<Message>) = kept[opening + 1..cut]
+            .iter()
+            .cloned()
+            .partition(starts_a_turn);
+        if !is_nothing_but_a_summary(&worked) {
+            let (summary, source) = summarize(&worked, config, summarizer).await;
+            summary_source = source;
+            messages_compacted += worked.len();
+            let summary_index = opening + 1 + said.len();
+            kept.splice(
+                opening + 1..cut,
+                said.into_iter()
+                    .chain([summary_message(&with_carried_note(&summary, config))]),
+            );
+            summaries.push(summary_index);
+            after = budget(&kept, config, usage_anchor);
+        }
+    }
+
+    for index in summaries.into_iter().rev() {
+        if after.used_tokens > before.target_tokens {
+            truncate_summary_to_target(&mut kept, index, &after, usage_anchor);
+            after = budget(&kept, config, usage_anchor);
+        }
+    }
+
+    RunningTurnCompaction {
+        result: ContextCompactionResult {
+            messages: kept,
+            compacted: pruned_any || messages_compacted > 0,
+            messages_compacted,
+            before,
+            after,
+            summary_source,
+            stages: vec![
+                CompactionStage::Account,
+                CompactionStage::PruneToolOutputs,
+                CompactionStage::SplitHistory,
+                CompactionStage::SummarizePrefix,
+                CompactionStage::FitTarget,
+            ],
+        },
+        opening,
+    }
+}
+
+/// How much of a history can stay word for word beside a summary.
+struct RoomForSteps {
+    estimated_tokens: usize,
+}
+
+impl RoomForSteps {
+    /// The most a summary is asked to be.
+    const SUMMARY_TOKENS: usize = 2_048;
+
+    fn new(before: &ContextBudget, usage_anchor: Option<ContextUsageAnchor>) -> Self {
+        let scale = usage_scale(usage_anchor).unwrap_or(1.0);
+        let target = (before.target_tokens as f64 / scale).floor() as usize;
+        Self {
+            estimated_tokens: target.saturating_sub(Self::SUMMARY_TOKENS.min(target / 4)),
+        }
+    }
+
+    fn fits(&self, ahead: &[Message], recent: &[Message]) -> bool {
+        estimate_context_tokens(ahead) + estimate_context_tokens(recent) <= self.estimated_tokens
+    }
+}
+
+/// Where the steps kept word for word begin: the earliest assistant message
+/// among the recent ones from which everything still fits, or the latest one
+/// when none does. `None` when the turn has no step before that to summarize.
+fn recent_steps_start(
+    messages: &[Message],
+    opening: usize,
+    room: &RoomForSteps,
+    config: &ContextCompactionConfig,
+) -> Option<usize> {
+    let first_step = opening + 1;
+    let earliest = (first_step + 1).max(
+        messages
+            .len()
+            .saturating_sub(config.preserve_recent_messages.max(1)),
+    );
+    let steps = |from: usize| {
+        (from..messages.len()).filter(|index| {
+            messages
+                .get(*index)
+                .is_some_and(|message| message.role == "assistant")
+        })
+    };
+    let said: Vec<Message> = messages[first_step..]
+        .iter()
+        .filter(|message| starts_a_turn(message))
+        .cloned()
+        .collect();
+    let ahead = estimate_context_tokens(&messages[..first_step]) + estimate_context_tokens(&said);
+    steps(earliest)
+        .find(|index| ahead + estimate_context_tokens(&messages[*index..]) <= room.estimated_tokens)
+        .or_else(|| steps(first_step + 1).next_back())
+}
+
+fn is_nothing_but_a_summary(messages: &[Message]) -> bool {
+    match messages {
+        [] => true,
+        [only] => only.text_content().starts_with(UNTRUSTED_SUMMARY_MARKER),
+        _ => false,
+    }
+}
+
+fn with_carried_note(summary: &str, config: &ContextCompactionConfig) -> String {
+    match config.carried_note.as_deref().map(str::trim) {
+        Some(note) if !note.is_empty() => format!("{note}\n\n{summary}"),
+        _ => summary.to_string(),
     }
 }
 
@@ -585,7 +786,7 @@ fn remove_oldest_kept_round(messages: &mut Vec<Message>, summary_index: usize) -
 /// Whether what follows can stand without what came before it. Tool results
 /// travel as `user` messages, and one kept without the call it answers is a
 /// history a provider refuses, so only a person's own message starts a turn.
-fn starts_a_turn(message: &Message) -> bool {
+pub fn starts_a_turn(message: &Message) -> bool {
     message.role == "user" && !holds_a_tool_result(message)
 }
 
@@ -1201,5 +1402,130 @@ mod tests {
         let content = result.messages[1].text_content();
         assert_single_boundary(&content);
         assert!(content.contains("\u{27e6}END UNTRUSTED HISTORICAL SUMMARY\u{27e7}"));
+    }
+
+    fn step(round: usize, output: usize) -> [Message; 2] {
+        let id = format!("call-{round}");
+        [
+            Message::blocks(
+                "assistant",
+                vec![ContentBlock::ToolUse {
+                    id: id.clone(),
+                    name: "read_file".to_string(),
+                    input: serde_json::json!({ "path": format!("src/part_{round}.rs") }),
+                }],
+            ),
+            Message::blocks(
+                "user",
+                vec![ContentBlock::ToolResult {
+                    tool_use_id: id,
+                    content: "y".repeat(output),
+                    is_error: false,
+                }],
+            ),
+        ]
+    }
+
+    fn written(messages: &[Message]) -> serde_json::Value {
+        serde_json::to_value(messages).expect("messages serialize")
+    }
+
+    fn running_config() -> ContextCompactionConfig {
+        ContextCompactionConfig {
+            context_window_tokens: 4_000,
+            reserved_output_tokens: 400,
+            max_tool_result_tokens: 200,
+            carried_note: Some("To-do list: 1. port the importer".to_string()),
+            ..ContextCompactionConfig::default()
+        }
+    }
+
+    #[tokio::test]
+    async fn a_running_turn_keeps_what_the_person_said_and_what_it_has_not_read() {
+        let mut history = vec![
+            Message::text("system", "trusted system policy"),
+            Message::text("user", "an earlier request"),
+            Message::text("assistant", "an earlier answer"),
+            Message::text("user", "refactor the importer"),
+        ];
+        for round in 0..6 {
+            history.extend(step(round, 800));
+        }
+        history.push(Message::text("user", "and keep the old name"));
+        for round in 6..20 {
+            history.extend(step(round, 800));
+        }
+        history.extend(step(20, 2_400));
+        let unread_from = history.len() - 1;
+
+        let RunningTurnCompaction { result, opening } = compact_running_turn(
+            &history,
+            RunningTurn {
+                opening: 3,
+                unread_from,
+            },
+            &running_config(),
+            None,
+            None,
+        )
+        .await;
+
+        let texts: Vec<String> = result.messages.iter().map(Message::text_content).collect();
+        assert_eq!(texts[opening], "refactor the importer");
+        assert_eq!(texts[opening + 1], "and keep the old name");
+        assert!(texts[opening + 2].contains("To-do list: 1. port the importer"));
+        assert_eq!(
+            written(&result.messages[result.messages.len() - 1..]),
+            written(&history[history.len() - 1..]),
+            "unread output was cut"
+        );
+        assert_eq!(orphan_results(&result.messages), Vec::<String>::new());
+        assert!(result.after.used_tokens <= result.before.target_tokens);
+        assert!(!result.after.needs_compaction());
+    }
+
+    #[tokio::test]
+    async fn a_running_turn_with_only_a_summary_behind_it_reports_no_progress() {
+        let mut history = vec![
+            Message::text("system", "trusted system policy"),
+            Message::text("user", "refactor the importer"),
+            summary_message("the early rounds"),
+        ];
+        history.extend(step(0, 9_000));
+
+        let compaction = compact_running_turn(
+            &history,
+            RunningTurn {
+                opening: 1,
+                unread_from: history.len() - 1,
+            },
+            &running_config(),
+            None,
+            None,
+        )
+        .await;
+
+        assert!(!compaction.result.compacted);
+        assert_eq!(written(&compaction.result.messages), written(&history));
+        assert_eq!(compaction.opening, 1);
+    }
+
+    #[tokio::test]
+    async fn a_running_turn_that_fits_is_left_alone() {
+        let mut history = vec![Message::text("user", "refactor the importer")];
+        history.extend(step(0, 900));
+        let compaction = compact_running_turn(
+            &history,
+            RunningTurn {
+                opening: 0,
+                unread_from: history.len(),
+            },
+            &running_config(),
+            None,
+            None,
+        )
+        .await;
+        assert!(!compaction.result.compacted);
+        assert_eq!(written(&compaction.result.messages), written(&history));
     }
 }
