@@ -1137,6 +1137,26 @@ impl CliDeveloperSessionHost {
             .clone()
     }
 
+    /// The thread's files, for cutting its conversation. A summary holds them
+    /// for minutes, longer than a caller waits, so a cut is refused while one
+    /// runs instead of landing after its caller was told it failed.
+    async fn thread_files_unless_summarizing(
+        &self,
+        thread_id: &str,
+    ) -> Result<OwnedMutexGuard<()>, DeveloperSessionHostError> {
+        let summarizing = self
+            .compactions
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .contains_key(thread_id);
+        if summarizing {
+            return Err(DeveloperSessionHostError::conflict(
+                "This session is being summarized. Go back to an earlier point once that finishes, or stop it first.",
+            ));
+        }
+        Ok(self.thread_files(thread_id).lock_owned().await)
+    }
+
     /// Wait for every turn start, after-checkpoint, revert and stage in this
     /// workspace, then hold it so no turn can start until the guard drops.
     async fn lock_workspace_files(
@@ -1342,21 +1362,23 @@ impl CliDeveloperSessionHost {
         Ok((path, fingerprint, managed))
     }
 
+    /// Read the session file again when another process saved it. Answers
+    /// whether that brought messages this session did not hold.
     async fn refresh_from_disk(
         &self,
         thread_id: &str,
         session: &Arc<Mutex<AgentSession>>,
         taken_over: bool,
-    ) -> Result<(), DeveloperSessionHostError> {
+    ) -> Result<bool, DeveloperSessionHostError> {
         let (path, loaded) = {
             let agent = session.lock().await;
             (agent.managed_session_path.clone(), agent.loaded_fingerprint)
         };
         let Some(path) = path else {
-            return Ok(());
+            return Ok(false);
         };
         if !taken_over && crate::runtime::session::session_fingerprint(&path) == loaded {
-            return Ok(());
+            return Ok(false);
         }
         let (refreshed_path, fingerprint, managed) = self.read_session_file(thread_id).await?;
         require_execution_thread_id(thread_id, &managed)?;
@@ -1365,18 +1387,26 @@ impl CliDeveloperSessionHost {
                 "The persisted thread path changed while it was being reloaded",
             ));
         }
-        {
+        let brought_messages = {
             let mut agent = session.lock().await;
+            let stored = serde_json::to_value(&managed.messages).map_err(internal_error)?;
+            let held = agent
+                .managed_session
+                .as_ref()
+                .map(|held| serde_json::to_value(&held.messages))
+                .transpose()
+                .map_err(internal_error)?;
             agent
                 .load_managed_conversation(managed, path)
                 .map_err(invalid_request)?;
             agent.loaded_fingerprint = fingerprint;
-        }
+            held.is_some_and(|held| held != stored)
+        };
         self.emit(
             method::THREAD_RELOADED,
             serde_json::json!({ "threadId": thread_id }),
         );
-        Ok(())
+        Ok(brought_messages)
     }
 
     async fn build_agent(
@@ -2216,7 +2246,7 @@ impl CliDeveloperSessionHost {
         .ok()
         .flatten();
         if let Some(local) = &local {
-            let linked = !local.hosted_message_ids.is_empty()
+            let linked = local.names_account_messages()
                 || crate::cloud::account_holds_conversation(privacy, thread_id);
             if !linked {
                 return;
@@ -2264,6 +2294,25 @@ impl CliDeveloperSessionHost {
                 }
             },
         };
+        self.save_account_conversation(thread_id, conversation, copy)
+            .await;
+    }
+
+    /// Saving while a turn or a summary has the thread would make that one's
+    /// own save look like another process's, so the account's messages are
+    /// left for the next time the thread is opened.
+    async fn save_account_conversation(
+        &self,
+        thread_id: &str,
+        conversation: crate::cloud::chat::HostedConversation,
+        copy: crate::sessions::HostedCopy,
+    ) {
+        let Ok(_thread_files) = self.thread_files(thread_id).try_lock_owned() else {
+            return;
+        };
+        if self.running_turns.lock().await.contains_key(thread_id) {
+            return;
+        }
         let base_dir = self.store.base_dir().to_path_buf();
         let adopted = tokio::task::spawn_blocking(move || {
             let conn = crate::sessions::open_db_in(base_dir)?;
@@ -3352,7 +3401,7 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                 session.context_truncated_to(count);
             }
             if title.is_some() {
-                session.title = title;
+                session.set_title(title);
             }
             session.created_by = Some(created_by);
             session.client = Some(client_name);
@@ -3393,6 +3442,8 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
         let session = self.load_execution_agent(&params.thread_id).await?;
         let path = self.persisted_session_path(&params.thread_id).await?;
         self.refuse_foreign_writer(&params.thread_id, &path, "summarized")?;
+        self.refresh_from_disk(&params.thread_id, &session, false)
+            .await?;
         let mut agent = session.lock().await;
         agent.validate_privacy_boundary().map_err(invalid_request)?;
         let keep = match params.from_turn_id.as_deref() {
@@ -3575,20 +3626,36 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
             })?
             .to_string();
         let new_title = title.clone();
-        tokio::task::spawn_blocking(move || {
+        let live = self.sessions.lock().await.get(&params.thread_id).cloned();
+        let mut live_agent = match live.as_ref() {
+            Some(session) => Some(session.lock().await),
+            None => None,
+        };
+        let open = live_agent
+            .as_ref()
+            .and_then(|agent| agent.managed_session.as_ref())
+            .map(|managed| managed.persistence.clone());
+        // Turns another process added since this copy was read are still to be
+        // loaded, so only a copy that matched the file may follow the rename.
+        let followed = tokio::task::spawn_blocking(move || {
             let conn = crate::sessions::open_db_in(base_dir)?;
-            crate::sessions::rename_session(&conn, &rename_path, &new_title)
+            crate::sessions::rename_open_session(&conn, &rename_path, &new_title, open.as_ref())
         })
         .await
         .map_err(internal_error)?
         .map_err(invalid_request)?;
-        if let Some(session) = self.sessions.lock().await.get(&params.thread_id).cloned() {
-            let mut agent = session.lock().await;
+        if let Some(agent) = live_agent.as_mut() {
             if let Some(managed) = agent.managed_session.as_mut() {
-                managed.title = Some(title.clone());
+                match followed.as_ref() {
+                    Some(renamed) => managed.adopt_rename(renamed),
+                    None => managed.set_title(Some(title.clone())),
+                }
             }
-            agent.loaded_fingerprint = crate::runtime::session::session_fingerprint(&path);
+            if followed.is_some() {
+                agent.loaded_fingerprint = crate::runtime::session::session_fingerprint(&path);
+            }
         }
+        drop(live_agent);
 
         let store = self.store.clone();
         let thread_id = params.thread_id.clone();
@@ -3944,6 +4011,9 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
         // edits, so it waits out a revert or stage and refuses while a turn in
         // any thread runs, as `thread/revert` does. Taken before the table of
         // running turns, the order a turn's finish takes them in.
+        let _thread_files = self
+            .thread_files_unless_summarizing(&params.thread_id)
+            .await?;
         let _workspace_files = if matches!(mode, crate::agent::RewindMode::Conversation) {
             None
         } else {
@@ -3967,15 +4037,25 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
         let taken_over = self
             .claim_writer_for_turn(&params.thread_id, &session_path)
             .await?;
-        self.refresh_from_disk(&params.thread_id, &session, taken_over)
+        let brought_messages = self
+            .refresh_from_disk(&params.thread_id, &session, taken_over)
             .await?;
+        if brought_messages && !matches!(mode, crate::agent::RewindMode::Code) {
+            crate::runtime::session::keep_session_copy(&session_path).map_err(internal_error)?;
+        }
         let (outcome, persisted, forked_id) = {
             let mut agent = session.lock().await;
             let forked_id = if let Some(index) = params.checkpoint_index.filter(|_| fork) {
                 let mut branch = agent
                     .forked_at_checkpoint(index as usize, session_path)
                     .map_err(invalid_request)?;
-                branch.title = clean_title(branch.title.map(|title| format!("{title} (fork)")));
+                let named = clean_title(
+                    branch
+                        .title
+                        .as_deref()
+                        .map(|title| format!("{title} (fork)")),
+                );
+                branch.set_title(named);
                 self.store.save(&branch).map_err(internal_error)?;
                 Some(branch.session_id)
             } else {
@@ -6596,6 +6676,10 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
     ) -> Result<ThreadRevertResponse, DeveloperSessionHostError> {
         let _admission = self.admit_request().await?;
         self.validate_execution_thread(&params.thread_id).await?;
+        // The thread before the workspace, the order a turn's finish takes them.
+        let _thread_files = self
+            .thread_files_unless_summarizing(&params.thread_id)
+            .await?;
         let _workspace_files = self.lock_workspace_files(&params.thread_id).await?;
         let session = self.load_execution_agent(&params.thread_id).await?;
         let restores_conversation = params.restore.restores_conversation();
@@ -6603,6 +6687,12 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
             let path = self.persisted_session_path(&params.thread_id).await?;
             self.refuse_foreign_writer(&params.thread_id, &path, "reverted")?;
         }
+        // Cut from the turns the file holds now, or saving the shorter
+        // conversation would drop what another process added to it.
+        let brought_messages = restores_conversation
+            && self
+                .refresh_from_disk(&params.thread_id, &session, false)
+                .await?;
         let mut params = params;
         if let Some(index) = params.checkpoint_index {
             let message_count = session
@@ -6645,6 +6735,13 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
         let messages_removed = mark
             .as_ref()
             .map_or(0, |mark| agent.messages.len() - mark.message_count);
+        // Nobody has been shown the messages this reload brought, so the cut
+        // leaves a copy that still has them.
+        if brought_messages && messages_removed > 0 && !params.preview {
+            if let Some(path) = agent.managed_session_path.as_deref() {
+                crate::runtime::session::keep_session_copy(path).map_err(internal_error)?;
+            }
+        }
         let outcome = if params.restore.restores_code() {
             Some(
                 review::rewind_files(
@@ -9388,6 +9485,554 @@ mod tests {
         let failure = failure_of(&refused);
         assert_eq!(failure.code, TurnFailureCode::ProviderUnavailable);
         assert_eq!(failure.provider.as_deref(), Some("lmstudio"));
+    }
+
+    async fn kept_copies_after_a_turn(
+        host: &CliDeveloperSessionHost,
+        thread_id: &str,
+    ) -> Vec<PathBuf> {
+        let session = host
+            .sessions
+            .lock()
+            .await
+            .get(thread_id)
+            .cloned()
+            .expect("live session");
+        let mut agent = session.lock().await;
+        agent
+            .messages
+            .push(crate::models::Message::text("user", "hello"));
+        agent.persist_managed_session().expect("save the turn");
+        let path = agent.managed_session_path.clone().expect("session file");
+        crate::runtime::session_control::kept_copies_of(&path)
+    }
+
+    #[tokio::test]
+    async fn a_new_thread_saves_its_turns_without_keeping_a_copy_of_itself() {
+        let (base, server) = crate::local_models::tests::serve_local_fixture(
+            crate::local_models::tests::ollama_fixture(&[("chat-fixture:latest", &["completion"])]),
+        )
+        .await;
+        let (host, _store, workspace, _store_dir) = local_thread_host(&base);
+        let thread = host
+            .start_thread(local_thread_params(&workspace, None), vscode_client())
+            .await
+            .expect("a local thread");
+        server.abort();
+
+        assert_eq!(
+            kept_copies_after_a_turn(&host, &thread.id).await,
+            Vec::<PathBuf>::new(),
+            "no other process wrote this session"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_renamed_thread_keeps_its_title_and_no_copy_of_itself() {
+        let (base, server) = crate::local_models::tests::serve_local_fixture(
+            crate::local_models::tests::ollama_fixture(&[("chat-fixture:latest", &["completion"])]),
+        )
+        .await;
+        let (host, store, workspace, _store_dir) = local_thread_host(&base);
+        let thread = host
+            .start_thread(local_thread_params(&workspace, None), vscode_client())
+            .await
+            .expect("a local thread");
+        server.abort();
+        host.rename_thread(ThreadRenameParams {
+            thread_id: thread.id.clone(),
+            title: "Checkout tax".to_string(),
+        })
+        .await
+        .expect("rename");
+
+        assert_eq!(
+            kept_copies_after_a_turn(&host, &thread.id).await,
+            Vec::<PathBuf>::new(),
+            "no other process wrote this session"
+        );
+        let saved = store
+            .load(ManagedSessionReference::SessionId(thread.id))
+            .expect("saved thread");
+        assert_eq!(saved.title.as_deref(), Some("Checkout tax"));
+    }
+
+    #[tokio::test]
+    async fn a_rename_still_loads_the_turns_a_terminal_added_before_it() {
+        let (base, server) = crate::local_models::tests::serve_local_fixture(
+            crate::local_models::tests::ollama_fixture(&[("chat-fixture:latest", &["completion"])]),
+        )
+        .await;
+        let (host, store, workspace, _store_dir) = local_thread_host(&base);
+        let thread = host
+            .start_thread(local_thread_params(&workspace, None), vscode_client())
+            .await
+            .expect("a local thread");
+        server.abort();
+        let mut terminal = store
+            .load(ManagedSessionReference::SessionId(thread.id.clone()))
+            .expect("the terminal opens the thread");
+        terminal.messages.push(crate::models::Message::text(
+            "user",
+            "asked in the terminal",
+        ));
+        store.save(&terminal).expect("the terminal saves its turn");
+
+        host.rename_thread(ThreadRenameParams {
+            thread_id: thread.id.clone(),
+            title: "Checkout tax".to_string(),
+        })
+        .await
+        .expect("rename");
+
+        let session = host
+            .sessions
+            .lock()
+            .await
+            .get(&thread.id)
+            .cloned()
+            .expect("live session");
+        host.refresh_from_disk(&thread.id, &session, false)
+            .await
+            .expect("the next turn reads the file");
+        let agent = session.lock().await;
+        assert!(
+            agent
+                .messages
+                .iter()
+                .any(|message| message.text_content().contains("asked in the terminal")),
+            "the terminal's turn was dropped"
+        );
+        assert_eq!(
+            agent
+                .managed_session
+                .as_ref()
+                .and_then(|managed| managed.title.as_deref()),
+            Some("Checkout tax")
+        );
+    }
+
+    #[tokio::test]
+    async fn a_renamed_thread_keeps_its_title_when_a_turn_is_stopped() {
+        let (base, server) = crate::local_models::tests::serve_local_fixture(
+            crate::local_models::tests::ollama_fixture(&[("chat-fixture:latest", &["completion"])]),
+        )
+        .await;
+        let (host, store, workspace, _store_dir) = local_thread_host(&base);
+        let thread = host
+            .start_thread(local_thread_params(&workspace, None), vscode_client())
+            .await
+            .expect("a local thread");
+        server.abort();
+        // The first saved turn writes the canonical record beside the header.
+        kept_copies_after_a_turn(&host, &thread.id).await;
+        host.rename_thread(ThreadRenameParams {
+            thread_id: thread.id.clone(),
+            title: "Checkout tax".to_string(),
+        })
+        .await
+        .expect("rename");
+        let title_on_disk = || {
+            store
+                .load(ManagedSessionReference::SessionId(thread.id.clone()))
+                .expect("saved thread")
+                .title
+        };
+        assert_eq!(title_on_disk().as_deref(), Some("Checkout tax"));
+
+        let session = host
+            .sessions
+            .lock()
+            .await
+            .get(&thread.id)
+            .cloned()
+            .expect("live session");
+        let mut agent = session.lock().await;
+        agent
+            .messages
+            .push(crate::models::Message::text("user", "and then?"));
+        agent.cancel_turn("").await;
+        agent
+            .persist_managed_session()
+            .expect("save the stopped turn");
+        assert_eq!(title_on_disk().as_deref(), Some("Checkout tax"));
+    }
+
+    /// Starts a thread, lets a terminal add a turn to its file, then runs
+    /// `action` and tells whether the open agent has read that turn.
+    async fn open_agent_read_the_terminals_turn<F, Fut>(action: F) -> bool
+    where
+        F: FnOnce(Arc<CliDeveloperSessionHost>, String) -> Fut,
+        Fut: std::future::Future<Output = ()>,
+    {
+        let (base, server) = crate::local_models::tests::serve_local_fixture(
+            crate::local_models::tests::ollama_fixture(&[("chat-fixture:latest", &["completion"])]),
+        )
+        .await;
+        let (host, store, workspace, _store_dir) = local_thread_host(&base);
+        let thread = host
+            .start_thread(local_thread_params(&workspace, None), vscode_client())
+            .await
+            .expect("a local thread");
+        server.abort();
+        let mut terminal = store
+            .load(ManagedSessionReference::SessionId(thread.id.clone()))
+            .expect("the terminal opens the thread");
+        terminal.messages.push(crate::models::Message::text(
+            "user",
+            "asked in the terminal",
+        ));
+        store.save(&terminal).expect("the terminal saves its turn");
+        let host = Arc::new(host);
+        action(host.clone(), thread.id.clone()).await;
+        let session = host
+            .sessions
+            .lock()
+            .await
+            .get(&thread.id)
+            .cloned()
+            .expect("live session");
+        let agent = session.lock().await;
+        agent
+            .messages
+            .iter()
+            .any(|message| message.text_content().contains("asked in the terminal"))
+    }
+
+    #[tokio::test]
+    async fn summarizing_reads_the_turns_a_terminal_added_first() {
+        assert!(
+            open_agent_read_the_terminals_turn(|host, thread_id| async move {
+                let _ = host
+                    .compact_thread(ThreadCompactParams {
+                        thread_id,
+                        from_turn_id: None,
+                    })
+                    .await;
+            })
+            .await
+        );
+    }
+
+    #[tokio::test]
+    async fn reverting_the_conversation_reads_the_turns_a_terminal_added_first() {
+        assert!(
+            open_agent_read_the_terminals_turn(|host, thread_id| async move {
+                let _ = host
+                    .revert_thread(ThreadRevertParams {
+                        thread_id,
+                        turn_id: "turn".to_string(),
+                        preview: false,
+                        restore: ThreadRevertRestore::Conversation,
+                        also_restore: None,
+                        checkpoint_index: None,
+                    })
+                    .await;
+            })
+            .await
+        );
+    }
+
+    async fn thread_with_two_turns(
+        root: &Path,
+        store: &Path,
+    ) -> (CliDeveloperSessionHost, ThreadSummary) {
+        git_repo(root);
+        let (host, thread) = managed_thread(root, store).await;
+        let session = host.load_agent(&thread.id).await.expect("agent");
+        for turn in 1..=2 {
+            let turn_id = format!("turn-{turn}");
+            let mark = review::conversation_mark(&session.lock().await.messages);
+            assert!(
+                review::record_checkpoint(root, &thread.id, &turn_id, Phase::Before, Some(mark))
+                    .await
+            );
+            let mut agent = session.lock().await;
+            agent
+                .messages
+                .push(crate::models::Message::text("user", format!("ask {turn}")));
+            agent.messages.push(crate::models::Message::text(
+                "assistant",
+                format!("answer {turn}"),
+            ));
+            agent.persist_managed_session().expect("persist");
+            drop(agent);
+            assert!(
+                review::record_checkpoint(root, &thread.id, &turn_id, Phase::After, None).await
+            );
+        }
+        (host, thread)
+    }
+
+    fn terminal_adds_a_turn(host: &CliDeveloperSessionHost, thread_id: &str) {
+        let mut terminal = host
+            .store
+            .load(ManagedSessionReference::SessionId(thread_id.to_string()))
+            .expect("the terminal opens the thread");
+        terminal.messages.push(crate::models::Message::text(
+            "user",
+            "asked in the terminal",
+        ));
+        host.store
+            .save(&terminal)
+            .expect("the terminal saves its turn");
+    }
+
+    async fn saved_and_kept(
+        host: &CliDeveloperSessionHost,
+        thread_id: &str,
+    ) -> (Vec<String>, Vec<bool>) {
+        let path = host
+            .persisted_session_path(thread_id)
+            .await
+            .expect("session file");
+        let words = |path: &Path| {
+            ManagedSession::load_from_path(path)
+                .expect("session")
+                .messages
+                .iter()
+                .filter(|message| message.role != "system")
+                .map(crate::models::Message::text_content)
+                .collect::<Vec<_>>()
+        };
+        let kept = crate::runtime::session_control::kept_copies_of(&path)
+            .iter()
+            .map(|copy| words(copy).contains(&"asked in the terminal".to_string()))
+            .collect();
+        (words(&path), kept)
+    }
+
+    fn revert_to_turn_two(thread_id: &str, preview: bool) -> ThreadRevertParams {
+        ThreadRevertParams {
+            thread_id: thread_id.to_string(),
+            turn_id: "turn-2".to_string(),
+            preview,
+            restore: ThreadRevertRestore::Conversation,
+            also_restore: None,
+            checkpoint_index: None,
+        }
+    }
+
+    #[tokio::test]
+    async fn a_revert_keeps_a_copy_of_the_turns_nobody_here_had_read() {
+        let _serial = crate::process_tree::CHILD_SPAWNING_TESTS.lock().await;
+        let workspace = tempdir().expect("workspace");
+        let root = workspace.path().canonicalize().expect("canonical");
+        let store = tempdir().expect("store");
+        let (host, thread) = thread_with_two_turns(&root, store.path()).await;
+        terminal_adds_a_turn(&host, &thread.id);
+
+        host.revert_thread(revert_to_turn_two(&thread.id, false))
+            .await
+            .expect("revert");
+
+        let (saved, kept) = saved_and_kept(&host, &thread.id).await;
+        assert_eq!(saved, ["ask 1", "answer 1"]);
+        assert_eq!(kept, [true], "the terminal's turn is in the copy");
+    }
+
+    #[tokio::test]
+    async fn a_revert_counts_a_terminals_turns_in_its_preview_and_then_keeps_no_copy() {
+        let _serial = crate::process_tree::CHILD_SPAWNING_TESTS.lock().await;
+        let workspace = tempdir().expect("workspace");
+        let root = workspace.path().canonicalize().expect("canonical");
+        let store = tempdir().expect("store");
+        let (host, thread) = thread_with_two_turns(&root, store.path()).await;
+        terminal_adds_a_turn(&host, &thread.id);
+
+        let preview = host
+            .revert_thread(revert_to_turn_two(&thread.id, true))
+            .await
+            .expect("preview");
+        assert_eq!(preview.messages_removed, 3);
+        host.revert_thread(revert_to_turn_two(&thread.id, false))
+            .await
+            .expect("revert");
+
+        let (saved, kept) = saved_and_kept(&host, &thread.id).await;
+        assert_eq!(saved, ["ask 1", "answer 1"]);
+        assert_eq!(kept, Vec::<bool>::new());
+    }
+
+    #[tokio::test]
+    async fn a_rewind_keeps_a_copy_of_the_turns_nobody_here_had_read() {
+        let _serial = crate::process_tree::CHILD_SPAWNING_TESTS.lock().await;
+        let workspace = tempdir().expect("workspace");
+        let root = workspace.path().canonicalize().expect("canonical");
+        let store = tempdir().expect("store");
+        let (host, thread) = thread_with_two_turns(&root, store.path()).await;
+        let rewind = |message_index| {
+            host.rewind_thread(ThreadRewindParams {
+                thread_id: thread.id.clone(),
+                checkpoint_index: None,
+                message_index: Some(message_index),
+                restore: Some(ThreadRewindRestore::Conversation),
+            })
+        };
+        let index_of = |words: &str| {
+            host.store
+                .load(ManagedSessionReference::SessionId(thread.id.clone()))
+                .expect("session")
+                .messages
+                .iter()
+                .filter(|message| message.role != "system")
+                .position(|message| message.text_content() == words)
+                .and_then(|index| u32::try_from(index).ok())
+                .expect("the message")
+        };
+        terminal_adds_a_turn(&host, &thread.id);
+
+        rewind(index_of("ask 2")).await.expect("rewind");
+        let (saved, kept) = saved_and_kept(&host, &thread.id).await;
+        assert_eq!(saved, ["ask 1", "answer 1"]);
+        assert_eq!(kept, [true], "the terminal's turn is in the copy");
+
+        rewind(index_of("ask 1")).await.expect("rewind again");
+        let (saved, kept) = saved_and_kept(&host, &thread.id).await;
+        assert_eq!(saved, Vec::<String>::new());
+        assert_eq!(kept.len(), 1, "nothing new was added elsewhere");
+    }
+
+    #[tokio::test]
+    async fn a_rewind_or_revert_of_a_cloud_thread_is_not_undone_by_the_accounts_copy() {
+        let _serial = crate::process_tree::CHILD_SPAWNING_TESTS.lock().await;
+        for reverts in [false, true] {
+            let workspace = tempdir().expect("workspace");
+            let root = workspace.path().canonicalize().expect("canonical");
+            let store = tempdir().expect("store");
+            let (host, thread) = thread_with_two_turns(&root, store.path()).await;
+            let session = host.load_agent(&thread.id).await.expect("agent");
+            let snapshot = session.lock().await.cloud_snapshot().expect("snapshot");
+            let pushed = crate::cloud::chat::build_push(&snapshot, &Default::default());
+            let account = crate::cloud::chat::HostedConversation {
+                id: thread.id.clone(),
+                title: "The chat".to_string(),
+                model: None,
+                project_id: None,
+                updated_at: "2026-12-25T00:00:00Z".to_string(),
+                archived: false,
+                server_version: "1".to_string(),
+                messages: pushed
+                    .messages
+                    .into_iter()
+                    .map(|message| crate::cloud::chat::HostedMessage {
+                        id: message.id,
+                        role: message.role,
+                        content: message.content,
+                        server_version: "1".to_string(),
+                    })
+                    .collect(),
+            };
+            assert_eq!(account.messages.len(), 4);
+
+            if reverts {
+                host.revert_thread(revert_to_turn_two(&thread.id, false))
+                    .await
+                    .expect("revert");
+            } else {
+                host.rewind_thread(ThreadRewindParams {
+                    thread_id: thread.id.clone(),
+                    checkpoint_index: None,
+                    message_index: Some(2),
+                    restore: Some(ThreadRewindRestore::Conversation),
+                })
+                .await
+                .expect("rewind");
+            }
+            let copy = crate::sessions::HostedCopy {
+                model: String::new(),
+                auto_routing: None,
+                preamble: Vec::new(),
+                workspace_root: Some(root.clone()),
+            };
+            host.save_account_conversation(&thread.id, account, copy)
+                .await;
+
+            let (saved, _) = saved_and_kept(&host, &thread.id).await;
+            assert_eq!(saved, ["ask 1", "answer 1"], "reverted: {reverts}");
+        }
+    }
+
+    #[tokio::test]
+    async fn a_revert_or_rewind_is_refused_at_once_while_the_thread_is_summarized() {
+        let workspace = tempdir().expect("workspace");
+        let store = tempdir().expect("store");
+        let (host, thread) = managed_thread(workspace.path(), store.path()).await;
+        let _held = host.thread_files(&thread.id).lock_owned().await;
+        let _summary = CompactionClaim::new(&host.compactions, &thread.id);
+        let soon = std::time::Duration::from_secs(5);
+
+        let rewind = host.rewind_thread(ThreadRewindParams {
+            thread_id: thread.id.clone(),
+            checkpoint_index: None,
+            message_index: Some(0),
+            restore: Some(ThreadRewindRestore::Conversation),
+        });
+        let refused = tokio::time::timeout(soon, rewind)
+            .await
+            .expect("the rewind answers at once")
+            .expect_err("a summary is running");
+        assert!(refused.message().contains("being summarized"), "{refused}");
+
+        let revert = host.revert_thread(revert_to_turn_two(&thread.id, true));
+        let refused = tokio::time::timeout(soon, revert)
+            .await
+            .expect("the revert answers at once")
+            .expect_err("a summary is running");
+        assert!(refused.message().contains("being summarized"), "{refused}");
+    }
+
+    #[tokio::test]
+    async fn the_accounts_messages_are_not_saved_under_a_running_turn() {
+        let workspace = tempdir().expect("workspace");
+        let store = tempdir().expect("store");
+        let host = boundary_host(workspace.path(), store.path());
+        let conversation = |id: &str| crate::cloud::chat::HostedConversation {
+            id: id.to_string(),
+            title: "From the web".to_string(),
+            model: None,
+            project_id: None,
+            updated_at: "2026-12-25T00:00:00Z".to_string(),
+            archived: false,
+            server_version: "1".to_string(),
+            messages: vec![crate::cloud::chat::HostedMessage {
+                id: "hosted-0".to_string(),
+                role: "user".to_string(),
+                content: "asked on the web".to_string(),
+                server_version: "1".to_string(),
+            }],
+        };
+        let copy = || crate::sessions::HostedCopy {
+            model: "some-model".to_string(),
+            auto_routing: None,
+            preamble: Vec::new(),
+            workspace_root: Some(host.workspace_root.clone()),
+        };
+        let saved = |id: &str| {
+            host.store
+                .load(ManagedSessionReference::SessionId(id.to_string()))
+                .is_ok()
+        };
+
+        let busy = Uuid::new_v4().to_string();
+        host.running_turns
+            .lock()
+            .await
+            .insert(busy.clone(), idle_running_turn("turn"));
+        host.save_account_conversation(&busy, conversation(&busy), copy())
+            .await;
+        assert!(!saved(&busy), "saved beside a running turn");
+
+        let summarizing = Uuid::new_v4().to_string();
+        let guard = host.thread_files(&summarizing).lock_owned().await;
+        host.save_account_conversation(&summarizing, conversation(&summarizing), copy())
+            .await;
+        assert!(!saved(&summarizing), "saved beside a summary");
+        drop(guard);
+
+        host.save_account_conversation(&summarizing, conversation(&summarizing), copy())
+            .await;
+        assert!(saved(&summarizing));
     }
 
     #[tokio::test]

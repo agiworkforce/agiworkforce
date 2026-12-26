@@ -29,7 +29,7 @@ function replacedVersions(published: boolean) {
   return policyHistories().flatMap((history) =>
     history.versions
       .filter((version) => version.status !== 'current' && version.published === published)
-      .map((version) => ({ history, version })),
+      .map((version) => ({ where: `${history.key} ${version.date}`, history, version })),
   );
 }
 
@@ -97,18 +97,26 @@ describe('/legal/archive', () => {
     );
   });
 
-  it('says a version this site never published was replaced before it was published, names the first version published after it, and never says it applied', async () => {
-    const unpublished = replacedVersions(false);
-    expect(unpublished.map(({ history, version }) => `${history.key} ${version.date}`)).toEqual(
+  it('knows which replaced versions this site published', () => {
+    expect(replacedVersions(false).map(({ where }) => where)).toEqual(
       expect.arrayContaining([
         'privacy 2026-09-21',
         'subprocessors 2026-09-22',
         'terms 2026-09-22',
       ]),
     );
+    expect(replacedVersions(true).map(({ where }) => where)).toEqual(
+      expect.arrayContaining([
+        'privacy 2026-09-12',
+        'subprocessors 2026-09-12',
+        'mobile 2026-08-13',
+      ]),
+    );
+  });
 
-    for (const { history, version } of unpublished) {
-      const where = `${history.key} ${version.date}`;
+  it.each(replacedVersions(false))(
+    'says a version this site never published was replaced before it was published, names the first version published after it, and never says it applied: $where',
+    async ({ where, history, version }) => {
       const position = history.versions.indexOf(version);
       const replacedOn = history.versions[position - 1]?.date;
       const firstPublishedAfter = history.versions
@@ -122,7 +130,7 @@ describe('/legal/archive', () => {
       expect(row, where).toContain(standing);
       expect(row, where).not.toMatch(CLAIMS_IT_APPLIED);
 
-      if (version.status !== 'archived') continue;
+      if (version.status !== 'archived') return;
       const { lede, description } = await versionPageStanding(history, version);
       for (const [surface, text] of [
         ['lede', lede],
@@ -131,21 +139,12 @@ describe('/legal/archive', () => {
         expect(text, `${where} ${surface}`).toContain(standing);
         expect(text, `${where} ${surface}`).not.toMatch(CLAIMS_IT_APPLIED);
       }
-    }
-  });
+    },
+  );
 
-  it('says a version this site published applied until the next one it published replaced it', async () => {
-    const published = replacedVersions(true);
-    expect(published.map(({ history, version }) => `${history.key} ${version.date}`)).toEqual(
-      expect.arrayContaining([
-        'privacy 2026-09-12',
-        'subprocessors 2026-09-12',
-        'mobile 2026-08-13',
-      ]),
-    );
-
-    for (const { history, version } of published) {
-      const where = `${history.key} ${version.date}`;
+  it.each(replacedVersions(true))(
+    'says a version this site published applied until the next one it published replaced it: $where',
+    async ({ where, history, version }) => {
       const successor = history.versions
         .slice(0, history.versions.indexOf(version))
         .reverse()
@@ -157,8 +156,8 @@ describe('/legal/archive', () => {
       const { lede, description } = await versionPageStanding(history, version);
       expect(lede, where).toContain(standing);
       expect(description, where).toContain(standing);
-    }
-  });
+    },
+  );
 
   it('prerenders one page per history and per archived version', () => {
     expect(historyParams()).toContainEqual({ policy: 'acceptable-use' });

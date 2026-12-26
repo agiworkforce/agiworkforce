@@ -24,6 +24,7 @@ import { planDisplayLabel } from '../features/account-auth/planLabel';
 import {
   classifyManagedQuotaErrorCode,
   effectivePlanTier,
+  isInAppPath,
   isTeamPlanTier,
   normalizeUsagePercentage,
   type AccountAuthState,
@@ -146,7 +147,7 @@ function readQuotaRecovery(value: unknown): ManagedQuotaRecovery | undefined {
   const action = record['action'];
   const href = record['href'];
   if (typeof action !== 'string' || !QUOTA_RECOVERY_ACTIONS.has(action)) return undefined;
-  if (typeof href !== 'string' || !href.startsWith('/') || href.startsWith('//')) return undefined;
+  if (typeof href !== 'string' || !isInAppPath(href)) return undefined;
   return { action: action as ManagedQuotaRecoveryAction, href };
 }
 

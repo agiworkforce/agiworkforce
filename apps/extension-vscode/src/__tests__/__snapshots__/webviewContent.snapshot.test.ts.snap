@@ -1859,8 +1859,9 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
 
     .usage-bucket-row {
       display: flex;
+      flex-wrap: wrap;
       align-items: baseline;
-      gap: 6px;
+      gap: 0 6px;
       min-width: 0;
       padding: 2px 0;
     }
@@ -1898,21 +1899,15 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
     .usage-credit-topup:focus-visible { color: var(--link-active); }
 
     .usage-bucket-label {
-      flex: 1;
+      flex: 1 1 auto;
       min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
     }
 
     .usage-bucket-remaining { flex-shrink: 0; }
 
     .usage-bucket-reset {
-      flex-shrink: 2;
       min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      margin-left: auto;
       opacity: 0.7;
     }
 
@@ -1949,33 +1944,18 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
     }
 
     /*
-     * The two text children MUST be allowed to shrink. They previously carried
-     * flex-shrink:0 alongside white-space:nowrap, so at any sidebar narrower than
-     * ~405px, including the 300px default, they held their full intrinsic width
-     * and pushed the Upgrade button and the collapse × clean off the right edge.
-     * That was worst in the .warn state, i.e. exactly when the upgrade CTA is the
-     * point of the banner.
-     *
-     * flex-shrink:0 belongs on the icons and the two buttons below (which have
-     * it), never on variable-length text. .usage-reset shrinks first because a
-     * truncated reset time costs less than a truncated quota figure.
+     * The words wrap, and only the icons and the two buttons below hold their
+     * width: in a narrow sidebar an ellipsis hid the percentage, and text that
+     * could not shrink pushed Upgrade and the collapse × off the right edge.
      */
-    .usage-text {
-      white-space: nowrap;
+    .usage-line {
       min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      flex-shrink: 1;
+      overflow-wrap: anywhere;
     }
 
     .usage-reset {
-      white-space: nowrap;
       color: var(--text-secondary);
       opacity: 0.7;
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      flex-shrink: 2;
     }
 
     .upgrade-btn {
@@ -3282,7 +3262,6 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
       <span
         class="session-identity"
         id="sessionIdentity"
-        style="display: none"
         role="status"
         aria-live="polite"
       >
@@ -3551,8 +3530,10 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
         <div class="usage-progress-fill" id="meterFill"></div>
       </div>
     </div>
-    <span class="usage-text" id="meterText"></span>
-    <span class="usage-reset" id="meterReset"></span>
+    <div class="usage-line">
+      <span id="meterText"></span>
+      <span class="usage-reset" id="meterReset"></span>
+    </div>
     <button class="upgrade-btn" id="upgradeBtn">Upgrade</button>
     <button class="meter-dismiss-btn" id="meterDismissBtn" title="Collapse meter" aria-label="Collapse usage meter">&#215;</button>
   </div>
@@ -3645,7 +3626,7 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
       <div class="side-question__answer" id="sideQuestionAnswer" aria-live="polite"></div>
     </section>
     <!-- Hidden model select (keeps JS working; pill shows selected label) -->
-    <select class="model-row" id="modelSelect" aria-label="Model" style="display:none">
+    <select class="model-row" id="modelSelect" aria-label="Model">
       <option value="auto" data-display-label="Auto">Auto</option><option value="fixture-catalog-model-85" data-display-label="Catalog model 85">Catalog model 85</option><option value="fixture-catalog-model-81" data-display-label="Catalog model 81">Catalog model 81</option><option value="fixture-catalog-model-82" data-display-label="Catalog model 82">Catalog model 82</option><option value="fixture-catalog-model-74" data-display-label="Catalog model 74">Catalog model 74</option><option value="fixture-catalog-model-84" data-display-label="Catalog model 84">Catalog model 84</option><option value="fixture-catalog-model-75" data-display-label="Catalog model 75" disabled>Catalog model 75, Coming soon</option><option value="fixture-catalog-model-86" data-display-label="Catalog model 86">Catalog model 86</option><option value="fixture-catalog-model-67" data-display-label="Catalog model 67">Catalog model 67</option><option value="fixture-catalog-model-69" data-display-label="Catalog model 69">Catalog model 69</option><option value="fixture-catalog-model-66" data-display-label="Catalog model 66">Catalog model 66</option><option value="fixture-catalog-model-68" data-display-label="Catalog model 68">Catalog model 68</option><option value="fixture-catalog-model-52" data-display-label="Catalog model 52">Catalog model 52</option><option value="fixture-catalog-model-72" data-display-label="Catalog model 72">Catalog model 72</option><option value="fixture-catalog-model-73" data-display-label="Catalog model 73">Catalog model 73</option><option value="fixture-catalog-model-76" data-display-label="Catalog model 76">Catalog model 76</option><option value="fixture-catalog-model-70" data-display-label="Catalog model 70">Catalog model 70</option><option value="fixture-catalog-model-77" data-display-label="Catalog model 77">Catalog model 77</option><option value="fixture-catalog-model-89" data-display-label="Catalog model 89">Catalog model 89</option><option value="fixture-catalog-model-78" data-display-label="Catalog model 78">Catalog model 78</option><option value="fixture-catalog-model-79" data-display-label="Catalog model 79">Catalog model 79</option><option value="fixture-catalog-model-80" data-display-label="Catalog model 80">Catalog model 80</option><option value="fixture-catalog-model-88" data-display-label="Catalog model 88">Catalog model 88</option><option value="fixture-catalog-model-87" data-display-label="Catalog model 87">Catalog model 87</option><option value="fixture-catalog-model-71" data-display-label="Catalog model 71">Catalog model 71</option><option value="fixture-catalog-model-58" data-display-label="Catalog model 58" disabled>Catalog model 58, Coming soon</option><option value="fixture-catalog-model-83" data-display-label="Catalog model 83" disabled>Catalog model 83, Coming soon</option><option value="fixture-catalog-model-64" data-display-label="Catalog model 64">Catalog model 64</option><option value="fixture-catalog-model-44" data-display-label="Catalog model 44">Catalog model 44</option><option value="fixture-catalog-model-53" data-display-label="Catalog model 53">Catalog model 53</option><option value="fixture-catalog-model-9" data-display-label="Catalog model 9">Catalog model 9</option><option value="fixture-catalog-model-10" data-display-label="Catalog model 10">Catalog model 10</option><option value="fixture-catalog-model-12" data-display-label="Catalog model 12">Catalog model 12</option><option value="fixture-catalog-model-7" data-display-label="Catalog model 7">Catalog model 7</option><option value="fixture-catalog-model-13" data-display-label="Catalog model 13">Catalog model 13</option><option value="fixture-catalog-model-14" data-display-label="Catalog model 14">Catalog model 14</option><option value="fixture-catalog-model-11" data-display-label="Catalog model 11">Catalog model 11</option><option value="fixture-catalog-model-33" data-display-label="Catalog model 33">Catalog model 33</option><option value="fixture-catalog-model-3" data-display-label="Catalog model 3">Catalog model 3</option><option value="fixture-catalog-model-15" data-display-label="Catalog model 15">Catalog model 15</option><option value="fixture-catalog-model-4" data-display-label="Catalog model 4">Catalog model 4</option><option value="fixture-catalog-model-30" data-display-label="Catalog model 30">Catalog model 30</option><option value="fixture-catalog-model-27" data-display-label="Catalog model 27">Catalog model 27</option><option value="fixture-catalog-model-34" data-display-label="Catalog model 34">Catalog model 34</option><option value="fixture-catalog-model-31" data-display-label="Catalog model 31">Catalog model 31</option><option value="fixture-catalog-model-45" data-display-label="Catalog model 45">Catalog model 45</option><option value="fixture-catalog-model-28" data-display-label="Catalog model 28">Catalog model 28</option><option value="fixture-catalog-model-21" data-display-label="Catalog model 21">Catalog model 21</option><option value="fixture-catalog-model-29" data-display-label="Catalog model 29">Catalog model 29</option><option value="fixture-catalog-model-22" data-display-label="Catalog model 22">Catalog model 22</option><option value="fixture-catalog-model-35" data-display-label="Catalog model 35">Catalog model 35</option><option value="fixture-catalog-model-16" data-display-label="Catalog model 16">Catalog model 16</option><option value="fixture-catalog-model-46" data-display-label="Catalog model 46">Catalog model 46</option><option value="fixture-catalog-model-23" data-display-label="Catalog model 23">Catalog model 23</option><option value="fixture-catalog-model-51" data-display-label="Catalog model 51">Catalog model 51</option><option value="fixture-catalog-model-54" data-display-label="Catalog model 54">Catalog model 54</option><option value="fixture-catalog-model-36" data-display-label="Catalog model 36">Catalog model 36</option><option value="fixture-catalog-model-17" data-display-label="Catalog model 17">Catalog model 17</option><option value="fixture-catalog-model-24" data-display-label="Catalog model 24">Catalog model 24</option><option value="fixture-catalog-model-25" data-display-label="Catalog model 25">Catalog model 25</option><option value="fixture-catalog-model-18" data-display-label="Catalog model 18">Catalog model 18</option><option value="fixture-catalog-model-19" data-display-label="Catalog model 19">Catalog model 19</option><option value="fixture-catalog-model-5" data-display-label="Catalog model 5">Catalog model 5</option><option value="fixture-catalog-model-20" data-display-label="Catalog model 20">Catalog model 20</option><option value="fixture-catalog-model-6" data-display-label="Catalog model 6">Catalog model 6</option><option value="fixture-catalog-model-55" data-display-label="Catalog model 55">Catalog model 55</option><option value="fixture-catalog-model-37" data-display-label="Catalog model 37">Catalog model 37</option><option value="fixture-catalog-model-40" data-display-label="Catalog model 40">Catalog model 40</option><option value="fixture-catalog-model-1" data-display-label="Catalog model 1">Catalog model 1</option><option value="fixture-catalog-model-41" data-display-label="Catalog model 41">Catalog model 41</option><option value="fixture-catalog-model-42" data-display-label="Catalog model 42">Catalog model 42</option><option value="fixture-catalog-model-32" data-display-label="Catalog model 32">Catalog model 32</option><option value="fixture-catalog-model-61" data-display-label="Catalog model 61">Catalog model 61</option><option value="fixture-catalog-model-49" data-display-label="Catalog model 49">Catalog model 49</option><option value="fixture-catalog-model-26" data-display-label="Catalog model 26">Catalog model 26</option><option value="fixture-catalog-model-8" data-display-label="Catalog model 8">Catalog model 8</option><option value="fixture-catalog-model-59" data-display-label="Catalog model 59">Catalog model 59</option><option value="fixture-catalog-model-56" data-display-label="Catalog model 56">Catalog model 56</option><option value="fixture-catalog-model-47" data-display-label="Catalog model 47">Catalog model 47</option><option value="fixture-catalog-model-62" data-display-label="Catalog model 62">Catalog model 62</option><option value="fixture-catalog-model-60" data-display-label="Catalog model 60">Catalog model 60</option><option value="fixture-catalog-model-50" data-display-label="Catalog model 50">Catalog model 50</option><option value="fixture-catalog-model-43" data-display-label="Catalog model 43">Catalog model 43</option><option value="fixture-catalog-model-38" data-display-label="Catalog model 38">Catalog model 38</option><option value="fixture-catalog-model-2" data-display-label="Catalog model 2">Catalog model 2</option><option value="fixture-catalog-model-63" data-display-label="Catalog model 63">Catalog model 63</option><option value="fixture-catalog-model-57" data-display-label="Catalog model 57">Catalog model 57</option><option value="fixture-catalog-model-39" data-display-label="Catalog model 39">Catalog model 39</option><option value="fixture-catalog-model-48" data-display-label="Catalog model 48">Catalog model 48</option><option value="fixture-catalog-model-65" data-display-label="Catalog model 65">Catalog model 65</option>
     </select>
 
@@ -4673,10 +4654,10 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
         }
         var exhausted = payload.remaining !== null && payload.remaining <= 0;
         meterText.textContent = exhausted
-          ? 'Managed Cloud quota exhausted'
-          : 'Usage: ' + (payload.usageLabel || 'Managed Cloud usage unavailable');
+          ? 'Plan limit reached'
+          : 'Usage: ' + (payload.usageLabel || 'Cloud usage unavailable');
         meterReset.textContent = payload.resetsIn ? '· ' + payload.resetsIn : '';
-        if (exhausted && meterCollapsedLabel) meterCollapsedLabel.textContent = 'Quota exhausted';
+        if (exhausted && meterCollapsedLabel) meterCollapsedLabel.textContent = 'Plan limit reached';
         if (payload.showUpgrade) {
           upgradeBtn.style.display = 'inline-block';
           usageMeterBanner.classList.add('warn');
@@ -12600,8 +12581,9 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
 
     .usage-bucket-row {
       display: flex;
+      flex-wrap: wrap;
       align-items: baseline;
-      gap: 6px;
+      gap: 0 6px;
       min-width: 0;
       padding: 2px 0;
     }
@@ -12639,21 +12621,15 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
     .usage-credit-topup:focus-visible { color: var(--link-active); }
 
     .usage-bucket-label {
-      flex: 1;
+      flex: 1 1 auto;
       min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
     }
 
     .usage-bucket-remaining { flex-shrink: 0; }
 
     .usage-bucket-reset {
-      flex-shrink: 2;
       min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      margin-left: auto;
       opacity: 0.7;
     }
 
@@ -12690,33 +12666,18 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
     }
 
     /*
-     * The two text children MUST be allowed to shrink. They previously carried
-     * flex-shrink:0 alongside white-space:nowrap, so at any sidebar narrower than
-     * ~405px, including the 300px default, they held their full intrinsic width
-     * and pushed the Upgrade button and the collapse × clean off the right edge.
-     * That was worst in the .warn state, i.e. exactly when the upgrade CTA is the
-     * point of the banner.
-     *
-     * flex-shrink:0 belongs on the icons and the two buttons below (which have
-     * it), never on variable-length text. .usage-reset shrinks first because a
-     * truncated reset time costs less than a truncated quota figure.
+     * The words wrap, and only the icons and the two buttons below hold their
+     * width: in a narrow sidebar an ellipsis hid the percentage, and text that
+     * could not shrink pushed Upgrade and the collapse × off the right edge.
      */
-    .usage-text {
-      white-space: nowrap;
+    .usage-line {
       min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      flex-shrink: 1;
+      overflow-wrap: anywhere;
     }
 
     .usage-reset {
-      white-space: nowrap;
       color: var(--text-secondary);
       opacity: 0.7;
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      flex-shrink: 2;
     }
 
     .upgrade-btn {
@@ -14023,7 +13984,6 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
       <span
         class="session-identity"
         id="sessionIdentity"
-        style="display: none"
         role="status"
         aria-live="polite"
       >
@@ -14292,8 +14252,10 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
         <div class="usage-progress-fill" id="meterFill"></div>
       </div>
     </div>
-    <span class="usage-text" id="meterText"></span>
-    <span class="usage-reset" id="meterReset"></span>
+    <div class="usage-line">
+      <span id="meterText"></span>
+      <span class="usage-reset" id="meterReset"></span>
+    </div>
     <button class="upgrade-btn" id="upgradeBtn">Upgrade</button>
     <button class="meter-dismiss-btn" id="meterDismissBtn" title="Collapse meter" aria-label="Collapse usage meter">&#215;</button>
   </div>
@@ -14386,7 +14348,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
       <div class="side-question__answer" id="sideQuestionAnswer" aria-live="polite"></div>
     </section>
     <!-- Hidden model select (keeps JS working; pill shows selected label) -->
-    <select class="model-row" id="modelSelect" aria-label="Model" style="display:none">
+    <select class="model-row" id="modelSelect" aria-label="Model">
       <option value="auto" data-display-label="Auto">Auto</option><option value="fixture-catalog-model-85" data-display-label="Catalog model 85">Catalog model 85</option><option value="fixture-catalog-model-81" data-display-label="Catalog model 81">Catalog model 81</option><option value="fixture-catalog-model-82" data-display-label="Catalog model 82">Catalog model 82</option><option value="fixture-catalog-model-74" data-display-label="Catalog model 74">Catalog model 74</option><option value="fixture-catalog-model-84" data-display-label="Catalog model 84">Catalog model 84</option><option value="fixture-catalog-model-75" data-display-label="Catalog model 75" disabled>Catalog model 75, Coming soon</option><option value="fixture-catalog-model-86" data-display-label="Catalog model 86">Catalog model 86</option><option value="fixture-catalog-model-67" data-display-label="Catalog model 67">Catalog model 67</option><option value="fixture-catalog-model-69" data-display-label="Catalog model 69">Catalog model 69</option><option value="fixture-catalog-model-66" data-display-label="Catalog model 66">Catalog model 66</option><option value="fixture-catalog-model-68" data-display-label="Catalog model 68">Catalog model 68</option><option value="fixture-catalog-model-52" data-display-label="Catalog model 52">Catalog model 52</option><option value="fixture-catalog-model-72" data-display-label="Catalog model 72">Catalog model 72</option><option value="fixture-catalog-model-73" data-display-label="Catalog model 73">Catalog model 73</option><option value="fixture-catalog-model-76" data-display-label="Catalog model 76">Catalog model 76</option><option value="fixture-catalog-model-70" data-display-label="Catalog model 70">Catalog model 70</option><option value="fixture-catalog-model-77" data-display-label="Catalog model 77">Catalog model 77</option><option value="fixture-catalog-model-89" data-display-label="Catalog model 89">Catalog model 89</option><option value="fixture-catalog-model-78" data-display-label="Catalog model 78">Catalog model 78</option><option value="fixture-catalog-model-79" data-display-label="Catalog model 79">Catalog model 79</option><option value="fixture-catalog-model-80" data-display-label="Catalog model 80">Catalog model 80</option><option value="fixture-catalog-model-88" data-display-label="Catalog model 88">Catalog model 88</option><option value="fixture-catalog-model-87" data-display-label="Catalog model 87">Catalog model 87</option><option value="fixture-catalog-model-71" data-display-label="Catalog model 71">Catalog model 71</option><option value="fixture-catalog-model-58" data-display-label="Catalog model 58" disabled>Catalog model 58, Coming soon</option><option value="fixture-catalog-model-83" data-display-label="Catalog model 83" disabled>Catalog model 83, Coming soon</option><option value="fixture-catalog-model-64" data-display-label="Catalog model 64">Catalog model 64</option><option value="fixture-catalog-model-44" data-display-label="Catalog model 44">Catalog model 44</option><option value="fixture-catalog-model-53" data-display-label="Catalog model 53">Catalog model 53</option><option value="fixture-catalog-model-9" data-display-label="Catalog model 9">Catalog model 9</option><option value="fixture-catalog-model-10" data-display-label="Catalog model 10">Catalog model 10</option><option value="fixture-catalog-model-12" data-display-label="Catalog model 12">Catalog model 12</option><option value="fixture-catalog-model-7" data-display-label="Catalog model 7">Catalog model 7</option><option value="fixture-catalog-model-13" data-display-label="Catalog model 13">Catalog model 13</option><option value="fixture-catalog-model-14" data-display-label="Catalog model 14">Catalog model 14</option><option value="fixture-catalog-model-11" data-display-label="Catalog model 11">Catalog model 11</option><option value="fixture-catalog-model-33" data-display-label="Catalog model 33">Catalog model 33</option><option value="fixture-catalog-model-3" data-display-label="Catalog model 3">Catalog model 3</option><option value="fixture-catalog-model-15" data-display-label="Catalog model 15">Catalog model 15</option><option value="fixture-catalog-model-4" data-display-label="Catalog model 4">Catalog model 4</option><option value="fixture-catalog-model-30" data-display-label="Catalog model 30">Catalog model 30</option><option value="fixture-catalog-model-27" data-display-label="Catalog model 27">Catalog model 27</option><option value="fixture-catalog-model-34" data-display-label="Catalog model 34">Catalog model 34</option><option value="fixture-catalog-model-31" data-display-label="Catalog model 31">Catalog model 31</option><option value="fixture-catalog-model-45" data-display-label="Catalog model 45">Catalog model 45</option><option value="fixture-catalog-model-28" data-display-label="Catalog model 28">Catalog model 28</option><option value="fixture-catalog-model-21" data-display-label="Catalog model 21">Catalog model 21</option><option value="fixture-catalog-model-29" data-display-label="Catalog model 29">Catalog model 29</option><option value="fixture-catalog-model-22" data-display-label="Catalog model 22">Catalog model 22</option><option value="fixture-catalog-model-35" data-display-label="Catalog model 35">Catalog model 35</option><option value="fixture-catalog-model-16" data-display-label="Catalog model 16">Catalog model 16</option><option value="fixture-catalog-model-46" data-display-label="Catalog model 46">Catalog model 46</option><option value="fixture-catalog-model-23" data-display-label="Catalog model 23">Catalog model 23</option><option value="fixture-catalog-model-51" data-display-label="Catalog model 51">Catalog model 51</option><option value="fixture-catalog-model-54" data-display-label="Catalog model 54">Catalog model 54</option><option value="fixture-catalog-model-36" data-display-label="Catalog model 36">Catalog model 36</option><option value="fixture-catalog-model-17" data-display-label="Catalog model 17">Catalog model 17</option><option value="fixture-catalog-model-24" data-display-label="Catalog model 24">Catalog model 24</option><option value="fixture-catalog-model-25" data-display-label="Catalog model 25">Catalog model 25</option><option value="fixture-catalog-model-18" data-display-label="Catalog model 18">Catalog model 18</option><option value="fixture-catalog-model-19" data-display-label="Catalog model 19">Catalog model 19</option><option value="fixture-catalog-model-5" data-display-label="Catalog model 5">Catalog model 5</option><option value="fixture-catalog-model-20" data-display-label="Catalog model 20">Catalog model 20</option><option value="fixture-catalog-model-6" data-display-label="Catalog model 6">Catalog model 6</option><option value="fixture-catalog-model-55" data-display-label="Catalog model 55">Catalog model 55</option><option value="fixture-catalog-model-37" data-display-label="Catalog model 37">Catalog model 37</option><option value="fixture-catalog-model-40" data-display-label="Catalog model 40">Catalog model 40</option><option value="fixture-catalog-model-1" data-display-label="Catalog model 1">Catalog model 1</option><option value="fixture-catalog-model-41" data-display-label="Catalog model 41">Catalog model 41</option><option value="fixture-catalog-model-42" data-display-label="Catalog model 42">Catalog model 42</option><option value="fixture-catalog-model-32" data-display-label="Catalog model 32">Catalog model 32</option><option value="fixture-catalog-model-61" data-display-label="Catalog model 61">Catalog model 61</option><option value="fixture-catalog-model-49" data-display-label="Catalog model 49">Catalog model 49</option><option value="fixture-catalog-model-26" data-display-label="Catalog model 26">Catalog model 26</option><option value="fixture-catalog-model-8" data-display-label="Catalog model 8">Catalog model 8</option><option value="fixture-catalog-model-59" data-display-label="Catalog model 59">Catalog model 59</option><option value="fixture-catalog-model-56" data-display-label="Catalog model 56">Catalog model 56</option><option value="fixture-catalog-model-47" data-display-label="Catalog model 47">Catalog model 47</option><option value="fixture-catalog-model-62" data-display-label="Catalog model 62">Catalog model 62</option><option value="fixture-catalog-model-60" data-display-label="Catalog model 60">Catalog model 60</option><option value="fixture-catalog-model-50" data-display-label="Catalog model 50">Catalog model 50</option><option value="fixture-catalog-model-43" data-display-label="Catalog model 43">Catalog model 43</option><option value="fixture-catalog-model-38" data-display-label="Catalog model 38">Catalog model 38</option><option value="fixture-catalog-model-2" data-display-label="Catalog model 2">Catalog model 2</option><option value="fixture-catalog-model-63" data-display-label="Catalog model 63">Catalog model 63</option><option value="fixture-catalog-model-57" data-display-label="Catalog model 57">Catalog model 57</option><option value="fixture-catalog-model-39" data-display-label="Catalog model 39">Catalog model 39</option><option value="fixture-catalog-model-48" data-display-label="Catalog model 48">Catalog model 48</option><option value="fixture-catalog-model-65" data-display-label="Catalog model 65">Catalog model 65</option>
     </select>
 
@@ -15414,10 +15376,10 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
         }
         var exhausted = payload.remaining !== null && payload.remaining <= 0;
         meterText.textContent = exhausted
-          ? 'Managed Cloud quota exhausted'
-          : 'Usage: ' + (payload.usageLabel || 'Managed Cloud usage unavailable');
+          ? 'Plan limit reached'
+          : 'Usage: ' + (payload.usageLabel || 'Cloud usage unavailable');
         meterReset.textContent = payload.resetsIn ? '· ' + payload.resetsIn : '';
-        if (exhausted && meterCollapsedLabel) meterCollapsedLabel.textContent = 'Quota exhausted';
+        if (exhausted && meterCollapsedLabel) meterCollapsedLabel.textContent = 'Plan limit reached';
         if (payload.showUpgrade) {
           upgradeBtn.style.display = 'inline-block';
           usageMeterBanner.classList.add('warn');
@@ -23341,8 +23303,9 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
 
     .usage-bucket-row {
       display: flex;
+      flex-wrap: wrap;
       align-items: baseline;
-      gap: 6px;
+      gap: 0 6px;
       min-width: 0;
       padding: 2px 0;
     }
@@ -23380,21 +23343,15 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
     .usage-credit-topup:focus-visible { color: var(--link-active); }
 
     .usage-bucket-label {
-      flex: 1;
+      flex: 1 1 auto;
       min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
     }
 
     .usage-bucket-remaining { flex-shrink: 0; }
 
     .usage-bucket-reset {
-      flex-shrink: 2;
       min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      margin-left: auto;
       opacity: 0.7;
     }
 
@@ -23431,33 +23388,18 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
     }
 
     /*
-     * The two text children MUST be allowed to shrink. They previously carried
-     * flex-shrink:0 alongside white-space:nowrap, so at any sidebar narrower than
-     * ~405px, including the 300px default, they held their full intrinsic width
-     * and pushed the Upgrade button and the collapse × clean off the right edge.
-     * That was worst in the .warn state, i.e. exactly when the upgrade CTA is the
-     * point of the banner.
-     *
-     * flex-shrink:0 belongs on the icons and the two buttons below (which have
-     * it), never on variable-length text. .usage-reset shrinks first because a
-     * truncated reset time costs less than a truncated quota figure.
+     * The words wrap, and only the icons and the two buttons below hold their
+     * width: in a narrow sidebar an ellipsis hid the percentage, and text that
+     * could not shrink pushed Upgrade and the collapse × off the right edge.
      */
-    .usage-text {
-      white-space: nowrap;
+    .usage-line {
       min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      flex-shrink: 1;
+      overflow-wrap: anywhere;
     }
 
     .usage-reset {
-      white-space: nowrap;
       color: var(--text-secondary);
       opacity: 0.7;
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      flex-shrink: 2;
     }
 
     .upgrade-btn {
@@ -24764,7 +24706,6 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
       <span
         class="session-identity"
         id="sessionIdentity"
-        style="display: none"
         role="status"
         aria-live="polite"
       >
@@ -25033,8 +24974,10 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
         <div class="usage-progress-fill" id="meterFill"></div>
       </div>
     </div>
-    <span class="usage-text" id="meterText"></span>
-    <span class="usage-reset" id="meterReset"></span>
+    <div class="usage-line">
+      <span id="meterText"></span>
+      <span class="usage-reset" id="meterReset"></span>
+    </div>
     <button class="upgrade-btn" id="upgradeBtn">Upgrade</button>
     <button class="meter-dismiss-btn" id="meterDismissBtn" title="Collapse meter" aria-label="Collapse usage meter">&#215;</button>
   </div>
@@ -25127,7 +25070,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
       <div class="side-question__answer" id="sideQuestionAnswer" aria-live="polite"></div>
     </section>
     <!-- Hidden model select (keeps JS working; pill shows selected label) -->
-    <select class="model-row" id="modelSelect" aria-label="Model" style="display:none">
+    <select class="model-row" id="modelSelect" aria-label="Model">
       <option value="auto" data-display-label="Auto">Auto</option><option value="fixture-catalog-model-85" data-display-label="Catalog model 85">Catalog model 85</option><option value="fixture-catalog-model-81" data-display-label="Catalog model 81">Catalog model 81</option><option value="fixture-catalog-model-82" data-display-label="Catalog model 82">Catalog model 82</option><option value="fixture-catalog-model-74" data-display-label="Catalog model 74">Catalog model 74</option><option value="fixture-catalog-model-84" data-display-label="Catalog model 84">Catalog model 84</option><option value="fixture-catalog-model-75" data-display-label="Catalog model 75" disabled>Catalog model 75, Coming soon</option><option value="fixture-catalog-model-86" data-display-label="Catalog model 86">Catalog model 86</option><option value="fixture-catalog-model-67" data-display-label="Catalog model 67">Catalog model 67</option><option value="fixture-catalog-model-69" data-display-label="Catalog model 69">Catalog model 69</option><option value="fixture-catalog-model-66" data-display-label="Catalog model 66">Catalog model 66</option><option value="fixture-catalog-model-68" data-display-label="Catalog model 68">Catalog model 68</option><option value="fixture-catalog-model-52" data-display-label="Catalog model 52">Catalog model 52</option><option value="fixture-catalog-model-72" data-display-label="Catalog model 72">Catalog model 72</option><option value="fixture-catalog-model-73" data-display-label="Catalog model 73">Catalog model 73</option><option value="fixture-catalog-model-76" data-display-label="Catalog model 76">Catalog model 76</option><option value="fixture-catalog-model-70" data-display-label="Catalog model 70">Catalog model 70</option><option value="fixture-catalog-model-77" data-display-label="Catalog model 77">Catalog model 77</option><option value="fixture-catalog-model-89" data-display-label="Catalog model 89">Catalog model 89</option><option value="fixture-catalog-model-78" data-display-label="Catalog model 78">Catalog model 78</option><option value="fixture-catalog-model-79" data-display-label="Catalog model 79">Catalog model 79</option><option value="fixture-catalog-model-80" data-display-label="Catalog model 80">Catalog model 80</option><option value="fixture-catalog-model-88" data-display-label="Catalog model 88">Catalog model 88</option><option value="fixture-catalog-model-87" data-display-label="Catalog model 87">Catalog model 87</option><option value="fixture-catalog-model-71" data-display-label="Catalog model 71">Catalog model 71</option><option value="fixture-catalog-model-58" data-display-label="Catalog model 58" disabled>Catalog model 58, Coming soon</option><option value="fixture-catalog-model-83" data-display-label="Catalog model 83" disabled>Catalog model 83, Coming soon</option><option value="fixture-catalog-model-64" data-display-label="Catalog model 64">Catalog model 64</option><option value="fixture-catalog-model-44" data-display-label="Catalog model 44">Catalog model 44</option><option value="fixture-catalog-model-53" data-display-label="Catalog model 53">Catalog model 53</option><option value="fixture-catalog-model-9" data-display-label="Catalog model 9">Catalog model 9</option><option value="fixture-catalog-model-10" data-display-label="Catalog model 10">Catalog model 10</option><option value="fixture-catalog-model-12" data-display-label="Catalog model 12">Catalog model 12</option><option value="fixture-catalog-model-7" data-display-label="Catalog model 7">Catalog model 7</option><option value="fixture-catalog-model-13" data-display-label="Catalog model 13">Catalog model 13</option><option value="fixture-catalog-model-14" data-display-label="Catalog model 14">Catalog model 14</option><option value="fixture-catalog-model-11" data-display-label="Catalog model 11">Catalog model 11</option><option value="fixture-catalog-model-33" data-display-label="Catalog model 33">Catalog model 33</option><option value="fixture-catalog-model-3" data-display-label="Catalog model 3">Catalog model 3</option><option value="fixture-catalog-model-15" data-display-label="Catalog model 15">Catalog model 15</option><option value="fixture-catalog-model-4" data-display-label="Catalog model 4">Catalog model 4</option><option value="fixture-catalog-model-30" data-display-label="Catalog model 30">Catalog model 30</option><option value="fixture-catalog-model-27" data-display-label="Catalog model 27">Catalog model 27</option><option value="fixture-catalog-model-34" data-display-label="Catalog model 34">Catalog model 34</option><option value="fixture-catalog-model-31" data-display-label="Catalog model 31">Catalog model 31</option><option value="fixture-catalog-model-45" data-display-label="Catalog model 45">Catalog model 45</option><option value="fixture-catalog-model-28" data-display-label="Catalog model 28">Catalog model 28</option><option value="fixture-catalog-model-21" data-display-label="Catalog model 21">Catalog model 21</option><option value="fixture-catalog-model-29" data-display-label="Catalog model 29">Catalog model 29</option><option value="fixture-catalog-model-22" data-display-label="Catalog model 22">Catalog model 22</option><option value="fixture-catalog-model-35" data-display-label="Catalog model 35">Catalog model 35</option><option value="fixture-catalog-model-16" data-display-label="Catalog model 16">Catalog model 16</option><option value="fixture-catalog-model-46" data-display-label="Catalog model 46">Catalog model 46</option><option value="fixture-catalog-model-23" data-display-label="Catalog model 23">Catalog model 23</option><option value="fixture-catalog-model-51" data-display-label="Catalog model 51">Catalog model 51</option><option value="fixture-catalog-model-54" data-display-label="Catalog model 54">Catalog model 54</option><option value="fixture-catalog-model-36" data-display-label="Catalog model 36">Catalog model 36</option><option value="fixture-catalog-model-17" data-display-label="Catalog model 17">Catalog model 17</option><option value="fixture-catalog-model-24" data-display-label="Catalog model 24">Catalog model 24</option><option value="fixture-catalog-model-25" data-display-label="Catalog model 25">Catalog model 25</option><option value="fixture-catalog-model-18" data-display-label="Catalog model 18">Catalog model 18</option><option value="fixture-catalog-model-19" data-display-label="Catalog model 19">Catalog model 19</option><option value="fixture-catalog-model-5" data-display-label="Catalog model 5">Catalog model 5</option><option value="fixture-catalog-model-20" data-display-label="Catalog model 20">Catalog model 20</option><option value="fixture-catalog-model-6" data-display-label="Catalog model 6">Catalog model 6</option><option value="fixture-catalog-model-55" data-display-label="Catalog model 55">Catalog model 55</option><option value="fixture-catalog-model-37" data-display-label="Catalog model 37">Catalog model 37</option><option value="fixture-catalog-model-40" data-display-label="Catalog model 40">Catalog model 40</option><option value="fixture-catalog-model-1" data-display-label="Catalog model 1">Catalog model 1</option><option value="fixture-catalog-model-41" data-display-label="Catalog model 41">Catalog model 41</option><option value="fixture-catalog-model-42" data-display-label="Catalog model 42">Catalog model 42</option><option value="fixture-catalog-model-32" data-display-label="Catalog model 32">Catalog model 32</option><option value="fixture-catalog-model-61" data-display-label="Catalog model 61">Catalog model 61</option><option value="fixture-catalog-model-49" data-display-label="Catalog model 49">Catalog model 49</option><option value="fixture-catalog-model-26" data-display-label="Catalog model 26">Catalog model 26</option><option value="fixture-catalog-model-8" data-display-label="Catalog model 8">Catalog model 8</option><option value="fixture-catalog-model-59" data-display-label="Catalog model 59">Catalog model 59</option><option value="fixture-catalog-model-56" data-display-label="Catalog model 56">Catalog model 56</option><option value="fixture-catalog-model-47" data-display-label="Catalog model 47">Catalog model 47</option><option value="fixture-catalog-model-62" data-display-label="Catalog model 62">Catalog model 62</option><option value="fixture-catalog-model-60" data-display-label="Catalog model 60">Catalog model 60</option><option value="fixture-catalog-model-50" data-display-label="Catalog model 50">Catalog model 50</option><option value="fixture-catalog-model-43" data-display-label="Catalog model 43">Catalog model 43</option><option value="fixture-catalog-model-38" data-display-label="Catalog model 38">Catalog model 38</option><option value="fixture-catalog-model-2" data-display-label="Catalog model 2">Catalog model 2</option><option value="fixture-catalog-model-63" data-display-label="Catalog model 63">Catalog model 63</option><option value="fixture-catalog-model-57" data-display-label="Catalog model 57">Catalog model 57</option><option value="fixture-catalog-model-39" data-display-label="Catalog model 39">Catalog model 39</option><option value="fixture-catalog-model-48" data-display-label="Catalog model 48">Catalog model 48</option><option value="fixture-catalog-model-65" data-display-label="Catalog model 65">Catalog model 65</option>
     </select>
 
@@ -26155,10 +26098,10 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
         }
         var exhausted = payload.remaining !== null && payload.remaining <= 0;
         meterText.textContent = exhausted
-          ? 'Managed Cloud quota exhausted'
-          : 'Usage: ' + (payload.usageLabel || 'Managed Cloud usage unavailable');
+          ? 'Plan limit reached'
+          : 'Usage: ' + (payload.usageLabel || 'Cloud usage unavailable');
         meterReset.textContent = payload.resetsIn ? '· ' + payload.resetsIn : '';
-        if (exhausted && meterCollapsedLabel) meterCollapsedLabel.textContent = 'Quota exhausted';
+        if (exhausted && meterCollapsedLabel) meterCollapsedLabel.textContent = 'Plan limit reached';
         if (payload.showUpgrade) {
           upgradeBtn.style.display = 'inline-block';
           usageMeterBanner.classList.add('warn');

@@ -2988,7 +2988,7 @@ impl AgentSession {
             return Ok(false);
         };
         managed_session.reconcile_transcript(&self.messages);
-        managed_session.messages = self.messages.clone();
+        managed_session.replace_messages(self.messages.clone());
         managed_session.model = Some(self.model.clone());
         managed_session.routing_authority = Some(ManagedSessionRoutingAuthority {
             privacy_mode: self.privacy_mode,
@@ -3000,7 +3000,7 @@ impl AgentSession {
             managed_session.created_by = Some("cli".to_string());
         }
         if managed_session.title.is_none() {
-            managed_session.title = self
+            let inferred = self
                 .messages
                 .iter()
                 .find(|message| message.role == "user")
@@ -3017,6 +3017,7 @@ impl AgentSession {
                         .collect::<String>()
                 })
                 .filter(|title| !title.is_empty());
+            managed_session.set_title(inferred);
         }
         managed_session.permission_mode = Some(
             self.permission_mode
