@@ -2,33 +2,37 @@
  "S22.28": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Abort turn"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Create {name}?"
    },
    {
-    "file": "packages/contracts/types/src/tool-approval-policy.ts",
-    "text": "Approve"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Allow"
+   },
+   {
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Deny"
    },
    {
     "file": "packages/contracts/local-runtime/src/developer-session.ts",
-    "text": "Ask"
+    "text": "Ask first"
    }
   ],
   "needs": "A workspace folder open in VS Code, and a signed-in account that can run the agent.",
-  "note": "The approve buttons are built from the word \"Approve\" plus \"once\" or \"for session\" in webviewContent.ts (around line 7034), so the full text \"Approve once\" is not a literal in any file. The exact trigger for the card depends on the agent's mode and the tool asked for; the mode-menu entry point was found only in the QuickPick code (apps/extension-vscode/src/core/commandSetup.ts), not as a confirmed sidebar control.",
+  "note": "The exact trigger for the question depends on the agent's mode and the tool asked for.",
   "reachable": "yes",
-  "where": "AGI chat panel > \"Describe a task\u2026\" box: pick \"Ask\" in the mode menu, then send a task that changes a file. When the agent asks, an approval card appears in the chat with \"Approve once\", \"Approve for session\", \"Deny\" and \"Abort turn\" buttons."
+  "where": "AGI Code chat panel: choose the mode \"Ask first\", then send a task that changes a file. The question appears above the message box with \"Allow\" and \"Deny\"."
  },
  "S22.30": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Describe a task\u2026"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Describe a task. @ adds files, / runs commands"
    }
   ],
   "needs": "A signed-in account that can get an answer from the agent.",
   "note": "The table renderer is apps/extension-vscode/src/webview/render.ts (lines 72-74, aria-label \"Table\" is not visible text). I did not confirm that the sidebar answer view uses this renderer, since webviewContent.ts does not import it, so the table's visible appearance is unverified. The model decides whether it writes a table, so the tester must ask for one.",
   "reachable": "yes",
-  "where": "AGI chat panel > \"Describe a task\u2026\" box: ask for a comparison, for example \"compare two options as a table\". A Markdown table in the answer renders as a scrollable table with a region label \"Table\"."
+  "where": "AGI chat panel > message box: ask for a comparison, for example \"compare two options as a table\". A Markdown table in the answer renders as a scrollable table with a region label \"Table\"."
  }
 }

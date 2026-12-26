@@ -5,7 +5,7 @@
  * the palette's mode picker, the Actions sheet) reads it from here.
  */
 export const EDIT_AUTOMATICALLY_LABEL = 'Edit automatically';
-export const EDIT_AUTOMATICALLY_HINT = 'Edits on its own; asks before every command';
+export const EDIT_AUTOMATICALLY_HINT = 'Edits files, asks before every command';
 export const EDIT_AUTOMATICALLY_DETAIL =
   'Apply ordinary edits automatically and ask before every shell command.';
 

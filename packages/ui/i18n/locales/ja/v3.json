@@ -149,7 +149,7 @@
   "artifact": {
     "title": "Artifact",
     "interactive": "interactive",
-    "interactiveWithLang": "{{language}} · interactive",
+    "interactiveWithLang": "{{language}}、interactive",
     "noFiles": "No files",
     "loadingArtifact": "Loading artifact…",
     "notFound": "Artifact not found",

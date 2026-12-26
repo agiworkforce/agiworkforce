@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F033-07 Copy, duplicate and download source
 
@@ -67,7 +68,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Desktop: the public desktop shows the hosted web app, so the same menus apply (doc: AGENTS.md section 5).
 - Mobile: header icon with accessibility label 'Download artifact' in the full-screen artifact view (ArtifactFullScreen.tsx:1337-1339); a sheet titled by 'Dismiss download options' lists formats (ArtifactExportSheet.tsx).
 - CLI: agi artifacts show <id> [--out <path>] [--open] [--copy] [--json] (lib.rs:1372-1386, handler lib.rs:3910).
-- VS Code: command 'Code: Save Artifact into Workspace' and a save icon in the Artifacts view (package.json:713; surfaces/index.ts:104-107).
+- VS Code: command 'AGI Code: Save Artifact into Workspace' and a save icon in the Artifacts view (package.json:713; surfaces/index.ts:104-107).
 - Chrome extension: Download icon on each artifact card and in the artifact panel of the side panel (artifactPanel.ts:500-506, 622-625).
 
 **Before you start**
@@ -130,7 +131,7 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- The brief cites package.json:593 and commandSetup.ts:2297 as the VS Code download command. Those lines are 'Code: Continue in the Cloud' and plan-usage text. The real command is saveArtifactToWorkspace (package.json:713; commandSetup.ts:2653). Its entry in the command palette list is hidden (package.json:1198 'when: false'); it is shown on tree items instead (surfaces/index.ts:104-107).
+- The brief cites package.json:593 and commandSetup.ts:2297 as the VS Code download command. Those lines are 'AGI Code: Continue in the Cloud' and plan-usage text. The real command is saveArtifactToWorkspace (package.json:713; commandSetup.ts:2653). Its entry in the command palette list is hidden (package.json:1198 'when: false'); it is shown on tree items instead (surfaces/index.ts:104-107).
 
 **Not available**
 
@@ -187,7 +188,7 @@ From reading the code. Not a test result.
 | service | CLI artifacts helpers | `apps/cli/src/cloud/artifacts.rs` | file_extension (236), output_path (283), content (400) used by show. |
 | command | agi-workforce.saveArtifactToWorkspace | `apps/extension-vscode/src/features/artifacts/artifactActions.ts` | saveArtifactToWorkspace (163-215) reads content from the source message and writes it with a save dialog. |
 | config | VS Code command registration | `apps/extension-vscode/src/core/commandSetup.ts` | Registers the save command (line 2650-2654). |
-| config | VS Code command manifest | `apps/extension-vscode/package.json` | Declares 'Code: Save Artifact into Workspace' (713). |
+| config | VS Code command manifest | `apps/extension-vscode/package.json` | Declares 'AGI Code: Save Artifact into Workspace' (713). |
 | component | Chrome artifactDownload | `apps/extension/src/features/side-panel/artifactPanel.ts` | artifactDownload (381) builds the file; buttons at 500-506 and 622-625. |
 | service | spreadsheetSafeExport | `packages/ui/unified-chat` | Shared formula-safe export used by web, mobile and Chrome (imports at artifactExport.ts:11, ArtifactPreview.tsx:1408). |
 | test | Fork store tests | `apps/web/features/chat/stores/artifacts-store.test.ts` | forkArtifact cases (702-779). |

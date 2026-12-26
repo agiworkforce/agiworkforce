@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F015-02 Browse and search the model list
 
@@ -64,7 +65,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web and Desktop: click the model trigger in the composer footer. The picker opens on Auto, Fast and More models; the row 'More models' opens the catalogue (apps/web/features/chat/components/Composer/ComposerFooter.tsx).
 - Mobile: tap the model button above the input; a bottom sheet opens with the search field 'Search models…' (apps/mobile/src/features/model-picker/components/ModelPickerSheet.tsx:791-819).
 - CLI: run /model (or /m); the overlay titled 'Models' opens (apps/cli/src/tui/tui_app.rs:5553-5560; apps/cli/src/tui/widgets/model_picker.rs:369-380).
-- VS Code: command 'Code: Select Model' opens a quick pick titled '<product>, Select Model' (apps/extension-vscode/package.json:187-190; apps/extension-vscode/src/core/commandSetup.ts:1321-1326); the sidebar pill opens a model popover (webviewContent.ts:3288).
+- VS Code: command 'AGI Code: Select Model' opens a quick pick titled '<product>, Select Model' (apps/extension-vscode/package.json:187-190; apps/extension-vscode/src/core/commandSetup.ts:1321-1326); the sidebar pill opens a model popover (webviewContent.ts:3288).
 - Chrome: the model selector button in the side panel, then 'All models' (apps/extension/src/side_panel.ts:11238-11263).
 
 **Before you start**

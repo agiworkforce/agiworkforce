@@ -3,7 +3,7 @@
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Permissions"
+    "text": "AGI Code: Permissions"
    },
    {
     "file": "apps/extension-vscode/src/features/surfaces/capabilityManagement.ts",
@@ -17,6 +17,6 @@
   "needs": "A paid or Free account that can sign in, a folder that is trusted in VS Code, and an AGI CLI that offers trusted folders (the \"Trusted folders\" section only appears when the CLI reports it)",
   "note": "Revoke is in the UI, but granting is not: AGI has no add-folder control in the Permissions view. A folder gets its grant from VS Code Workspace Trust (extension.ts:353 records consent on trust grant), and the 'Restricted Mode' message in localRuntimeClient.ts:118 tells the person to trust the folder. The VS Code trust prompt itself is outside this app's code. The Permissions view appears only when the CLI offers permission rules; the trusted-folder rows appear only when it offers trust. Both conditions are unverified at runtime.",
   "reachable": "yes",
-  "where": "Command Palette (Cmd+Shift+P) > \"Code: Permissions\" (or type \"/permissions\" in the chat box) > \"Trusted folders\" section > trash icon on a folder > \"Stop Trusting\""
+  "where": "Command Palette (Cmd+Shift+P) > \"AGI Code: Permissions\" (or type \"/permissions\" in the chat box) > \"Trusted folders\" section > trash icon on a folder > \"Stop Trusting\""
  }
 }

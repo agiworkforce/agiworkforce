@@ -36,8 +36,8 @@
  "S6.04": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Describe a task\u2026"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Describe a task. @ adds files, / runs commands"
    }
   ],
   "needs": "none",
@@ -52,9 +52,9 @@
    }
   ],
   "needs": "none",
-  "note": "The highlight is set by the arrow keys in the slash menu code.",
+  "note": "The first command is highlighted when the list opens; the arrow keys move it.",
   "reachable": "not_from_ui",
-  "where": "Highlight colour of the selected item in the Commands menu"
+  "where": "Highlight colour of the selected item in the Commands list"
  },
  "S6.06": {
   "labels": [],
@@ -78,8 +78,8 @@
  "S6.08": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Settings"
+    "file": "apps/extension-vscode/package.json",
+    "text": "Open Settings"
    },
    {
     "file": "apps/extension-vscode/src/features/settings/settingsWebviewContent.ts",
@@ -93,7 +93,7 @@
   "needs": "none",
   "note": "The page title Settings is in the settings page; the heading levels are only partly visible in the settings page.",
   "reachable": "yes",
-  "where": "Settings button at the top of the AGI Code panel > General"
+  "where": "Open Settings (gear) in the title bar of the AGI Code view > General"
  },
  "S6.09": {
   "labels": [],
@@ -120,17 +120,17 @@
  "S6.11": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Describe a task\u2026"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Describe a task. @ adds files, / runs commands"
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Set API Key"
+    "text": "AGI Code: Set API Key"
    }
   ],
   "needs": "a signed-in AGI Cloud account or an API key (the reply needs one)",
   "reachable": "yes",
-  "where": "Message box (Describe a task\u2026) > send a request that gets a code reply"
+  "where": "Message box > send a request that gets a code reply"
  },
  "S6.12": {
   "labels": [],
@@ -141,57 +141,57 @@
  "S6.13": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Describe a task\u2026"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Describe a task. @ adds files, / runs commands"
    }
   ],
   "needs": "a signed-in AGI Cloud account or an API key (the reply needs one)",
   "reachable": "yes",
-  "where": "Message box (Describe a task\u2026) > send a message that gets a reply with two paragraphs"
+  "where": "Message box > send a message that gets a reply with two paragraphs"
  },
  "S6.14": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Describe a task\u2026"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Describe a task. @ adds files, / runs commands"
    }
   ],
   "needs": "a signed-in AGI Cloud account or an API key (the reply needs one)",
   "reachable": "yes",
-  "where": "Message box (Describe a task\u2026) > send a message that gets a bulleted list reply"
+  "where": "Message box > send a message that gets a bulleted list reply"
  },
  "S6.15": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Describe a task\u2026"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Describe a task. @ adds files, / runs commands"
    }
   ],
   "needs": "a signed-in AGI Cloud account or an API key (the reply needs one)",
   "reachable": "yes",
-  "where": "Message box (Describe a task\u2026) > send a message that gets a code block reply"
+  "where": "Message box > send a message that gets a code block reply"
  },
  "S6.16": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Describe a task\u2026"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Describe a task. @ adds files, / runs commands"
    }
   ],
   "needs": "a signed-in AGI Cloud account or an API key (the reply needs one)",
   "reachable": "yes",
-  "where": "Message box (Describe a task\u2026) > send a message that gets a table reply"
+  "where": "Message box > send a message that gets a table reply"
  },
  "S6.17": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Describe a task\u2026"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Describe a task. @ adds files, / runs commands"
    }
   ],
   "needs": "a signed-in AGI Cloud account or an API key (the reply needs one)",
   "reachable": "yes",
-  "where": "Message box (Describe a task\u2026) > send two messages in a row"
+  "where": "Message box > send two messages in a row"
  },
  "S6.18": {
   "labels": [
@@ -208,8 +208,8 @@
  "S6.19": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Describe a task\u2026"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Describe a task. @ adds files, / runs commands"
    }
   ],
   "needs": "none",
@@ -227,16 +227,16 @@
   "labels": [
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Sessions"
+    "text": "Chats"
    },
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Search sessions"
+    "text": "Search chats"
    }
   ],
   "needs": "at least two saved sessions",
   "reachable": "yes",
-  "where": "Sessions button at the top of the AGI Code panel > session list"
+  "where": "Chats button at the top of the AGI Code panel > session list"
  },
  "S6.22": {
   "labels": [
@@ -255,7 +255,7 @@
   ],
   "needs": "none",
   "reachable": "yes",
-  "where": "+ button (Attach or use tools) > menu items; also / button (Commands)"
+  "where": "+ button (Attach or use tools) > menu items; then Commands in the same menu"
  },
  "S6.23": {
   "labels": [],
@@ -281,46 +281,46 @@
   ],
   "needs": "none",
   "reachable": "yes",
-  "where": "Settings button at the top of the AGI Code panel > Runtime"
+  "where": "Open Settings (gear) in the title bar of the AGI Code view > Runtime"
  },
  "S6.25": {
   "labels": [
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
+    "text": "Chats"
+   },
+   {
+    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
     "text": "New chat"
    },
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Settings"
-   },
-   {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Sessions"
+    "text": "More"
    }
   ],
   "needs": "none",
   "reachable": "yes",
-  "where": "Header icon buttons at the top of the AGI Code panel: Sessions, Settings, New chat"
+  "where": "Header icon buttons at the top of the AGI Code panel: Chats, New chat, More"
  },
  "S6.26": {
   "labels": [
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Sessions"
-   },
-   {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Settings"
+    "text": "Chats"
    },
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
     "text": "New chat"
+   },
+   {
+    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
+    "text": "More"
    }
   ],
   "needs": "a signed-in account with at least one session",
   "note": "Sizes come from the control-sm, control-md and control-lg tokens in webviewContent.ts (lines 225-227); the settings webview also defines them. Visual size match was not checked on screen.",
   "reachable": "yes",
-  "where": "AGI Code side panel > header buttons Sessions, Settings, New chat (28px squares); then Sessions > hover a session row for its small icon buttons"
+  "where": "AGI Code side panel > header buttons Chats, New chat, More (28px squares); then Chats > hover a session row for its small icon buttons"
  },
  "S6.27": {
   "labels": [],
@@ -349,13 +349,13 @@
   "labels": [
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Sessions"
+    "text": "Chats"
    }
   ],
   "needs": "a conversation with several messages",
   "note": "The layer ladder is the z-content, z-dropdown, z-popover, z-overlay and z-sheet tokens at webviewContent.ts lines 220-224.",
   "reachable": "not_from_ui",
-  "where": "Stacking in the AGI Code side panel: the plus menu and model popover over the chat, and the Sessions sheet over the panel"
+  "where": "Stacking in the AGI Code side panel: the plus menu and model popover over the chat, and the Chats sheet over the panel"
  },
  "S6.30": {
   "labels": [
@@ -394,7 +394,7 @@
   "labels": [
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Settings"
+    "text": "New chat"
    },
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
@@ -402,9 +402,9 @@
    }
   ],
   "needs": "a signed-in account",
-  "note": "Hover, pressed and disabled rules are in webviewContent.ts lines 553 and 213; the selected state is shown on the Sessions tabs.",
+  "note": "The selected state is shown on the Local and Cloud tabs of the Chats sheet.",
   "reachable": "yes",
-  "where": "AGI Code side panel > header button Settings (hover, press), and the composer Send button (disabled when empty)"
+  "where": "AGI Code side panel > header button New chat (hover, press), and the Send button of the message box (disabled when empty)"
  },
  "S6.35": {
   "labels": [

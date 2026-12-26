@@ -84,6 +84,65 @@ describe('pending proposals follow edits to their file', () => {
     expect(moved.documentVersion).toBe(2);
   });
 
+  it('refuses a touched insertion for good, whatever is edited afterwards', async () => {
+    const provider = new DiffDecorationProvider();
+    const uri = vscode.Uri.file('/workspace/a.ts');
+    const editor = makeEditor(uri);
+    const { id } = provider.showDiff(editor, '', 'doA();\n', new vscode.Range(3, 0, 3, 0));
+    const accept = (version: number): Promise<boolean> => {
+      vi.mocked(vscode.workspace.openTextDocument).mockResolvedValue({
+        version,
+        getText: () => '',
+      } as never);
+      return provider.acceptDiff(id);
+    };
+    const edit = (version: number, ...ranges: vscode.Range[]): void =>
+      changeListener()({
+        document: { uri, version },
+        contentChanges: ranges.map((range) => ({ range, text: '' })),
+      } as unknown as vscode.TextDocumentChangeEvent);
+
+    edit(
+      2,
+      new vscode.Range(20, 0, 20, 1),
+      new vscode.Range(2, 0, 5, 0),
+      new vscode.Range(0, 0, 1, 0),
+    );
+    await expect(accept(2)).resolves.toBe(false);
+
+    edit(3, new vscode.Range(15, 0, 15, 1));
+    edit(4, new vscode.Range(0, 0, 1, 0));
+    await expect(accept(4)).resolves.toBe(false);
+    provider.rejectDiff(id);
+    provider.restoreRejected();
+    await expect(accept(4)).resolves.toBe(false);
+    expect(vscode.workspace.applyEdit).not.toHaveBeenCalled();
+  });
+
+  it('keeps proposals and discarded ones when the file only gets another language', () => {
+    const provider = new DiffDecorationProvider();
+    const editor = makeEditor(vscode.Uri.file('/workspace/a.ts'));
+    const waiting = provider.showDiff(editor, 'a', 'A', new vscode.Range(1, 0, 1, 1));
+    const discarded = provider.showDiff(editor, 'b', 'B', new vscode.Range(5, 0, 5, 1));
+    provider.rejectDiff(discarded.id);
+    const close = vi.mocked(vscode.workspace.onDidCloseTextDocument).mock.calls.at(-1)![0];
+    const documents = vscode.workspace as { textDocuments: readonly vscode.TextDocument[] };
+
+    try {
+      documents.textDocuments = [editor.document];
+      close(editor.document);
+      expect(provider.getSession(waiting.id)).toBeDefined();
+      expect(provider.restorableCount).toBe(1);
+
+      documents.textDocuments = [];
+      close(editor.document);
+      expect(provider.sessionCount).toBe(0);
+      expect(provider.restorableCount).toBe(0);
+    } finally {
+      documents.textDocuments = [];
+    }
+  });
+
   it('accepts the second proposal after the first one added lines above it', async () => {
     const provider = new DiffDecorationProvider();
     const uri = vscode.Uri.file('/workspace/a.ts');

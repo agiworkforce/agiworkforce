@@ -13,7 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
-corrected_on: "2026-12-25"
+corrected_on: "2026-12-26"
 ---
 # F059-01 Approve or deny one action
 
@@ -66,7 +66,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web, Desktop, Mobile Tasks list: 'Waiting for your approval' card with 'Approve' and 'Deny' (packages/ui/unified-chat/src/components/tasks/TasksPage.tsx:891).
 - Mobile chat: the tool row shows 'Allow once', 'Allow for this chat', 'Always allow' (when offered) and 'Deny' (apps/mobile/src/features/chat/components/CloudToolApprovalControls.tsx:109).
 - CLI: 'Tool Approval' overlay with buttons y Yes, n No, s Allow Session, a Always allow, d Deny All, t Allow All; Tab adds a note (apps/cli/src/tui/widgets/approval_overlay.rs:5-21, :51, :100).
-- VS Code: an approval card in the chat with 'Approve once', 'Approve ... for session', 'Deny', 'Abort turn' (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:7033); when the window is not focused a notification offers 'Allow once', 'Deny', 'Open chat' (apps/extension-vscode/src/features/sidebar-webview/sessionActivityAlert.ts:23, :31).
+- VS Code: a question above the message box with 'Allow' and 'Deny'; the arrow beside Allow holds 'Allow all ... in this chat' and 'Always allow' (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts, renderApprovalCard); when the window is not focused a notification offers 'Allow once', 'Deny', 'Open chat' (apps/extension-vscode/src/features/sidebar-webview/sessionActivityAlert.ts:23, :31).
 - Chrome side panel: buttons 'Approve', 'Allow for this chat', 'Decline' (apps/extension/src/features/side-panel/bubbles.ts:1004, :1019, :1033; text from apps/extension/_locales/en/messages.json).
 - Desktop app device actions (files, shell, screen): a native dialog titled 'Permission required' with 'Deny', 'Allow this session', 'Always allow' (apps/desktop/electron/runtime/permissionManager.ts:373).
 
@@ -78,7 +78,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Screens and controls**
 
 - Card header with tool name, status, Allow/Deny buttons, the Request block (command, diff or JSON) and the stakes list (ToolCallCard.tsx:446, :461).
-- Optional guidance text box: web inbox 'Add guidance to steer the run (optional)' (ApprovalInbox.tsx:237); Mobile 'Add guidance' then 'Tell the agent what to do instead' (CloudToolApprovalControls.tsx:305, :421); CLI Tab note (approval_overlay.rs:100); VS Code 'Or deny and tell AGI what to do instead, then press Enter' (webviewContent.ts, guidance input after line 7220).
+- Optional guidance text box: web inbox 'Add guidance to steer the run (optional)' (ApprovalInbox.tsx:237); Mobile 'Add guidance' then 'Tell the agent what to do instead' (CloudToolApprovalControls.tsx:305, :421); CLI Tab note (approval_overlay.rs:100); VS Code uses the message box itself, which says 'Or tell AGI what to do instead' while a question waits (webviewContent.ts).
 
 **Journey**
 
@@ -114,7 +114,7 @@ From reading the code. Not a test result.
 - A decision is written to the audit log as 'tool_approval_decided' (approve/route.ts:631).
 - Mobile cloud chat resolves, patches the row to approved or rejected and continues the paused turn (chatExecutionStore.ts:4358-4450).
 - CLI overlay returns Yes, No, Allow Session, Always allow, Deny All, Allow All and blocks an allow until the detail was scrolled to the end (approval_overlay.rs:17, :51).
-- VS Code card and notification both answer the same pending request (webviewContent.ts:7033, sessionActivityAlert.ts:26-48).
+- VS Code question and notification both answer the same pending request (webviewContent.ts, sessionActivityAlert.ts:26-48).
 - Chrome side panel Approve/Decline and the Allow for this chat button are built (bubbles.ts:1004-1033).
 - Desktop (Electron) device prompt grants or denies a capability and records it (permissionManager.ts:334-407).
 
@@ -180,7 +180,7 @@ From reading the code. Not a test result.
 | component | ApprovalChoice overlay | `apps/cli/src/tui/widgets/approval_overlay.rs` | CLI choices and keys (line 51). |
 | service | ApprovalBroker | `apps/cli/src/tui/approval_broker.rs` | Queues requests; ApprovalDecision enum (line 301). |
 | service | run_tui_approval_modal | `apps/cli/src/tui/tui_app.rs` | Key loop and the 10 minute timeout (lines 38, 1651). |
-| component | VS Code approval card | `apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts` | Card buttons and guidance box (line 7033). |
+| component | VS Code permission question | `apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts` | Card buttons and guidance box (line 7033). |
 | service | alertSessionActivity | `apps/extension-vscode/src/features/sidebar-webview/sessionActivityAlert.ts` | Notification with Allow once and Deny. |
 | component | Chrome approval bubble | `apps/extension/src/features/side-panel/bubbles.ts` | Approve, Allow for this chat, Decline (line 1004). |
 | service | requestPermission | `apps/desktop/electron/runtime/permissionManager.ts` | Electron device prompt (line 334). |
@@ -231,7 +231,7 @@ From reading the code. Not a test result.
 | Already answered elsewhere | 409; Tasks shows 'Another device already answered this approval.' | approve/route.ts:152, TasksPage.tsx:178 |
 | Server cannot resume | 503 'Agent continuation is temporarily unavailable.'; lease released; web restores the approval buttons. | approve/route.ts:605-616, useChatStream.ts:5494 region (restoreApprovalControls) |
 | Session expired while deciding | Web restores controls and shows 'Your session has expired. Please sign in again.' | useChatStream.ts:5494 region |
-| Cancel / abort | If the request is aborted before send, controls are restored; CLI Esc means No; VS Code has Abort turn. | useChatStream.ts:5494 region, approval_overlay.rs:21, webviewContent.ts:7037 |
+| Cancel / abort | If the request is aborted before send, controls are restored; CLI Esc means No; in VS Code Stop response in the message box ends the turn. | useChatStream.ts:5494 region, approval_overlay.rs:21, webviewContent.ts:7037 |
 | Headless CLI | Without a terminal an unanswered approval is denied. | apps/cli/src/features/exec/tools/mod.rs:985 |
 | Offline, or the answer never reaches the server | Web keeps the request open with its buttons and says 'Your answer was not sent. Try again.' in the message and in the Approvals window. When the server did receive the answer and only the reply was lost, the retry waits for the run instead of failing. | apps/web/lib/hooks/useChatStream.ts (isPausedAnswerUnsent, answerUnconfirmed); apps/web/features/chat/components/approvals/ApprovalInbox.tsx; useChatStream tests |
 | Accessibility | Web inbox buttons have aria-labels; Mobile buttons have accessibilityLabel with the summary and selected state; VS Code first button is focused. | ApprovalInbox.tsx:249, CloudToolApprovalControls.tsx:109-285, webviewContent.ts:7290 region |

@@ -17,71 +17,71 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The composer always shows the name of the model the next message will use.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:3361; apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:5286; apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:4406; apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:1997
-- **Where to find it:** Chat panel > bottom of the message box, the button that shows the model name (its tooltip is "Model"; it reads "Auto" by default) (labels found in the code)
+- **Where to find it:** Chat panel > bottom row of the message box, the button that shows the model name (read aloud as "Model:" and the name; it reads "Auto" by default) (labels found in the code)
 
 ## S15.02 Provider label.
 
 - **Expected:** Each model in the selector shows which provider or developer makes it.
 - **Code:** done. Evidence moved: apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:1168 (quoted code not found in the file now); apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:1997; apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:5286
-- **Where to find it:** Chat panel > the model button at the bottom of the message box > group headings in the list (for example "Anthropic"); also Command Palette > Code: Select Model > the provider headings in the list (labels found in the code)
+- **Where to find it:** Chat panel > the model button at the bottom of the message box > group headings in the list (for example "Anthropic"); also Command Palette > AGI Code: Select Model > the provider headings in the list (labels found in the code)
 - **Needs:** a signed-in account or a provider key
 
 ## S15.04 Searchable model list.
 
 - **Expected:** The user can type to filter the model list by name.
 - **Code:** done. Evidence moved: apps/extension-vscode/src/core/commandSetup.ts:1116 (quoted code not found in the file now); apps/extension-vscode/src/core/commandSetup.ts:1302; apps/extension-vscode/package.json:187
-- **Where to find it:** Command Palette > Code: Select Model (the list opens with a text box; type to filter) (labels found in the code)
+- **Where to find it:** Chat panel > model button > the field "Search models"; also Command Palette > AGI Code: Select Model (the list opens with a text box; type to filter) (labels found in the code)
 
 ## S15.08 Automatic-selection option.
 
 - **Expected:** The user can choose Auto so the product picks a model per message.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:2008; apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:5286
-- **Where to find it:** Chat panel > model button at the bottom of the message box > row "Auto" under Recommended; also Command Palette > Code: Select Model > row "Auto" (labels found in the code)
+- **Where to find it:** Chat panel > model button at the bottom of the message box > row "Auto" under Recommended; also Command Palette > AGI Code: Select Model > row "Auto" (some labels not found in the code; trust the screen)
 - **Needs:** a signed-in account whose plan includes Auto
 
 ## S15.09 Default-profile option.
 
 - **Expected:** The user can set which model or profile new chats start with, as a lasting default.
 - **Code:** done. Evidence moved: apps/extension-vscode/package.json:1219; apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:1225 (quoted code not found in the file now); apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:5286
-- **Where to find it:** Command Palette > Code: Select Model, with no chat conversation open (the picker then saves a default); the saved value is the setting Default LLM model (labels found in the code)
+- **Where to find it:** Command Palette > AGI Code: Select Model, with no chat conversation open (the picker then saves a default); the saved value is the setting Default LLM model (some labels not found in the code; trust the screen)
 
 ## S15.10 Explicit model selection.
 
 - **Expected:** The user can pick a specific model and the next message uses it.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:5286; apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:2150
-- **Where to find it:** Command Palette > Code: Select Model > pick a model row (not Auto); or the model button at the bottom of the chat (labels found in the code)
+- **Where to find it:** Command Palette > AGI Code: Select Model > pick a model row (not Auto); or the model button at the bottom of the chat (labels found in the code)
 - **Needs:** a signed-in account or a provider key with at least one reachable model
 
 ## S15.11 Model description.
 
 - **Expected:** Each model in the selector has a short description of what it is good for.
 - **Code:** done. Evidence moved: apps/extension-vscode/src/features/model-picker/modelConstants.ts:240 (quoted code not found in the file now); apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:5286
-- **Where to find it:** Command Palette > Code: Select Model > the grey description text on each model row (the detail line shows the model id and limits) (labels found in the code)
+- **Where to find it:** Command Palette > AGI Code: Select Model > the grey description text on each model row (the detail line shows the model id and limits) (path not confirmed in the code; trust the screen)
 
 ## S15.16 Relative speed information.
 
 - **Expected:** The selector tells the user which models are faster or slower.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/model-picker/modelConstants.ts:287
-- **Where to find it:** Command Palette > Code: Select Model > the speed word in the description of each model row (labels found in the code)
+- **Where to find it:** Command Palette > AGI Code: Select Model > the speed word in the description of each model row (labels found in the code)
 
 ## S15.17 Relative usage or cost information.
 
 - **Expected:** The selector shows how much each model costs or how fast it uses up the allowance.
 - **Code:** done. Evidence moved: apps/extension-vscode/src/features/model-picker/modelConstants.ts:94 (quoted code not found in the file now); apps/extension-vscode/src/features/model-picker/modelConstants.ts:240 (quoted code not found in the file now)
-- **Where to find it:** not found in the code. Searched apps/extension-vscode for cost and usage text in the model list. The picker rows show plan, speed and capability only, not cost or usage. MODEL_COST_RATES in apps/extension-vscode/src/features/model-picker/modelConstants.ts feeds only the token counter in apps/extension-vscode/src/data/tokenCounter.ts. Turn cost appears only as a status bar message after a turn (apps/extension-vscode/src/data/turnUsage.ts), and the Model Dashboard (Code: Model Dashboard) shows requests and latency, not cost.
+- **Where to find it:** not found in the code. Searched apps/extension-vscode for cost and usage text in the model list. The picker rows show plan, speed and capability only, not cost or usage. MODEL_COST_RATES in apps/extension-vscode/src/features/model-picker/modelConstants.ts feeds only the token counter in apps/extension-vscode/src/data/tokenCounter.ts. Turn cost appears only as a status bar message after a turn (apps/extension-vscode/src/data/turnUsage.ts), and the Model Dashboard (AGI Code: Model Dashboard) shows requests and latency, not cost.
 
 ## S15.18 Plan-eligibility information.
 
 - **Expected:** Models the user's plan cannot use are marked with the plan that unlocks them.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:983
-- **Where to find it:** Command Palette > Code: Select Model > the group heading "Upgrade your AGI plan" (locked rows sit under it); in the chat model button popover, a group with the text "Your plan uses Auto; upgrade your AGI plan to choose these models" (labels found in the code)
+- **Where to find it:** Command Palette > AGI Code: Select Model > the group heading "Upgrade your AGI plan" (locked rows sit under it); in the chat model button popover, a group with the text "Your plan uses Auto; upgrade your AGI plan to choose these models" (some labels not found in the code; trust the screen)
 - **Needs:** a Free account or any account whose plan lacks some models
 
 ## S15.22 Reasoning-effort selector.
 
 - **Expected:** For reasoning models the user can choose how hard the model thinks (effort level).
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:5231; apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:1219
-- **Where to find it:** Chat panel > the button with tooltip "Mode and reasoning effort" at the bottom of the message box > group "Reasoning effort"; also Command Palette > Code: Set Reasoning Effort, and the "..." More actions menu > "Next message effort" (labels found in the code)
+- **Where to find it:** Chat panel > model button in the message box > "Reasoning effort" at the bottom of the menu; also Command Palette > AGI Code: Set Reasoning Effort, and for one message only More actions > Customize > "Next message effort" (labels found in the code)
 - **Needs:** a reasoning-capable model (for example a thinking model on the plan)
 
 ## S15.27 Local-model selection.
@@ -95,25 +95,25 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can choose to send turns through their own provider key, supplied in the product.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/surfaces/capabilityManagement.ts:1409; apps/extension-vscode/src/integrations/localRuntimeClient.ts:1790
-- **Where to find it:** Command Palette > Code: Provider API Keys > pick a provider > enter the key; then the model button at the bottom of the chat shows models under "Your providers" (labels found in the code)
+- **Where to find it:** Command Palette > AGI Code: Provider API Keys > pick a provider > enter the key; then the model button at the bottom of the chat shows models under "Your providers" (labels found in the code)
 - **Needs:** your own provider API key (from that provider's console)
 
 ## S15.29 Sticky model preference.
 
 - **Expected:** The chosen model is remembered for the next session.
 - **Code:** done. Evidence moved: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:5286; apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:1225 (quoted code not found in the file now)
-- **Where to find it:** Command Palette > Code: Select Model (with no conversation open) > pick a model; then reload VS Code and open a new chat to see the model button (labels found in the code)
+- **Where to find it:** Command Palette > AGI Code: Select Model (with no conversation open) > pick a model; then reload VS Code and open a new chat to see the model button (labels found in the code)
 
 ## S15.30 Conversation-specific override.
 
 - **Expected:** A conversation can keep its own model, separate from the default used elsewhere.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:1202; apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:2167; apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:1208; apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:3237; apps/extension-vscode/src/core/commandSetup.ts:1372
-- **Where to find it:** Open a chat that already has messages (Sessions button in the chat header) > model button or Command Palette > Code: Select Model > pick a different model (labels found in the code)
+- **Where to find it:** Open a chat that already has messages (Chats button in the chat header) > model button or Command Palette > AGI Code: Select Model > pick a different model (labels found in the code)
 - **Needs:** an existing chat with messages
 
 ## S15.34 Model-switch incompatibility dialog.
 
 - **Expected:** Switching to a model that cannot handle the current conversation (images, tools, context) asks for confirmation and explains what will be lost.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/model-picker/modelConstants.ts:347; apps/extension-vscode/src/core/commandSetup.ts:1359
-- **Where to find it:** Command Palette > Code: Select Model > pick a model that cannot use tools, cannot read images, or has a smaller context than the current model; a modal dialog appears with the button "Switch anyway" (labels found in the code)
+- **Where to find it:** Command Palette > AGI Code: Select Model > pick a model that cannot use tools, cannot read images, or has a smaller context than the current model; a modal dialog appears with the button "Switch anyway" (labels found in the code)
 - **Needs:** a chat on a model that can use tools or images, and a target model that cannot
