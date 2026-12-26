@@ -15,9 +15,10 @@ function namedMenuButton(line: Element): HTMLElement | null {
   const labelledBy = menu.getAttribute('aria-labelledby');
   const button =
     (labelledBy ? document.getElementById(labelledBy) : null) ??
-    (menu.id
-      ? document.querySelector<HTMLElement>(`[aria-controls="${CSS.escape(menu.id)}"]`)
-      : null);
+    [...document.querySelectorAll<HTMLElement>('[aria-controls]')].find(
+      (element) => menu.id !== '' && element.getAttribute('aria-controls') === menu.id,
+    ) ??
+    null;
   if (!button || menu.contains(button)) return null;
   return button.closest(MENU) ? namedMenuButton(button) : button;
 }
