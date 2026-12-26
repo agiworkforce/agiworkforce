@@ -4039,9 +4039,9 @@ const ChatComposerNewComponent = ({
     (prompt: string, files: File[]) => {
       if (messageRef.current.trim()) parkUnsentDraft(conversationId, prompt);
       else writeComposerMessage(prompt);
-      if (files.length > 0) handleFileDrop(files);
+      if (files.length > 0) void admitFiles(files);
     },
-    [conversationId, handleFileDrop, writeComposerMessage],
+    [admitFiles, conversationId, writeComposerMessage],
   );
 
   const submitMessage = useCallback(
