@@ -450,7 +450,7 @@ export function localPullRequestLabel(pullRequest: {
 export const LOCAL_AGENT_MODE_HINTS: Record<DeveloperAgentMode, string> = {
   plan: 'Reads and plans. Changes nothing.',
   ask: 'Asks before each edit or command.',
-  auto: 'Edits files and runs safe commands without asking. A second model checks other ordinary commands and lets them run, stops them or asks you, and it can be wrong. With a local model you are asked instead. Asks before everything else, git hook and MCP changes included.',
+  auto: 'Edits files and runs safe commands without asking. A second model checks other ordinary commands and lets them run, stops them or asks you, and it can be wrong. It sees the command, not the files a build or test runs, and the agent may have written those. With a local model you are asked instead. Asks before everything else, git hook and MCP changes included.',
   bypass: 'Does everything without asking, changes to git hooks and MCP servers included.',
 };
 

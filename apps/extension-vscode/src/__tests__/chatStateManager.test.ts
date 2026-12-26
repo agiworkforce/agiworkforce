@@ -3705,6 +3705,34 @@ describe('ChatStateManager local turn lifecycle', () => {
     );
   });
 
+  it('says that a mode chosen while the agent works starts with the next message', async () => {
+    const harness = makeHarness();
+    const said = () =>
+      vi
+        .mocked(vscode.window.showInformationMessage)
+        .mock.calls.filter(([text]) => String(text).includes('starts with your next message'));
+    const choose = async (mode: 'ask' | 'auto') =>
+      harness.manager.handleMessage({ type: 'setMode', payload: { mode } });
+    await choose('auto');
+    expect(said()).toEqual([]);
+
+    const send = harness.manager.handleMessage({
+      type: 'sendMessage',
+      payload: { text: 'Fix the tests' },
+    });
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+    await choose('auto');
+    expect(said()).toEqual([]);
+    await choose('ask');
+    expect(said()).toHaveLength(1);
+    expect(said()[0]?.[0]).toContain('Ask first');
+
+    await completeTurnFor(harness);
+    await send;
+    await choose('auto');
+    expect(said()).toHaveLength(1);
+  });
+
   it('keeps a spoofed or cancelled sidebar bypass request on Auto', async () => {
     const harness = makeHarness();
 

@@ -2172,10 +2172,16 @@ export class ChatStateManager {
 
       case 'setMode': {
         const { mode, editAutomatically } = msg.payload;
+        const before = this._mode ?? Config.agentMode();
         if (await setAgentModeWithConsent(this._context, mode, this._shownEffort())) {
           this._mode = enforceAgentModeConsent(mode);
           this._editAutomatically = this._mode === 'auto' && editAutomatically === true;
           if (this._thread) await this._rememberEditAutomatically(this._thread.id);
+          if (this._mode !== before && this.turnInFlight()) {
+            void vscode.window.showInformationMessage(
+              `“${DEVELOPER_AGENT_MODE_LABELS[this._mode]}” starts with your next message. The work that is running goes on as it started. Stop it if you want the change now.`,
+            );
+          }
         }
         this._postAgentMode();
         this._syncEffortFromConfiguration();

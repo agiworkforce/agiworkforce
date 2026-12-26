@@ -118,7 +118,7 @@ fn mode_words(mode: DeveloperAgentMode) -> (&'static str, &'static str) {
         DeveloperAgentMode::Ask => ("Ask first", "Asks before each edit or command."),
         DeveloperAgentMode::Auto => (
             "Edit and run",
-            "Edits files and runs safe commands without asking. A second model checks other ordinary commands and lets them run, stops them or asks you, and it can be wrong. With a local model you are asked instead. Asks before everything else, git hook and MCP changes included.",
+            "Edits files and runs safe commands without asking. A second model checks other ordinary commands and lets them run, stops them or asks you, and it can be wrong. It sees the command, not the files a build or test runs, and the agent may have written those. With a local model you are asked instead. Asks before everything else, git hook and MCP changes included.",
         ),
         DeveloperAgentMode::Bypass => (
             "Bypass permissions",
