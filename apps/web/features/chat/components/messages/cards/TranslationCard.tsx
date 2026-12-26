@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { Check, Copy } from '@agiworkforce/icons';
 import type { TranslationCardBody, TranslationCardRow } from '@agiworkforce/types';
 import { cn } from '@shared/lib/utils';
+import { toastCopied } from '../../../lib/copied-toast';
 
 export const TRANSLATION_COPIED_MESSAGE = 'Copied';
 export const TRANSLATION_COPY_FAILED_MESSAGE =
@@ -33,7 +34,7 @@ function CopyTranslationButton({ row }: { row: TranslationCardRow }) {
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(row.text);
-      toast.success(TRANSLATION_COPIED_MESSAGE);
+      toastCopied(TRANSLATION_COPIED_MESSAGE);
       setCopied(true);
       if (timer.current) clearTimeout(timer.current);
       timer.current = setTimeout(() => setCopied(false), COPY_CONFIRMATION_MS);

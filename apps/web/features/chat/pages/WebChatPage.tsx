@@ -406,6 +406,7 @@ import { ContextWindowFullNotice } from '../components/ContextWindowFullNotice';
 import { ApprovalInbox } from '../components/approvals/ApprovalInbox';
 import { hasPendingApproval } from '../lib/pending-approval';
 import { savedMessageId } from '../lib/pending-message-saves';
+import { toastCopied } from '../lib/copied-toast';
 import {
   WorkSessionPanel,
   WorkSessionToggleButton,
@@ -6411,7 +6412,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     const content = lastAssistantMessage?.content?.trim();
     if (!content) return;
     const copied = await safeClipboard.writeText(content);
-    if (copied) toast.success('Copied to clipboard');
+    if (copied) toastCopied();
     else toast.error('Could not copy to clipboard');
   }, [lastAssistantMessage]);
 
@@ -6461,7 +6462,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       const block = extractCodeBlocks(message.content ?? '').at(-1);
       if (!block) continue;
       const copied = await safeClipboard.writeText(block.content);
-      if (copied) toast.success('Copied to clipboard');
+      if (copied) toastCopied();
       else toast.error('Could not copy to clipboard');
       return;
     }
@@ -8209,7 +8210,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                                     typeof message.content === 'string' ? message.content : '',
                                 })),
                               ).then(
-                                () => toast.success('Copied to clipboard'),
+                                () => toastCopied(),
                                 () => toast.error('Could not copy to clipboard'),
                               );
                             }

@@ -3170,7 +3170,7 @@ export function ArtifactPreview({
                 if (!publicationView.active) return;
                 void writeToClipboard(shownPublishedUrl).then((ok) => {
                   if (!publicationView.active) return;
-                  if (ok) toast.success('Link copied');
+                  if (ok) toastCopied('Link copied');
                   else toast.error('Could not copy the link');
                 });
               }}
