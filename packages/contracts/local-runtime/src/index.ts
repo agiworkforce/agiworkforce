@@ -357,6 +357,8 @@ export {
 export { agentNotificationsWrite, effectiveAgentNotifications } from './agent-notifications';
 export {
   DEFAULT_QUICK_WRITE_PREFERENCES,
+  MAX_QUICK_WRITE_CONTEXT_RULES,
+  MAX_QUICK_WRITE_EXCLUDED_APPS,
   MAX_QUICK_WRITE_TEXT_LENGTH,
   MAX_QUICK_WRITE_WORDS,
   MAX_QUICK_WRITE_WORDS_SENT,

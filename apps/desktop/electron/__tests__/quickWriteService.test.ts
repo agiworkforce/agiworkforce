@@ -9,7 +9,10 @@ const helper = vi.hoisted(() => ({
   watch: vi.fn(async () => undefined),
   listening: vi.fn(async () => true),
   deviceSpeech: vi.fn(async () => 'ready' as const),
-  applications: vi.fn(async () => []),
+  applications: vi.fn(async () => [
+    { bundleId: 'com.1password.1password', name: '1Password' },
+    { bundleId: 'com.apple.Notes', name: 'Notes' },
+  ]),
   stop: vi.fn(),
 }));
 const panel = vi.hoisted(() => ({
@@ -125,6 +128,10 @@ describe('when it listens', () => {
     service().accountIs('person-a');
     expect(panel.reload).toHaveBeenCalledTimes(2);
   });
+});
+
+it('offers no app that is already never typed into', async () => {
+  expect(await service().applications()).toEqual([{ bundleId: 'com.apple.Notes', name: 'Notes' }]);
 });
 
 describe('what the page may write', () => {

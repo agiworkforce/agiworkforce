@@ -10,7 +10,7 @@ import {
   type QuickWriteStatus,
 } from '@agiworkforce/local-runtime-contract';
 import { recordDesktopEvent } from '../runtime/desktopTelemetryService';
-import { builtInExclusions } from './apps';
+import { builtInExclusions, standingOf } from './apps';
 import { createGestures } from './gestures';
 import { createQuickWriteHelper, type QuickWriteHelperError } from './helper';
 import { createQuickWriteHistory, type HistoryCipher, type QuickWriteHistory } from './history';
@@ -201,7 +201,11 @@ export function createQuickWriteService(deps: QuickWriteServiceDeps) {
       return { state, deviceSpeech };
     },
 
-    applications: (): Promise<QuickWriteApp[]> => briefly(() => helper.applications()),
+    /** Apps a person can add: the ones the built-in list already covers are left out. */
+    applications: async (): Promise<QuickWriteApp[]> =>
+      (await briefly(() => helper.applications())).filter(
+        (found) => standingOf(found.bundleId, []) === 'open',
+      ),
     builtInExclusions,
     deviceSpeech: (language: string) =>
       helper.deviceSpeech(language).catch(() => 'unavailable' as const),
