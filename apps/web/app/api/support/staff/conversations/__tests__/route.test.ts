@@ -33,7 +33,7 @@ vi.mock('@/app/api/support/staff/desk-http', async (importOriginal) => ({
 }));
 vi.mock('@/lib/support/tickets/desk-store', async (importOriginal) => ({
   ...(await importOriginal<ModuleDeskStore>()),
-  listLiveConversations: mocks.list,
+  listStaffConversations: mocks.list,
 }));
 
 import { GET } from '../route';
@@ -66,6 +66,7 @@ describe('GET /api/support/staff/conversations', () => {
     const response = await GET(new NextRequest(`${URL}?handler=ai&limit=2`));
     expect(response.status).toBe(200);
     expect(mocks.list).toHaveBeenCalledWith(expect.anything(), {
+      state: 'active',
       handler: 'ai',
       canSeeEmail: false,
       limit: 3,
@@ -76,6 +77,21 @@ describe('GET /api/support/staff/conversations', () => {
     expect(body.conversations[0]).not.toHaveProperty('sortKey');
     expect(body.nextCursor).not.toBeNull();
     expect(mocks.audit).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['finished', 'all'])('lists %s conversations and records the read', async (state) => {
+    const response = await GET(new NextRequest(`${URL}?state=${state}`));
+    expect(response.status).toBe(200);
+    expect(mocks.list).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ state, handler: undefined, limit: 26 }),
+    );
+    expect(mocks.audit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventType: 'data_accessed',
+        detail: expect.objectContaining({ resourceId: state, status: 'listed' }),
+      }),
+    );
   });
 
   it('refuses an unknown filter', async () => {

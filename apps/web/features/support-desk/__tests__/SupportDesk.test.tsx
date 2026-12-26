@@ -22,11 +22,11 @@ vi.mock('@/lib/client/csrf', async (importOriginal) => ({
 import SupportDesk from '../components/SupportDesk';
 
 const TICKET = '0b4a4c1e-6f3b-4c0a-9f36-6b3e1f2a7c55';
+const REPORT = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
 const VIEWER = {
   userId: 'user_support',
   isPlatformAdmin: false,
-  accountsPath: '/admin/staff/support',
-  accountsHash: '',
+  accounts: { accountsPath: '/admin/staff/support', accountsHash: '' },
 };
 
 const ROW = {
@@ -79,6 +79,7 @@ const INBOX: SupportDeskInboxPage = {
 };
 
 const DETAIL = {
+  report: null,
   case: {
     ...ROW,
     handover: {
@@ -292,5 +293,55 @@ describe('SupportDesk', () => {
     renderDesk();
     const thread = await screen.findByRole('log', { name: 'Conversation with the customer' });
     expect(await within(thread).findByText(/Sent from an email link/)).toBeTruthy();
+  });
+
+  it('shows what the report behind a case carried, with its screenshot and the way back', async () => {
+    fetchMock.mockImplementation(async (url: string) =>
+      url.startsWith('/api/support/staff/tickets?')
+        ? json(INBOX)
+        : json({
+            ...DETAIL,
+            report: {
+              feedbackId: REPORT,
+              sentAt: '2026-12-13T08:00:00.000Z',
+              pagePath: '/chat',
+              screenshotKey: 'feedback/user_c/shot.png',
+              context: { source: 'desktop', type: 'bug', platform: 'macos', version: '1.2.3' },
+            },
+          }),
+    );
+    renderDesk();
+    const report = await screen.findByRole('region', { name: 'Report' });
+    expect(within(report).getByText('Kind').nextSibling?.textContent).toBe('bug');
+    expect(within(report).getByText('Source').nextSibling?.textContent).toBe('desktop');
+    expect(within(report).getByText('Version').nextSibling?.textContent).toBe('1.2.3');
+    expect(within(report).getByRole('img').getAttribute('src')).toBe(
+      '/api/operator?view=feedback-screenshot&key=feedback%2Fuser_c%2Fshot.png',
+    );
+    expect(within(report).getByRole('link', { name: 'Open the report' }).getAttribute('href')).toBe(
+      `/admin/support?pane=feedback&report=${REPORT}`,
+    );
+  });
+
+  it('opens the reports pane on the one report a case links to', async () => {
+    navigation.search = `pane=feedback&report=${REPORT}`;
+    renderDesk();
+    expect(await screen.findByRole('region', { name: 'Reports and feedback' })).toBeTruthy();
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.some(([url]) => String(url).includes(`view=feedback&id=${REPORT}`)),
+      ).toBe(true),
+    );
+  });
+
+  it('offers every pane in the rail and in the narrow-screen view list', async () => {
+    navigation.search = '';
+    renderDesk();
+    const rail = screen.getByRole('navigation', { name: 'Support views' });
+    const select = await screen.findByLabelText('View');
+    for (const name of ['All conversations', 'Reports and feedback', 'Review', 'Metrics']) {
+      expect(within(rail).getByRole('button', { name })).toBeTruthy();
+      expect(within(select).getByRole('option', { name })).toBeTruthy();
+    }
   });
 });

@@ -3,6 +3,7 @@ import type {
   SupportDeskCaseRow,
   SupportDeskView,
   SupportHandler,
+  SupportStaffLiveConversationEntry,
 } from '@agiworkforce/cloud-contracts/support';
 
 export const DESK_VIEW_LABEL: Readonly<Record<SupportDeskView, string>> = {
@@ -39,6 +40,22 @@ export const HANDLER_LABEL: Readonly<Record<SupportHandler, string>> = {
   human_requested: 'Waiting for a person',
   human: 'Specialist answering',
 };
+
+export function conversationCustomer(entry: SupportStaffLiveConversationEntry): string {
+  const { displayName, email, userId } = entry.customer;
+  return displayName ?? email ?? (userId ? 'Signed-in customer' : 'Visitor');
+}
+
+export function conversationSpeaker(entry: SupportStaffLiveConversationEntry): string {
+  switch (entry.lastMessageAuthor) {
+    case 'user':
+      return 'Customer';
+    case 'agent':
+      return 'Specialist';
+    default:
+      return 'Assistant';
+  }
+}
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;

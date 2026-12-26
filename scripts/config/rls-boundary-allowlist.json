@@ -30,8 +30,12 @@
       "reason": "reached only from the platform-admin operator route, whose GET and POST call requirePlatformAdmin before any read; it looks up one named account's credits, subscription, tickets, feedback and flags and grants or applies that account's banked usage resets, cross-tenant on purpose, and the route writes each lookup and each reset action to the security audit log"
     },
     {
+      "path": "apps/web/features/admin/services/feedback-inbox.ts",
+      "reason": "reached only from the operator route, which admits the CEO or a role holding feedback.read before the read; the inbox lists every account's reports and the case each became by design, and the route writes each read to the security audit log with its row count"
+    },
+    {
       "path": "apps/web/features/admin/services/founder-feedback.ts",
-      "reason": "reached only from the platform-admin operator route, whose GET and POST call requirePlatformAdmin before any read; the feedback inbox reads every account's feedback and sets its triage status by design, and the route writes each inbox read and triage change to the security audit log"
+      "reason": "reached only from the platform-admin operator route, whose GET and POST call requirePlatformAdmin before any read; it sets the triage status of any account's report, or opens that account's case from it, by the report's id, and the route writes each change to the security audit log"
     },
     {
       "path": "apps/web/lib/connectors/bank-accounts.ts",

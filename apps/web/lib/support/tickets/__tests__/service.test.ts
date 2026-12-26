@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 type ModuleLibLogger = typeof import('@/lib/logger');
 type ModuleLibServerNeonDb = typeof import('@/lib/server/neon-db');
 type ModuleLibServerIncidentDispatch = typeof import('@/lib/server/incident/dispatch');
+type ModuleIntake = typeof import('../intake');
 type ModuleStore = typeof import('../store');
 type ModuleCaseService = typeof import('@/lib/support/tickets/case-service');
 type ModuleConversation = typeof import('@/lib/support/conversation');
@@ -31,7 +32,10 @@ vi.mock('@/lib/server/incident/dispatch', async (importOriginal) => ({
   ...(await importOriginal<ModuleLibServerIncidentDispatch>()),
   notifyIncident: vi.fn(),
 }));
-vi.mock('../intake', () => ({ openCaseFromIntake: mocks.openCaseFromIntake }));
+vi.mock('../intake', async (importOriginal) => ({
+  ...(await importOriginal<ModuleIntake>()),
+  openCaseFromIntake: mocks.openCaseFromIntake,
+}));
 vi.mock('../case-service', async (importOriginal) => ({
   ...(await importOriginal<ModuleCaseService>()),
   onCustomerMessage: mocks.onCustomerMessage,

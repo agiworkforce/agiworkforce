@@ -7,26 +7,21 @@ import { Spinner } from '@agiworkforce/ui';
 import {
   SUPPORT_STAFF_CONVERSATIONS_PATH,
   type SupportDeskMutationResponse,
-  type SupportStaffConversationsResponse,
 } from '@agiworkforce/cloud-contracts/support';
 
 import { addCsrfHeaders } from '@/lib/client/csrf';
 import { apiErrorMessage } from '@/shared/utils/api-error';
 
-import { HANDLER_LABEL, formatAgo } from '../lib/desk-format';
+import { fetchStaffConversations } from '../lib/desk-api';
+import {
+  HANDLER_LABEL,
+  conversationCustomer,
+  conversationSpeaker,
+  formatAgo,
+} from '../lib/desk-format';
 import { useNow } from '../lib/use-now';
 
 const LIVE_POLL_MS = 15_000;
-
-async function fetchLive(): Promise<SupportStaffConversationsResponse> {
-  const response = await fetch(`${SUPPORT_STAFF_CONVERSATIONS_PATH}?handler=ai`, {
-    cache: 'no-store',
-  });
-  const body: unknown = await response.json().catch(() => null);
-  if (!response.ok)
-    throw new Error(apiErrorMessage(body, 'The conversations could not be loaded.'));
-  return body as SupportStaffConversationsResponse;
-}
 
 /**
  * Conversations the assistant is answering now. A specialist who steps in opens the
@@ -37,7 +32,7 @@ export function DeskLiveConversations({ onOpenCase }: { onOpenCase: (ticketId: s
   const client = useQueryClient();
   const live = useQuery({
     queryKey: ['support-desk', 'live'],
-    queryFn: fetchLive,
+    queryFn: () => fetchStaffConversations({ state: 'active', handler: 'ai', cursor: null }),
     refetchInterval: LIVE_POLL_MS,
     refetchIntervalInBackground: false,
   });
@@ -105,9 +100,7 @@ export function DeskLiveConversations({ onOpenCase }: { onOpenCase: (ticketId: s
               >
                 <span className="flex items-baseline justify-between gap-2">
                   <span className="truncate text-sm font-medium">
-                    {conversation.customer.displayName ??
-                      conversation.customer.email ??
-                      (conversation.customer.userId ? 'Signed-in customer' : 'Visitor')}
+                    {conversationCustomer(conversation)}
                   </span>
                   <span className="shrink-0 text-xs text-muted-foreground">
                     {formatAgo(conversation.lastActivityAt, now)}
@@ -118,8 +111,7 @@ export function DeskLiveConversations({ onOpenCase }: { onOpenCase: (ticketId: s
                 ) : null}
                 {conversation.lastMessagePreview ? (
                   <span className="line-clamp-2 text-xs text-muted-foreground">
-                    {conversation.lastMessageAuthor === 'user' ? 'Customer: ' : 'Assistant: '}
-                    {conversation.lastMessagePreview}
+                    {conversationSpeaker(conversation)}: {conversation.lastMessagePreview}
                   </span>
                 ) : null}
                 <span className="flex items-center justify-between gap-2 pt-1">

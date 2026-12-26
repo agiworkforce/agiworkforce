@@ -4,7 +4,6 @@ import { createHash } from 'node:crypto';
 
 import { logger } from '@/lib/logger';
 import { getNeonDb } from '@/lib/server/neon-db';
-import { redactTranscriptText } from '@/lib/support/handoff/transcript';
 import {
   type SupportCaseCategory,
   type SupportDiagnostics,
@@ -33,7 +32,7 @@ import {
 import { generateReferenceId } from '@/lib/support/handoff/reference-id';
 
 import { closeCaseForCustomer, onCustomerMessage } from './case-service';
-import { openCaseFromIntake } from './intake';
+import { clampCaseText, openCaseFromIntake } from './intake';
 import {
   findLatestTicketBySubject,
   getTicketForStaff,
@@ -79,11 +78,6 @@ export class EmptyEscalationSummaryError extends Error {
   }
 }
 
-function clamp(value: string, limit: number): string {
-  const redacted = redactTranscriptText(value.trim());
-  return redacted.length <= limit ? redacted : `${redacted.slice(0, limit)}… [truncated]`;
-}
-
 function contentKey(...parts: string[]): string {
   return createHash('sha256').update(parts.join('\u0000')).digest('hex');
 }
@@ -107,8 +101,8 @@ export interface OpenTicketInput {
  * the contracted support tier, as for every case.
  */
 export async function openTicket(input: OpenTicketInput): Promise<OpenedSupportTicket> {
-  const subject = clamp(input.subject, MAX_TICKET_SUBJECT_CHARS);
-  const message = clamp(input.message, MAX_TICKET_MESSAGE_CHARS);
+  const subject = clampCaseText(input.subject, MAX_TICKET_SUBJECT_CHARS);
+  const message = clampCaseText(input.message, MAX_TICKET_MESSAGE_CHARS);
   const opened = await openCaseFromIntake(getNeonDb(), {
     owner: { ownerSessionKey: input.userId, ownerUserId: input.userId },
     contactEmail: input.email,
@@ -193,7 +187,7 @@ export async function replyToTicket(input: {
   const ticket = await getTicketForUser(input.ticketId, input.userId);
   if (!ticket || !ticket.handoffSessionId) throw new TicketNotFoundError();
   const conversationId = ticket.handoffSessionId;
-  const body = clamp(input.message, MAX_TICKET_MESSAGE_CHARS);
+  const body = clampCaseText(input.message, MAX_TICKET_MESSAGE_CHARS);
   await getNeonDb().transaction(async (tx) => {
     const sent = await appendCustomerMessage(tx, {
       conversationId,
@@ -229,7 +223,7 @@ export async function escalateTicket(input: EscalateTicketInput): Promise<Ticket
   if (!ticket) throw new TicketNotFoundError();
   if (ticket.status === 'closed') throw new TicketClosedError();
 
-  const summary = clamp(input.summary, MAX_ESCALATION_SUMMARY_CHARS);
+  const summary = clampCaseText(input.summary, MAX_ESCALATION_SUMMARY_CHARS);
   if (summary.length === 0) throw new EmptyEscalationSummaryError();
 
   const severity = severityForPriority(ticket.priority);

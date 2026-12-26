@@ -1,40 +1,83 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useConfirmAction } from '@agiworkforce/ui';
+import { FEEDBACK_SOURCES, type FeedbackSource } from '@agiworkforce/cloud-contracts';
+import {
+  SUPPORT_REPORT_FIELDS,
+  SUPPORT_REPORT_FIELD_LABEL,
+  TICKET_STATUS_LABEL,
+  type SupportReportContext,
+} from '@agiworkforce/cloud-contracts/support';
 
-import type { FeedbackRow } from '../services/operator-metrics';
-import { operatorAction, operatorRead } from '../services/founder-console-client';
+import { accountHref, type AccountsPage } from '../lib/account-links';
+import {
+  FEEDBACK_KINDS,
+  FEEDBACK_LISTS,
+  FEEDBACK_STATUS_FILTERS,
+  type FeedbackInboxPage,
+  type FeedbackList,
+  type FeedbackRow,
+  type FeedbackStatusFilter,
+} from '../lib/feedback-inbox';
+import {
+  feedbackScreenshotUrl,
+  operatorAction,
+  operatorRead,
+} from '../services/founder-console-client';
 import { FEEDBACK_TRIAGE_STATUSES, type FeedbackTriageStatus } from '../lib/feedback-triage';
 import { formatDateTime } from '../lib/operator-format';
 import { ACTION_CLASS } from '../lib/operator-styles';
 import { toUserMessage } from '@/lib/user-error-message';
 
-type Filter = FeedbackTriageStatus | 'all';
+const SUPPORT_CASE_PATH = '/admin/support?case=';
 
-const STATUS_LABEL: Record<FeedbackTriageStatus, string> = {
+const STATUS_LABEL: Record<FeedbackStatusFilter, string> = {
   new: 'New',
   read: 'Read',
   resolved: 'Resolved',
+  all: 'All',
 };
 
-const CONTEXT_LABELS: ReadonlyArray<[keyof FeedbackRow['context'], string]> = [
-  ['source', 'Source'],
-  ['type', 'Kind'],
-  ['platform', 'Surface'],
-  ['version', 'Version'],
-  ['server_release', 'Server release'],
-  ['feedback_context', 'Report type'],
-  ['finish_reason', 'Finish reason'],
-  ['conversation_id', 'Conversation'],
-  ['message_id', 'Message'],
-  ['run_id', 'Run'],
-];
+const LIST_LABEL: Record<FeedbackList, string> = { reports: 'Reports', ratings: 'Ratings' };
 
-function ReportContext({ context }: { context: FeedbackRow['context'] }) {
-  const entries = CONTEXT_LABELS.flatMap(([field, label]) => {
+const KIND_LABEL: Record<(typeof FEEDBACK_KINDS)[number], string> = {
+  bug: 'Bugs',
+  feature: 'Ideas',
+  general: 'General',
+};
+
+const SOURCE_LABEL: Record<FeedbackSource, string> = {
+  desktop: 'Desktop',
+  web: 'Web',
+  vscode: 'VS Code',
+  cli: 'CLI',
+  chrome: 'Chrome',
+  mobile: 'iOS and Android',
+};
+
+const SELECT_CLASS =
+  'min-h-9 rounded-lg border border-border bg-background px-3 text-sm outline-none focus-visible:border-foreground/40';
+
+interface Filters {
+  list: FeedbackList;
+  status: FeedbackStatusFilter;
+  kind: string;
+  source: string;
+}
+
+const FIRST_FILTERS: Filters = { list: 'reports', status: 'new', kind: '', source: '' };
+
+function chipClass(active: boolean): string {
+  return `rounded-full border px-4 py-1.5 text-sm transition-colors ${
+    active ? 'border-primary bg-primary/10' : 'border-border bg-card hover:border-foreground/20'
+  }`;
+}
+
+function ReportContext({ context }: { context: SupportReportContext }) {
+  const entries = SUPPORT_REPORT_FIELDS.flatMap((field) => {
     const value = context[field];
-    return value ? [{ field, label, value }] : [];
+    return value ? [{ field, label: SUPPORT_REPORT_FIELD_LABEL[field], value }] : [];
   });
   if (entries.length === 0) return null;
   return (
@@ -50,10 +93,6 @@ function ReportContext({ context }: { context: FeedbackRow['context'] }) {
       ))}
     </dl>
   );
-}
-
-function screenshotUrl(key: string): string {
-  return `/api/operator?view=feedback-screenshot&key=${encodeURIComponent(key)}`;
 }
 
 /**
@@ -72,13 +111,13 @@ function ScreenshotPreview({ storageKey }: { storageKey: string }) {
   }
   return (
     <a
-      href={screenshotUrl(storageKey)}
+      href={feedbackScreenshotUrl(storageKey)}
       target="_blank"
       rel="noopener noreferrer"
       className="mt-3 block max-w-md overflow-hidden rounded-lg border border-border"
     >
       <img
-        src={screenshotUrl(storageKey)}
+        src={feedbackScreenshotUrl(storageKey)}
         alt="Screenshot attached to this feedback"
         className="block w-full"
         onError={() => setFailed(true)}
@@ -91,32 +130,87 @@ function ScreenshotPreview({ storageKey }: { storageKey: string }) {
  * Everything users send through feedback. Opening the inbox and each
  * screenshot is recorded as staff access to user data by the server.
  */
-export default function FeedbackInboxPanel() {
-  const [rows, setRows] = useState<FeedbackRow[] | null>(null);
-  const [filter, setFilter] = useState<Filter>('new');
+export default function FeedbackInboxPanel({
+  accounts,
+  reportId = null,
+  onShowAll,
+}: {
+  /** Where this viewer looks an account up; null when their role may not. */
+  accounts: AccountsPage | null;
+  /** Shows this one report instead of the list, for a link from its case. */
+  reportId?: string | null;
+  onShowAll?: () => void;
+}) {
+  const [page, setPage] = useState<FeedbackInboxPage | null>(null);
+  const [filters, setFilters] = useState<Filters>(FIRST_FILTERS);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const { confirm, dialog } = useConfirmAction();
+  const request = useRef(0);
+  const pagesHeld = useRef(1);
 
-  const load = useCallback(async () => {
-    setError(null);
-    try {
-      const body = await operatorRead<{ feedback: FeedbackRow[] }>({ view: 'feedback' });
-      setRows(body.feedback);
-    } catch (e) {
-      setError(toUserMessage(e, 'Feedback could not be loaded.'));
-    }
-  }, []);
+  const read = useCallback(
+    (cursor: string | null) => {
+      const params: Record<string, string> = { view: 'feedback' };
+      if (reportId) params['id'] = reportId;
+      else {
+        params['list'] = filters.list;
+        params['status'] = filters.status;
+        if (filters.kind) params['kind'] = filters.kind;
+        if (filters.source) params['source'] = filters.source;
+        if (cursor) params['cursor'] = cursor;
+      }
+      return operatorRead<FeedbackInboxPage>(params);
+    },
+    [filters, reportId],
+  );
+
+  /** Reads as many pages as are on screen, so a change to one report keeps the reader's place. */
+  const load = useCallback(
+    async (pages: number) => {
+      const mine = ++request.current;
+      setError(null);
+      try {
+        let held = await read(null);
+        let count = 1;
+        while (count < pages && held.nextCursor) {
+          const next = await read(held.nextCursor);
+          held = { ...next, feedback: [...held.feedback, ...next.feedback] };
+          count += 1;
+        }
+        if (mine !== request.current) return;
+        pagesHeld.current = count;
+        setPage(held);
+      } catch (e) {
+        if (mine === request.current) setError(toUserMessage(e, 'Feedback could not be loaded.'));
+      }
+    },
+    [read],
+  );
 
   useEffect(() => {
-    void load();
+    setPage(null);
+    void load(1);
   }, [load]);
 
-  const visible = useMemo(
-    () => (rows ?? []).filter((row) => filter === 'all' || row.triageStatus === filter),
-    [rows, filter],
-  );
+  async function showMore() {
+    if (!page?.nextCursor) return;
+    const mine = ++request.current;
+    setLoadingMore(true);
+    setError(null);
+    try {
+      const next = await read(page.nextCursor);
+      if (mine !== request.current) return;
+      pagesHeld.current += 1;
+      setPage({ ...next, feedback: [...page.feedback, ...next.feedback] });
+    } catch (e) {
+      if (mine === request.current) setError(toUserMessage(e, 'Feedback could not be loaded.'));
+    } finally {
+      setLoadingMore(false);
+    }
+  }
 
   async function setStatus(row: FeedbackRow, status: FeedbackTriageStatus) {
     setBusyId(row.id);
@@ -125,7 +219,7 @@ export default function FeedbackInboxPanel() {
     try {
       await operatorAction({ action: 'feedback-status', feedbackId: row.id, status });
       setNotice(`Marked ${STATUS_LABEL[status].toLowerCase()}.`);
-      await load();
+      await load(pagesHeld.current);
     } catch (e) {
       setError(toUserMessage(e, 'The status did not change.'));
     } finally {
@@ -138,7 +232,7 @@ export default function FeedbackInboxPanel() {
     confirm({
       title: `Open a support ticket for ${who}?`,
       description:
-        'The ticket is opened in their name with this feedback as its first message. It appears in their Help and Support, and each reply you send there is also emailed to them.',
+        'The ticket is opened in their name with this feedback as its first message, and they see it and your replies in their Help and Support. From then on this feedback has the status of the ticket.',
       confirmLabel: 'Open ticket',
       onConfirm: async () => {
         setBusyId(row.id);
@@ -150,10 +244,10 @@ export default function FeedbackInboxPanel() {
           });
           setNotice(
             result.created
-              ? 'Ticket opened. Reply to it under Support.'
-              : 'This feedback already has a ticket. Reply to it under Support.',
+              ? 'Ticket opened. Reply to it in its case.'
+              : 'This feedback already has a ticket. Reply to it in its case.',
           );
-          await load();
+          await load(pagesHeld.current);
         } catch (e) {
           setError(toUserMessage(e, 'The ticket was not opened.'));
         } finally {
@@ -163,33 +257,82 @@ export default function FeedbackInboxPanel() {
     });
   }
 
-  const counts = useMemo(() => {
-    const result: Record<Filter, number> = { all: rows?.length ?? 0, new: 0, read: 0, resolved: 0 };
-    for (const row of rows ?? []) result[row.triageStatus] += 1;
-    return result;
-  }, [rows]);
+  const change = (next: Partial<Filters>) => {
+    setNotice(null);
+    setFilters((current) => ({ ...current, ...next }));
+  };
 
   return (
     <div className="flex flex-col gap-4">
       {dialog}
-      <div role="group" aria-label="Feedback status" className="flex flex-wrap gap-2">
-        {(['new', 'read', 'resolved', 'all'] as const).map((value) => (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={filter === value}
-            onClick={() => setFilter(value)}
-            className={`rounded-full border px-4 py-1.5 text-sm transition-colors ${
-              filter === value
-                ? 'border-primary bg-primary/10'
-                : 'border-border bg-card hover:border-foreground/20'
-            }`}
-          >
-            {value === 'all' ? 'All' : STATUS_LABEL[value]}
-            {rows === null ? null : ` (${counts[value]})`}
-          </button>
-        ))}
-      </div>
+      {reportId ? (
+        <button type="button" className="self-start text-sm underline" onClick={onShowAll}>
+          Show all feedback
+        </button>
+      ) : (
+        <>
+          <div role="group" aria-label="Feedback list" className="flex flex-wrap gap-2">
+            {FEEDBACK_LISTS.map((list) => (
+              <button
+                key={list}
+                type="button"
+                aria-pressed={filters.list === list}
+                onClick={() =>
+                  change({ list, status: list === 'ratings' ? 'all' : 'new', kind: '' })
+                }
+                className={chipClass(filters.list === list)}
+              >
+                {LIST_LABEL[list]}
+                {page ? ` (${page.totals[list]})` : null}
+              </button>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <div role="group" aria-label="Feedback status" className="flex flex-wrap gap-2">
+              {FEEDBACK_STATUS_FILTERS.map((status) => (
+                <button
+                  key={status}
+                  type="button"
+                  aria-pressed={filters.status === status}
+                  onClick={() => change({ status })}
+                  className={chipClass(filters.status === status)}
+                >
+                  {STATUS_LABEL[status]}
+                  {page ? ` (${page.counts[status]})` : null}
+                </button>
+              ))}
+            </div>
+            {filters.list === 'reports' ? (
+              <select
+                aria-label="Kind"
+                value={filters.kind}
+                onChange={(event) => change({ kind: event.target.value })}
+                className={SELECT_CLASS}
+              >
+                <option value="">All kinds</option>
+                {FEEDBACK_KINDS.map((kind) => (
+                  <option key={kind} value={kind}>
+                    {KIND_LABEL[kind]}
+                  </option>
+                ))}
+              </select>
+            ) : null}
+            <select
+              aria-label="Source"
+              value={filters.source}
+              onChange={(event) => change({ source: event.target.value })}
+              className={SELECT_CLASS}
+            >
+              <option value="">All apps</option>
+              {FEEDBACK_SOURCES.map((source) => (
+                <option key={source} value={source}>
+                  {SOURCE_LABEL[source]}
+                </option>
+              ))}
+            </select>
+          </div>
+        </>
+      )}
 
       {error ? (
         <p role="alert" className="text-sm text-danger">
@@ -202,17 +345,17 @@ export default function FeedbackInboxPanel() {
         </p>
       ) : null}
 
-      {rows === null && error ? (
-        <button type="button" className="self-start text-sm underline" onClick={() => void load()}>
+      {page === null && error ? (
+        <button type="button" className="self-start text-sm underline" onClick={() => void load(1)}>
           Try again
         </button>
-      ) : rows === null ? (
+      ) : page === null ? (
         <p className="text-sm text-muted-foreground">Loading…</p>
-      ) : visible.length === 0 ? (
+      ) : page.feedback.length === 0 ? (
         <p className="text-sm text-muted-foreground">Nothing here.</p>
       ) : (
         <ul className="flex flex-col gap-3">
-          {visible.map((row) => (
+          {page.feedback.map((row) => (
             <li
               key={row.id}
               data-testid="feedback-item"
@@ -226,11 +369,11 @@ export default function FeedbackInboxPanel() {
               </div>
               <p className="mt-1 text-sm text-muted-foreground">
                 {row.email ?? row.userId ?? 'Sent signed out'}
-                {row.userId ? (
+                {row.userId && accounts ? (
                   <>
                     {' · '}
                     <a
-                      href={`/admin?account=${encodeURIComponent(row.userId)}#accounts`}
+                      href={accountHref(accounts, row.userId)}
                       className="underline underline-offset-2"
                     >
                       Open account
@@ -255,35 +398,62 @@ export default function FeedbackInboxPanel() {
                 </details>
               ) : null}
               {row.screenshotKey ? <ScreenshotPreview storageKey={row.screenshotKey} /> : null}
-              <div className="mt-3 flex flex-wrap gap-2">
-                {FEEDBACK_TRIAGE_STATUSES.filter((status) => status !== row.triageStatus).map(
-                  (status) => (
-                    <button
-                      key={status}
-                      type="button"
-                      disabled={busyId === row.id}
-                      onClick={() => void setStatus(row, status)}
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                {row.supportCase ? (
+                  <>
+                    <a
+                      href={`${SUPPORT_CASE_PATH}${encodeURIComponent(row.supportCase.ticketId)}`}
                       className={ACTION_CLASS}
                     >
-                      Mark {STATUS_LABEL[status].toLowerCase()}
-                    </button>
-                  ),
+                      Open the case
+                    </a>
+                    <span className="text-sm text-muted-foreground">
+                      {row.supportCase.reference ? `${row.supportCase.reference} · ` : ''}
+                      {TICKET_STATUS_LABEL[row.supportCase.status]}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    {FEEDBACK_TRIAGE_STATUSES.filter((status) => status !== row.triageStatus).map(
+                      (status) => (
+                        <button
+                          key={status}
+                          type="button"
+                          disabled={busyId === row.id}
+                          onClick={() => void setStatus(row, status)}
+                          className={ACTION_CLASS}
+                        >
+                          Mark {STATUS_LABEL[status].toLowerCase()}
+                        </button>
+                      ),
+                    )}
+                    {row.userId ? (
+                      <button
+                        type="button"
+                        disabled={busyId === row.id}
+                        onClick={() => openTicket(row)}
+                        className={ACTION_CLASS}
+                      >
+                        Reply with a ticket
+                      </button>
+                    ) : null}
+                  </>
                 )}
-                {row.userId ? (
-                  <button
-                    type="button"
-                    disabled={busyId === row.id}
-                    onClick={() => openTicket(row)}
-                    className={ACTION_CLASS}
-                  >
-                    {row.supportTicketId ? 'Ticket opened' : 'Reply with a ticket'}
-                  </button>
-                ) : null}
               </div>
             </li>
           ))}
         </ul>
       )}
+      {page?.nextCursor ? (
+        <button
+          type="button"
+          disabled={loadingMore}
+          onClick={() => void showMore()}
+          className={`${ACTION_CLASS} self-start`}
+        >
+          {loadingMore ? 'Loading' : 'Show more'}
+        </button>
+      ) : null}
     </div>
   );
 }

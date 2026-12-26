@@ -70,9 +70,10 @@ const metrics = vi.hoisted(() => ({
   grantBonusCredits: vi.fn(),
   resetUserUsage: vi.fn(),
   readOperatorOverview: vi.fn(),
-  readRecentFeedback: vi.fn(),
   readRecentUsers: vi.fn(),
 }));
+const inbox = vi.hoisted(() => ({ readFeedbackInbox: vi.fn() }));
+vi.mock('@/features/admin/services/feedback-inbox', () => inbox);
 vi.mock('@/features/admin/services/operator-metrics', () => metrics);
 
 const feedback = vi.hoisted(() => ({
@@ -128,10 +129,13 @@ beforeEach(() => {
   audits.length = 0;
   vi.clearAllMocks();
   auth.getClerkAuthUser.mockResolvedValue({ userId: 'operator_1' });
-  metrics.readRecentFeedback.mockResolvedValue([
-    { id: FEEDBACK_ID, userId: 'user_1' },
-    { id: 'f2', userId: null },
-  ]);
+  inbox.readFeedbackInbox.mockResolvedValue({
+    feedback: [
+      { id: FEEDBACK_ID, userId: 'user_1' },
+      { id: 'f2', userId: null },
+    ],
+    nextCursor: null,
+  });
 });
 
 describe('staff access to user content is audited', () => {
@@ -191,7 +195,7 @@ describe('staff access to user content is audited', () => {
     auth.getClerkAuthUser.mockResolvedValue({ userId: 'someone_else' });
     const res = await GET(get('view=feedback'));
     expect(res.status).toBe(404);
-    expect(metrics.readRecentFeedback).not.toHaveBeenCalled();
+    expect(inbox.readFeedbackInbox).not.toHaveBeenCalled();
   });
 });
 

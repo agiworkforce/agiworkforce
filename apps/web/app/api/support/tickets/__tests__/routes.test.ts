@@ -23,7 +23,7 @@ const mocks = vi.hoisted(() => ({
   readTicket: vi.fn(),
   replyToTicket: vi.fn(),
   closeTicket: vi.fn(),
-  normalizeDiagnostics: vi.fn(() => null),
+  normalizeDiagnostics: vi.fn(() => null as unknown),
   getIdentityUser: vi.fn(),
 }));
 

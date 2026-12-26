@@ -45,7 +45,9 @@ import {
   usageResetResource,
   spendBankedResetResource,
 } from '@/features/admin/lib/step-up-resources';
+import { FeedbackInboxQuerySchema } from '@/features/admin/lib/feedback-inbox';
 import { isFeedbackTriageStatus } from '@/features/admin/lib/feedback-triage';
+import { readFeedbackInbox } from '@/features/admin/services/feedback-inbox';
 import {
   openTicketFromFeedback,
   setFeedbackTriageStatus,
@@ -63,7 +65,6 @@ import {
 } from '@/features/admin/lib/operator-actions';
 import {
   readOperatorOverview,
-  readRecentFeedback,
   readRecentUsers,
   resetUserUsage,
   previewBulkUsageReset,
@@ -186,15 +187,25 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     // Reading what a user sent, or their account, is staff access to user data:
     // every such read is on the audit trail with who read it and in which role.
     if (view === 'feedback') {
-      const feedback = await readRecentFeedback(100);
+      const { view: _view, ...filters } = Object.fromEntries(request.nextUrl.searchParams);
+      const query = FeedbackInboxQuerySchema.safeParse(filters);
+      if (!query.success) {
+        throw createError.validation('The feedback filters are not valid.', query.error.flatten());
+      }
+      const page = await readFeedbackInbox(query.data);
       await recordAuditEvent({
         userId: actorId,
         eventType: 'data_accessed',
         request,
         surface: 'operator',
-        detail: { resourceType: 'feedback', count: feedback.length, actorRole },
+        detail: {
+          resourceType: 'feedback',
+          ...(query.data.id ? { resourceId: query.data.id } : {}),
+          count: page.feedback.length,
+          actorRole,
+        },
       });
-      return NextResponse.json({ feedback });
+      return NextResponse.json(page);
     }
     if (view === 'account') {
       const account = await lookupFounderAccount(request.nextUrl.searchParams.get('q') ?? '');

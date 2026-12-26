@@ -22,6 +22,7 @@ import SupportTicketQueuePanel from '@/features/admin/components/SupportTicketQu
 import TestAccountsPanel from '@/features/admin/components/TestAccountsPanel';
 import UpgradeAccessPanel from '@/features/admin/components/UpgradeAccessPanel';
 import UsagePromotionsPanel from '@/features/admin/components/UsagePromotionsPanel';
+import { staffAccountsPage } from '@/features/admin/lib/account-links';
 import { panelsForRole, type StaffPanelId } from '@/features/admin/lib/staff-role-panels';
 import { roleHasCapability, type StaffRole } from '@/features/admin/lib/staff-capabilities';
 
@@ -51,7 +52,7 @@ function panelFor(id: StaffPanelId, role: StaffRole): ReactNode {
     case 'accountLookup':
       return <AccountLookupPanel />;
     case 'feedbackInbox':
-      return <FeedbackInboxPanel />;
+      return <FeedbackInboxPanel accounts={staffAccountsPage(role)} />;
     case 'ticketQueue':
       return <SupportTicketQueuePanel />;
     case 'economics':

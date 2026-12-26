@@ -3,6 +3,7 @@ import 'server-only';
 import { notFound } from 'next/navigation';
 
 import type { DeskViewerProps } from '@/features/support-desk/components/desk-viewer';
+import { CONSOLE_ACCOUNTS_PAGE, staffAccountsPage } from '@/features/admin/lib/account-links';
 import { roleHasCapability, type Capability } from '@/features/admin/lib/staff-capabilities';
 import { getRequestIdentity } from '@/lib/server/identity';
 import { resolveStaffContext } from '@/lib/server/staff-access';
@@ -19,11 +20,6 @@ export async function requireSupportDeskPage(capability: Capability): Promise<De
   if (!context) notFound();
   if (context.kind === 'staff' && !roleHasCapability(context.role, capability)) notFound();
   return context.kind === 'platform_admin'
-    ? { userId, isPlatformAdmin: true, accountsPath: '/admin', accountsHash: '#accounts' }
-    : {
-        userId,
-        isPlatformAdmin: false,
-        accountsPath: `/admin/staff/${context.role}`,
-        accountsHash: '',
-      };
+    ? { userId, isPlatformAdmin: true, accounts: CONSOLE_ACCOUNTS_PAGE }
+    : { userId, isPlatformAdmin: false, accounts: staffAccountsPage(context.role) };
 }

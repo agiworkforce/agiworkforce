@@ -1684,8 +1684,63 @@ export type SupportDeskCase = SupportDeskCaseRow & {
   diagnostics: SupportDiagnostics | null;
 };
 
+/**
+ * What a report or a rating says about the app it was sent from, as text the reporter's
+ * app supplied. `platform` names the system or browser; the app itself is `source`.
+ */
+export const SUPPORT_REPORT_FIELDS = [
+  'source',
+  'type',
+  'rating',
+  'reason',
+  'platform',
+  'os_version',
+  'device',
+  'version',
+  'build',
+  'app_mode',
+  'server_release',
+  'feedback_context',
+  'finish_reason',
+  'conversation_id',
+  'message_id',
+  'run_id',
+] as const;
+export type SupportReportField = (typeof SUPPORT_REPORT_FIELDS)[number];
+export type SupportReportContext = Partial<Record<SupportReportField, string>>;
+
+export const SUPPORT_REPORT_FIELD_LABEL: Record<SupportReportField, string> = {
+  source: 'Source',
+  type: 'Kind',
+  rating: 'Rating',
+  reason: 'Reason',
+  platform: 'Platform',
+  os_version: 'System version',
+  device: 'Device',
+  version: 'Version',
+  build: 'Build',
+  app_mode: 'App mode',
+  server_release: 'Server release',
+  feedback_context: 'Report type',
+  finish_reason: 'Finish reason',
+  conversation_id: 'Conversation',
+  message_id: 'Message',
+  run_id: 'Run',
+};
+
+/** The report a case was opened from, read from the report itself so the two cannot differ. */
+export interface SupportDeskCaseReport {
+  feedbackId: string;
+  sentAt: string;
+  pagePath: string | null;
+  screenshotKey: string | null;
+  context: SupportReportContext;
+}
+
 export interface SupportDeskCaseDetail {
   case: SupportDeskCase;
+  /** Null for a case that did not start from a report. */
+  report: SupportDeskCaseReport | null;
   conversation: SupportDeskConversationView;
   /** Every thread row; all are customer-visible by construction. */
   messages: SupportStaffMessageView[];
@@ -1769,10 +1824,15 @@ export interface SupportDeskNoteResponse {
   replayed: boolean;
 }
 
-// --- Staff: live assistant conversations -----------------------------------
+// --- Staff: conversations, with or without a case ---------------------------
+
+/** Which conversations staff list: open ones, ones that ended, or every one. */
+export const SUPPORT_CONVERSATION_LIST_STATES = ['active', 'finished', 'all'] as const;
+export type SupportConversationListState = (typeof SUPPORT_CONVERSATION_LIST_STATES)[number];
 
 export const SupportStaffConversationsQuerySchema = z
   .object({
+    state: z.enum(SUPPORT_CONVERSATION_LIST_STATES).default('active'),
     handler: z.enum(SUPPORT_HANDLERS).optional(),
     cursor: z.string().min(1).max(200).optional(),
     limit: z.coerce.number().int().min(1).max(100).default(25),

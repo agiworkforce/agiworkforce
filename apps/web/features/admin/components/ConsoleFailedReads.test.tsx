@@ -41,7 +41,7 @@ beforeEach(() => {
 
 describe('console panels whose read failed', () => {
   it('offers to read the feedback inbox again instead of counting none', async () => {
-    render(<FeedbackInboxPanel />);
+    render(<FeedbackInboxPanel accounts={null} />);
     expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'New' })).toBeInTheDocument();
     expect(screen.queryByText('Loading…')).not.toBeInTheDocument();

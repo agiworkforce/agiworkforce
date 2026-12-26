@@ -43,6 +43,7 @@ import SettingsRegistryPanel from '../components/SettingsRegistryPanel';
 import type { FounderKpis } from '@/features/admin/services/founder-kpis';
 import ContentReportQueuePanel from '../components/ContentReportQueuePanel';
 import FeedbackInboxPanel from '../components/FeedbackInboxPanel';
+import { CONSOLE_ACCOUNTS_PAGE } from '../lib/account-links';
 import SecurityOperationsPanel from '../components/SecurityOperationsPanel';
 import { formatCreditAmount, formatDateTime, NOT_RECORDED } from '../lib/operator-format';
 import {
@@ -475,7 +476,7 @@ export function OperatorDashboardPage() {
         )
       ) : null}
 
-      {tab === 'feedback' ? <FeedbackInboxPanel /> : null}
+      {tab === 'feedback' ? <FeedbackInboxPanel accounts={CONSOLE_ACCOUNTS_PAGE} /> : null}
 
       {tab === 'support' ? <SupportTicketQueuePanel /> : null}
 
