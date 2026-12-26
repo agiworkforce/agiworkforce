@@ -1,5 +1,8 @@
 import {
   USAGE_WARNING_REMAINING_PERCENT,
+  formatUsageResetIn,
+  prepaidCreditsOfUsageSummary,
+  resolveExhaustedUsageRecovery,
   type ManagedUsageSummaryResponse,
 } from '@agiworkforce/types';
 import { readManagedUsageBuckets } from '@/lib/hooks/useManagedUsageSummary';
@@ -24,28 +27,64 @@ export function savedUsageRefusal(
 }
 
 /**
- * Whether a saved limit still stops the account. The copy on the question says
- * what the limit was; the account's own reading decides whether it stands, so a
- * plan bought or a limit reset on another device is never contradicted. A turn
- * is refused when what is left cannot pay for it, so a window that is nearly
- * spent counts and one with room does not. The flagship window is not read: it
- * never stops the account. Until the reading arrives the saved reset is
- * believed; once it cannot be read, nothing is held on the copy alone.
+ * What a saved limit still means for the account: it `blocks` the next send,
+ * it only `explains` why the question has no answer, or it has `lifted`.
  */
-export function usageRefusalHolds(
+export type SavedUsageRefusalStanding = 'blocks' | 'explains' | 'lifted';
+
+function creditsCanPay(usage: ManagedUsageSummaryResponse): boolean {
+  const credits = prepaidCreditsOfUsageSummary(usage);
+  if (!credits) return false;
+  if ((credits.bonus?.remaining ?? 0) > 0) return true;
+  return credits.purchased.overage_enabled && (credits.purchased.remaining ?? 0) > 0;
+}
+
+/**
+ * The copy on the question says what the limit was; the account's own reading
+ * decides whether it stands, so a plan or credits bought, or a limit reset, on
+ * another device is never contradicted. Sending stops only where the shared
+ * rule says it cannot succeed (`resolveExhaustedUsageRecovery`). A turn is also
+ * refused when the little that is left cannot pay for it; a lighter model still
+ * can, so then the reason is shown and the server decides the next send. The
+ * flagship window is not read: it never stops the account. Once the reading has
+ * failed, nothing is said on the copy alone.
+ */
+export function savedUsageRefusalStanding(
   refusal: AccountUsageBlock,
   reading: { usage: ManagedUsageSummaryResponse | null; failed: boolean },
   nowMs: number = Date.now(),
-): boolean {
-  if (refusal.resetAt && !(Date.parse(refusal.resetAt) > nowMs)) return false;
+): SavedUsageRefusalStanding {
+  if (refusal.resetAt && !(Date.parse(refusal.resetAt) > nowMs)) return 'lifted';
   const { usage, failed } = reading;
-  if (!usage) return !failed;
-  if (!usage.has_usage_remaining) return true;
-  return (
-    refusal.resetAt !== undefined &&
-    readManagedUsageBuckets(usage).some(
-      ({ bucket, percentRemaining }) =>
-        bucket !== 'weeklyFlagship' && percentRemaining <= USAGE_WARNING_REMAINING_PERCENT,
-    )
+  if (!usage) return failed ? 'lifted' : 'explains';
+  const readings = readManagedUsageBuckets(usage);
+  const exhausted = resolveExhaustedUsageRecovery(
+    {
+      planTier: usage.plan_tier,
+      hasUsageRemaining: usage.has_usage_remaining,
+      usageAllocation: usage.usage_allocation ?? null,
+      credits: prepaidCreditsOfUsageSummary(usage),
+      readings,
+    },
+    nowMs,
   );
+  if (exhausted) return 'blocks';
+  if (creditsCanPay(usage) || refusal.resetAt === undefined) return 'lifted';
+  return readings.some(
+    ({ bucket, percentRemaining }) =>
+      bucket !== 'weeklyFlagship' && percentRemaining <= USAGE_WARNING_REMAINING_PERCENT,
+  )
+    ? 'explains'
+    : 'lifted';
+}
+
+/** The saved limit in the words the message box uses for a limit that still stands. */
+export function savedUsageRefusalText(
+  refusal: AccountUsageBlock,
+  nowMs: number = Date.now(),
+): string | null {
+  if (!refusal.reason) return null;
+  const reset =
+    refusal.showResetTime && refusal.resetAt ? formatUsageResetIn(refusal.resetAt, nowMs) : null;
+  return reset ? `${refusal.reason} ${reset}.` : refusal.reason;
 }

@@ -1,6 +1,9 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ManagedUsageSummaryResponse } from '@agiworkforce/types';
+import type {
+  ManagedUsagePurchasedCredits,
+  ManagedUsageSummaryResponse,
+} from '@agiworkforce/types';
 import { useChatStore } from '@shared/stores/web-chat-store';
 import { useSavedUsageRefusal } from './use-saved-usage-refusal';
 
@@ -18,7 +21,13 @@ function question(usageRefusal: unknown = REFUSAL, id = 'question-1') {
   return { id, role: 'user', content: 'Hello', metadata: { usageRefusal } };
 }
 
-function reading(weeklyPercentage: number, hasRemaining = true): ManagedUsageSummaryResponse {
+const NO_CREDITS = { remaining: 0, overage_enabled: false, self_serve: true };
+
+function reading(
+  weeklyPercentage: number,
+  hasRemaining = true,
+  purchased: ManagedUsagePurchasedCredits = NO_CREDITS,
+): ManagedUsageSummaryResponse {
   return {
     plan_tier: 'premium',
     usage_percentage: 20,
@@ -33,6 +42,8 @@ function reading(weeklyPercentage: number, hasRemaining = true): ManagedUsageSum
     weekly_reset_at: RESET,
     flagship_weekly_usage_percentage: 0,
     flagship_weekly_reset_at: null,
+    usage_allocation: 'provisioned',
+    prepaid_credits: { purchased, bonus: null, purchase_expiry: null },
   };
 }
 
@@ -59,50 +70,111 @@ beforeEach(() => {
 });
 
 describe('a reload of a chat whose last question the usage limit refused', () => {
-  it('names the limit again before the account reading arrives, and keeps it', () => {
+  it('blocks the send once the account reading says nothing is left', () => {
     const { rerender } = hydrate();
-    expect(block()).toMatchObject({ reason: REFUSAL.reason, resetAt: RESET });
+    expect(block()).toBeNull();
 
     rerender({ usage: reading(100, false) });
-    expect(block()).toMatchObject({ resetAt: RESET });
+    expect(block()).toMatchObject({ reason: REFUSAL.reason, resetAt: RESET });
   });
 
-  it('keeps it when the refused turn needed more than the little that is left', () => {
-    hydrate({ usage: reading(97) });
-    expect(block()).toMatchObject({ resetAt: RESET });
+  it('says why, without blocking, while the account reading is on its way', () => {
+    const { result } = hydrate();
+    expect(result.current).toContain(REFUSAL.reason);
+    expect(block()).toBeNull();
   });
 
-  it('gives it up when the account reading shows room, as after an upgrade', () => {
-    const { rerender } = hydrate();
+  it('says why, without blocking, while a little usage is left', () => {
+    const { result } = hydrate({ usage: reading(82) });
+    expect(result.current).toContain(REFUSAL.reason);
+    expect(block()).toBeNull();
+  });
+
+  it('says nothing once the account reading shows room, as after an upgrade', () => {
+    const { result, rerender } = hydrate({ usage: reading(100, false) });
     expect(block()).not.toBeNull();
 
     rerender({ usage: reading(12) });
     expect(block()).toBeNull();
+    expect(result.current).toBeNull();
   });
 
-  it('raises nothing once the reset has passed', () => {
-    hydrate({ message: question({ ...REFUSAL, resetAt: '2020-01-01T00:00:00.000Z' }) });
+  it('never blocks an account whose bought credits can pay for the send', () => {
+    const { result } = hydrate({
+      usage: reading(100, false, { remaining: 400, overage_enabled: true, self_serve: true }),
+    });
     expect(block()).toBeNull();
+    expect(result.current).toBeNull();
+  });
+
+  it('never blocks on a credit balance that could not be read', () => {
+    hydrate({
+      usage: reading(100, false, { remaining: null, overage_enabled: false, self_serve: true }),
+    });
+    expect(block()).toBeNull();
+  });
+
+  it('takes the block back when credits turn out to pay', () => {
+    const { rerender } = hydrate({ usage: reading(100, false) });
+    expect(block()).not.toBeNull();
+
+    rerender({ usage: reading(100, false), enabled: false });
+    expect(block()).toBeNull();
+  });
+
+  it('takes the block back when the person leaves the chat, and raises it on return', () => {
+    const usage = reading(100, false);
+    const { rerender, unmount } = hydrate({ usage });
+    expect(block()).not.toBeNull();
+
+    rerender({ usage, message: { id: 'answer-9', role: 'assistant' } });
+    expect(block()).toBeNull();
+
+    rerender({ usage });
+    expect(block()).not.toBeNull();
+
+    unmount();
+    expect(block()).toBeNull();
+  });
+
+  it('leaves a block that a refusal in this tab raised', () => {
+    act(() => useChatStore.getState().setAccountUsageBlock(REFUSAL));
+    const usage = reading(100, false);
+    const { rerender } = hydrate({ usage });
+
+    rerender({ usage, message: { id: 'answer-9', role: 'assistant' } });
+    expect(block()).not.toBeNull();
+  });
+
+  it('says and raises nothing once the reset has passed', () => {
+    const { result } = hydrate({
+      message: question({ ...REFUSAL, resetAt: '2020-01-01T00:00:00.000Z' }),
+      usage: reading(100, false),
+    });
+    expect(block()).toBeNull();
+    expect(result.current).toBeNull();
   });
 
   it('raises nothing on the copy alone when the account cannot be read', () => {
-    hydrate({ usageFailed: true });
+    const { result } = hydrate({ usageFailed: true });
     expect(block()).toBeNull();
+    expect(result.current).toBeNull();
   });
 
   it('does not come back after an accepted send cleared it', () => {
-    const { rerender } = hydrate();
+    const { rerender } = hydrate({ usage: reading(100, false) });
     act(() => useChatStore.getState().setAccountUsageBlock(null));
 
-    rerender({ usage: reading(97) });
+    rerender({ usage: reading(100, false) });
     expect(block()).toBeNull();
   });
 
   it('leaves an answered chat, credits that pay, and a limit of one model alone', () => {
-    hydrate({ message: { ...question(), role: 'assistant' } });
-    hydrate({ enabled: false });
-    hydrate({ message: question({ ...REFUSAL, suggestStandardModel: true }) });
-    hydrate({ message: question('not a limit') });
+    const usage = reading(100, false);
+    hydrate({ usage, message: { ...question(), role: 'assistant' } });
+    hydrate({ usage, enabled: false });
+    hydrate({ usage, message: question({ ...REFUSAL, suggestStandardModel: true }) });
+    hydrate({ usage, message: question('not a limit') });
     expect(block()).toBeNull();
   });
 });

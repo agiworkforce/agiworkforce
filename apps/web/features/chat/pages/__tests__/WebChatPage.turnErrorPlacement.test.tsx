@@ -12,6 +12,7 @@ type ScanModule5 = typeof import('../../components/ConversationTitleMenu');
 const CONVERSATION_ID = '00000000-0000-4000-8000-000000000931';
 const USER_MESSAGE_ID = '00000000-0000-4000-8000-0000000009c1';
 const SEND_FAILURE = 'Could not start the conversation.';
+const WEEKLY_LIMIT = 'Weekly limit reached.';
 const UNANSWERED = /this message was not answered/i;
 const COMPOSER_COLUMN_CLASSES = ['mx-auto', 'w-full', 'max-w-3xl', 'px-gutter-compact'];
 
@@ -80,11 +81,13 @@ vi.mock('@/lib/hooks/useConversations', async (importOriginal) => {
   };
 });
 
+const managedUsage = vi.hoisted(() => ({ usage: null as Record<string, unknown> | null }));
+
 vi.mock('@/lib/hooks/useManagedUsageSummary', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   getWorstUsagePercent: () => 0,
   readManagedUsageBuckets: () => [],
-  useManagedUsageSummary: () => ({ usage: null }),
+  useManagedUsageSummary: () => ({ usage: managedUsage.usage }),
 }));
 
 vi.mock('@/lib/hooks/useMediaGeneration', async (importOriginal) => {
@@ -353,18 +356,17 @@ describe('WebChatPage turn error notice placement', () => {
     expect(screen.getByTestId('message-list').contains(noticeFor(UNANSWERED))).toBe(false);
   });
 
-  it('states the limit, not Retry, when the saved question says the limit refused it', async () => {
+  function openRefusedTurn() {
     openStalledTurn(120_000);
     const rows = useChatStore.getState().messagesByConversation[CONVERSATION_ID] ?? [];
-    const last = rows.at(-1)!;
     useChatStore.getState().updateMessage(
-      last.id,
+      rows.at(-1)!.id,
       {
         metadata: {
           usageRefusal: {
             feature: 'rolling_capacity',
             requiredTier: 'max',
-            reason: 'Your rolling weekly usage limit is reached.',
+            reason: WEEKLY_LIMIT,
             showResetTime: true,
             resetAt: '2099-01-01T00:00:00.000Z',
           },
@@ -372,14 +374,41 @@ describe('WebChatPage turn error notice placement', () => {
       },
       CONVERSATION_ID,
     );
+  }
+
+  it('states the limit, not Retry, when a saved limit still stops the account', async () => {
+    openRefusedTurn();
+    managedUsage.usage = {
+      plan_tier: 'premium',
+      has_usage_remaining: false,
+      usage_allocation: 'provisioned',
+      prepaid_credits: {
+        purchased: { remaining: 0, overage_enabled: false, self_serve: true },
+        bonus: null,
+        purchase_expiry: null,
+      },
+    };
+
+    const { unmount } = render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+
+    await waitFor(() =>
+      expect(useChatStore.getState().accountUsageBlock).toMatchObject({ reason: WEEKLY_LIMIT }),
+    );
+    expect(screen.queryByText(UNANSWERED)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Retry this turn' })).toBeNull();
+    unmount();
+    managedUsage.usage = null;
+  });
+
+  it('gives the saved limit as the reason, with Retry, until the account is read', () => {
+    openRefusedTurn();
 
     render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
 
-    await waitFor(() => expect(screen.queryByText(UNANSWERED)).toBeNull());
-    expect(useChatStore.getState().accountUsageBlock).toMatchObject({
-      reason: 'Your rolling weekly usage limit is reached.',
-    });
-    useChatStore.getState().setAccountUsageBlock(null);
+    expect(screen.queryByText(UNANSWERED)).toBeNull();
+    expect(screen.getByText(WEEKLY_LIMIT, { exact: false })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Retry this turn' })).toBeInTheDocument();
+    expect(useChatStore.getState().accountUsageBlock).toBeNull();
   });
 
   it('carries the retry control the founder used', () => {

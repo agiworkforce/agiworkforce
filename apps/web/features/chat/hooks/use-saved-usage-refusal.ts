@@ -3,16 +3,23 @@
 import { useEffect, useRef } from 'react';
 import type { ManagedUsageSummaryResponse } from '@agiworkforce/types';
 import { useChatStore } from '@shared/stores/web-chat-store';
-import { accountUsageBlockEqual, type AccountUsageBlock } from '../stores/account-usage-block';
-import { savedUsageRefusal, usageRefusalHolds } from '../lib/usage-refusal';
+import { accountUsageBlockEqual } from '../stores/account-usage-block';
+import {
+  savedUsageRefusal,
+  savedUsageRefusalStanding,
+  savedUsageRefusalText,
+} from '../lib/usage-refusal';
 
 /**
  * A reload forgets the refusal that told this tab the account is at its limit,
  * and the question it refused would then offer Retry into the same limit. The
- * refusal is saved on that question, so the composer takes its block back from
- * there while the limit stands, and gives it up when the account's reading says
- * it has lifted. Once per question and reset: a block that an accepted send
- * cleared stays cleared.
+ * refusal is saved on that question, so while the account's reading says
+ * nothing can be sent the composer takes its block back from there. The block
+ * covers every chat, so this hook gives back the one it raised as soon as it no
+ * longer holds it: the limit lifted, credits pay, or the person left the chat.
+ * A block that an accepted send cleared stays cleared.
+ *
+ * Returns the reason to show with the unanswered question while sending is open.
  */
 export function useSavedUsageRefusal(
   lastMessage: Parameters<typeof savedUsageRefusal>[0],
@@ -21,23 +28,23 @@ export function useSavedUsageRefusal(
     usageFailed,
     enabled,
   }: { usage: ManagedUsageSummaryResponse | null; usageFailed: boolean; enabled: boolean },
-): void {
+): string | null {
   const refusal = enabled ? savedUsageRefusal(lastMessage) : null;
-  const holds = refusal !== null && usageRefusalHolds(refusal, { usage, failed: usageFailed });
+  const standing = refusal
+    ? savedUsageRefusalStanding(refusal, { usage, failed: usageFailed })
+    : 'lifted';
   const key = refusal && lastMessage ? `${lastMessage.id}|${refusal.resetAt ?? ''}` : null;
-  const raised = useRef<{ key: string; block: AccountUsageBlock } | null>(null);
+  const blocking = standing === 'blocks' ? refusal : null;
+  const clearedElsewhere = useRef<string | null>(null);
   useEffect(() => {
-    const chat = useChatStore.getState();
-    if (holds && refusal && key) {
-      if (raised.current?.key === key) return;
-      raised.current = { key, block: refusal };
-      if (!chat.accountUsageBlock) chat.setAccountUsageBlock(refusal);
-      return;
-    }
-    if (key && raised.current?.key === key) {
-      if (accountUsageBlockEqual(chat.accountUsageBlock, raised.current.block)) {
-        chat.setAccountUsageBlock(null);
-      }
-    }
-  }, [holds, refusal, key]);
+    if (!blocking || clearedElsewhere.current === key) return undefined;
+    if (useChatStore.getState().accountUsageBlock) return undefined;
+    useChatStore.getState().setAccountUsageBlock(blocking);
+    return () => {
+      const { accountUsageBlock, setAccountUsageBlock } = useChatStore.getState();
+      if (accountUsageBlockEqual(accountUsageBlock, blocking)) setAccountUsageBlock(null);
+      else if (!accountUsageBlock) clearedElsewhere.current = key;
+    };
+  }, [blocking, key]);
+  return refusal && standing === 'explains' ? savedUsageRefusalText(refusal) : null;
 }

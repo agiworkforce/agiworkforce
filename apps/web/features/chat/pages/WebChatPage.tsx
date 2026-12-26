@@ -7776,7 +7776,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     paywallOwnsTurn: showsInlinePaywall,
   });
   const lastChatMessage = chatMessages[chatMessages.length - 1];
-  useSavedUsageRefusal(lastChatMessage, {
+  const savedUsageRefusalReason = useSavedUsageRefusal(lastChatMessage, {
     usage: managedUsageSummary,
     usageFailed: Boolean(managedUsageError),
     enabled: usageLimitsBindModel && !creditsPay,
@@ -7853,7 +7853,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         tone="danger"
         icon={CircleAlert}
         className="mb-2"
-        message={turnErrorNotice}
+        message={savedUsageRefusalReason ?? turnErrorNotice}
         {...(imageFailureRetry !== undefined || needsProviderConfiguration
           ? {
               actionSlot: (
