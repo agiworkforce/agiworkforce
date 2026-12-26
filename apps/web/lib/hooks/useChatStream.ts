@@ -2361,7 +2361,7 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
   let currentResearch: MessageResearchState | undefined = seedMetadata?.research
     ? { ...seedMetadata.research }
     : undefined;
-  // What a run's journal says of its research is less than the server keeps with the reply, so it
+  // Research known only from the run's journal is less than the server keeps with the reply, so it
   // is shown and never saved over that.
   let researchFromJournal = false;
   let currentAgiWorkPlan: MessageMetadata['agiWorkPlan'] = seedMetadata?.agiWorkPlan;
@@ -3593,7 +3593,7 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
             patchMessageMeta({ agentActivity: currentAgentActivity });
             const followedResearch = researchFromRunEvent(currentResearch, envelope);
             if (followedResearch && followedResearch !== currentResearch) {
-              researchFromJournal = true;
+              researchFromJournal ||= currentResearch === undefined;
               currentResearch = followedResearch;
               setResearchState(assistantMessageId, followedResearch, conversationId);
             }

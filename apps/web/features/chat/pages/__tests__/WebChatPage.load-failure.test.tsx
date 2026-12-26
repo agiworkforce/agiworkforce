@@ -343,6 +343,27 @@ describe('WebChatPage when a chat cannot be loaded', () => {
     await waitFor(() => expect(mocks.loadConversation).toHaveBeenCalledTimes(2));
   });
 
+  it('leaves the next chat alone when the one before it fails late', async () => {
+    let failLate: (ok: boolean) => void = () => undefined;
+    mocks.loadConversation.mockImplementation(
+      () =>
+        new Promise<boolean>((resolve) => {
+          failLate = resolve;
+        }),
+    );
+    const page = render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+    await waitFor(() => expect(mocks.loadConversation).toHaveBeenCalledTimes(1));
+
+    mocks.chatId = OTHER_ID;
+    page.rerender(<WebChatPage />);
+    expect(await screen.findByTestId('message-list')).toBeTruthy();
+    await act(async () => failLate(false));
+
+    expect(screen.getByTestId('message-list')).toBeTruthy();
+    expect(useChatStore.getState().activeConversationId).toBe(OTHER_ID);
+    expect(mocks.router.replace).not.toHaveBeenCalled();
+  });
+
   it('leaves the address of a chat that is gone', async () => {
     mocks.loadError = CONVERSATION_NOT_FOUND_MESSAGE;
     mocks.router.replace.mockImplementation(() => {

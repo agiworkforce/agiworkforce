@@ -2668,9 +2668,9 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
   const openedConversationRefreshRef = useRef<string | null>(null);
   // Clearing the active chat renders before the failure below reaches state; without this the
   // effect would read that render as a chat still to be loaded and ask again.
-  const failedConversationLoadRef = useRef(false);
+  const failedConversationLoadRef = useRef<string | null>(null);
   const retryConversationLoad = useCallback(() => {
-    failedConversationLoadRef.current = false;
+    failedConversationLoadRef.current = null;
     setConversationLoadFailure(null);
   }, []);
   useEffect(() => retryConversationLoad, [retryConversationLoad, urlConversationId]);
@@ -2678,7 +2678,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     if (!authLoaded) return;
     if (routeInitializedRef.current && !urlConversationId) return;
     routeInitializedRef.current = true;
-    if (conversationLoadFailure || failedConversationLoadRef.current) return;
+    if (urlConversationId && failedConversationLoadRef.current === urlConversationId) return;
 
     if (urlConversationId) {
       if (urlConversationId !== activeConversationId) {
@@ -2692,12 +2692,13 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
           void refreshOpenConversation(urlConversationId);
         } else {
           void loadConversation(urlConversationId).then((ok) => {
-            if (!ok) {
+            // A failure can arrive after the person has gone on to another chat.
+            if (!ok && openedConversationRefreshRef.current === urlConversationId) {
               const message =
                 getConversationLoadError() ||
                 "Couldn't load this conversation. Check your connection and try again.";
               if (message !== CONVERSATION_NOT_FOUND_MESSAGE) {
-                failedConversationLoadRef.current = true;
+                failedConversationLoadRef.current = urlConversationId;
                 setConversationLoadFailure({ conversationId: urlConversationId, message });
               }
               setBareChatSessionId(null);

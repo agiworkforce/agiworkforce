@@ -2324,6 +2324,89 @@ describe('useChatStream', () => {
       ).not.toHaveLength(0);
     });
 
+    it('saves what the page already knew of a research run it had to follow in the journal', async () => {
+      restoreRecoveredConversation();
+      const step = { id: 'plan-1', type: 'search' } as const;
+      const event = (sequence: number, agentEvent: Record<string, unknown>) => ({
+        schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
+        sessionId: RECOVERED_CONVERSATION_ID,
+        turnId: 'turn-research-detach',
+        sequence,
+        emittedAtMs: Date.now() + sequence,
+        event: agentEvent,
+      });
+      const frame = (delta: Record<string, unknown>) =>
+        `data: ${JSON.stringify({ choices: [{ delta, index: 0 }] })}\n\n`;
+      const saves: Array<{ role?: string; metadata?: Record<string, unknown> }> = [];
+      vi.mocked(fetch).mockImplementation(async (input, init) => {
+        const url = String(input);
+        if (url === '/api/llm/v1/chat/completions') {
+          return new Response(
+            frame({
+              x_research_plan: {
+                run_id: 'counted-run-1',
+                title: 'Solar and wind',
+                steps: [{ ...step, description: 'Compare both pages', status: 'running' }],
+              },
+            }) + frame({ x_run_detached: { reason: 'function_budget' } }),
+            { status: 200, headers: managedRunHeaders() },
+          );
+        }
+        if (url.startsWith(MANAGED_RUN_PATH)) {
+          return new Response(
+            JSON.stringify(
+              managedRunSnapshot(
+                'ready_for_review',
+                [
+                  event(1, {
+                    type: 'progress-update',
+                    progressId: researchStepProgressId(step),
+                    summary: 'Compare both pages',
+                    status: 'completed',
+                  }),
+                  event(2, { type: 'text-delta', delta: 'The report.' }),
+                  event(3, {
+                    type: 'progress-update',
+                    progressId: RESEARCH_STATUS_PROGRESS_ID,
+                    summary: 'Research complete',
+                    status: 'completed',
+                  }),
+                  event(4, { type: 'stop', reason: 'end-turn' }),
+                ],
+                4,
+              ),
+            ),
+          );
+        }
+        if (url.startsWith('/api/chat/conversations')) {
+          if (init?.method === 'POST') saves.push(JSON.parse(String(init.body)));
+          return new Response('{}');
+        }
+        throw new Error(`Unexpected request: ${url}`);
+      });
+
+      const { result } = renderHook(() => useChatStream());
+      await act(async () => {
+        await result.current.sendMessage('Compare solar and wind', {
+          conversationId: RECOVERED_CONVERSATION_ID,
+          research: true,
+        });
+      });
+
+      const reply = useChatStore.getState().messages.find((m) => m.role === 'assistant');
+      expect(reply?.metadata?.research).toMatchObject({
+        phase: 'complete',
+        runId: 'counted-run-1',
+        planTitle: 'Solar and wind',
+        steps: [{ id: 'plan-1', status: 'completed' }],
+      });
+      await vi.waitFor(() =>
+        expect(
+          saves.find((save) => save.role === 'assistant')?.metadata?.['research'],
+        ).toMatchObject({ phase: 'complete', runId: 'counted-run-1' }),
+      );
+    });
+
     it('keeps following the journal page after page until a long run finishes', async () => {
       const base = {
         schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
