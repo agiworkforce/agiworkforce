@@ -6,6 +6,36 @@ Last updated: 2026-12-26
 
 All notable changes to AGI Workforce. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased, AGI Desktop], 2026-12-26
+
+### Added
+
+- Right-click works in the main window, Quick Ask and the browser pane, with editing, spelling, link and image actions.
+- Screenshot to Chat lets you drag an area, click a window or take the whole display on a Mac. The picture goes to Quick Ask when that is where you started, and your clipboard is left alone.
+- Workspace administrators can turn off Local files and commands, so chats in the desktop app no longer read or change files or run commands in folders a member chose.
+
+### Changed
+
+- Stop Agents, in the menu bar and with its keys, also stops chats, Work tasks and cloud coding turns, in every window and also when you left, reloaded or closed their page. It says what it stopped, and never ends a run that another window or your phone started.
+- Quitting, updating or clearing the cache asks first while computer use or a local command is running. The question comes to the front, and computer use waits for your answer.
+- A page in the browser pane can no longer save a file without asking you where to put it. The question says who asks and where the file comes from.
+- Taking a screenshot while an agent uses your computer pauses the agent and gives your clipboard back first.
+- Stopping remote work on a device says that work started on the device itself carries on, and how to stop it.
+
+### Fixed
+
+- A chat can read files and run commands in a folder you opened on this computer again, also in the first chat after signing in, and answers that did not need your computer no longer say that they continue without it.
+- The browser pane no longer stays on top of Settings or a chat after you leave Code from the menu or with its keys.
+- Find in page keeps every letter you type.
+- An answer you stopped is no longer announced as finished, and a finished chat is no longer counted as working after a reload.
+- The row of chat tabs stays when you start a new chat or reload the window.
+- Cancelling a screenshot leaves the app you were in at the front and takes no picture from your clipboard.
+- Pictures and text sent from Chrome go only into the app's own chat page.
+
+### Security
+
+- Another session of your account can no longer take over your computer's registration while the computer is signed in. If the app lost its sign-in without signing out, unlink the computer under Devices in Settings and it registers again.
+
 ## [Unreleased, chat history, research and artifacts], 2026-12-26
 
 ### Changed
