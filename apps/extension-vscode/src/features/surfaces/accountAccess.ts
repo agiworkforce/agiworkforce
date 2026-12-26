@@ -114,15 +114,16 @@ type AccountComparison =
   | { kind: 'same'; editor?: string }
   | { kind: 'mismatch'; mismatch: AccountMismatch; cli: CliAccountStatus }
   | { kind: 'incomparable' }
-  | { kind: 'unknown' };
+  | { kind: 'unknown'; editorUnread?: true };
 
 /**
  * Compares the editor's own session with the agent's. `same` covers an agent
  * that is signed out, since no other account can then run a turn.
  * `incomparable` is an agent that will not be able to say who it is: one too
  * old to report its account, or one signed in with its cloud turned off, which
- * reports no email. `unknown` is a comparison that failed for now (the agent
- * could not be reached, or the editor's identity could not be read).
+ * reports no email. `unknown` is a comparison that failed for now: the agent
+ * could not be reached, or it named its account and the editor's could not be
+ * read (`editorUnread`).
  */
 async function compareAccounts(
   secrets: vscode.SecretStorage,
@@ -144,7 +145,7 @@ async function compareWithAgent(
   if (!status.value.signedIn) return { kind: 'same' };
   if (!status.value.email) return { kind: 'incomparable' };
   const editor = knownEditor ?? (await fetchAccountIdentity(secrets).catch(() => undefined))?.email;
-  if (!editor) return { kind: 'unknown' };
+  if (!editor) return { kind: 'unknown', editorUnread: true };
   const cli = status.value.email;
   if (editor.trim().toLowerCase() === cli.trim().toLowerCase()) return { kind: 'same', editor };
   return { kind: 'mismatch', mismatch: { editor, cli }, cli: status.value };
@@ -298,11 +299,22 @@ export async function accountStandingForTurns(
     const session = owner;
     const lent = borrowed;
     const done = compareAccounts(secrets, adapter, standingFor(session)?.editor ?? lent?.email)
-      .then((compared) =>
-        lent !== undefined && compared.kind === 'mismatch'
-          ? replaceBorrowedSession(secrets, lent.ownerId)
-          : recordComparison(session, compared),
-      )
+      .then(async (compared) => {
+        if (lent !== undefined && compared.kind === 'mismatch') {
+          await replaceBorrowedSession(secrets, lent.ownerId);
+          return;
+        }
+        // The agent may have signed in as someone else since. With the borrowed token gone too,
+        // nothing can tell, so what was settled while it was good no longer stands.
+        if (
+          compared.kind === 'unknown' &&
+          compared.editorUnread === true &&
+          (await borrowedSession(secrets))?.current === false
+        ) {
+          setStanding(undefined);
+        }
+        recordComparison(session, compared);
+      })
       .catch(() => undefined)
       .finally(() => {
         if (comparing?.done === done) comparing = undefined;

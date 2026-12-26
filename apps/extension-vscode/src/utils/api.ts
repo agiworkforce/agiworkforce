@@ -480,13 +480,17 @@ export async function canBeginExplicitCliSignIn(secrets: vscode.SecretStorage): 
  */
 export async function borrowedSession(
   secrets: vscode.SecretStorage,
-): Promise<Pick<SharedAccountSession, 'ownerId' | 'email'> | undefined> {
+): Promise<(Pick<SharedAccountSession, 'ownerId' | 'email'> & { current: boolean }) | undefined> {
   if (await secrets.get(ACCOUNT_TOKEN_KEY)) return undefined;
   if (await getAccountRefreshToken(secrets)) return undefined;
   const shared = parseSharedAccountSession(await secrets.get(SHARED_ACCOUNT_SESSION_KEY));
   return shared === null
     ? undefined
-    : { ownerId: shared.ownerId, ...(shared.email === undefined ? {} : { email: shared.email }) };
+    : {
+        ownerId: shared.ownerId,
+        ...(shared.email === undefined ? {} : { email: shared.email }),
+        current: sharedTokenIsCurrent(shared),
+      };
 }
 
 export async function holdsBorrowedSessionOnly(secrets: vscode.SecretStorage): Promise<boolean> {
@@ -703,7 +707,8 @@ async function invalidateAccountToken(
         rejectedAccountToken = observedToken;
         await secrets.store(
           SHARED_ACCOUNT_SESSION_KEY,
-          JSON.stringify({ ownerId: shared.ownerId, token: '' }),
+          // Whose session it was stays known, so a later comparison with the agent needs no token.
+          JSON.stringify({ ownerId: shared.ownerId, email: shared.email, token: '' }),
         );
       }
       return;
