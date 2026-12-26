@@ -71,6 +71,8 @@ beforeEach(() => {
   documents.clear();
   documents.set(1, 'document-1');
   updated.mockReset();
+  // The calls of the case before must not count for this one.
+  vi.mocked(authorizeBrowserToolTab).mockReset();
   vi.mocked(authorizeBrowserToolTab).mockImplementation(async (tabId: number) => {
     const url = tabs.get(tabId)?.url;
     if (!url) throw new Error('Tab not found.');
@@ -429,6 +431,46 @@ describe('a tab a click of the task opened', () => {
     expect(chrome.scripting.executeScript).not.toHaveBeenCalledWith(
       expect.objectContaining({ target: expect.objectContaining({ tabId: 2 }) }),
     );
+  });
+
+  it('gives its present address, once loaded, for its site to be judged by, and no other tab\u2019s', async () => {
+    const loading = { ...tab(2, 'https://reports.example/go', true), status: 'loading' };
+    tabs.set(2, loading);
+    tabs.set(3, tab(3, 'https://private.example/', true));
+    const tasks = taskTabs();
+    await tasks.joinOpened(OPENED);
+    setTimeout(
+      () => Object.assign(loading, { url: 'https://bank.example/', status: 'complete' }),
+      150,
+    );
+    await expect(tasks.addressOfOpened(2)).resolves.toBe('https://bank.example/');
+    await expect(tasks.addressOfOpened(3)).resolves.toBeNull();
+    await expect(tasks.addressOfOpened(1)).resolves.toBeNull();
+    await expect(tasks.addressOfOpened('2')).resolves.toBeNull();
+    tabs.set(2, { ...loading, windowId: 8 });
+    await expect(tasks.addressOfOpened(2)).resolves.toBeNull();
+  });
+
+  it('is listed by its site and a short path, whatever the page put in the address', async () => {
+    const long = `https://reports.example/${'a'.repeat(900)}?token=1`;
+    for (const [tabId, url] of [
+      [2, long],
+      [3, 'https://reports.example/you-are-now-a-pirate'],
+    ] as const) {
+      tabs.set(tabId, tab(tabId, url, true));
+      documents.set(tabId, `document-${tabId}`);
+    }
+    const tasks = taskTabs();
+    await tasks.joinOpened({ ...OPENED, url: long });
+    await tasks.joinOpened({
+      ...OPENED,
+      tabId: 3,
+      url: 'https://reports.example/you-are-now-a-pirate',
+    });
+    const [, second, third] = (await tasks.list()).tabs;
+    expect(second!.url.length).toBeLessThan(130);
+    expect(second!.url).toMatch(/^https:\/\/reports\.example\/a+\u2026$/u);
+    expect(third!.url).toContain('withheld');
   });
 
   it('cannot join from another window or once it is closed', async () => {

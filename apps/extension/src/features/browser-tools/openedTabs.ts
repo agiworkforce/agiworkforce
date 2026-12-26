@@ -1,3 +1,5 @@
+import { scanForInjection } from '../computer-use/injectionScan';
+
 /**
  * Which tabs a page opened for the agent. Chrome's opener proves nothing: it is the tab in front,
  * whoever opened the new one. Two things do. A tab a page opens is reported with no address, where
@@ -50,6 +52,30 @@ function addressOf(url: string | undefined): string {
   } catch {
     return BLANK;
   }
+}
+
+const MAX_SHOWN_ADDRESS_CHARS = 120;
+export const ADDRESS_WITHHELD = '(address withheld: it reads like instructions)';
+
+/**
+ * An address the page chose, as the model may see it: the site and a short path, which is enough to
+ * tell tabs apart, or all of it with `whole`. A path can spell out a sentence, so one that reads like
+ * instructions is not passed on.
+ */
+export function addressForModel(url: string, whole = false): string {
+  let words = url;
+  try {
+    words = decodeURIComponent(url);
+  } catch {
+    // A broken escape is judged as it stands.
+  }
+  if (scanForInjection(words) || scanForInjection(words.replace(/[^\p{L}\p{N}]+/gu, ' ')))
+    return ADDRESS_WITHHELD;
+  if (whole) return url;
+  const short = url.split(/[?#]/u, 1)[0]!;
+  return short.length > MAX_SHOWN_ADDRESS_CHARS
+    ? `${short.slice(0, MAX_SHOWN_ADDRESS_CHARS)}\u2026`
+    : short;
 }
 
 /** A debugger event of a page the agent drives; only the page's own request for a new tab is kept. */

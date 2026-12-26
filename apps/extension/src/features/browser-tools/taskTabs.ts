@@ -1,5 +1,5 @@
 import { readPageDocument } from './documentBridge';
-import type { OpenedTab } from './openedTabs';
+import { addressForModel, type OpenedTab } from './openedTabs';
 import { parseTaskTabScope, type TaskTabScope } from './taskTabScope';
 import { authorizeBrowserToolUrl, authorizeBrowserToolTab } from './tabAuthority';
 import { isTaskTabAction, type TaskTabAction } from '../computer-use/browserToolDefinitions';
@@ -171,7 +171,7 @@ class TaskTabUnavailableError extends Error {
 export class TaskTabs {
   private readonly owned = new Map<number, boolean>();
   // Tabs a click of the task opened, by where the page sent them. Nothing in one is read until the
-  // task goes there, which asks for the site as any other step does.
+  // task goes there, which needs the site's approval as any other move does.
   private readonly opened = new Map<number, string>();
   private readonly selectedSnapshots = new Map<number, BrowserContextTabReference>();
   private readonly restoredSnapshots = new Map<number, TaskTabScope[number]>();
@@ -214,6 +214,20 @@ export class TaskTabs {
     return true;
   }
 
+  /**
+   * Where a tab the page opened is now, once it has loaded: what its site is judged by before the task
+   * goes there. Null for any other tab.
+   */
+  async addressOfOpened(tabId: unknown): Promise<string | null> {
+    if (typeof tabId !== 'number' || !this.opened.has(tabId)) return null;
+    await this.waitUntilLoaded(tabId);
+    const tab = await chrome.tabs.get(tabId).catch(() => null);
+    await this.assertCurrent();
+    return tab?.windowId === this.context.windowId && /^https?:/u.test(tab.url ?? '')
+      ? tab.url!
+      : null;
+  }
+
   async list(): Promise<{
     tabId: number;
     tabs: Array<{ tabId: number; url: string; closeable: boolean }>;
@@ -235,7 +249,8 @@ export class TaskTabs {
     for (const [tabId, url] of this.opened) {
       const current = await chrome.tabs.get(tabId).catch(() => null);
       await this.assertCurrent();
-      if (current?.windowId === this.context.windowId) tabs.push({ tabId, url, closeable: true });
+      if (current?.windowId === this.context.windowId)
+        tabs.push({ tabId, url: addressForModel(url), closeable: true });
       else this.opened.delete(tabId);
     }
     await this.assertCurrent();
