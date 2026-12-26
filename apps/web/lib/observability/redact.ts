@@ -191,7 +191,7 @@ const TRACE_ID_FIELDS: ReadonlyMap<string, RegExp> = new Map([
   ['parent_span_id', /^[0-9a-f]{16}$/u],
 ]);
 
-function isTraceId(key: string, value: unknown): boolean {
+export function isTraceId(key: string, value: unknown): boolean {
   return typeof value === 'string' && TRACE_ID_FIELDS.get(key)?.test(value) === true;
 }
 

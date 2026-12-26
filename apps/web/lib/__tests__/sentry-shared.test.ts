@@ -1094,3 +1094,19 @@ describe('path tokens in reports and logs', () => {
     expect(redactPathTokens(once)).toBe(once);
   });
 });
+
+describe('the trace an error report belongs to', () => {
+  it('keeps a span id of digits only, which reads like a payment card', () => {
+    const trace = {
+      trace_id: '0af7651916cd43dd8448eb211c80319c',
+      span_id: '6089809087595665',
+      parent_span_id: '4111111111111111',
+    };
+    const event = scrubEvent({
+      type: undefined,
+      contexts: { trace, other: { note: '4111111111111111' } },
+    });
+    expect(event?.contexts?.['trace']).toMatchObject(trace);
+    expect(JSON.stringify(event?.contexts?.['other'])).not.toContain('4111');
+  });
+});
