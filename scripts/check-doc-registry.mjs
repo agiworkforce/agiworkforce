@@ -13,6 +13,7 @@ const currentMarkdown = currentFiles.filter((file) => file.endsWith('.md'));
 const DOC_TIERS = new Set([
   'agent-context',
   'architecture',
+  'company',
   'compliance',
   'decisions',
   'development',

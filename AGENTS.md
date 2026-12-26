@@ -189,6 +189,7 @@ never the only home of a rule, decision or state. Git carries history; the live 
 | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | Permanent agent rule                                           | This file                                                                                    |
 | Tool-specific agent behavior                                   | `CLAUDE.md` (and pointers in `.claude/rules/`)                                               |
+| Company: organization, roles, decision rights, document map    | `docs/company/`                                                                              |
 | Architecture                                                   | `docs/architecture/`                                                                         |
 | Product requirements                                           | `docs/product/`                                                                              |
 | Decision record                                                | `docs/decisions/`                                                                            |
