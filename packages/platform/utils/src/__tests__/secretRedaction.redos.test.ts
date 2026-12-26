@@ -35,6 +35,12 @@ const ADVERSARIAL = {
   'key markers on one line': repeated(`-----BEGIN ${'RSA'} PRIVATE KEY-----`),
   'a key marker before endless empty lines': `-----BEGIN ${'RSA'} PRIVATE KEY-----${'\n'.repeat(LENGTH)}`,
   'a cut key with endless lines': `-----BEGIN ${'RSA'} PRIVATE KEY-----\n${repeated(`${'k'.repeat(64)}\n`)}`,
+  'a key marker before endless headers': `-----BEGIN ${'RSA'} PRIVATE KEY-----\n${repeated('Version: a:\n')}`,
+  'a cut key with endless ambiguous lines': `-----BEGIN ${'RSA'} PRIVATE KEY-----\n${repeated(`+ "${'k'.repeat(64)}" +\n`)}!`,
+  'a cut key without line breaks': `-----BEGIN ${'RSA'} PRIVATE KEY-----${repeated('\\n ')}`,
+  'key prefixes without a key': repeated('sk-'),
+  'programs that take a password': repeated('mysql '),
+  'compound names without a value': repeated('api_key password= '),
 } satisfies Record<string, string>;
 
 describe('every redaction policy stays linear on hostile input', () => {

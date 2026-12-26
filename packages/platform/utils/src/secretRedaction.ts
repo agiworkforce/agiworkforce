@@ -29,19 +29,36 @@ export interface SecretPatternRule {
   readonly confidence?: 'high' | 'low';
 }
 
+const PRIVATE_KEY_MARKER = String.raw`(?:(?:RSA|EC|DSA|OPENSSH|ENCRYPTED|PGP) )?PRIVATE KEY(?: BLOCK)?-----`;
+/** What a diff, a log, a search or a numbered listing puts in front of a line. */
+const LINE_PREFIX = String.raw`(?:[^\n=]{0,60}[ \t|:>\]-])?[-+]?["'\x60]?`;
+/** How a line ends when it is a string in source code, or nothing. */
+const LINE_SUFFIX = String.raw`(?:\\[nr])*["'\x60]?,?(?:[ \t]*[+\\])?[ \t\r]*`;
+const KEY_LINE = String.raw`${LINE_PREFIX}[A-Za-z0-9+/]{40,}={0,2}${LINE_SUFFIX}(?=\n|$)`;
+const KEY_HEADER_LINE = String.raw`(?:[^\n]{0,60}(?:Proc-Type|DEK-Info|Version|Comment):[^\n]*|(?:[^\n=]{0,60}[|:>]|[ \t]*\d{1,6}\t)?[ \t\r]*)`;
+const KEY_ON_ONE_LINE = String.raw`(?:\\+[nr]|[ \t])*(?:(?:Proc-Type|DEK-Info):[^\\\n]{0,200}(?:\\+[nr])+){0,2}[A-Za-z0-9+/]{40}(?:\\+[nr]|[A-Za-z0-9+/= \t])*`;
+
 export const SECRET_PATTERN_RULES = Object.freeze({
   'private-key': {
     label: 'Private key block',
     severity: 'critical',
-    pattern:
-      /-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY-----[\s\S]*?-----END (?:RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY-----/g,
+    pattern: new RegExp(
+      `-----BEGIN ${PRIVATE_KEY_MARKER}[\\s\\S]*?-----END ${PRIVATE_KEY_MARKER}`,
+      'g',
+    ),
   },
-  /** A key whose END was cut off with the rest of the text. Runs after `private-key`. */
+  /**
+   * A key whose END was cut off with the rest of the text. Runs after `private-key`. Whether the
+   * lines are a key and not paths or checksums is for `keptUnlessKey` to say.
+   */
   'private-key-cut-short': {
     label: 'Private key block',
     severity: 'critical',
-    pattern:
-      /-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY-----(?:[^\n]{0,80}?[A-Za-z0-9+/]{40}[^\n]*|[^\n]{0,80}(?:\n(?:(?:Proc-Type|DEK-Info):[^\n]*|[ \t\r]*(?=\n)))*\n[^\n]{0,80}?[A-Za-z0-9+/]{40}[^\n]*)(?:\n[^\n]{0,80}?[A-Za-z0-9+/]{40}[^\n]*)*(?:\n[ \t]*[A-Za-z0-9+/=]{1,80}(?=\s|$))?/g,
+    pattern: new RegExp(
+      `-----BEGIN ${PRIVATE_KEY_MARKER}(?:${KEY_ON_ONE_LINE}|${LINE_SUFFIX}(?:\\n${KEY_HEADER_LINE}){0,6}\\n${KEY_LINE})` +
+        `(?:\\n${KEY_LINE})*(?:\\n[ \\t]*(?:\\d{1,6}\\t)?[-+]?["'\\x60]?[A-Za-z0-9+/]{1,80}={0,2}${LINE_SUFFIX}(?=\\n|$))?`,
+      'g',
+    ),
   },
   'private-key-any-type': {
     label: 'Private key block',
@@ -100,6 +117,12 @@ export const SECRET_PATTERN_RULES = Object.freeze({
     assertable: true,
     confidence: 'low',
   },
+  /** A word such as `task-management-application` holds `sk-` too, so a key needs a dense part. */
+  'generic-api-key-dense': {
+    label: 'API key',
+    severity: 'high',
+    pattern: /\bsk-(?=[A-Za-z0-9_-]{0,48}?[A-Za-z0-9]{16})[A-Za-z0-9_-]+/g,
+  },
   'google-api-key': {
     label: 'Google API key',
     severity: 'critical',
@@ -136,6 +159,21 @@ export const SECRET_PATTERN_RULES = Object.freeze({
     label: 'Stripe or webhook secret',
     severity: 'critical',
     pattern: /(?:sk|rk|whsec)_[A-Za-z0-9_-]{16,}/g,
+  },
+  'webhook-secret': {
+    label: 'Webhook secret',
+    severity: 'critical',
+    pattern: /\bwhsec_[A-Za-z0-9+/=_-]{16,}/g,
+  },
+  'npm-token': {
+    label: 'npm token',
+    severity: 'critical',
+    pattern: /\bnpm_[A-Za-z0-9]{30,}/g,
+  },
+  'gitlab-token': {
+    label: 'GitLab token',
+    severity: 'critical',
+    pattern: /\bglpat-[A-Za-z0-9_.-]{20,}/g,
   },
   'stripe-live-key': {
     label: 'Stripe Live Key',
@@ -275,6 +313,19 @@ export const SECRET_PATTERN_RULES = Object.freeze({
     pattern:
       /\b([A-Za-z0-9_]{0,32}(?:password|passwd|api[_-]?key|apikey|secret[_-]?key|client[_-]?secret|access[_-]?token|auth[_-]?token|refresh[_-]?token))["']?\s*[=:]\s*["']?[^\s,'"}]{8,}/gi,
   },
+  /** Wide on purpose: `withoutNamedCredential` decides by the name and the value. */
+  'credential-assignment': {
+    label: 'Credential assignment',
+    severity: 'high',
+    pattern:
+      /(?<![A-Za-z0-9_-])([A-Za-z0-9_-]{0,64}?(?:password|passwd|pwd|passphrase|credential|secret|token|key)s?)(["']?[ \t]*[=:][ \t]*["']?)([^\s,'"}]{8,})/gi,
+  },
+  'password-argument': {
+    label: 'Password argument',
+    severity: 'high',
+    pattern:
+      /(\b(?:mysql|mysqldump|mysqladmin|mariadb|sshpass)\b[^\n]{0,200}?[ \t]-p[ \t]+|--password(?:=|[ \t]+))(\S+)/gi,
+  },
   'quoted-credential-assignment': {
     label: 'Credential assignment',
     severity: 'high',
@@ -373,8 +424,85 @@ export interface RedactionStep {
   readonly replacement: RedactionReplacement;
 }
 
+const REDACTED = '[REDACTED]';
+
 function hasMixedCharacterClasses(token: string): boolean {
   return /[a-z]/.test(token) && /[A-Z]/.test(token) && /[0-9]/.test(token);
+}
+
+/**
+ * A cut key as [REDACTED], or the text as it is when its long lines are paths or checksums: the
+ * lines of a key hold capitals, small letters and digits together.
+ */
+function keptUnlessKey(match: string): string {
+  const lines = match.match(/[A-Za-z0-9+/]{40,}/g) ?? [];
+  return hasMixedCharacterClasses(lines.join('')) ? REDACTED : match;
+}
+
+const CREDENTIAL_WORDS = /^(?:password|passwd|pwd|passphrase|credential|secret|token)s?$/;
+const HARMLESS_KEYS =
+  /^(?:public|publishable|idempotency|partition|primary|foreign|composite|sort|row|object|cache|shard|group|index|locale|translation|column|query|search|route|storage|bucket|blob|map|dedupe?)$/;
+
+function namesCredential(name: string): boolean {
+  const words = name
+    .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+    .toLowerCase()
+    .split(/[_-]+/)
+    .filter((word) => word !== '');
+  const last = words.at(-1) ?? '';
+  if (CREDENTIAL_WORDS.test(last) || last === 'apikey') return true;
+  return /^keys?$/.test(last) && words.length > 1 && !HARMLESS_KEYS.test(words.at(-2) ?? '');
+}
+
+/** The value is an expression of source code or a shell, not the secret itself. */
+function isCodeReference(value: string): boolean {
+  return (
+    /^[$:]/.test(value) ||
+    /[()[\]<>{]|::/.test(value) ||
+    /^[A-Za-z_]+(?:\.[A-Za-z_]+)+$/.test(value) ||
+    /^[A-Z][A-Z0-9]*_[A-Z0-9_]*=?$/.test(value)
+  );
+}
+
+const KNOWN_CREDENTIAL_NAME =
+  /(?:api[_-]?key|secret[_-]?key|access[_-]?(?:key|token)|auth[_-]?token|session[_-]?token)$/i;
+
+function isPlainWords(value: string): boolean {
+  return value
+    .replace(/^[*&]/, '')
+    .split(/[-_.:/]+/)
+    .every((word) => word === '' || /^(?:[A-Za-z]+|v?[0-9]{1,3})$/.test(word));
+}
+
+/**
+ * Under a compound name a count is no secret, and neither are plain words where the line is code:
+ * `refresh_token = current_token`, or `const DRAFT_KEY = 'agi-draft:v1'`. In the way a shell lists
+ * its environment, `DB_PASSWORD=correcthorse` is one.
+ */
+function isOrdinaryUnderCompoundName(name: string, between: string, value: string): boolean {
+  if (!/[_-]/.test(name) || KNOWN_CREDENTIAL_NAME.test(name)) return false;
+  if (/^[0-9_]+$/.test(value)) return /s$/i.test(name);
+  const isShellVariable = !/[a-z]/.test(name) && (between === '=' || !/keys?$/i.test(name));
+  return !isShellVariable && isPlainWords(value);
+}
+
+function withoutNamedCredential(match: string, name = '', between = '', value = ''): string {
+  const bare = value.replace(/;+$/, '');
+  if (
+    bare.length < 8 ||
+    !namesCredential(name) ||
+    isCodeReference(bare) ||
+    isOrdinaryUnderCompoundName(name, between, bare)
+  ) {
+    return match;
+  }
+  return `${name}${between}${REDACTED}`;
+}
+
+function withoutPasswordArgument(match: string, flag = '', value = ''): string {
+  return isCodeReference(value) || /^[/.~]/.test(value) || /^[0-9:.]+$/.test(value)
+    ? match
+    : `${flag}${REDACTED}`;
 }
 
 /**
@@ -404,8 +532,6 @@ export const SECRET_DETECTION_RULES: readonly SecretRuleId[] = Object.freeze([
   'credit-card-number',
 ]);
 
-const REDACTED = '[REDACTED]';
-
 export const REDACTION_POLICIES = Object.freeze({
   /** Log sinks: every match names the kind of secret it was. */
   log: [
@@ -432,7 +558,7 @@ export const REDACTION_POLICIES = Object.freeze({
   /** Product telemetry: a match says only that something was removed. */
   telemetry: [
     { rule: 'private-key', replacement: REDACTED },
-    { rule: 'private-key-cut-short', replacement: REDACTED },
+    { rule: 'private-key-cut-short', replacement: keptUnlessKey },
     { rule: 'jwt-any-signature', replacement: REDACTED },
     { rule: 'bearer-token', replacement: REDACTED },
     { rule: 'anthropic-api-key', replacement: REDACTED },
@@ -448,6 +574,32 @@ export const REDACTION_POLICIES = Object.freeze({
     { rule: 'aws-access-key', replacement: REDACTED },
     { rule: 'url-credentials', replacement: '$1://[REDACTED]@' },
     { rule: 'named-credential-assignment', replacement: '$1=[REDACTED]' },
+  ],
+  /**
+   * Text on its way to a model. It loses what the CLI takes out of tool output and stays readable
+   * as code; both are tested with the samples in `__fixtures__/secret-samples.json`.
+   */
+  model: [
+    { rule: 'private-key', replacement: REDACTED },
+    { rule: 'private-key-cut-short', replacement: keptUnlessKey },
+    { rule: 'jwt-any-signature', replacement: REDACTED },
+    { rule: 'bearer-token', replacement: `Bearer ${REDACTED}` },
+    { rule: 'anthropic-api-key', replacement: REDACTED },
+    { rule: 'generic-api-key-dense', replacement: REDACTED },
+    { rule: 'stripe-key-16', replacement: REDACTED },
+    { rule: 'webhook-secret', replacement: REDACTED },
+    { rule: 'groq-api-key', replacement: REDACTED },
+    { rule: 'xai-api-key', replacement: REDACTED },
+    { rule: 'slack-token', replacement: REDACTED },
+    { rule: 'github-pat', replacement: REDACTED },
+    { rule: 'github-token', replacement: REDACTED },
+    { rule: 'gitlab-token', replacement: REDACTED },
+    { rule: 'npm-token', replacement: REDACTED },
+    { rule: 'google-api-key', replacement: REDACTED },
+    { rule: 'aws-access-key', replacement: REDACTED },
+    { rule: 'url-credentials', replacement: `$1://${REDACTED}@` },
+    { rule: 'credential-assignment', replacement: withoutNamedCredential },
+    { rule: 'password-argument', replacement: withoutPasswordArgument },
   ],
   /** A support transcript a person reads: each redaction says what it hid. */
   content: [

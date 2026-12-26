@@ -588,12 +588,27 @@ describe('attached terminal output', () => {
     expect(attachment?.text).not.toContain(key);
   });
 
-  it('loses a private key that the kept part of the output ends in', async () => {
-    const line = 'keyA'.repeat(16);
+  it('loses the credentials the CLI takes out when the agent reads the same terminal', async () => {
     setTerminalOutputSource({
       latestOutput: () => ({
         terminalName: 'zsh',
-        transcript: `$ cat log key.pem\nready\n-----BEGIN ${'RSA'} PRIVATE KEY-----\n${`${line}\n`.repeat(20)}keyA\n... [output truncated]\n[exit code 0]`,
+        transcript:
+          '$ env\nAWS_SESSION_TOKEN=supersecretvalue1\nAPI_TOKEN=supersecretvalue2\nEDITOR=vim\n$ mysql -u root -p supersecretvalue3',
+      }),
+    });
+
+    const attachment = await buildContextAttachment('terminal');
+
+    expect(attachment?.text).toContain('EDITOR=vim');
+    expect(attachment?.text).not.toContain('supersecretvalue');
+  });
+
+  it('loses a private key that the kept part of the output ends in', async () => {
+    const line = 'k3yA'.repeat(16);
+    setTerminalOutputSource({
+      latestOutput: () => ({
+        terminalName: 'zsh',
+        transcript: `$ cat log key.pem\nready\n-----BEGIN ${'RSA'} PRIVATE KEY-----\n${`${line}\n`.repeat(20)}k3yA\n... [output truncated]\n[exit code 0]`,
       }),
     });
 
@@ -601,6 +616,6 @@ describe('attached terminal output', () => {
 
     expect(attachment?.text).toContain('ready');
     expect(attachment?.text).toContain('[exit code 0]');
-    expect(attachment?.text).not.toContain('keyA');
+    expect(attachment?.text).not.toContain('k3yA');
   });
 });

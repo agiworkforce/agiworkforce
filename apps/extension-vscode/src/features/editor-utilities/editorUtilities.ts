@@ -1,7 +1,7 @@
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 import * as vscode from 'vscode';
 import { describeOutboundRefusal } from '../../core/outboundContentGuard';
-import { redactTelemetryText } from '../../core/telemetry';
+import { redactWithPolicy } from '@agiworkforce/utils/secret-redaction';
 
 const CONTEXT_RADIUS = 15;
 
@@ -148,7 +148,7 @@ export function buildExplainTerminalPrompt(output: string): EditorUtilityPrompt 
     ok: true,
     prompt:
       'Explain this terminal output. If it failed, say what went wrong and how to fix it.\n\n' +
-      fence('', redactTelemetryText(output)),
+      fence('', redactWithPolicy(output, 'model')),
   };
 }
 

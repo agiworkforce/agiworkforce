@@ -4,7 +4,7 @@ import { execFile } from 'child_process';
 import * as path from 'path';
 import { promisify } from 'util';
 import { getActiveWorkspaceFolderSync } from '../platform/workspaceFolders';
-import { redactTelemetryText } from '../core/telemetry';
+import { redactWithPolicy } from '@agiworkforce/utils/secret-redaction';
 import { isPrivateDeveloperOutput } from '../features/sidebar-webview/developerOutput';
 
 const execFileAsync = promisify(execFile);
@@ -225,7 +225,7 @@ export class ContextBuilder {
         if (truncatedDiff.length > MAX_GIT_DIFF_CHARS) {
           truncatedDiff = truncatedDiff.slice(0, MAX_GIT_DIFF_CHARS) + '\n... (truncated)';
         }
-        parts.push(`\nDiff summary:\n${redactTelemetryText(truncatedDiff)}`);
+        parts.push(`\nDiff summary:\n${redactWithPolicy(truncatedDiff, 'model')}`);
       }
 
       return parts.join('\n');
