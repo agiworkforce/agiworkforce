@@ -169,7 +169,7 @@ From reading the code. Not a test result.
 | service | requestReadGrant | `apps/extension/src/features/side-panel/readGrant.ts` | Temporary read access for direct attach paths (31-75). |
 | service | site allowlist helpers | `apps/extension/src/features/options/site-allowlist.ts` | Normalise origins, host patterns, request and remove Chrome permission (1-111). |
 | service | browser control consent | `apps/extension/src/features/computer-use/browserControlConsent.ts` | Consent record and Chrome host permission (92-160). |
-| service | oneTimeSiteGrants | `apps/extension/src/features/computer-use/oneTimeSiteGrants.ts` | One-time grant records. |
+| service | taskSiteGrants | `apps/extension/src/features/computer-use/taskSiteGrants.ts` | The one owner of 'Allow for this task': who may create, use, renew and end a grant. |
 | service | transientHostPermissions | `apps/extension/src/features/computer-use/transientHostPermissions.ts` | Tracks temporary Chrome grants so they can be released. |
 | service | hostPermissionReconcile | `apps/extension/src/features/computer-use/hostPermissionReconcile.ts` | Releases site access allowed only once, on start and install (background.ts:7684-7697). |
 | service | GRANT_SITE_ONCE / REVOKE_SITE_ONCE / CHECK_SITE_ONCE | `apps/extension/src/background.ts` | Worker side of one-time acting grants (5400-5420). |
@@ -214,7 +214,7 @@ From reading the code. Not a test result.
 | Account | The card appears during chat turns, which need a signed-in account; Options works without one. [inferred] |
 | Permissions | Optional host permissions for all http and https origins, granted per origin through Chrome; source host permissions for loopback and AGI hosts (apps/extension/manifest.json:26-32). |
 | Subscription | none found in the code for site permissions; plan rules apply to the chat turn. |
-| Limits and metering | An 'Allow for this task' grant ends with its task, or by itself after 30 minutes when no task runs under it; a paused task, or one that reported a step in the last 15 minutes, keeps it, and it ends within about a minute of that task (oneTimeSiteGrants.ts). While a task holds it, it counts for that task only. |
+| Limits and metering | An 'Allow for this task' grant belongs to the reply it was given for and counts for that reply's own tasks only, whichever chat is open. It ends with the reply, when its panel closes, or by itself after 30 minutes when none of its tasks runs; a task that is paused, waits in line or reported a step in the last 15 minutes keeps it (taskSiteGrants.ts). The card says how long it lasts. |
 | Feature flags | Permission mode setting; in-page panel setting; org policy (agi_admin_site_policy). |
 | Model compatibility | not applicable. |
 | Provider restrictions | none for permissions; chat is Managed Cloud only. |

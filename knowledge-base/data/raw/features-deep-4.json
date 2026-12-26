@@ -107707,7 +107707,7 @@
               ],
               "settings": [
                 "Chrome permission mode stored under agi_cu_ask_before_acting; default Auto (askBeforeActing.ts:3-11).",
-                "Chrome per-site allowlist and one-time grants (oneTimeSiteGrants.ts; browserControlConsent.ts)."
+                "Chrome per-site allowlist and sites allowed for one task (taskSiteGrants.ts; browserControlConsent.ts)."
               ]
             },
             "current_implementation": {

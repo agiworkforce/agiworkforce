@@ -109329,9 +109329,9 @@
               },
               {
                 "kind": "service",
-                "name": "oneTimeSiteGrants",
-                "path": "apps/extension/src/features/computer-use/oneTimeSiteGrants.ts",
-                "role": "One-time grant records."
+                "name": "taskSiteGrants",
+                "path": "apps/extension/src/features/computer-use/taskSiteGrants.ts",
+                "role": "The one owner of 'Allow for this task': who may create, use, renew and end a grant."
               },
               {
                 "kind": "service",

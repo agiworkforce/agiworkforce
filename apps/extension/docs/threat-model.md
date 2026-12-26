@@ -490,16 +490,24 @@ pending delete.
   (`agi_sensitive_read_sites`) never grants control, control covers reading. Control approval
   answers the site-class rule and nothing after it: unidentified controls, sign-in paths,
   authorization and permission pages, dropdowns and console and network reads keep asking.
-  A one-time grant is not offered there or in YOLO. A one-time grant ("Allow for this task") ends
-  with the reply or task it was given for, and by itself after 30 minutes. Past that, the worker
-  carries it on a minute at a time while that task is paused or has reported a step within
-  `LONGEST_TASK_SILENCE_MS` (15 minutes), so it ends within about a minute of the task
-  ([`oneTimeSiteGrants.ts`](../src/features/computer-use/oneTimeSiteGrants.ts)). A task that hangs
-  loses the grant and ends with it; a page that stops responding ends its task much sooner, because
+  "Allow for this task" is not offered there or in YOLO. Such a grant has one owner, the task it was
+  given for, named by the id of the chat reply that asked (or of the run, when the person started it
+  from the composer), and one module holds the grants and the whole rule
+  ([`taskSiteGrants.ts`](../src/features/computer-use/taskSiteGrants.ts), in the worker's memory
+  only). Only the person's press on the card creates one. A check counts it only when the caller names
+  the owner: another task on the same site, or on its way there, is asked for itself, and a caller with
+  no task (the in-page assistant, the page's own autofill, a saved or scheduled shortcut, the paired
+  desktop) never counts one. The tab a run drives answers for that run only (its site tools and the
+  person's input there). The grant ends with the reply, by itself after 30 minutes, when its tab closes
+  or leaves the site while none of the task's runs is going, when its panel or the last panel closes,
+  when the account changes and when the worker restarts; opening another chat, coming back, starting,
+  queueing, pausing or resuming a task changes nothing. Past the 30 minutes the worker carries it on a
+  minute at a time while the owner's own run is paused, waits in line for a free slot or has reported a
+  step within `LONGEST_TASK_SILENCE_MS` (15 minutes), so it ends within about a minute of the task. When
+  it ends, only the owner's runs stop. A task that hangs loses the grant and ends with it, and says that
+  it did nothing for 15 minutes; a page that stops responding ends its task much sooner, because
   every debugger command has a time limit (30 seconds, two minutes for a navigation or the page's own
-  asynchronous work, not counting time a page dialog is open). A task that runs under another
-  approval, or no task at all, never carries a grant on. While a task holds a grant it counts for that
-  task alone: another task on the same site, or on its way there, is asked for itself. The user's
+  asynchronous work, not counting time a page dialog is open). The user's
   blocklist and the organization's policy still stop it at once. A run with nobody at the panel (a
   recovered or scheduled task) cannot be prompted and refuses with the options-page
   instructions.
@@ -647,14 +655,14 @@ origins, the user's blocklist, the organization's policy, local and sensitive
 classes, the all-sites record. The decision for a move is
 `classifyNavigation` ([`taskNavigation.ts`](../src/features/computer-use/taskNavigation.ts)):
 
-| Who moved the tab, and where                              | What happens                                                                                       |
-| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| The agent, to an ordinary site under the all-sites record | The task continues, with no prompt.                                                                |
-| The agent, to a sensitive-class or local site             | The one per-site card, remembered. Declining stops the task.                                       |
-| The agent, to a site the user blocked or policy denies    | The task stops and names the rule (the `navigate` tool refuses before the tab moves).              |
-| Either, to the AGI account or sign-in pages               | The page is handed to the user; AGI never acts there.                                              |
-| The user, within the same site                            | The task re-observes and continues.                                                                |
-| The user, to another site                                 | The task pauses with one line and one button, "Continue on <site>?"; it never acts there silently. |
+| Who moved the tab, and where                              | What happens                                                                                                      |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| The agent, to an ordinary site under the all-sites record | The task continues, with no prompt.                                                                               |
+| The agent, to a sensitive-class or local site             | The per-site card. Its button says "Always allow on this site", and the answer is kept. Declining stops the task. |
+| The agent, to a site the user blocked or policy denies    | The task stops and names the rule (the `navigate` tool refuses before the tab moves).                             |
+| Either, to the AGI account or sign-in pages               | The page is handed to the user; AGI never acts there.                                                             |
+| The user, within the same site                            | The task re-observes and continues.                                                                               |
+| The user, to another site                                 | The task pauses with one line and one button, "Continue on <site>?"; it never acts there silently.                |
 
 A tab a page opens joins the task only on evidence from the browser: the page the
 task was acting on asked for it (`Page.windowOpen`) while the task's action ran,
@@ -912,7 +920,7 @@ suggestions, the in-page panel, screenshots and the worker's synchronous approva
 the in-page assistant, the allowlist-only page access answer, the autofill profile and shortcut replay. What is stored is the host (an
 older entry kept as an origin is read as its host, and `blob:`, `filesystem:` and `view-source:` addresses belong to the
 origin inside them), and blocking removes every approval recorded under it (allowlist, browser-control consent, sensitive-read
-approvals and live one-time grants). A list that cannot be read is never taken for an empty one: the check that guards an
+approvals and sites allowed for one task). A list that cannot be read is never taken for an empty one: the check that guards an
 action treats it as blocking, and no write goes over it. An empty entry, a wildcard and a bare public suffix are refused.
 Approving a site under a blocked name is refused until the block is removed; approving the blocked host itself removes
 the block, and the hint says so first. A blocked site shown in a frame inside an allowed page is not captured, and a click at
