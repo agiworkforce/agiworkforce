@@ -158,7 +158,7 @@ From reading the code. Not a test result.
 | component | Sheet | `packages/ui/ui/src/primitives/Sheet.tsx` | Side and bottom sheets (:36) |
 | config | web touch rules | `apps/web/app/globals.css` | Phone input size and coarse-pointer rules (:1086-1100) |
 | component | mobile DrawerContent | `apps/mobile/src/features/drawer/components/DrawerContent.tsx` | Mobile history rows |
-| component | mobile Input | apps/mobile/components/ui/input.tsx (not found) (not found) | Mobile form field |
+| component | mobile Input | apps/mobile/components/ui/input.tsx (not found) | Mobile form field |
 | config | mobile dialog padding | `apps/mobile/src/ui/theme/tokens.ts` | dialogPadding 24 and spacing scale |
 | component | mobile modals | `apps/mobile/src/features/conversation-actions/RenameConversationModal.tsx` | Modal padding |
 | component | CLI theme picker | `apps/cli/src/tui/widgets/theme_picker.rs` | Overlay layout |

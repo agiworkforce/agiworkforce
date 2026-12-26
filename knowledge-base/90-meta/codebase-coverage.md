@@ -79,7 +79,7 @@ Every app, package, service and crate in the project (79 folders), with how many
 | `services/upload-scanner` | 1 | 4 | [system-architecture](../00-start/system-architecture.md), [files-artifacts-and-storage](../40-systems/files-artifacts-and-storage.md), [security-and-privacy](../40-systems/security-and-privacy.md), [configuration](../60-engineering/configuration.md) |
 | `infrastructure/sandbox` | 10 | 6 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md), [agents-tools-and-automation](../40-systems/agents-tools-and-automation.md), [files-artifacts-and-storage](../40-systems/files-artifacts-and-storage.md) |
 | `infrastructure/self-host` | 0 | 1 | [recovery](../60-engineering/recovery.md) |
-| `crates/agiworkforce-agent-core` | 11 | 3 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md), [agents-tools-and-automation](../40-systems/agents-tools-and-automation.md) |
+| `crates/agiworkforce-agent-core` | 11 | 4 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md), [cli](../30-surfaces/cli.md), [agents-tools-and-automation](../40-systems/agents-tools-and-automation.md) |
 | `crates/agiworkforce-app-server` | 1 | 2 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md) |
 | `crates/agiworkforce-command-registry` | 3 | 1 | [system-architecture](../00-start/system-architecture.md) |
 | `crates/agiworkforce-execpolicy` | 0 | 2 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md) |

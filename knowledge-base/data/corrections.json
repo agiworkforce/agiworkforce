@@ -1322,7 +1322,7 @@
    ]
   },
   "60-engineering/configuration.md": {
-   "why": "Stripe prices are found by their agi_* lookup keys and plan metadata, so no price id is configured or needed at boot, and the plans are Free, Premium, Max, Ultra and Team (494f90033d, ec30a4164a); the AGI_SUPPORT_LIVE_HANDOFF_ENABLED kill switch left with the live handoff routes",
+   "why": "Stripe prices are found by their agi_* lookup keys and plan metadata, so no price id is configured or needed at boot, and the plans are Free, Premium, Max, Ultra and Team (494f90033d, ec30a4164a); the AGI_SUPPORT_LIVE_HANDOFF_ENABLED kill switch left with the live handoff routes The provider keys of the 2026-12-22 model change; edited on the page only.",
    "hunks": [
     {
      "from": [
@@ -1361,6 +1361,14 @@
       "- How do the env price names (basic, pro, max, max_20x, team, enterprise) map to customer-facing plan names, given the product direction to rename plans?"
      ],
      "to": []
+    },
+    {
+     "from": [
+      "| MINIMAX_API_KEY, QWEN_API_KEY, ZHIPU_API_KEY, DASHSCOPE_API_KEY | Direct routes; MiniMax, Qwen, Zhipu default through OpenRouter while a key is set [code] (apps/web/.env.example:325-329, 374-376) |"
+     ],
+     "to": [
+      "| MINIMAX_API_KEY, ZHIPU_API_KEY, QWEN_US_API_KEY, QWEN_API_KEY | Direct routes. Open-weight models of these developers go through OpenRouter; a closed one goes to its creator while the key is set. QWEN_US_API_KEY is managed Qwen chat, from a US (Virginia) workspace with the US deployment scope; QWEN_API_KEY is the free quota lane only [code] (apps/web/.env.example) |"
+     ]
     }
    ]
   },
@@ -1495,6 +1503,72 @@
      ],
      "to": [
       "| service | upload scan | `apps/web/lib/security/upload-scan-whole.ts` | refuseUnsafeWholeUpload on the result of `scanUploadBytes` before parsing (`apps/web/app/api/skills/route.ts:106`). |"
+     ]
+    }
+   ]
+  },
+  "20-features/098-integration-and-extensibility-components/F098-11-automation-hooks.md": {
+   "why": "Stop hooks moved into the agent on 83e6514986; edited on the page only.",
+   "hunks": [
+    {
+     "from": [
+      "- Aggregate: Blocked beats Stop beats Continue (hooks.rs:823-870)."
+     ],
+     "to": [
+      "- Aggregate: Blocked beats Stop beats Continue (hooks.rs:823-870).",
+      "- Stop runs when the agent has answered and its turn is about to end, in the terminal, one-shot runs, VS Code and the desktop app; not after a stop by the user, at a budget cap or in a subagent. A block, exit code 2 or added context sends the agent back to work with that text, `continue: false` ends the turn, and 8 blocks in a row without a tool being used end it too. The hook also reads `stop_hook_active` and `last_assistant_message` (`run_stop_hooks` in hooks.rs, `finish_turn` in agent/chat.rs)."
+     ]
+    },
+    {
+     "from": [
+      "| service | REPL dispatch | `apps/cli/src/repl/mod.rs` | SessionStart (214), Stop (658), SessionEnd (696). |",
+      "| screen | TUI dispatch and /hooks | `apps/cli/src/tui/tui_app.rs` | SessionStart (7073), SessionEnd (7159), PlanModeChanged, Stop (7912); /hooks handler (6279). |"
+     ],
+     "to": [
+      "| service | REPL dispatch | `apps/cli/src/repl/mod.rs` | SessionStart, SessionEnd. |",
+      "| screen | TUI dispatch and /hooks | `apps/cli/src/tui/tui_app.rs` | SessionStart (7073), SessionEnd (7159), PlanModeChanged; /hooks handler (6279). |"
+     ]
+    }
+   ]
+  },
+  "20-features/102-runtime-inventory/F102-07-command-line-app.md": {
+   "why": "The step limits of a long coding turn changed on b604d8f163; edited on the page only.",
+   "hunks": [
+    {
+     "from": [
+      "| Limits and metering | --max-turns, --max-tokens, --effort presets (low: 3 turns and 2048 tokens; high: 50 turns and 16384; max: 100 and 32768) and --max-budget-usd (lib.rs:~304-310, 8143-8146, 9244). |"
+     ],
+     "to": [
+      "| Limits and metering | --max-turns, --max-tokens, --effort presets (low: 3 turns and 2048 tokens; high: 16384 tokens; max: 32768 tokens; a turn nobody limited stops after 200 tool rounds and says so) and --max-budget-usd (lib.rs:~304-310, 8143-8146, 9244). |"
+     ]
+    }
+   ]
+  },
+  "40-systems/voice-and-media.md": {
+   "why": "No model serves read-aloud or video since 2026-12-22; edited on the page only.",
+   "hunks": [
+    {
+     "from": [
+      "Provider choice is not hard-coded in the routes. Voice and media models are resolved from routing slots (`voice_live`, `voice_transcription`, `voice_speech`, `image_generation`, `video_generation`) and the model catalog. Model identifiers live in `packages/ai/model-registry/catalog/models.curation.json` and `packages/ai/model-registry/catalog/model-families.json`, not in this page. [code] (packages/contracts/types/src/model-catalog.ts:1252-1392 lists the slots each plan may use)"
+     ],
+     "to": [
+      "Provider choice is not hard-coded in the routes. Voice and media models are resolved from routing slots (`voice_live`, `voice_transcription`, `voice_speech`, `image_generation`, `video_generation`) and the model catalog. Since 2026-12-22 no model serves `voice_speech` or `video_generation`: read-aloud uses the device's own voice and video is off. Model identifiers live in `packages/ai/model-registry/catalog/models.curation.json` and `packages/ai/model-registry/catalog/model-families.json`, not in this page. [code] (packages/contracts/types/src/model-catalog.ts:1252-1392 lists the slots each plan may use)"
+     ]
+    },
+    {
+     "from": [
+      "Execution boundary in one sentence: live voice, read-aloud, image and video generation always need AGI servers and an outside provider (mode:cloud). The one fully on-device voice path is mobile dictation. [code] (apps/mobile/src/features/voice/services/voiceInput.ts:438, :493 set `requiresOnDeviceRecognition: true`; apps/mobile/src/features/voice/services/liveVoiceAvailability.ts, LIVE_VOICE_LOCAL_MODE_REASON)"
+     ],
+     "to": [
+      "Execution boundary in one sentence: live voice, image and video generation always need AGI servers and an outside provider (mode:cloud); read-aloud does only while a cloud voice is served. The one fully on-device voice path is mobile dictation. [code] (apps/mobile/src/features/voice/services/voiceInput.ts:438, :493 set `requiresOnDeviceRecognition: true`; apps/mobile/src/features/voice/services/liveVoiceAvailability.ts, LIVE_VOICE_LOCAL_MODE_REASON)"
+     ]
+    },
+    {
+     "from": [
+      "- mode:cloud: live voice, read-aloud (server voice), dictation through the server, all image and video generation."
+     ],
+     "to": [
+      "- mode:cloud: live voice, read-aloud (server voice, when one is served), dictation through the server, all image and video generation."
      ]
     }
    ]
