@@ -8,6 +8,8 @@ import { logger } from '@shared/lib/logger';
  */
 export const SESSION_NOTE_KEY = 'agi.session-note';
 export const ACTIVITY_STORAGE_KEY = 'agi_last_activity';
+/** On `window` when the person speaks in a voice call: they use the page without touching it. */
+export const SPOKEN_TURN_EVENT = 'agi:spoken-turn';
 const MINUTE_MS = 60_000;
 /** The clocks of the browser and of the sign-in service, and the moment of noticing, differ a little. */
 const TOLERANCE_MS = 2 * MINUTE_MS;

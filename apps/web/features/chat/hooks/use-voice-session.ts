@@ -21,6 +21,8 @@ import {
   type VoiceRejoinOffer,
 } from '@features/chat/stores/voice-session-store';
 import { usePrefersReducedMotion } from '@features/support/hooks/usePrefersReducedMotion';
+import { whenAccountCovered } from '@shared/lib/account-cover';
+import { SPOKEN_TURN_EVENT } from '@shared/stores/session-note';
 import { useChatStore } from '@shared/stores/web-chat-store';
 import { getProviderModeForModel } from '@features/chat/lib/localByokHandoff';
 import { conversationHoldsLocalTurns } from '@features/chat/lib/local-origin';
@@ -482,6 +484,7 @@ function deliverTranscript(owner: VoiceAttempt, turn: LiveTranscriptTurn): void 
   const foreground = !owner.ended && owner.authority.isCurrent();
   if (!foreground && !(owner.finalizing && turn.final)) return;
   if (!owner.conversationId || !owner.transcriptAuthority.isCurrent()) return;
+  if (foreground && turn.role === 'user') window.dispatchEvent(new Event(SPOKEN_TURN_EVENT));
   if (foreground) controller.sink?.onCaption?.(turn);
   owner.sink.onTranscript(owner.conversationId, turn, owner.transcriptAuthority);
 }
@@ -884,6 +887,8 @@ export function useVoiceSession({
   useEffect(() => {
     resumeVoiceSessionAfterNavigation();
   }, []);
+
+  useEffect(() => whenAccountCovered(exitVoiceSession), []);
 
   useEffect(() => {
     const now = Date.now();

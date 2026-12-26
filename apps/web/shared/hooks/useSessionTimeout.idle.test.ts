@@ -27,7 +27,11 @@ vi.mock('@features/settings/hooks/use-settings-queries', async (importOriginal) 
 
 import type { LogoutScope } from '@shared/stores/authentication-store';
 import type { UserSettings } from '@features/settings/services/user-preferences';
-import { noteSessionLifetime, noteSignedInAccount } from '@shared/stores/session-note';
+import {
+  noteSessionLifetime,
+  noteSignedInAccount,
+  SPOKEN_TURN_EVENT,
+} from '@shared/stores/session-note';
 import { useSessionTimeout, type UseSessionTimeoutReturn } from './useSessionTimeout';
 
 const ACTIVITY_STORAGE_KEY = 'agi_last_activity';
@@ -75,6 +79,18 @@ describe('useSessionTimeout idle enforcement', () => {
     vi.restoreAllMocks();
     vi.useRealTimers();
     localStorage.clear();
+  });
+
+  it('keeps a person signed in who talks to a voice call and touches nothing', async () => {
+    mountGuard();
+    for (let minute = 0; minute < 20; minute += 5) {
+      await advance(5 * MINUTE_MS);
+      window.dispatchEvent(new Event(SPOKEN_TURN_EVENT));
+    }
+    expect(authState.value.logout).not.toHaveBeenCalled();
+
+    await advance(16 * MINUTE_MS);
+    expect(authState.value.logout).toHaveBeenCalledOnce();
   });
 
   it('does not treat the idle warning as activity and signs out at the configured window', async () => {

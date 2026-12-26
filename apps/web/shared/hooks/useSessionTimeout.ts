@@ -12,6 +12,7 @@ import { logger } from '@shared/lib/logger';
 import {
   ACTIVITY_STORAGE_KEY,
   SESSION_NOTE_KEY,
+  SPOKEN_TURN_EVENT,
   noteInactivityLimit,
   noteInactivityLimitPassed,
   usedUpSessionId,
@@ -26,7 +27,7 @@ const HEARTBEAT_TIMEOUT_MS = 10 * 1000;
 // A failure is retried on the next input, since the minute was not used; a run of them waits it out.
 const HEARTBEAT_RETRIES_BEFORE_WAIT = 3;
 
-const ACTIVITY_EVENTS: (keyof WindowEventMap)[] = [
+const ACTIVITY_EVENTS = [
   'mousedown',
   'mousemove',
   'keydown',
@@ -34,6 +35,7 @@ const ACTIVITY_EVENTS: (keyof WindowEventMap)[] = [
   'touchstart',
   'click',
   'focus',
+  SPOKEN_TURN_EVENT,
 ];
 
 export interface SessionTimeoutState {

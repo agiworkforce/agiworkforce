@@ -34,3 +34,17 @@ export function accountIsCovered(): boolean {
     document.documentElement.hasAttribute(ACCOUNT_COVERED_ATTRIBUTE)
   );
 }
+
+/**
+ * For what the cover cannot hide, sound and an open microphone: runs `stop` at once when the
+ * account is covered already, and each time it becomes so.
+ */
+export function whenAccountCovered(stop: () => void): () => void {
+  const check = () => {
+    if (accountIsCovered()) stop();
+  };
+  check();
+  const observer = new MutationObserver(check);
+  observer.observe(document.documentElement, { attributeFilter: [ACCOUNT_COVERED_ATTRIBUTE] });
+  return () => observer.disconnect();
+}
