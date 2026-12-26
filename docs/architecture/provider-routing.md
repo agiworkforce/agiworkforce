@@ -186,10 +186,11 @@ today's public prices, at no cost, and lists cheaper hosts that would need appro
 
 **Turn context after tool results.** A client that runs its own tools (the CLI, VS Code, Chrome)
 sends each step as a new request ending in tool results, so the turn context has no message of the
-person's to join. In the user role it reads as an empty message from them. On Anthropic's own API it
-is a `system` message after the results, for models with `cachePolicy.effortUpdates` (Anthropic,
+person's to join. In the user role it can read as an empty message from them; that is the suspected
+cause of a reply that says so, not one a before and after run has shown. On Anthropic's own API it is a `system` message after the results, for models with `cachePolicy.effortUpdates` (Anthropic,
 "Mid-conversation system messages", read 2026-12-26); on OpenAI Responses a `developer` message;
-elsewhere a user message that says to carry on from the results. The conversation breakpoint stays
+elsewhere, the gateways that serve Claude included, a user message that says to carry on from the
+results. The conversation breakpoint stays
 on the last result. Only a block the server marked (`TextBlock.turnContext`) takes those roles, never
 text that looks like one. `packages/ai/provider-protocol/src/turn-context.ts`
 

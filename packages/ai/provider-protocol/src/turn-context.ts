@@ -12,7 +12,7 @@ const TURN_CONTEXT_PROVENANCE =
 
 /**
  * After tool results or a reply the block has no message of the person's to ride on, and a
- * model told only that they did not write it took it for an empty one from them
+ * model told only that they did not write it may take it for an empty one from them
  * ("Your message came through empty"). This line says what the step is.
  */
 const STANDALONE_TURN_CONTEXT_PROVENANCE =
