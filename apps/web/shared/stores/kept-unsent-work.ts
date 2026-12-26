@@ -15,7 +15,7 @@ import { isOnlyAccountSince, noteSignedInAccount, sessionReachedItsEnd } from '.
  */
 export const KEPT_UNSENT_WORK_KEY = 'agi.unsent-work-kept:v1';
 /** Set while a person logs out on purpose, so another tab does not take that for a session that ended. */
-const LOGGING_OUT_KEY = 'agi.logging-out';
+export const LOGGING_OUT_KEY = 'agi.logging-out';
 const LOGGING_OUT_LASTS_MS = 60_000;
 const KEPT_MS = UNSENT_WORK_KEPT_DAYS * 24 * 60 * 60 * 1000;
 /** How often the latest time seen is written down; finer than this buys a clock set back nothing. */

@@ -13,6 +13,7 @@ const MINUTE_MS = 60_000;
 const TOLERANCE_MS = 2 * MINUTE_MS;
 
 let endedWhileShown = false;
+let loggedOutInAnotherTab = false;
 
 interface SessionNote {
   accountId: string;
@@ -51,6 +52,7 @@ function writeNote(note: SessionNote): void {
 
 export function noteSignedInAccount(accountId: string): void {
   endedWhileShown = false;
+  loggedOutInAnotherTab = false;
   const note = readNote();
   if (note === null) writeNote({ accountId });
   else if (note.accountId !== accountId) writeNote({ ...note, accountId, shared: true });
@@ -114,7 +116,16 @@ export function noteSessionLifetime(accountId: string, session: { id: string; en
 
 /** This page was showing an account when its session was found to be over, and the person did not end it here. */
 export function noteSessionEndedWhileShown(): void {
-  endedWhileShown = true;
+  endedWhileShown = !loggedOutInAnotherTab;
+}
+
+/**
+ * Remembered by the page, because the log-out clears what it wrote for the other tabs, and one of
+ * them can wake long after that. It can also find the session gone before it is told why.
+ */
+export function noteLoggedOutInAnotherTab(): void {
+  loggedOutInAnotherTab = true;
+  endedWhileShown = false;
 }
 
 export function takeSessionEndedWhileShown(): boolean {

@@ -7,6 +7,7 @@ import { logger } from '@shared/lib/logger';
 import { useMediaStore } from './media-store';
 import { DRAFT_DOCUMENT_OWNER_KEY, notePageAccount, pageAuthorId } from './page-account';
 import {
+  noteLoggedOutInAnotherTab,
   noteSessionEnd,
   noteSessionEndedWhileShown,
   noteSessionLifetime,
@@ -16,6 +17,7 @@ import {
   ANONYMOUS_ACCOUNT_SEGMENT,
   CACHE_SCOPE_STORAGE_KEY,
   KEPT_UNSENT_WORK_KEY,
+  LOGGING_OUT_KEY,
   accountOfEntry,
   expireKeptUnsentWork,
   isBeingLoggedOut,
@@ -418,6 +420,7 @@ function recordOtherTabWrite(event: StorageEvent): void {
     forgetOtherTabWrites();
     return;
   }
+  if (event.key === LOGGING_OUT_KEY && event.newValue !== null) noteLoggedOutInAnotherTab();
   if (!isClearedOnSignOut(event.key)) return;
   otherTabWriteCount += 1;
   if (event.newValue === null) {
