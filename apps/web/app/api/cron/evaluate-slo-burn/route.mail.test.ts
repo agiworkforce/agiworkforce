@@ -20,24 +20,44 @@ const world = vi.hoisted(() => ({
   unreadSeries: [] as { id: string; error: string }[],
 }));
 
+type ResendModule = typeof import('@/lib/support/handoff/resend-client');
+type HandoffConfigModule = typeof import('@/lib/support/handoff/config');
+type KeyValueModule = typeof import('@/lib/server/key-value');
+type LoggerModule = typeof import('@/lib/logger');
+type CronAuthModule = typeof import('@/lib/server/cron-auth');
+type NeonDbModule = typeof import('@/lib/server/neon-db');
 type LowPowerModule = typeof import('@/lib/server/cron-low-power');
 type AnomalyModule = typeof import('@/lib/server/slo/anomaly');
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/support/handoff/resend-client', () => ({ sendSupportEmail: world.mail }));
-vi.mock('@/lib/support/handoff/config', () => ({
+vi.mock('@/lib/support/handoff/resend-client', async (importOriginal) => ({
+  ...(await importOriginal<ResendModule>()),
+  sendSupportEmail: world.mail,
+}));
+vi.mock('@/lib/support/handoff/config', async (importOriginal) => ({
+  ...(await importOriginal<HandoffConfigModule>()),
   getHandoffConfig: () => ({ fallbackEmail: 'support@agiworkforce.com' }),
 }));
-vi.mock('@/lib/server/key-value', () => ({ getKeyValueStore: () => world.store }));
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/server/key-value', async (importOriginal) => ({
+  ...(await importOriginal<KeyValueModule>()),
+  getKeyValueStore: () => world.store,
+}));
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<LoggerModule>()),
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
-vi.mock('@/lib/server/cron-auth', () => ({ verifyCronRequest: () => true }));
+vi.mock('@/lib/server/cron-auth', async (importOriginal) => ({
+  ...(await importOriginal<CronAuthModule>()),
+  verifyCronRequest: () => true,
+}));
 vi.mock('@/lib/server/cron-low-power', async (importOriginal) => ({
   ...(await importOriginal<LowPowerModule>()),
   lowPowerCronSkip: () => null,
 }));
-vi.mock('@/lib/server/neon-db', () => ({ getNeonDb: () => ({ query: answer }) }));
+vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
+  ...(await importOriginal<NeonDbModule>()),
+  getNeonDb: () => ({ query: answer }),
+}));
 vi.mock('@/lib/server/slo/anomaly', async (importOriginal) => ({
   ...(await importOriginal<AnomalyModule>()),
   ANOMALY_SERIES: [],

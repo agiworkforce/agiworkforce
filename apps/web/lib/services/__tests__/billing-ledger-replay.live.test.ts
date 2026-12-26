@@ -308,9 +308,18 @@ function normalise<T extends { outcomes: unknown; ledger: Ledger }>(
   const timed = mapStrings(snapshot, (text) => labelInstants(text, anchorSeconds)) as T;
   const masked = (row: unknown) =>
     JSON.stringify(mapStrings(row, (text) => text.replace(UUID, '<id>')));
+  // Two rows can read the same but for their ids, and the database returns them in any order.
+  // What the ids point to then decides.
+  const pointedTo = new Map(
+    Object.values(timed.ledger)
+      .flat()
+      .map((row) => [(row as { id?: unknown }).id, masked(row)]),
+  );
+  const resolved = (row: unknown) =>
+    JSON.stringify(mapStrings(row, (text) => text.replace(UUID, (id) => pointedTo.get(id) ?? '')));
   for (const table of Object.keys(timed.ledger) as LedgerTable[]) {
-    timed.ledger[table] = [...timed.ledger[table]].sort((a, b) =>
-      masked(a).localeCompare(masked(b)),
+    timed.ledger[table] = [...timed.ledger[table]].sort(
+      (a, b) => masked(a).localeCompare(masked(b)) || resolved(a).localeCompare(resolved(b)),
     );
   }
   const ids = new Map<string, string>();

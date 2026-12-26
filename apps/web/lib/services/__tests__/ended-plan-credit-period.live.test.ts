@@ -13,7 +13,8 @@ type NeonDbModule = typeof import('@/lib/server/neon-db');
 /**
  * A plan that ends before its period does, against real PostgreSQL with the whole
  * chain. The balance and admission read the open period that ends last, so the
- * period of the ended plan must close with it. Every case rolls back.
+ * period of the ended plan must close with it. What is left of each purchase goes
+ * with the credits, also on a renewal. Every case rolls back.
  */
 const connectionString = allowOnlyTestDatabase(process.env['AGI_PAY_PER_USE_TEST_DATABASE_URL']);
 
@@ -39,6 +40,7 @@ const OWN_ALLOWANCE = 50_000_000;
 const SEAT_ALLOWANCE = 20_000_000;
 const BOUGHT = 3_000_000;
 const BONUS = 1_000_000;
+const PACK_CHARGE = 'ch_ended_plan_pack';
 const PRICE_CENTS = 2_000;
 const OWN_PERIOD_END = Math.floor(Date.now() / 1_000) + 27 * 86_400;
 
@@ -141,10 +143,12 @@ async function openSeat(db: DatabaseAdapter): Promise<void> {
 
 async function giveCredits(db: DatabaseAdapter): Promise<void> {
   await db.query(
-    `select public.add_credits_microusd($1::text, account.id, $2::bigint, 'Credit pack', 'purchase')
+    `select public.add_credits_microusd($1::text, account.id, $2::bigint, 'Credit pack', 'purchase',
+              jsonb_build_object('purchase_country', 'US', 'charge_id', $3::text,
+                                 'purchase_expires_at', (now() + interval '12 months')::text))
        from public.token_credits account
       where account.user_id = $1 order by account.period_end desc limit 1`,
-    [USER, BOUGHT],
+    [USER, BOUGHT, PACK_CHARGE],
   );
   await db.execute(
     `insert into public.bonus_credit_grants
@@ -156,12 +160,17 @@ async function giveCredits(db: DatabaseAdapter): Promise<void> {
 }
 
 async function prepaidBalance(db: DatabaseAdapter) {
-  const [row] = await db.query<{ purchased: string; bonus: string }>(
-    `select purchased_microusd::text as purchased, bonus_microusd::text as bonus
+  const [row] = await db.query<{ purchased: string; expiring: string; bonus: string }>(
+    `select purchased_microusd::text as purchased, bonus_microusd::text as bonus,
+            expiring_purchased_microusd::text as expiring
        from public.prepaid_credit_balances_microusd($1)`,
     [USER],
   );
-  return { purchased: Number(row?.purchased), bonus: Number(row?.bonus) };
+  return {
+    purchased: Number(row?.purchased),
+    expiring: Number(row?.expiring),
+    bonus: Number(row?.bonus),
+  };
 }
 
 const refundThePlan = (db: DatabaseAdapter) =>
@@ -208,7 +217,11 @@ describe.skipIf(!connectionString)('the credit period of a plan that ends early'
 
       const balance = await credits.CreditService.getBalance(db, USER);
       expect(balance?.credits_remaining_microusd).toBe(SEAT_ALLOWANCE + BOUGHT + BONUS);
-      expect(await prepaidBalance(db)).toEqual({ purchased: BOUGHT, bonus: BONUS });
+      expect(await prepaidBalance(db)).toEqual({
+        purchased: BOUGHT,
+        expiring: BOUGHT,
+        bonus: BONUS,
+      });
     });
   });
 
@@ -221,7 +234,36 @@ describe.skipIf(!connectionString)('the credit period of a plan that ends early'
 
       const balance = await credits.CreditService.getBalance(db, USER);
       expect(balance?.credits_remaining_microusd).toBe(BOUGHT + BONUS);
-      expect(await prepaidBalance(db)).toEqual({ purchased: BOUGHT, bonus: BONUS });
+      expect(await prepaidBalance(db)).toEqual({
+        purchased: BOUGHT,
+        expiring: BOUGHT,
+        bonus: BONUS,
+      });
+    });
+  });
+
+  it('keeps what is left of a purchase through a renewal, so a lost dispute can still take it', async () => {
+    await rolledBack(async (db) => {
+      const plan = await openOwnPlan(db);
+      await giveCredits(db);
+
+      await db.query(
+        `select public.get_or_create_credit_account_microusd(
+           $1, $2, to_timestamp($3), to_timestamp($3) + interval '30 days', $4)`,
+        [USER, plan, OWN_PERIOD_END, OWN_ALLOWANCE],
+      );
+
+      expect(await prepaidBalance(db)).toEqual({
+        purchased: BOUGHT,
+        expiring: BOUGHT,
+        bonus: BONUS,
+      });
+      const [lost] = await db.query<{ taken: string }>(
+        `select public.retire_credit_purchase_microusd($1, $2, 'dp_ended_plan')::text as taken`,
+        [USER, PACK_CHARGE],
+      );
+      expect(Number(lost?.taken)).toBe(BOUGHT);
+      expect(await prepaidBalance(db)).toEqual({ purchased: 0, expiring: 0, bonus: BONUS });
     });
   });
 
