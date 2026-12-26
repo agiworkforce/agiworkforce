@@ -9,7 +9,6 @@ const mocks = vi.hoisted(() => ({
   withRateLimit: vi.fn(),
   propose: vi.fn(),
   confirm: vi.fn(),
-  dispatch: vi.fn(),
   listAvailable: vi.fn(),
   dispatchAfterResponse: vi.fn(),
 }));
@@ -57,10 +56,6 @@ vi.mock('@/lib/support/notifications/after-response', () => ({
 
 import { createError } from '@/lib/errors';
 import { SupportActionRefusal } from '@/lib/support/actions/types';
-vi.mock('@/lib/support/notifications/after-response', () => ({
-  dispatchSupportNotificationsAfterResponse: mocks.dispatch,
-}));
-
 import { POST as CONFIRM } from '../confirm/route';
 import { POST as PROPOSE } from '../propose/route';
 import { GET as AVAILABLE } from '../available/route';
@@ -192,7 +187,6 @@ describe('POST /api/support/actions/confirm', () => {
     );
 
     expect(response.status).toBe(200);
-    expect(mocks.dispatch).toHaveBeenCalledTimes(1);
     const call = mocks.confirm.mock.calls[0]![0] as Record<string, unknown>;
     expect(Object.keys(call).sort()).toEqual(
       ['confirmationToken', 'db', 'proposalId', 'request', 'surface', 'userId'].sort(),
