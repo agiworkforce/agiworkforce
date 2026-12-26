@@ -47,9 +47,9 @@ export const READ_ONLY_STEP_TOOLS: ReadonlySet<string> = new Set([
 
 /** What the wait for a model that did not answer is called, in the chat and in the panel. */
 export function describeModelWait(step: AgentLoopStep): string {
-  return typeof step.modelWait === 'number'
-    ? t('cuModelWaiting', [String(Math.max(1, Math.round(step.modelWait / 1000)))])
-    : t(step.modelWait === 'answered' ? 'cuModelAnswered' : 'cuModelDidNotAnswer');
+  if (step.modelWait === 'answered') return t('cuModelAnswered');
+  if (typeof step.modelWait !== 'number') return t('cuModelDidNotAnswer');
+  return t('cuModelWaiting', [String(Math.max(1, Math.round(step.modelWait / 1000)))]);
 }
 
 export type BrowserRunState = 'running' | 'paused' | 'completed' | 'cancelled' | 'failed';
