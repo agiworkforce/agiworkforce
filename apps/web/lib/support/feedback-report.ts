@@ -49,19 +49,28 @@ function deviceOf(client: Record<string, unknown>): string | undefined {
   return parts.length > 0 ? parts.join(', ') : undefined;
 }
 
+/** What a browser build sends when it cannot state its own version. */
+const UNSTATED_VERSION = 'unknown';
+
 export function feedbackReportContext(metadata: ReportMetadata): SupportReportContext {
   const client = clientOf(metadata);
+  const diagnostics = feedbackDiagnostics(metadata);
   const fromClient: SupportReportContext = {
     platform: phonePlatform(client),
     os_version: text(client['osVersion']),
     device: deviceOf(client),
-    version: text(client['appVersion']),
+    version:
+      text(client['appVersion']) ?? text(diagnostics?.appVersion) ?? text(diagnostics?.releaseSha),
     build: text(client['appBuild']),
     app_mode: text(client['appMode']),
   };
   const context: SupportReportContext = {};
   for (const field of SUPPORT_REPORT_FIELDS) {
-    const value = text(metadata?.[field]) ?? fromClient[field as SupportReportField];
+    const stated = text(metadata?.[field]);
+    const value =
+      stated && !(field === 'version' && stated === UNSTATED_VERSION)
+        ? stated
+        : fromClient[field as SupportReportField];
     if (value) context[field] = value;
   }
   return context;

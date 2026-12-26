@@ -451,7 +451,7 @@ export function OperatorDashboardPage() {
             <OverviewStatsPanel hide={['money']} />
             <div className="grid gap-4 sm:grid-cols-2">
               <StatCard
-                label="Feedback"
+                label="Reports"
                 value={String(overview.feedback.total)}
                 sub={`${overview.feedback.last7} in the last 7 days`}
               />

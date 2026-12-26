@@ -5,6 +5,7 @@ import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { creditsFromMicrousd } from '@agiworkforce/types';
 
 import { getNeonDb } from '@/lib/server/neon-db';
+import { FEEDBACK_IS_REPORT_SQL } from '@/lib/support/feedback-report';
 import {
   bonusCreditExpiry,
   grantBonusCredits as grantBonusCreditLot,
@@ -43,7 +44,8 @@ function asNumber(value: unknown): number {
 
 /**
  * Accounts, plans and signups count customers only (`stats-population.ts`).
- * Feedback and beta applications are work queues, so every row counts there.
+ * Reports and beta applications are work queues, so every one counts there; a rating of an
+ * answer is no report, as in the inbox.
  */
 export async function readOperatorOverview(
   db: DatabaseAdapter = getNeonDb(),
@@ -65,8 +67,9 @@ export async function readOperatorOverview(
          where created_at > now() - interval '7 days' and ${countedAccount('profiles.id', '$1')}) as users_7,
        (select count(*) from public.profiles
          where created_at > now() - interval '30 days' and ${countedAccount('profiles.id', '$1')}) as users_30,
-       (select count(*) from public.feedback) as feedback_total,
-       (select count(*) from public.feedback where created_at > now() - interval '7 days') as feedback_7`,
+       (select count(*) from public.feedback f where ${FEEDBACK_IS_REPORT_SQL}) as feedback_total,
+       (select count(*) from public.feedback f
+         where f.created_at > now() - interval '7 days' and ${FEEDBACK_IS_REPORT_SQL}) as feedback_7`,
     [adminIds],
   );
 

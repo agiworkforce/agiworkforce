@@ -103,6 +103,8 @@ describe.skipIf(!connectionString)('feedback inbox against PostgreSQL', () => {
     expect(reports.counts.new).toBe(before.counts.new + 1);
     expect(reports.totals.reports).toBe(before.totals.reports + 1);
     expect(reports.totals.ratings).toBe(before.totals.ratings + 150);
+    const { readOperatorOverview } = await import('./operator-metrics');
+    expect((await readOperatorOverview(db)).feedback.total).toBe(reports.totals.reports);
 
     const seen = new Set<string>();
     let cursor: string | undefined;

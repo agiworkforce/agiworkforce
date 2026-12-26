@@ -74,6 +74,16 @@ describe('feedbackReportContext', () => {
     });
   });
 
+  it.each([
+    [{ ...DIAGNOSTICS, appVersion: null }, 'abc1234'],
+    [DIAGNOSTICS, '1.2.3'],
+    [{ ...DIAGNOSTICS, appVersion: null, releaseSha: null }, undefined],
+    [undefined, undefined],
+  ])('takes the version a browser could not state from its diagnostics', (diagnostics, version) => {
+    const context = feedbackReportContext({ source: 'web', version: 'unknown', diagnostics });
+    expect(context.version).toBe(version);
+  });
+
   it('names a rating and why it was given', () => {
     expect(
       feedbackReportContext({ source: 'web', rating: 'down', reason: 'incorrect' }),
