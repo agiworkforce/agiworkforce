@@ -139,7 +139,10 @@ describe('AccountSection · delete account (useDeleteAccount, real hook)', () =>
 
     await waitFor(() => expect(mockLogout).toHaveBeenCalledOnce());
     expect(mockLogout).toHaveBeenCalledWith({ sessionId: 'session-1' });
-    expect(mockSignOut).toHaveBeenCalledWith({ sessionId: 'session-1', redirectUrl: '/' });
+    expect(mockSignOut).toHaveBeenCalledWith(expect.any(Function), {
+      sessionId: 'session-1',
+      redirectUrl: '/',
+    });
     await waitFor(() => expect(mockRouterReplace).toHaveBeenCalledWith('/'));
   });
 

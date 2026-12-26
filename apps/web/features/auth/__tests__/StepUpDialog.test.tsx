@@ -259,4 +259,26 @@ describe('owned dialog actions', () => {
     await user.click(await screen.findByRole('button', { name: 'Sign in again' }));
     expect(signOut).toHaveBeenCalledWith(expect.objectContaining({ sessionId: 'session-a' }));
   });
+
+  it('says so, and can be pressed again, when signing in again could not end the session', async () => {
+    const user = userEvent.setup();
+    reverification.start.mockResolvedValue({ kind: 'unavailable' });
+    signOut.mockRejectedValueOnce(new Error('still active'));
+    render(
+      <StepUpDialog
+        open
+        authority={authority()}
+        action="organization.transfer_ownership"
+        consequence={CONSEQUENCE}
+        level="first_factor"
+        onCancel={vi.fn()}
+        onSatisfied={vi.fn()}
+      />,
+    );
+    const button = await screen.findByRole('button', { name: 'Sign in again' });
+    await user.click(button);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('could not log you out');
+    expect(button).toBeEnabled();
+  });
 });

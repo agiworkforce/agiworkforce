@@ -72,7 +72,7 @@ import { regenerateModelOptions as selectableRegenerateModelOptions } from '../l
 import { pickFreePoolModel } from '../lib/eligible-model';
 import { useModelCatalogue } from '../lib/use-model-catalogue';
 import { useTranslation } from 'react-i18next';
-import { useCurrentUser, useSession, useSignOut } from '@/lib/identity/client';
+import { useCurrentUser, useSession } from '@/lib/identity/client';
 import { createRequestAuthority, type RequestAuthority } from '@/lib/identity/request-authority';
 import {
   useSessionSnapshot,
@@ -293,6 +293,7 @@ import {
   type SidebarProject,
 } from '@agiworkforce/ui';
 import { useAuthStore } from '@shared/stores/authentication-store';
+import { useLogOut } from '@shared/hooks/useLogOut';
 import { useToolPermissionsStore } from '@/features/connectors/stores/tool-permissions-store';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@agiworkforce/ui';
 import { useSettingsModal } from '@features/settings/components/SettingsModalProvider';
@@ -1763,7 +1764,6 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
   const [projectSettingsId, setProjectSettingsId] = useState<string | null>(null);
 
   // Web-specific hooks for the sidebar footer slot.
-  const identitySignOut = useSignOut();
   const { user: identityUser } = useCurrentUser();
   const isWorkspaceAdmin = useIsWorkspaceAdmin();
   const disabledFeatures = useDisabledWorkspaceFeatures();
@@ -7765,10 +7765,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     ],
   );
 
-  const handleLogout = useCallback(async () => {
-    await logout();
-    await identitySignOut({ redirectUrl: '/login' });
-  }, [identitySignOut, logout]);
+  const handleLogout = useLogOut(logout);
 
   const currentTier = subscription?.tier;
   const {

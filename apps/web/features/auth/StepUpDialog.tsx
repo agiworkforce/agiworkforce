@@ -30,6 +30,7 @@ import {
 } from '@/lib/identity/client';
 import { classifyAuthError, type AuthErrorKind } from '@/lib/auth/error-taxonomy';
 import { toUserMessage } from '@/lib/user-error-message';
+import { logOutFailedMessage } from '@shared/hooks/useLogOut';
 import type { StepUpAction, StepUpLevel } from '@/lib/server/step-up/actions';
 import { useAuthCopy } from './authCopy';
 import { AUTH_LOGIN_PATH } from './authRoutes';
@@ -284,14 +285,20 @@ export function StepUpDialog({
     }
   }, [authority, flow]);
 
-  const signInAgain = useCallback(() => {
+  const signInAgain = useCallback(async () => {
     if (authority && !authority.isCurrent()) return;
     setBusy(true);
-    void signOut({
-      redirectUrl: signInAgainUrl(),
-      redirectWithoutSession: true,
-      ...(authority ? { sessionId: authority.session.sessionId } : {}),
-    });
+    setError(null);
+    try {
+      await signOut({
+        redirectUrl: signInAgainUrl(),
+        redirectWithoutSession: true,
+        ...(authority ? { sessionId: authority.session.sessionId } : {}),
+      });
+    } catch {
+      setError(logOutFailedMessage());
+      setBusy(false);
+    }
   }, [authority, signOut]);
 
   const inputField = (
@@ -420,7 +427,7 @@ export function StepUpDialog({
           This account has no way to confirm it is you from here. Sign in again, then retry.
         </p>
       );
-      primary = { label: 'Sign in again', onClick: signInAgain, disabled: busy };
+      primary = { label: 'Sign in again', onClick: () => void signInAgain(), disabled: busy };
       break;
     case 'retry':
       primary = { label: 'Try again', onClick: () => void retry(), disabled: busy };

@@ -8,6 +8,7 @@ import { getHostBridge } from '@agiworkforce/local-runtime-contract';
 import { isAuthPath } from '@agiworkforce/types/product-routes';
 import { AUTH_LOGIN_PATH } from '@/features/auth/authRoutes';
 import type { RequestAuthority } from './request-authority';
+import { endSession } from './end-session';
 import { nativeSessionFor } from './native-session-authority';
 import { browserSupportsPasskeys } from '@/lib/identity/passkey-support';
 
@@ -142,7 +143,8 @@ function identityReady(clerk: ReturnType<typeof useClerk>): Promise<void> {
  * The SDK resolves a sign-out asked for before it has loaded without having ended anything, so this
  * waits for it. With no session to end it also resolves without going to `redirectUrl`; a page that
  * only waits to be sent on asks for `redirectWithoutSession`. A caller that has just run `logout()`
- * must not: that sign-out is already on its way to its own destination.
+ * must not: that sign-out is already on its way to its own destination. It rejects, and the page stays,
+ * when the session is still alive afterwards, so a caller has to say so.
  */
 export function useSignOut(): IdentitySignOut {
   const clerk = useClerk();
@@ -164,7 +166,7 @@ export function useSignOut(): IdentitySignOut {
         sessionId === undefined
           ? sessions.length === 0
           : !sessions.some((session) => session.id === sessionId);
-      await clerk.signOut(redirectUrl === undefined ? options : { ...options, redirectUrl });
+      await endSession(clerk, redirectUrl === undefined ? options : { ...options, redirectUrl });
       if (redirectWithoutSession && nothingToEnd && redirectUrl !== undefined)
         window.location.replace(redirectUrl);
     },

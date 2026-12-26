@@ -52,7 +52,9 @@ describe('where a sign-out sends the page', () => {
       await result.current({ redirectUrl: '/login?authRetry=1', redirectWithoutSession: true });
 
       expect(replace).toHaveBeenCalledExactlyOnceWith('/login?authRetry=1');
-      expect(clerk.signOut).toHaveBeenCalledExactlyOnceWith({ redirectUrl: '/login?authRetry=1' });
+      expect(clerk.signOut).toHaveBeenCalledExactlyOnceWith(expect.any(Function), {
+        redirectUrl: '/login?authRetry=1',
+      });
     },
   );
 
@@ -83,7 +85,9 @@ describe('where a sign-out sends the page', () => {
 
     await result.current({ redirectUrl: '/login', redirectWithoutSession: true });
 
-    expect(clerk.signOut).toHaveBeenCalledExactlyOnceWith({ redirectUrl: '/login' });
+    expect(clerk.signOut).toHaveBeenCalledExactlyOnceWith(expect.any(Function), {
+      redirectUrl: '/login',
+    });
     expect(replace).not.toHaveBeenCalled();
   });
 
@@ -102,7 +106,9 @@ describe('where a sign-out sends the page', () => {
     clerk.client = { sessions: [{ id: 'stale' }] };
     settle('ready');
     await signedOut;
-    expect(clerk.signOut).toHaveBeenCalledExactlyOnceWith({ redirectUrl: '/login' });
+    expect(clerk.signOut).toHaveBeenCalledExactlyOnceWith(expect.any(Function), {
+      redirectUrl: '/login',
+    });
     expect(replace).not.toHaveBeenCalled();
     expect(listeners.size).toBe(0);
   });

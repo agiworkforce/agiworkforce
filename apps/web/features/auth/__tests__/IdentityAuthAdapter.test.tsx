@@ -1097,7 +1097,7 @@ describe('sign-up when the identity provider needs no password and does not veri
     const result = await client().current.startWithEmail(EMAIL);
 
     expect(clerkState.signOut).toHaveBeenCalledTimes(1);
-    expect(clerkState.signOut).toHaveBeenCalledWith(expect.any(Function));
+    expect(clerkState.signOut).toHaveBeenCalledWith(expect.any(Function), {});
     expect(clerkState.client.sessions).toEqual([]);
     expect(result).toMatchObject({ status: 'failed', message: UNCONFIRMED });
     expect(signInState.create).toHaveBeenCalledTimes(1);
@@ -1113,7 +1113,7 @@ describe('sign-up when the identity provider needs no password and does not veri
 
     expect(removeOther).not.toHaveBeenCalled();
     expect(clerkState.signOut).toHaveBeenCalledTimes(1);
-    expect(clerkState.signOut).toHaveBeenCalledWith(expect.any(Function));
+    expect(clerkState.signOut).toHaveBeenCalledWith(expect.any(Function), {});
     expect(clerkState.client.sessions).toEqual([]);
     expect(clerkState.signOut.mock.invocationCallOrder[0]).toBeLessThan(
       signInState.create.mock.invocationCallOrder[1]!,
