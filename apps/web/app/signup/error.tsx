@@ -3,7 +3,6 @@
 import { Trouble } from '@/features/site/entry/Trouble';
 import { PageLink, UnlessEmbedded } from '@shared/components/layout/EmbeddedPage';
 import { useProductIncidentOpen } from '@/lib/client/product-incident';
-import { useSession } from '@/lib/identity/client';
 import { CONTACT_EMAIL, contactMailto } from '@/lib/legal-constants';
 
 export default function Error({
@@ -14,7 +13,6 @@ export default function Error({
   retry: () => void;
 }) {
   const incident = useProductIncidentOpen();
-  const { isSignedIn } = useSession();
 
   return (
     <Trouble
@@ -34,22 +32,21 @@ export default function Error({
         </>
       }
       foot={
-        <p>
-          If this keeps happening, write to{' '}
-          <a href={contactMailto()} className="s-link">
-            {CONTACT_EMAIL}
-          </a>
-          .
-        </p>
+        <UnlessEmbedded>
+          <p>
+            If this keeps happening, write to{' '}
+            <a href={contactMailto()} className="s-link">
+              {CONTACT_EMAIL}
+            </a>
+            .
+          </p>
+        </UnlessEmbedded>
       }
     >
       {incident ? (
         <>
-          <p role="status">
-            {isSignedIn
-              ? 'You are signed in, but we cannot open your account right now. You do not need to sign up again.'
-              : 'This page cannot open right now. We are working on it.'}
-          </p>
+          <p role="status">We cannot open accounts right now. We are working on it.</p>
+          <p>If you have already signed up, you do not need to do it again.</p>
           <p>
             See the{' '}
             <PageLink href="/status" className="s-link">

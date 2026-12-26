@@ -21,7 +21,7 @@ import {
   AUTH_MUTED_LINE_CLASS,
   AUTH_PRIMARY_BUTTON_CLASS,
 } from '@/features/auth/authStyles';
-import { PageLink } from '@shared/components/layout/EmbeddedPage';
+import { PageLink, UnlessEmbedded } from '@shared/components/layout/EmbeddedPage';
 import { useMarketingEmailGrant } from '@/features/auth/marketingEmailChoice';
 import { clearSignupAttemptMarkers, hasCurrentTermsGateMarker } from '../signupAttemptMarkers';
 
@@ -97,12 +97,15 @@ function TermsNotRecorded({ surface }: { surface: 'web-signup' | 'web-login' }) 
         </>
       ) : (
         'Try again to continue.'
-      )}{' '}
-      If this keeps happening, write to{' '}
-      <a href={contactMailto()} className={AUTH_LINK_CLASS}>
-        {CONTACT_EMAIL}
-      </a>
-      .
+      )}
+      <UnlessEmbedded>
+        {' '}
+        If this keeps happening, write to{' '}
+        <a href={contactMailto()} className={AUTH_LINK_CLASS}>
+          {CONTACT_EMAIL}
+        </a>
+        .
+      </UnlessEmbedded>
     </p>
   );
 }

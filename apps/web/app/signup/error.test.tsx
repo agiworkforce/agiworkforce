@@ -8,11 +8,6 @@ import LoginError from '@/app/login/error';
 import { CONTACT_EMAIL } from '@/lib/legal-constants';
 import SignupError from './error';
 
-const mocks = vi.hoisted(() => ({ useAuth: vi.fn() }));
-vi.mock('@clerk/nextjs', () => ({
-  useAuth: () => mocks.useAuth(),
-}));
-
 const INCIDENT: ServiceNotice = {
   id: 'incident:product',
   kind: 'incident',
@@ -39,10 +34,6 @@ async function settle() {
   });
 }
 
-function signedIn(isSignedIn: boolean) {
-  mocks.useAuth.mockReturnValue({ isLoaded: true, isSignedIn, getToken: async () => null });
-}
-
 describe.each([
   ['sign-up', SignupError],
   ['log-in', LoginError],
@@ -55,7 +46,6 @@ describe.each([
 
   beforeEach(() => {
     retry.mockReset();
-    signedIn(true);
   });
 
   it('says it is our problem and links to the status page while an incident is open', async () => {
@@ -64,18 +54,18 @@ describe.each([
 
     expect(await screen.findByRole('heading', { name: OUTAGE_TITLE })).toBeVisible();
     expect(screen.getByRole('link', { name: 'status page' })).toHaveAttribute('href', '/status');
-    expect(screen.getByText(/You are signed in, but we cannot open your account/)).toBeVisible();
+    expect(screen.getByText(/We cannot open accounts right now/)).toBeVisible();
     expect(screen.queryByText(PLAIN_TEXT)).toBeNull();
     expect(fetchMock.mock.calls[0]?.[0]).toBe(SERVICE_NOTICES_PATH);
   });
 
-  it('does not say a visitor is signed in when they are not', async () => {
-    signedIn(false);
+  // No identity provider is mounted here: an outage can be the reason it never loaded.
+  it('does not say a visitor is signed in, which it cannot know', async () => {
     stubNotices(async () => Response.json({ notices: [INCIDENT] }));
     const { container } = show();
 
     expect(await screen.findByRole('heading', { name: OUTAGE_TITLE })).toBeVisible();
-    expect(container).not.toHaveTextContent(/signed in|sign up again/i);
+    expect(container).not.toHaveTextContent(/signed in/i);
   });
 
   it.each<[string, () => Promise<Response>]>([

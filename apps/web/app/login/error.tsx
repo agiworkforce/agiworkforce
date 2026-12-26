@@ -4,7 +4,6 @@ import { Trouble } from '@/features/site/entry/Trouble';
 import { PageLink, UnlessEmbedded } from '@shared/components/layout/EmbeddedPage';
 import { useHomeHref } from '@/features/desktop-host/hooks/use-home-href';
 import { useProductIncidentOpen } from '@/lib/client/product-incident';
-import { useSession } from '@/lib/identity/client';
 import { CONTACT_EMAIL, contactMailto } from '@/lib/legal-constants';
 
 export default function Error({
@@ -16,7 +15,6 @@ export default function Error({
 }) {
   const homeHref = useHomeHref();
   const incident = useProductIncidentOpen();
-  const { isSignedIn } = useSession();
 
   return (
     <Trouble
@@ -36,22 +34,20 @@ export default function Error({
         </>
       }
       foot={
-        <p>
-          If this keeps happening, write to{' '}
-          <a href={contactMailto()} className="s-link">
-            {CONTACT_EMAIL}
-          </a>
-          .
-        </p>
+        <UnlessEmbedded>
+          <p>
+            If this keeps happening, write to{' '}
+            <a href={contactMailto()} className="s-link">
+              {CONTACT_EMAIL}
+            </a>
+            .
+          </p>
+        </UnlessEmbedded>
       }
     >
       {incident ? (
         <>
-          <p role="status">
-            {isSignedIn
-              ? 'You are signed in, but we cannot open your account right now. We are working on it.'
-              : 'This page cannot open right now. We are working on it.'}
-          </p>
+          <p role="status">We cannot open accounts right now. We are working on it.</p>
           <p>
             See the{' '}
             <PageLink href="/status" className="s-link">
