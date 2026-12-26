@@ -32,7 +32,7 @@ const IOS_AGENT = 'AGI/88 CFNetwork/3826.500.111 Darwin/25.0.0';
 const ANDROID_AGENT = 'okhttp/4.12.0';
 
 function openLocalDb(): DatabaseAdapter {
-  const url = process.env['DATABASE_URL'] ?? process.env['AGI_DATABASE_URL'];
+  const url = process.env['DATABASE_URL'];
   if (!url || !LOCAL_HOSTS.has(new URL(url).hostname)) {
     throw new Error('This journey reads only a local database.');
   }

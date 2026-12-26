@@ -46,7 +46,7 @@ const SCREENSHOT = Buffer.from(
 );
 
 function openLocalDb(): DatabaseAdapter {
-  const url = process.env['DATABASE_URL'] ?? process.env['AGI_DATABASE_URL'];
+  const url = process.env['DATABASE_URL'];
   if (!url || !LOCAL_HOSTS.has(new URL(url).hostname)) {
     throw new Error('This journey reads and seeds only a local database.');
   }
