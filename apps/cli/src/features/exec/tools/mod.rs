@@ -1607,7 +1607,8 @@ fn trust_boundary_approval(
         "web_fetch" => {
             let url = argument("url")?;
             let destination = reqwest::Url::parse(&url).ok()?.host_str()?.to_string();
-            if permissions.names_domain(&destination) {
+            let asks = permissions.asks_before_domain(&destination);
+            if !asks && permissions.names_domain(&destination) {
                 return None;
             }
             let summary = if web::is_internal_fetch_target(&url) {
@@ -1627,11 +1628,15 @@ fn trust_boundary_approval(
                     summary,
                     vec![format!("destination: {destination}"), format!("address: {url}")],
                 )
-                .because(ApprovalAskReason::PermissionMode)
+                .because(if asks {
+                    ApprovalAskReason::SavedRule
+                } else {
+                    ApprovalAskReason::PermissionMode
+                })
                 .with_full_step(url.as_str())
                 .person_must_allow_if(web::is_internal_fetch_target(&url));
             Some(
-                if crate::permissions::website_allow_error(&destination).is_none() {
+                if !asks && crate::permissions::website_allow_error(&destination).is_none() {
                     request.saving_session_allow().saving_always_allow(true)
                 } else {
                     request
@@ -3205,6 +3210,28 @@ mod tests {
             &session
         )
         .is_none());
+    }
+
+    #[test]
+    fn a_saved_rule_to_ask_about_a_site_is_the_reason_it_asks_and_beats_an_allow() {
+        let mut saved = crate::permissions::PermissionStore::default();
+        saved.allow_always("domain:*.example.invalid");
+        saved.allow_session("domain:docs.example.invalid");
+        saved.ask_always("domain:docs.example.invalid");
+        let asks = |url: &str| {
+            trust_boundary_approval("web_fetch", &fetch(url).args, &saved)
+                .map(|request| request.ask_reason)
+        };
+        assert_eq!(
+            asks("https://docs.example.invalid/a"),
+            Some(Some(ApprovalAskReason::SavedRule))
+        );
+        assert_eq!(
+            asks("https://other.invalid/a"),
+            Some(Some(ApprovalAskReason::PermissionMode))
+        );
+        assert_eq!(asks("https://api.example.invalid/a"), None);
+        assert!(!saved.names_domain("docs.example.invalid"));
     }
 
     #[test]

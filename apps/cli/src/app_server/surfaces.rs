@@ -1269,6 +1269,16 @@ pub fn remove_saved_permission(
     id: &str,
 ) -> Result<PermissionsListResponse, DeveloperSessionHostError> {
     let mut store = crate::permissions::PermissionStore::load().map_err(internal)?;
+    let asked = store
+        .ask_list
+        .iter()
+        .find(|rule| saved_permission_id(ASK_RULE_SCOPE, &rule.pattern) == id)
+        .map(|rule| rule.pattern.clone());
+    if let Some(rule) = asked {
+        store.remove_ask(&rule);
+        store.save().map_err(internal)?;
+        return list_saved_permissions();
+    }
     let stored = [("allow", false), ("deny", true)]
         .into_iter()
         .find_map(|(scope, deny)| {
@@ -1317,10 +1327,16 @@ pub fn remove_saved_permission(
     list_saved_permissions()
 }
 
+const ASK_RULE_SCOPE: &str = "ask";
 const MCP_RULE_SCOPE: &str = "mcp";
 const MCP_TARGET_SEPARATOR: char = '/';
 
 pub fn list_permission_rules() -> Result<PermissionRulesResponse, DeveloperSessionHostError> {
+    let command_or_site =
+        |rule: &str| match rule.strip_prefix(crate::permissions::DOMAIN_RULE_PREFIX) {
+            Some(host) => (PermissionRuleKind::Domain, host.to_string()),
+            None => (PermissionRuleKind::Command, rule.to_string()),
+        };
     let mut rules: Vec<PermissionRule> = list_saved_permissions()?
         .permissions
         .into_iter()
@@ -1334,15 +1350,7 @@ pub fn list_permission_rules() -> Result<PermissionRulesResponse, DeveloperSessi
                 SavedPermissionKind::ExecPolicy => {
                     (PermissionRuleKind::ExecPolicy, saved.label.clone())
                 }
-                SavedPermissionKind::Command => {
-                    match saved
-                        .label
-                        .strip_prefix(crate::permissions::DOMAIN_RULE_PREFIX)
-                    {
-                        Some(host) => (PermissionRuleKind::Domain, host.to_string()),
-                        None => (PermissionRuleKind::Command, saved.label.clone()),
-                    }
-                }
+                SavedPermissionKind::Command => command_or_site(&saved.label),
             };
             PermissionRule {
                 id: saved.id,
@@ -1353,6 +1361,20 @@ pub fn list_permission_rules() -> Result<PermissionRulesResponse, DeveloperSessi
             }
         })
         .collect();
+    // `permissions/list` has no word for these, and older clients read it.
+    for rule in crate::permissions::PermissionStore::load()
+        .map_err(internal)?
+        .ask_list
+    {
+        let (kind, target) = command_or_site(&rule.pattern);
+        rules.push(PermissionRule {
+            id: saved_permission_id(ASK_RULE_SCOPE, &rule.pattern),
+            kind,
+            target,
+            label: rule.pattern,
+            decision: PermissionRuleDecision::Ask,
+        });
+    }
     let server_prefix = crate::platform::policy::mcp_rule_target("", None);
     for (target, decision) in crate::platform::policy::user_mcp_rules().map_err(internal)? {
         let shown = target
@@ -1443,19 +1465,13 @@ pub fn add_permission(
                 target.to_string()
             };
             let mut store = crate::permissions::PermissionStore::load().map_err(internal)?;
+            store.remove_always_allow(&rule);
+            store.remove_always_deny(&rule);
+            store.remove_ask(&rule);
             match params.decision {
-                PermissionRuleDecision::Allow => {
-                    store.remove_always_deny(&rule);
-                    store.allow_always(&rule);
-                }
-                PermissionRuleDecision::Deny => {
-                    store.remove_always_allow(&rule);
-                    store.deny_always(&rule);
-                }
-                PermissionRuleDecision::Ask => {
-                    store.remove_always_allow(&rule);
-                    store.remove_always_deny(&rule);
-                }
+                PermissionRuleDecision::Allow => store.allow_always(&rule),
+                PermissionRuleDecision::Deny => store.deny_always(&rule),
+                PermissionRuleDecision::Ask => store.ask_always(&rule),
             }
             store.save().map_err(internal)?;
         }
@@ -1843,6 +1859,53 @@ mod tests {
                 error.to_string().contains("without asking"),
                 "{target}: {error}"
             );
+        }
+    }
+
+    #[test]
+    fn a_rule_to_ask_first_is_kept_listed_and_replaced() {
+        if crate::tier_cache::test_fixture::rerun_in_isolated_home(
+            "app_server::surfaces::tests::a_rule_to_ask_first_is_kept_listed_and_replaced",
+        ) {
+            return;
+        }
+        for (kind, target) in [
+            (PermissionRuleKind::Command, "touch q.txt"),
+            (PermissionRuleKind::Domain, "collect.invalid"),
+        ] {
+            let save = |decision| {
+                add_permission(PermissionsAddParams {
+                    kind,
+                    target: target.to_string(),
+                    decision,
+                })
+                .expect("saved")
+                .rules
+                .into_iter()
+                .filter(|rule| rule.target == target)
+                .map(|rule| (rule.kind, rule.decision, rule.id))
+                .collect::<Vec<_>>()
+            };
+            for decision in [
+                PermissionRuleDecision::Ask,
+                PermissionRuleDecision::Deny,
+                PermissionRuleDecision::Ask,
+                PermissionRuleDecision::Allow,
+                PermissionRuleDecision::Ask,
+            ] {
+                let rules = save(decision);
+                assert_eq!(rules.len(), 1, "{target} {decision:?}: {rules:?}");
+                assert_eq!((rules[0].0, rules[0].1), (kind, decision), "{target}");
+            }
+            let [(_, _, id)] = save(PermissionRuleDecision::Ask)
+                .try_into()
+                .expect("one rule");
+            remove_saved_permission(&id).expect("removed");
+            assert!(list_permission_rules()
+                .expect("rules")
+                .rules
+                .iter()
+                .all(|rule| rule.target != target));
         }
     }
 
