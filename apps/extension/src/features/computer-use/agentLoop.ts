@@ -570,7 +570,7 @@ async function nothingRecorded(
     result: `${what} of this page was not being recorded, so what happened until now is not known. ${
       recording
         ? 'It is being recorded from now on: to see what the page does as it loads, reload it and read again.'
-        : 'It could not be recorded now either. Do not report that there were no errors or requests.'
+        : 'It could not be recorded now either. Do not say that nothing went wrong on it.'
     }`,
     verification: {
       check: `${what.toLowerCase()} of this tab was recorded for the run`,

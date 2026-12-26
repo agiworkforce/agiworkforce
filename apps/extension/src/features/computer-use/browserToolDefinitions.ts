@@ -590,7 +590,8 @@ export const BROWSER_TOOL_DEFINITIONS: ToolDefinition[] = [
       name: 'read_network',
       description:
         'Read the requests the page has made while this run has been attached: URL, method, ' +
-        'status, resource type, timing and size. Bodies and headers are never captured.',
+        'status, resource type, timing and size. Bodies and headers are never captured. The request ' +
+        'for the page itself is not listed, and the very first ones after it opens can be missing.',
       parameters: {
         type: 'object',
         properties: {
