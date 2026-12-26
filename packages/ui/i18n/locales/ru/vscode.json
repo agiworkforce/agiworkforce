@@ -854,6 +854,7 @@
   "webview.composer.shortenChat": "Сократить этот чат",
   "webview.turnFiles.undoPutBack": "Эти файлы вернутся к состоянию до этого ответа:",
   "webview.turnFiles.undoRemove": "Эти файлы создал этот ответ. Они будут удалены:",
+  "webview.turnFiles.undoTrash": "Эти файлы создал этот ответ. Они будут перемещены в корзину:",
   "webview.turnFiles.undoAlsoYours": "Вы тоже сохраняли эти файлы, пока AGI работал. Ваши строки в них тоже пропадут:",
   "webview.turnFiles.undoStays": "Эти файлы с тех пор снова изменились и останутся как есть:",
   "webview.turnFiles.undoUnsaved": "{product}: сначала сохраните или закройте {files}. Ваши изменения там ещё не сохранены.",

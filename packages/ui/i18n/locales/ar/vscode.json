@@ -1000,6 +1000,7 @@
   "webview.composer.shortenChat": "تقصير هذه المحادثة",
   "webview.turnFiles.undoPutBack": "تعود هذه الملفات إلى ما كانت عليه قبل هذا الرد:",
   "webview.turnFiles.undoRemove": "أنشأ هذا الرد هذه الملفات. ستُزال:",
+  "webview.turnFiles.undoTrash": "أنشأ هذا الرد هذه الملفات. ستُنقل إلى سلة المهملات:",
   "webview.turnFiles.undoAlsoYours": "حفظتَ أنت أيضًا هذه الملفات أثناء عمل AGI. ستختفي أسطرك فيها أيضًا:",
   "webview.turnFiles.undoStays": "تغيّرت هذه الملفات مجددًا منذ ذلك الحين وتبقى كما هي:",
   "webview.turnFiles.undoUnsaved": "{product}: احفظ {files} أو أغلقه أولًا. تغييراتك هناك لم تُحفظ بعد.",

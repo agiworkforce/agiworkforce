@@ -781,6 +781,7 @@
   "webview.composer.shortenChat": "Raccourcir ce chat",
   "webview.turnFiles.undoPutBack": "Ces fichiers reviennent à leur état d’avant cette réponse :",
   "webview.turnFiles.undoRemove": "Cette réponse a créé ces fichiers. Ils sont supprimés :",
+  "webview.turnFiles.undoTrash": "Cette réponse a créé ces fichiers. Ils sont placés dans la corbeille :",
   "webview.turnFiles.undoAlsoYours": "Vous avez aussi enregistré ces fichiers pendant qu’AGI travaillait. Vos lignes y disparaissent aussi :",
   "webview.turnFiles.undoStays": "Ces fichiers ont changé depuis et restent tels quels :",
   "webview.turnFiles.undoUnsaved": "{product} : enregistrez ou fermez d’abord {files}. Vos modifications n’y sont pas encore enregistrées.",

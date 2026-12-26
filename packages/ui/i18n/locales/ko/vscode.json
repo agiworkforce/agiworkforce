@@ -635,6 +635,7 @@
   "webview.composer.shortenChat": "이 채팅 줄이기",
   "webview.turnFiles.undoPutBack": "다음 파일은 이 답변 이전 상태로 돌아갑니다:",
   "webview.turnFiles.undoRemove": "다음 파일은 이 답변이 만들었습니다. 제거됩니다:",
+  "webview.turnFiles.undoTrash": "다음 파일은 이 답변이 만들었습니다. 휴지통으로 이동합니다:",
   "webview.turnFiles.undoAlsoYours": "AGI가 작업하는 동안 직접 저장한 파일입니다. 직접 쓴 줄도 사라집니다:",
   "webview.turnFiles.undoStays": "다음 파일은 그 뒤 다시 바뀌어 그대로 둡니다:",
   "webview.turnFiles.undoUnsaved": "{product}: 먼저 {files}을(를) 저장하거나 닫으세요. 그곳의 변경이 아직 저장되지 않았습니다.",

@@ -5908,7 +5908,9 @@ describe('ChatStateManager local turn lifecycle', () => {
         answer: 'Undo',
       });
       await harness.manager.handleMessage(undo);
-      expect(detail()).toContain('This reply created these files. They are removed:\nsrc/new.ts');
+      expect(detail()).toContain(
+        'This reply created these files. They move to the Trash:\nsrc/new.ts',
+      );
       expect(vscode.workspace.fs.delete).toHaveBeenCalledExactlyOnceWith(
         expect.objectContaining({ fsPath: '/workspace/src/new.ts' }),
         { useTrash: true },
@@ -5918,13 +5920,16 @@ describe('ChatStateManager local turn lifecycle', () => {
     });
 
     it('lets the runtime remove a new file where there is no Trash', async () => {
-      const { harness, applied } = await finishedReply({
+      Object.assign(vscode.env, { remoteName: 'ssh-remote' });
+      const { harness, applied, detail } = await finishedReply({
         files: [{ path: 'src/new.ts', status: 'added' }],
         answer: 'Undo',
       });
       vi.mocked(vscode.workspace.fs.delete).mockRejectedValue(new Error('no trash here'));
       await harness.manager.handleMessage(undo);
       expect(applied()).toEqual([['thread-1', 'turn-1', ['src/new.ts'], false]]);
+      expect(detail()).toContain('This reply created these files. They are removed:\nsrc/new.ts');
+      Object.assign(vscode.env, { remoteName: undefined });
     });
 
     it('says when the person saved the same file while the reply ran', async () => {

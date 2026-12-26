@@ -635,6 +635,7 @@
   "webview.composer.shortenChat": "このチャットを短くする",
   "webview.turnFiles.undoPutBack": "次のファイルはこの返信の前の状態に戻ります:",
   "webview.turnFiles.undoRemove": "次のファイルはこの返信で作成されました。削除されます:",
+  "webview.turnFiles.undoTrash": "次のファイルはこの返信で作成されました。ゴミ箱に移動します:",
   "webview.turnFiles.undoAlsoYours": "AGI の作業中に、あなたも次のファイルを保存しました。あなたの行も失われます:",
   "webview.turnFiles.undoStays": "次のファイルはその後また変更されたため、そのまま残ります:",
   "webview.turnFiles.undoUnsaved": "{product}: 先に {files} を保存するか閉じてください。そこでの変更はまだ保存されていません。",

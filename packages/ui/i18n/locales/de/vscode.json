@@ -708,6 +708,7 @@
   "webview.composer.shortenChat": "Diesen Chat kürzen",
   "webview.turnFiles.undoPutBack": "Diese Dateien gehen auf den Stand vor dieser Antwort zurück:",
   "webview.turnFiles.undoRemove": "Diese Antwort hat diese Dateien angelegt. Sie werden entfernt:",
+  "webview.turnFiles.undoTrash": "Diese Antwort hat diese Dateien angelegt. Sie kommen in den Papierkorb:",
   "webview.turnFiles.undoAlsoYours": "Sie haben diese Dateien ebenfalls gespeichert, während AGI arbeitete. Auch Ihre Zeilen darin gehen verloren:",
   "webview.turnFiles.undoStays": "Diese Dateien haben sich seitdem wieder geändert und bleiben, wie sie sind:",
   "webview.turnFiles.undoUnsaved": "{product}: Speichern oder schließen Sie zuerst {files}. Ihre Änderungen dort sind noch nicht gespeichert.",

@@ -4858,7 +4858,9 @@ export class ChatStateManager {
         preview.applied.filter((file) => status.get(file) !== 'added'),
       ),
       listed(
-        'webview.turnFiles.undoRemove',
+        vscode.env.remoteName === undefined
+          ? 'webview.turnFiles.undoTrash'
+          : 'webview.turnFiles.undoRemove',
         preview.applied.filter((file) => status.get(file) === 'added'),
       ),
       listed(

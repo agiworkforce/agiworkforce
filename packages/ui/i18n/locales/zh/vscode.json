@@ -635,6 +635,7 @@
   "webview.composer.shortenChat": "缩短此聊天",
   "webview.turnFiles.undoPutBack": "这些文件将恢复到此回复之前的状态：",
   "webview.turnFiles.undoRemove": "这些文件由此回复创建，将被移除：",
+  "webview.turnFiles.undoTrash": "这些文件由此回复创建，将移到废纸篓：",
   "webview.turnFiles.undoAlsoYours": "AGI 工作时您也保存过这些文件。您写的行也会丢失：",
   "webview.turnFiles.undoStays": "这些文件此后又有更改，将保持原样：",
   "webview.turnFiles.undoUnsaved": "{product}：请先保存或关闭 {files}。您在那里的更改尚未保存。",
