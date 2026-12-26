@@ -16,7 +16,7 @@ import {
   resolveActiveOrganizationId,
   touchesActiveOrganizationNamespace,
 } from '@/lib/services/active-workspace-service';
-import { organizationMemoryGate } from '@/lib/services/managed-memory-context-service';
+import { readOrganizationMemoryPolicy } from '@/lib/services/managed-memory-context-service';
 import {
   MEMORY_SWITCH_KEYS,
   memorySwitchesIn,
@@ -215,9 +215,13 @@ async function handleGet(request: NextRequest) {
   const activeOrganizationId = readsCapabilities
     ? await resolveActiveOrganizationId(db, userId, request)
     : null;
-  const organizationMemoryAllowed = readsCapabilities
-    ? await organizationMemoryGate(db, activeOrganizationId, userId)
+  const memoryPolicy = readsCapabilities
+    ? await readOrganizationMemoryPolicy(db, activeOrganizationId, userId)
     : undefined;
+  // `null` is a policy nobody could read just now. Memory stays closed on it
+  // everywhere, but it is not the workspace saying no.
+  const organizationMemoryAllowed =
+    memoryPolicy && (memoryPolicy.readable ? memoryPolicy.policy.allowMemory : null);
   const viewed = readsCapabilities
     ? withAppliedMemorySwitches(stored.settings, activeOrganizationId)
     : stored.settings;
