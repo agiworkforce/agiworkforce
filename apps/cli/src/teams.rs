@@ -229,6 +229,7 @@ pub struct TeammateLaunch {
     pub disallowed_tools: Vec<String>,
     pub max_budget_usd: Option<f64>,
     pub approval: Option<crate::agent::ToolApprovalSink>,
+    pub(crate) auto_review: crate::safety::auto_review::AutoReview,
     pub definition: Option<crate::agents::AgentDefinition>,
 }
 
@@ -734,6 +735,7 @@ async fn run_teammate(team: TeamManager, launch: TeammateLaunch, stop: Arc<Atomi
     session.max_turns = Some(crate::subagent::SUBAGENT_MAX_TURNS);
     session.team_manager = Some(team.clone());
     session.team_identity = Some(name.clone());
+    session.auto_review = launch.auto_review.clone();
     session.on_tool_approval = launch
         .approval
         .clone()
@@ -832,7 +834,15 @@ async fn run_teammate(team: TeamManager, launch: TeammateLaunch, stop: Arc<Atomi
         team.update_teammate_status(&name, TeammateStatus::Idle)
             .await;
         match team.next_messages(&name, &stop).await {
-            Some(messages) => prompt = incoming_prompt(&messages),
+            Some(messages) => {
+                let typed: Vec<String> = messages
+                    .iter()
+                    .filter(|message| message.from == USER)
+                    .map(|message| message.content.clone())
+                    .collect();
+                session.auto_review.person_said(&typed);
+                prompt = incoming_prompt(&messages);
+            }
             None => break,
         }
     }
@@ -1579,6 +1589,7 @@ mod tests {
             disallowed_tools: Vec::new(),
             max_budget_usd: None,
             approval: None,
+            auto_review: Default::default(),
             definition: None,
         };
 

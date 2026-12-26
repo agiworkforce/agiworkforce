@@ -119,6 +119,8 @@ impl std::fmt::Debug for ChildTaskSink {
 /// with the next tool results rather than after the turn's last reply.
 pub struct SteeredInput {
     pub text: String,
+    /// The parts of `text` the person typed, as the client sent them.
+    pub typed: Vec<String>,
     pub images: Vec<models::ContentBlock>,
 }
 
@@ -459,6 +461,10 @@ pub struct AgentSession {
     pub(crate) loaded_fingerprint: Option<crate::runtime::session::SessionFingerprint>,
     told_account_standing: Option<ThreadAccountStanding>,
     pub(crate) session_activity: crate::runtime::session_activity::SharedSessionActivity,
+    pub(crate) auto_review: crate::safety::auto_review::AutoReview,
+    /// What the person typed for the next turn, set by a client that knows it.
+    /// Attached files and expanded commands are not in it.
+    pub(crate) typed_prompt: Option<Vec<String>>,
     /// When false this session must never write managed-session state, not the
     /// session file under `~/.agiworkforce/managed_sessions/`, and not the
     /// session index row that mirrors it. Seeded at construction from the
@@ -1050,6 +1056,8 @@ impl AgentSession {
             loaded_fingerprint: None,
             told_account_standing: None,
             session_activity: Default::default(),
+            auto_review: Default::default(),
+            typed_prompt: None,
             session_persistence: crate::cli_options::session_persistence_enabled(),
             auto_routing_tier: None,
             allowed_mcp_servers: None,
@@ -2160,6 +2168,9 @@ impl AgentSession {
         self.attached_context_digests.clear();
         self.delivered_instruction_files.clear();
         self.pending_privacy_handoff = None;
+        if !self.auto_review.is_inherited() {
+            self.auto_review = Default::default();
+        }
     }
 
     fn reset_source_context_after_privacy_handoff(&mut self) {
@@ -2472,7 +2483,14 @@ impl AgentSession {
                 }
             }
         }
+        let same_conversation =
+            self.managed_session_id() == Some(managed_session.session_id.as_str());
         self.adopt_managed_session(managed_session, path)?;
+        if same_conversation {
+            self.auto_review.forget_words();
+        } else {
+            self.auto_review = Default::default();
+        }
         // The stored authority names the managed route but not whether the
         // plan could run it, so a resumed turn is held to the plan like any
         // route this process did not choose.

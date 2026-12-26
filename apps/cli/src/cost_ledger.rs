@@ -173,6 +173,20 @@ pub struct CompletionUsage {
 }
 
 impl CompletionUsage {
+    pub fn for_result(requested_model: &str, result: &crate::models::CompletionResult) -> Self {
+        Self {
+            model: result
+                .resolved_model
+                .clone()
+                .unwrap_or_else(|| requested_model.to_string()),
+            input_tokens: result.input_tokens,
+            output_tokens: result.output_tokens,
+            cache_read_tokens: result.cache_read_input_tokens,
+            cache_write_tokens: result.cache_creation_input_tokens,
+            included_in_subscription: result.via_subscription,
+        }
+    }
+
     pub fn dollars(&self) -> f64 {
         if self.included_in_subscription {
             return 0.0;

@@ -7787,7 +7787,9 @@ async fn run_event_loop(
             let staged = std::mem::take(&mut app.session.pending_image_blocks);
             let labels = std::mem::take(&mut app.staged_images);
             let context = std::mem::take(&mut app.turn_context);
+            app.session.typed_prompt = Some(vec![text.clone()]);
             let sent = send_message(terminal, app, &text).await;
+            app.session.typed_prompt = None;
             app.session.pending_image_blocks = staged;
             app.staged_images = labels;
             app.turn_context = context;
@@ -8327,7 +8329,11 @@ async fn run_event_loop(
                                         text: notice,
                                     });
                                 }
-                                send_message_with_prompt(terminal, app, &text, &prompt).await?;
+                                app.session.typed_prompt = Some(vec![text.clone()]);
+                                let sent =
+                                    send_message_with_prompt(terminal, app, &text, &prompt).await;
+                                app.session.typed_prompt = None;
+                                sent?;
                             }
                             SlashResult::SendPrompt(prompt) => {
                                 send_message(terminal, app, &prompt).await?;

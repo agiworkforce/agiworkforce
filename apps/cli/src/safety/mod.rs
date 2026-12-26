@@ -2,6 +2,7 @@
 
 pub(crate) mod approval;
 pub(crate) mod argv;
+pub(crate) mod auto_review;
 pub(crate) mod command_shape;
 pub(crate) mod dangerous_commands;
 pub(crate) mod filesystem_effect;

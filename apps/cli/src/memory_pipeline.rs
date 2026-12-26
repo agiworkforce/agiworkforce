@@ -854,7 +854,10 @@ fn boundary_route(
 
 /// The configured fast model when it runs on the session's own provider,
 /// otherwise the session's model.
-fn consolidation_model(config: &CliConfig, route: &crate::subagent::InheritedRoute) -> String {
+pub(crate) fn consolidation_model(
+    config: &CliConfig,
+    route: &crate::subagent::InheritedRoute,
+) -> String {
     config
         .default
         .fast_model

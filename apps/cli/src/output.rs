@@ -397,7 +397,9 @@ pub fn choose_required<S: AsRef<str>>(
 /// Ask a yes/no question. In screen reader mode it is a numbered menu with a
 /// bell; otherwise the usual prompt. Anything but a clear yes is a no.
 pub fn confirm(prompt: impl Into<String>, default: bool) -> bool {
-    confirm_on(std::io::stderr().is_terminal(), prompt, default)
+    let confirmed = confirm_on(std::io::stderr().is_terminal(), prompt, default);
+    crate::safety::auto_review::person_answered(confirmed);
+    confirmed
 }
 
 fn confirm_on(terminal: bool, prompt: impl Into<String>, default: bool) -> bool {

@@ -880,6 +880,11 @@ pub(crate) fn command_names_a_credential_file(command: &str) -> bool {
     !sensitive_operands(command, None, &crate::path_security::validation_workspace()).is_empty()
 }
 
+pub(super) fn reaches_outside_the_workspace(command: &str) -> bool {
+    !paths_outside_the_workspace(command, None, &crate::path_security::validation_workspace())
+        .is_empty()
+}
+
 /// System folders a command may name without asking: what any program runs
 /// from, and the folders the sandbox let a command read before it read the
 /// whole machine. The home folder and the shared temporary folders are not
@@ -1223,6 +1228,12 @@ async fn approve_command_under_policy(
                         details,
                     )
                     .because(ask_reason)
+                    .person_must_allow_if(
+                        hook_bypass
+                            || site.git_below_the_root
+                            || site.shell_reading != ShellReading::AsWritten
+                            || safety == CommandSafety::Dangerous,
+                    )
                     .saving_always_allow(
                         !policy_requires_approval
                             && site.reads_sensitive.is_empty()
@@ -1248,7 +1259,7 @@ async fn approve_command_under_policy(
                             return Ok(Err(ToolResult {
                                 tool_name: tool_name.to_string(),
                                 success: false,
-                                output: "User denied command execution".to_string(),
+                                output: super::refusal("User denied command execution"),
                             }));
                         }
 
@@ -1411,7 +1422,8 @@ async fn sandbox_network_policy(
         summary,
         vec![describe_command(command)],
     )
-    .because(ApprovalAskReason::PermissionMode);
+    .because(ApprovalAskReason::PermissionMode)
+    .with_full_step(command);
     let allowed = match request_approval(approval_callback, request).await {
         Some(decision) => approval_allows(decision),
         None => crate::output::confirm(format!("{summary} Allow it to reach {scope}?"), false),
@@ -3047,17 +3059,46 @@ mod tests {
                 Decision::Prompt,
             )
             .expect("prompt rule");
-        for (command, site, reason, keeps_session) in [
+        for (command, site, reason, keeps_session, person_must_allow) in [
             (
                 "cargo publish",
                 RunSite::default(),
                 ApprovalAskReason::PolicyRule,
+                false,
                 false,
             ),
             (
                 "cargo test --workspace",
                 RunSite::default(),
                 ApprovalAskReason::PermissionMode,
+                true,
+                false,
+            ),
+            (
+                "cargo test --workspace",
+                RunSite {
+                    git_below_the_root: true,
+                    ..RunSite::default()
+                },
+                ApprovalAskReason::PermissionMode,
+                false,
+                true,
+            ),
+            (
+                "cargo test --workspace",
+                RunSite {
+                    shell_reading: ShellReading::Unreadable,
+                    ..RunSite::default()
+                },
+                ApprovalAskReason::PermissionMode,
+                true,
+                true,
+            ),
+            (
+                "git commit --no-verify -m wip",
+                RunSite::default(),
+                ApprovalAskReason::PermissionMode,
+                true,
                 true,
             ),
             (
@@ -3067,6 +3108,7 @@ mod tests {
                     ..RunSite::default()
                 },
                 ApprovalAskReason::OutsideFolder,
+                false,
                 false,
             ),
         ] {
@@ -3090,6 +3132,7 @@ mod tests {
             let request = seen.lock().expect("read").take().expect("asked");
             assert_eq!(request.ask_reason, Some(reason), "{command}");
             assert_eq!(request.saves_session_allow, keeps_session, "{command}");
+            assert_eq!(request.person_must_allow, person_must_allow, "{command}");
         }
     }
 

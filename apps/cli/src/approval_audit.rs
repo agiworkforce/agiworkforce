@@ -17,6 +17,25 @@ pub enum ApprovalDecision {
     BlockedByRule,
 }
 
+/// Who settled a request. Absent in entries written before this was recorded.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DecidedBy {
+    Person,
+    AutomaticCheck,
+    Rule,
+}
+
+impl DecidedBy {
+    pub fn words(self) -> &'static str {
+        match self {
+            Self::Person => "by you",
+            Self::AutomaticCheck => "by the automatic check",
+            Self::Rule => "by a rule",
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ApprovalAuditEntry {
     pub timestamp: String,
@@ -29,6 +48,8 @@ pub struct ApprovalAuditEntry {
     pub reason: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cwd: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub decided_by: Option<DecidedBy>,
 }
 
 impl ApprovalAuditEntry {
@@ -36,6 +57,7 @@ impl ApprovalAuditEntry {
         tool_name: impl AsRef<str>,
         target: impl AsRef<str>,
         decision: ApprovalDecision,
+        decided_by: DecidedBy,
         risk: Option<&str>,
         reason: Option<&str>,
     ) -> Self {
@@ -50,6 +72,7 @@ impl ApprovalAuditEntry {
             risk: risk.map(sanitize_field),
             reason: reason.map(sanitize_field),
             cwd,
+            decided_by: Some(decided_by),
         }
     }
 }
@@ -58,10 +81,11 @@ pub fn record_approval(
     tool_name: impl AsRef<str>,
     target: impl AsRef<str>,
     decision: ApprovalDecision,
+    decided_by: DecidedBy,
     risk: Option<&str>,
     reason: Option<&str>,
 ) {
-    let entry = ApprovalAuditEntry::new(tool_name, target, decision, risk, reason);
+    let entry = ApprovalAuditEntry::new(tool_name, target, decision, decided_by, risk, reason);
     if let Err(error) = append_entry(&entry) {
         tracing::warn!(%error, "failed to append CLI approval audit entry");
     }
@@ -163,6 +187,7 @@ mod tests {
             risk: Some("dangerous".to_string()),
             reason: Some("user denied".to_string()),
             cwd: Some("/repo".to_string()),
+            decided_by: Some(DecidedBy::AutomaticCheck),
         };
 
         append_entry_at(&path, &entry).expect("append entry");

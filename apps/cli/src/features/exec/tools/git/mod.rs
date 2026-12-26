@@ -68,6 +68,9 @@ async fn worktree_approval_denial(
                     vec![describe_command(permission_command)],
                 )
                 .because(ApprovalAskReason::PermissionMode)
+                .person_must_allow_if(super::bash::reaches_outside_the_workspace(
+                    permission_command,
+                ))
                 .saving_session_allow()
                 .saving_always_allow(true),
             )
@@ -77,7 +80,7 @@ async fn worktree_approval_denial(
                     return Some(ToolResult {
                         tool_name: tool_name.to_string(),
                         success: false,
-                        output: "User denied worktree action".to_string(),
+                        output: super::refusal("User denied worktree action"),
                     });
                 }
 

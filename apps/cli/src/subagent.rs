@@ -489,6 +489,7 @@ pub struct SubagentManager {
     /// its even share of what is left, so a fan-out cannot outspend the parent.
     cost_budget: Option<CostBudget>,
     approval: Option<crate::agent::ToolApprovalSink>,
+    auto_review: crate::safety::auto_review::AutoReview,
     workspace_authority: Option<crate::path_security::WorkspaceFileAuthority>,
 }
 
@@ -507,6 +508,7 @@ struct SubagentRunConfig {
     disallowed_tools: Vec<String>,
     named_agent: Option<crate::agents::AgentDefinition>,
     approval: Option<crate::agent::ToolApprovalSink>,
+    auto_review: crate::safety::auto_review::AutoReview,
     workspace_authority: Option<crate::path_security::WorkspaceFileAuthority>,
     label: String,
 }
@@ -538,6 +540,7 @@ impl SubagentManager {
             disallowed_tools,
             cost_budget: None,
             approval: None,
+            auto_review: crate::safety::auto_review::AutoReview::default().for_helper(),
             workspace_authority: None,
         }
     }
@@ -551,6 +554,14 @@ impl SubagentManager {
 
     pub fn set_approval(&mut self, approval: Option<crate::agent::ToolApprovalSink>) {
         self.approval = approval;
+    }
+
+    /// The owning session's automatic check, as [`AutoReview::for_helper`]
+    /// hands it over.
+    ///
+    /// [`AutoReview::for_helper`]: crate::safety::auto_review::AutoReview::for_helper
+    pub(crate) fn set_auto_review(&mut self, review: crate::safety::auto_review::AutoReview) {
+        self.auto_review = review;
     }
 
     /// Set the owning session's spend cap and spend so far. Without one a child
@@ -696,6 +707,7 @@ impl SubagentManager {
             disallowed_tools: self.disallowed_tools.clone(),
             named_agent,
             approval: self.approval.clone(),
+            auto_review: self.auto_review.clone(),
             workspace_authority: self.workspace_authority.clone(),
             label: format!("{id}: {description}"),
         };
@@ -1111,6 +1123,7 @@ async fn run_subagent(
         .clone_from(&run_config.disallowed_tools);
     // Subagents get a reasonable max turns to avoid runaway loops
     session.max_turns = Some(SUBAGENT_MAX_TURNS);
+    session.auto_review = run_config.auto_review.clone();
     session.on_tool_approval = run_config
         .approval
         .clone()

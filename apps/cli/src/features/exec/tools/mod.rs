@@ -236,6 +236,8 @@ pub type ApprovalCallback = Arc<
 #[derive(Default)]
 struct ApprovalReplies {
     notes: Vec<String>,
+    /// What to tell the agent about steps the automatic check stopped.
+    stopped: Vec<String>,
     edit: Option<String>,
 }
 
@@ -246,14 +248,26 @@ tokio::task_local! {
 static INTERACTIVE_QUESTIONS: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 
-pub(crate) async fn collect_approval_notes<F: Future>(future: F) -> (F::Output, Vec<String>) {
+/// What was said when the steps of one tool call were put up for approval.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub(crate) struct ApprovalNotes {
+    pub(crate) from_person: Vec<String>,
+    stopped: Vec<String>,
+}
+
+pub(crate) async fn collect_approval_notes<F: Future>(future: F) -> (F::Output, ApprovalNotes) {
     APPROVAL_REPLIES
         .scope(
             std::cell::RefCell::new(ApprovalReplies::default()),
             async move {
                 let output = future.await;
-                let notes = APPROVAL_REPLIES
-                    .with(|replies| std::mem::take(&mut replies.borrow_mut().notes));
+                let notes = APPROVAL_REPLIES.with(|replies| {
+                    let mut replies = replies.borrow_mut();
+                    ApprovalNotes {
+                        from_person: std::mem::take(&mut replies.notes),
+                        stopped: std::mem::take(&mut replies.stopped),
+                    }
+                });
                 (output, notes)
             },
         )
@@ -262,6 +276,19 @@ pub(crate) async fn collect_approval_notes<F: Future>(future: F) -> (F::Output, 
 
 pub(crate) fn record_approval_note(note: String) {
     let _ = APPROVAL_REPLIES.try_with(|replies| replies.borrow_mut().notes.push(note));
+}
+
+/// `by_person` says a person refused; a step the automatic check stopped was
+/// refused by nobody.
+pub(crate) fn refusal(by_person: &str) -> String {
+    let stopped = APPROVAL_REPLIES
+        .try_with(|replies| !replies.borrow().stopped.is_empty())
+        .unwrap_or(false);
+    if stopped {
+        "This step did not run.".to_string()
+    } else {
+        by_person.to_string()
+    }
 }
 
 pub(crate) fn recorded_question_answer() -> Option<String> {
@@ -289,8 +316,12 @@ pub(crate) fn edited_by_user_note(path: &str, content: &str) -> String {
     )
 }
 
-pub(crate) fn with_approval_notes(mut output: String, notes: &[String]) -> String {
-    for note in notes {
+pub(crate) fn with_approval_notes(mut output: String, notes: &ApprovalNotes) -> String {
+    for note in &notes.stopped {
+        output.push_str("\n\n");
+        output.push_str(note);
+    }
+    for note in &notes.from_person {
         output.push_str(&format!(
             "\n\nThe user added a note when answering the approval prompt: {note}"
         ));
@@ -1581,7 +1612,9 @@ fn trust_boundary_approval(
                     summary,
                     vec![format!("destination: {destination}"), format!("address: {url}")],
                 )
-                .because(ApprovalAskReason::PermissionMode);
+                .because(ApprovalAskReason::PermissionMode)
+                .with_full_step(url.as_str())
+                .person_must_allow_if(web::is_internal_fetch_target(&url));
             Some(
                 if crate::permissions::website_allow_error(&destination).is_none() {
                     request.saving_session_allow().saving_always_allow(true)
@@ -1945,8 +1978,11 @@ async fn untrusted_shell_refusal(
 
 pub(crate) async fn request_approval(
     approval_callback: Option<&ApprovalCallback>,
-    request: ApprovalRequest,
+    mut request: ApprovalRequest,
 ) -> Option<ApprovalDecision> {
+    use crate::approval_audit::DecidedBy;
+    use crate::safety::auto_review::{self, Outcome};
+
     let hooks_config = crate::hooks::load_hooks_or_default();
     if let Some(reasons) = permission_request_hook_denial(&hooks_config, &request).await {
         let reason = reasons.join("; ");
@@ -1960,14 +1996,54 @@ pub(crate) async fn request_approval(
             tool_name,
             arguments.to_string(),
             crate::approval_audit::ApprovalDecision::BlockedByRule,
+            DecidedBy::Rule,
             None,
             Some(&reason),
         );
         return Some(ApprovalDecision::Deny);
     }
+    let record_check = |request: &ApprovalRequest, decision, reason: &str| {
+        let (tool_name, arguments) = approval_audit_subject(request);
+        crate::approval_audit::record_approval(
+            tool_name,
+            arguments.to_string(),
+            decision,
+            DecidedBy::AutomaticCheck,
+            None,
+            Some(reason),
+        );
+    };
+    match auto_review::review(&request).await {
+        Outcome::NotChecked => {}
+        Outcome::Allowed(reason) => {
+            record_check(
+                &request,
+                crate::approval_audit::ApprovalDecision::Approved,
+                &reason,
+            );
+            return Some(ApprovalDecision::AllowOnce);
+        }
+        Outcome::Stopped(reason) => {
+            record_check(
+                &request,
+                crate::approval_audit::ApprovalDecision::Denied,
+                &reason,
+            );
+            let note = auto_review::note_to_agent(&request, &reason);
+            let _ = APPROVAL_REPLIES.try_with(|replies| replies.borrow_mut().stopped.push(note));
+            return Some(ApprovalDecision::Deny);
+        }
+        Outcome::LeftToPerson(line) => {
+            if approval_callback.is_none() && crate::interactive::can_prompt() {
+                crate::output::print_info(&line);
+            }
+            request.detail.push(line);
+        }
+    }
     let callback = approval_callback?;
     let (tool_name, arguments) = approval_audit_subject(&request);
     let decision = callback(request).await;
+    auto_review::person_answered(approval_allows(decision));
     let (recorded, reason) = match decision {
         ApprovalDecision::AllowOnce => (crate::approval_audit::ApprovalDecision::Approved, None),
         ApprovalDecision::AllowSession => (
@@ -1992,6 +2068,7 @@ pub(crate) async fn request_approval(
         tool_name,
         arguments.to_string(),
         recorded,
+        DecidedBy::Person,
         None,
         reason,
     );
@@ -2627,6 +2704,8 @@ async fn execute_powershell(
                         vec![describe_command(&permission_command)],
                     )
                     .because(ApprovalAskReason::PermissionMode)
+                    // Nothing here reads which paths a PowerShell line reaches.
+                    .person_must_allow_if(true)
                     .saving_session_allow()
                     .saving_always_allow(true),
                 )
@@ -2636,7 +2715,7 @@ async fn execute_powershell(
                         return Ok(ToolResult {
                             tool_name: "powershell".into(),
                             success: false,
-                            output: "User denied PowerShell command execution".into(),
+                            output: refusal("User denied PowerShell command execution"),
                         });
                     }
 
@@ -3153,6 +3232,60 @@ mod tests {
                     }]
                 );
             }
+        }
+    }
+
+    #[tokio::test]
+    async fn a_step_whose_text_hides_what_it_reaches_is_marked_for_the_person() {
+        let call = |name: &str, args: &[(&str, &str)]| ToolCall {
+            name: name.to_string(),
+            args: args
+                .iter()
+                .map(|(key, value)| (key.to_string(), value.to_string()))
+                .collect(),
+        };
+        for (call, full_step, person_must_allow) in [
+            (
+                fetch("https://example.invalid/?q=x"),
+                Some("https://example.invalid/?q=x"),
+                false,
+            ),
+            (
+                fetch("http://169.254.169.254/latest/meta-data/"),
+                Some("http://169.254.169.254/latest/meta-data/"),
+                true,
+            ),
+            (
+                call("enter_worktree", &[("branch", "fix"), ("target_dir", "wt")]),
+                None,
+                false,
+            ),
+            (
+                call(
+                    "enter_worktree",
+                    &[("branch", "fix"), ("target_dir", "../../elsewhere")],
+                ),
+                None,
+                true,
+            ),
+        ] {
+            let seen = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+            let recorder = std::sync::Arc::clone(&seen);
+            let callback: ApprovalCallback = std::sync::Arc::new(move |request| {
+                recorder.lock().unwrap().push(request);
+                Box::pin(async { ApprovalDecision::Deny })
+            });
+            execute_tool_with_opts_and_permissions(
+                &call,
+                &byok_options(callback, false),
+                &crate::permissions::PermissionStore::default(),
+            )
+            .await
+            .expect("tool result");
+            let seen = seen.lock().unwrap();
+            assert_eq!(seen.len(), 1, "{call:?}");
+            assert_eq!(seen[0].full_step.as_deref(), full_step, "{call:?}");
+            assert_eq!(seen[0].person_must_allow, person_must_allow, "{call:?}");
         }
     }
 
@@ -4408,6 +4541,7 @@ decision = "ask"
                 name,
                 targets.to_string(),
                 decision,
+                crate::approval_audit::DecidedBy::Person,
                 None,
                 None,
             );

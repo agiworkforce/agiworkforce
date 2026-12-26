@@ -265,6 +265,12 @@ pub struct ApprovalRequest {
     /// The tool remembers an "allow for this session" answer. Without it that
     /// answer allows this one request.
     pub saves_session_allow: bool,
+    /// The automatic check may stop this but not allow it: something about it
+    /// is not in the text the check would judge.
+    pub person_must_allow: bool,
+    /// The whole step, for the automatic check, where the kind names only its
+    /// target and `detail` is shortened to be shown.
+    pub full_step: Option<String>,
 }
 
 impl ApprovalRequest {
@@ -281,6 +287,8 @@ impl ApprovalRequest {
             requires_explicit_decision: false,
             ask_reason: None,
             saves_session_allow: false,
+            person_must_allow: false,
+            full_step: None,
         }
     }
 
@@ -291,6 +299,16 @@ impl ApprovalRequest {
 
     pub fn saving_session_allow(mut self) -> Self {
         self.saves_session_allow = true;
+        self
+    }
+
+    pub fn person_must_allow_if(mut self, marked: bool) -> Self {
+        self.person_must_allow |= marked;
+        self
+    }
+
+    pub fn with_full_step(mut self, step: impl Into<String>) -> Self {
+        self.full_step = Some(step.into());
         self
     }
 

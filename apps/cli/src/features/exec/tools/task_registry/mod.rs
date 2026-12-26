@@ -643,7 +643,7 @@ pub(super) async fn execute_ask_user(
             let (decision, mut notes) =
                 super::collect_approval_notes(super::request_approval(approval_callback, request))
                     .await;
-            match (decision, notes.pop()) {
+            match (decision, notes.from_person.pop()) {
                 (Some(decision), Some(reply)) if super::approval_allows(decision) => {
                     given.insert(question.id.clone(), surface_answer(question, &reply));
                 }

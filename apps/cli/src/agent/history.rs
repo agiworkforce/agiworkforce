@@ -157,6 +157,7 @@ impl AgentSession {
             .as_mut()
             .is_some_and(|session| session.taken_back_to(&self.messages, count));
         self.messages.truncate(count);
+        self.auto_review.forget_words();
         in_account
     }
 
