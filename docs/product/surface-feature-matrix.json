@@ -1,5 +1,7 @@
 {
-  "why": "Seven technical surfaces implement one product across two continuity domains: Account Cloud for eligible consumer clients and Host Developer for Desktop Code, CLI, and VS Code. Until this file existed nobody could answer 'is Projects in the CLI' without reading the CLI. A cell says where that feature's code exists and names the files that show it is reached; it does not claim public availability, shared identity, synchronization, entitlement, or release. Retained internal Tauri reachability therefore does not make a feature part of the public Electron Desktop. A generous cell is worse than an empty one, so a cell the tree does not settle is unverified and says what would settle it.",
+  "why": "Seven technical surfaces implement one product across two continuity domains: Account Cloud for eligible consumer clients and Host Developer for Desktop Code, CLI, and VS Code. Until this file existed nobody could answer 'is Projects in the CLI' without reading the CLI. A cell says where that feature's code exists and names the files that show it is reached; it does not claim public availability, shared identity, synchronization, entitlement, or release. Code that only the retained Tauri application loads reads internal only, because the public Electron Desktop never loads it. A generous cell is worse than an empty one, so a cell the tree does not settle is unverified and says what would settle it.",
+  "reviewedOn": "2026-12-26",
+  "branchWork": "docs/work/documentation-program/branch-awareness-2026-12-26.md",
   "generatedFrom": [
     "audit/ledger/feature-surface-map.json",
     "audit/ledger/ecosystem-capability-ledger.jsonl",
@@ -10,22 +12,24 @@
     "field": "originSurfaces"
   },
   "statesFrom": {
-    "file": "packages/contracts/types/src/model-catalog.ts",
-    "symbol": "FEATURE_MATURITIES",
-    "plus": [
-      "unverified",
-      "absent"
-    ]
+    "file": "scripts/generate-surface-feature-matrix.mjs",
+    "symbol": "STATE_LABELS"
   },
   "featureRegistry": "packages/contracts/types/src/feature-registry.json",
   "surfaceNotes": {
     "web": "The Next.js application. Its API routes are a separate surface below.",
-    "desktop": "The public Electron product plus retained internal Tauri code. A present cell may describe internal Tauri reachability and is not by itself a public Desktop claim. For Fast mode, the Desktop cell locates the web composer loaded by the default hosted Managed Cloud renderer in apps/desktop/electron/main.ts under apps/desktop/electron/config.ts.",
+    "desktop": "The public Electron application: its own code under apps/desktop/electron, and the hosted web app its window shows, so a cell may name a file under apps/web. A cell whose entry sits only in the retained Tauri code (internalRoots) reads internal only.",
     "mobile": "The React Native application under apps/mobile.",
     "cli": "The Rust binary under apps/cli.",
     "vscode": "The editor extension under apps/extension-vscode.",
     "chrome": "The browser extension under apps/extension.",
     "api": "The HTTP surface under apps/web/app/api that the other six and third parties call."
+  },
+  "internalRoots": {
+    "desktop": [
+      "apps/desktop/src/",
+      "apps/desktop/src-tauri/"
+    ]
   },
   "releaseWorkflows": {
     "web": ".github/workflows/deploy-production.yml",
@@ -256,8 +260,10 @@
       ],
       "cells": {
         "web": {
-          "state": "unverified",
-          "settledBy": "apps/web/features/chat/pages/WebChatPage.tsx exists, and nothing under this surface's roots was found importing it or declaring it as a module. The file that mounts it, or a spec that reaches it through the shell, would settle this.",
+          "state": "present",
+          "via": "import",
+          "entry": "apps/web/features/chat/pages/WebChatPage.tsx",
+          "mount": "apps/web/features/chat/components/WebChatRoot.tsx",
           "ledger": {
             "items": 184,
             "done": 148,
@@ -278,8 +284,8 @@
         "desktop": {
           "state": "present",
           "via": "import",
-          "entry": "apps/desktop/src/features/v3/DesktopShellV3.tsx",
-          "mount": "apps/desktop/src/features/v3/index.ts",
+          "entry": "apps/web/features/chat/pages/WebChatPage.tsx",
+          "mount": "apps/web/features/chat/components/WebChatRoot.tsx",
           "ledger": {
             "items": 184,
             "done": 150,
@@ -487,7 +493,7 @@
           "verification": null
         },
         "api": {
-          "state": "absent",
+          "state": "not_applicable",
           "why": "A screen on the chat home; no API behaviour reads the starters.",
           "ledger": {
             "items": 1,
@@ -532,8 +538,8 @@
         "desktop": {
           "state": "present",
           "via": "import",
-          "entry": "apps/desktop/src/features/v3/ConversationRow.tsx",
-          "mount": "apps/desktop/src/features/v3/Sidebar.tsx",
+          "entry": "apps/web/features/settings/sections/ArchivedChatsSection.tsx",
+          "mount": "apps/web/features/settings/components/WebSettingsModal.tsx",
           "ledger": {
             "items": 5,
             "done": 5,
@@ -684,9 +690,9 @@
         },
         "desktop": {
           "state": "present",
-          "via": "import",
-          "entry": "apps/desktop/src/features/v3/AgiWorkProjects.tsx",
-          "mount": "apps/desktop/src/features/v3/index.ts",
+          "via": "route",
+          "entry": "apps/web/app/chat/projects/page.tsx",
+          "mount": "apps/web/app/chat/projects/layout.tsx",
           "ledger": {
             "items": 38,
             "done": 22,
@@ -917,9 +923,9 @@
         },
         "desktop": {
           "state": "present",
-          "via": "import",
-          "entry": "apps/desktop/src/features/v3/AgiWorkArtifacts.tsx",
-          "mount": "apps/desktop/src/features/v3/index.ts",
+          "via": "route",
+          "entry": "apps/web/app/chat/artifacts/page.tsx",
+          "mount": "apps/web/app/chat/layout.tsx",
           "ledger": {
             "items": 111,
             "done": 64,
@@ -1043,8 +1049,10 @@
       ],
       "cells": {
         "web": {
-          "state": "unverified",
-          "settledBy": "apps/web/features/library/components/LibraryView.tsx exists, and nothing under this surface's roots was found importing it or declaring it as a module. The file that mounts it, or a spec that reaches it through the shell, would settle this.",
+          "state": "present",
+          "via": "import",
+          "entry": "apps/web/features/library/components/LibraryView.tsx",
+          "mount": "apps/web/app/chat/library/page.tsx",
           "ledger": {
             "items": 20,
             "done": 9,
@@ -1058,8 +1066,8 @@
         "desktop": {
           "state": "present",
           "via": "import",
-          "entry": "apps/desktop/src/features/library/DesktopLibrary.tsx",
-          "mount": "apps/desktop/src/features/v3/DesktopShellV3.tsx",
+          "entry": "apps/web/features/library/components/LibraryView.tsx",
+          "mount": "apps/web/app/chat/library/page.tsx",
           "ledger": {
             "items": 20,
             "done": 9,
@@ -1086,8 +1094,10 @@
           "verification": null
         },
         "cli": {
-          "state": "absent",
-          "why": "The CLI has no library browser; a terminal session reaches generated files through the filesystem it already runs in.",
+          "state": "present",
+          "via": "module",
+          "entry": "apps/cli/src/cloud/library.rs",
+          "mount": "apps/cli/src/cloud/mod.rs",
           "ledger": {
             "items": 20,
             "done": 0,
@@ -1236,8 +1246,8 @@
         "desktop": {
           "state": "present",
           "via": "import",
-          "entry": "apps/desktop/src/api/cloudMemory.ts",
-          "mount": "apps/desktop/src/features/settings/tabs/Memory.tsx",
+          "entry": "apps/web/features/settings/sections/MemorySection.tsx",
+          "mount": "apps/web/features/settings/sections/PersonalizationSection.tsx",
           "ledger": {
             "items": 62,
             "done": 50,
@@ -1366,8 +1376,10 @@
       ],
       "cells": {
         "web": {
-          "state": "unverified",
-          "settledBy": "packages/ui/unified-chat/src/lib/slashCommands.ts exists, and nothing under this surface's roots was found importing it or declaring it as a module. The file that mounts it, or a spec that reaches it through the shell, would settle this.",
+          "state": "present",
+          "via": "import",
+          "entry": "apps/web/lib/web-search-support.ts",
+          "mount": "apps/web/features/chat/components/Composer/ChatComposerNew.tsx",
           "ledger": {
             "items": 32,
             "done": 19,
@@ -1386,8 +1398,10 @@
           }
         },
         "desktop": {
-          "state": "unverified",
-          "settledBy": "A desktop entry point that selects the search interaction mode. packages/ui/unified-chat/src/lib/slashCommands.ts is shared, but nothing under apps/desktop/src was found importing it; a desktop composer test that sends work_mode search would settle it.",
+          "state": "present",
+          "via": "import",
+          "entry": "apps/web/lib/web-search-support.ts",
+          "mount": "apps/web/features/chat/components/Composer/ChatComposerNew.tsx",
           "ledger": {
             "items": 32,
             "done": 19,
@@ -1399,8 +1413,10 @@
           "verification": null
         },
         "mobile": {
-          "state": "unverified",
-          "settledBy": "A mobile composer path that sends the search work mode. Nothing under apps/mobile was found naming the mode.",
+          "state": "present",
+          "via": "route",
+          "entry": "apps/mobile/app/(app)/search.tsx",
+          "mount": "apps/mobile/app/(app)/_layout.tsx",
           "ledger": {
             "items": 32,
             "done": 14,
@@ -1427,8 +1443,10 @@
           "verification": null
         },
         "vscode": {
-          "state": "unverified",
-          "settledBy": "An editor path that selects the search interaction mode. apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts carries a browse-the-web affordance, which is the page tool rather than the mode.",
+          "state": "present",
+          "via": "import",
+          "entry": "apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts",
+          "mount": "apps/extension-vscode/src/providers/chatEditorPanel.ts",
           "ledger": {
             "items": 32,
             "done": 7,
@@ -1440,8 +1458,10 @@
           "verification": null
         },
         "chrome": {
-          "state": "unverified",
-          "settledBy": "A side-panel path that selects the search mode rather than the page tools. apps/extension/src/features/browser-tools reads the open page, which is a different capability.",
+          "state": "present",
+          "via": "import",
+          "entry": "apps/extension/src/features/cloud-bridge/freeTrialClient.ts",
+          "mount": "apps/extension/src/side_panel.ts",
           "ledger": {
             "items": 32,
             "done": 8,
@@ -1528,9 +1548,9 @@
         },
         "desktop": {
           "state": "present",
-          "via": "import",
-          "entry": "apps/desktop/src/features/tasks/DesktopTasks.tsx",
-          "mount": "apps/desktop/src/features/v3/DesktopShellV3.tsx",
+          "via": "route",
+          "entry": "apps/web/app/tasks/page.tsx",
+          "mount": "apps/web/app/layout.tsx",
           "ledger": {
             "items": 34,
             "done": 27,
@@ -1736,9 +1756,9 @@
         },
         "desktop": {
           "state": "present",
-          "via": "import",
-          "entry": "apps/desktop/src/features/settings/SkillsPluginsSettings.tsx",
-          "mount": "apps/desktop/src/features/settings/tabs/Plugins/index.tsx",
+          "via": "route",
+          "entry": "apps/web/app/settings/page.tsx",
+          "mount": "apps/web/app/settings/layout.tsx",
           "ledger": {
             "items": 78,
             "done": 56,
@@ -1794,8 +1814,10 @@
           "verification": null
         },
         "vscode": {
-          "state": "unverified",
-          "settledBy": "apps/extension-vscode/src/features/settings is a directory, not an entry point. A file in it that the surface's shell imports or routes to would settle this, naming both.",
+          "state": "present",
+          "via": "import",
+          "entry": "apps/extension-vscode/src/features/settings/SettingsPanel.ts",
+          "mount": "apps/extension-vscode/src/features/settings/index.ts",
           "ledger": {
             "items": 78,
             "done": 14,
@@ -1814,8 +1836,10 @@
           }
         },
         "chrome": {
-          "state": "unverified",
-          "settledBy": "apps/extension/src/options.ts exists, and nothing under this surface's roots was found importing it or declaring it as a module. The file that mounts it, or a spec that reaches it through the shell, would settle this.",
+          "state": "present",
+          "via": "script",
+          "entry": "apps/extension/src/options.ts",
+          "mount": "apps/extension/src/options.html",
           "ledger": {
             "items": 78,
             "done": 19,
@@ -2002,7 +2026,9 @@
           "verification": null
         },
         "mobile": {
-          "state": "absent",
+          "state": "planned",
+          "document": "docs/decisions/2026-12-02-founder-decisions.md",
+          "names": "the other apps follow under `PICKER-AUTO-FAST-OTHER-SURFACES-01`",
           "why": "The mobile picker offers Auto alone with filters (D-2026-11-12-07) and sends no routing choice; Auto and Fast with More models is owed under PICKER-AUTO-FAST-OTHER-SURFACES-01 (D-2026-12-02-25).",
           "ledger": {
             "items": 5,
@@ -2015,7 +2041,9 @@
           "verification": null
         },
         "cli": {
-          "state": "absent",
+          "state": "planned",
+          "document": "docs/decisions/2026-12-02-founder-decisions.md",
+          "names": "the other apps follow under `PICKER-AUTO-FAST-OTHER-SURFACES-01`",
           "why": "The CLI /route command in apps/cli/src/agent/mod.rs sets auto, speed, quality or cost, which differs from the web picker's Auto and Fast (D-2026-12-02-25); the picker rebuild is owed under PICKER-AUTO-FAST-OTHER-SURFACES-01.",
           "ledger": {
             "items": 5,
@@ -2028,7 +2056,9 @@
           "verification": null
         },
         "vscode": {
-          "state": "absent",
+          "state": "planned",
+          "document": "docs/decisions/2026-12-02-founder-decisions.md",
+          "names": "the other apps follow under `PICKER-AUTO-FAST-OTHER-SURFACES-01`",
           "why": "The VS Code quick pick in apps/extension-vscode/src/features/model-picker/modelConstants.ts lists Auto, Fast, Best and Economy rows, which differs from the web picker's Auto and Fast (D-2026-12-02-25); the picker rebuild is owed under PICKER-AUTO-FAST-OTHER-SURFACES-01.",
           "ledger": {
             "items": 5,
@@ -2041,7 +2071,9 @@
           "verification": null
         },
         "chrome": {
-          "state": "absent",
+          "state": "planned",
+          "document": "docs/decisions/2026-12-02-founder-decisions.md",
+          "names": "the other apps follow under `PICKER-AUTO-FAST-OTHER-SURFACES-01`",
           "why": "The Chrome side panel has a Quick toggle that routes a turn on the economy alias (apps/extension/src/features/cloud-bridge/managedModelPicker.ts), which differs from the web picker's Auto and Fast (D-2026-12-02-25); the picker rebuild is owed under PICKER-AUTO-FAST-OTHER-SURFACES-01.",
           "ledger": {
             "items": 5,
@@ -2095,8 +2127,10 @@
           "verification": null
         },
         "desktop": {
-          "state": "absent",
-          "why": "The desktop reply footer (packages/ui/unified-chat ProvenanceFooter, used by apps/desktop/src) takes a showModelName flag but nothing passes it the account preference yet (backlog E2E-45). The Electron window loads the hosted web app, whose replies do read it.",
+          "state": "present",
+          "via": "import",
+          "entry": "apps/web/features/settings/sections/GeneralSection.tsx",
+          "mount": "apps/web/features/settings/components/WebSettingsModal.tsx",
           "ledger": {
             "items": 1,
             "done": 0,
@@ -2108,8 +2142,10 @@
           "verification": null
         },
         "mobile": {
-          "state": "absent",
-          "why": "The mobile reply footer reads no show-model-name preference, so the account choice does not reach it. Backlog E2E-45.",
+          "state": "present",
+          "via": "import",
+          "entry": "apps/mobile/src/features/chat/hooks/useShowModelName.ts",
+          "mount": "apps/mobile/src/features/chat/components/MessageList.tsx",
           "ledger": {
             "items": 1,
             "done": 0,
@@ -2160,7 +2196,7 @@
           "verification": null
         },
         "api": {
-          "state": "absent",
+          "state": "not_applicable",
           "why": "A display preference stored in the settings document; no API behaviour reads it.",
           "ledger": {
             "items": 1,
@@ -2266,8 +2302,10 @@
           }
         },
         "desktop": {
-          "state": "unverified",
-          "settledBy": "A desktop file that shows the plan status and that the surface's shell imports or routes to would settle this, naming both.",
+          "state": "present",
+          "via": "route",
+          "entry": "apps/web/app/billing/page.tsx",
+          "mount": "apps/web/app/billing/layout.tsx",
           "ledger": {
             "items": 61,
             "done": 57,
@@ -2338,8 +2376,10 @@
           "verification": null
         },
         "chrome": {
-          "state": "unverified",
-          "settledBy": "A side-panel element that shows the plan or the remaining quota. apps/extension/src/features/cloud-bridge reaches the account, but nothing was found rendering its plan.",
+          "state": "present",
+          "via": "import",
+          "entry": "apps/extension/src/features/side-panel/usageWindows.ts",
+          "mount": "apps/extension/src/side_panel.ts",
           "ledger": {
             "items": 61,
             "done": 15,
@@ -2519,8 +2559,10 @@
           "verification": null
         },
         "desktop": {
-          "state": "unverified",
-          "settledBy": "A desktop entry point that opens help. apps/desktop/src-tauri/src/sys/support_bundle.rs collects diagnostics, which is not the help centre.",
+          "state": "present",
+          "via": "import",
+          "entry": "apps/desktop/electron/appMenu.ts",
+          "mount": "apps/desktop/electron/main.ts",
           "ledger": {
             "items": 5,
             "done": 5,
@@ -2532,8 +2574,10 @@
           "verification": null
         },
         "mobile": {
-          "state": "unverified",
-          "settledBy": "A mobile screen that opens help. apps/mobile/app/(app)/feedback.tsx sends feedback, which is a different affordance.",
+          "state": "present",
+          "via": "route",
+          "entry": "apps/mobile/app/(app)/support/index.tsx",
+          "mount": "apps/mobile/app/(app)/_layout.tsx",
           "ledger": {
             "items": 5,
             "done": 4,
@@ -2560,8 +2604,10 @@
           "verification": null
         },
         "vscode": {
-          "state": "unverified",
-          "settledBy": "apps/extension-vscode/src/features/onboarding is a directory, not an entry point. A file in it that the surface's shell imports or routes to would settle this, naming both.",
+          "state": "present",
+          "via": "import",
+          "entry": "apps/extension-vscode/src/features/help/helpMenu.ts",
+          "mount": "apps/extension-vscode/src/extension.ts",
           "ledger": {
             "items": 5,
             "done": 3,
@@ -2672,7 +2718,7 @@
           "verification": null
         },
         "vscode": {
-          "state": "absent",
+          "state": "not_applicable",
           "why": "No in-product messenger: the Help menu's Contact support opens the web support page in the browser (apps/extension-vscode/src/features/help/helpMenu.ts), where the messenger runs; Export diagnostics uploads a redacted report.",
           "ledger": {
             "items": 1,
@@ -2725,10 +2771,12 @@
       ],
       "cells": {
         "web": {
-          "state": "present",
+          "state": "switched_off",
           "via": "import",
           "entry": "apps/web/features/ads/SponsoredSlot.tsx",
           "mount": "apps/web/features/chat/components/messages/MessageBubble.tsx",
+          "switch": "apps/web/lib/ads/flags.ts",
+          "offAs": "defaultVariant: FLAG_OFF_VARIANT",
           "ledger": {
             "items": 2,
             "done": 0,
@@ -2747,10 +2795,12 @@
           }
         },
         "desktop": {
-          "state": "present",
+          "state": "switched_off",
           "via": "import",
           "entry": "apps/web/features/ads/SponsoredSlot.tsx",
           "mount": "apps/web/features/chat/components/messages/MessageBubble.tsx",
+          "switch": "apps/web/lib/ads/flags.ts",
+          "offAs": "defaultVariant: FLAG_OFF_VARIANT",
           "ledger": {
             "items": 2,
             "done": 0,
@@ -2762,7 +2812,7 @@
           "verification": null
         },
         "mobile": {
-          "state": "absent",
+          "state": "not_applicable",
           "why": "Nothing under apps/mobile requests or renders a sponsored card, and ADS_SURFACES in packages/contracts/cloud-contracts/src/ads.ts allows only web and desktop, so the phone app never shows ads in this pilot.",
           "ledger": {
             "items": 2,
@@ -2775,7 +2825,7 @@
           "verification": null
         },
         "cli": {
-          "state": "absent",
+          "state": "not_applicable",
           "why": "Nothing under apps/cli/src requests or prints a sponsored card, and ADS_SURFACES in packages/contracts/cloud-contracts/src/ads.ts allows only web and desktop, so the CLI never shows ads in this pilot.",
           "ledger": {
             "items": 2,
@@ -2788,7 +2838,7 @@
           "verification": null
         },
         "vscode": {
-          "state": "absent",
+          "state": "not_applicable",
           "why": "Nothing under apps/extension-vscode/src requests or renders a sponsored card, and ADS_SURFACES in packages/contracts/cloud-contracts/src/ads.ts allows only web and desktop, so the editor extension never shows ads in this pilot.",
           "ledger": {
             "items": 2,
@@ -2801,7 +2851,7 @@
           "verification": null
         },
         "chrome": {
-          "state": "absent",
+          "state": "not_applicable",
           "why": "Nothing under apps/extension/src requests or renders a sponsored card, and ADS_SURFACES in packages/contracts/cloud-contracts/src/ads.ts allows only web and desktop, so the browser extension never shows ads in this pilot.",
           "ledger": {
             "items": 2,
@@ -2814,7 +2864,7 @@
           "verification": null
         },
         "api": {
-          "state": "absent",
+          "state": "not_applicable",
           "why": "The routes under apps/web/app/api/ads (decision, events, controls) and apps/web/app/api/admin/ads are the web client's and the operator console's own endpoints, and no chat or developer API response carries a card. ADS_SURFACES in packages/contracts/cloud-contracts/src/ads.ts allows only web and desktop, so API callers never receive ads in this pilot.",
           "ledger": {
             "items": 2,
@@ -2870,8 +2920,10 @@
           "verification": null
         },
         "mobile": {
-          "state": "absent",
-          "why": "The mobile composer has no Fast mode control, and InitialStreamRequest in apps/mobile/services/streaming.ts carries thinking and effort but no provider speed field.",
+          "state": "present",
+          "via": "import",
+          "entry": "apps/mobile/src/features/model-picker/fastMode.ts",
+          "mount": "apps/mobile/src/features/chat/components/ModelSelectorButton.tsx",
           "ledger": {
             "items": 3,
             "done": 0,
@@ -2998,8 +3050,8 @@
         "desktop": {
           "state": "present",
           "via": "import",
-          "entry": "apps/desktop/src/features/research/ResearchReport.tsx",
-          "mount": "apps/desktop/src/features/research/DeepResearchPage.tsx",
+          "entry": "apps/web/features/chat/components/research/ResearchPanel.tsx",
+          "mount": "apps/web/features/chat/pages/WebChatPage.tsx",
           "ledger": {
             "items": 34,
             "done": 26,
@@ -3052,8 +3104,11 @@
           "verification": null
         },
         "chrome": {
-          "state": "absent",
-          "why": "Nothing under apps/extension/src runs or reads a research report.",
+          "state": "partial",
+          "via": "import",
+          "entry": "apps/extension/src/features/cloud-bridge/freeTrialClient.ts",
+          "mount": "apps/extension/src/side_panel.ts",
+          "missing": "a list of past reports and a report page. The side panel turns Deep Research on for a turn and shows the result as a reply.",
           "ledger": {
             "items": 34,
             "done": 0,
@@ -3140,8 +3195,10 @@
           "verification": null
         },
         "desktop": {
-          "state": "absent",
-          "why": "Nothing under apps/desktop/src implements the study mode.",
+          "state": "present",
+          "via": "import",
+          "entry": "apps/web/features/study/components/StudyPage.tsx",
+          "mount": "apps/web/features/study/index.ts",
           "ledger": {
             "items": 35,
             "done": 15,
@@ -3153,8 +3210,10 @@
           "verification": null
         },
         "mobile": {
-          "state": "absent",
-          "why": "Nothing under apps/mobile implements the study mode.",
+          "state": "present",
+          "via": "route",
+          "entry": "apps/mobile/app/(app)/study.tsx",
+          "mount": "apps/mobile/app/(app)/_layout.tsx",
           "ledger": {
             "items": 35,
             "done": 18,
@@ -3167,7 +3226,7 @@
         },
         "cli": {
           "state": "absent",
-          "why": "Nothing under apps/cli/src implements the study mode.",
+          "why": "No study sessions. The study output style (apps/cli/src/output_styles.rs) changes only how the agent answers.",
           "ledger": {
             "items": 35,
             "done": 1,
@@ -3180,7 +3239,7 @@
         },
         "vscode": {
           "state": "absent",
-          "why": "Nothing under apps/extension-vscode/src implements the study mode.",
+          "why": "No study sessions. The study output style (apps/extension-vscode/src/features/sidebar-webview/outputStyles.ts) changes only how the agent answers.",
           "ledger": {
             "items": 35,
             "done": 0,
@@ -3430,9 +3489,9 @@
         },
         "desktop": {
           "state": "present",
-          "via": "module",
-          "entry": "apps/desktop/src-tauri/src/core/llm/tool_executor/media_tools.rs",
-          "mount": "apps/desktop/src-tauri/src/core/llm/tool_executor/mod.rs",
+          "via": "import",
+          "entry": "apps/web/features/chat/lib/imageGenerationOptions.ts",
+          "mount": "apps/web/features/chat/pages/WebChatPage.tsx",
           "ledger": {
             "items": 36,
             "done": 21,
@@ -3444,8 +3503,10 @@
           "verification": null
         },
         "mobile": {
-          "state": "unverified",
-          "settledBy": "A mobile composer path that requests an image. Nothing under apps/mobile was found naming the image work mode.",
+          "state": "present",
+          "via": "import",
+          "entry": "apps/mobile/src/features/chat/actions/runImageGenerationTurn.ts",
+          "mount": "apps/mobile/app/(app)/(tabs)/chat.tsx",
           "ledger": {
             "items": 36,
             "done": 18,
@@ -3472,7 +3533,7 @@
           "verification": null
         },
         "vscode": {
-          "state": "absent",
+          "state": "not_applicable",
           "why": "Nothing under apps/extension-vscode/src requests an image.",
           "ledger": {
             "items": 36,
@@ -3575,8 +3636,10 @@
           "verification": null
         },
         "desktop": {
-          "state": "absent",
-          "why": "Nothing under apps/desktop requests a video; the desktop composer does not carry the mode.",
+          "state": "present",
+          "via": "import",
+          "entry": "apps/web/features/chat/lib/durableVideoGenerationTurn.ts",
+          "mount": "apps/web/features/chat/pages/WebChatPage.tsx",
           "ledger": {
             "items": 37,
             "done": 14,
@@ -3588,8 +3651,12 @@
           "verification": null
         },
         "mobile": {
-          "state": "absent",
-          "why": "Nothing under apps/mobile requests a video.",
+          "state": "switched_off",
+          "via": "import",
+          "entry": "apps/mobile/src/features/chat/actions/runVideoGenerationTurn.ts",
+          "mount": "apps/mobile/app/(app)/(tabs)/chat.tsx",
+          "switch": "apps/mobile/lib/v1FeatureFlags.ts",
+          "offAs": "videoGen: false",
           "ledger": {
             "items": 37,
             "done": 13,
@@ -3601,7 +3668,7 @@
           "verification": null
         },
         "cli": {
-          "state": "absent",
+          "state": "not_applicable",
           "why": "Nothing under apps/cli/src requests a video.",
           "ledger": {
             "items": 37,
@@ -3614,7 +3681,7 @@
           "verification": null
         },
         "vscode": {
-          "state": "absent",
+          "state": "not_applicable",
           "why": "Nothing under apps/extension-vscode/src requests a video.",
           "ledger": {
             "items": 37,
@@ -3627,8 +3694,10 @@
           "verification": null
         },
         "chrome": {
-          "state": "absent",
-          "why": "Nothing under apps/extension/src requests a video.",
+          "state": "present",
+          "via": "import",
+          "entry": "apps/extension/src/features/cloud-bridge/videoGenerationClient.ts",
+          "mount": "apps/extension/src/side_panel.ts",
           "ledger": {
             "items": 37,
             "done": 5,
@@ -3864,8 +3933,11 @@
       ],
       "cells": {
         "web": {
-          "state": "unverified",
-          "settledBy": "packages/ui/unified-chat/src/components/AttachmentMenu.tsx exists, and nothing under this surface's roots was found importing it or declaring it as a module. The file that mounts it, or a spec that reaches it through the shell, would settle this.",
+          "state": "partial",
+          "via": "import",
+          "entry": "apps/web/features/chat/components/Voice/VoiceModeSurface.tsx",
+          "mount": "apps/web/features/chat/pages/WebChatPage.tsx",
+          "missing": "a camera in the message box. The camera is offered only during a voice call; a photo is attached as a file.",
           "ledger": {
             "items": 6,
             "done": 1,
@@ -3877,8 +3949,8 @@
           "verification": null
         },
         "desktop": {
-          "state": "unverified",
-          "settledBy": "A desktop entry point that opens a camera. The shared attachment menu carries the control and the capability table says desktop has a camera, but nothing under apps/desktop/src was found opening one.",
+          "state": "absent",
+          "why": "The voice screen offers the camera only outside Desktop (cameraAvailable in apps/web/features/chat/components/Voice/VoiceModeSurface.tsx), because the app holds no camera permission.",
           "ledger": {
             "items": 6,
             "done": 0,
@@ -3905,7 +3977,7 @@
           "verification": null
         },
         "cli": {
-          "state": "absent",
+          "state": "not_applicable",
           "why": "A terminal has no camera.",
           "ledger": {
             "items": 6,
@@ -3918,7 +3990,7 @@
           "verification": null
         },
         "vscode": {
-          "state": "absent",
+          "state": "not_applicable",
           "why": "A VS Code webview cannot open a camera.",
           "ledger": {
             "items": 6,
@@ -3944,7 +4016,7 @@
           "verification": null
         },
         "api": {
-          "state": "absent",
+          "state": "not_applicable",
           "why": "A camera is a device capability; the HTTP surface receives the image as an upload rather than opening one.",
           "ledger": {
             "items": 6,
@@ -3969,7 +4041,7 @@
       "cells": {
         "web": {
           "state": "absent",
-          "why": "Nothing under apps/web captures the screen; the capability table records canTakeScreenshot false for web.",
+          "why": "No screen can be shared with a chat or a voice call. The feedback dialog takes one picture of the screen for a report (apps/web/features/chat/components/Composer/ComposerFeedbackDialog.tsx), which is not this feature.",
           "ledger": {
             "items": 1,
             "done": 0,
@@ -3981,10 +4053,11 @@
           "verification": null
         },
         "desktop": {
-          "state": "present",
+          "state": "partial",
           "via": "import",
-          "entry": "apps/desktop/src/features/screen-capture/ScreenCaptureButton.tsx",
-          "mount": "apps/desktop/src/features/quick-query/index.tsx",
+          "entry": "apps/desktop/electron/screenshot.ts",
+          "mount": "apps/desktop/electron/main.ts",
+          "missing": "sharing a live screen. The app captures one still picture of the screen or a window into the chat.",
           "ledger": {
             "items": 1,
             "done": 0,
@@ -4009,7 +4082,7 @@
           "verification": null
         },
         "cli": {
-          "state": "absent",
+          "state": "not_applicable",
           "why": "Nothing under apps/cli/src captures the screen.",
           "ledger": {
             "items": 1,
@@ -4022,7 +4095,7 @@
           "verification": null
         },
         "vscode": {
-          "state": "absent",
+          "state": "not_applicable",
           "why": "Nothing under apps/extension-vscode/src captures the screen.",
           "ledger": {
             "items": 1,
@@ -4035,8 +4108,8 @@
           "verification": null
         },
         "chrome": {
-          "state": "unverified",
-          "settledBy": "A file under apps/extension/src that captures the screen or a tab. apps/extension/src/features/computer-use/browserControlConsent.ts is consent for driving the page, which is a different capability from sharing a screen.",
+          "state": "not_applicable",
+          "why": "No live screen or tab can be shared. The attach menu takes one still picture of the open page (sp-attach-screenshot-item in apps/extension/src/side_panel.ts).",
           "ledger": {
             "items": 1,
             "done": 0,
@@ -4048,7 +4121,7 @@
           "verification": null
         },
         "api": {
-          "state": "absent",
+          "state": "not_applicable",
           "why": "Capturing a screen is a device capability; the HTTP surface receives the capture as an upload.",
           "ledger": {
             "items": 1,
@@ -4173,9 +4246,9 @@
         },
         "desktop": {
           "state": "present",
-          "via": "import",
-          "entry": "apps/desktop/src/features/connectors/ConnectorGallery.tsx",
-          "mount": "apps/desktop/src/features/settings/tabs/Connectors/index.tsx",
+          "via": "route",
+          "entry": "apps/web/app/connectors/page.tsx",
+          "mount": "apps/web/app/connectors/layout.tsx",
           "ledger": {
             "items": 79,
             "done": 43,
@@ -4210,8 +4283,11 @@
           }
         },
         "cli": {
-          "state": "absent",
-          "why": "Nothing under apps/cli/src lists or authorizes a connector; the CLI reaches third parties through MCP instead.",
+          "state": "partial",
+          "via": "module",
+          "entry": "apps/cli/src/cloud/connectors.rs",
+          "mount": "apps/cli/src/cloud/mod.rs",
+          "missing": "connecting a new service. agi connectors lists the account's connectors and disconnects one; a new connection is made on the web.",
           "ledger": {
             "items": 79,
             "done": 39,
@@ -4300,8 +4376,10 @@
           }
         },
         "desktop": {
-          "state": "unverified",
-          "settledBy": "The public Desktop shows the hosted web app, so it shows what the web cell describes; no Desktop-specific code reads the refusal.",
+          "state": "present",
+          "via": "import",
+          "entry": "apps/web/features/directory/services/connectors-directory.ts",
+          "mount": "apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx",
           "ledger": {
             "items": 2,
             "done": 2,
@@ -4326,8 +4404,8 @@
           "verification": null
         },
         "cli": {
-          "state": "absent",
-          "why": "Nothing under apps/cli/src lists or authorizes a connector, so the CLI has nothing to hold back.",
+          "state": "not_applicable",
+          "why": "The CLI starts no connection itself. agi connectors lists and disconnects, and a reconnect opens the website, where the limit is shown.",
           "ledger": {
             "items": 2,
             "done": 2,
@@ -4339,7 +4417,7 @@
           "verification": null
         },
         "vscode": {
-          "state": "absent",
+          "state": "not_applicable",
           "why": "The VS Code tree lists only connected and pending connectors and sends every new connection to the web app (apps/extension-vscode/src/features/connectors/connectorsTree.ts), so it offers no Google connection to hold back; the web app shows the limit.",
           "ledger": {
             "items": 2,
@@ -4352,7 +4430,7 @@
           "verification": null
         },
         "chrome": {
-          "state": "absent",
+          "state": "not_applicable",
           "why": "Nothing under apps/extension/src lists or authorizes a connector.",
           "ledger": {
             "items": 2,
@@ -4442,9 +4520,9 @@
         },
         "desktop": {
           "state": "present",
-          "via": "import",
-          "entry": "apps/desktop/src/api/cloudSkills.ts",
-          "mount": "apps/desktop/src/features/v3/DesktopShellV3.tsx",
+          "via": "route",
+          "entry": "apps/web/app/skills/page.tsx",
+          "mount": "apps/web/app/skills/layout.tsx",
           "ledger": {
             "items": 36,
             "done": 21,
@@ -4487,8 +4565,10 @@
           "verification": null
         },
         "vscode": {
-          "state": "absent",
-          "why": "Nothing under apps/extension-vscode/src installs or runs a skill.",
+          "state": "present",
+          "via": "import",
+          "entry": "apps/extension-vscode/src/features/surfaces/skillAuthoring.ts",
+          "mount": "apps/extension-vscode/src/features/surfaces/capabilityManagement.ts",
           "ledger": {
             "items": 36,
             "done": 11,
@@ -4500,8 +4580,11 @@
           "verification": null
         },
         "chrome": {
-          "state": "absent",
-          "why": "Nothing under apps/extension/src installs or runs a skill.",
+          "state": "partial",
+          "via": "import",
+          "entry": "apps/extension/src/features/cloud-bridge/skillsClient.ts",
+          "mount": "apps/extension/src/side_panel.ts",
+          "missing": "creating, editing or installing a skill. The side panel lists the account's own skills and uses one in a chat.",
           "ledger": {
             "items": 36,
             "done": 1,
@@ -4601,9 +4684,9 @@
         },
         "desktop": {
           "state": "present",
-          "via": "import",
-          "entry": "apps/desktop/src/features/settings/cloud/CloudPluginsSection.tsx",
-          "mount": "apps/desktop/src/features/settings/DesktopCloudSettingsModal.tsx",
+          "via": "route",
+          "entry": "apps/web/app/chat/customize/page.tsx",
+          "mount": "apps/web/app/chat/layout.tsx",
           "ledger": {
             "items": 40,
             "done": 33,
@@ -4645,8 +4728,10 @@
           "verification": null
         },
         "vscode": {
-          "state": "absent",
-          "why": "Nothing under apps/extension-vscode/src installs a plugin.",
+          "state": "present",
+          "via": "import",
+          "entry": "apps/extension-vscode/src/features/surfaces/capabilityManagement.ts",
+          "mount": "apps/extension-vscode/src/features/surfaces/index.ts",
           "ledger": {
             "items": 40,
             "done": 8,
@@ -4739,8 +4824,10 @@
           "verification": null
         },
         "desktop": {
-          "state": "absent",
-          "why": "The public Electron desktop reports localMcp false and uses the hosted connector service.",
+          "state": "present",
+          "via": "import",
+          "entry": "apps/desktop/electron/runtime/developerSessionService.ts",
+          "mount": "apps/desktop/electron/main.ts",
           "ledger": {
             "items": 28,
             "done": 19,
@@ -4752,8 +4839,11 @@
           "verification": null
         },
         "mobile": {
-          "state": "absent",
-          "why": "The capability table records canUseLocalMcp false for mobile and nothing under apps/mobile dials an MCP server.",
+          "state": "partial",
+          "via": "import",
+          "entry": "apps/mobile/src/features/settings/cloud-connectors/AddCustomConnectorModal.tsx",
+          "mount": "apps/mobile/src/features/settings/cloud-connectors/index.tsx",
+          "missing": "a server on the phone. A person adds a remote server as a custom connector, and our server dials it; the phone never does.",
           "ledger": {
             "items": 28,
             "done": 5,
@@ -4765,8 +4855,10 @@
           "verification": null
         },
         "cli": {
-          "state": "unverified",
-          "settledBy": "apps/cli/src/mcp/mod.rs exists, and nothing under this surface's roots was found importing it or declaring it as a module. The file that mounts it, or a spec that reaches it through the shell, would settle this.",
+          "state": "present",
+          "via": "module",
+          "entry": "apps/cli/src/mcp/registry.rs",
+          "mount": "apps/cli/src/mcp/mod.rs",
           "ledger": {
             "items": 28,
             "done": 15,
@@ -4778,8 +4870,10 @@
           "verification": null
         },
         "vscode": {
-          "state": "unverified",
-          "settledBy": "An editor path that dials an MCP server of its own. apps/extension-vscode/src/integrations/localRuntimeClient.ts reaches the CLI runtime, which owns the MCP connection; whether the editor is a client in its own right is not decidable from the tree.",
+          "state": "present",
+          "via": "import",
+          "entry": "apps/extension-vscode/src/features/surfaces/capabilityManagement.ts",
+          "mount": "apps/extension-vscode/src/features/surfaces/index.ts",
           "ledger": {
             "items": 28,
             "done": 9,
@@ -4887,8 +4981,8 @@
         "desktop": {
           "state": "present",
           "via": "import",
-          "entry": "apps/desktop/src/services/approvalResolution.ts",
-          "mount": "apps/desktop/src/services/coworkDispatch.ts",
+          "entry": "apps/web/features/chat/components/approvals/ApprovalInbox.tsx",
+          "mount": "apps/web/features/chat/pages/WebChatPage.tsx",
           "ledger": {
             "items": 31,
             "done": 28,
@@ -4915,8 +5009,10 @@
           "verification": null
         },
         "cli": {
-          "state": "unverified",
-          "settledBy": "apps/cli/src/safety/approval.rs exists, and nothing under this surface's roots was found importing it or declaring it as a module. The file that mounts it, or a spec that reaches it through the shell, would settle this.",
+          "state": "present",
+          "via": "module",
+          "entry": "apps/cli/src/safety/approval.rs",
+          "mount": "apps/cli/src/safety/mod.rs",
           "ledger": {
             "items": 31,
             "done": 28,
@@ -5032,7 +5128,7 @@
           "verification": null
         },
         "cli": {
-          "state": "absent",
+          "state": "not_applicable",
           "why": "The CLI does not render published apps.",
           "ledger": {
             "items": 1,
@@ -5045,7 +5141,7 @@
           "verification": null
         },
         "vscode": {
-          "state": "absent",
+          "state": "not_applicable",
           "why": "The VS Code extension does not render published apps.",
           "ledger": {
             "items": 1,
@@ -5250,10 +5346,11 @@
           "verification": null
         },
         "mobile": {
-          "state": "present",
+          "state": "partial",
           "via": "route",
-          "entry": "apps/mobile/app/(app)/companion/code/[threadId].tsx",
+          "entry": "apps/mobile/app/(app)/cloud-code/index.tsx",
           "mount": "apps/mobile/app/(app)/_layout.tsx",
+          "missing": "sessions on a paired computer. Those screens (apps/mobile/app/(app)/companion/code) are part of Remote Control, which is switched off.",
           "ledger": {
             "items": 112,
             "done": 56,
@@ -5326,6 +5423,114 @@
       }
     },
     {
+      "id": "agi-code-window",
+      "label": "AGI Code window",
+      "group": "developer",
+      "featureId": null,
+      "ledgerItems": [],
+      "ledgerGap": "No ledger criterion describes this window. The coding criteria (sections 66 to 68) describe the hosted Code tab and the CLI, and counting them here would credit the window with work it does not do.",
+      "cells": {
+        "web": {
+          "state": "planned",
+          "document": "docs/product/roadmap.md",
+          "names": "T3 Code's app there is planned",
+          "why": "The website shows cloud Code sessions, not this app. Running AGI Code in a browser is decided (D-2026-12-24-02), for Premium and up (D-2026-12-24-04), and waits for a cost decision.",
+          "ledger": {
+            "items": 0,
+            "done": 0,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "desktop": {
+          "state": "switched_off",
+          "via": "import",
+          "entry": "apps/desktop/electron/agiCode/codeView.ts",
+          "mount": "apps/desktop/electron/agiCode/index.ts",
+          "missing": "the AGI Code server in the installer. An app without it does not show the setting (docs/architecture/desktop.md, 'AGI Code view').",
+          "switch": "apps/desktop/electron/garnishCore.ts",
+          "offAs": "agiCode: false",
+          "ledger": {
+            "items": 0,
+            "done": 0,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "mobile": {
+          "state": "not_applicable",
+          "why": "The window shows a program that runs on the person's computer. The phone opens cloud Code sessions (the Code sessions row).",
+          "ledger": {
+            "items": 0,
+            "done": 0,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "cli": {
+          "state": "not_applicable",
+          "why": "The CLI is the agent the window runs (agi acp), so it has no window of its own.",
+          "ledger": {
+            "items": 0,
+            "done": 0,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "vscode": {
+          "state": "not_applicable",
+          "why": "The extension runs the CLI in the editor itself; the window belongs to AGI Desktop.",
+          "ledger": {
+            "items": 0,
+            "done": 0,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "chrome": {
+          "state": "not_applicable",
+          "why": "A browser extension cannot run the local server the window needs.",
+          "ledger": {
+            "items": 0,
+            "done": 0,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "api": {
+          "state": "not_applicable",
+          "why": "The window talks to a server on the same computer, not to this HTTP surface.",
+          "ledger": {
+            "items": 0,
+            "done": 0,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        }
+      }
+    },
+    {
       "id": "repo-context",
       "label": "Repository context",
       "group": "developer",
@@ -5366,8 +5571,11 @@
       ],
       "cells": {
         "web": {
-          "state": "unverified",
-          "settledBy": "A web path that reads a repository tree. apps/web/lib/github-app.ts reaches GitHub for pull requests, which is not the same as carrying repository context into a turn.",
+          "state": "partial",
+          "via": "import",
+          "entry": "apps/web/features/code/components/CodeComposer.tsx",
+          "mount": "apps/web/features/code/CloudCodePage.tsx",
+          "missing": "a file tree and file search. The person picks a repository and branch for a cloud session, and the agent reads the clone in the sandbox.",
           "ledger": {
             "items": 27,
             "done": 1,
@@ -5379,8 +5587,10 @@
           "verification": null
         },
         "desktop": {
-          "state": "unverified",
-          "settledBy": "apps/desktop/src/features/context-handoff is a directory, not an entry point. A file in it that the surface's shell imports or routes to would settle this, naming both.",
+          "state": "present",
+          "via": "import",
+          "entry": "apps/desktop/electron/runtime/workspacePicker.ts",
+          "mount": "apps/desktop/electron/runtime/dispatcher.ts",
           "ledger": {
             "items": 26,
             "done": 16,
@@ -5405,8 +5615,10 @@
           "verification": null
         },
         "cli": {
-          "state": "unverified",
-          "settledBy": "apps/cli/src/repo is a directory, not an entry point. A file in it that the surface's shell imports or routes to would settle this, naming both.",
+          "state": "present",
+          "via": "module",
+          "entry": "apps/cli/src/repo/workspace.rs",
+          "mount": "apps/cli/src/repo/mod.rs",
           "ledger": {
             "items": 32,
             "done": 16,
@@ -5418,8 +5630,10 @@
           "verification": null
         },
         "vscode": {
-          "state": "unverified",
-          "settledBy": "apps/extension-vscode/src/features/context-handoff is a directory, not an entry point. A file in it that the surface's shell imports or routes to would settle this, naming both.",
+          "state": "present",
+          "via": "import",
+          "entry": "apps/extension-vscode/src/data/contextBuilder.ts",
+          "mount": "apps/extension-vscode/src/data/composerContext.ts",
           "ledger": {
             "items": 26,
             "done": 17,
@@ -5431,7 +5645,7 @@
           "verification": null
         },
         "chrome": {
-          "state": "absent",
+          "state": "not_applicable",
           "why": "A browser extension has no working directory.",
           "ledger": {
             "items": 26,
@@ -5477,7 +5691,7 @@
       "cells": {
         "web": {
           "state": "absent",
-          "why": "The capability table records canUseTerminal false for web.",
+          "why": "A browser tab opens no terminal. A cloud session shows the commands its agent ran; apps/web/features/code/components/LocalTerminal.tsx opens one only for a session on this computer, inside AGI Desktop.",
           "ledger": {
             "items": 9,
             "done": 0,
@@ -5491,8 +5705,8 @@
         "desktop": {
           "state": "present",
           "via": "import",
-          "entry": "apps/desktop/src/features/terminal/Terminal.tsx",
-          "mount": "apps/desktop/src/features/terminal/TerminalWorkspace.tsx",
+          "entry": "apps/web/features/code/components/LocalTerminal.tsx",
+          "mount": "apps/web/features/code/components/LocalSessionPanel.tsx",
           "ledger": {
             "items": 9,
             "done": 2,
@@ -5554,7 +5768,7 @@
           "verification": null
         },
         "chrome": {
-          "state": "absent",
+          "state": "not_applicable",
           "why": "A browser extension has no terminal.",
           "ledger": {
             "items": 9,
@@ -5567,7 +5781,7 @@
           "verification": null
         },
         "api": {
-          "state": "absent",
+          "state": "not_applicable",
           "why": "A terminal is a device capability; the HTTP surface runs commands in a sandbox instead.",
           "ledger": {
             "items": 9,
@@ -5601,8 +5815,11 @@
       ],
       "cells": {
         "web": {
-          "state": "absent",
-          "why": "Nothing under apps/web runs git; the web surface reads pull requests through the GitHub application instead.",
+          "state": "partial",
+          "via": "import",
+          "entry": "apps/web/lib/e2b/runtime.ts",
+          "mount": "apps/web/lib/services/cloud-code-session-service.ts",
+          "missing": "git on the person's computer, and a CI status panel. Git runs only inside a cloud session's sandbox, which makes the branch the pull request comes from.",
           "ledger": {
             "items": 9,
             "done": 2,
@@ -5657,8 +5874,10 @@
           "verification": null
         },
         "vscode": {
-          "state": "unverified",
-          "settledBy": "An editor path that runs git itself. The editor shows diffs through its own decoration provider and delegates the repository to the local runtime, so whether it is a git client is not decidable from the tree.",
+          "state": "present",
+          "via": "import",
+          "entry": "apps/extension-vscode/src/features/sidebar-webview/turnChanges.ts",
+          "mount": "apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts",
           "ledger": {
             "items": 9,
             "done": 5,
@@ -5670,7 +5889,7 @@
           "verification": null
         },
         "chrome": {
-          "state": "absent",
+          "state": "not_applicable",
           "why": "A browser extension has no repository.",
           "ledger": {
             "items": 9,
@@ -5683,7 +5902,7 @@
           "verification": null
         },
         "api": {
-          "state": "absent",
+          "state": "not_applicable",
           "why": "Git runs where the checkout is; the HTTP surface never has one.",
           "ledger": {
             "items": 9,
@@ -5727,8 +5946,8 @@
         "desktop": {
           "state": "present",
           "via": "import",
-          "entry": "apps/desktop/src/features/code/DiffViewer.tsx",
-          "mount": "apps/desktop/src/features/code/CodeWorkspace.tsx",
+          "entry": "apps/web/features/code/code-diff.ts",
+          "mount": "apps/web/features/code/components/CodeChangesPanel.tsx",
           "ledger": {
             "items": 3,
             "done": 3,
@@ -5740,8 +5959,10 @@
           "verification": null
         },
         "mobile": {
-          "state": "unverified",
-          "settledBy": "A mobile screen that renders a diff. apps/mobile/app/(app)/companion/code/[threadId].tsx shows a code thread; whether it renders the patch is not decidable from the file list.",
+          "state": "present",
+          "via": "import",
+          "entry": "apps/mobile/src/features/cloud-code/presentation.ts",
+          "mount": "apps/mobile/src/features/cloud-code/CloudCodeSessionScreen.tsx",
           "ledger": {
             "items": 3,
             "done": 2,
@@ -5868,8 +6089,10 @@
           "verification": null
         },
         "desktop": {
-          "state": "absent",
-          "why": "The desktop renderer's browser automation module (apps/desktop/src/lib/browserAutomation.ts) was unreachable from the shell and was deleted.",
+          "state": "present",
+          "via": "import",
+          "entry": "apps/desktop/electron/browser/browserSteps.ts",
+          "mount": "apps/desktop/electron/runtime/dispatcher.ts",
           "ledger": {
             "items": 32,
             "done": 12,
@@ -5909,8 +6132,10 @@
           "verification": null
         },
         "vscode": {
-          "state": "absent",
-          "why": "Nothing under apps/extension-vscode/src drives a browser.",
+          "state": "present",
+          "via": "import",
+          "entry": "apps/extension-vscode/src/features/surfaces/capabilityManagement.ts",
+          "mount": "apps/extension-vscode/src/features/surfaces/index.ts",
           "ledger": {
             "items": 32,
             "done": 10,
@@ -5922,8 +6147,10 @@
           "verification": null
         },
         "chrome": {
-          "state": "unverified",
-          "settledBy": "apps/extension/src/features/browser-tools is a directory, not an entry point. A file in it that the surface's shell imports or routes to would settle this, naming both.",
+          "state": "present",
+          "via": "import",
+          "entry": "apps/extension/src/features/browser-tools/documentBridge.ts",
+          "mount": "apps/extension/src/background.ts",
           "ledger": {
             "items": 32,
             "done": 23,
@@ -5982,8 +6209,8 @@
         "desktop": {
           "state": "present",
           "via": "import",
-          "entry": "apps/desktop/src/features/v3/useCloudTaskBadge.ts",
-          "mount": "apps/desktop/src/features/v3/Sidebar.tsx",
+          "entry": "apps/web/features/tasks/services/cloud-tasks-client.ts",
+          "mount": "apps/web/features/tasks/index.ts",
           "ledger": {
             "items": 6,
             "done": 2,
@@ -5997,7 +6224,7 @@
         "mobile": {
           "state": "present",
           "via": "route",
-          "entry": "apps/mobile/app/(app)/companion/agent/[id].tsx",
+          "entry": "apps/mobile/app/(app)/tasks.tsx",
           "mount": "apps/mobile/app/(app)/_layout.tsx",
           "ledger": {
             "items": 7,
@@ -6010,8 +6237,10 @@
           "verification": null
         },
         "cli": {
-          "state": "unverified",
-          "settledBy": "apps/cli/src/cloud is a directory, not an entry point. A file in it that the surface's shell imports or routes to would settle this, naming both.",
+          "state": "present",
+          "via": "module",
+          "entry": "apps/cli/src/cloud/code_sessions.rs",
+          "mount": "apps/cli/src/cloud/mod.rs",
           "ledger": {
             "items": 7,
             "done": 2,
@@ -6077,7 +6306,7 @@
       ],
       "cells": {
         "web": {
-          "state": "absent",
+          "state": "not_applicable",
           "why": "A browser cannot start a local process; the capability table records canRunLocalCode false for web.",
           "ledger": {
             "items": 1,
@@ -6092,8 +6321,8 @@
         "desktop": {
           "state": "present",
           "via": "import",
-          "entry": "apps/desktop/src/features/settings/tabs/ModelsKeys/LocalRuntimeSettings.tsx",
-          "mount": "apps/desktop/src/features/settings/tabs/ModelsKeys/index.tsx",
+          "entry": "apps/desktop/electron/runtime/developerSessionService.ts",
+          "mount": "apps/desktop/electron/main.ts",
           "ledger": {
             "items": 1,
             "done": 0,
@@ -6155,8 +6384,8 @@
           }
         },
         "chrome": {
-          "state": "unverified",
-          "settledBy": "apps/extension/src/features/native-bridge is a directory, not an entry point. A file in it that the surface's shell imports or routes to would settle this, naming both.",
+          "state": "not_applicable",
+          "why": "The extension runs no local program of its own; apps/extension/src/features/native-bridge talks to the AGI Desktop app it is paired with.",
           "ledger": {
             "items": 1,
             "done": 0,
@@ -6168,7 +6397,7 @@
           "verification": null
         },
         "api": {
-          "state": "absent",
+          "state": "not_applicable",
           "why": "The HTTP surface is the cloud side of the boundary; a local runtime is by definition not on it.",
           "ledger": {
             "items": 1,
@@ -6194,10 +6423,11 @@
       ],
       "cells": {
         "web": {
-          "state": "present",
+          "state": "partial",
           "via": "import",
-          "entry": "apps/web/lib/byok-providers.ts",
-          "mount": "apps/web/app/docs/byok-env/page.tsx",
+          "entry": "apps/web/features/code/components/CodeComposer.tsx",
+          "mount": "apps/web/features/code/CloudCodePage.tsx",
+          "missing": "a person's own key for chat, which D-2026-09-27-02 declines. Only a cloud Code session asks for one, when its coding agent has no key on our side, and the key stays in that session's sandbox.",
           "ledger": {
             "items": 3,
             "done": 1,
@@ -6209,10 +6439,11 @@
           "verification": null
         },
         "desktop": {
-          "state": "present",
+          "state": "partial",
           "via": "import",
-          "entry": "apps/desktop/src/api/byok.ts",
-          "mount": "apps/desktop/src/features/settings/tabs/ModelsKeys/LocalRuntimeSettings.tsx",
+          "entry": "apps/web/features/code/components/CodeModelPanel.tsx",
+          "mount": "apps/web/features/code/components/LocalModelChip.tsx",
+          "missing": "a field that takes the key. A local Code session lists the models of a key the person saved with agi login; Desktop chats run on Cloud only.",
           "ledger": {
             "items": 3,
             "done": 1,
@@ -6224,8 +6455,8 @@
           "verification": null
         },
         "mobile": {
-          "state": "unverified",
-          "settledBy": "A mobile screen that stores a provider key. apps/mobile/app/(app)/settings/cloud-privacy.tsx names the trust boundary; whether it accepts a key is not decidable from the file list.",
+          "state": "not_applicable",
+          "why": "The phone runs Local and Cloud only and never takes a provider key (apps/mobile/services/failureCopy.ts); docs/product/suite.md keeps Your key out of mobile in version 1.",
           "ledger": {
             "items": 3,
             "done": 0,
@@ -6294,10 +6525,8 @@
           "verification": null
         },
         "api": {
-          "state": "present",
-          "via": "route",
-          "entry": "apps/web/app/api/settings/api-keys/route.ts",
-          "mount": "apps/web/app/layout.tsx",
+          "state": "not_applicable",
+          "why": "No route takes a provider key for a chat turn; apps/web/app/api/settings/api-keys/route.ts manages AGI API keys. The one exception is a coding agent in a cloud Code session that needs the person's own key (harnessNeedsUserCredential in apps/web/lib/e2b/templates.ts).",
           "ledger": {
             "items": 3,
             "done": 0,
@@ -6322,7 +6551,7 @@
       ],
       "cells": {
         "web": {
-          "state": "absent",
+          "state": "not_applicable",
           "why": "A global hotkey needs a host process; a browser tab has none.",
           "ledger": {
             "items": 3,
@@ -6337,8 +6566,8 @@
         "desktop": {
           "state": "present",
           "via": "import",
-          "entry": "apps/desktop/src/hooks/useVoiceHotkey.ts",
-          "mount": "apps/desktop/src/App.tsx",
+          "entry": "apps/desktop/electron/voiceDictation.ts",
+          "mount": "apps/desktop/electron/main.ts",
           "ledger": {
             "items": 3,
             "done": 2,
@@ -6378,7 +6607,7 @@
           "verification": null
         },
         "vscode": {
-          "state": "absent",
+          "state": "not_applicable",
           "why": "A VS Code webview has no microphone.",
           "ledger": {
             "items": 3,
@@ -6404,7 +6633,7 @@
           "verification": null
         },
         "api": {
-          "state": "absent",
+          "state": "not_applicable",
           "why": "A global hotkey is a device capability; the HTTP surface has no keyboard.",
           "ledger": {
             "items": 3,
@@ -6538,7 +6767,7 @@
           "verification": null
         },
         "api": {
-          "state": "absent",
+          "state": "not_applicable",
           "why": "Driving a computer happens on the device; the HTTP surface carries the instruction, not the action.",
           "ledger": {
             "items": 29,
@@ -6563,7 +6792,7 @@
       ],
       "cells": {
         "web": {
-          "state": "absent",
+          "state": "not_applicable",
           "why": "The capability table records canUseFileSystem false for web.",
           "ledger": {
             "items": 2,
@@ -6591,7 +6820,7 @@
           "verification": null
         },
         "mobile": {
-          "state": "absent",
+          "state": "not_applicable",
           "why": "The capability table records canUseFileSystem false for mobile.",
           "ledger": {
             "items": 2,
@@ -6604,8 +6833,10 @@
           "verification": null
         },
         "cli": {
-          "state": "unverified",
-          "settledBy": "apps/cli/src/safety/filesystem_effect.rs exists, and nothing under this surface's roots was found importing it or declaring it as a module. The file that mounts it, or a spec that reaches it through the shell, would settle this.",
+          "state": "present",
+          "via": "module",
+          "entry": "apps/cli/src/safety/filesystem_effect.rs",
+          "mount": "apps/cli/src/safety/mod.rs",
           "ledger": {
             "items": 2,
             "done": 0,
@@ -6617,8 +6848,10 @@
           "verification": null
         },
         "vscode": {
-          "state": "unverified",
-          "settledBy": "apps/extension-vscode/src/features/editor-utilities is a directory, not an entry point. A file in it that the surface's shell imports or routes to would settle this, naming both.",
+          "state": "present",
+          "via": "import",
+          "entry": "apps/extension-vscode/src/platform/applyEdit.ts",
+          "mount": "apps/extension-vscode/src/core/runInlineCommand.ts",
           "ledger": {
             "items": 2,
             "done": 0,
@@ -6630,7 +6863,7 @@
           "verification": null
         },
         "chrome": {
-          "state": "absent",
+          "state": "not_applicable",
           "why": "A browser extension has no filesystem.",
           "ledger": {
             "items": 2,
@@ -6643,7 +6876,7 @@
           "verification": null
         },
         "api": {
-          "state": "absent",
+          "state": "not_applicable",
           "why": "The HTTP surface writes to storage, not to a user's filesystem.",
           "ledger": {
             "items": 2,
@@ -6672,7 +6905,7 @@
       ],
       "cells": {
         "web": {
-          "state": "absent",
+          "state": "not_applicable",
           "why": "A web deployment updates itself; there is nothing for a user to update.",
           "ledger": {
             "items": 6,
@@ -6687,8 +6920,8 @@
         "desktop": {
           "state": "present",
           "via": "import",
-          "entry": "apps/desktop/src/features/updates/useUpdater.ts",
-          "mount": "apps/desktop/src/features/updates/UpdatePill.tsx",
+          "entry": "apps/desktop/electron/desktopAutoUpdate.ts",
+          "mount": "apps/desktop/electron/main.ts",
           "ledger": {
             "items": 6,
             "done": 1,
@@ -6701,7 +6934,7 @@
         },
         "mobile": {
           "state": "unverified",
-          "settledBy": "Whether the store build takes an over-the-air update, which apps/mobile/eas.json would answer.",
+          "settledBy": "A build that received an update. apps/mobile/app.config.js includes expo-updates and an update address, and the stores update the app as well; no store build has been published.",
           "ledger": {
             "items": 6,
             "done": 0,
@@ -6728,8 +6961,10 @@
           "verification": null
         },
         "vscode": {
-          "state": "absent",
-          "why": "The marketplace updates the extension; nothing under apps/extension-vscode/src does.",
+          "state": "present",
+          "via": "import",
+          "entry": "apps/extension-vscode/src/core/hostNotices.ts",
+          "mount": "apps/extension-vscode/src/extension.ts",
           "ledger": {
             "items": 6,
             "done": 1,
@@ -6741,7 +6976,7 @@
           "verification": null
         },
         "chrome": {
-          "state": "absent",
+          "state": "not_applicable",
           "why": "The Chrome Web Store updates the extension; nothing under apps/extension/src does.",
           "ledger": {
             "items": 6,
@@ -6799,9 +7034,9 @@
         },
         "desktop": {
           "state": "present",
-          "via": "import",
-          "entry": "apps/desktop/src/features/v3/AgiWorkScheduled.tsx",
-          "mount": "apps/desktop/src/features/v3/index.ts",
+          "via": "route",
+          "entry": "apps/web/app/chat/schedules/page.tsx",
+          "mount": "apps/web/app/chat/layout.tsx",
           "ledger": {
             "items": 4,
             "done": 4,
@@ -6944,8 +7179,10 @@
           "verification": null
         },
         "cli": {
-          "state": "absent",
-          "why": "Nothing under apps/cli/src lists or talks to an account agent; phase 3 of docs/specs/agi-agents adds agi agents.",
+          "state": "planned",
+          "document": "docs/specs/agi-agents/README.md",
+          "names": "`agi agents` lists, shows status, sends a message",
+          "why": "Nothing under apps/cli/src lists or talks to an account agent; phase 3 adds agi agents.",
           "ledger": {
             "items": 2,
             "done": 1,
@@ -6957,8 +7194,10 @@
           "verification": null
         },
         "vscode": {
-          "state": "absent",
-          "why": "Nothing under apps/extension-vscode/src shows an account agent; phase 3 of docs/specs/agi-agents adds the Agents tree.",
+          "state": "planned",
+          "document": "docs/specs/agi-agents/README.md",
+          "names": "An Agents tree beside cloud tasks",
+          "why": "Nothing under apps/extension-vscode/src shows an account agent; phase 3 adds the Agents tree.",
           "ledger": {
             "items": 2,
             "done": 0,
@@ -6970,8 +7209,10 @@
           "verification": null
         },
         "chrome": {
-          "state": "absent",
-          "why": "Nothing under apps/extension/src shows an account agent; phase 3 of docs/specs/agi-agents adds the side-panel agents.",
+          "state": "planned",
+          "document": "docs/specs/agi-agents/README.md",
+          "names": "A side-panel section listing agents and the inbox",
+          "why": "Nothing under apps/extension/src shows an account agent; phase 3 adds the side-panel agents.",
           "ledger": {
             "items": 2,
             "done": 0,
@@ -7010,7 +7251,7 @@
       ],
       "cells": {
         "web": {
-          "state": "absent",
+          "state": "not_applicable",
           "why": "A hook runs a local program; the capability table records canRunLocalCode false for web.",
           "ledger": {
             "items": 1,
@@ -7023,10 +7264,11 @@
           "verification": null
         },
         "desktop": {
-          "state": "present",
-          "via": "module",
-          "entry": "apps/desktop/src-tauri/src/sys/commands/hooks.rs",
-          "mount": "apps/desktop/src-tauri/src/sys/commands/mod.rs",
+          "state": "partial",
+          "via": "import",
+          "entry": "apps/desktop/electron/runtime/developerSessionService.ts",
+          "mount": "apps/desktop/electron/main.ts",
+          "missing": "a screen that lists or edits hooks. The bundled agi loads a folder's hooks and runs them in local Code sessions; only the retained Tauri code has commands that edit them (apps/desktop/src-tauri/src/sys/commands/hooks.rs), and the public app never loads it.",
           "ledger": {
             "items": 1,
             "done": 0,
@@ -7038,7 +7280,7 @@
           "verification": null
         },
         "mobile": {
-          "state": "absent",
+          "state": "not_applicable",
           "why": "The capability table records canRunLocalCode false for mobile.",
           "ledger": {
             "items": 1,
@@ -7066,8 +7308,10 @@
           "verification": null
         },
         "vscode": {
-          "state": "unverified",
-          "settledBy": "Whether the editor runs hooks itself or inherits them from the local runtime it starts, which apps/extension-vscode/src/integrations/localRuntimePool.ts would answer.",
+          "state": "present",
+          "via": "import",
+          "entry": "apps/extension-vscode/src/features/surfaces/capabilityManagement.ts",
+          "mount": "apps/extension-vscode/src/features/surfaces/index.ts",
           "ledger": {
             "items": 1,
             "done": 0,
@@ -7079,7 +7323,7 @@
           "verification": null
         },
         "chrome": {
-          "state": "absent",
+          "state": "not_applicable",
           "why": "A browser extension cannot run a local program.",
           "ledger": {
             "items": 1,
@@ -7092,7 +7336,7 @@
           "verification": null
         },
         "api": {
-          "state": "absent",
+          "state": "not_applicable",
           "why": "A hook is a local program; the HTTP surface never runs one.",
           "ledger": {
             "items": 1,
@@ -7119,10 +7363,12 @@
       ],
       "cells": {
         "web": {
-          "state": "present",
+          "state": "switched_off",
           "via": "import",
           "entry": "apps/web/features/desktop-host/components/RemoteControlSection.tsx",
           "mount": "apps/web/features/desktop-host/index.ts",
+          "switch": "packages/contracts/types/src/remote-control-release.ts",
+          "offAs": "REMOTE_CONTROL_RELEASE_STATE: RemoteControlReleaseState = 'coming_soon'",
           "ledger": {
             "items": 4,
             "done": 3,
@@ -7134,10 +7380,12 @@
           "verification": null
         },
         "desktop": {
-          "state": "present",
+          "state": "switched_off",
           "via": "import",
           "entry": "apps/desktop/electron/remote/remoteControlService.ts",
           "mount": "apps/desktop/electron/runtime/dispatcher.ts",
+          "switch": "packages/contracts/types/src/remote-control-release.ts",
+          "offAs": "REMOTE_CONTROL_RELEASE_STATE: RemoteControlReleaseState = 'coming_soon'",
           "ledger": {
             "items": 4,
             "done": 3,
@@ -7149,10 +7397,12 @@
           "verification": null
         },
         "mobile": {
-          "state": "present",
+          "state": "switched_off",
           "via": "route",
           "entry": "apps/mobile/app/(app)/companion/index.tsx",
           "mount": "apps/mobile/app/(app)/_layout.tsx",
+          "switch": "apps/mobile/lib/v1FeatureFlags.ts",
+          "offAs": "companion: false",
           "ledger": {
             "items": 4,
             "done": 3,
@@ -7164,10 +7414,12 @@
           "verification": null
         },
         "cli": {
-          "state": "present",
+          "state": "switched_off",
           "via": "module",
           "entry": "apps/cli/src/remote_control/host.rs",
           "mount": "apps/cli/src/remote_control/mod.rs",
+          "switch": "packages/contracts/types/src/remote-control-release.ts",
+          "offAs": "REMOTE_CONTROL_RELEASE_STATE: RemoteControlReleaseState = 'coming_soon'",
           "ledger": {
             "items": 4,
             "done": 0,
@@ -7179,10 +7431,12 @@
           "verification": null
         },
         "vscode": {
-          "state": "present",
+          "state": "switched_off",
           "via": "import",
           "entry": "apps/extension-vscode/src/features/remote-control/remoteControlService.ts",
           "mount": "apps/extension-vscode/src/features/remote-control/index.ts",
+          "switch": "packages/contracts/types/src/remote-control-release.ts",
+          "offAs": "REMOTE_CONTROL_RELEASE_STATE: RemoteControlReleaseState = 'coming_soon'",
           "ledger": {
             "items": 4,
             "done": 0,
@@ -7194,7 +7448,7 @@
           "verification": null
         },
         "chrome": {
-          "state": "absent",
+          "state": "not_applicable",
           "why": "Nothing under apps/extension/src is a remote-control host or client.",
           "ledger": {
             "items": 4,
@@ -7207,10 +7461,12 @@
           "verification": null
         },
         "api": {
-          "state": "present",
+          "state": "switched_off",
           "via": "route",
-          "entry": "apps/web/app/api/devices/heartbeat/route.ts",
+          "entry": "apps/web/app/api/pair/initiate/route.ts",
           "mount": "apps/web/app/layout.tsx",
+          "switch": "packages/contracts/types/src/remote-control-release.ts",
+          "offAs": "REMOTE_CONTROL_RELEASE_STATE: RemoteControlReleaseState = 'coming_soon'",
           "ledger": {
             "items": 4,
             "done": 0,
@@ -7253,8 +7509,8 @@
         "desktop": {
           "state": "present",
           "via": "import",
-          "entry": "apps/desktop/src/stores/triggerStore.ts",
-          "mount": "apps/desktop/src/features/workflows/AutomationBuilder.tsx",
+          "entry": "apps/web/features/schedules/components/ScheduleTriggersPanel.tsx",
+          "mount": "apps/web/features/schedules/components/ScheduleCard.tsx",
           "ledger": {
             "items": 4,
             "done": 3,
@@ -7279,8 +7535,10 @@
           "verification": null
         },
         "cli": {
-          "state": "unverified",
-          "settledBy": "Whether apps/cli/src/agent_events.rs is a trigger source or only a transcript of a run, which its consumers would answer.",
+          "state": "present",
+          "via": "module",
+          "entry": "apps/cli/src/schedules.rs",
+          "mount": "apps/cli/src/lib.rs",
           "ledger": {
             "items": 4,
             "done": 2,
@@ -7292,7 +7550,7 @@
           "verification": null
         },
         "vscode": {
-          "state": "absent",
+          "state": "not_applicable",
           "why": "Nothing under apps/extension-vscode/src declares or fires a trigger.",
           "ledger": {
             "items": 4,
@@ -7362,8 +7620,8 @@
         "desktop": {
           "state": "present",
           "via": "import",
-          "entry": "apps/desktop/src/services/desktopSocialSignIn.ts",
-          "mount": "apps/desktop/src/features/auth/NativeSignInCard.tsx",
+          "entry": "apps/desktop/electron/browserSignIn.ts",
+          "mount": "apps/desktop/electron/main.ts",
           "ledger": {
             "items": 2,
             "done": 2,
@@ -7375,8 +7633,10 @@
           "verification": null
         },
         "mobile": {
-          "state": "unverified",
-          "settledBy": "Whether the mobile sign-in screen offers an organization's identity provider, which apps/mobile/app/(auth)/login.tsx would answer.",
+          "state": "present",
+          "via": "import",
+          "entry": "apps/mobile/src/features/auth/components/MobileSignIn.tsx",
+          "mount": "apps/mobile/app/(auth)/login.tsx",
           "ledger": {
             "items": 2,
             "done": 0,
@@ -7403,8 +7663,8 @@
           "verification": null
         },
         "vscode": {
-          "state": "unverified",
-          "settledBy": "apps/extension-vscode/src/features/account-auth is a directory, not an entry point. A file in it that the surface's shell imports or routes to would settle this, naming both.",
+          "state": "not_applicable",
+          "why": "The extension has no sign-in form: it opens the website's sign-in in the browser (apps/extension-vscode/src/features/account-auth/deviceAuth.ts), where an organization's identity provider is offered.",
           "ledger": {
             "items": 2,
             "done": 0,
@@ -7416,8 +7676,8 @@
           "verification": null
         },
         "chrome": {
-          "state": "unverified",
-          "settledBy": "apps/extension/src/features/auth is a directory, not an entry point. A file in it that the surface's shell imports or routes to would settle this, naming both.",
+          "state": "not_applicable",
+          "why": "The extension has no sign-in form: a person signs in on the website, where an organization's identity provider is offered.",
           "ledger": {
             "items": 2,
             "done": 0,
@@ -7480,8 +7740,8 @@
         "desktop": {
           "state": "present",
           "via": "import",
-          "entry": "apps/desktop/src/features/v3/useWorkspacePolicy.ts",
-          "mount": "apps/desktop/src/features/v3/Sidebar.tsx",
+          "entry": "apps/web/lib/feature-flags/capability-gate.ts",
+          "mount": "apps/web/app/api/me/route.ts",
           "ledger": {
             "items": 8,
             "done": 7,
@@ -7494,7 +7754,7 @@
         },
         "mobile": {
           "state": "unverified",
-          "settledBy": "A mobile path that reads the workspace policy and withholds a control. apps/mobile/app/(app)/settings/workspace.tsx names the workspace; whether it enforces its policy is not decidable from the file list.",
+          "settledBy": "A list of the controls the phone withholds. Fast mode reads the workspace policy (apps/mobile/src/features/model-picker/fastMode.ts); whether any other control does was not read.",
           "ledger": {
             "items": 8,
             "done": 0,
@@ -7534,8 +7794,10 @@
           "verification": null
         },
         "chrome": {
-          "state": "unverified",
-          "settledBy": "apps/extension/src/features/site-policy is a directory, not an entry point. A file in it that the surface's shell imports or routes to would settle this, naming both.",
+          "state": "present",
+          "via": "import",
+          "entry": "apps/extension/src/features/site-policy/store.ts",
+          "mount": "apps/extension/src/background.ts",
           "ledger": {
             "items": 8,
             "done": 1,
@@ -7590,8 +7852,10 @@
           "verification": null
         },
         "desktop": {
-          "state": "unverified",
-          "settledBy": "A desktop path that withholds a model the workspace disallows. apps/desktop/src/features/v3/useWorkspacePolicy.ts reads the policy; whether the model picker consumes it is not decidable from the file list.",
+          "state": "present",
+          "via": "import",
+          "entry": "apps/web/lib/services/model-policy-gate.ts",
+          "mount": "apps/web/lib/managed-compute-gate.ts",
           "ledger": {
             "items": 2,
             "done": 2,
@@ -7647,7 +7911,7 @@
         },
         "chrome": {
           "state": "unverified",
-          "settledBy": "Whether the side panel offers a model choice at all, and if so whether it filters it.",
+          "settledBy": "Whether the model list the side panel offers (apps/extension/src/features/cloud-bridge/managedModelPicker.ts) leaves out models the workspace turned off. The panel reads the list from /api/llm/v1/models and filters nothing for policy itself.",
           "ledger": {
             "items": 2,
             "done": 0,
@@ -7702,8 +7966,8 @@
         "desktop": {
           "state": "present",
           "via": "import",
-          "entry": "apps/desktop/src/services/desktopCloudConnectorInstall.ts",
-          "mount": "apps/desktop/src/features/settings/DesktopCloudSettingsModal.tsx",
+          "entry": "apps/web/features/plugins/server/directory/install-gate.ts",
+          "mount": "apps/web/app/api/plugins/uploads/route.ts",
           "ledger": {
             "items": 1,
             "done": 1,
@@ -7715,8 +7979,10 @@
           "verification": null
         },
         "mobile": {
-          "state": "unverified",
-          "settledBy": "Whether apps/mobile/services/connectors.ts refuses a connector the workspace disallows rather than only listing what the server returns.",
+          "state": "present",
+          "via": "import",
+          "entry": "apps/mobile/services/connectors.ts",
+          "mount": "apps/mobile/src/features/settings/cloud-connectors/ConnectorDetailScreen.tsx",
           "ledger": {
             "items": 1,
             "done": 0,
@@ -7728,8 +7994,8 @@
           "verification": null
         },
         "cli": {
-          "state": "absent",
-          "why": "The CLI has no connectors, so it has nothing to restrict.",
+          "state": "unverified",
+          "settledBy": "Whether agi connectors shows a connector the workspace turned off differently from one that is only disconnected (apps/cli/src/cloud/connectors.rs). The server refuses its tools either way.",
           "ledger": {
             "items": 1,
             "done": 1,
@@ -7756,7 +8022,7 @@
           "verification": null
         },
         "chrome": {
-          "state": "absent",
+          "state": "not_applicable",
           "why": "The extension has no connectors, so it has nothing to restrict.",
           "ledger": {
             "items": 1,
@@ -7811,8 +8077,10 @@
           "verification": null
         },
         "desktop": {
-          "state": "unverified",
-          "settledBy": "A desktop path that creates or refuses a share link. Nothing under apps/desktop/src was found doing either.",
+          "state": "present",
+          "via": "route",
+          "entry": "apps/web/app/api/share/route.ts",
+          "mount": "apps/web/app/layout.tsx",
           "ledger": {
             "items": 2,
             "done": 2,
@@ -7840,7 +8108,7 @@
         },
         "cli": {
           "state": "absent",
-          "why": "Nothing under apps/cli/src creates a share link.",
+          "why": "Nothing under apps/cli/src creates a share link; agi shares lists the links the account already has and revokes one (apps/cli/src/cloud/shares.rs).",
           "ledger": {
             "items": 2,
             "done": 0,
@@ -7852,7 +8120,7 @@
           "verification": null
         },
         "vscode": {
-          "state": "absent",
+          "state": "not_applicable",
           "why": "Nothing under apps/extension-vscode/src creates a share link.",
           "ledger": {
             "items": 2,
@@ -7922,8 +8190,10 @@
           "verification": null
         },
         "desktop": {
-          "state": "absent",
-          "why": "Nothing under apps/desktop/src reads the audit log; the desktop only uploads automation audit rows through apps/desktop/src/services/automationAuditOutbox.ts, and the log is read on the web surface.",
+          "state": "present",
+          "via": "import",
+          "entry": "apps/web/features/settings/components/AuditLogPanel.tsx",
+          "mount": "apps/web/features/settings/sections/SecuritySection.tsx",
           "ledger": {
             "items": 2,
             "done": 2,
@@ -7935,7 +8205,7 @@
           "verification": null
         },
         "mobile": {
-          "state": "absent",
+          "state": "not_applicable",
           "why": "Nothing under apps/mobile reads the audit log; administration happens on the web surface.",
           "ledger": {
             "items": 2,
@@ -7963,7 +8233,7 @@
           "verification": null
         },
         "vscode": {
-          "state": "absent",
+          "state": "not_applicable",
           "why": "Nothing under apps/extension-vscode/src reads the audit log.",
           "ledger": {
             "items": 2,
@@ -7976,7 +8246,7 @@
           "verification": null
         },
         "chrome": {
-          "state": "absent",
+          "state": "not_applicable",
           "why": "Nothing under apps/extension/src reads the audit log.",
           "ledger": {
             "items": 2,
@@ -8036,8 +8306,8 @@
         "desktop": {
           "state": "present",
           "via": "import",
-          "entry": "apps/desktop/src/features/v3/LocalCloudToggle.tsx",
-          "mount": "apps/desktop/src/features/v3/Sidebar.tsx",
+          "entry": "apps/web/lib/runtime/memory-capability.ts",
+          "mount": "apps/web/features/chat/components/Composer/ChatComposerNew.tsx",
           "ledger": {
             "items": 4,
             "done": 2,
@@ -8065,7 +8335,7 @@
         },
         "cli": {
           "state": "unverified",
-          "settledBy": "apps/cli/src/trust is a directory, not an entry point. A file in it that the surface's shell imports or routes to would settle this, naming both.",
+          "settledBy": "Whether the workspace policy the CLI reads (apps/cli/src/cloud/workspace_policy.rs) limits cloud sessions as well as local ones.",
           "ledger": {
             "items": 5,
             "done": 1,
@@ -8185,8 +8455,10 @@
           "verification": null
         },
         "desktop": {
-          "state": "absent",
-          "why": "Administration is a web surface; nothing under apps/desktop/src reaches an administrative route.",
+          "state": "present",
+          "via": "route",
+          "entry": "apps/web/app/workspace/page.tsx",
+          "mount": "apps/web/app/workspace/layout.tsx",
           "ledger": {
             "items": 40,
             "done": 34,
@@ -8293,7 +8565,7 @@
           "verification": null
         },
         "desktop": {
-          "state": "absent",
+          "state": "not_applicable",
           "why": "The Electron window loads the hosted web app, whose managed turns the server routes, so an override applies. The Rust resolver behind the internal Tauri build has no operatorRouteOrder (AutoRoutingRequest in crates/agiworkforce-model-registry/src/lib.rs has no such field), so a route override never reaches a Rust-side routing decision. D-2026-12-08-09 keeps the server canonical for managed routing.",
           "ledger": {
             "items": 1,
@@ -8306,7 +8578,7 @@
           "verification": null
         },
         "mobile": {
-          "state": "absent",
+          "state": "not_applicable",
           "why": "Mobile has no routing code of its own; managed turns go to the server, which applies the override.",
           "ledger": {
             "items": 1,
@@ -8319,7 +8591,7 @@
           "verification": null
         },
         "cli": {
-          "state": "absent",
+          "state": "not_applicable",
           "why": "CLI managed turns go to /api/llm/v1/chat/completions, where the server applies the override, but the CLI chooses the model key on the client (apps/cli/src/lib.rs, resolve_auto_model in the Rust registry, which has no operatorRouteOrder). A route override is not affected; a generation override that changes which model Auto picks would not reach the CLI's own choice.",
           "ledger": {
             "items": 1,
@@ -8332,7 +8604,7 @@
           "verification": null
         },
         "vscode": {
-          "state": "absent",
+          "state": "not_applicable",
           "why": "The extension sends managed turns to the server, which applies the override; it holds no routing code of its own.",
           "ledger": {
             "items": 1,
@@ -8345,7 +8617,7 @@
           "verification": null
         },
         "chrome": {
-          "state": "absent",
+          "state": "not_applicable",
           "why": "The extension sends managed turns to the server, which applies the override; it holds no routing code of its own.",
           "ledger": {
             "items": 1,

@@ -5,6 +5,7 @@ import path from 'node:path';
 import test from 'node:test';
 
 import {
+  CELL_STATES,
   CONCEPT_REGISTRY_PATH,
   FEATURE_REGISTRY_PATH,
   MAP_PATH,
@@ -21,11 +22,14 @@ import {
 } from './check-surface-feature-matrix.mjs';
 import {
   LEDGER_PATH,
+  STATE_LABELS,
+  countStates,
   deriveCell,
   generate,
   ledgerContradiction,
   ledgerRollup,
   verificationFor,
+  withLedgerJudgement,
 } from './generate-surface-feature-matrix.mjs';
 
 const roots = [];
@@ -40,6 +44,9 @@ const SURFACES = ['web', 'cli'];
 const ENTRY = 'apps/web/features/chat/ChatPage.tsx';
 const MOUNT = 'apps/web/features/chat/index.ts';
 const WORKFLOW = '.github/workflows/deploy-production.yml';
+const BRANCH_WORK = 'docs/work/branches.md';
+const SWITCH = 'packages/contracts/types/src/release.ts';
+const SPEC = 'docs/specs/composer/README.md';
 const REGISTRY = { work: { label: 'Work', maturity: 'beta' } };
 
 function ledgerItem(id, cells) {
@@ -54,6 +61,8 @@ const LEDGER = [
 function baseMap(overrides = {}) {
   return {
     why: 'Where each feature lives.',
+    reviewedOn: '2026-12-26',
+    branchWork: BRANCH_WORK,
     surfaceNotes: { web: 'The web application.', cli: 'The command line.' },
     releaseWorkflows: { web: WORKFLOW, cli: null },
     groups: [{ id: 'core', title: 'Core' }],
@@ -85,6 +94,9 @@ function scaffold(map, { stale, mountSource, ledger = LEDGER, records = [] } = {
     "export const FEATURE_MATURITIES = [\n  'experimental',\n  'beta',\n  'general_availability',\n  'deprecated',\n] as const;\n",
   );
   write(root, WORKFLOW, 'name: deploy\n');
+  write(root, BRANCH_WORK, '# Branches\n');
+  write(root, SWITCH, "export const COMPOSER_RELEASE:\n  ReleaseState = 'coming_soon';\n");
+  write(root, SPEC, '# Composer\n\nPhase 3 adds `agi chat`, a composer\nin the terminal.\n');
   write(root, ENTRY, 'export function ChatPage() {}\n');
   write(root, MOUNT, mountSource ?? "export { ChatPage } from './ChatPage';\n");
   write(root, LEDGER_PATH, `${ledger.map((item) => JSON.stringify(item)).join('\n')}\n`);
@@ -392,4 +404,185 @@ test('the vocabularies are read from the tree, not restated here', () => {
     'general_availability',
     'deprecated',
   ]);
+});
+
+const stateOf = (root, surface) => generate(root).matrix.features[0].cells[surface].state;
+
+const switchedOff = (offAs) => {
+  const map = baseMap();
+  Object.assign(map.features[0].surfaces.web.reach, { switch: SWITCH, offAs });
+  return map;
+};
+
+const planned = (plan) => {
+  const map = baseMap();
+  map.features[0].surfaces.cli = {
+    planned: {
+      document: SPEC,
+      names: '`agi chat`, a composer in the',
+      why: 'Nothing yet.',
+      ...plan,
+    },
+  };
+  return map;
+};
+
+test('every state has a label and a list of what its cell owes', () => {
+  assert.deepEqual(Object.keys(CELL_STATES).sort(), Object.keys(STATE_LABELS).sort());
+});
+
+test('a cell behind a switch reads switched off and names the switch', () => {
+  const root = scaffold(switchedOff("COMPOSER_RELEASE: ReleaseState = 'coming_soon'"));
+  assert.deepEqual(collectViolations(root), []);
+  assert.equal(stateOf(root, 'web'), 'switched_off');
+  const { markdown } = generate(root);
+  assert.match(markdown, /\| Chat \| beta \| Switched off \|/);
+  assert.match(markdown, /switched off\. .*Off in `packages\/contracts\/types\/src\/release\.ts`/);
+});
+
+test('a switched-off cell fails the day its switch no longer reads off', () => {
+  const violations = collectViolations(scaffold(switchedOff("COMPOSER_RELEASE = 'released'")));
+  assert.equal(violations.length, 1);
+  assert.match(violations[0], /no longer reads/);
+});
+
+test('a switched-off cell with a missing switch file, or none named, fails', () => {
+  const gone = switchedOff('off');
+  gone.features[0].surfaces.web.reach.switch = 'packages/gone.ts';
+  assert.ok(
+    collectViolations(scaffold(gone)).some((v) => /switch "packages\/gone.ts" is not/.test(v)),
+  );
+
+  const unnamed = switchedOff('off');
+  delete unnamed.features[0].surfaces.web.reach.switch;
+  assert.ok(collectViolations(scaffold(unnamed)).some((v) => /carries no switch/.test(v)));
+});
+
+test('a misspelled reach key fails instead of reading as present', () => {
+  const map = baseMap();
+  map.features[0].surfaces.web.reach.swtich = SWITCH;
+  const violations = collectViolations(scaffold(map));
+  assert.equal(violations.length, 1);
+  assert.match(violations[0], /reach holds \["swtich"\]/);
+});
+
+test('code under roots the shipped app never loads reads internal only', () => {
+  const root = scaffold(baseMap({ internalRoots: { web: ['apps/web/features/'] } }));
+  assert.deepEqual(collectViolations(root), []);
+  assert.equal(stateOf(root, 'web'), 'internal_only');
+  assert.match(generate(root).markdown, /internal only\. .*The shipped app never loads it\./);
+});
+
+test('an entry that shipped code mounts is not internal, and a bad internal root fails', () => {
+  const reach = { via: 'import', entry: 'old/lib/a.ts', mount: 'shell/main.ts' };
+  assert.equal(deriveCell({ reach }, ['old/']).state, 'present');
+
+  const violations = collectViolations(
+    scaffold(baseMap({ internalRoots: { web: ['apps/gone/'], tv: ['apps/web/'] } })),
+  );
+  assert.ok(violations.some((violation) => /"apps\/gone\/" is not a directory/.test(violation)));
+  assert.ok(violations.some((violation) => /internalRoots names "tv"/.test(violation)));
+});
+
+test('a planned cell names a document that names the work', () => {
+  const root = scaffold(planned());
+  assert.deepEqual(collectViolations(root), []);
+  assert.equal(stateOf(root, 'cli'), 'planned');
+  assert.match(generate(root).markdown, /planned\. Nothing yet\. Named in `docs\/specs/);
+});
+
+test('a planned cell fails when its document is gone, silent or not a plan', () => {
+  const only = (plan) => {
+    const violations = collectViolations(scaffold(planned(plan)));
+    assert.equal(violations.length, 1);
+    return violations[0];
+  };
+  assert.match(only({ document: 'docs/specs/gone.md' }), /which is gone/);
+  assert.match(only({ names: 'agi paint' }), /does not name the work/);
+  assert.match(only({ document: BRANCH_WORK }), /is not under/);
+  assert.match(only({ document: RENDERED_PATH }), /names this matrix/);
+  assert.match(only({ why: '' }), /carries no why/);
+});
+
+test('an absent cell reads not applicable only when the ledger says so for every criterion', () => {
+  assert.equal(stateOf(scaffold(baseMap()), 'cli'), 'not_applicable');
+
+  const missing = [
+    ledgerItem('S1.01', { web: { s: 'done' }, cli: { s: 'n/a' } }),
+    ledgerItem('S1.02', { web: { s: 'done' }, cli: { s: 'missing' } }),
+  ];
+  assert.equal(stateOf(scaffold(baseMap(), { ledger: missing }), 'cli'), 'absent');
+
+  const absent = { state: 'absent', why: 'No composer.' };
+  assert.equal(withLedgerJudgement(absent, rollup()).state, 'absent');
+  const present = { state: 'present' };
+  assert.equal(withLedgerJudgement(present, rollup({ items: 1, 'n/a': 1 })).state, 'present');
+});
+
+test('a person can say a feature does not apply where the ledger is mixed', () => {
+  const map = baseMap();
+  map.features[0].surfaces.cli = { notApplicable: 'A terminal has no composer.' };
+  const ledger = [
+    ledgerItem('S1.01', { web: { s: 'done' }, cli: { s: 'n/a' } }),
+    ledgerItem('S1.02', { web: { s: 'done' }, cli: { s: 'missing' } }),
+  ];
+  const root = scaffold(map, { ledger });
+  assert.deepEqual(collectViolations(root), []);
+  assert.equal(stateOf(root, 'cli'), 'not_applicable');
+
+  map.features[0].surfaces.cli = { notApplicable: ' ' };
+  assert.ok(collectViolations(scaffold(map, { ledger })).some((v) => /carries no why/.test(v)));
+});
+
+test('the new states answer to the ledger as code or as no code', () => {
+  for (const state of ['switched_off', 'internal_only']) {
+    assert.equal(
+      ledgerContradiction(state, rollup({ items: 1, missing: 1 })),
+      'ledger-has-no-support',
+    );
+  }
+  for (const state of ['planned', 'not_applicable']) {
+    assert.equal(ledgerContradiction(state, rollup({ items: 1, done: 1 })), 'ledger-says-present');
+  }
+});
+
+test('the page counts each state per surface', () => {
+  const { matrix, markdown } = generate(scaffold(baseMap()));
+  const counts = countStates(matrix.features, SURFACES);
+  assert.deepEqual(counts.present, { web: 1, cli: 0 });
+  assert.deepEqual(counts.not_applicable, { web: 0, cli: 1 });
+  assert.match(markdown, /\| Present \| 1 \| 0 \| 1 \|/);
+});
+
+test('the page carries the date of the map and links the branch document', () => {
+  const { markdown } = generate(scaffold(baseMap()));
+  assert.match(markdown, /Last updated: 2026-12-26/);
+  assert.match(markdown, /\[branches\.md\]\(\.\.\/work\/branches\.md\)/);
+
+  const violations = collectViolations(
+    scaffold(baseMap({ reviewedOn: 'today', branchWork: 'docs/work/gone.md' })),
+  );
+  assert.ok(violations.some((violation) => /reviewedOn is not a date/.test(violation)));
+  assert.ok(violations.some((violation) => /branchWork "docs\/work\/gone.md"/.test(violation)));
+});
+
+test('a row the ledger does not describe says so instead of borrowing criteria', () => {
+  const map = baseMap();
+  map.features[0].ledgerItems = [];
+  map.features[0].ledgerGap = 'No criterion describes this window.';
+  assert.deepEqual(collectViolations(scaffold(map)), []);
+
+  map.features[0].ledgerItems = ['S1.01'];
+  assert.ok(collectViolations(scaffold(map)).some((v) => /it stands alone/.test(v)));
+});
+
+test('a crate-private module and an extension page script are mounts', () => {
+  const root = scaffold(baseMap());
+  write(root, 'cli/src/lib.rs', 'pub(crate) mod approval;\n// mod other;\n');
+  write(root, 'ext/src/options.html', '<script type="module" src="./options.js"></script>\n');
+  const reaches = (entry, mount, via) => mountReachesEntry({ repoRoot: root, entry, mount, via });
+  assert.equal(reaches('cli/src/approval.rs', 'cli/src/lib.rs', 'module'), true);
+  assert.equal(reaches('cli/src/other.rs', 'cli/src/lib.rs', 'module'), false);
+  assert.equal(reaches('ext/src/options.ts', 'ext/src/options.html', 'script'), true);
+  assert.equal(reaches('ext/src/popup.ts', 'ext/src/options.html', 'script'), false);
 });
