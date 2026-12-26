@@ -96,7 +96,7 @@ describe('the overflow menu', () => {
 describe('surface rows', () => {
   it('carries the tree item label, description and inline actions into the pick', () => {
     const item = new vscode.TreeItem('Migrate the ledger');
-    item.description = 'Running · updated 2m ago';
+    item.description = 'Running, updated 2m ago';
     item.tooltip = 'Waiting for approval\nrun_command';
     item.iconPath = new vscode.ThemeIcon('cloud');
     item.contextValue = 'cloudRunPendingApproval';
@@ -104,8 +104,8 @@ describe('surface rows', () => {
     const [row] = buildSurfaceRows([item], CLOUD_TASK_ROW_ACTIONS);
 
     expect(row?.label).toBe('$(cloud) Migrate the ledger');
-    expect(row?.description).toBe('Running · updated 2m ago');
-    expect(row?.detail).toBe('Waiting for approval · run_command');
+    expect(row?.description).toBe('Running, updated 2m ago');
+    expect(row?.detail).toBe('Waiting for approval, run_command');
     expect(row?.buttons).toHaveLength(2);
   });
 
@@ -301,6 +301,20 @@ describe('the CLI capability adapter', () => {
     expect(remoteControlSlashDescription('released')).toBe(
       "Continue this window's sessions from your phone",
     );
+  });
+
+  it('puts the commands people reach for first and the rest by name', () => {
+    const names = slashMenuEntries([]).map((entry) => entry.name);
+    expect(names.slice(0, 6)).toEqual([
+      '/model',
+      '/plan',
+      '/compact',
+      '/rewind',
+      '/clear',
+      '/resume',
+    ]);
+    const rest = names.slice(6);
+    expect(rest).toEqual([...rest].sort((left, right) => left.localeCompare(right)));
   });
 
   it('keeps a listed command only when VS Code can run it, and serves aliases once', () => {

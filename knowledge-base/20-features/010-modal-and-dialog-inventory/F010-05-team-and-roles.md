@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F010-05 Team and roles
 
@@ -128,7 +129,7 @@ From reading the code. Not a test result.
 **Not available**
 
 - CLI: no team, invite, role or ownership command was found in the CLI command list read.
-- VS Code and Chrome: not applicable per brief; the VS Code 'Code: Invite Friends' command was not opened and is not counted as workspace invites.
+- VS Code and Chrome: not applicable per brief; the VS Code 'AGI Code: Invite Friends' command was not opened and is not counted as workspace invites.
 
 ## 4. Required behaviour
 

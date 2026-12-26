@@ -79,7 +79,7 @@ export function localModelPickerRows(
   return models.map((model) => ({
     id: model.id,
     label: model.id,
-    description: `${PROVIDER_DISPLAY[model.provider].label} · On device`,
+    description: `${PROVIDER_DISPLAY[model.provider].label}, On device`,
   }));
 }
 
@@ -228,7 +228,7 @@ function getPickerCapabilityLabel(modelId: string, lock: ModelLock | undefined):
         ? `${getBillingPlanPricing(plan).label} plan`
         : `${getBillingPlanPricing(plan).label} plan and up`;
   const bestFor = getModelMetadataById(modelId)?.bestFor[0] ?? '';
-  return [planLabel, bestFor].filter((part) => part !== undefined && part !== '').join(' · ');
+  return [planLabel, bestFor].filter((part) => part !== undefined && part !== '').join(', ');
 }
 
 /**
@@ -404,7 +404,7 @@ export function buildGroupedQuickPickItems(
         lock === undefined ? (providerId ? codiconForProvider(providerId) : '$(robot)') : '$(lock)';
       const item: GroupedQuickPickItem = {
         label: `${codicon} ${opt.label}`,
-        description: descriptionParts.join(' · '),
+        description: descriptionParts.join(', '),
         modelId: opt.id,
         ...(lock === undefined ? {} : { disabled: true, lock }),
       };
@@ -551,7 +551,7 @@ function autoChoiceModelId(choice: RoutingProfileChoice): string {
 const AUTO_CHOICE_ROWS = ROUTING_PROFILE_CHOICE_OPTIONS.map((option) => ({
   id: autoChoiceModelId(option.choice),
   choice: option.choice,
-  label: option.choice === 'auto' ? option.label : `Auto · ${option.label}`,
+  label: option.choice === 'auto' ? option.label : `Auto, ${option.label}`,
   description: option.description,
   selection:
     option.choice === 'auto' ? 'auto' : (autoAliasForRoutingProfile(option.choice) ?? 'auto'),

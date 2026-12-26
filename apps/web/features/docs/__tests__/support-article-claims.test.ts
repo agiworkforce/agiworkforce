@@ -471,8 +471,13 @@ describe('current CLI help articles distinguish implementation from release avai
   it('keeps VS Code account-key controls separate from model-provider keys', () => {
     const setup = repoText('apps', 'extension-vscode', 'src', 'core', 'commandSetup.ts');
     const manifest = JSON.parse(repoText('apps', 'extension-vscode', 'package.json')) as {
-      contributes: { commands: Array<{ command: string; title: string }> };
+      contributes: { commands: Array<{ command: string; category?: string; title: string }> };
     };
+    // The Command Palette shows a command as its category, a colon and its title.
+    const paletteNames = manifest.contributes.commands.map(({ command, category, title }) => ({
+      command,
+      name: category === undefined ? title : `${category}: ${title}`,
+    }));
     for (const [command, label] of [
       ['explain', 'Explain Selection'],
       ['fix', 'Fix Issue'],
@@ -481,12 +486,10 @@ describe('current CLI help articles distinguish implementation from release avai
       ['setApiKey', 'Set API Key'],
       ['clearApiKey', 'Clear API Key'],
     ]) {
-      expect(manifest.contributes.commands).toContainEqual(
-        expect.objectContaining({
-          command: `agi-workforce.${command}`,
-          title: `${PRODUCT_NAMES.code}: ${label}`,
-        }),
-      );
+      expect(paletteNames).toContainEqual({
+        command: `agi-workforce.${command}`,
+        name: `${PRODUCT_NAMES.code}: ${label}`,
+      });
       expect(setup).toContain(`register('agi-workforce.${command}',`);
     }
     const start = setup.indexOf("register('agi-workforce.setApiKey',");
@@ -503,7 +506,7 @@ describe('current CLI help articles distinguish implementation from release avai
     );
     const article = collapsed('content/support/vscode-extension.md');
     expect(article).toContain(
-      '**Set API Key** and **Clear API Key** manage the AGI account API key.',
+      '**AGI Code: Set API Key** and **AGI Code: Clear API Key** manage the AGI account API key.',
     );
     expect(article).toContain(canonicalSupportUrl('/help/byok-provider-keys'));
     expect(article).not.toMatch(
@@ -522,9 +525,17 @@ describe('current CLI help articles distinguish implementation from release avai
       'editorUtilities.ts',
     );
     const inline = repoText('apps', 'extension-vscode', 'src', 'core', 'runInlineCommand.ts');
-    expect(setup).toContain('await runEditorUtility(buildExplainSelectionPrompt(targetRange));');
+    // A menu passes the file it was opened in; only a range may stand in for the selection.
+    expect(setup).toContain(
+      'function rangeArgument(value: unknown): vscode.Range | undefined {\n  return value instanceof vscode.Range ? value : undefined;\n}',
+    );
+    expect(setup).toContain(
+      'await runEditorUtility(buildExplainSelectionPrompt(rangeArgument(targetRange)));',
+    );
     for (const command of ['fix', 'refactor', 'tests']) {
-      expect(setup).toContain(`await runInlineCommand(context, '${command}', targetRange);`);
+      expect(setup).toContain(
+        `await runInlineCommand(context, '${command}', rangeArgument(targetRange));`,
+      );
     }
     expect(explain).toContain(
       'const range = targetRange ?? (editor.selection.isEmpty ? undefined : editor.selection);',

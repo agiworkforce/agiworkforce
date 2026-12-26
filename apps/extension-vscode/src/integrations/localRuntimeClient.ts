@@ -12,6 +12,7 @@ import type {
   BackgroundCommandReadResponse,
   CheckpointDiffResponse,
   CheckpointFileResponse,
+  CheckpointSectionsResponse,
   CheckpointListResponse,
   ChildTaskStopParams,
   ChildTaskStopResponse,
@@ -532,6 +533,14 @@ const checkpointDiffSchema = z.object({
   ),
   outsideFiles: z.array(z.string().max(4_096)).max(10_000).optional(),
 }) satisfies z.ZodType<CheckpointDiffResponse>;
+
+const checkpointSectionsSchema = z.object({
+  applied: z.array(z.string().max(4_096)).max(10_000),
+  conflicted: z
+    .array(z.object({ path: z.string().max(4_096), reason: z.string().max(20_000) }))
+    .max(10_000),
+  preview: z.boolean(),
+}) satisfies z.ZodType<CheckpointSectionsResponse>;
 
 const checkpointFileSchema = z.object({
   threadId: z.string(),
@@ -1197,6 +1206,36 @@ const approvalQuestionSchema = z
   .nullish()
   .catch(undefined);
 
+/** What an approval shows beyond its text. A field that does not parse is left out, never guessed. */
+const approvalShownFields = {
+  command: z.string().max(100_000).optional().catch(undefined),
+  fileChanges: z
+    .array(
+      z.object({
+        path: z.string().min(1).max(8_192),
+        oldText: z.string().max(1_000_000).nullable(),
+        newText: z.string().max(1_000_000),
+      }),
+    )
+    .optional()
+    .catch(undefined),
+  askReason: z
+    .enum([
+      'permission_mode',
+      'policy_rule',
+      'saved_rule',
+      'untrusted_folder',
+      'protected_path',
+      'outside_folder',
+      'sensitive_file',
+      'repeated_action',
+      'agent_request',
+      'always_asks',
+    ])
+    .optional()
+    .catch(undefined),
+} as const;
+
 const approvalRequestedEventSchema = z.object({
   threadId: z.string().min(1),
   turnId: z.string().min(1),
@@ -1214,6 +1253,7 @@ const approvalRequestedEventSchema = z.object({
   alwaysAllowSaved: z.boolean().optional().catch(undefined),
   requiresExplicitDecision: z.boolean().optional().catch(undefined),
   question: approvalQuestionSchema,
+  ...approvalShownFields,
 });
 const threadReconnectResponseSchema = z.object({
   activeTurn: z
@@ -1234,6 +1274,7 @@ const threadReconnectResponseSchema = z.object({
             alwaysAllowSaved: z.boolean().optional().catch(undefined),
             requiresExplicitDecision: z.boolean().optional().catch(undefined),
             question: approvalQuestionSchema,
+            ...approvalShownFields,
           }),
         )
         .default([]),
@@ -2020,6 +2061,27 @@ export class LocalRuntimeClient {
       throw new Error('The CLI returned a checkpoint for a different turn.');
     }
     return response;
+  }
+
+  /**
+   * Reverses what one turn did to these files and nothing else. A file that has moved on from the
+   * turn is reported as conflicted and left as it is. With `preview` nothing changes.
+   */
+  async revertTurnFiles(
+    threadId: string,
+    turnId: string,
+    paths: readonly string[],
+    preview: boolean,
+  ): Promise<CheckpointSectionsResponse> {
+    const connection = await this.readyConnection();
+    return checkpointSectionsSchema.parse(
+      await connection.request(DEVELOPER_SESSION_TABLE.methods.CHECKPOINT_REVERT, {
+        threadId,
+        turnId,
+        sections: paths.map((path) => ({ path })),
+        preview,
+      }),
+    );
   }
 
   /**

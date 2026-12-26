@@ -13,11 +13,11 @@ basis: "code inspection"
 second_reader: "10 of 13 sampled statements were correct; the others were corrected on this page"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
-corrected_on: "2026-12-25"
+corrected_on: "2026-12-26"
 ---
 # F110-09 Cloud coding sessions
 
-A coding session can run in a managed cloud sandbox on a GitHub repository. A local session can be handed to it from the CLI (agi code handoff) or from VS Code (Code: Continue in the Cloud), and a cloud branch can be brought back with agi resume --teleport or VS Code's Bring the branch in. It works only when managed Code is switched on. Design-to-code and review decks are not built.
+A coding session can run in a managed cloud sandbox on a GitHub repository. A local session can be handed to it from the CLI (agi code handoff) or from VS Code (AGI Code: Continue in the Cloud), and a cloud branch can be brought back with agi resume --teleport or VS Code's Bring the branch in. It works only when managed Code is switched on. Design-to-code and review decks are not built.
 
 Area: [110. Cross-product experiences to include in the product map](README.md). Requirement items: [S110.12](../../10-requirements/capabilities/110-cross-product-experiences-to-include-in-the-product-map.md#s11012), [S110.13](../../10-requirements/capabilities/110-cross-product-experiences-to-include-in-the-product-map.md#s11013), [S110.22](../../10-requirements/capabilities/110-cross-product-experiences-to-include-in-the-product-map.md#s11022), [S110.23](../../10-requirements/capabilities/110-cross-product-experiences-to-include-in-the-product-map.md#s11023).
 
@@ -54,7 +54,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 **Use cases**
 
 - From the CLI: push the branch, run agi code handoff, review what moves, confirm.
-- In VS Code run 'Code: Continue in the Cloud', type a task, confirm the review.
+- In VS Code run 'AGI Code: Continue in the Cloud', type a task, confirm the review.
 - On web open /code, pick a repository and start a task.
 - In VS Code pick a cloud session and choose 'Bring the branch in'.
 
@@ -65,7 +65,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 - Web (and desktop's hosted web app): /code page, button 'Start the task' (apps/web/app/code/page.tsx; apps/web/features/code/code-surface.ts:131).
 - CLI: `agi code start|handoff|list|show|open|approvals|approve|reject` (apps/cli/src/lib.rs:3033-3190) and `agi resume --teleport` (lib.rs:917-926).
 - CLI chat: /continue-with-cloud, /fork-cloud, /managed-cloud (claude_parity.rs:247-249). This is a different thing: it moves a chat transcript from Local or BYOK to Managed mode, not a code session.
-- VS Code: command 'Code: Continue in the Cloud' (apps/extension-vscode/package.json:592-594); the session picker has 'Continue here', 'Bring the branch in' and 'Open on web' (cloudCodeSessions.ts:81, 215-232).
+- VS Code: command 'AGI Code: Continue in the Cloud' (apps/extension-vscode/package.json:592-594); the session picker has 'Continue here', 'Bring the branch in' and 'Open on web' (cloudCodeSessions.ts:81, 215-232).
 - Mobile: Cloud Code sessions list, new session sheet and changes sheet (apps/mobile/src/features/cloud-code/*).
 - Chrome: not found.
 
@@ -290,7 +290,7 @@ What has actually been seen by a person is in the Status table above. This secti
   - Expected: Overwrite confirmation lists the file; declining leaves the tree unchanged.
 - **VS Code continue signed out**
   1. Sign out.
-  2. Run Code: Continue in the Cloud.
+  2. Run AGI Code: Continue in the Cloud.
   - Expected: Warning to sign in; no session.
 
 **Where to look when it fails**

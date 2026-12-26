@@ -1,1 +1,1 @@
-export { AgiCodeLensProvider } from './codeLensProvider';
+export { AgiCodeLensProvider, enclosingDeclaration } from './codeLensProvider';

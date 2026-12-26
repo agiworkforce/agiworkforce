@@ -1,10 +1,27 @@
 {
  "S54.01": {
-  "labels": [],
+  "labels": [
+   {
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Customize"
+   },
+   {
+    "file": "apps/extension-vscode/src/features/surfaces/surfaceMenu.ts",
+    "text": "Skills"
+   },
+   {
+    "file": "apps/extension-vscode/src/features/surfaces/surfaceMenu.ts",
+    "text": "Connectors"
+   },
+   {
+    "file": "apps/extension-vscode/src/features/surfaces/surfaceMenu.ts",
+    "text": "Plugins"
+   }
+  ],
   "needs": "the AGI CLI connected to this window",
-  "note": "No 'Customize' wording exists anywhere in apps/extension-vscode (searched case-insensitively). Skills, Connectors and Plugins are separate rows in the sidebar More menu (apps/extension-vscode/src/features/surfaces/surfaceMenu.ts), and Connectors is not in the Settings nav. The closest single place is Settings > Integrations, which holds Plugins and Skills but not Connectors.",
-  "reachable": "unsure",
-  "where": ""
+  "note": "Customize is a part of the menu that opens and closes, not a page of its own. Settings > Integrations also holds Plugins and Skills, but not Connectors.",
+  "reachable": "yes",
+  "where": "More > Customize"
  },
  "S54.02": {
   "labels": [
@@ -24,7 +41,7 @@
   "needs": "the AGI CLI connected to this window; an installed plugin to see rows (otherwise it reads 'No plugins are installed yet')",
   "note": "The plugin list itself shows installed plugins only; the available-plugin list is reached through the marketplace browser, so Expected's 'available' is only partly visible in this list. Also reachable at Settings > Integrations > Plugins, which has a Manage plugins button.",
   "reachable": "yes",
-  "where": "More > Plugins"
+  "where": "More > Customize > Plugins"
  },
  "S54.03": {
   "labels": [
@@ -44,7 +61,7 @@
   "needs": "the AGI CLI connected to this window",
   "note": "Settings > Integrations also lists Plugins and Skills as separate nav buttons, which is a second route to the same pair.",
   "reachable": "yes",
-  "where": "More > Skills (the Skills row sits directly above Plugins)"
+  "where": "More > Customize > Skills (the Skills row sits directly above Plugins)"
  },
  "S54.14": {
   "labels": [
@@ -60,7 +77,7 @@
   "needs": "an installed plugin that includes skills; the AGI CLI connected to this window",
   "note": "Usable depends on the skill: a plugin skill shows ', not allowed yet' until it is consented, and the Turn on or Turn off button only appears for consented skills, so usability is not shown on the plugin row itself.",
   "reachable": "yes",
-  "where": "More > Plugins, then read the Skills: line under an installed plugin; then More > Skills"
+  "where": "More > Customize > Plugins, then read the Skills: line under an installed plugin; then More > Customize > Skills"
  },
  "S54.24": {
   "labels": [
@@ -76,6 +93,6 @@
   "needs": "an installed plugin; the AGI CLI connected to this window",
   "note": "The same toggle also appears as an icon button on the plugin row, with tooltips Turn off and Turn on. Do not use the Remove entry, which uninstalls the plugin.",
   "reachable": "yes",
-  "where": "More > Plugins > click the installed plugin row > Turn off (or Turn on)"
+  "where": "More > Customize > Plugins > click the installed plugin row > Turn off (or Turn on)"
  }
 }

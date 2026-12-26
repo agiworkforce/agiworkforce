@@ -3,21 +3,21 @@
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Remote Control"
+    "text": "AGI Code: Remote Control"
    },
    {
-    "file": "packages/ui/i18n/locales/en/vscode.json",
-    "text": "Pair a phone"
+    "file": "packages/contracts/types/src/remote-control-release.ts",
+    "text": "Remote Control is coming soon."
    },
    {
-    "file": "packages/ui/i18n/locales/en/vscode.json",
-    "text": "Remote Control: waiting for your phone"
+    "file": "apps/extension-vscode/src/features/surfaces/surfaceMenu.ts",
+    "text": "/remote-control"
    }
   ],
-  "needs": "a trusted folder open in VS Code, an AGI account signed in, and a phone with the AGI Mobile app signed in to the same account",
-  "note": "The phone-side pairing and watching/approving happen in the Mobile app, whose code is outside this folder, so only the desktop side was checked. The panel title was not confirmed in the code.",
+  "needs": "none",
+  "note": "The pairing panel, its QR code and its steps are in the code (apps/extension-vscode/src/features/remote-control/index.ts), but the command stops before them while REMOTE_CONTROL_RELEASE_STATE is 'coming_soon' (packages/contracts/types/src/remote-control-release.ts).",
   "reachable": "yes",
-  "where": "Command Palette (Cmd+Shift+P) > Code: Remote Control. The same command is also typed in the chat as /remote-control. The panel shows the Pair a phone link."
+  "where": "Command Palette (Cmd+Shift+P) > AGI Code: Remote Control, or /remote-control in the chat. Today both only show the note \"Remote Control is coming soon.\"; no phone can be paired."
  },
  "S109.22": {
   "labels": [
@@ -35,7 +35,7 @@
    }
   ],
   "needs": "Ollama or LM Studio installed on this computer (to see the running state); with neither installed, the not-running row still appears",
-  "note": "The health rows are shown inside the model menu only, not as a separate status indicator; the generic Code: Show Subsystem Health command (apps/extension-vscode/package.json) covers subsystems in general and was not confirmed to list the local runtime. The Auto label is the default text on the model button; the model button's hover title is Model. Whether the rows appear when the local runtime is not started at all (before the first model list loads) was not verified.",
+  "note": "The health rows are shown inside the model menu only, not as a separate status indicator; the generic AGI Code: Show Subsystem Health command (apps/extension-vscode/package.json) covers subsystems in general and was not confirmed to list the local runtime. The Auto label is the default text on the model button; the model button's hover title is Model. Whether the rows appear when the local runtime is not started at all (before the first model list loads) was not verified.",
   "reachable": "yes",
   "where": "Chat panel > model button (shows Auto) > On this device group. Ollama and LM Studio status rows appear in that group."
  }
