@@ -1,11 +1,9 @@
--- Reversal of 0489: drops the three list indexes.
+-- Reversal of 0489: drops the two feedback indexes.
 --
--- WHAT THIS COSTS: no data. The feedback inbox and the conversation list still
--- work and read their tables in full.
+-- WHAT THIS COSTS: no data. The feedback inbox still works and reads its table in full.
 
 begin;
 
-drop index if exists public.support_conversations_recent;
 drop index if exists public.feedback_support_ticket;
 drop index if exists public.feedback_reports_recent;
 
