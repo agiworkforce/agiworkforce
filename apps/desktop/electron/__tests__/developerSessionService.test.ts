@@ -2682,7 +2682,7 @@ describe('developer session runtime', () => {
     expect(children[0]?.written.find((entry) => entry.method === 'turn/start')?.params).toEqual({
       threadId: thread.id,
       input: [
-        { type: 'text', text: 'look at this', text_elements: [] },
+        { type: 'text', text: 'look at this', text_elements: [], typed: true },
         { type: 'image', image_url: 'data:image/png;base64,AAAA' },
       ],
       cwd: root.path,
@@ -2889,7 +2889,7 @@ describe('developer session runtime', () => {
     expect(turnId).toBe('turn-1');
     expect(children[0]?.written.find((entry) => entry.method === 'turn/steer')?.params).toEqual({
       threadId: thread.id,
-      input: [{ type: 'text', text: 'use the other file', text_elements: [] }],
+      input: [{ type: 'text', text: 'use the other file', text_elements: [], typed: true }],
       expectedTurnId: 'turn-1',
     });
     expect(events.at(-1)?.event).toEqual({

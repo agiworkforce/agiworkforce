@@ -119,8 +119,9 @@ impl std::fmt::Debug for ChildTaskSink {
 /// with the next tool results rather than after the turn's last reply.
 pub struct SteeredInput {
     pub text: String,
-    /// The parts of `text` the person typed, as the client sent them.
-    pub typed: Vec<String>,
+    /// The parts of `text` the client marked as typed by the person, `None`
+    /// when it marked none.
+    pub typed: Option<Vec<String>>,
     pub images: Vec<models::ContentBlock>,
 }
 

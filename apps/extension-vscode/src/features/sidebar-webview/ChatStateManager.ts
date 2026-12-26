@@ -259,6 +259,7 @@ import {
   type ContextMenuItemState,
   type EditorContextChip,
   type EditorContextSnapshot,
+  editorContextInput,
 } from '../../data/composerContext';
 import { searchMentionTargets } from '../../data/mentionSearch';
 import {
@@ -296,7 +297,8 @@ import { t, tPlural } from '../../l10n';
 import { connectionFailureMessage } from '../../utils/accountRefusal';
 import { hasUnsavedNotebook, openTurnChanges, writtenFilePath } from './turnChanges';
 import { openPathReference, openWorkspaceFileDiff, type PathReferenceTarget } from '../path-links';
-import { buildCustomInstructionInput } from '../instructions';
+import { typedTextInput } from '../../data/typedTextInput';
+import { buildCustomInstructionInputs } from '../instructions';
 import { clearActiveCloudProject } from '../projects/activeProject';
 import { OPEN_PROJECT_COMMAND } from '../projects/projectsTree';
 import { resolveStartSuggestions, type StartSuggestions } from './startSuggestions';
@@ -5736,7 +5738,7 @@ export class ChatStateManager {
 
   private _typedTextInputs(text: string, browseWeb: boolean): UserInput[] {
     return [
-      { type: 'text', text, text_elements: [] },
+      typedTextInput(text),
       ...(browseWeb
         ? [{ type: 'text' as const, text: WEB_SEARCH_REQUEST, text_elements: [] }]
         : []),
@@ -6185,7 +6187,7 @@ export class ChatStateManager {
         this._activeProjectSeq += 1;
         if (this._postActiveProject(turnAccount)) void this.refreshAccountPresentation();
         const styleInput = outputStyleInput(this._context.globalState);
-        const customInstructionInput = buildCustomInstructionInput(this._context, {
+        const customInstructionInputs = buildCustomInstructionInputs(this._context, {
           project: activeProject ?? null,
           projectAppliedByRuntime: thread.trustMode === 'managed',
         });
@@ -6209,11 +6211,7 @@ export class ChatStateManager {
           cwd,
         );
         const contextFiles = await contextFilesForWorkspace(cwd, editorContext.contextFiles);
-        const editorContextInputs: UserInput[] = editorContext.texts.map((text) => ({
-          type: 'text',
-          text,
-          text_elements: [],
-        }));
+        const editorContextInputs = editorContext.texts.map(editorContextInput);
         const routingProfile = routingProfileForModel(requestedModel);
         if (this._draftDisallowedTools !== undefined && !this._disallowedTools.has(thread.id)) {
           this._disallowedTools.set(thread.id, this._draftDisallowedTools);
@@ -6234,7 +6232,7 @@ export class ChatStateManager {
           threadId: thread.id,
           cwd,
           input: [
-            ...(customInstructionInput === undefined ? [] : [customInstructionInput]),
+            ...customInstructionInputs,
             ...(styleInput === undefined ? [] : [styleInput]),
             ...typedInputs,
             ...(memoryCommandInput === undefined ? [] : [memoryCommandInput]),

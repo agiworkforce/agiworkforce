@@ -2000,7 +2000,7 @@ describe('ChatStateManager local turn lifecycle', () => {
     expect(harness.runtime.steerTurn).toHaveBeenCalledWith({
       threadId: 'thread-1',
       expectedTurnId: 'turn-1',
-      input: [{ type: 'text', text: 'Adjust course', text_elements: [] }],
+      input: [{ type: 'text', text: 'Adjust course', text_elements: [], typed: true }],
     });
     expect(harness.runtime.startTurn).toHaveBeenCalledOnce();
     expect(harness.posted).toContainEqual({
@@ -2302,7 +2302,7 @@ describe('ChatStateManager local turn lifecycle', () => {
     expect(harness.runtime.startTurn.mock.calls[1]?.[0]).toEqual(
       expect.objectContaining({
         input: expect.arrayContaining([
-          { type: 'text', text: 'New epoch prompt', text_elements: [] },
+          { type: 'text', text: 'New epoch prompt', text_elements: [], typed: true },
         ]),
       }),
     );
@@ -3323,16 +3323,21 @@ describe('ChatStateManager local turn lifecycle', () => {
     await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
     const params = harness.runtime.startTurn.mock.calls[0]?.[0] as {
       contextFiles: string[];
-      input: Array<{ type: string; text?: string }>;
+      input: Array<{ type: string; text?: string; typed?: boolean }>;
     };
     expect(params.contextFiles).toContain(path.join(root, 'src/app.ts'));
     const texts = params.input
       .filter((part) => part.type === 'text')
       .map((part) => part.text ?? '');
     expect(
-      texts.some((text) => text.startsWith('Selected from src/app.ts (typescript), lines 1-3:')),
+      texts.some((text) => text.includes('Selected from src/app.ts (typescript), lines 1-3:')),
     ).toBe(true);
     expect(texts.some((text) => text.includes('b is not defined'))).toBe(true);
+    const typed = params.input.filter((part) => part.typed === true);
+    expect(typed.map((part) => part.text)).toEqual(['What is this?']);
+    for (const text of texts.filter((text) => text !== 'What is this?')) {
+      expect(text).toMatch(/<untrusted_editor_context>[^]*<\/untrusted_editor_context>$/u);
+    }
     harness.emit({
       type: 'turn_completed',
       threadId: 'thread-1',
@@ -4991,7 +4996,7 @@ describe('ChatStateManager local turn lifecycle', () => {
     await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
     expect(harness.runtime.startTurn).toHaveBeenCalledWith(
       expect.objectContaining({
-        input: [{ type: 'text', text: 'Explain this diagram', text_elements: [] }],
+        input: [{ type: 'text', text: 'Explain this diagram', text_elements: [], typed: true }],
       }),
     );
     expect(harness.posted).not.toContainEqual({ type: 'attachmentsConsumed' });
@@ -5051,7 +5056,7 @@ describe('ChatStateManager local turn lifecycle', () => {
     await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
     expect(harness.runtime.startTurn).toHaveBeenCalledWith(
       expect.objectContaining({
-        input: [{ type: 'text', text: 'Summarize the attachment', text_elements: [] }],
+        input: [{ type: 'text', text: 'Summarize the attachment', text_elements: [], typed: true }],
       }),
     );
     harness.emit({

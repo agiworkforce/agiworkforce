@@ -3363,7 +3363,7 @@ export async function compactDeveloperThread(
 
 function turnInput(text: string, images: readonly string[] = []): unknown[] {
   return [
-    ...(text === '' ? [] : [{ type: 'text', text, text_elements: [] }]),
+    ...(text === '' ? [] : [{ type: 'text', text, text_elements: [], typed: true }]),
     ...images.map((image) => ({ type: 'image', image_url: image })),
   ];
 }

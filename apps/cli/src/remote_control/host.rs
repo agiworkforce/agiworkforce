@@ -283,7 +283,7 @@ pub async fn relayable_thread<H: DeveloperSessionHost>(host: &H, thread_id: &str
 }
 
 fn user_text(text: &str) -> Value {
-    json!([{ "type": "text", "text": text, "text_elements": [] }])
+    json!([{ "type": "text", "text": text, "text_elements": [], "typed": true }])
 }
 
 fn fit_payload(payload: &mut Value) {

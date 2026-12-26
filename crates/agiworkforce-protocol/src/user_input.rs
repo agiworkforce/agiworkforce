@@ -45,6 +45,13 @@ pub enum UserInput {
         /// and resume without mutating the literal text.
         #[serde(default)]
         text_elements: Vec<TextElement>,
+        /// True for words the person wrote themselves. A client leaves it out of
+        /// text it adds, such as a file, a selection or a project's name. Only
+        /// marked text can permit a step; from a client that marks none, the
+        /// text can only set limits.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        typed: Option<bool>,
     },
     /// Pre‑encoded data: URI image.
     Image { image_url: String },

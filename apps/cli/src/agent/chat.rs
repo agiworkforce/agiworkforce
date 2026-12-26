@@ -3705,7 +3705,9 @@ impl TurnHost for TurnHostAdapter<'_> {
             .map(|source| (source.0)())
             .unwrap_or_default();
         for input in steered {
-            self.session.auto_review.person_said(&input.typed);
+            self.session
+                .auto_review
+                .hear_message(input.typed.as_deref(), &input.text);
             let mut blocks = input.images;
             if !input.text.is_empty() {
                 blocks.push(ContentBlock::Text { text: input.text });
@@ -5894,7 +5896,7 @@ mod tests {
                 .unwrap()
                 .drain(..)
                 .map(|text| crate::agent::SteeredInput {
-                    typed: vec![text.to_string()],
+                    typed: Some(vec![text.to_string()]),
                     text: text.to_string(),
                     images: Vec::new(),
                 })

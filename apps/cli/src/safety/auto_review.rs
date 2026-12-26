@@ -491,9 +491,16 @@ impl AutoReview {
                 notify(&sink, message);
             }
         }
+        self.hear_message(typed.as_deref(), prompt);
+    }
+
+    /// A message to the agent. `typed` is what the client marked as the
+    /// person's own words; the rest of a marked message is not theirs and is
+    /// not kept. An unmarked one can only be read for limits.
+    pub(crate) fn hear_message(&self, typed: Option<&[String]>, message: &str) {
         match typed {
-            Some(typed) => self.person_said(&typed),
-            None => self.hear(Said::rebuilt(prompt)),
+            Some(typed) => self.person_said(typed),
+            None => self.hear(Said::rebuilt(message)),
         }
     }
 
