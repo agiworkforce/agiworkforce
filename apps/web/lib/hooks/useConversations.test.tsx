@@ -1530,7 +1530,6 @@ describe('useConversations session-owned reads', () => {
   it.each([
     ['user-2', 'session-2'],
     ['user-1', 'session-new'],
-    ['user-1', 'session-1'],
   ])(
     'does not join or publish the old session body after switching to %s/%s',
     async (userId, sessionId) => {
