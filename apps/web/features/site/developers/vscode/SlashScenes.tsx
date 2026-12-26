@@ -51,9 +51,7 @@ export const SLASH_SCENES: Record<string, SlashScene> = {
     reply: (
       <>
         <p>An empty name leaves a comma with nothing after it.</p>
-        <p>
-          The edit trims the name and falls back to a plain Hello. Accept or reject it in the diff.
-        </p>
+        <p>The edit trims the name and falls back to a plain Hello.</p>
       </>
     ),
   },

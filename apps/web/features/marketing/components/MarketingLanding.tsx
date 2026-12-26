@@ -479,7 +479,7 @@ export function MarketingLanding() {
             <CodeBox
               name={PRODUCT_NAMES.code}
               href="/agi-code"
-              words="In the terminal and in VS Code, it reads your repository, edits files, runs tests in a sandbox and shows the diff before anything lands. Sessions resume and fork, and the CLI can run offline on local models."
+              words="In the terminal and in VS Code, it reads your repository, edits files, runs tests in a sandbox and shows the diff. Sessions resume and fork, and the CLI can run offline on local models."
             />
             <AppsBox
               name="Integrations"

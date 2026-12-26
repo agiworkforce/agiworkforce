@@ -14,13 +14,17 @@ import {
   Play,
   Plus,
   Search,
-  Slash,
 } from 'lucide-react';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 import {
   PreviewRoot,
   TrafficLights,
 } from '@/features/marketing/components/app-preview/AppPreviews';
+import {
+  EditorPanel,
+  proposedTab,
+  type EditorPanelChange,
+} from '@/features/marketing/components/app-preview/EditorPanel';
 import { AgiMark } from '@shared/components/agi/AgiMark';
 import { CodeLine } from './CodeTokens';
 import styles from './editor-scene.module.css';
@@ -51,7 +55,7 @@ export function EditorScene({
   file,
   symbol,
   lines,
-  chat,
+  change,
   children,
   overlay,
   operable = false,
@@ -59,7 +63,8 @@ export function EditorScene({
   file: string;
   symbol?: string;
   lines: readonly EditorLine[];
-  chat: 'panel' | 'native';
+  /** The file change the extension's own panel asks about. Without it, the scene shows `@agi`. */
+  change?: Omit<EditorPanelChange, 'file'>;
   /** What the chat side shows. */
   children: ReactNode;
   overlay?: ReactNode;
@@ -81,27 +86,23 @@ export function EditorScene({
         </span>
         <PanelRight className="agi-app-icon agi-app-quiet" />
       </div>
-      <div className="agi-app-editor" data-chat={chat}>
+      <div className="agi-app-editor" data-chat={change ? 'panel' : 'native'}>
         <div className="agi-app-activity" aria-hidden={hidden}>
           <Files className="agi-app-icon agi-app-icon--lg" />
           <Search className="agi-app-icon agi-app-icon--lg" />
           <GitBranch className="agi-app-icon agi-app-icon--lg" />
           <Play className="agi-app-icon agi-app-icon--lg" />
           <Blocks className="agi-app-icon agi-app-icon--lg" />
-          <span className={chat === 'panel' ? 'agi-app-activity-on' : undefined}>
+          <span className={change ? 'agi-app-activity-on' : undefined}>
             <AgiMark className="agi-app-mark" />
           </span>
         </div>
-        <div className="agi-app-view">
-          {chat === 'panel' ? (
-            <div className="agi-app-view-head" aria-hidden={hidden}>
-              <AgiMark className="agi-app-mark" />
-              <span className="agi-app-pill">Cloud</span>
-              <Plus className="agi-app-icon agi-app-end" />
-              <History className="agi-app-icon" />
-              <MoreHorizontal className="agi-app-icon" />
-            </div>
-          ) : (
+        {change ? (
+          <EditorPanel change={{ file, ...change }} hidden={hidden}>
+            {children}
+          </EditorPanel>
+        ) : (
+          <div className="agi-app-view">
             <div className="agi-app-view-head" aria-hidden={hidden}>
               <MessageSquare className="agi-app-icon" />
               <span className="agi-app-view-title">Chat</span>
@@ -109,34 +110,27 @@ export function EditorScene({
               <History className="agi-app-icon" />
               <MoreHorizontal className="agi-app-icon" />
             </div>
-          )}
-          <div className="agi-app-view-thread">{children}</div>
-          <div className="agi-app-view-composer" aria-hidden={hidden}>
-            <span className="agi-app-view-placeholder">
-              {chat === 'panel' ? 'Describe a task…' : 'Ask about the code in this workspace'}
-            </span>
-            <div className="agi-app-view-bar">
-              {chat === 'panel' ? (
-                <Plus className="agi-app-icon" />
-              ) : (
+            <div className="agi-app-view-thread">{children}</div>
+            <div className="agi-app-view-composer" aria-hidden={hidden}>
+              <span className="agi-app-view-placeholder">Ask about the code in this workspace</span>
+              <div className="agi-app-view-bar">
                 <AtSign className="agi-app-icon" />
-              )}
-              <Slash className="agi-app-icon" />
-              <span className="agi-app-pill">
-                <AgiMark className="agi-app-mark agi-app-mark--sm" />
-                Auto
-              </span>
-              <span className="agi-app-view-send agi-app-end">
-                <ArrowUp className="agi-app-icon" />
-              </span>
+                <span className="agi-app-pill">
+                  <AgiMark className="agi-app-mark agi-app-mark--sm" />
+                  Auto
+                </span>
+                <span className="agi-app-view-send agi-app-end">
+                  <ArrowUp className="agi-app-icon" />
+                </span>
+              </div>
             </div>
           </div>
-        </div>
+        )}
         <div className="agi-app-code">
           <div className="agi-app-code-tabs" aria-hidden={hidden}>
             <span data-active="true">
               <FileText className="agi-app-icon agi-app-icon--sm" />
-              {file}
+              {change ? proposedTab(file) : file}
             </span>
           </div>
           <span className="agi-app-crumbs" aria-hidden={hidden}>

@@ -2,7 +2,7 @@
   "version": 1,
   "generatedBy": "scripts/build-support-corpus.mjs",
   "documentCount": 52,
-  "chunkCount": 318,
+  "chunkCount": 324,
   "documents": [
     {
       "id": "account-security",
@@ -954,7 +954,7 @@
       ],
       "platforms": ["cli", "linux", "macos", "vscode", "windows"],
       "description": "Which instruction files the CLI reads before a session, how repository memory works and how VS Code sets instructions.",
-      "updated": "2026-10-12",
+      "updated": "2026-12-26",
       "source": "content/support/custom-instructions.md",
       "onPhone": true,
       "chunks": [
@@ -970,14 +970,14 @@
           "ordinal": 1,
           "heading": "Repository memory",
           "headingPath": "Custom instructions for the CLI and VS Code › Repository memory",
-          "text": "Notes the agent should keep for a repository are saved in `CLAUDE.md` at the\nrepository root. In VS Code, run **Remember for This Repository** to add one;\nit tells you which file it saved to. Notes for every repository go in\n`~/.agiworkforce/CLAUDE.md` in Local mode, `CLAUDE.byok.md` on your own key and\n`CLAUDE.managed.md` in Managed mode, so a note saved in one mode never reaches\nanother. Each note can be up to 4,000 characters."
+          "text": "Notes the agent should keep for a repository are saved in `CLAUDE.md` at the\nrepository root. In VS Code, run **AGI Code: Remember for This Repository** to\nadd one; it tells you which file it saved to. Notes for every repository go in\n`~/.agiworkforce/CLAUDE.md` in Local mode, `CLAUDE.byok.md` on your own key and\n`CLAUDE.managed.md` in Managed mode, so a note saved in one mode never reaches\nanother. Each note can be up to 4,000 characters."
         },
         {
           "id": "custom-instructions#2",
           "ordinal": 2,
           "heading": "Instructions set in VS Code",
           "headingPath": "Custom instructions for the CLI and VS Code › Instructions set in VS Code",
-          "text": "VS Code Settings also has instruction boxes for all workspaces and for the\ncurrent one, up to 8,000 characters each. The workspace box replaces the\ngeneral one when it has text, and whichever applies is sent with every\nmessage. The Settings panel lists the instruction files it found in the\nworkspace folder."
+          "text": "Run **AGI Code: Open Settings**, or choose **Settings** in the More menu, and open\n**Instructions & editor**. It has two boxes: **Host default** for all workspaces and **Workspace override** for the\ncurrent one, up to 8,000 characters each. The workspace box replaces the\ngeneral one when it has text, and whichever applies is sent with every\nmessage. The Settings panel lists the instruction files it found in the\nworkspace folder."
         }
       ]
     },
@@ -1689,7 +1689,7 @@
         "search files"
       ],
       "description": "How to find, open, delete and restore your uploads, generated files and artifacts in the Library.",
-      "updated": "2026-12-13",
+      "updated": "2026-12-26",
       "source": "content/support/library.md",
       "onPhone": true,
       "chunks": [
@@ -1733,7 +1733,7 @@
           "ordinal": 5,
           "heading": "The Library on other surfaces",
           "headingPath": "Find your files and artifacts in the Library › The Library on other surfaces",
-          "text": "The CLI has no Library browser: a terminal session reaches generated files\nthrough the filesystem it already runs in. The VS Code extension shows\nartifacts in its own tree, and the Chrome extension's side panel shows the\nartifacts of the open conversation; neither opens the Library."
+          "text": "The CLI has no Library browser: a terminal session reaches generated files\nthrough the filesystem it already runs in. The VS Code extension lists\nartifacts under **Artifacts** in its More menu, and the Chrome extension's side panel shows the\nartifacts of the open conversation; neither opens the Library."
         }
       ]
     },
@@ -2413,7 +2413,7 @@
         "ticket"
       ],
       "description": "How to tell the AGI team something is broken, or what you would like, from each app, and what a report includes.",
-      "updated": "2026-12-04",
+      "updated": "2026-12-26",
       "source": "content/support/report-a-problem.md",
       "onPhone": true,
       "chunks": [
@@ -2436,7 +2436,7 @@
           "ordinal": 2,
           "heading": "Report from other apps",
           "headingPath": "Report a problem or send feedback › Report from other apps",
-          "text": "- **AGI Mobile:** open Settings, tap the info button at the top, then\n  **Report App Issue**. In an older app version it is a row of Settings. In\n  Local mode it opens your email app instead.\n- **AGI CLI:** type `/bug` followed by a description, or `/feedback` for\n  anything else.\n- **VS Code extension:** run **Code: Help** from the Command Palette and choose **Send feedback**. Use\n  **Export diagnostics** in the same menu to save a redacted report you can\n  attach to an email.\n- **Chrome extension:** open the extension options and choose **Contact\n  support**. **Export diagnostics** in the options saves a redacted report."
+          "text": "- **AGI Mobile:** open Settings, tap the info button at the top, then\n  **Report App Issue**. In an older app version it is a row of Settings. In\n  Local mode it opens your email app instead.\n- **AGI CLI:** type `/bug` followed by a description, or `/feedback` for\n  anything else.\n- **VS Code extension:** run **AGI Code: Help** from the Command Palette and choose\n  **Send feedback**. Use **Export diagnostics** in the same menu to save a\n  redacted report you can attach to an email.\n- **Chrome extension:** open the extension options and choose **Contact\n  support**. **Export diagnostics** in the options saves a redacted report."
         },
         {
           "id": "report-a-problem#3",
@@ -3330,11 +3330,22 @@
         "own key",
         "restricted mode",
         "workspace trust",
-        "retry"
+        "retry",
+        "modes",
+        "plan",
+        "ask first",
+        "edit and run",
+        "bypass permissions",
+        "allow",
+        "deny",
+        "keep",
+        "undo",
+        "commands",
+        "chats"
       ],
       "platforms": ["vscode"],
-      "description": "How to open AGI Code chat in the VS Code sidebar or an editor tab, what it needs before it can answer and which models Free can use.",
-      "updated": "2026-12-05",
+      "description": "How to open AGI Code chat in VS Code, choose a model and a mode, answer a permission question and keep or undo what a reply changed.",
+      "updated": "2026-12-26",
       "source": "content/support/vscode-chat.md",
       "onPhone": true,
       "chunks": [
@@ -3350,7 +3361,7 @@
           "ordinal": 1,
           "heading": "Open the chat",
           "headingPath": "Chat in VS Code › Open the chat",
-          "text": "Click the **AGI Code** icon in the activity bar to open chat in the sidebar. You\ncan also run **AGI Code: Open Chat** from the command palette. The keyboard\nshortcut is Cmd+Shift+A on macOS and Ctrl+Shift+A on Windows and Linux. When the\neditor cursor is on a change AGI proposed, the shortcut accepts that change\ninstead.\n\nFor a chat beside your code, run **AGI Code: Open Chat in Editor**. Each time you\nrun it, a new tab opens, titled AGI Chat, AGI Chat 2 and so on. Set\n**agiWorkforce.chatLocation** to **editor** to make **AGI Code: Open Chat** open\nan editor tab instead of the sidebar. If **agiWorkforce.useTerminal** is on, that\ncommand runs the AGI CLI in the terminal instead."
+          "text": "Click the **AGI Code** icon in the activity bar to open chat in the sidebar. You\ncan also run **AGI Code: Open Chat** from the command palette. The keyboard\nshortcut is Cmd+Shift+A on macOS and Ctrl+Shift+A on Windows and Linux. When the\neditor cursor is on a change AGI proposed, the shortcut accepts that change\ninstead.\n\nFor a chat beside your code, run **AGI Code: Open Chat in Editor**. Each time you\nrun it, a new tab opens, titled AGI Code, AGI Code 2 and so on. Set\n**agiWorkforce.chatLocation** to **editor** to make **AGI Code: Open Chat** open\nan editor tab instead of the sidebar. If **agiWorkforce.useTerminal** is on, that\ncommand runs the AGI CLI in the terminal instead."
         },
         {
           "id": "vscode-chat#2",
@@ -3362,13 +3373,55 @@
         {
           "id": "vscode-chat#3",
           "ordinal": 3,
-          "heading": "Choose a model",
-          "headingPath": "Chat in VS Code › Choose a model",
-          "text": "The model picker groups models under **On this device**, **Your providers** and\n**Managed Cloud**. The first lists models that Ollama or LM Studio is running on\nyour computer, and the second lists models on a provider key you added; see\n[Add your own provider API key](https://agiworkforce.com/help/byok-provider-keys).\n\nOn a {{PLAN.free}} account the editor chat cannot use Managed Cloud models or\nAuto, and the picker shows them locked, but models on your computer and on your\nown provider key still work."
+          "heading": "Write a message",
+          "headingPath": "Chat in VS Code › Write a message",
+          "text": "Type `@` in the message box to add a file. Your open files are listed first. Type\n`/` to open the list of commands. **Commands** in the plus menu opens the same\nlist. The plus menu also adds workspace files, a picture, your selection, open\neditors, problems, Git changes, terminal output and a web page.\n\nThe line under the message box shows where the chat runs: **Local**, **Your key**\nor **Cloud**."
         },
         {
           "id": "vscode-chat#4",
           "ordinal": 4,
+          "heading": "Choose a model",
+          "headingPath": "Chat in VS Code › Choose a model",
+          "text": "The model menu in the message box groups models under **On this device**,\n**Your providers** and **Managed Cloud**. The first lists models that Ollama or\nLM Studio is running on your computer, and the second lists models on a provider\nkey you added; see\n[Add your own provider API key](https://agiworkforce.com/help/byok-provider-keys).\n\nOn a {{PLAN.free}} account the editor chat cannot use Managed Cloud models or\nAuto, and the picker shows them locked, but models on your computer and on your\nown provider key still work.\n\n**Reasoning effort** is at the bottom of the same menu when the model you chose\nsupports it."
+        },
+        {
+          "id": "vscode-chat#5",
+          "ordinal": 5,
+          "heading": "Choose how much it asks",
+          "headingPath": "Chat in VS Code › Choose how much it asks",
+          "text": "The mode button in the message box opens a menu with these choices:\n\n- **Plan** plans first and changes nothing until you agree.\n- **Ask first** asks before file edits and commands that need approval. Reading\n  files and running allowed commands can happen without a question.\n- **Edit automatically** edits files and asks before every command.\n- **Edit and run** is the default until you choose another mode. It edits files in the workspace\n  and runs commands classified as safe. Other commands and protected changes need\n  your approval or are blocked.\n- **Bypass permissions** works without approval questions. You confirm it before it\n  turns on.\n\nNew chats start with the mode you chose last. **Edit automatically** stays with its\nown chat, and new chats then start with **Edit and run**."
+        },
+        {
+          "id": "vscode-chat#6",
+          "ordinal": 6,
+          "heading": "Answer a permission question",
+          "headingPath": "Chat in VS Code › Answer a permission question",
+          "text": "The question appears above the message box and shows the change or the command. The\ntwo answers are **Allow** and **Deny**. When wider answers are possible, the arrow\nbeside **Allow** opens them. One allows the same kind of action for the rest of\nthe chat. **Always allow** saves a rule for every session. You can see and remove\nthese rules with **AGI Code: Permissions**.\n\nTo say no and give another instruction, type it in the message box and send it. If\nyou were already writing when the question appeared, that text is sent as an\nordinary message and does not answer it.\n\nYou can open a proposed file change in the editor and edit it there before you\nallow it."
+        },
+        {
+          "id": "vscode-chat#7",
+          "ordinal": 7,
+          "heading": "Keep or undo a change",
+          "headingPath": "Chat in VS Code › Keep or undo a change",
+          "text": "After a reply changes a file that was already there, its new lines are colored in the\neditor. **Keep** and **Undo** are above each change. **Keep** removes the marks and leaves\nthe file as it is. **Undo** puts the earlier lines back. The setting **Marks on\nagent edits** turns the marks off. A file the reply created has no marks; find it in\nthe list below the reply.\n\nBelow a reply, the chat lists the files it changed. Click a file to compare it with\nhow it was before. The list of the newest reply also has **Undo**, which puts its\nfiles back to how they were before that reply. It names the files and asks first.\n\n- Files the reply created are removed. They go to the Trash where there is one.\n- Lines you saved in these files while AGI was working go away too.\n- A file that changed again since the reply stays as it is.\n- Save or close files with unsaved changes first, or nothing is undone."
+        },
+        {
+          "id": "vscode-chat#8",
+          "ordinal": 8,
+          "heading": "Find an earlier chat",
+          "headingPath": "Chat in VS Code › Find an earlier chat",
+          "text": "Click **Chats**, the clock at the top of the panel, to see your chats under\n**Local** and **Cloud**, which needs you to be signed in. You can search the list\nthere. Under **Local**, **Archived sessions**, the box at the top, restores a chat you\narchived."
+        },
+        {
+          "id": "vscode-chat#9",
+          "ordinal": 9,
+          "heading": "Remote Control",
+          "headingPath": "Chat in VS Code › Remote Control",
+          "text": "**AGI Code: Remote Control** shows only a message that Remote Control is coming\nsoon."
+        },
+        {
+          "id": "vscode-chat#10",
+          "ordinal": 10,
           "heading": "If a reply fails",
           "headingPath": "Chat in VS Code › If a reply fails",
           "text": "Run **AGI Code: Retry Last Message** to send your last message again. It refuses\nto resend while an answer is still streaming.\n\nFor commands, credentials and the runtime check, see\n[The VS Code extension](https://agiworkforce.com/help/vscode-extension)."
@@ -3389,14 +3442,18 @@
         "explain selection",
         "refactor",
         "generate tests",
+        "generate docs",
+        "code review",
         "fix issue",
         "agent mode",
+        "accept",
+        "reject",
         "sign in to cloud",
         "local runtime"
       ],
       "platforms": ["vscode"],
       "description": "How to check availability, use the editor commands, manage credentials and check the local runtime.",
-      "updated": "2026-10-05",
+      "updated": "2026-12-26",
       "source": "content/support/vscode-extension.md",
       "onPhone": true,
       "chunks": [
@@ -3412,21 +3469,21 @@
           "ordinal": 1,
           "heading": "Editor commands",
           "headingPath": "The VS Code extension › Editor commands",
-          "text": "The extension implementation registers **Explain Selection**, **Fix Issue**,\n**Refactor Code** and **Generate Tests**. Select code in the active editor, choose\na command, and review its output before applying a change."
+          "text": "Select code in the active editor, choose a command, and review its output before\napplying a change. With code selected, right-click and open **AGI Code** to find\n**Explain Selection**, **Fix Issue**, **Refactor Code**, **Code Review**,\n**Generate Tests** and **Generate Docs**. The same commands are in the Command\nPalette, where their names start with **AGI Code:**.\n\n**Explain Selection** answers in the chat. When your default model is Auto or a\nManaged Cloud model, the other commands send the code to AGI Cloud:\n\n- **Fix Issue**, **Refactor Code** and **Generate Docs** open a comparison with the\n  new code. **Accept** and **Reject** are above the old lines in the file and at the\n  top of the comparison. **Show change** above the old lines opens it again.\n- **Generate Tests** opens its result in a new tab.\n- **Code Review** lists what it finds under Problems.\n\nWith a local default model, **Fix Issue**, **Refactor Code**, **Generate Docs** and\n**Generate Tests** run in the chat. **Code Review** does not run and sends nothing.\n\nTo take back changes you rejected, run **AGI Code: Restore Discarded Changes**.\n\nFor modes, permission questions and changes made by a chat, see\n[Chat in VS Code](https://agiworkforce.com/help/vscode-chat)."
         },
         {
           "id": "vscode-extension#2",
           "ordinal": 2,
           "heading": "Account and provider credentials",
           "headingPath": "The VS Code extension › Account and provider credentials",
-          "text": "**Set API Key** and **Clear API Key** manage the AGI account API key.\nFor model-provider key setup and storage, see\n[Add your own provider API key](https://agiworkforce.com/help/byok-provider-keys). Keep account sign-in\nseparate from provider-key setup."
+          "text": "**AGI Code: Set API Key** and **AGI Code: Clear API Key** manage the AGI account API\nkey.\nFor model-provider key setup and storage, see\n[Add your own provider API key](https://agiworkforce.com/help/byok-provider-keys). Keep account sign-in\nseparate from provider-key setup."
         },
         {
           "id": "vscode-extension#3",
           "ordinal": 3,
           "heading": "Checking the local runtime",
           "headingPath": "The VS Code extension › Checking the local runtime",
-          "text": "Use **Check the CLI in This Environment** to inspect the configured CLI path and\nits version in the editor's environment. Use **Restart Local Runtime** to restart\nthe extension's CLI runtime connections."
+          "text": "Use **AGI Code: Check the CLI in This Environment** to inspect the configured CLI path and\nits version in the editor's environment. Use **AGI Code: Restart Local Runtime** to restart\nthe extension's CLI runtime connections."
         },
         {
           "id": "vscode-extension#4",

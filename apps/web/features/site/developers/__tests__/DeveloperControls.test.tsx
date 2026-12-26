@@ -101,9 +101,14 @@ describe('reviewing a diff', () => {
   it('accepts, rejects and restores each change', () => {
     render(<DiffReview />);
     expect(screen.getByText('2 of 2 to review')).toBeInTheDocument();
+    const comparison = screen.getByRole('group', { name: 'greet.ts, proposed change' });
+    expect(comparison).toHaveTextContent('const trimmed = name.trim();');
+    fireEvent.click(screen.getByRole('button', { name: '+1 \u22121, show change' }));
+    expect(comparison).toHaveTextContent("join('\\n')");
     fireEvent.click(screen.getAllByRole('button', { name: 'Accept' })[0]!);
     fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
     expect(screen.getByText('Nothing left to review')).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'greet.ts, proposed change' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Restore Discarded Changes' }));
     expect(screen.getByText('1 of 2 to review')).toBeInTheDocument();
   });

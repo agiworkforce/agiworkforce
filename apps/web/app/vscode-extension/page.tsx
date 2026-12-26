@@ -1,3 +1,4 @@
+import { DEVELOPER_AGENT_MODE_LABELS } from '@agiworkforce/local-runtime-contract';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { buildMetadata } from '@/lib/seo/metadata';
 import { Action } from '@/features/site/components/Action';
@@ -23,7 +24,7 @@ const HANDOFF_TITLE_ID = `agi-fl-dev-title-${PRODUCT_NAMES.code
 export const metadata = buildMetadata({
   title: 'AI coding agent for VS Code',
   description:
-    'Chat with @agi in VS Code using your workspace as context, review every edit as a diff and use slash commands. A developer preview on the Visual Studio Marketplace.',
+    'Ask @agi in VS Code with your workspace as context, or use the AGI Code panel to keep or undo what a reply changed. A preview on the Visual Studio Marketplace.',
   path: '/vscode-extension',
 });
 
@@ -43,7 +44,6 @@ const COMMANDS = SLASH.map((command) => {
     ...command,
     scene: scene ? (
       <EditorScene
-        chat="native"
         file={scene.file}
         symbol={scene.symbol}
         lines={scene.lines}
@@ -57,25 +57,29 @@ const COMMANDS = SLASH.map((command) => {
 });
 
 /** From the mode that asks most to the one that asks least. */
-const MODES: readonly { text: string; asks: number }[] = [
-  { text: 'Plan proposes a plan before it edits anything', asks: 1 },
-  { text: 'Ask confirms edits and commands', asks: 0.7 },
+const MODES: readonly { name: string; does: string; asks: number }[] = [
   {
-    text: 'Auto, the default, edits workspace files and runs safe commands without asking',
+    name: DEVELOPER_AGENT_MODE_LABELS.plan,
+    does: 'Proposes a plan before it edits anything.',
+    asks: 1,
+  },
+  {
+    name: DEVELOPER_AGENT_MODE_LABELS.ask,
+    does: 'Asks before edits and commands that need approval.',
+    asks: 0.75,
+  },
+  { name: 'Edit automatically', does: 'Edits files, asks before every command.', asks: 0.55 },
+  {
+    name: DEVELOPER_AGENT_MODE_LABELS.auto,
+    does: 'The default. Edits workspace files and runs safe commands without asking.',
     asks: 0.35,
   },
-  { text: 'Bypass skips approval prompts once you confirm the risk', asks: 0.06 },
+  {
+    name: DEVELOPER_AGENT_MODE_LABELS.bypass,
+    does: 'Works without approval questions. You confirm it before it turns on.',
+    asks: 0.06,
+  },
 ];
-
-function Mode({ text }: { text: string }) {
-  const [name = ''] = text.split(/[ ,]/u);
-  return (
-    <>
-      <strong>{name}</strong>
-      <span>{text}.</span>
-    </>
-  );
-}
 
 export default function VscodeExtensionPage() {
   return (
@@ -90,8 +94,8 @@ export default function VscodeExtensionPage() {
             style={{ '--s-i': 1 } as React.CSSProperties}
           >
             <p className="s-lead">
-              Chat with @agi using your workspace as context, review each edit as a diff before it
-              lands, and run slash commands without leaving the editor.
+              Ask @agi in VS Code&rsquo;s chat with your workspace as context, or use the{' '}
+              {PRODUCT_NAMES.code} panel to keep or undo what a reply changed.
             </p>
             <div className="s-actions">
               <Action href={vscodeCta.href}>{vscodeCta.label}</Action>
@@ -132,10 +136,12 @@ export default function VscodeExtensionPage() {
               <DiffReview />
             </div>
             <div className={styles['workText']}>
-              <h3 className="s-h3">Review changes in the diff view</h3>
+              <h3 className="s-h3">Review changes in the file</h3>
               <p>
-                Proposed edits open in VS Code&rsquo;s own diff view. Accept or reject per hunk, per
-                file, or all at once. Restore a change you discarded.
+                The new code opens in a comparison, with Accept and Reject above the old lines in
+                the file. Answer each change or all of them at once. Restore a change you discarded.
+                When a reply in the panel edits a file you already had, its new lines are marked
+                with Keep and Undo.
               </p>
             </div>
           </div>
@@ -156,16 +162,17 @@ export default function VscodeExtensionPage() {
           <div className={styles['modesHead']}>
             <h3 className="s-h2">You choose how much it asks</h3>
             <p>
-              Four modes set how much the agent does before it checks with you.{' '}
-              <a className="s-link" href="/help/vscode-extension">
+              Five choices set how much the agent does before it checks with you.{' '}
+              <a className="s-link" href="/help/vscode-chat">
                 Read the guide
               </a>
             </p>
           </div>
           <ul role="list">
-            {MODES.map((mode) => (
-              <li key={mode.text} style={{ '--asks': mode.asks } as React.CSSProperties}>
-                <Mode text={mode.text} />
+            {MODES.map(({ name, does, asks }) => (
+              <li key={name} style={{ '--asks': asks } as React.CSSProperties}>
+                <strong>{name}</strong>
+                <span>{does}</span>
               </li>
             ))}
           </ul>

@@ -46,7 +46,7 @@ const APPS = [
     name: '@agi',
     title: `${PRODUCT_NAMES.code} for VS Code`,
     tagline: 'IDE-native assistance.',
-    body: 'Chat with @agi inside your editor with workspace-scoped context. Review diffs before they land and hand off to other surfaces explicitly. Available in preview from the Visual Studio Marketplace.',
+    body: 'Chat with @agi inside your editor with workspace-scoped context. Choose whether it asks before it edits, see the diff of what a reply changed and hand off to other surfaces explicitly. Available in preview from the Visual Studio Marketplace.',
     install: MARKETPLACE,
     capabilities: [
       '@agi chat participant',

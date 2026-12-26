@@ -87,6 +87,10 @@
     --app-h: 640;
   }
 
+  [data-site] .scene :global(.agi-app-window):has(:global(.agi-app-approval)) {
+    --app-h: 720;
+  }
+
   [data-site] .scene :global(.agi-app-editor),
   [data-site] .scene :global(.agi-app-editor[data-chat='native']) {
     grid-template-columns: minmax(0, 1fr);

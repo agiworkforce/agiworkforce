@@ -6,7 +6,7 @@ import styles from './context-chips.module.css';
 
 const ATTACHED = [
   { id: 'file', label: 'greet.ts', icon: FileText },
-  { id: 'selection', label: 'Lines 1-3', icon: TextSelect },
+  { id: 'selection', label: 'Lines 1 to 3', icon: TextSelect },
   { id: 'problems', label: '1 problem', icon: CircleAlert },
 ] as const;
 

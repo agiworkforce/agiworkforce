@@ -7,6 +7,7 @@ import styles from './run-frames.module.css';
 
 const FILE = 'src/greet.ts';
 const TEST_FILE = 'src/greet.test.ts';
+const DOC_LINE = '/** Greets by name, or says Hello. */';
 const label = (what: string) => `Authored example of the ${PRODUCT_NAMES.cli} ${what}`;
 
 function Ask() {
@@ -169,9 +170,9 @@ export const RUN_FRAMES: readonly RunFrame[] = [
         <EditorScene
           file="greet.ts"
           symbol="greet"
-          chat="panel"
+          change={{ folder: 'src', rows: [{ line: 1, kind: 'add', text: DOC_LINE }] }}
           lines={[
-            { text: '/** Greets by name, or says Hello. */', change: 'add' },
+            { text: DOC_LINE, change: 'add' },
             { text: 'export function greet(name: string): string {' },
             { text: '  const trimmed = name.trim();' },
             { text: "  return trimmed ? `Hello, ${trimmed}` : 'Hello';" },
@@ -179,26 +180,7 @@ export const RUN_FRAMES: readonly RunFrame[] = [
           ]}
         >
           <p className="agi-app-view-user">Now document it.</p>
-          <p>
-            One line above the function says what an empty name does. It is ready for your review.
-          </p>
-          <div className="agi-app-approval">
-            <span className="agi-app-approval-title">Approval needed</span>
-            <span className="agi-app-approval-file">
-              <code>edit_file</code>
-              greet.ts
-              <span className="agi-app-diffstat">
-                <b>+1</b>
-                <i>-0</i>
-              </span>
-            </span>
-            <span className="agi-app-approval-actions">
-              <span>Review change</span>
-              <span data-primary="true">Approve once</span>
-              <span>Approve for session</span>
-              <span>Deny</span>
-            </span>
-          </div>
+          <p>One line above the function says what an empty name does.</p>
         </EditorScene>
       </Window>
     ),
