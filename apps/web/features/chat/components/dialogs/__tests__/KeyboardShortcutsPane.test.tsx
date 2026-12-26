@@ -261,3 +261,41 @@ describe('KeyboardShortcutsPane', () => {
     expect(bar).toHaveClass('top-0');
   });
 });
+
+describe('two shortcuts that got the same keys in two browsers', () => {
+  const keys = { key: 'E', ctrl: true, meta: true, shift: true };
+  const row = (description: string) => recorder(description).closest('li')!;
+
+  beforeEach(() => {
+    useSettingsStore.setState({
+      shortcutBindings: { 'copy-last-message': keys, 'toggle-artifacts': keys },
+    });
+  });
+
+  it('say so on both rows, and which of them the keys run', () => {
+    renderPane();
+
+    expect(row('Copy last message')).toHaveTextContent(
+      'Ctrl Shift E is also set for Toggle artifacts panel, which does not run while this one has it.',
+    );
+    expect(row('Toggle artifacts panel')).toHaveTextContent(
+      'Ctrl Shift E already runs Copy last message. Record other keys for one of them.',
+    );
+    expect(recorder('Toggle artifacts panel')).toHaveAccessibleDescription(/already runs Copy/);
+    expect(row('Focus message composer')).not.toHaveTextContent('Ctrl Shift E');
+  });
+
+  it('say nothing once one of them has other keys or is off', () => {
+    renderPane();
+    const toggle = screen.getByRole('switch', { name: 'Copy last message' });
+    fireEvent.click(toggle);
+    expect(screen.queryByText(/Ctrl Shift E (is also|already)/)).toBeNull();
+    fireEvent.click(toggle);
+    expect(screen.getAllByText(/Ctrl Shift E (is also|already)/)).toHaveLength(2);
+
+    const button = recorder('Toggle artifacts panel');
+    fireEvent.click(button);
+    fireEvent.keyDown(button, { key: 'X', shiftKey: true, ctrlKey: true });
+    expect(screen.queryByText(/Ctrl Shift E (is also|already)/)).toBeNull();
+  });
+});
