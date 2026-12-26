@@ -8,6 +8,7 @@ import {
 } from '@/features/chat/lib/turn-error-notice';
 import type { FreeLimit } from '@agiworkforce/cloud-contracts';
 import { readFreeLimit } from '@/features/chat/lib/freeLimitRecovery';
+import { noteMessageSaved, noteMessageSaving } from '@/features/chat/lib/cached-transcript';
 import { trackMessageSave } from '@/features/chat/lib/pending-message-saves';
 import type { ChatOutputFormat } from '@/lib/chat-output-format';
 import { EMPTY_KEPT_ASSISTANT_CONTENT } from '@/lib/chat-kept-messages';
@@ -892,10 +893,12 @@ async function saveMessageToDb(
       options,
     );
   };
+  noteMessageSaving(id);
   const save = (messageSavesInFlight.get(id) ?? Promise.resolve()).then(send, send);
   messageSavesInFlight.set(id, save);
   try {
     const saved = await save;
+    if (messageSavesInFlight.get(id) === save) noteMessageSaved(saved.id);
     if (receiptAuthority) receiptAuthority.assertCurrent();
     else assertTokenOwner(getAuthToken);
     return { id: saved.id };
@@ -5444,6 +5447,7 @@ export function useChatStream(
             throw await chatApiErrorFromResponse(response, `Request failed: ${response.status}`);
           }
           userMessageAccepted = true;
+          if (!isTemporaryConversation) noteMessageSaved(userMessageId);
 
           if (!isTemporaryConversation && !regenerateParentId) {
             reportTurnCommitted(Boolean(options.replacesMessageIds?.length));

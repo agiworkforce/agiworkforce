@@ -1,4 +1,5 @@
 import { createRequestAuthority } from '@/lib/identity/request-authority';
+import { noteMessageSaving } from '@/features/chat/lib/cached-transcript';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useChatProjectStore } from '@agiworkforce/unified-chat';
@@ -1005,6 +1006,159 @@ describe('useConversations.loadConversation pagination races', () => {
       expect(messages.map(({ id }) => id)).toEqual([q1, a1, q2, a2b]);
       expect(messages.find(({ id }) => id === q2)?.parentId).toBe(a1);
       expect(messages[0]).toBe(cachedFirst);
+    });
+
+    describe('after another tab or device changed it', () => {
+      const [q1, a1, q2, a2, q3] = [31, 32, 33, 34, 35].map(
+        (suffix) => `10000000-0000-4000-8000-0000000000${suffix}`,
+      ) as [string, string, string, string, string];
+      const names: Record<string, string> = { q1, a1, q2, a2, q3 };
+      const nameOf = (id: string | null | undefined) =>
+        Object.keys(names).find((name) => names[name] === id) ?? null;
+      type ServerRow = { id: string; parent?: string | null; content?: string; metadata?: object };
+      const serverHas = (rows: ServerRow[], leaf: string | null) => {
+        const read = vi.fn(async (input: RequestInfo | URL) =>
+          String(input).includes(DEEP_LINK_CONVERSATION.id)
+            ? new Response(
+                JSON.stringify({
+                  conversation: { ...DEEP_LINK_CONVERSATION, active_leaf_message_id: leaf },
+                  messages: rows.map((row) => ({
+                    ...wireMessage(row.id, row.content ?? nameOf(row.id) ?? '', row.parent ?? null),
+                    role: nameOf(row.id)?.startsWith('q') ? 'user' : 'assistant',
+                    metadata: row.metadata ?? null,
+                  })),
+                  total: rows.length,
+                  hasMore: false,
+                }),
+                { status: 200 },
+              )
+            : conversationListResponse([WIRE_CONVERSATION]),
+        );
+        vi.stubGlobal('fetch', read);
+        return () =>
+          read.mock.calls.filter(([input]) => String(input).includes(DEEP_LINK_CONVERSATION.id))
+            .length;
+      };
+      const shown = () =>
+        useChatStore
+          .getState()
+          .messages.map((message) => `${nameOf(message.id)}:${message.content}`);
+      const linear: ServerRow[] = [{ id: q1 }, { id: a1 }, { id: q2 }, { id: a2 }];
+      const tree: ServerRow[] = [
+        { id: q1 },
+        { id: a1, parent: q1 },
+        { id: q2, parent: a1 },
+        { id: a2, parent: q1 },
+      ];
+
+      async function reopened(before: [ServerRow[], string | null], between?: () => void) {
+        useChatStore.getState().reset();
+        const { result } = renderHook(() => useConversations());
+        serverHas(...before);
+        await act(async () => {
+          await result.current.loadConversation(DEEP_LINK_CONVERSATION.id);
+        });
+        between?.();
+        return async (after: [ServerRow[], string | null]) => {
+          const reads = serverHas(...after);
+          await act(async () => {
+            await result.current.loadConversation(DEEP_LINK_CONVERSATION.id);
+          });
+          expect(reads()).toBe(1);
+        };
+      }
+
+      it('takes an edit, and leaves the rows that did not change alone', async () => {
+        const reopen = await reopened([linear, null]);
+        const untouched = useChatStore.getState().messages[0];
+
+        await reopen([[{ id: q1 }, { id: a1, content: 'edited' }, { id: q2 }, { id: a2 }], null]);
+
+        expect(shown()).toEqual(['q1:q1', 'a1:edited', 'q2:q2', 'a2:a2']);
+        expect(useChatStore.getState().messages[0]).toBe(untouched);
+      });
+
+      it('takes a mark that only changed what the row carries', async () => {
+        const reopen = await reopened([linear, null]);
+
+        await reopen([[...linear.slice(0, 3), { id: a2, metadata: { isPinned: true } }], null]);
+
+        expect(useChatStore.getState().messages.at(-1)?.metadata).toEqual({ isPinned: true });
+      });
+
+      it('drops deleted messages', async () => {
+        const reopen = await reopened([linear, null]);
+
+        await reopen([linear.slice(0, 2), null]);
+
+        expect(shown()).toEqual(['q1:q1', 'a1:a1']);
+      });
+
+      it('moves a reader whose version was deleted, and only that reader', async () => {
+        const reopen = await reopened([tree, a2]);
+        await reopen([tree.slice(0, 3), q2]);
+        expect(shown()).toEqual(['q1:q1', 'a1:a1', 'q2:q2']);
+
+        const stay = await reopened([tree, q2]);
+        await stay([tree.slice(0, 3), a1]);
+        expect(shown()).toEqual(['q1:q1', 'a1:a1', 'q2:q2']);
+      });
+
+      it('keeps a message that was never sent when the one before it is deleted', async () => {
+        const unsent = () =>
+          useChatStore
+            .getState()
+            .addMessage(
+              { id: q3, role: 'user', content: 'not sent', createdAt: '2026-07-16T00:09:00.000Z' },
+              DEEP_LINK_CONVERSATION.id,
+            );
+        const reopen = await reopened([linear, null], unsent);
+        await reopen([linear.slice(0, 3), null]);
+        expect(shown()).toEqual(['q1:q1', 'a1:a1', 'q2:q2', 'q3:not sent']);
+
+        const branched = await reopened([tree, a2], unsent);
+        await branched([tree.slice(0, 3), q2]);
+        expect(shown()).toEqual(['q1:q1', 'q3:not sent']);
+        expect(nameOf(useChatStore.getState().messages.at(-1)?.parentId)).toBe('q1');
+      });
+
+      it('keeps an answer that is still being made, whatever the server has of it', async () => {
+        const reopen = await reopened([linear, null], () =>
+          useChatStore
+            .getState()
+            .updateMessage(a2, { isStreaming: true }, DEEP_LINK_CONVERSATION.id),
+        );
+
+        await reopen([linear.slice(0, 3), null]);
+
+        expect(shown()).toEqual(['q1:q1', 'a1:a1', 'q2:q2', 'a2:a2']);
+      });
+
+      it('keeps an answer whose last save has not gone through', async () => {
+        const reopen = await reopened([linear, null], () => {
+          noteMessageSaving(a2);
+          useChatStore
+            .getState()
+            .updateMessage(a2, { content: 'continued here' }, DEEP_LINK_CONVERSATION.id);
+        });
+
+        await reopen([linear, null]);
+
+        expect(shown().at(-1)).toBe('a2:continued here');
+      });
+
+      it('does not bring back a message deleted here while the chat was being read', async () => {
+        await reopened([linear, null]);
+        const { result } = renderHook(() => useConversations());
+        serverHas(linear, null);
+        await act(async () => {
+          const read = result.current.loadConversation(DEEP_LINK_CONVERSATION.id);
+          useChatStore.getState().deleteMessage(a2, DEEP_LINK_CONVERSATION.id);
+          await read;
+        });
+
+        expect(shown()).toEqual(['q1:q1', 'a1:a1', 'q2:q2']);
+      });
     });
 
     it('keeps the cached transcript while a turn is streaming in it', async () => {
