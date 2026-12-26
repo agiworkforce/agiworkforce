@@ -135,10 +135,7 @@ describe('Clerk native pending-session policy', () => {
     const appLockReset = layout.slice(layout.indexOf("'Reset and sign out'"));
     expect(appLockReset.indexOf('invalidateCloudAccount();')).toBeGreaterThan(-1);
     expect(appLockReset.indexOf('invalidateCloudAccount();')).toBeLessThan(
-      appLockReset.indexOf('await clearAuthSession();'),
-    );
-    expect(appLockReset.indexOf('clearUnsentCloudWork();')).toBeLessThan(
-      appLockReset.indexOf('await clearAuthSession();'),
+      appLockReset.indexOf('await clearAuthSession()'),
     );
 
     const store = fs.readFileSync(

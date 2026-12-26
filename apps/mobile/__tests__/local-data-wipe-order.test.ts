@@ -33,6 +33,7 @@ jest.mock('../lib/deviceId', () => ({ getDeviceId: () => mockGetDeviceId() }));
 jest.mock('expo-secure-store', () => ({
   AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 'after-first-unlock',
   setItemAsync: jest.fn(),
+  getItemAsync: async () => null,
   deleteItemAsync: (...args: unknown[]) => mockDeleteKeychainItem(...args),
 }));
 jest.mock('../lib/mmkv', () => ({
@@ -137,6 +138,9 @@ function deferred<T>() {
   return { promise, resolve };
 }
 
+const siriTokenDeletions = () =>
+  mockDeleteKeychainItem.mock.calls.filter(([key]) => key === ASK_INTENT_KEYCHAIN_KEY);
+
 describe('local wipe cleanup ordering', () => {
   beforeEach(() => {
     jest.resetAllMocks();
@@ -231,6 +235,14 @@ describe('local wipe cleanup ordering', () => {
       );
     },
   );
+
+  it('removes the stored sign-in, so an erase without a server cannot be undone by a restart', async () => {
+    mockClerkInstance = { loaded: false, client: undefined, signOut: mockClerkSignOut };
+
+    await wipeAllLocalData();
+
+    expect(mockDeleteKeychainItem).toHaveBeenCalledWith('__clerk_client_jwt', expect.any(Object));
+  });
 
   it('withdraws sharing with AI providers before it ends any account', async () => {
     await wipeAllLocalData();
@@ -349,7 +361,7 @@ describe('local wipe cleanup ordering', () => {
       await wipeAllLocalData({ afterPersistentWipe: resetIdentity });
       expect(mockSecureFetch).toHaveBeenCalledTimes(4);
       expect(mockClerkSignOut).toHaveBeenCalledTimes(1);
-      expect(mockDeleteKeychainItem).toHaveBeenCalledTimes(1);
+      expect(siriTokenDeletions()).toHaveLength(1);
       expect(mockClearMmkv).toHaveBeenCalledTimes(1);
       expect(resetIdentity).toHaveBeenCalledTimes(1);
     } finally {
@@ -417,7 +429,7 @@ describe('local wipe cleanup ordering', () => {
     mockAuthToken.mockResolvedValue(null);
     await wipeAllLocalData();
     expect(mockSecureFetch).not.toHaveBeenCalled();
-    expect(mockDeleteKeychainItem).toHaveBeenCalledTimes(1);
+    expect(siriTokenDeletions()).toHaveLength(1);
     expect(mockClerkSignOut).toHaveBeenCalledTimes(1);
     expect(mockClearMmkv).toHaveBeenCalledTimes(1);
   });

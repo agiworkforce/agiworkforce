@@ -41,6 +41,14 @@ jest.mock('expo-router', () => ({
 jest.mock('@clerk/expo', () => ({
   ClerkProvider: ({ children }: { children: React.ReactNode }) => children,
   useAuth: () => ({ isLoaded: false }),
+  // As clerk-js 6.39.0 is before it loads: it holds no client, and signing out resolves at once.
+  getClerkInstance: () => ({ loaded: false, client: undefined, signOut: async () => undefined }),
+}));
+const mockKeychain = new Map<string, string>();
+const mockDeleteKeychainItem = jest.fn(async (key: string) => void mockKeychain.delete(key));
+jest.mock('expo-secure-store', () => ({
+  getItemAsync: async (key: string) => mockKeychain.get(key) ?? null,
+  deleteItemAsync: (key: string) => mockDeleteKeychainItem(key),
 }));
 jest.mock('@clerk/expo/token-cache', () => ({ tokenCache: {} }));
 jest.mock('../src/integrations/clerk', () => ({
@@ -159,11 +167,13 @@ jest.mock('../src/features/rollout', () => ({
 }));
 
 const mockInvalidateCloudAccount = jest.fn();
+let mockOwnerId: string | null = null;
+const mockActivateCloudAccount = jest.fn();
 jest.mock('../src/features/auth/services/cloudAccountSession', () => ({
-  activateCloudAccount: jest.fn(),
+  activateCloudAccount: (ownerId: string) => mockActivateCloudAccount(ownerId),
   hasCloudAccountOwner: jest.fn(() => false),
   invalidateCloudAccount: () => mockInvalidateCloudAccount(),
-  recordedCloudAccountOwnerId: jest.fn(() => null),
+  recordedCloudAccountOwnerId: () => mockOwnerId,
 }));
 const mockClearUnsentCloudWork = jest.fn();
 jest.mock('../src/features/auth/services/cloudAccountTeardown', () => ({
@@ -239,7 +249,7 @@ jest.mock('../services/cloudSyncEngine', () => ({
   stopCloudSyncLoop: jest.fn(),
   syncNow: jest.fn(),
 }));
-const mockClearAuthSession = jest.fn().mockResolvedValue(undefined);
+const mockClearAuthSession = jest.fn().mockResolvedValue({ restartNeeded: false });
 jest.mock('../services/authSession', () => ({
   clearAuthSession: () => mockClearAuthSession(),
 }));
@@ -510,8 +520,9 @@ describe('RootLayout app lock reset', () => {
     await act(async () => finishWipe());
   });
 
-  it('keeps App Lock on, and says so, when the account could not be signed out', async () => {
+  it('keeps App Lock and the unsent work, and says so, when the account could not be signed out', async () => {
     mockEnrolledLevel.mockResolvedValue(0);
+    mockOwnerId = 'account-a';
     mockClearAuthSession.mockRejectedValueOnce(
       Object.assign(new Error('Network request failed'), { code: 'network_error' }),
     );
@@ -520,10 +531,54 @@ describe('RootLayout app lock reset', () => {
     await pressAlertButton(alert, 'Reset app lock and sign out?', 'Reset and sign out');
 
     expect(mockClearBiometricFlag).not.toHaveBeenCalled();
+    expect(mockClearUnsentCloudWork).not.toHaveBeenCalled();
+    expect(mockActivateCloudAccount).toHaveBeenCalledWith('account-a');
     expect(alert).toHaveBeenLastCalledWith(
       'App lock was not reset',
       'Could not reach the server. Check your connection and try again.',
     );
+    mockOwnerId = null;
+  });
+
+  describe('at a cold start, before the identity SDK has loaded', () => {
+    const TOKEN = '__clerk_client_jwt';
+
+    beforeEach(() => {
+      mockEnrolledLevel.mockResolvedValue(0);
+      mockKeychain.set(TOKEN, 'stored-sign-in');
+      mockClearAuthSession.mockImplementationOnce(() =>
+        jest
+          .requireActual<typeof import('../services/authSession')>('../services/authSession')
+          .clearAuthSession(),
+      );
+    });
+
+    it('takes the stored sign-in away before the lock opens, then starts the app fresh', async () => {
+      const lockClearedWith: (string | undefined)[] = [];
+      mockClearBiometricFlag.mockImplementationOnce(async () => {
+        lockClearedWith.push(mockKeychain.get(TOKEN));
+      });
+      await renderRootLayout();
+      await pressReset();
+      await pressAlertButton(alert, 'Reset app lock and sign out?', 'Reset and sign out');
+      await settle();
+      await settle();
+      await settle();
+
+      expect(lockClearedWith).toEqual([undefined]);
+      expect(mockReloadApp).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the lock while the stored sign-in cannot be removed', async () => {
+      mockDeleteKeychainItem.mockRejectedValueOnce(new Error('keychain busy'));
+      await renderRootLayout();
+      await pressReset();
+      await pressAlertButton(alert, 'Reset app lock and sign out?', 'Reset and sign out');
+
+      expect(mockKeychain.get(TOKEN)).toBe('stored-sign-in');
+      expect(mockClearBiometricFlag).not.toHaveBeenCalled();
+      expect(alert).toHaveBeenLastCalledWith('App lock was not reset', expect.any(String));
+    });
   });
 
   it('reset with no device lock set keeps Local chats', async () => {

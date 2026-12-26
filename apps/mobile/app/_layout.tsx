@@ -631,10 +631,17 @@ export default function RootLayout() {
           style: 'destructive',
           onPress: () => {
             void (async () => {
+              // Retired first, so the sign-out reads as chosen and not as a session that ended.
+              const ownerId = recordedCloudAccountOwnerId();
               invalidateCloudAccount();
+              const signedOut = await clearAuthSession().catch((err: unknown) => {
+                if (ownerId !== null) activateCloudAccount(ownerId);
+                throw err;
+              });
               clearUnsentCloudWork();
-              await clearAuthSession();
               await clearBiometricFlag();
+              if (signedOut.restartNeeded)
+                restartStartup('Open the app signed out after App Lock reset');
             })().catch((err) => {
               console.warn('[RootLayout] App lock reset failed:', err);
               Alert.alert('App lock was not reset', deviceAccountErrorMessage(err, 'sign-out'));
@@ -643,7 +650,7 @@ export default function RootLayout() {
         },
       ],
     );
-  }, []);
+  }, [restartStartup]);
 
   const appLockEraseRunning = useRef(false);
   const eraseLocalDataToResetAppLock = useCallback(() => {

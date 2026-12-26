@@ -36,12 +36,14 @@ jest.mock('@/src/features/auth/services/rememberedAccount', () => ({
 }));
 
 import {
-  CLERK_CLIENT_TOKEN_KEY,
-  CLERK_RESOURCE_CACHE_NAMES,
   INSTALL_MARKER_KEY,
-  clerkResourceCacheBase,
   forgetKeychainAfterReinstall,
 } from '@/src/features/auth/services/reinstallReset';
+import {
+  CLERK_CLIENT_TOKEN_KEY,
+  CLERK_RESOURCE_CACHE_NAMES,
+  clerkResourceCacheBase,
+} from '@/src/features/auth/services/storedSignIn';
 
 beforeEach(() => {
   jest.clearAllMocks();
