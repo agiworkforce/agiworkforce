@@ -1086,12 +1086,12 @@ describe('the skills installed table', () => {
   });
 
   it('shows the skills when the server allows authoring while they are still loading', async () => {
-    let answerInstalls: (response: Response) => void = () => undefined;
+    let answerInstalls: (response: ReturnType<typeof json>) => void = () => undefined;
     vi.stubGlobal(
       'fetch',
       vi.fn((input: string) =>
         input === '/api/skills/installs'
-          ? new Promise<Response>((resolve) => {
+          ? new Promise<ReturnType<typeof json>>((resolve) => {
               answerInstalls = resolve;
             })
           : Promise.resolve(json({ skills: [bundled], canAuthorSkills: true })),
