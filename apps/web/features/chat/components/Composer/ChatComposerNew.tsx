@@ -727,6 +727,12 @@ type ComposerPress = 'send' | 'queue' | 'stop' | 'voice' | 'dictate';
  * Held by the document: the first send of a new chat puts another composer on screen.
  */
 let pressBurst: { press: ComposerPress; at: number } | null = null;
+
+/**
+ * The chat whose queue the last composer of this document showed. Going from one saved chat to
+ * another builds a new composer, which has to know what was left behind.
+ */
+let queueOwnerShown: string | null | undefined;
 function matchesComposerShortcut(event: React.KeyboardEvent, id: string): boolean {
   const shortcut = findShortcut(id);
   return shortcut !== undefined && matchesShortcut(event, shortcut, safePlatform.isMac());
@@ -4910,11 +4916,10 @@ const ChatComposerNewComponent = ({
    * The queue belongs to its chat, as the draft does: leaving the chat leaves it
    * there, and a reload reads it back from the chat's draft record.
    */
-  const queueLeftRef = useRef(queueOwner);
   useEffect(() => {
-    const left = queueLeftRef.current;
-    queueLeftRef.current = queueOwner;
-    if (left !== queueOwner) {
+    const left = queueOwnerShown;
+    queueOwnerShown = queueOwner;
+    if (left !== undefined && left !== queueOwner) {
       setEditingQueuedId(null);
       const waiting = selectQueuedFollowUps(left)(useChatStore.getState()) ?? [];
       if (waiting.some((item) => !item.steerId)) {
