@@ -420,7 +420,7 @@ export function CloudTasksScreen() {
   const [startWorkVisible, setStartWorkVisible] = useState(false);
   const [startWorkSubmitting, setStartWorkSubmitting] = useState(false);
   const [startWorkError, setStartWorkError] = useState<string | null>(null);
-  const [appState, setAppState] = useState<AppStateStatus>(AppState.currentState ?? 'active');
+  const [appState, setAppState] = useState<string>(AppState.currentState ?? 'active');
   const isForeground = appState === 'active';
   const canLoad = FEATURES.cloudTasks && appMode === 'cloud' && cloudUnlocked;
 
@@ -807,7 +807,7 @@ export function CloudTasksScreen() {
                   <Text style={{ color: colors.textSecondary, fontWeight: '600' }}>Load more</Text>
                 )}
               </PressableBox>
-            ) : null
+            ) : undefined
           }
           refreshControl={
             <RefreshControl

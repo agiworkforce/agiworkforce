@@ -1,5 +1,5 @@
 import { isValidElement, useRef, type ReactNode } from 'react';
-import { Keyboard, TextInput, View } from 'react-native';
+import { Keyboard, TextInput, View, type ViewInstance } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import type { InteractiveCard, ClarifyCardBody } from '@agiworkforce/types';
 import type { ToolApprovalReview } from '@agiworkforce/cloud-contracts';
@@ -94,7 +94,7 @@ function raiseKeyboard() {
 }
 
 function Thread({ list, children }: { list: ScrollableChatList; children: ReactNode }) {
-  const viewport = useRef<View>(null);
+  const viewport = useRef<ViewInstance>(null);
   const listRef = useRef<ScrollableChatList>(list);
   return (
     <View ref={viewport} testID="chat-viewport">
@@ -158,7 +158,7 @@ afterEach(() => {
 });
 
 function Field({ edge }: { edge?: 'start' | 'end' }) {
-  const container = useRef<View>(null);
+  const container = useRef<ViewInstance>(null);
   const reveal = useRevealFocusedField(container, edge);
   return (
     <View ref={container} collapsable={false} testID="field-container">

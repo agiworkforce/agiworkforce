@@ -8,6 +8,7 @@ import {
   type LayoutChangeEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
+  type ViewInstance,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/ui/Text';
@@ -271,7 +272,7 @@ export function MessageList({
 
   const followingBottomRef = useRef(true);
   const readerScrollingRef = useRef(false);
-  const viewportRef = useRef<View>(null);
+  const viewportRef = useRef<ViewInstance>(null);
   const stopFollowingBottom = useCallback(() => {
     followingBottomRef.current = false;
   }, []);

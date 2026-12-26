@@ -19,6 +19,8 @@ import {
   type GestureResponderEvent,
   type LayoutChangeEvent,
   type LayoutRectangle,
+  type TextInputInstance,
+  type ScrollViewInstance,
 } from 'react-native';
 import { create } from 'zustand';
 import {
@@ -491,12 +493,12 @@ export function ChatInput({
   const [fieldHoldActive, setFieldHoldActive] = useState(false);
   const [inputFocused, setInputFocused] = useState(false);
   const fieldHoldRef = useRef<FieldHold | null>(null);
-  const liveTranscriptScrollRef = useRef<ScrollView>(null);
+  const liveTranscriptScrollRef = useRef<ScrollViewInstance>(null);
   const [contentHeight, setContentHeight] = useState(0);
   const [singleLineHeight, setSingleLineHeight] = useState(0);
   const [expandedEditorVisible, setExpandedEditorVisible] = useState(false);
   const [queuedFollowUps, setQueuedFollowUps] = useState<QueuedFollowUp[]>([]);
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<TextInputInstance>(null);
   const voiceControlRef = useRef<VoiceInputHandle | null>(null);
   // Change events and the Send tap that queued while JS was busy reach the
   // handlers of one render before React draws again, so the latest field text

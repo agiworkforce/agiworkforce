@@ -137,7 +137,7 @@ describe('InteractiveCardBlock authenticated map tiles', () => {
     mockApiFetch.mockResolvedValue({ ok: true, json: () => Promise.resolve(TILE_CONFIG) });
     mockGetAuthHeaders.mockResolvedValue({ Authorization: 'Bearer short-lived-token' });
     mockOpenUntrustedUrl.mockResolvedValue(true);
-    jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
   });
 
   afterEach(() => {

@@ -1160,7 +1160,7 @@ export function LibraryScreen({
             <View className="py-6 items-center">
               <LoadingIndicator />
             </View>
-          ) : null
+          ) : undefined
         }
         ListEmptyComponent={
           library.loading ? (

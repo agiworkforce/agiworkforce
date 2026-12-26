@@ -197,7 +197,9 @@ describe('ArtifactFullScreen publish-to-link', () => {
 
   it('copies and shares the exact publication link from the link row', async () => {
     mockPost.mockResolvedValue(publishReceipt);
-    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
+    const share = jest
+      .spyOn(Share, 'share')
+      .mockResolvedValue({ action: 'sharedAction', activityType: undefined });
     const view = render(
       <ArtifactFullScreen artifact={htmlArtifact} visible onClose={() => undefined} />,
     );

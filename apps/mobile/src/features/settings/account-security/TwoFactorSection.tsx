@@ -287,7 +287,9 @@ export function TwoFactorSection({
         transparent
         animationType="slide"
         statusBarTranslucent
-        onRequestClose={() => (stage.name === 'enrolling' ? closeStage() : null)}
+        onRequestClose={() => {
+          if (stage.name === 'enrolling') closeStage();
+        }}
       >
         <KeyboardAvoidingView
           accessibilityViewIsModal

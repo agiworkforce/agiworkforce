@@ -291,7 +291,7 @@ export function SharedSitesList({ access }: { access: CloudFeatureAccess }) {
                 }}
               />
             )
-          ) : null
+          ) : undefined
         }
         ListEmptyComponent={
           pending ? (
@@ -306,7 +306,7 @@ export function SharedSitesList({ access }: { access: CloudFeatureAccess }) {
                 body={NO_SHARED_SITES.body}
               />
             )
-          ) : null
+          ) : undefined
         }
         refreshControl={
           <RefreshControl

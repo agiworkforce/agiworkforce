@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 
 import React from 'react';
-import { Alert, View } from 'react-native';
+import { Alert, View, type ViewInstance } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import type { ChatMessage } from '@/types/chat';
 
@@ -965,7 +965,7 @@ describe('a finished report jumping to the section a person taps', () => {
     list: ScrollableChatList;
     children: React.ReactNode;
   }) {
-    const viewport = React.useRef<View>(null);
+    const viewport = React.useRef<ViewInstance>(null);
     const listRef = React.useRef<ScrollableChatList>(list);
     return (
       <View ref={viewport} testID="chat-viewport">

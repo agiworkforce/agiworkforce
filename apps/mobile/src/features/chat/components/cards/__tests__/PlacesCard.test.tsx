@@ -178,7 +178,7 @@ describe('InteractiveCardBlock places card', () => {
     mockIsDark = false;
     mockGetAuthHeaders.mockResolvedValue({ Authorization: 'Bearer short-lived-token' });
     mockOpenUntrustedUrl.mockResolvedValue(true);
-    jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
   });
 
   afterEach(() => {

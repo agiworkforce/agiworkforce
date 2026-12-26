@@ -9,6 +9,8 @@ const INK_ON_DARK = lightColors.background;
 const MIN_COLUMN_DP = 64;
 const MAX_COLUMN_DP = 320;
 
+type Writable<T> = { -readonly [Key in keyof T]: T[Key] };
+
 export interface CellPaint {
   box: ViewStyle;
   text: TextStyle;
@@ -20,8 +22,8 @@ export interface CellPaint {
  * the ink that reads on it, as the web grid does, so a pale fill never carries the theme's light text.
  */
 export function cellPaint(style: CellStyle | undefined): CellPaint {
-  const box: ViewStyle = {};
-  const text: TextStyle = {};
+  const box: Writable<ViewStyle> = {};
+  const text: Writable<TextStyle> = {};
   if (!style) return { box, text };
   if (style.fill) box.backgroundColor = `#${style.fill}`;
   if (style.color) text.color = `#${style.color}`;

@@ -5,6 +5,7 @@ import {
   TextInput,
   View,
   type LayoutChangeEvent,
+  type TextInputInstance,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation, useRouter } from 'expo-router';
@@ -211,7 +212,7 @@ export function ImagesScreen({
   const access = useCloudFeatureAccess();
   const goBack = useGoBack('/(app)/(tabs)/chat');
   const { isOnline } = useNetworkStatus();
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<TextInputInstance>(null);
   const [tab, setTab] = useState<ImagesTab>('templates');
   const [prompt, setPrompt] = useState('');
   const [sending, setSending] = useState(false);

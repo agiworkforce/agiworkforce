@@ -7,6 +7,7 @@ import {
   ScrollView,
   Share,
   View,
+  type ScrollViewInstance,
 } from 'react-native';
 import { PressableBox } from '@/components/ui/PressableBox';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -349,7 +350,7 @@ function ReportDetail({ report, onBack }: { report: MobileResearchReport; onBack
       : []),
     { text: REPORT_THIS_REPORT, onPress: () => setReporting(true) },
   ];
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const contentTop = useRef(0);
   const headingTops = useRef(new Map<string, number>());
   const handleHeadingLayout = useCallback((sectionId: string, y: number) => {
@@ -690,7 +691,7 @@ export function ReportsScreen() {
               <View style={{ paddingVertical: 12 }}>
                 <Skeleton height={64} borderRadius={radii.lg} />
               </View>
-            ) : null
+            ) : undefined
           }
           refreshControl={
             <RefreshControl
