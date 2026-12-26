@@ -295,7 +295,8 @@ describe('two shortcuts that got the same keys in two browsers', () => {
 
     const button = recorder('Toggle artifacts panel');
     fireEvent.click(button);
-    fireEvent.keyDown(button, { key: 'X', shiftKey: true, ctrlKey: true });
+    const own = KEYBOARD_SHORTCUT_DOCS.find((doc) => doc.id === 'toggle-artifacts')!;
+    fireEvent.keyDown(button, { key: own.key, shiftKey: Boolean(own.shift), ctrlKey: true });
     expect(screen.queryByText(/Ctrl Shift E (is also|already)/)).toBeNull();
   });
 });
