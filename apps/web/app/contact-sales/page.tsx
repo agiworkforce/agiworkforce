@@ -121,7 +121,7 @@ export default function ContactSalesPage() {
           <a className="s-btn" data-kind="line" href={contactMailto()}>
             Email {CONTACT_EMAIL}
           </a>
-          <Action href="/enterprise" kind="text" arrow>
+          <Action href="/enterprise" kind="text">
             See what Enterprise includes
           </Action>
         </div>

@@ -350,7 +350,7 @@ describe('the CLI row on /download', () => {
 
     const cli = row('cli');
     const archives = await within(cli).findByRole('list', { name: 'CLI archives' });
-    expect(within(archives).getByRole('link', { name: /macOS · Apple silicon/ })).toHaveAttribute(
+    expect(within(archives).getByRole('link', { name: /macOS, Apple silicon/ })).toHaveAttribute(
       'href',
       `${CLI_BASE_URL}/agiworkforce-darwin-arm64.tar.gz`,
     );

@@ -137,7 +137,7 @@
   inline-size: 100%;
   min-block-size: 2.75rem;
   padding: 0 0.875rem;
-  border: 1px solid var(--s-field);
+  border: 1px solid var(--s-line);
   border-radius: var(--s-r-control);
   background: var(--s-card);
   color: var(--s-ink);

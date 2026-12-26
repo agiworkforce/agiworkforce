@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
@@ -140,13 +143,43 @@ describe('the Chrome window', () => {
     expect(screen.queryByRole('group', { name: /side panel$/ })).not.toBeInTheDocument();
   });
 
-  it('shows the page as read only once a question is asked', () => {
+  it('offers what the extension offers for an open page, and starts over on request', () => {
     render(<ChromeWindow label="Chrome" />);
     const panel = within(screen.getByRole('group', { name: /side panel$/ }));
-    expect(panel.queryByText('Travel and expense policy')).not.toBeInTheDocument();
-    fireEvent.click(panel.getByRole('button', { name: 'Summarize this page' }));
-    expect(panel.getByText('Travel and expense policy')).toBeInTheDocument();
-    expect(panel.getByText('Hotels:')).toBeInTheDocument();
+    const actions = [
+      'Summarize this page',
+      'Find the facts on this page',
+      'Explain this page in simple words',
+      'Translate this page',
+    ];
+    expect(panel.getByText('What do you need from this page?')).toBeInTheDocument();
+    for (const action of actions) {
+      expect(panel.queryAllByRole('listitem')).toHaveLength(0);
+      fireEvent.click(panel.getByRole('button', { name: action }));
+      expect(panel.getByText(action)).toBeInTheDocument();
+      expect(panel.getAllByRole('listitem').length).toBeGreaterThan(2);
+      fireEvent.click(panel.getByRole('button', { name: 'Start a new chat' }));
+    }
+    expect(panel.getByRole('button', { name: actions[0] })).toBeInTheDocument();
+  });
+
+  it('says in the picture what the extension itself says', () => {
+    const catalog = JSON.parse(
+      readFileSync(
+        join(process.cwd(), '..', 'extension', '_locales', 'en', 'messages.json'),
+        'utf8',
+      ),
+    ) as Record<string, { message: string }>;
+    const says = (key: string): string => catalog[key]!.message;
+    render(<ChromeWindow label="Chrome" />);
+    const panel = within(screen.getByRole('group', { name: /side panel$/ }));
+    for (const key of ['spStartTitle', 'spComposerPlaceholder', 'spAutonomyAskFirst'])
+      expect(panel.getByText(says(key))).toBeInTheDocument();
+    for (const action of ['Summarize', 'Extract', 'Explain', 'Translate']) {
+      const button = panel.getByRole('button', { name: says(`spStart${action}`) });
+      expect(button).toHaveTextContent(says(`spStart${action}Title`));
+      expect(button).toHaveTextContent(says(`spStart${action}Hint`));
+    }
   });
 });
 

@@ -1,24 +1,39 @@
 'use client';
 
 import { useState } from 'react';
+import Image from 'next/image';
 import {
   ArrowLeft,
   ArrowRight,
+  CalendarDays,
   ChevronDown,
-  Clock,
-  FilePen,
+  Ellipsis,
   Globe,
+  Heart,
+  History,
+  Languages,
+  Lightbulb,
+  ListChecks,
   Lock,
-  MoreVertical,
+  MapPin,
   PanelRight,
   Pin,
   Plus,
   Puzzle,
   RotateCw,
-  Sparkles,
+  Shield,
+  SquarePen,
   Star,
+  TextAlignStart,
+  UserRound,
+  Users,
   X,
+  type LucideIcon,
 } from 'lucide-react';
+import garden from '@agiworkforce/design-tokens/example-stays/garden.webp';
+import loft from '@agiworkforce/design-tokens/example-stays/loft.webp';
+import river from '@agiworkforce/design-tokens/example-stays/river.webp';
+import terrace from '@agiworkforce/design-tokens/example-stays/terrace.webp';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { AgiMark } from '@shared/components/agi/AgiMark';
 import {
@@ -29,82 +44,155 @@ import { useSeen } from '@/features/site/components/useSeen';
 import styles from './chrome-window.module.css';
 
 const PAGE = {
-  title: 'Travel and expense policy',
-  address: 'handbook.example.com/travel-expenses',
-  site: 'Employee handbook',
-  nav: ['Policies', 'Benefits', 'IT help', 'People'],
-  facts: [
-    { figure: '14 days', text: 'Book flights and hotels in the travel portal this far ahead.' },
-    { figure: '$220', text: 'For a hotel night in a major city. Up to $160 elsewhere.' },
-    { figure: '$70', text: 'For meals on each day of travel. Alcohol is not reimbursed.' },
-    { figure: '30 days', text: 'To send your claim, with a receipt for anything over $25.' },
+  title: 'Stays in Lisbon, March 12 to 16',
+  host: 'stays.example.com',
+  address: 'stays.example.com/lisbon',
+  site: 'Lisbon Stays',
+  nav: ['Places', 'Map', 'Trips'],
+  stays: [
+    {
+      picture: river,
+      name: 'Casa do Rio',
+      price: 164,
+      place: 'Cais do Sodré, on the river',
+      facts: 'Breakfast included, balcony',
+    },
+    {
+      picture: garden,
+      name: 'Jardim House',
+      price: 189,
+      place: 'Príncipe Real, by the park',
+      facts: 'Pool, breakfast $14',
+    },
+    {
+      picture: terrace,
+      name: 'Alfama Terrace',
+      price: 128,
+      place: 'Alfama, on the hill',
+      facts: 'Roof terrace, no lift',
+    },
+    {
+      picture: loft,
+      name: 'Loft Belém',
+      price: 142,
+      place: 'Belém, by the sea',
+      facts: 'Kitchen, 12 min by tram',
+    },
   ],
 } as const;
 
 interface Answer {
+  title: string;
+  hint: string;
+  /** What is sent, and shown as the person's own words. */
   ask: string;
+  icon: LucideIcon;
+  lead: string;
   lines: readonly { lead: string; text: string }[];
 }
 
-/** Both answers restate the example page beside them and nothing else. */
-const ANSWERS: readonly [Answer, Answer] = [
+/** What the panel offers for an open page. Every answer restates the page beside it, nothing else. */
+const ANSWERS: readonly Answer[] = [
   {
+    title: 'Summarize',
+    hint: 'Key points in a few lines',
     ask: 'Summarize this page',
+    icon: TextAlignStart,
+    lead: 'Four places in Lisbon for two adults, March 12 to 16:',
     lines: [
-      {
-        lead: 'Booking:',
-        text: 'Use the travel portal at least 14 days ahead. Economy for flights under 6 hours, premium economy for longer ones.',
-      },
-      { lead: 'Hotels:', text: 'Up to $220 a night in major cities and $160 elsewhere.' },
-      { lead: 'Meals:', text: 'Up to $70 a day while travelling. Alcohol is not reimbursed.' },
-      { lead: 'Claims:', text: 'Submit within 30 days, with a receipt for anything over $25.' },
+      { lead: 'Casa do Rio,', text: '$164. On the river, with a balcony and breakfast.' },
+      { lead: 'Jardim House,', text: '$189. A pool by the park; breakfast is extra.' },
+      { lead: 'Alfama Terrace,', text: '$128. The cheapest, on the hill, without a lift.' },
+      { lead: 'Loft Belém,', text: '$142. By the sea, with a kitchen.' },
     ],
   },
   {
-    ask: 'What do I need to know before booking a flight for a work trip?',
+    title: 'Find the facts',
+    hint: 'Names, dates, numbers',
+    ask: 'Find the facts on this page',
+    icon: ListChecks,
+    lead: 'What the page says in numbers:',
     lines: [
-      { lead: 'Book early.', text: 'Use the travel portal at least 14 days before departure.' },
-      {
-        lead: 'Pick the right cabin.',
-        text: 'Fly economy on flights under six hours. Premium economy is allowed on longer flights.',
-      },
-      { lead: 'Check exceptions first.', text: 'Anything outside these rules needs your manager.' },
+      { lead: 'March 12 to 16,', text: 'four nights for two adults' },
+      { lead: '$128 to $189', text: 'a night, across four stays' },
+      { lead: '$14', text: 'for breakfast at Jardim House' },
+      { lead: '12 minutes', text: 'by tram from Loft Belém' },
+    ],
+  },
+  {
+    title: 'Explain',
+    hint: 'In simple words',
+    ask: 'Explain this page in simple words',
+    icon: Lightbulb,
+    lead: 'It is a list of places to sleep in Lisbon. You trade one thing for another:',
+    lines: [
+      { lead: 'Breakfast and a view:', text: 'Casa do Rio.' },
+      { lead: 'The lowest price:', text: 'Alfama Terrace, but you climb the stairs.' },
+      { lead: 'Your own kitchen:', text: 'Loft Belém, a tram ride away.' },
+    ],
+  },
+  {
+    title: 'Translate',
+    hint: 'Into another language',
+    ask: 'Translate this page',
+    icon: Languages,
+    lead: 'Alojamientos en Lisboa, del 12 al 16 de marzo:',
+    lines: [
+      { lead: 'Casa do Rio,', text: '164 $. Junto al río, con balcón y desayuno.' },
+      { lead: 'Jardim House,', text: '189 $. Piscina junto al parque.' },
+      { lead: 'Alfama Terrace,', text: '128 $. En la colina, sin ascensor.' },
+      { lead: 'Loft Belém,', text: '142 $. Junto al mar, con cocina.' },
     ],
   },
 ];
 
-function Handbook() {
+function StaysPage() {
   return (
     <div className={styles['page']} aria-hidden="true">
       <div className={styles['site']}>
-        <b>{PAGE.site}</b>
+        <b>
+          <i />
+          {PAGE.site}
+        </b>
         {PAGE.nav.map((item) => (
           <span key={item}>{item}</span>
         ))}
+        <UserRound className="agi-app-icon" />
       </div>
-      <div className={styles['article']}>
-        <strong>{PAGE.title}</strong>
-        <p className={styles['intro']}>
-          What the company pays for on a work trip, and how to claim it.
-        </p>
-        <ul className={styles['facts']}>
-          {PAGE.facts.map((fact) => (
-            <li key={fact.figure}>
-              <b>{fact.figure}</b>
-              {fact.text}
-            </li>
-          ))}
-        </ul>
-        <div className={styles['rules']}>
-          <p>
-            <b>Flights</b>
-            Economy on flights shorter than 6 hours. Premium economy is allowed on longer ones.
-          </p>
-          <p>
-            <b>Exceptions</b>
-            If you need something outside these rules, ask your manager before you book.
-          </p>
-        </div>
+      <div className={styles['search']}>
+        <span>
+          <MapPin className="agi-app-icon" />
+          Lisbon
+        </span>
+        <span>
+          <CalendarDays className="agi-app-icon" />
+          March 12 to 16
+        </span>
+        <span>
+          <Users className="agi-app-icon" />2 adults
+        </span>
+        <b>Search</b>
+      </div>
+      <strong className={styles['heading']}>Stays in Lisbon</strong>
+      <div className={styles['stays']}>
+        {PAGE.stays.map((stay) => (
+          <div key={stay.name}>
+            <Image
+              src={stay.picture}
+              alt=""
+              width={1000}
+              height={600}
+              sizes="(max-width: 700px) 45vw, 330px"
+            />
+            <Heart className="agi-app-icon" />
+            <b>
+              {stay.name}
+              <span>${stay.price}</span>
+            </b>
+            <p>{stay.place}</p>
+            <p>{stay.facts}</p>
+          </div>
+        ))}
       </div>
     </div>
   );
@@ -153,7 +241,7 @@ export function ChromeWindow({ label }: { label: string }) {
           <PanelRight className={`agi-app-icon ${styles['wide']}`} aria-hidden="true" />
         </div>
         <div className={styles['browser']}>
-          <Handbook />
+          <StaysPage />
           {open ? (
             <div
               className={styles['panel']}
@@ -168,10 +256,14 @@ export function ChromeWindow({ label }: { label: string }) {
                   <X className="agi-app-icon" aria-hidden="true" />
                 </button>
               </div>
-              <div className={styles['panelTools']} aria-hidden="true">
-                <Clock className="agi-app-icon" />
-                <FilePen className="agi-app-icon" />
-                <MoreVertical className="agi-app-icon" />
+              <div className={styles['panelTools']}>
+                <AgiMark className="agi-app-mark agi-app-mark--sm" />
+                <span>{asked ? asked.title : 'New chat'}</span>
+                <History className="agi-app-icon agi-app-end" aria-hidden="true" />
+                <button type="button" aria-label="Start a new chat" onClick={() => setAsked(null)}>
+                  <SquarePen className="agi-app-icon" aria-hidden="true" />
+                </button>
+                <Ellipsis className="agi-app-icon" aria-hidden="true" />
               </div>
               <div className={styles['talk']} aria-live="polite">
                 {asked ? (
@@ -181,35 +273,55 @@ export function ChromeWindow({ label }: { label: string }) {
                       {PAGE.title}
                     </span>
                     <p className={styles['ask']}>{asked.ask}</p>
-                    <ul className={styles['answer']}>
-                      {asked.lines.map((line) => (
-                        <li key={line.lead}>
-                          <b>{line.lead}</b> {line.text}
-                        </li>
-                      ))}
-                    </ul>
+                    <div className={styles['answer']}>
+                      <AgiMark className="agi-app-mark" />
+                      <p>{asked.lead}</p>
+                      <ul>
+                        {asked.lines.map((line) => (
+                          <li key={line.lead}>
+                            <b>{line.lead}</b> {line.text}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   </div>
                 ) : (
-                  <AgiMark className={styles['resting']} />
+                  <div className={styles['start']}>
+                    <strong>What do you need from this page?</strong>
+                    <div className={styles['source']}>
+                      <i />
+                      {PAGE.title}
+                    </div>
+                    <div className={styles['actions']}>
+                      {ANSWERS.map((answer) => (
+                        <button
+                          key={answer.ask}
+                          type="button"
+                          aria-label={answer.ask}
+                          onClick={() => setAsked(answer)}
+                        >
+                          <answer.icon className="agi-app-icon" aria-hidden="true" />
+                          <b>{answer.title}</b>
+                          <span>{answer.hint}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 )}
               </div>
-              <div className={styles['asks']}>
-                {ANSWERS.filter((answer) => answer !== asked).map((answer) => (
-                  <button key={answer.ask} type="button" onClick={() => setAsked(answer)}>
-                    {answer.ask}
-                  </button>
-                ))}
-              </div>
-              <div className="agi-app-panel-composer" aria-hidden="true">
-                <span className="agi-app-panel-placeholder">How can I help you today?</span>
-                <div className="agi-app-panel-bar">
-                  <Plus className="agi-app-icon agi-app-icon--lg" />
-                  <Sparkles className="agi-app-icon" />
-                  <span className="agi-app-panel-model agi-app-end">
+              <div className={styles['composer']} aria-hidden="true">
+                <span>How can I help you today?</span>
+                <div>
+                  <Plus className="agi-app-icon" />
+                  <span>
+                    <Shield className="agi-app-icon agi-app-icon--sm" />
+                    Ask first
+                  </span>
+                  <b className="agi-app-end">
                     <AgiMark className="agi-app-mark agi-app-mark--sm" />
                     Auto
                     <ChevronDown className="agi-app-icon agi-app-icon--sm" />
-                  </span>
+                  </b>
                 </div>
               </div>
             </div>

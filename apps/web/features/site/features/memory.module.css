@@ -20,7 +20,7 @@
 }
 
 .add:focus-within {
-  border-color: var(--s-mark);
+  border-color: var(--s-line-strong);
 }
 
 .add input,

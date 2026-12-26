@@ -133,13 +133,6 @@
   line-height: 1.55;
 }
 
-.ways li > :global(.s-arrow) {
-  grid-area: 1 / 2;
-  align-self: center;
-  color: var(--s-ink);
-  font-size: var(--s-t-18);
-}
-
 @media (min-width: 960px) {
   .routes {
     grid-template-columns: 21rem minmax(0, 1fr);
@@ -149,14 +142,6 @@
 @media (hover: hover) {
   .ways li:hover h3 {
     color: var(--s-link);
-  }
-
-  .ways li:hover > :global(.s-arrow) > svg:first-child {
-    transform: translateX(115%);
-  }
-
-  .ways li:hover > :global(.s-arrow) > svg:last-child {
-    transform: none;
   }
 }
 

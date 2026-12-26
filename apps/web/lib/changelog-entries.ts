@@ -307,7 +307,7 @@ export const RELEASES: readonly Release[] = [
   },
   {
     date: '2026-09-20',
-    headline: 'Deletion, holds and connector revocation · corrected',
+    headline: 'Deletion, holds and connector revocation, corrected',
     body: [
       'A legal hold now outlives every deletion window it covers, including the one that retires a temporary chat, and the sweeps that hard-delete a held store refuse to run without the hold predicate.',
       'Disconnecting a connector now asks the provider to revoke every account you connected through it, not only the one treated as the default, and still clears that connector\u2019s saved approval verdicts.',
@@ -317,7 +317,7 @@ export const RELEASES: readonly Release[] = [
   },
   {
     date: '2026-09-15',
-    headline: 'Desktop · one desktop app',
+    headline: 'Desktop, one desktop app',
     body: [
       'The macOS app built on Electron is the AGI desktop application: your managed-cloud account in a window that stays open, approved folders, computer use that asks before its first step each session and before each app it controls, and the Chrome bridge. Its release workflow signs, notarizes and verifies one installer per architecture; no installer has been published yet.',
       'The earlier Tauri build leaves the public download flows, and its Linux packages are no longer offered.',
@@ -325,7 +325,7 @@ export const RELEASES: readonly Release[] = [
   },
   {
     date: '2026-09-05',
-    headline: 'Model catalogue, route health and the operator console · live',
+    headline: 'Model catalogue, route health and the operator console, live',
     body: [
       "Web: a model catalogue behind the composer with favourites, a Recommended short list, plan admission derived from the billing catalogue, and the model that answered a reply named in that reply's actions menu.",
       'Routing: Auto now tracks provider, credential and capability health separately, rotates away from an unfunded provider account once, and tells you when a pinned model cannot be served.',
@@ -358,7 +358,7 @@ export const RELEASES: readonly Release[] = [
   },
   {
     date: '2026-05-08',
-    headline: 'Marketing site redesign · live',
+    headline: 'Marketing site redesign is live',
     body: [
       'Site-wide redesign on the new dark theme. Same surface across every marketing route.',
       'It shipped with a single typeface (Geist Sans), a 12-spoke brand mark and a single amber accent.',
@@ -367,7 +367,7 @@ export const RELEASES: readonly Release[] = [
   },
   {
     date: '2026-05-04',
-    headline: 'OpenClaw porting · complete',
+    headline: 'OpenClaw porting is complete',
     body: [
       'Provider adapter interface stable. Anthropic, OpenAI, Ollama, Google adapters landed.',
       'MCP transport and skills loader landed. Hook events parity in the Rust CLI. A cross-provider demo ran through the API gateway.',
@@ -383,7 +383,7 @@ export const RELEASES: readonly Release[] = [
   },
   {
     date: '2026-02 to 2026-05',
-    headline: 'Desktop · early releases',
+    headline: 'Desktop, early releases',
     body: [
       'Tauri + React desktop, with the release signing and installer publishing pipeline aligned to the public release path. No signed installer was published from it: its newest release carried .AppImage, .deb and .rpm assets and no signature.',
       'Public download links were gated on verified GitHub release assets or configured signed-asset URLs.',

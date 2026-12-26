@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { Arrow } from '@/features/site/components/Action';
 import { Fold } from '@/features/site/components/Fold';
 import styles from './home-sections.module.css';
 import { RelativeDate } from '@shared/components/RelativeDate';
@@ -27,7 +26,6 @@ export function HomeQuestions({
         </h2>
         <Link href={more.href} className={styles['more']}>
           {more.label}
-          <Arrow />
         </Link>
       </div>
       <div className={styles['asked']}>
@@ -56,7 +54,6 @@ export function HomeReleases({
         </h2>
         <Link href="/release-notes" className={styles['more']}>
           All release notes
-          <Arrow />
         </Link>
       </div>
       <ul role="list">

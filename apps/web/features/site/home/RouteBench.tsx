@@ -2,7 +2,6 @@
 
 import Link from 'next/link';
 import { useId, useState, type ReactNode } from 'react';
-import { Arrow } from '@/features/site/components/Action';
 import { Window } from '@/features/site/components/Window';
 import styles from './route-bench.module.css';
 
@@ -63,7 +62,6 @@ export function RouteBench({ routes, legend }: { routes: readonly RouteChoice[];
       </dl>
       <Link href={route.action.href} className={styles['more']}>
         {route.action.label}
-        <Arrow />
       </Link>
     </div>
   );

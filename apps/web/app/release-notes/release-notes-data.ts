@@ -115,12 +115,12 @@ export function releaseStateLine(note: ReleaseNote): string {
   const unreleased = note.surfaces.filter((surface) => !isReleasedSurface(surface));
   return [
     released.length > 0
-      ? `${DOC_MATURITY_LABELS[releaseNoteMaturity(note)]} · ${surfaceLabels(released)}`
+      ? `${DOC_MATURITY_LABELS[releaseNoteMaturity(note)]}: ${surfaceLabels(released)}`
       : '',
     unreleased.length > 0 ? `Not yet released: ${surfaceLabels(unreleased)}` : '',
   ]
     .filter(Boolean)
-    .join(' · ');
+    .join('. ');
 }
 
 export function releasedNoteCount(

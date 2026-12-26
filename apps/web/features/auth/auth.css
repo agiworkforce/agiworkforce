@@ -22,7 +22,7 @@
   --auth-primary-on-fill: var(--s-on-blue);
   --auth-provider-fill: var(--s-card);
   --auth-provider-fill-hover: var(--s-mist);
-  --auth-field-line: var(--s-field);
+  --auth-field-line: var(--s-line);
 
   --color-surface-elevated: var(--surface-elevated);
   --color-text-primary: var(--text-primary);
@@ -119,9 +119,8 @@
 }
 
 [data-auth-column] .auth-field:focus {
-  border-color: var(--s-mark);
+  border-color: var(--s-line-strong);
   outline: 0;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-blue) 26%, transparent);
 }
 
 [data-auth-column] .auth-field[aria-invalid='true'] {
@@ -226,7 +225,7 @@
   inline-size: 1.25rem;
   block-size: 1.25rem;
   margin: 0;
-  border: 1px solid var(--auth-field-line);
+  border: 1px solid var(--s-field);
   border-radius: var(--s-r-small);
   background: var(--s-paper);
   transition:
