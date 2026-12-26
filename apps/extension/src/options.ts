@@ -1,6 +1,10 @@
 import { agiWebUrl } from './lib/webOrigin';
 import { t } from './i18n';
-import { createLogoutControl, logoutHint } from './features/options/logout-control';
+import {
+  autofillProfileHint,
+  createLogoutControl,
+  logoutHint,
+} from './features/options/logout-control';
 import {
   browserShortcutsDependencies,
   createShortcutsSection,
@@ -1889,7 +1893,7 @@ function buildPage(): void {
     el('h2', { class: 'opt-section-title' }, 'Autofill profile (optional)'),
   );
   profileHeader.appendChild(
-    el('div', { class: 'opt-row-hint', style: 'padding-top:4px' }, t('optProfileHint')),
+    el('div', { class: 'opt-row-hint', style: 'padding-top:4px' }, autofillProfileHint(t)),
   );
   profileSection.appendChild(profileHeader);
 

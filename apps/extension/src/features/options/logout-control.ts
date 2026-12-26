@@ -12,11 +12,17 @@ export type LogoutKey =
   | 'optLogoutLabel'
   | 'optLoggingOut'
   | 'optLogoutNothingChanged'
-  | 'optLogoutProfileFailed';
+  | 'optLogoutProfileFailed'
+  | 'optProfileHint';
 
 /** The hint under the Log out row: what logging out ends. */
 export function logoutHint(t: (key: LogoutKey) => string): string {
   return t('optLogoutHint');
+}
+
+/** The hint under the autofill profile: when its saved copy is removed. */
+export function autofillProfileHint(t: (key: LogoutKey) => string): string {
+  return t('optProfileHint');
 }
 
 export interface LogoutControlDependencies {
