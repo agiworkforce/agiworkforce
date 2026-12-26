@@ -5,7 +5,7 @@ vi.mock('server-only', () => ({}));
 
 import { createProviderAdapter, type ProviderAdapterId } from '@agiworkforce/providers-factory';
 import { formatStandaloneTurnContext } from '@agiworkforce/provider-protocol';
-import { listCanonicalModels, type ModelMetadata } from '@agiworkforce/types';
+import { getModelMetadataById, listCanonicalModels, type ModelMetadata } from '@agiworkforce/types';
 
 import { ADAPTER_PROVIDERS } from './adapter-providers';
 import { ChatCompletionRequestSchema, type ProcessedRequest } from './request-processor';
@@ -54,6 +54,8 @@ interface SentOptions {
   arrivedWith?: number;
   tools?: unknown[];
   time?: string;
+  /** Thinks at this effort, from a client that says what each earlier reply ran at. */
+  effort?: string;
 }
 
 /** The body and the beta header the real adapter puts on the wire. */
@@ -62,8 +64,8 @@ async function sent(
   adapterId: ProviderAdapterId,
   model: string,
   history: Message[],
-  { arrivedWith = history.length, tools = TOOLS, time = TIME }: SentOptions = {},
-): Promise<{ items: Item[]; beta: string }> {
+  { arrivedWith = history.length, tools = TOOLS, time = TIME, effort }: SentOptions = {},
+): Promise<{ items: Item[]; beta: string; body: Record<string, unknown> }> {
   const entry = ADAPTER_PROVIDERS[dispatchProvider];
   if (!entry) throw new Error(`no adapter entry for ${dispatchProvider}`);
   let body: Record<string, unknown> = {};
@@ -86,14 +88,19 @@ async function sent(
       max_tokens: 64,
       tools,
       usePromptCache: true,
-      promptCacheScope: { userId: 'user-1', organizationId: 'org-1' },
+      promptCacheScope: {
+        userId: 'user-1',
+        organizationId: 'org-1',
+        ...(effort ? { repliesRecordEffort: true } : {}),
+      },
+      ...(effort ? { effort, thinking: { type: 'adaptive' } } : {}),
       turnContext: { text: time, afterMessages: arrivedWith + 1 },
     },
   } as unknown as ProcessedRequest);
   for await (const chunk of adapter.stream(request, new AbortController().signal)) void chunk;
   const items = body['messages'] ?? body['input'] ?? body['contents'];
   if (!Array.isArray(items)) throw new Error(`nothing was sent to ${dispatchProvider}`);
-  return { items: items as Item[], beta: headers.get('anthropic-beta') ?? '' };
+  return { items: items as Item[], beta: headers.get('anthropic-beta') ?? '', body };
 }
 
 const claude = (history: Message[], options?: SentOptions) =>
@@ -164,8 +171,30 @@ describe('turn context after the results of tools a client ran', () => {
       expect(items.at(-1)?.role).toBe('user');
       expect(last).toContain('Their last request still stands: continue it from the tool results');
       expect(last).toContain('2026-12-26T09:00');
+      expect(JSON.stringify(items)).not.toContain('"turnContext"');
     },
   );
+
+  it('stands beside an effort message and adaptive thinking where the API allows it', async () => {
+    const defaultEffort = getModelMetadataById(CLAUDE)?.reasoning?.defaultEffort;
+    const effort = defaultEffort === 'low' ? 'high' : 'low';
+    const { items, beta, body } = await claude(ONE_EDIT, { effort });
+
+    expect(items.map((item) => item.role)).toEqual([
+      'user',
+      'system',
+      'assistant',
+      'user',
+      'system',
+    ]);
+    expect(items[1]).toEqual({ role: 'system', content: [], output_config: { effort } });
+    expect(items[4]).toEqual({
+      role: 'system',
+      content: [{ type: 'text', text: formatStandaloneTurnContext(TIME) }],
+    });
+    expect(body['thinking']).toMatchObject({ type: 'adaptive' });
+    expect(beta).toContain('mid-conversation-output-config');
+  });
 
   it('keeps the conversation breakpoint on the last tool result', async () => {
     const { items } = await claude(ONE_EDIT);
