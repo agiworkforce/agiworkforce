@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import React from 'react';
 import {
@@ -626,6 +627,27 @@ describe('PricingPage', () => {
     expect(teamSeatRow('seatStandardName').getByText('$25')).toBeVisible();
     expect(card.getByText('Seats: 7 · $175/mo')).toBeVisible();
     expect(card.queryByText('$175')).toBeNull();
+  });
+
+  it('lets a person empty the seat count and type another, and applies the minimum on leaving it', async () => {
+    const person = userEvent.setup();
+    render(<PricingPage />);
+    showBusinessPlans();
+    const seats = screen.getByRole('spinbutton', { name: 'seatCountLabel' });
+
+    await person.clear(seats);
+    expect(seats).toHaveValue(null);
+    expect(screen.getByText('Seats: 2 · $50/mo')).toBeVisible();
+
+    await person.type(seats, '12');
+    expect(seats).toHaveValue(12);
+    expect(screen.getByText('Seats: 12 · $300/mo')).toBeVisible();
+
+    await person.clear(seats);
+    await person.type(seats, '1');
+    expect(seats).toHaveValue(1);
+    await person.tab();
+    expect(seats).toHaveValue(MIN_PURCHASABLE_SEATS);
   });
 
   it('prefills Team seat management from the licensed-seat link state', async () => {
@@ -1319,14 +1341,12 @@ describe('PricingPage', () => {
     showBusinessPlans();
     const seatInput = await screen.findByRole('spinbutton', { name: 'seatCountLabel' });
     // The floor is 2 since 2026-08-08; a one-person Team belongs on Premium.
-    fireEvent.change(seatInput, { target: { value: '0' } });
-    expect(seatInput).toHaveValue(MIN_PURCHASABLE_SEATS);
-
-    fireEvent.change(seatInput, { target: { value: '-5' } });
-    expect(seatInput).toHaveValue(MIN_PURCHASABLE_SEATS);
-
-    fireEvent.change(seatInput, { target: { value: '1' } });
-    expect(seatInput).toHaveValue(MIN_PURCHASABLE_SEATS);
+    for (const tooFew of ['0', '-5', '1']) {
+      fireEvent.change(seatInput, { target: { value: tooFew } });
+      expect(screen.getByText('Seats: 2 · $50/mo')).toBeVisible();
+      fireEvent.blur(seatInput);
+      expect(seatInput).toHaveValue(MIN_PURCHASABLE_SEATS);
+    }
   });
 
   it('shows the enforceable usage, project, storage, MCP, media, and developer-surface plan differences', async () => {
