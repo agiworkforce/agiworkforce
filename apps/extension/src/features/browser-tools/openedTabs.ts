@@ -1,16 +1,21 @@
 /**
- * Which tabs a page opened for the agent. Chrome names an opener for a tab the person opens from a
- * link as well (a Command-click), so the opener alone proves nothing: a tab counts only when the page
- * the agent was acting on asked Chrome for a new tab at that address while the agent's action ran.
+ * Which tabs a page opened for the agent. Chrome's opener proves nothing: it is the tab in front,
+ * whoever opened the new one. Two things do. A tab a page opens is reported with no address, where
+ * one the person opens (a Command-click, a new tab) has it from the start. And the page the agent is
+ * acting on asked Chrome for a new tab at the address this one is on its way to, while the agent's
+ * action ran.
  */
 interface PageOpening {
   readonly at: number;
   readonly url: string;
 }
 
-interface CreatedTab extends PageOpening {
+interface CreatedTab {
+  readonly at: number;
   readonly tabId: number;
   readonly windowId: number;
+  /** Where it was on its way to when it was made; null until Chrome has said. */
+  url: string | null;
 }
 
 export interface OpenedTab {
@@ -20,17 +25,19 @@ export interface OpenedTab {
   readonly url: string;
 }
 
+export interface OpenedTabs {
+  readonly opened: OpenedTab[];
+  /** Addresses the page asked a new tab for that no tab was seen to go to: a blocked pop-up. */
+  readonly missing: string[];
+}
+
 const MAX_RECORDS = 16;
 const TAB_ARRIVAL_MS = 1_000;
 const TAB_ARRIVAL_STEP_MS = 50;
 const BLANK = 'about:blank';
 
 const openingsByPage = new Map<number, PageOpening[]>();
-const createdByOpener = new Map<number, CreatedTab[]>();
-
-function push<T>(records: Map<number, T[]>, tabId: number, record: T): void {
-  records.set(tabId, [...(records.get(tabId) ?? []), record].slice(-MAX_RECORDS));
-}
+let createdTabs: CreatedTab[] = [];
 
 /** One spelling of an address; a window opened with none starts blank. */
 function addressOf(url: string | undefined): string {
@@ -54,35 +61,40 @@ export function notePageOpening(
 ): void {
   if (method !== 'Page.windowOpen') return;
   const url = params['url'];
-  push(openingsByPage, tabId, { at: now, url: addressOf(typeof url === 'string' ? url : '') });
+  const opening = { at: now, url: addressOf(typeof url === 'string' ? url : '') };
+  openingsByPage.set(tabId, [...(openingsByPage.get(tabId) ?? []), opening].slice(-MAX_RECORDS));
 }
 
-export function noteTabCreated(tab: chrome.tabs.Tab, now = Date.now()): void {
-  if (tab.id === undefined || tab.openerTabId === undefined) return;
-  push(createdByOpener, tab.openerTabId, {
-    at: now,
-    tabId: tab.id,
-    windowId: tab.windowId,
-    url: addressOf(tab.pendingUrl || tab.url),
-  });
+/** Asks for the address at once: a redirect replaces it as soon as the server answers. */
+export async function noteTabCreated(tab: chrome.tabs.Tab, now = Date.now()): Promise<void> {
+  if (tab.id === undefined || tab.pendingUrl || tab.url) return;
+  const created: CreatedTab = { at: now, tabId: tab.id, windowId: tab.windowId, url: null };
+  createdTabs = [...createdTabs, created].slice(-MAX_RECORDS);
+  try {
+    const current = await chrome.tabs.get(tab.id);
+    created.url = addressOf(current.pendingUrl || current.url);
+  } catch {
+    createdTabs = createdTabs.filter((entry) => entry !== created);
+  }
 }
 
 export function forgetOpenedTabs(tabId: number): void {
   openingsByPage.delete(tabId);
-  createdByOpener.delete(tabId);
+  createdTabs = createdTabs.filter((tab) => tab.tabId !== tabId);
 }
 
-function matched(tabId: number, since: number): { opened: OpenedTab[]; missing: number } {
-  const created = (createdByOpener.get(tabId) ?? []).filter((tab) => tab.at >= since);
-  const openings = (openingsByPage.get(tabId) ?? []).filter((opening) => opening.at >= since);
+function matched(tabId: number, since: number): OpenedTabs {
+  const created = createdTabs.filter((tab) => tab.at >= since);
   const opened: OpenedTab[] = [];
-  for (const opening of openings) {
+  const missing: string[] = [];
+  for (const opening of openingsByPage.get(tabId) ?? []) {
+    if (opening.at < since) continue;
     const index = created.findIndex((tab) => tab.url === opening.url);
-    if (index < 0) continue;
-    const [tab] = created.splice(index, 1);
-    opened.push({ tabId: tab!.tabId, windowId: tab!.windowId, url: opening.url });
+    const [tab] = index < 0 ? [] : created.splice(index, 1);
+    if (tab) opened.push({ tabId: tab.tabId, windowId: tab.windowId, url: opening.url });
+    else missing.push(opening.url);
   }
-  return { opened, missing: openings.length - opened.length };
+  return { opened, missing };
 }
 
 /**
@@ -93,13 +105,15 @@ export async function takeOpenedTabs(
   tabId: number,
   since: number,
   signal?: AbortSignal,
-): Promise<OpenedTab[]> {
+): Promise<OpenedTabs> {
   const deadline = Date.now() + TAB_ARRIVAL_MS;
   let found = matched(tabId, since);
-  while (found.missing > 0 && Date.now() < deadline && !signal?.aborted) {
+  while (found.missing.length > 0 && Date.now() < deadline && !signal?.aborted) {
     await new Promise((resolve) => setTimeout(resolve, TAB_ARRIVAL_STEP_MS));
     found = matched(tabId, since);
   }
-  forgetOpenedTabs(tabId);
-  return found.opened;
+  openingsByPage.delete(tabId);
+  const taken = new Set(found.opened.map((tab) => tab.tabId));
+  createdTabs = createdTabs.filter((tab) => !taken.has(tab.tabId));
+  return found;
 }

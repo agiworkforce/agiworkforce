@@ -1511,7 +1511,12 @@ async function openedTabsReport(
 ): Promise<string> {
   if (!options.taskTabs) return '';
   const lines: string[] = [];
-  for (const tab of await takeOpenedTabs(tabId, since, options.signal)) {
+  const { opened, missing } = await takeOpenedTabs(tabId, since, options.signal);
+  for (const url of missing)
+    lines.push(
+      `The page asked for a new tab at ${url.slice(0, MAX_REPORTED_ADDRESS_CHARS)}, but none opened. Open that address with open_tab if it is needed.`,
+    );
+  for (const tab of opened) {
     const joined = await runOwnedOperation(options, () => options.taskTabs!.joinOpened(tab));
     const address = tab.url.slice(0, MAX_REPORTED_ADDRESS_CHARS);
     lines.push(

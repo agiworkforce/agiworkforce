@@ -646,10 +646,11 @@ classes, the all-sites record. The decision for a move is
 
 A tab a page opens joins the task only on evidence from the browser: the page the
 task was acting on asked for it (`Page.windowOpen`) while the task's action ran,
-and the tab Chrome then made names that page as its opener and has that address
-([`openedTabs.ts`](../src/features/browser-tools/openedTabs.ts)). A tab the
-person opens, a Command-click on the same page included, asks for nothing and
-never joins. A joined tab is only listed, by the address the page gave: it is not
+and Chrome then made a tab with no address of its own that was on its way to the
+one asked for ([`openedTabs.ts`](../src/features/browser-tools/openedTabs.ts)). A
+tab the person opens, a Command-click on the same page included, arrives with its
+address and never joins. Chrome's opener is not used: it names the tab in front.
+A joined tab is only listed, by the address the page gave: it is not
 attached to or read until the task switches to it, and that goes through the same
 site authority as any other move. A window of its own does not join.
 

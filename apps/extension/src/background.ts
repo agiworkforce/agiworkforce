@@ -9157,7 +9157,7 @@ function sendNativeMessage(message: Record<string, unknown>): Promise<void> {
     });
 }
 
-chrome.tabs.onCreated.addListener((tab) => noteTabCreated(tab));
+chrome.tabs.onCreated.addListener((tab) => void noteTabCreated(tab));
 
 chrome.tabs.onRemoved.addListener((tabId) => {
   forgetOpenedTabs(tabId);

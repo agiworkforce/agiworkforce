@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createScriptedAgentRun } from './fixtures/scripted-agent-run';
 
 const run = await vi.hoisted(async () =>
@@ -356,6 +356,7 @@ describe('a turn cut at its output limit', () => {
 });
 
 describe('a click that opens a new tab', () => {
+  afterEach(() => void vi.restoreAllMocks());
   const STATEMENT = 'https://example.com/statement';
   const newTab = {
     id: 77,
@@ -364,11 +365,22 @@ describe('a click that opens a new tab', () => {
     openerTabId: TAB,
   } as chrome.tabs.Tab;
 
-  function pageThatOpens(ask: boolean) {
+  /** Presses open a tab the way Chrome reports it: with no address when the page opened it. */
+  function pageThatOpens(by: 'page' | 'person' | 'blocked') {
     const { document } = run.page('<button>Show details</button>');
+    vi.spyOn(run.chrome.tabs, 'get').mockImplementation(async (id: number) =>
+      id === 77 ? { id, url: '', pendingUrl: STATEMENT } : { id, url: 'https://example.com/page' },
+    );
     document.querySelector('button')!.addEventListener('click', () => {
-      if (ask) run.report('Page.windowOpen', { url: STATEMENT, userGesture: true });
-      noteTabCreated(newTab);
+      if (by !== 'person') run.report('Page.windowOpen', { url: STATEMENT, userGesture: true });
+      if (by !== 'blocked')
+        void noteTabCreated({
+          id: 77,
+          windowId: 1,
+          openerTabId: TAB,
+          url: '',
+          ...(by === 'person' ? { pendingUrl: STATEMENT } : {}),
+        } as chrome.tabs.Tab);
     });
   }
   const tabsOfTask = (joins: boolean) => {
@@ -377,7 +389,7 @@ describe('a click that opens a new tab', () => {
   };
 
   it('names the tab in the result, and the task can go there', async () => {
-    pageThatOpens(true);
+    pageThatOpens('page');
     run.model([click, { text: 'Done.' }]);
     const { taskTabs, joinOpened } = tabsOfTask(true);
     await runAgentLoop('Open the statement', TAB, { taskTabs });
@@ -388,7 +400,7 @@ describe('a click that opens a new tab', () => {
   });
 
   it('says a separate window is out of reach', async () => {
-    pageThatOpens(true);
+    pageThatOpens('page');
     run.model([click, { text: 'Done.' }]);
     await runAgentLoop('Open the statement', TAB, tabsOfTask(false));
     const [result] = run.toolResults(run.requests.at(-1)!);
@@ -396,8 +408,17 @@ describe('a click that opens a new tab', () => {
     expect(result).not.toContain('tabId 77');
   });
 
+  it('says a new tab the page asked for never opened', async () => {
+    pageThatOpens('blocked');
+    run.model([click, { text: 'Done.' }]);
+    const { taskTabs, joinOpened } = tabsOfTask(true);
+    await runAgentLoop('Open the statement', TAB, { taskTabs });
+    expect(joinOpened).not.toHaveBeenCalled();
+    expect(run.toolResults(run.requests.at(-1)!)[0]).toContain(`${STATEMENT}, but none opened`);
+  });
+
   it('never takes in a tab the person opened while the click ran', async () => {
-    pageThatOpens(false);
+    pageThatOpens('person');
     run.model([click, { text: 'Done.' }]);
     const { taskTabs, joinOpened } = tabsOfTask(true);
     await runAgentLoop('Open the statement', TAB, { taskTabs });
