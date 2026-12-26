@@ -872,8 +872,10 @@ function MonthlyAllowancesCard({ resource }: { resource: Loadable<AccountUsageLi
  * says nothing of cost for requests the plan covered.
  */
 function requestsAndCredits(requests: number, credits: number): string {
+  const paid = credits > 0 ? `${formatCreditAmount(credits)} from your credits` : '';
+  if (paid && requests === 0) return paid;
   const count = formatCount(requests, 'counts.usageRequests', 'request', 'requests');
-  return credits > 0 ? `${count} · ${formatCreditAmount(credits)} from your credits` : count;
+  return paid ? `${count} · ${paid}` : count;
 }
 
 function HistoryRows({
