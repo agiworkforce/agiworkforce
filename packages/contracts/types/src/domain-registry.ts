@@ -75,6 +75,7 @@ export const PRODUCT_DOMAINS = [
   'analytics',
   'advertising',
   'feedback',
+  'improvement',
   'support',
   'safety',
   'abuse',

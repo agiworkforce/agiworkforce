@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 The headset "Support" button and the panel it opens: help search, a question to the support assistant, asking for a person, ratings and account actions. The button shows only on the Help center, Support and Contact pages. The staff side is in `support/desk.md`.
 
@@ -18,6 +18,7 @@ The headset "Support" button and the panel it opens: help search, a question to 
 - `panel:web/messenger-message`
 - `panel:web/help-search`
 - `panel:web/support-conversations-panel`
+- `panel:web/reported-problems`
 - `panel:web/messenger-human-request`
 - `panel:web/messenger-resolution`
 - `panel:web/messenger-action-card`
@@ -25,7 +26,7 @@ The headset "Support" button and the panel it opens: help search, a question to 
 
 ## Flow SUPPORT-CHAT-01: Ask the assistant a question
 
-Covers: `panel:web/support-launcher`, `dialog:web/support-messenger`, `panel:web/messenger-home`, `panel:web/messenger-composer`, `panel:web/messenger-conversation`, `panel:web/messenger-message`, `panel:web/help-search`, `panel:web/support-conversations-panel`
+Covers: `panel:web/support-launcher`, `dialog:web/support-messenger`, `panel:web/messenger-home`, `panel:web/messenger-composer`, `panel:web/messenger-conversation`, `panel:web/messenger-message`, `panel:web/help-search`, `panel:web/support-conversations-panel`, `panel:web/reported-problems`
 
 First run: to confirm
 
@@ -62,53 +63,61 @@ First run: to confirm
 | 21 | Click your account button at the bottom of the sidebar | A menu with your address, "Settings" and "Get help" | 5 s |
 | 22 | Click "Settings" | "Help" is on screen | 2 s |
 | 23 | Choose "Help" | "Support conversations" with "Ask the support assistant, or reach a person from the support team. Replies stay in the conversation.", "Message support", "Report an accessibility barrier" and "No support conversations yet." or your conversations. A conversation with no title reads "Support conversation", with "Closed" or "With the assistant" and a dot read aloud "New activity" when there is an unseen reply | 30 s |
-| 24 | Click "Message support" | Settings closes and the support panel opens on an empty conversation, with no headset button on this page | 10 s |
-| 25 | Click the cross ("Close support") | The panel closes | 3 s |
-| 26 | Click your account button at the bottom of the sidebar | The account menu is open | 5 s |
-| 27 | Choose "Get help" | "Get help" is on screen | 2 s |
-| 28 | Choose "Get help" in the list beside it | The support panel opens in the chat page | 10 s |
+| 24 | Look under the conversations | An account that never reported a problem has no part "Problems you reported". An account that has sees it here | 10 s |
+| 25 | Click "Report a bug" | "Share feedback" with "Something is broken" marked | 5 s |
+| 26 | Type `QA reported problem` in "Details" | "Send feedback" is dark | 3 s |
+| 27 | Click "Send feedback" | "Thanks, your feedback was sent." and "Done" | 30 s |
+| 28 | Click "Done" | "Help" is shown again | 3 s |
+| 29 | Click "Usage" in the list at the left | The part "Usage" | 5 s |
+| 30 | Choose "Help" | "Problems you reported" with a line "Something is broken · Web chat" and under it "Received · Reported today" | 20 s |
+| 31 | Look | A problem the team works on reads "Being investigated", "Fix in progress", "Fix waiting for a release", "Fix released", "Fixed" or "Not planned", with "in version" and a number once released. A released or fixed one has "It still happens", which answers "Thank you. The team now knows it still happens." or "That was not sent. Try again.". BLOCKED: needs a released fix. A list that cannot load says "Your reports could not be loaded." with "Try again" | 5 s |
+| 32 | Click "Message support" | Settings closes and the support panel opens on an empty conversation, with no headset button on this page | 10 s |
+| 33 | Click the cross ("Close support") | The panel closes | 3 s |
+| 34 | Click your account button at the bottom of the sidebar | The account menu is open | 5 s |
+| 35 | Choose "Get help" | "Get help" is on screen | 2 s |
+| 36 | Choose "Get help" in the list beside it | The support panel opens in the chat page | 10 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 29 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 40 s |
-| 30 | Loading | Open the panel again | The panel opens on the view you left | 40 s |
-| 31 | Loading | Click the headset button on `/help` | "Loading your conversations" may show, or the conversation says "Loading the conversation"; never an empty chat that then fills | 40 s |
-| 32 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
-| 33 | Repeated press | Type `QA echo support` | The words stand in the field | 2 s |
-| 34 | Repeated press | Rapid-click "Send message" | One message, one answer; Terminal 1 prints one line for it | 60 s |
-| 35 | Repeated press | Triple-click the headset button while the panel is closed | One panel, open | 5 s |
-| 36 | Session ends while idle | Set up SESSION-REVOKED with the panel open on `/help`, signed in as `free` (Set up SIGN-IN free) | The panel stays | 60 s |
-| 37 | Session ends while idle | Type `QA short` | The words stand in the field | 2 s |
-| 38 | Session ends while idle | Wait 90 seconds | The panel is on screen | 95 s |
-| 39 | Session ends while idle | Click "Send message" | Either "Not sent" words such as "This conversation is no longer available." or "Your session has ended. Sign in again to see your conversations." with "Retry" and "Delete", or the panel starts over; never the account's earlier messages to a signed-out window. Write which | 30 s |
-| 40 | Session ends mid-action | Type `Half question` signed in | The words stand in the field | 2 s |
-| 41 | Session ends mid-action | Set up SESSION-END | The second tab is signed out | 40 s |
-| 42 | Session ends mid-action | Reload | The help page, signed out | 40 s |
-| 43 | Session ends mid-action | Click the headset button if the panel is closed | None of the signed-in conversations are listed; a panel left on one says "This conversation is no longer available." with "Sign in to see your conversations" | 40 s |
-| 44 | Input limits | Type only spaces in "Message support" | "Send message" stays greyed out | 3 s |
-| 45 | Input limits | Paste 4100 letters | The box keeps 4,000 and "0 characters left" shows under it | 5 s |
-| 46 | Input limits | Type `QA echo <b>سلام😀` | The words stand in the field | 2 s |
-| 47 | Input limits | Click "Send message" | Your message shows the characters as typed; nothing is bold | 60 s |
-| 48 | Empty | Open `http://localhost:3000/help` in a fresh private window | The help page | 20 s |
-| 49 | Empty | Click the headset button | No "Your conversations" list once it has loaded | 10 s |
-| 50 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 30 s |
-| 51 | Error | Type `QA short` in the message box of an open conversation | The words are in the box | 2 s |
-| 52 | Error | Click "Send message" | "Support could not be reached just now. Try again in a moment." with "Retry", "Delete" and "Or email contact@agiworkforce.com". Do not write to it | 30 s |
-| 53 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 60 s |
-| 54 | Error | Click "Retry" | The help page, with the panel open again on the same view | 60 s |
-| 55 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 3 s |
-| 56 | Error | Click "Back to support home" | The first view | 5 s |
-| 57 | Error | Type `refund` in "Search help articles" | "Article search is not answering right now." with "Ask the assistant instead" | 20 s |
-| 58 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
-| 59 | Offline | Set up BROWSER-OFFLINE | Chrome's Network panel says "Offline" | 30 s |
-| 60 | Offline | Type `QA offline` in an open conversation | The words are in the box | 2 s |
-| 61 | Offline | Click "Send message" | "You appear to be offline. Check your connection and try again." under your words, with "Retry" and "Delete". A help search typed now says "That search did not go through." with "Search again" | 30 s |
-| 62 | Offline | Set up BROWSER-ONLINE | Chrome's Network panel says "No throttling" | 60 s |
-| 63 | Offline | Click "Retry" | One message, one answer | 60 s |
-| 64 | Refresh | Reload | The page loads and the panel opens again by itself on the same view | 30 s |
-| 65 | Refresh | Look | The conversation is still there with each message once | 30 s |
+| 37 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 40 s |
+| 38 | Loading | Open the panel again | The panel opens on the view you left | 40 s |
+| 39 | Loading | Click the headset button on `/help` | "Loading your conversations" may show, or the conversation says "Loading the conversation"; never an empty chat that then fills | 40 s |
+| 40 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
+| 41 | Repeated press | Type `QA echo support` | The words stand in the field | 2 s |
+| 42 | Repeated press | Rapid-click "Send message" | One message, one answer; Terminal 1 prints one line for it | 60 s |
+| 43 | Repeated press | Triple-click the headset button while the panel is closed | One panel, open | 5 s |
+| 44 | Session ends while idle | Set up SESSION-REVOKED with the panel open on `/help`, signed in as `free` (Set up SIGN-IN free) | The panel stays | 60 s |
+| 45 | Session ends while idle | Type `QA short` | The words stand in the field | 2 s |
+| 46 | Session ends while idle | Wait 90 seconds | The panel is on screen | 95 s |
+| 47 | Session ends while idle | Click "Send message" | Either "Not sent" words such as "This conversation is no longer available." or "Your session has ended. Sign in again to see your conversations." with "Retry" and "Delete", or the panel starts over; never the account's earlier messages to a signed-out window. Write which | 30 s |
+| 48 | Session ends mid-action | Type `Half question` signed in | The words stand in the field | 2 s |
+| 49 | Session ends mid-action | Set up SESSION-END | The second tab is signed out | 40 s |
+| 50 | Session ends mid-action | Reload | The help page, signed out | 40 s |
+| 51 | Session ends mid-action | Click the headset button if the panel is closed | None of the signed-in conversations are listed; a panel left on one says "This conversation is no longer available." with "Sign in to see your conversations" | 40 s |
+| 52 | Input limits | Type only spaces in "Message support" | "Send message" stays greyed out | 3 s |
+| 53 | Input limits | Paste 4100 letters | The box keeps 4,000 and "0 characters left" shows under it | 5 s |
+| 54 | Input limits | Type `QA echo <b>سلام😀` | The words stand in the field | 2 s |
+| 55 | Input limits | Click "Send message" | Your message shows the characters as typed; nothing is bold | 60 s |
+| 56 | Empty | Open `http://localhost:3000/help` in a fresh private window | The help page | 20 s |
+| 57 | Empty | Click the headset button | No "Your conversations" list once it has loaded | 10 s |
+| 58 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 30 s |
+| 59 | Error | Type `QA short` in the message box of an open conversation | The words are in the box | 2 s |
+| 60 | Error | Click "Send message" | "Support could not be reached just now. Try again in a moment." with "Retry", "Delete" and "Or email contact@agiworkforce.com". Do not write to it | 30 s |
+| 61 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 60 s |
+| 62 | Error | Click "Retry" | The help page, with the panel open again on the same view | 60 s |
+| 63 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 3 s |
+| 64 | Error | Click "Back to support home" | The first view | 5 s |
+| 65 | Error | Type `refund` in "Search help articles" | "Article search is not answering right now." with "Ask the assistant instead" | 20 s |
+| 66 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
+| 67 | Offline | Set up BROWSER-OFFLINE | Chrome's Network panel says "Offline" | 30 s |
+| 68 | Offline | Type `QA offline` in an open conversation | The words are in the box | 2 s |
+| 69 | Offline | Click "Send message" | "You appear to be offline. Check your connection and try again." under your words, with "Retry" and "Delete". A help search typed now says "That search did not go through." with "Search again" | 30 s |
+| 70 | Offline | Set up BROWSER-ONLINE | Chrome's Network panel says "No throttling" | 60 s |
+| 71 | Offline | Click "Retry" | One message, one answer | 60 s |
+| 72 | Refresh | Reload | The page loads and the panel opens again by itself on the same view | 30 s |
+| 73 | Refresh | Look | The conversation is still there with each message once | 30 s |
 
 ### Pass
 

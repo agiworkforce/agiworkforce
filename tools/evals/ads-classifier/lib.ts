@@ -43,6 +43,10 @@ export const RECORDING_FILE = fileURLToPath(new URL('recordings/recording.json',
 export const CLASSIFIER_SOURCE_FILE = fileURLToPath(
   new URL('apps/web/lib/ads/classifier/index.ts', REPO_ROOT),
 );
+/** The switch that turns thinking off, which the classifier shares with other short answers. */
+export const REASONING_OFF_SOURCE_FILE = fileURLToPath(
+  new URL('apps/web/lib/models/reasoning-off.ts', REPO_ROOT),
+);
 export const PROMPT_MANIFEST_FILE = fileURLToPath(
   new URL('apps/web/lib/prompts/prompt-manifest.ts', REPO_ROOT),
 );
@@ -270,8 +274,9 @@ export function readRequestFacts(
     'the single user message',
   );
   mustContain(source, '...reasoningOff(route.modelKey),', 'the reasoning-off spread');
-  mustContain(source, 'requestedThinking: false,', 'the reasoning-off thinking flag');
-  mustContain(source, "requestedEffort: 'none',", 'the reasoning-off effort');
+  const reasoningOff = readFileSync(REASONING_OFF_SOURCE_FILE, 'utf8');
+  mustContain(reasoningOff, 'requestedThinking: false,', 'the reasoning-off thinking flag');
+  mustContain(reasoningOff, "requestedEffort: 'none',", 'the reasoning-off effort');
   for (const fragment of [
     "required: ['sensitive', 'categories', 'topic', 'language'],",
     "sensitive: { type: 'string', enum: ['yes', 'no', AD_UNSURE] },",

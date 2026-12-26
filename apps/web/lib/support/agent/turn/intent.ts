@@ -10,37 +10,22 @@
 
 import type { SupportCaseCategory, TicketPriority } from '@agiworkforce/cloud-contracts/support';
 import { classifyHardAbstain } from '../policy/hard-abstain';
-import { normalizeText } from '../retrieval/tokenize';
 import type { SupportTurnIntent, SupportTurnThreadMessage } from '../turn-types';
+import { acceptsHumanOffer, isExplicitHumanRequest } from './human-request';
+import { namedInterval, namedPaidPlan } from './plan-choice';
+import { endsTheSubject, mentionsCancelling } from './plan-request';
+import { refundReason } from './refund-choice';
+import { prepareTurnText as prepare } from './text';
 
-function prepare(text: string): string {
-  return normalizeText(text)
-    .replace(/[’']/g, "'")
-    .replace(/[^a-z0-9+'$.\s]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
-const HUMAN_REQUEST: readonly RegExp[] = [
-  /\b(talk|speak|chat|get through)\s+(to|with)\s+(a |an |the |your )?(real |actual |live )?(human|person|people|someone|somebody|representative|rep|agent|support team|support staff|staff member|specialist|manager)\b/,
-  /\b(connect|transfer|put|pass|escalate|hand)\s+(me|this|it)?\s*(to|over to|through to)?\s*(a |an |the )?(real |actual |live )?(human|person|someone|representative|agent|specialist|support team|support agent|support person|manager)\b/,
-  /\b(want|need|request|get me|give me|get)\s+(a |an |to (talk|speak) to (a |an )?)?(real |actual |live )?(human|person|representative|human agent|live agent|real agent|support agent|specialist)\b/,
-  /\b(human|real person|live agent|human agent|real agent|representative) (please|now|pls)\b/,
-  /^(human|person|agent|representative|operator|real person|live agent)( please)?\.?$/,
-  /\bescalate (this|my (case|issue|ticket))\b/,
-  /\b(i'?d like|i would like|can i|could i|may i|let me) (to )?(talk to |speak to |speak with |talk with |get |have )?(a |an )?(real |actual |live )?(human|person|someone|somebody|representative|specialist|manager|supervisor)\b/,
-  /\b(is there|is there not|isn'?t there) (a |an )?(someone|somebody|anyone|anybody|human|person|real person)\b.*\b(talk|speak|help|contact|reach)\b/,
-  /\b(get|give|find) me (a |an |the |your )?(manager|supervisor|someone|somebody)\b/,
-  /\b(contact|reach|email|call) (a |an |the |your )?(support (team|staff)|human|person|someone from support)\b/,
-  /\b(stop|no more) (talking to )?(the |a |this )?(bot|ai|assistant)\b/,
-];
-
-const ACCEPTANCE = /^(yes|yeah|yep|yup|sure|ok|okay|please|please do|yes please|do it|go ahead)\b/;
+export { acceptsHumanOffer, isExplicitHumanRequest } from './human-request';
 
 interface IntentRule {
   intent: SupportTurnIntent;
-  patterns: readonly RegExp[];
+  patterns: readonly Pick<RegExp, 'test'>[];
 }
+
+const THE_SERVICE =
+  '(?:agi(?: workforce)?|the (?:site|app|service|website|api|server|platform|whole thing)|your (?:site|app|service|servers?|website|api|platform)|(?:site|app|service|servers?|website|api)|it|you)';
 
 /** Ordered: the first match wins, so the more specific rule comes first. */
 const INTENT_RULES: readonly IntentRule[] = [
@@ -56,6 +41,7 @@ const INTENT_RULES: readonly IntentRule[] = [
       /\b(charged|billed) (me )?(twice|double|after)/,
       /\bwhy (was|were|am|did) i (charged|billed)\b/,
       /\bcharge(d)? (on|to) my (card|account|statement)\b/,
+      /\b(cancel+ed|cancell?ation|unsubscribed)\b.*\b(charged|billed|charging|billing me|debited|(took|taken|take) (the |my |more |another )?(money|payment))\b/,
     ],
   },
   {
@@ -69,6 +55,21 @@ const INTENT_RULES: readonly IntentRule[] = [
     ],
   },
   {
+    intent: 'payment_failure',
+    patterns: [
+      /\b(payment|card|charge|transaction|purchase|checkout|top ?up)s?\b.*\b(fail(s|ed|ing|ure)?|declin(e|es|ed|ing)|rejected|refused|not (go|going) through|(didn'?t|doesn'?t|won'?t) go through|bounced)\b/,
+      /\b(failed|declined|rejected) (payment|card|charge|transaction|purchase)s?\b/,
+      /\b(past due|payment overdue|overdue (payment|invoice))\b/,
+      /\b(can'?t|cannot|unable to|not able to|won'?t let me) (pay|check ?out|update my (card|payment))\b/,
+    ],
+  },
+  {
+    intent: 'invoice',
+    patterns: [
+      /\b(invoices?|receipts?|billing history|proof of payment|vat (id|number|invoice))\b/,
+    ],
+  },
+  {
     intent: 'account_deletion',
     patterns: [
       /\b(delete|remove|close|erase|deactivate|terminate) (my|the|this) (account|profile|data)\b/,
@@ -77,15 +78,19 @@ const INTENT_RULES: readonly IntentRule[] = [
     ],
   },
   {
-    intent: 'cancel',
+    intent: 'resume',
     patterns: [
-      /\bcancel+(ing|ed)?\b.*\b(subscription|plan|membership|renewal|pro|max|team)\b/,
-      /\b(want|need|how) (to )?cancel\b/,
-      /^cancel\b/,
-      /\bstop (the |my )?(subscription|renewal|auto ?renew|billing|payments?)\b/,
-      /\bturn off (auto ?renew|renewal)\b/,
-      /\bunsubscribe\b/,
+      /\b(resume|reactivate|restart|reinstate|uncancel|un cancel)\b.*\b(subscription|plan|membership|renewal|account)\b/,
+      /\b(undo|reverse|revert|withdraw|take back|cancel) (my |the |that )?cancell?ation\b/,
+      /\b(changed my mind|don'?t want to|do not want to|didn'?t mean to|did not mean to)\b.*\bcancel/,
+      /\b(don'?t|do not) cancel (my|the|this)\b/,
+      /\bkeep (my|the|your) (subscription|plan|membership)\b/,
+      /\bturn (auto ?renew|renewal) back on\b/,
     ],
+  },
+  {
+    intent: 'cancel',
+    patterns: [{ test: mentionsCancelling }],
   },
   {
     intent: 'plan_change',
@@ -124,6 +129,33 @@ const INTENT_RULES: readonly IntentRule[] = [
       /\blocked out\b/,
       /\b(2fa|two factor|two-factor|authenticator|backup codes?|passkey|mfa)\b/,
       /\baccount recovery\b|\brecover my account\b/,
+    ],
+  },
+  {
+    intent: 'reported_problem',
+    patterns: [
+      /\b(bug|problem|issue|error|crash|feedback|report)s?\b.*\bi (already )?(reported|told you about|filed|sent|submitted|raised)\b/,
+      /\bi (already )?(reported|filed|raised) (this|that|it|(a|an|the|my) (bug|problem|issue|error|crash))\b/,
+      /\bi (already )?(submitted|sent) (a|an|the|my) (bug|problem|issue|report|feedback)\b/,
+      /\b(my|the) (bug|problem|feedback) reports?\b/,
+      /\b(is|was|has|have) (this|that|it|the|my) ?(bug|problem|issue|error|crash)? ?(been )?(fixed|resolved) (yet|already|now)\b/,
+      /\bwhen (will|is) (this|that|it|the|my) ?(bug|problem|issue|error|crash)? ?(going to )?(be )?(fixed|resolved)\b/,
+      /\b(known|existing) (bug|issue|problem)\b/,
+    ],
+  },
+  {
+    intent: 'service_status',
+    patterns: [
+      /\b(outage|downtime|status page|service status|scheduled maintenance)\b/,
+      /\b(is|are|was|were) (there )?(an |any |a )?(current |ongoing |open |active |known )?incidents?\b/,
+      /\bincidents? (right now|today|ongoing|open|at the moment)\b/,
+      new RegExp(
+        `\\b(?:is|are) ${THE_SERVICE} (?:currently |still )?(?:down|offline|unavailable|having (?:issues|problems))\\b`,
+      ),
+      new RegExp(
+        `\\b${THE_SERVICE} (?:is|are|seems?|appears?|looks|went|keeps going) (?:to be )?(?:completely |all )?(?:down|offline|unreachable)\\b`,
+      ),
+      /^(is it|are you( guys)?|everything) down\b/,
     ],
   },
   {
@@ -213,6 +245,11 @@ export interface SupportTurnClassification {
 
 const CATEGORY: Readonly<Record<SupportTurnIntent, SupportCaseCategory>> = Object.freeze({
   human_request: 'other',
+  payment_failure: 'billing',
+  invoice: 'billing',
+  resume: 'subscription',
+  service_status: 'technical',
+  reported_problem: 'technical',
   account_access: 'account_access',
   billing_charge: 'billing',
   billing_plan_state: 'subscription',
@@ -238,6 +275,11 @@ const CATEGORY: Readonly<Record<SupportTurnIntent, SupportCaseCategory>> = Objec
 
 const BASE_PRIORITY: Readonly<Record<SupportTurnIntent, TicketPriority>> = Object.freeze({
   human_request: 'normal',
+  payment_failure: 'high',
+  invoice: 'normal',
+  resume: 'normal',
+  service_status: 'normal',
+  reported_problem: 'normal',
   account_access: 'high',
   billing_charge: 'high',
   billing_plan_state: 'high',
@@ -268,31 +310,15 @@ const RAISED: Readonly<Record<TicketPriority, TicketPriority>> = Object.freeze({
   urgent: 'urgent',
 });
 
-export function isExplicitHumanRequest(text: string): boolean {
-  const prepared = prepare(text);
-  return HUMAN_REQUEST.some((pattern) => pattern.test(prepared));
-}
+/** The assistant failed the customer this often before a calm message still counts as frustrated. */
+const FAILED_ANSWERS = 2;
 
-function lastAssistantOfferedHuman(thread: readonly SupportTurnThreadMessage[]): boolean {
-  for (let index = thread.length - 2; index >= 0; index -= 1) {
-    const message = thread[index];
-    if (!message) continue;
-    if (message.author === 'user') return false;
-    if (message.author === 'ai') {
-      const payload = message.payload as { humanOffered?: unknown } | undefined;
-      return payload?.humanOffered === true;
-    }
-  }
-  return false;
-}
-
-/** A short "yes" right after the assistant offered a person is a request for one. */
-export function acceptsHumanOffer(
-  text: string,
-  thread: readonly SupportTurnThreadMessage[],
-): boolean {
-  const prepared = prepare(text);
-  return prepared.length <= 40 && ACCEPTANCE.test(prepared) && lastAssistantOfferedHuman(thread);
+function assistantFailures(thread: readonly SupportTurnThreadMessage[]): number {
+  return thread.filter((message) => {
+    if (message.author !== 'ai') return message.eventType === 'assistant_unavailable';
+    const payload = message.payload as { abstention?: unknown } | undefined;
+    return typeof payload?.abstention === 'string' && payload.abstention !== 'out_of_scope';
+  }).length;
 }
 
 export function detectFrustration(
@@ -306,9 +332,7 @@ export function detectFrustration(
   if (letters.length >= 12 && letters.replace(/[^A-Z]/g, '').length / letters.length > 0.7) {
     return true;
   }
-  const customerTurns = thread.filter((message) => message.author === 'user').length;
-  const assistantTurns = thread.filter((message) => message.author === 'ai').length;
-  return customerTurns >= 4 && assistantTurns >= 3;
+  return assistantFailures(thread) >= FAILED_ANSWERS;
 }
 
 export function classifyIntent(text: string): SupportTurnIntent {
@@ -322,14 +346,98 @@ export function classifyIntent(text: string): SupportTurnIntent {
   return 'general';
 }
 
+const QUESTION_OPENING =
+  /^(?:how|what|why|where|when|who|which|can|could|do|does|did|is|are|will|would|should)\b/;
+
+/** The last thing the assistant said ended by asking the customer something. */
+export function assistantAsked(thread: readonly SupportTurnThreadMessage[]): boolean {
+  for (let index = thread.length - 2; index >= 0; index -= 1) {
+    const message = thread[index];
+    if (!message || message.author === 'user') return false;
+    if (message.author !== 'ai') continue;
+    const payload = message.payload as { turn?: unknown } | undefined;
+    return payload?.turn === 'ask' || /\?\s*$/.test(message.body);
+  }
+  return false;
+}
+
+/**
+ * What an answer to the assistant's own question is about. "By accident" after "what is the
+ * reason?" is still the refund, although nothing in the words says so.
+ */
+function answeredTopic(
+  text: string,
+  own: SupportTurnIntent,
+  thread: readonly SupportTurnThreadMessage[],
+): SupportTurnIntent | null {
+  if (!assistantAsked(thread)) return null;
+  const topic = previousTopic(thread);
+  if (!topic) return null;
+  if (topic === 'refund' && refundReason(text)) return topic;
+  if (topic === 'plan_change' && (namedPaidPlan(text) || namedInterval(text))) return topic;
+  // A new question is not an answer, whatever was asked before it.
+  if (own !== 'general' || text.includes('?') || QUESTION_OPENING.test(prepare(text))) return null;
+  return topic;
+}
+
+/** The customer turned down or gave up what the conversation was about. */
+export function closesTopic(text: string, thread: readonly SupportTurnThreadMessage[]): boolean {
+  return endsTheSubject(text, previousTopic(thread), thread);
+}
+
+/** The intent of the latest earlier customer message that says what it is about. */
+function previousTopic(thread: readonly SupportTurnThreadMessage[]): SupportTurnIntent | null {
+  for (let index = thread.length - 2; index >= 0; index -= 1) {
+    const message = thread[index];
+    if (!message || message.author !== 'user') continue;
+    if (isExplicitHumanRequest(message.body)) return null;
+    if (closesTopic(message.body, thread.slice(0, index + 1))) return null;
+    const intent = classifyIntent(message.body);
+    if (intent === 'legal' || intent === 'security') return null;
+    if (intent !== 'general') return intent;
+  }
+  return null;
+}
+
+/**
+ * The customer's messages on this turn's subject, newest first: the latest one and the
+ * earlier ones that led to it. A detail given two messages ago ("it was an accident") counts;
+ * one given about something else, or before the customer dropped the subject, does not.
+ */
+export function topicMessages(
+  intent: SupportTurnIntent,
+  thread: readonly SupportTurnThreadMessage[],
+): string[] {
+  const messages: string[] = [];
+  // Up to the oldest message that names the subject: a vaguer one before it was about something else.
+  let onSubject = 1;
+  for (let index = thread.length - 1; index >= 0; index -= 1) {
+    const message = thread[index];
+    if (!message || message.author !== 'user' || message.kind !== 'message') continue;
+    const upToHere = thread.slice(0, index + 1);
+    if (messages.length > 0 && endsTheSubject(message.body, intent, upToHere)) break;
+    const own = classifyIntent(message.body);
+    const belongs =
+      messages.length === 0 ||
+      own === intent ||
+      own === 'general' ||
+      (intent === 'refund' && refundReason(message.body) !== null);
+    if (!belongs) break;
+    messages.push(message.body);
+    if (own === intent) onSubject = messages.length;
+  }
+  return messages.slice(0, onSubject);
+}
+
 export function classifySupportTurn(
   text: string,
   thread: readonly SupportTurnThreadMessage[],
 ): SupportTurnClassification {
+  const own = classifyIntent(text);
   const intent =
     isExplicitHumanRequest(text) || acceptsHumanOffer(text, thread)
       ? 'human_request'
-      : classifyIntent(text);
+      : (answeredTopic(text, own, thread) ?? own);
   const frustrated = detectFrustration(text, thread);
   const base = BASE_PRIORITY[intent];
   return {
@@ -340,18 +448,24 @@ export function classifySupportTurn(
   };
 }
 
-/** The category of the most recent classifiable customer message, for a bare "a person, please". */
-export function categoryFromThread(
-  thread: readonly SupportTurnThreadMessage[],
-): SupportCaseCategory {
-  for (let index = thread.length - 2; index >= 0; index -= 1) {
-    const message = thread[index];
-    if (!message || message.author !== 'user') continue;
-    if (isExplicitHumanRequest(message.body)) continue;
+/** What the latest customer message that names a subject is about, or null when none does. */
+export function categoryFromMessages(
+  messages: readonly SupportTurnThreadMessage[],
+): SupportCaseCategory | null {
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    const message = messages[index];
+    if (!message || message.author !== 'user' || isExplicitHumanRequest(message.body)) continue;
     const intent = classifyIntent(message.body);
     if (intent !== 'general') return CATEGORY[intent];
   }
-  return 'other';
+  return null;
+}
+
+/** The category of what came before a bare "a person, please". */
+export function categoryFromThread(
+  thread: readonly SupportTurnThreadMessage[],
+): SupportCaseCategory {
+  return categoryFromMessages(thread.slice(0, -1)) ?? 'other';
 }
 
 export { CATEGORY as SUPPORT_INTENT_CATEGORY };

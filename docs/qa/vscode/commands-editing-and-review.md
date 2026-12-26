@@ -8,7 +8,7 @@ Last updated: 2026-12-25
 
 The commands of the Command Palette and their keys that open the chat, choose how it works, and work on code, changes, Git and the terminal. The account and list commands are in `vscode/commands-account-and-lists.md`, sessions and context in `vscode/commands-sessions-and-context.md`.
 
-**Set up for this file.** **VSC-START**, **PALETTE name** and what an agent that may only click can do are in `vscode/chat-view.md`. `~/agi-qa-vscode/vscode-proj` is the folder under test, with `app.js` and `package.json` committed. The model of the settings file is "agi-test-model", a Local model, and nobody is signed in. What needs a Cloud model is in the last flow. The test model answers any other text "Test model answer to:" and its first 60 characters.
+**Set up for this file.** **VSC-START**, **PALETTE name** and what an agent that may only click can do are in `vscode/chat-view.md`. `~/agi-qa-vscode/vscode-proj` is the folder under test, with `app.js` and `package.json` committed. The model of the settings file is "agi-test-model", a Local model, and nobody is signed in. What needs a Cloud model is in `vscode/commands-cloud-work.md`. The test model answers any other text "Test model answer to:" and its first 60 characters.
 
 ## Covers
 
@@ -29,7 +29,7 @@ The commands of the Command Palette and their keys that open the chat, choose ho
 - `command:vscode/accept-all-diffs`, `command:vscode/reject-all-diffs`, `command:vscode/accept-current-diff`
 - `command:vscode/reject-current-diff`, `command:vscode/accept-all-diffs-global`
 - `command:vscode/reject-all-diffs-global`, `command:vscode/accept-batch`, `command:vscode/reject-batch`
-- `command:vscode/restore-rejected-diffs`, `command:vscode/code-review`, `command:vscode/show-proposed-change`
+- `command:vscode/restore-rejected-diffs`, `command:vscode/show-proposed-change`
 - `command:vscode/keep-agent-edit`, `command:vscode/undo-agent-edit`, `command:vscode/keep-all-agent-edits`, `command:vscode/undo-all-agent-edits`
 - `command:vscode/compare-agent-edit`, `command:vscode/next-change`, `command:vscode/previous-change`
 
@@ -185,34 +185,35 @@ First run: to confirm
 | 49 | Set up PALETTE `AGI Code: Send Feedback` | A list "AGI Code, Send Feedback": "Report a Bug", "Feature Request" and "General Feedback" | 10 s |
 | 50 | Choose "General Feedback" | A field "Your feedback here…" | 5 s |
 | 51 | Type `QA test, please ignore` | The words are in the field | 5 s |
-| 52 | Press Return | A warning "AGI Code: sign in to AGI Cloud to send feedback from VS Code." with "Sign in", and nothing was sent | 20 s |
-| 53 | Set up PALETTE `AGI Code: Export Diagnostics` | A warning "AGI Code: sign in first. Diagnostics are redacted on the server, so nothing is exported while you are signed out." | 20 s |
-| 54 | Set up PALETTE `AGI Code: Model Dashboard` | A tab "Model performance" with a row for "agi-test-model" | 10 s |
+| 52 | Press Return | A list "AGI Code, Send Feedback: Include diagnostics?" with "Yes, include diagnostics" and "No, leave the diagnostics out", which says that your account, the versions, the processor type and the operating system still go | 5 s |
+| 53 | Choose "No, leave the diagnostics out" | A warning "AGI Code: sign in to AGI Cloud to send your feedback. It is kept on this computer until then." with "Sign in", and nothing was sent | 20 s |
+| 54 | Set up PALETTE `AGI Code: Export Diagnostics` | A warning "AGI Code: sign in first. Diagnostics are redacted on the server, so nothing is exported while you are signed out." | 20 s |
+| 55 | Set up PALETTE `AGI Code: Model Dashboard` | A tab "Model performance" with a row for "agi-test-model" | 10 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 55 | Loading | Click the tab `app.js` | The editor shows the file | 5 s |
-| 56 | Loading | Set up PALETTE `AGI Code: Ask About Code` | The field opens at once | 5 s |
-| 57 | Loading | Type `QA wait` | The words are in the field | 5 s |
-| 58 | Loading | Press Return | The AGI symbol pulses in the chat, then an answer | 30 s |
-| 59 | Repeated press | Set up PALETTE `AGI Code: Run Tests` | One more terminal "AGI Tests" opens for each time the command is run, and the older ones stay | 30 s |
-| 60 | Session ends while idle | Not applicable: these commands run on this computer with a Local model; the Cloud ones are in VSC-CMD-CLOUDCODE-01. | - | - |
-| 61 | Session ends mid-action | Not applicable: these commands run on this computer with a Local model; the Cloud ones are in VSC-CMD-CLOUDCODE-01. | - | - |
-| 62 | Input limits | Press Command Shift Option T | The field "Enter a command to run in the AGI Code terminal" | 5 s |
-| 63 | Input limits | Press Return | The field stays open and says "Command cannot be empty." | 5 s |
-| 64 | Input limits | Press Escape | The field closes | 5 s |
-| 65 | Empty | Click in `app.js` on line 5 | The cursor blinks there and nothing is highlighted | 5 s |
-| 66 | Empty | Set up PALETTE `AGI Code: Explain Selection` | The command is not offered while nothing is highlighted | 5 s |
-| 67 | Empty | Set up PALETTE `AGI Code: Refactor Code` | A warning "AGI Code: Select some code first." | 5 s |
-| 68 | Error | Run `mv .git ../qa-git-away` | The command returns with no words | 2 s |
-| 69 | Error | Set up PALETTE `AGI Code: Git Commit` | An error "AGI Code: git could not list the changes in this folder, so nothing was committed." | 15 s |
-| 70 | Error | Run `mv ../qa-git-away .git` | The command returns with no words | 2 s |
-| 71 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
-| 72 | Offline | Set up PALETTE `AGI Code: Security Review of Pending Changes` | The message and an answer: a Local model needs no connection | 30 s |
-| 73 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 74 | Refresh | Set up PALETTE `Developer: Reload Window` | The chat with the answers is still there; `app.js` is unchanged since your last save | 60 s |
+| 56 | Loading | Click the tab `app.js` | The editor shows the file | 5 s |
+| 57 | Loading | Set up PALETTE `AGI Code: Ask About Code` | The field opens at once | 5 s |
+| 58 | Loading | Type `QA wait` | The words are in the field | 5 s |
+| 59 | Loading | Press Return | The AGI symbol pulses in the chat, then an answer | 30 s |
+| 60 | Repeated press | Set up PALETTE `AGI Code: Run Tests` | One more terminal "AGI Tests" opens for each time the command is run, and the older ones stay | 30 s |
+| 61 | Session ends while idle | Not applicable: these commands run on this computer with a Local model; the Cloud ones are in VSC-CMD-CLOUDCODE-01. | - | - |
+| 62 | Session ends mid-action | Not applicable: these commands run on this computer with a Local model; the Cloud ones are in VSC-CMD-CLOUDCODE-01. | - | - |
+| 63 | Input limits | Press Command Shift Option T | The field "Enter a command to run in the AGI Code terminal" | 5 s |
+| 64 | Input limits | Press Return | The field stays open and says "Command cannot be empty." | 5 s |
+| 65 | Input limits | Press Escape | The field closes | 5 s |
+| 66 | Empty | Click in `app.js` on line 5 | The cursor blinks there and nothing is highlighted | 5 s |
+| 67 | Empty | Set up PALETTE `AGI Code: Explain Selection` | The command is not offered while nothing is highlighted | 5 s |
+| 68 | Empty | Set up PALETTE `AGI Code: Refactor Code` | A warning "AGI Code: Select some code first." | 5 s |
+| 69 | Error | Run `mv .git ../qa-git-away` | The command returns with no words | 2 s |
+| 70 | Error | Set up PALETTE `AGI Code: Git Commit` | An error "AGI Code: git could not list the changes in this folder, so nothing was committed." | 15 s |
+| 71 | Error | Run `mv ../qa-git-away .git` | The command returns with no words | 2 s |
+| 72 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
+| 73 | Offline | Set up PALETTE `AGI Code: Security Review of Pending Changes` | The message and an answer: a Local model needs no connection | 30 s |
+| 74 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 75 | Refresh | Set up PALETTE `Developer: Reload Window` | The chat with the answers is still there; `app.js` is unchanged since your last save | 60 s |
 
 ### Pass
 
@@ -409,82 +410,3 @@ Take a screenshot of the whole VS Code window, and write the step number, the co
 ### Reset
 
 1. Run `git checkout -q .` in the folder under test, and click "Revert" if VS Code asks about `app.js`.
-
-## Flow VSC-CMD-CLOUDCODE-01: The commands that need a Cloud model
-
-Covers: `command:vscode/code-review`, `command:vscode/fix`, `command:vscode/suggest-command`, `command:vscode/send-feedback`, `command:vscode/export-diagnostics`, `command:vscode/personalize`
-
-First run: to confirm
-
-### Preconditions and visual anchors
-
-- Start: set up VSC-START, signed in with "AGI Code: Sign In to AGI Cloud" as `lane-vscode`, `app.js` open.
-- State: "AGI Code: Select Model" was run in a new chat and "Auto" chosen.
-- Anchors: the editor with `app.js`; the notes at the bottom right.
-
-### Steps
-
-| Step | Do | See | Wait |
-| --- | --- | --- | --- |
-| 1 | Drag from the start of line 1 to the end of line 3 of `app.js` | The function `add` is highlighted | 5 s |
-| 2 | Set up PALETTE `AGI Code: Fix Issue` | A note "AGI Code: Fix Issues…" with "Cancel", then a tab "AGI Code, Fix Issues" with the test model's answer, because it holds no code to put in the file | 90 s |
-| 3 | Set up PALETTE `AGI Code: Code Review` | A note "AGI Code: Running Code Review…" with "Cancel", then one note that says how many issues were found or why the answer could not be read. Write its words | 90 s |
-| 4 | Set up PALETTE `AGI Code: Suggest Terminal Command` | A field "Describe what you need…" | 10 s |
-| 5 | Type `list files` | The words are in the field | 5 s |
-| 6 | Press Return | A list titled "AGI Code, Suggested Commands (AI-generated, verify before running)"; nothing runs | 60 s |
-| 7 | Press Escape | The list closes and nothing ran | 5 s |
-| 8 | Set up PALETTE `AGI Code: Personalization` | A list "AGI Code, Personalization" with "What should AGI call you?", "What do you do?", "Style", "Technical level", "Formatting", "Length", "Language", "Warmth", "Enthusiasm", "Headers and lists" and "Emoji" | 20 s |
-| 9 | Choose "What should AGI call you?" | An empty field at the top of the window | 5 s |
-| 10 | Type `QA name` | The words are in the field | 5 s |
-| 11 | Press Return | The list is back, and that line says "QA name" | 20 s |
-| 12 | Press Escape | The list closes | 5 s |
-| 13 | Set up PALETTE `AGI Code: Send Feedback` | The list of three kinds | 10 s |
-| 14 | Choose "General Feedback" | The field "Your feedback here…" | 5 s |
-| 15 | Type `QA test, please ignore` | The words are in the field | 5 s |
-| 16 | Press Return | A note "AGI Code: thanks, your feedback reached the team."; on this stack it stays in the local database | 30 s |
-| 17 | Set up PALETTE `AGI Code: Export Diagnostics` | A window to save a file ending in `.json` | 30 s |
-| 18 | Press Escape | No file was written and no note says it was | 5 s |
-
-### Edge cases
-
-| Step | Case | Do | See | Wait |
-| --- | --- | --- | --- | --- |
-| 19 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
-| 20 | Loading | Set up PALETTE `AGI Code: Code Review` | The note "AGI Code: Running Code Review…" stays until the result | 90 s |
-| 21 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 22 | Repeated press | Set up PALETTE `AGI Code: Code Review` | The note "AGI Code: Running Code Review…" | 10 s |
-| 23 | Repeated press | Double-click "Cancel" in the note | The note goes away once, with no error | 10 s |
-| 24 | Session ends while idle | Set up SESSION-REVOKED | Nothing changes on screen | 75 s |
-| 25 | Session ends while idle | Set up PALETTE `AGI Code: Personalization` | A note that asks to sign in to AGI Cloud with "Sign in", or that personalization could not be loaded. Write which | 30 s |
-| 26 | Session ends mid-action | Set up PALETTE `AGI Code: Send Feedback` | The list of three kinds | 10 s |
-| 27 | Session ends mid-action | Choose "General Feedback" | The field "Your feedback here…" | 5 s |
-| 28 | Session ends mid-action | Type `lost?` | The word is in the field | 5 s |
-| 29 | Session ends mid-action | Press Return | A note that asks to sign in or says the feedback was not sent; it never says thanks | 30 s |
-| 30 | Input limits | Set up PALETTE `AGI Code: Send Feedback` | The list of three kinds | 10 s |
-| 31 | Input limits | Choose "Report a Bug" | The field "Your feedback here…" | 5 s |
-| 32 | Input limits | Press Return | "Feedback cannot be empty." and the field stays open | 5 s |
-| 33 | Input limits | Press Escape | The field closes and nothing is sent | 5 s |
-| 34 | Empty | Close the tab `app.js` | No editor is open | 5 s |
-| 35 | Empty | Set up PALETTE `AGI Code: Code Review` | The command is not offered without a file | 5 s |
-| 36 | Error | Set up PALETTE `AGI Code: Sign In to AGI Cloud` | A code waits; it is approved in the browser as `lane-vscode` | 60 s |
-| 37 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
-| 38 | Error | Set up PALETTE `AGI Code: Personalization` | An error "AGI Code: personalization could not be loaded," and a reason | 30 s |
-| 39 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
-| 40 | Offline | Set up PALETTE `AGI Code: Personalization` | An error "AGI Code: personalization could not be loaded, AGI Cloud could not be reached, check your connection." | 30 s |
-| 41 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 42 | Refresh | Set up PALETTE `Developer: Reload Window` | The account is still signed in | 60 s |
-| 43 | Refresh | Set up PALETTE `AGI Code: Personalization` | The line "What should AGI call you?" still says "QA name" | 20 s |
-| 44 | Refresh | Press Escape | The list closes | 5 s |
-
-### Pass
-
-No answer changed a file or ran a command by itself, and every failure named what was not done.
-
-### Fail
-
-Take a screenshot of the whole VS Code window, and write the step number, the command, what you saw word for word and how long you waited. Add the last lines of Terminal 1.
-
-### Reset
-
-1. Run "AGI Code: Sign Out of AGI Cloud", and choose "agi-test-model" with "AGI Code: Select Model".
-2. `pnpm dev:accounts reset lane-vscode`.

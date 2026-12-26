@@ -2,6 +2,10 @@ import { MEMORY_FACT_EXTRACTION_SYSTEM_PROMPT } from '@agiworkforce/agent-core';
 import { SENSITIVE_MEMORY_SUBJECTS } from '@agiworkforce/context';
 
 import { ADS_CLASSIFIER_V1, ADS_CLASSIFIER_V2 } from './ads-classifier-prompt';
+import {
+  IMPROVEMENT_CANDIDATE_COMPARISON_V1,
+  IMPROVEMENT_REPORT_ANALYSIS_V1,
+} from './improvement-analyst-prompt';
 import { PRODUCT_NAME } from '@/lib/legal-constants';
 import { ROUTING_FLAG_KEYS } from '@/lib/feature-flags/routing-flags';
 import {
@@ -9,6 +13,7 @@ import {
   SUPPORT_SYSTEM_PROMPT_V2,
 } from '@/lib/support/agent/prompt/system-prompt';
 import { SUPPORT_TURN_SYSTEM_PROMPT_V1 } from '@/lib/support/agent/prompt/turn-system-prompt';
+import { SUPPORT_TURN_SYSTEM_PROMPT_V2 } from '@/lib/support/agent/prompt/turn-system-prompt-v2';
 
 import {
   CHAT_SYSTEM_PROMPT_MANIFEST_VERSIONS,
@@ -259,7 +264,10 @@ export const PROMPT_MANIFEST = {
   'support.turn': {
     kind: 'support',
     pinnedVersion: 1,
-    versions: [{ version: 1, text: SUPPORT_TURN_SYSTEM_PROMPT_V1 }],
+    versions: [
+      { version: 1, text: SUPPORT_TURN_SYSTEM_PROMPT_V1 },
+      { version: 2, text: SUPPORT_TURN_SYSTEM_PROMPT_V2 },
+    ],
   },
   'research.system': {
     kind: 'research',
@@ -339,6 +347,16 @@ export const PROMPT_MANIFEST = {
       { version: 1, text: ADS_CLASSIFIER_V1 },
       { version: 2, text: ADS_CLASSIFIER_V2 },
     ],
+  },
+  'improvement.report_analysis': {
+    kind: 'agent',
+    pinnedVersion: 1,
+    versions: [{ version: 1, text: IMPROVEMENT_REPORT_ANALYSIS_V1 }],
+  },
+  'improvement.candidate_comparison': {
+    kind: 'agent',
+    pinnedVersion: 1,
+    versions: [{ version: 1, text: IMPROVEMENT_CANDIDATE_COMPARISON_V1 }],
   },
 } as const satisfies Readonly<Record<string, PromptEntry>>;
 

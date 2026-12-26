@@ -9004,6 +9004,149 @@
       ]
     },
     {
+      "id": "report-kept-when-agi-cannot-take-it",
+      "doc": "report-a-problem",
+      "section": "When you are offline",
+      "kind": "prose",
+      "sentence": "The same happens when AGI cannot take it for a moment.",
+      "implementation": [
+        "apps/web/lib/feedback/submit.ts#submitReport",
+        "apps/web/lib/feedback/outbox.ts#keepForLater"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/features/chat/components/Composer/ComposerFeedbackDialog.test.tsx",
+          "name": "is kept when the server is in trouble, and says so"
+        }
+      ]
+    },
+    {
+      "id": "report-queue-limits-and-author",
+      "doc": "report-a-problem",
+      "section": "When you are offline",
+      "kind": "prose",
+      "sentence": "Up to 20 reports wait for up to 14 days, only under the account that wrote them.",
+      "implementation": [
+        "apps/web/lib/feedback/unsent-reports.ts#keepUnsentReport",
+        "packages/contracts/cloud-contracts/src/feedback-report.ts#FEEDBACK_REPORT_QUEUE_MAX"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/lib/feedback/__tests__/outbox.test.ts",
+          "name": "are no more than one installation may keep"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/feedback/__tests__/outbox.test.ts",
+          "name": "are left alone once too old to describe the product"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/feedback/__tests__/outbox.test.ts",
+          "name": "are sent only for the account that wrote them"
+        }
+      ]
+    },
+    {
+      "id": "report-kept-seven-days-after-session-ends",
+      "doc": "report-a-problem",
+      "section": "When you are offline",
+      "kind": "prose",
+      "sentence": "When your session ends by itself they are kept for 7 days, and come back when you sign in again.",
+      "implementation": ["apps/web/shared/stores/kept-unsent-work.ts#keepUnsentWork"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/shared/stores/__tests__/authentication-store.kept-unsent-work.test.ts",
+          "name": "gives back feedback that had not been sent, and none of what a visitor wrote"
+        }
+      ]
+    },
+    {
+      "id": "report-refused-stays-marked",
+      "doc": "report-a-problem",
+      "section": "When you are offline",
+      "kind": "prose",
+      "sentence": "A report AGI does not accept stays in the list, marked, for 14 days after that, so you can copy your words, send it again or delete it.",
+      "implementation": [
+        "apps/web/lib/feedback/unsent-reports.ts#noteFailedAttempt",
+        "packages/contracts/cloud-contracts/src/feedback-report.ts#keptReportSince"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/features/chat/components/Composer/ComposerFeedbackDialog.test.tsx",
+          "name": "says without opening it that AGI did not accept one, and keeps the words"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/feedback/__tests__/outbox.test.ts",
+          "name": "keeps a refused one for two weeks from the refusal, whatever is tried meanwhile"
+        }
+      ]
+    },
+    {
+      "id": "report-expiry-is-told-once",
+      "doc": "report-a-problem",
+      "section": "When you are offline",
+      "kind": "prose",
+      "sentence": "When the time of a report is up it is removed, and the form says so once.",
+      "implementation": ["apps/web/lib/feedback/unsent-reports.ts#shownFeedback"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/features/chat/components/Composer/ComposerFeedbackDialog.test.tsx",
+          "name": "tells its author once that an old one was removed"
+        }
+      ]
+    },
+    {
+      "id": "report-from-restricted-account",
+      "doc": "report-a-problem",
+      "section": "What a bug report includes",
+      "kind": "prose",
+      "sentence": "It is stored without your account.",
+      "implementation": ["apps/web/lib/server/feedback-sender.ts#reportSender"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/feedback/restricted-account.test.ts",
+          "name": "is stored, and under nobody, when its own page sends it"
+        }
+      ]
+    },
+    {
+      "id": "report-kept-by-other-apps",
+      "doc": "report-a-problem",
+      "section": "Report from other apps",
+      "kind": "prose",
+      "sentence": "These apps also keep a report they cannot send and send it later.",
+      "implementation": [
+        "apps/mobile/services/feedbackQueue.ts#flushFeedbackQueue",
+        "apps/extension/src/features/feedback/outbox.ts#flushFeedbackOutbox",
+        "apps/extension-vscode/src/features/feedback/feedbackQueue.ts#FeedbackQueue"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/mobile/__tests__/feedback-queue.test.ts",
+          "name": "keeps a report whose answer was lost and sends it again under the same id"
+        },
+        {
+          "kind": "test",
+          "file": "apps/extension/__tests__/feedback-outbox.test.ts",
+          "name": "keeps a report whose answer was lost and sends it again under the same id"
+        },
+        {
+          "kind": "test",
+          "file": "apps/extension-vscode/src/__tests__/feedbackDesk.test.ts",
+          "name": "writes the report down before the request and keeps it, with its id, after a failure"
+        }
+      ]
+    },
+    {
       "id": "report-includes-version-browser-and-page",
       "doc": "report-a-problem",
       "section": "What a bug report includes",

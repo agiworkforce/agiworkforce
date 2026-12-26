@@ -123,7 +123,8 @@
       "variables": ["CLERK_SECRET_KEY", "AGI_QA_PRIVATE_DIR", "DATABASE_URL", "SUPPORT_J6_EVAL"],
       "files": [
         "apps/web/e2e/support-desk-*.spec.ts",
-        "apps/web/e2e/support-security-personas.spec.ts"
+        "apps/web/e2e/support-security-personas.spec.ts",
+        "apps/web/e2e/improvement-console.spec.ts"
       ],
       "reason": "Signs in as support personas with a real Clerk development secret and persona state kept in a private directory outside the repository (support-harness.ts). The web-a11y comment in ci.yml says \"No Clerk secret exists among the repository secrets either\" (wrapped over two comment lines), and that job carries only the test-clerk-secret-key fixture, so no job runs these specs and their DATABASE_URL and paid-eval gates are moot."
     },

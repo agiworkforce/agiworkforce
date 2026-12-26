@@ -55,6 +55,18 @@
       "why": "An append-only terminal scrollback ordered by the sequence and reached only through its session."
     },
     {
+      "table": "improvement_issue_events",
+      "why": "The append-only history of one product problem, ordered by the sequence. Only staff of the company read it, through the problem, and no route addresses an entry by id."
+    },
+    {
+      "table": "improvement_task_steps",
+      "why": "The append-only step log of one engineering task, ordered by the sequence. Only staff of the company read it, through the task, and no route addresses a step by id."
+    },
+    {
+      "table": "managed_usage_plan_daily_spend_changes",
+      "why": "An append-only queue of signed plan-day spend changes, written by settlement triggers and deleted when admission folds them into the plan-day row (0459). It has forced row-level security and no grants, no application statement reads it, and no route returns or addresses a change by id."
+    },
+    {
       "table": "release_events",
       "why": "A platform release audit trail read by operators in order; no reader addresses one event."
     },
@@ -65,10 +77,6 @@
     {
       "table": "work_plan_revisions",
       "why": "An append-only revision history of one plan, ordered by the sequence and reached only through the plan."
-    },
-    {
-      "table": "managed_usage_plan_daily_spend_changes",
-      "why": "An append-only queue of signed plan-day spend changes, written by settlement triggers and deleted when admission folds them into the plan-day row (0459). It has forced row-level security and no grants, no application statement reads it, and no route returns or addresses a change by id."
     }
   ],
   "keylessTables": [],

@@ -21,7 +21,11 @@ import {
 } from '@agiworkforce/cloud-contracts/support';
 
 import { logger } from '@/lib/logger';
-import { resolveSupportPriority, withCategoryFloor } from '@/lib/support/handoff/priority';
+import {
+  priorityRank,
+  resolveSupportPriority,
+  withCategoryFloor,
+} from '@/lib/support/handoff/priority';
 import { queueSupportNotification } from '@/lib/support/notifications/outbox';
 import { canNotifyCustomerByEmail } from '@/lib/support/notifications/recipient';
 import {
@@ -155,6 +159,8 @@ interface CaseLockRow {
   owner_user_id: string | null;
   contact_email: string | null;
   last_customer_message_at: string | null;
+  last_staff_message_at: string | null;
+  reopened_count: number;
   created_at: string;
 }
 
@@ -162,7 +168,7 @@ const LOCK_CASE = `
   select t.id, t.handoff_session_id, t.user_id, t.status, t.priority, t.category,
          t.assigned_to_user_id, t.waiting_on, t.response_due_at, t.first_response_at,
          t.handover, t.tags, t.version, t.escalation_reason, t.created_at,
-         t.last_customer_message_at,
+         t.last_customer_message_at, t.last_staff_message_at, t.reopened_count,
          s.reference_id, s.handler, s.owner_user_id, s.contact_email
     from public.support_tickets t
     join public.support_handoff_sessions s on s.id = t.handoff_session_id`;
@@ -230,6 +236,14 @@ export async function recordCaseEvent(
     `insert into public.support_ticket_events (ticket_id, actor_kind, actor_user_id, event_type, detail)
      values ($1, $2, $3, $4, $5::jsonb)`,
     [ticketId, actorKind(actor), actorUserId(actor), eventType, JSON.stringify(detail)],
+  );
+}
+
+/** A new version, so an open desk reads the case again and shows what changed beside it. */
+export async function touchCase(tx: Tx, ticketId: string): Promise<void> {
+  await tx.query(
+    'update public.support_tickets set version = version + 1, updated_at = now() where id = $1',
+    [ticketId],
   );
 }
 
@@ -378,10 +392,13 @@ export async function openOrReopenCase(tx: Tx, input: OpenOrReopenCaseInput): Pr
   if (!existing) {
     const accountId = conversation.owner_user_id ?? input.subjectUserId ?? null;
     const category = input.category ?? 'other';
-    const priority = withCategoryFloor(
-      input.priority ?? (await resolveSupportPriority(tx, accountId)).priority,
-      category,
-    );
+    const account = (await resolveSupportPriority(tx, accountId)).priority;
+    // The caller's priority can raise the one the account's plan is promised, never lower it.
+    const requested =
+      input.priority && priorityRank(input.priority) < priorityRank(account)
+        ? input.priority
+        : account;
+    const priority = withCategoryFloor(requested, category);
     const handover = mergeHandover({}, input.handover);
     const dueAt = responseDueAt(now, priority, policy).toISOString();
     const profile = accountId
@@ -594,6 +611,13 @@ export async function openOrReopenCase(tx: Tx, input: OpenOrReopenCaseInput): Pr
     reason: input.escalationReason,
     dueAt,
   });
+  if (!staffInitiated)
+    await queueSupportNotification(tx, {
+      conversationId: conversation.id,
+      ticketId: existing.id,
+      eventType: 'staff_customer_waiting',
+      dedupeKey: `staff_customer_waiting:${existing.id}:v${existing.version + 1}`,
+    });
   return {
     ticketId: existing.id,
     reference: conversation.reference_id,
@@ -606,6 +630,29 @@ export async function openOrReopenCase(tx: Tx, input: OpenOrReopenCaseInput): Pr
 }
 
 // --- The customer writes ----------------------------------------------------------
+
+/**
+ * One alert per silence: the key holds until support replies again or the case reopens, so
+ * a customer who writes five messages in a row sends one email. Nothing of what they wrote
+ * is in it.
+ */
+async function alertStaffCustomerWaiting(
+  tx: Tx,
+  row: CaseLockRow,
+  conversationId: string,
+  reopened: boolean,
+): Promise<void> {
+  // The alert for a case nobody has acted on yet is the one its opening queued.
+  if (!reopened && row.handler !== 'human' && row.last_staff_message_at === null) return;
+  const round = row.reopened_count + (reopened ? 1 : 0);
+  const lastReply = row.last_staff_message_at ? new Date(row.last_staff_message_at).getTime() : 0;
+  await queueSupportNotification(tx, {
+    conversationId,
+    ticketId: row.id,
+    eventType: 'staff_customer_waiting',
+    dedupeKey: `staff_customer_waiting:${row.id}:${round}:${lastReply}`,
+  });
+}
 
 /**
  * Called by the conversation service in the transaction that stored a customer
@@ -672,9 +719,11 @@ export async function onCustomerMessage(
         dueAt,
       },
     );
+    await alertStaffCustomerWaiting(tx, existing, input.conversationId, true);
     return { reopened: true, events };
   }
 
+  await alertStaffCustomerWaiting(tx, existing, input.conversationId, false);
   if (existing.waiting_on === 'support') {
     await tx.query(
       `update public.support_tickets
@@ -1027,20 +1076,21 @@ export async function updateCase(
     }
   }
 
-  const waitingAfter = waitingOnFor(statusAfter);
+  // A status the case already had says nothing new about who owes the next message: one the
+  // assistant holds owes the customer nothing until support takes it back.
+  const waitingAfter =
+    statusAfter === row.status && row.waiting_on === 'none' ? 'none' : waitingOnFor(statusAfter);
   if (waitingAfter !== 'support') {
     sets.push('response_due_at = null');
-  } else if (
-    statusAfter !== row.status ||
-    priorityAfter !== row.priority ||
-    row.response_due_at === null
-  ) {
+  } else if (row.waiting_on !== 'support') {
     const policy = await loadResponsePolicy();
-    const from =
-      statusAfter !== row.status
-        ? (input.now ?? new Date())
-        : new Date(row.last_customer_message_at ?? row.created_at);
-    set('response_due_at', responseDueAt(from, priorityAfter, policy).toISOString());
+    const dueAt = responseDueAt(input.now ?? new Date(), priorityAfter, policy);
+    set('response_due_at', dueAt.toISOString());
+  } else if (priorityAfter !== row.priority || row.response_due_at === null) {
+    // The customer has waited since they last wrote, whatever else about the case changes.
+    const policy = await loadResponsePolicy();
+    const since = new Date(row.last_customer_message_at ?? row.created_at);
+    set('response_due_at', responseDueAt(since, priorityAfter, policy).toISOString());
   }
 
   if (Object.keys(after).length === 0) {
