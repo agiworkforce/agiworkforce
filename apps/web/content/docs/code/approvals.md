@@ -1,12 +1,14 @@
 ---
 title: Approvals
-description: The three approval settings every app shares, how they apply to Code sessions, and the actions that always ask or are always refused.
-updated: 2026-12-01
+description: The three approval settings that web, desktop and mobile share, how they apply to Code sessions, and the actions that always ask or are always refused.
+updated: 2026-12-26
 ---
 
 An agent that can run commands, edit files or use your connected accounts needs limits. Approvals are those limits: you choose how much an agent may do on its own, and it asks you before anything else.
 
 ## The three settings
+
+Web, desktop and mobile share these settings. The Chrome extension has two of its own, **Auto** and **Ask first**: see [Approvals in the browser](/docs/get-started/chrome#approvals-in-the-browser). The CLI has its own permission modes.
 
 | Setting                              | What runs without asking                                                                                                                              |
 | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |

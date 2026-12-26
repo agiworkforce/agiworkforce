@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Security
-Last updated: 2026-12-02
+Last updated: 2026-12-26
 
 Every route that materialises bytes a user uploads runs the same scanner, and
 `scripts/check-upload-inspection-coverage.mjs` enumerates them from the route
@@ -14,7 +14,7 @@ the object becomes usable:
 - `apps/web/lib/server/chat-file-intake/steps.ts` for large chat files, which
   calls `inspectUploadHead` and `submitSourceScan`
 
-Both write to the private object bucket, which
+All three write to the private object bucket, which
 `isPrivateObjectStorageConfigured` keeps distinct from the public one, so an
 uploaded object is never world-readable while it waits to be scanned. A file
 that fails the scan is deleted and never registered as an asset.
@@ -25,9 +25,18 @@ Production runs the structural checks only, by the owner's decision of
 2026-12-01: it sets `UPLOAD_SCAN_REQUIRED=false` and neither
 `UPLOAD_SCAN_WEBHOOK_URL` nor `UPLOAD_SCAN_WEBHOOK_TOKEN`, so step 3 below
 calls nothing and the ClamAV service is not running. No public page may claim
-malware scanning while this holds. To restore the scanner, list it on the
-Fly.io row of `/subprocessors` first, then follow the runbook below and remove
-`UPLOAD_SCAN_REQUIRED` from production.
+malware scanning while this holds.
+
+There are two ways to turn the scanner on, and neither runs today:
+
+| Where the product runs                     | Scanner host             | How                                                         |
+| ------------------------------------------ | ------------------------ | ----------------------------------------------------------- |
+| Vercel (production today)                  | an app of ours on Fly.io | [the Fly.io runbook](#runbook-running-the-scanner-on-flyio) |
+| our own machine (planned, D-2026-12-25-02) | the same machine         | [`AGI_SCANNER=on`](#on-our-own-machine)                     |
+
+On Fly.io, uploads reach one more company. `/subprocessors` has no Fly.io row,
+so add one and publish it before the first file goes there. On our own machine
+no new company receives a file.
 
 ## What runs, in order
 
@@ -68,8 +77,8 @@ Production therefore needs one of:
 ## The scanner service
 
 `services/upload-scanner` runs clamd, the freshclam signature updater and a
-small HTTP front end in one container on Fly.io. Its README holds the full
-contract; the parts that decide an upload are:
+small HTTP front end in one container. The Fly.io details below apply when it
+runs there. Its README holds the full contract; the parts that decide an upload are:
 
 - `POST /scan` needs `Authorization: Bearer <UPLOAD_SCAN_WEBHOOK_TOKEN>`,
   compared in constant time. The service refuses to start without a token of
@@ -162,10 +171,7 @@ signatures and briefly doubles that while it reloads them after an update,
 which is why ClamAV's Docker documentation gives 3 GiB as the minimum and 4 GiB
 as the recommendation; the headroom is what lets a reload happen without
 refusing uploads. There is no swap: swapping would page upload bytes to disk.
-At Fly's published rates for `sjc` (checked 2026-09-28) the machine costs
-about $25.51 per 30 days before bandwidth: two shared vCPUs at $0.00000075 a
-second each, 3.5 GB of memory beyond the 0.25 GB each shared vCPU includes at
-$0.00000193 per GB-second, and the region's 1.19 multiplier. Deploys use the
+Deploys use the
 `bluegreen` strategy, which starts the new machine and waits for `/health`
 before it retires the old one, so a deploy never leaves the web without a
 scanner.
@@ -180,7 +186,34 @@ ClamAV CDN refuses it, so clamd keeps scanning with the signatures it has,
 freshclam starts again an hour later, and `/health` reports the growing
 signature age.
 
-## Runbook: running the scanner
+## On our own machine
+
+Status: prepared, not running. The product does not run on this machine yet
+(`docs/MAC_STUDIO_SETUP.md`). The same container is part of
+`infrastructure/self-host/compose.yaml`, in the profile `scanner`.
+
+- `AGI_SCANNER` in `infrastructure/self-host/host.env.example` is `off`. The
+  working copy is `~/.agi-live/live.env` on the Mac.
+- The scanner takes 4 GB of memory for itself (`mem_limit` in `compose.yaml`).
+  `live.sh prepare` sizes the virtual machine when it creates it, so choose `on`
+  before the first `prepare`. The script has no step that enlarges an existing
+  virtual machine.
+- With `on`, `host.sh` (`write_web_settings`) writes `UPLOAD_SCAN_WEBHOOK_URL`,
+  `UPLOAD_SCAN_WEBHOOK_TOKEN` and `UPLOAD_SCAN_REQUIRED=true` for the web, and the
+  same token for the scanner. Do not set them by hand. The values that came from
+  Vercel, `UPLOAD_SCAN_REQUIRED=false` among them, are left out.
+- The web reaches it on the inner network at port 8080. It has no public address.
+- `live.sh logs scanner` shows its log. A scanner that is down refuses uploads,
+  because the web fails closed.
+
+After it is on, upload a clean image and the EICAR sample as described under
+[Point the web at it](#point-the-web-at-it), then update the public pages that say
+uploads get structural checks only.
+
+Source scans for large chat files are a separate switch. `host.sh` does not set
+`UPLOAD_SCAN_SOURCE_HOSTS`, so protocol 2 stays off on this machine.
+
+## Runbook: running the scanner on Fly.io
 
 The `fly` commands run from `services/upload-scanner`; the `vercel` commands
 run from the repository root, where the web's Vercel project is linked. Both

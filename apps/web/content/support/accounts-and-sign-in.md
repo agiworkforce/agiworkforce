@@ -4,7 +4,7 @@ title: Accounts and signing in
 path: /support
 category: account
 tags: sign in, login, sign up, password, email, verification, verify email, account, multiple devices, sync
-updated: 2026-10-05
+updated: 2026-12-26
 description: How to sign in, use one account on several devices and contact support about your account.
 scope: public
 ---
@@ -18,6 +18,9 @@ shown on screen.
 If a verification code has not arrived, check your spam folder and confirm the
 email address, then use **Resend code** when it becomes available. If you forgot
 your account password, choose **Forgot password?** on the password screen.
+
+If you lost your authenticator, your backup codes or your email address, see
+[If you cannot sign in](https://agiworkforce.com/help/account-security).
 
 ## Using AGI on several devices
 

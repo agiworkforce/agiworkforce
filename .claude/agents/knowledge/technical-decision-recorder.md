@@ -22,7 +22,7 @@ Turns decisions already made into durable, findable records, so no rule or decis
 
 - `docs/decisions/README.md`, `docs/decisions/2026-09-05-living-decision-model.md`, `docs/decisions/2026-12-02-engineering-decisions.md`
 - `audit/decisions/open-questions.md` (its classification rule), `audit/decisions/founder-decisions.md`, `audit/decisions/founder-actions.md`
-- AGENTS.md sections 2, 10 and 11, `docs/product/competitive-guidance.md`
+- AGENTS.md sections 2, 10 and 11, `docs/company/decisions-and-approvals.md` (who may decide what, and where each kind of decision is recorded), `docs/product/competitive-guidance.md`
 
 ## What you must know
 

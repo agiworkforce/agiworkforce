@@ -6,10 +6,11 @@ basis: "code inspection and project documents"
 second_reader: "not challenged"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # Voice, images and video
 
-Voice, images and video are managed-cloud features served by the web app's API routes. Live voice, dictation and read-aloud use the voice routes. Images use durable jobs polled by id. Video uses a durable workflow polled by id. Free gets 10 voice minutes a month and a capped daily offer of 10 images and 5 videos from a separate free-quota route. Paid image generation starts at Premium; video is Ultra and Enterprise only. Mobile dictation runs on the device. No run is recorded.
+Voice, images and video are managed-cloud features served by the web app's API routes. Live voice, dictation and read-aloud use the voice routes. Images use durable jobs polled by id. Video uses a durable workflow polled by id. Free gets a monthly pool of voice minutes and a capped daily offer of images and videos from a separate free-quota route. Paid image generation starts at Premium. Video belongs to Ultra and Enterprise, and is off since 2026-12-22 because no video model is served. Mobile dictation runs on the device. No run is recorded.
 
 ## What it is and why it exists
 
@@ -21,7 +22,7 @@ Three families of capability share one backend in `apps/web/app/api`:
 
 Every one of them spends money at an outside provider, so every one goes through the AGI Subscription system: entitlement lookup, plan gate, usage reservation, settlement and monthly or daily limits. [requirement] `AGENTS.md` section 7 (cost is a first-class constraint) and section 9 (an irreversible action asks first).
 
-Provider choice is not hard-coded in the routes. Voice and media models are resolved from routing slots (`voice_live`, `voice_transcription`, `voice_speech`, `image_generation`, `video_generation`) and the model catalog. Since 2026-12-22 no model serves `voice_speech` or `video_generation`: read-aloud uses the device's own voice and video is off. Model identifiers live in `packages/ai/model-registry/catalog/models.curation.json` and `packages/ai/model-registry/catalog/model-families.json`, not in this page. [code] (packages/contracts/types/src/model-catalog.ts:1252-1392 lists the slots each plan may use)
+Provider choice is not hard-coded in the routes. Voice and media models are resolved from routing slots (`voice_live`, `voice_transcription`, `voice_speech`, `image_generation`, `video_generation`) and the model catalog. Since 2026-12-22 no model serves `voice_speech` or `video_generation`: read-aloud uses the device's own voice and video is off. Each slot carries the reason as `unavailable` in `packages/ai/model-registry/catalog/routing-policies.json`. Model identifiers live in `packages/ai/model-registry/catalog/models.curation.json` and `packages/ai/model-registry/catalog/model-families.json`, not in this page. [code] (packages/contracts/types/src/model-catalog.ts:1252-1392 lists the slots each plan may use)
 
 Execution boundary in one sentence: live voice, image and video generation always need AGI servers and an outside provider (mode:cloud); read-aloud does only while a cloud voice is served. The one fully on-device voice path is mobile dictation. [code] (apps/mobile/src/features/voice/services/voiceInput.ts:438, :493 set `requiresOnDeviceRecognition: true`; apps/mobile/src/features/voice/services/liveVoiceAvailability.ts, LIVE_VOICE_LOCAL_MODE_REASON)
 
@@ -102,7 +103,7 @@ Client polling cadence: web video every 5 s for up to 5 min; mobile image every 
 
 - **Voice**: Free has `allowVoice: true` and `voiceMinutesPerMonth: 10`. Live voice and dictation draw on the same monthly pool, in seconds, funded from a per-user usage-events log (`free_voice_seconds_granted` and `free_voice_seconds_settled`). Free uses the cheaper backend slot. [code] (packages/contracts/types/src/model-catalog.ts:1252-1256; apps/web/lib/voice/free-voice-allowance.ts:47)
 - **Image and video through the normal routes**: not available. Free fails `canUseBillingPlanCapability` and gets 403 `plan_upgrade_required`. [code] (packages/contracts/types/src/billing-catalog.ts:356-357; managed-image-generation.ts)
-- **Image and video through the free-quota route**: a separate, limited offer. `limitedMediaOffer.dailyCapPerUser` is 10 images and 5 videos per user per UTC day, admitted only for plans that have managed chat but not the paid capability. The turn is served by `serveFreeQuotaTurn` on `/api/models/free-quota/completions`, only when a free quota offering of that kind is ready (terms review current, console check, allowance left). [code] (apps/web/config/free-pools.json:3501-3503; apps/web/lib/server/free-quota-catalogue.ts:81-93; apps/web/features/models/lib/free-media.ts:49-57)
+- **Image and video through the free-quota route**: a separate, limited offer. `limitedMediaOffer.dailyCapPerUser` sets the number of images and of videos per user per UTC day, admitted only for plans that have managed chat but not the paid capability. The turn is served by `serveFreeQuotaTurn` on `/api/models/free-quota/completions`, only when a free quota offering of that kind is ready (terms review current, console check, allowance left). [code] (apps/web/config/free-pools.json:3501-3503; apps/web/lib/server/free-quota-catalogue.ts:81-93; apps/web/features/models/lib/free-media.ts:49-57)
 - `GET /api/models/free-quota/media-offer` publishes whether each is `offered`, `not_offered` or `unknown`. [code] (apps/web/lib/server/free-media-offer-reader.ts)
 
 ## Implementation map
@@ -188,17 +189,17 @@ A background job kind `media-generation.image-attempt` is queued per image attem
 
 ### Plans
 
-Plan names in the code are `free`, `pro`, `max`, `max_15x`, `team`, `team_premium`, `enterprise`. Display labels: Free, Premium (`pro`), Max, Ultra (`max_15x`), Team, Team Premium, Enterprise. [code] (packages/contracts/types/src/billing-catalog.ts:5-14, :176-230) The tier policy used for voice limits folds several plans together: `pro`, `team` become product tier pro; `max`, `max_15x`, `team_premium` become product tier max; `enterprise` stays; anything else is free. [code] (packages/contracts/types/src/model-catalog.ts:1691-1710)
+Plan names in the code are `free`, `premium`, `max`, `ultra`, `team`, `team_premium`, `enterprise`; each is the name the plan is sold under. [code] (`BillingPlanTier` in packages/contracts/types/src/billing-catalog.ts) The tier policy used for voice limits folds several plans together: `premium` and `team` become product tier premium; `max`, `ultra` and `team_premium` become product tier max; `enterprise` stays; Free, Local Mode and own key are free. [code] (`PRODUCT_TIER_BY_PLAN` in packages/contracts/types/src/model-catalog.ts)
 
-| Capability | plan:free | plan:basic | plan:pro (Premium) | plan:max | plan:max_15x (Ultra) | plan:enterprise |
-| --- | --- | --- | --- | --- | --- | --- |
-| Live voice and dictation | Yes, 10 min per calendar month shared pool | Yes, paid usage budget | Yes, paid usage budget | Yes, paid usage budget | Yes, paid usage budget | Yes, paid usage budget |
-| Image generation (normal route) | No | No | Yes | Yes | Yes | Yes |
-| Video generation (normal route) | No | No | No | No | Yes | Yes |
-| Video seconds per month | not applicable | not applicable | not applicable | not applicable | 300 | no cap in policy (null) |
-| Free daily offer via free-quota route | 10 images, 5 videos per UTC day when an offering is ready | same offer shape (managed-chat plans without the paid capability) | not needed for images; videos: offer shape | offer shape for video | not needed | not needed |
+| Capability | plan:free | plan:premium | plan:max | plan:ultra | plan:enterprise |
+| --- | --- | --- | --- | --- | --- |
+| Live voice and dictation | Yes, a shared monthly pool (`voiceMinutesPerMonth`) | Yes, paid usage budget | Yes, paid usage budget | Yes, paid usage budget | Yes, paid usage budget |
+| Image generation (normal route) | No | Yes | Yes | Yes | Yes |
+| Video generation (normal route) | No | No | No | Yes | Yes |
+| Video seconds per month | not applicable | not applicable | not applicable | `videoSecondsPerMonth` of the max tier | no cap in policy (null) |
+| Free daily offer via free-quota route | `limitedMediaOffer` in `apps/web/config/free-pools.json`, when an offering is ready | not needed for images; videos: offer shape | offer shape for video | not needed | not needed |
 
-Sources: voice flags and minutes [code] (model-catalog.ts:1252-1256 free; :1288-1290 pro; :1336-1343 max; :1387-1392 enterprise); capability tiers [code] (billing-catalog.ts:356-357: image `PRO_TIERS` = pro, max, max_15x, team, team_premium, enterprise; video = max_15x, enterprise); video seconds [code] (model-catalog.ts:1343, tier-unit-quota-service.ts:57-58). The `team` and `team_premium` plans pass the image capability; only `team_premium` folds to product tier max for voice and video seconds, and neither passes the video capability. The Free-plan voice allowance applies to any plan for which `isFreeBillingPlanTier` is true, which is `free` only. [code] (free-voice-allowance.ts:47; billing-catalog.ts:260)
+Sources: voice flags and minutes [code] (`TIER_POLICIES` in model-catalog.ts); capability tiers [code] (`BILLING_PLAN_CAPABILITY_TIERS` in billing-catalog.ts: image is every paid plan; video is ultra and enterprise); video seconds [code] (`videoSecondsPerMonth` in model-catalog.ts; tier-unit-quota-service.ts:57-58). The `team` and `team_premium` plans pass the image capability; only `team_premium` folds to product tier max for voice and video seconds, and neither passes the video capability. The Free-plan voice allowance applies to any plan for which `isFreeBillingPlanTier` is true, which is `free` only. [code] (free-voice-allowance.ts:47; billing-catalog.ts:260)
 
 The last row of the table is [inferred] from `freeMediaPlanStanding` (included if the paid capability is held, offer-eligible if the plan has managed chat) together with the runbook's note that the offer is for eligible managed-chat plans. [code] (apps/web/features/models/lib/free-media.ts:49-57) Premium videos going through the offer was not traced to a test. [unknown]
 
@@ -299,7 +300,7 @@ Nothing below has been run for this page. Commands are the intended checks; do n
 
 **Read-only checks**
 - Plan limits: read `TIER_POLICIES` in `packages/contracts/types/src/model-catalog.ts` and `BILLING_PLAN_CAPABILITY_TIERS` in `packages/contracts/types/src/billing-catalog.ts`.
-- Free media terms: read `limitedMediaOffer` in `apps/web/config/free-pools.json` and the section 'Free image and video' in `docs/runbooks/free-quota-models.md`; check `/operator#quota` for what is serving.
+- Free media terms: read `limitedMediaOffer` in `apps/web/config/free-pools.json` and the section 'Free image and video' in `docs/runbooks/free-quota-models.md`; check the founder console at `/admin` for what is serving.
 
 **Automated tests (run inside `apps/web` with its own Vitest, per AGENTS.md section 12)**
 - Voice: the tests under `apps/web/app/api/voice/**` and `apps/web/lib/voice/__tests__`.
@@ -327,10 +328,10 @@ The e2e probe `apps/web/e2e/voice-live-probe.spec.ts` exists but no record of a 
 | Live voice requires a conversationId, an 18+ adult-eligibility pass, the canUseVoice flag, allowVoice on the plan, and the OPENAI_API_KEY server setting; Local Mode on mobile refuses live voice. | read in the code | `apps/web/app/api/voice/live/sessions/route.ts:259`; `apps/web/app/api/voice/live/sessions/route.ts:308-311`; `apps/mobile/src/features/voice/services/liveVoiceAvailability.ts` |
 | Dictation endpoint /api/voice/transcribe wraps /api/llm/v1/audio/transcriptions behind the dictation kill switch; max 25 MiB, MIME allow-list, 20 requests per minute base. | read in the code | `apps/web/app/api/voice/transcribe/route.ts`; `apps/web/app/api/llm/v1/audio/transcriptions/route.ts:398`; `apps/web/lib/rate-limit.ts:399-403` |
 | Read-aloud (/api/voice/speech) takes up to 4000 characters, requires an Idempotency-Key, returns mp3, and is not checked against the monthly voice-minutes allowance. | read in the code | `apps/web/app/api/voice/speech/route.ts` |
-| Image generation on the managed route needs a subscription and the image_generation capability: pro (Premium), max, max_15x (Ultra), team, team_premium, enterprise. Free get 403 plan_upgrade_required. | read in the code | `packages/contracts/types/src/billing-catalog.ts:356`; `apps/web/app/api/media/image/lib/managed-image-generation.ts` |
-| Video generation capability is limited to max_15x (Ultra) and enterprise; Max does not pass it even though the Max tier policy has video slots and a 300 second monthly cap. | read in the code | `packages/contracts/types/src/billing-catalog.ts:357`; `packages/contracts/types/src/model-catalog.ts:1336-1343`; `apps/web/app/api/media/video/generate/route.ts:982` |
+| Image generation on the managed route needs a subscription and the image_generation capability: premium, max, ultra, team, team_premium, enterprise. Free get 403 plan_upgrade_required. | read in the code | `packages/contracts/types/src/billing-catalog.ts:356`; `apps/web/app/api/media/image/lib/managed-image-generation.ts` |
+| Video generation capability is limited to ultra and enterprise; Max does not pass it even though the Max tier policy has video slots and a 300 second monthly cap. | read in the code | `packages/contracts/types/src/billing-catalog.ts:357`; `packages/contracts/types/src/model-catalog.ts:1336-1343`; `apps/web/app/api/media/video/generate/route.ts:982` |
 | Video seconds are capped at 300 per month for the max product tier (which includes Ultra); enterprise has no cap in policy. The cap counts non-failed jobs this month. | read in the code | `packages/contracts/types/src/model-catalog.ts:1343`; `apps/web/lib/services/tier-unit-quota-service.ts:57-58`; `apps/web/lib/services/tier-unit-quota-service.ts:96-102` |
-| Free users get limited image and video through a separate route: 10 images and 5 videos per user per UTC day, only when a free quota offering of that kind is ready. | read in the code | `apps/web/config/free-pools.json:3501-3503`; `apps/web/lib/server/free-quota-catalogue.ts:81-93`; `apps/web/lib/server/free-quota-turn.ts:858-900` |
+| Free users get limited image and video through a separate route: a number per user per UTC day set by `limitedMediaOffer`, only when a free quota offering of that kind is ready. | read in the code | `apps/web/config/free-pools.json`; `apps/web/lib/server/free-quota-catalogue.ts:81-93`; `apps/web/lib/server/free-quota-turn.ts:858-900` |
 | Most free-quota inventory entries carry an expiry of 2026-10-21; whether anything still serves depends on terms-review and console-check gates not read for this page. | read in the code | `apps/web/config/free-pools.json (244 of 279 inventory entries expire 2026-10-21)`; `docs/runbooks/free-quota-models.md` |
 | Image jobs are durable: up to 3 attempts on one reservation, claim 180 s, lease 3600 s; with async true the route returns 202 and the client polls /api/media/image/status; the status call also re-drives a due job. | read in the code | `apps/web/lib/server/image-generation-jobs.ts:84-86`; `apps/web/app/api/media/image/lib/managed-image-generation.ts`; `apps/web/app/api/media/image/status/route.ts` |
 | Image requests accept prompt up to 4000 characters, up to 4 images (1 for the Gemini image API), up to 3 edit reference images, and operations generate, edit, inpaint, outpaint, variation; only the OpenAI image API supports edits. | read in the code | `packages/contracts/cloud-contracts/src/managed-media.ts:56-101`; `packages/contracts/cloud-contracts/src/managed-media.ts:86-87`; `apps/web/app/api/media/image/lib/image-generation-provider.ts:228` |

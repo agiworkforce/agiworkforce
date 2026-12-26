@@ -24,7 +24,7 @@ Turns ranked work into ordered, dependency-aware waves with milestones, and keep
 - `audit/README.md`, `audit/plan/waves.md`, `audit/blockers/`, `audit/registers/release-classification.csv`
 - `docs/work/README.md`, `docs/work/QA_LEDGER.md` (read only), `docs/specs/README.md` and the `tasks.md` of the specs in flight
 - `docs/agent-context/lanes.json` (lane order, `sharedFilePolicy`), `docs/development/agent-workflow.md` (Integration Order, Collision Protocol)
-- `audit/decisions/founder-actions.md` for steps that wait on the founder
+- `docs/product/roadmap.md`, `docs/runbooks/public-launch.md` (the order of the launch and its open dates), `audit/decisions/founder-actions.md` for steps that wait on the founder
 
 ## What you must know
 

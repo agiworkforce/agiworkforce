@@ -1,9 +1,9 @@
 # Cloud computer agent
 
-Status: Phase 0 spike done; Phase 0 server, view, take over and the Phase 2 safety plane are merged to main (2026-11-30); the continuation after Return and the safety plane are tested but not seen working; the flag stays off for users; Phases 1 (durability items), 3, 4 and 5 not built
-Checked: 2026-12-12 against origin/main `241fadb64b`
+Status: Phase 0 spike done; Phase 0 server, view, take over and the Phase 2 safety plane are merged to main (pull request 628, 2026-12-02); the continuation after Return and the safety plane are tested but not seen working; the flag stays off for users; Phases 1 (durability items), 3, 4 and 5 not built
+Checked: 2026-12-12 against `main`; merge citations and the default of the flag on 2026-12-26
 Owner: Web platform (agent runtime) with security review
-Last updated: 2026-12-12
+Last updated: 2026-12-26
 
 A persistent personal agent with its own cloud Linux computer: one thread, a browser and desktop
 the user can watch and take over, files and a terminal in the same home, and work that continues
@@ -104,9 +104,10 @@ Wake-ups enter the same loop through `cloudAgentWorkflow`.
 
 ## Status on 2026-12-12
 
-Checked against origin/main `241fadb64b`; every file path in this spec exists. All four branches
-named below are merged (`fin/dot-p0` through `747679fa44`, then WP9a `190a94223f`, WP9b `dd8f94cdf2`,
-WP9c `227ea273d9`, all 2026-11-30).
+Checked against `main`; every file path in this spec exists. All four branches named below
+(`fin/dot-p0`, WP9a, WP9b and WP9c) reached main together in pull request 628, merged 2026-12-02.
+Commit ids written before the history rewrite of 2026-12-22 no longer resolve, so this file names the
+pull request instead.
 
 - **Open, in this order:** (1) seeing the continuation, the view, the take-over prompt and the safety
   plane work in the running app: no record exists in `audit/ledger/verification-records.jsonl`, so
@@ -117,8 +118,8 @@ WP9c `227ea273d9`, all 2026-11-30).
   Phase 2 and are not built; (4) Phases 3 to 5.
 - **Closed since 2026-11-30:** deleting an agent, retiring it and erasing an account now destroy its
   homes (`destroyAgentHomesForAgent` and `destroyAgentHomesForUser` in
-  `apps/web/lib/e2b/agent-home.ts`; commits `d3aae455da`, `89196ca582`), so "Not built" item 2 below is
-  done. The reclaim sweep stays hourly (`4ebe029421`).
+  `apps/web/lib/e2b/agent-home.ts`), so "Not built" item 2 below is
+  done. The reclaim sweep stays hourly.
 - **Release gate:** `computer.agent_home` (`apps/web/lib/feature-flags/cloud-computer.ts`) is by user
   override only, so no user has the computer. The open founder calls are in
   `audit/decisions/founder-actions.md`, "[Cloud computer agent]". Capability row: `CAP-106`.
@@ -183,23 +184,23 @@ killed after measuring.
 - Environment variables do not survive a filesystem resume, so the executor passes the display on
   every command.
 
-## Built, from branch `fin/dot-p0` (merged to main; `93a4f6c5d1` is an ancestor of origin/main)
+## Built, from branch `fin/dot-p0` (merged by pull request 628)
 
-- `a4940343ed`: the template definition, a template build script under `apps/web/scripts` on that branch
+- The template definition, a template build script under `apps/web/scripts` on that branch
   (alias `agi-agent-home`, from E2B's `desktop` template, 2 vCPU / 4096 MiB), with the wake-time
   lockdown, the stream script and the clean-exit browser setting.
-- `1f379f38f1`: the cloud-host gate rank before the paired-device rank. It fails closed; every gate
+- The cloud-host gate rank before the paired-device rank. It fails closed; every gate
   caller states `cloudHostPresent`, and the tool loop passes `false` until the executor is wired, so
   behaviour is unchanged. It renumbers the published approval table and adds two "cloud computer"
   rows to the agent permissions page while the feature is off.
-- `93a4f6c5d1`: the `agent_home` resource kind and metadata key, exempt from the age reclaim and the
+- The `agent_home` resource kind and metadata key, exempt from the age reclaim and the
   coldest-paused eviction; a home replaced by a newer one is reclaimed as an orphan, and one with no
   mapping is kept for re-adoption. Tests failed first.
 
 Web type checking and the touched suites passed on the branch; the guard chain and suites outside
 `apps/web` were not run there. Branch names above are history; the code is on main.
 
-## Built from `fin/agents-wp9a` (AGI Agents WP9a, merged `190a94223f`)
+## Built from `fin/agents-wp9a` (AGI Agents WP9a, merged by pull request 628)
 
 The cloud computer is the `computer` environment of an AGI agent: one home per person and agent.
 
@@ -226,7 +227,7 @@ To try it locally: set `AGI_E2B_AGENT_HOME_TEMPLATE=agi-agent-home`; name the ac
 flag overrides for `computer.agent_home`; give it a Max or Ultra plan; set an agent's `environment`
 to `computer`; open that agent's thread.
 
-## Built from `fin/agents-wp9b` (AGI Agents WP9b, merged `dd8f94cdf2`)
+## Built from `fin/agents-wp9b` (AGI Agents WP9b, merged by pull request 628)
 
 - **The view** (`apps/web/features/agent-computer/`): a noVNC client (`@novnc/novnc` 1.7.0, MPL-2.0,
   unmodified and loaded in the browser only; the license is awaiting the owner's review), the
@@ -264,7 +265,7 @@ to `computer`; open that agent's thread.
   closed-tab release (whose headers may be up to 30 seconds old against a short-lived token) are
   unverified until the lead runs them.
 
-## Built from `fin/agents-wp9c` (AGI Agents WP9c, the Phase 2 safety plane, merged `227ea273d9`)
+## Built from `fin/agents-wp9c` (AGI Agents WP9c, the Phase 2 safety plane, merged by pull request 628)
 
 Enforced, and described in `docs/security/security.md` section 1.1e:
 

@@ -2,7 +2,10 @@
 
 Status: Current
 Owner: Founder
-Last updated: 2026-12-09
+Last updated: 2026-12-26
+
+**Note, 2026-12-26.** A decision keeps its own words. Where a later record replaced one, a line that
+starts "Later" under it says so.
 
 The founder's direction and decisions of 2026-12-02, taken while reviewing five audits of the
 repository (contradictions, documentation, models and routing, architecture, organization). Plan
@@ -34,12 +37,16 @@ numbers are owned by code: `packages/contracts/types/src/managed-usage-limits.ts
 - **D-2026-12-02-05 Free stays more generous than Basic until 2027-01-01.** There are no users yet,
   and Free exists so people can test the product and stay. The plan numbers are revised before
   checkout opens; until then upgrade copy sells models and features, not more usage.
+  - Later: the Basic plan was removed (D-2026-12-24-05). The Free allowance changes with that release
+    and before checkout opens (`2026-12-24-basic-plan-removed.md`).
 - **D-2026-12-02-06 Free's usage screen stays Upgrade-only**, on every surface. Limit notices still
   name when usage resets (D-2026-12-01-06).
 - **D-2026-12-02-07 Purchased and bonus credits stay usable without an active paid plan**, at
   credit prices. Web credits expire 12 months after purchase (6 months in Japan) with a reminder
   before expiry; store packs never expire. The web minimum purchase is $20. The wording follows the
   published policies of ChatGPT, Claude and Gemini (D-2026-12-02-24).
+  - Later: D-2026-12-24-06 lets a person on Free buy credits without a subscription and lowers the
+    smallest web purchase.
 - **D-2026-12-02-08 Free's shared daily stop scales with active Free accounts** under a fixed
   ceiling, and its tripping alerts the founder. Figures: private archive.
 - **D-2026-12-02-09 Enterprise default spending terms are approved as seeded** in migration 0436:
@@ -79,19 +86,30 @@ numbers are owned by code: `packages/contracts/types/src/managed-usage-limits.ts
   Fast, Thinking and Pro, and its Free users see only Auto. The web picker follows that: on Free it
   shows Auto and More models, since Auto is already held to the economy profile there. Voice settings offer the same two choices
   as the picker, Auto and Fast, and a chat keeps the routing choice made in it.
+  - Later: D-2026-12-12-05 to -08 (`2026-12-12-model-picker-like-mobile.md`) replaced this layout on
+    web, desktop and Chrome. Auto stands alone, and the fast choice is a filter shown while Auto is
+    selected.
 
 ## Brand, data and repository
 
 - **D-2026-12-02-15 Product names carry the AGI brand:** AGI Chat, AGI Code, AGI Desktop, AGI
   Mobile, AGI CLI, AGI Extension and AGI Work. "AGI Workforce" names only the company and the
   website. Supersedes the plain-names direction of 2026-11-07.
+  - Later: D-2026-12-24-01 dropped the name AGI Work. A run that needs a name is a "task".
 - **D-2026-12-02-16 Deleted chats and projects are purged for good 30 days after deletion**, in
   every store, after a recovery check, so the privacy page's promise holds.
 - **D-2026-12-02-17 Production migrations 0426 to 0462 are approved** for the next deploy the
   founder requests, in their required order, after a database backup branch.
+  - Later: applied; `scripts/config/production-migrations-applied.json` holds the current level. The
+    backup branch step was dropped by D-2026-12-03-02.
 - **D-2026-12-02-18 The repository stays public** until revenue covers a private move. Cost and
   margin figures leave the public tree from now on.
+  - Later: the first sentence is superseded by D-2026-12-24-08 and D-2026-12-25-02: the repository
+    becomes private once its checks run on our own machines. Decided, not done on 2026-12-26. The
+    second sentence, no cost or margin figure in the public tree, still holds.
 - **D-2026-12-02-19 Hosting stays on Vercel**, on the Pro plan.
+  - Later: superseded by D-2026-12-25-02, which moves the full stack to the Mac Studio. Decided and
+    prepared, not done: on 2026-12-26 production still runs on Vercel and Neon.
 - **D-2026-12-02-20 Blog posts are published one at a time after the founder approves each.**
 
 ## Legal and policy
