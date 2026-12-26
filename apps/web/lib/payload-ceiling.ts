@@ -23,9 +23,23 @@ const PAYLOAD_CEILINGS: ReadonlyArray<readonly [string, number]> = [
   ['/api/artifacts/runtime/', ARTIFACT_RUNTIME_BODY_CEILING_BYTES],
 ];
 
+/** A 4 MiB picture as base64, with the report's own text, logs and diagnostics beside it. */
+export const FEEDBACK_REPORT_BODY_CEILING_BYTES = 6 * 1024 * 1024;
+
+/**
+ * Routes that take more than their neighbours, by their whole path: as a prefix these would also
+ * raise the ceiling of every route below them.
+ */
+const EXACT_PAYLOAD_CEILINGS: ReadonlyMap<string, number> = new Map([
+  ['/api/feedback', FEEDBACK_REPORT_BODY_CEILING_BYTES],
+  ['/api/mobile/feedback', FEEDBACK_REPORT_BODY_CEILING_BYTES],
+]);
+
 const BODYLESS_METHODS = new Set(['GET', 'HEAD', 'OPTIONS', 'DELETE']);
 
 export function payloadCeilingBytes(pathname: string): number {
+  const exact = EXACT_PAYLOAD_CEILINGS.get(pathname);
+  if (exact !== undefined) return exact;
   let ceiling = DEFAULT_API_PAYLOAD_CEILING_BYTES;
   let matched = -1;
   for (const [prefix, bytes] of PAYLOAD_CEILINGS) {

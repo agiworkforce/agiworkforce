@@ -3567,11 +3567,11 @@
     "description": "Composer notice when video mode has attachments"
   },
   "optLogoutHint": {
-    "message": "Sign out of AGI in this browser. This also signs you out of the AGI web app, and removes your saved autofill profile from this device.",
+    "message": "Sign out of AGI in this browser. This also signs you out of the AGI web app, and removes your saved autofill profile and unsent reports from this device.",
     "description": "Hint under the Log out row in Options"
   },
   "optLogoutAsk": {
-    "message": "Log out of AGI here and on the web app? Your saved autofill profile on this device is removed.",
+    "message": "Log out of AGI here and on the web app? Your saved autofill profile and any report you have not sent are removed from this device.",
     "description": "Question shown once before logging out in Options"
   },
   "optLogoutConfirm": {

@@ -158,3 +158,4 @@ export * from './tool-access-setting';
 export * from './work-mode-headers';
 export * from './staff-console';
 export * from './ads';
+export * from './feedback-report';

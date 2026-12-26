@@ -68,6 +68,7 @@ import {
   signOutClerk,
 } from './clerkAuth';
 import { clearAutofillProfile } from '../content/autofill/profile-storage';
+import { eraseReportsOfAccount } from '../feedback/outbox-store';
 import type { ManagedCloudOwner } from './managedCloudAuthority';
 import { configuredAgiWebOrigin, DEFAULT_AGI_WEB_ORIGIN } from '../../lib/webOrigin';
 import { platformRequestHeaders } from '../../platformHeaders';
@@ -545,6 +546,11 @@ async function clearLocalAuth(endClerkSession: boolean): Promise<LocalAuthClearR
     } catch (error) {
       console.warn('[AGI] Removing the saved autofill profile failed:', error);
       profileCleared = false;
+    }
+    try {
+      await eraseReportsOfAccount(previousOwner?.accountId ?? null);
+    } catch (error) {
+      console.warn('[AGI] Removing the unsent reports failed:', error);
     }
   }
   return { webSessionEnded, profileCleared };

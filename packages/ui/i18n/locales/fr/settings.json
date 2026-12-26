@@ -267,5 +267,35 @@
       "title": "{{code}} ne s’est pas ouvert",
       "body": "Il fonctionne mais n’a pas accepté cette fenêtre. Réessayez."
     }
+  },
+  "feedbackReport": {
+    "attached": "Envoyé avec votre rapport : {{facts}}.",
+    "diagnosticsLabel": "Joindre un diagnostic",
+    "diagnostics": "Joindre un diagnostic : langue, fuseau horaire, taille de l'écran, type d'appareil et mode de l'application. Vos conversations et vos fichiers ne sont pas inclus.",
+    "waiting": "Un rapport écrit plus tôt est enregistré sur cet appareil. L'application l'enverra dès que possible.",
+    "savedTitle": "Enregistré sur cet appareil",
+    "savedBody": "Votre rapport n'a pas pu être envoyé pour le moment. L'application l'enverra dès le retour de la connexion.",
+    "limitTitle": "Limite horaire atteinte",
+    "limitKept": "Vous avez envoyé beaucoup de rapports au cours de la dernière heure. Celui-ci est enregistré sur cet appareil et l'application l'enverra plus tard.",
+    "limitTryLater": "Vous avez envoyé beaucoup de rapports au cours de la dernière heure. Réessayez plus tard.",
+    "refused": "Ce rapport n'a pas été accepté. Retirez l'image ou raccourcissez le texte, puis réessayez.",
+    "queueFull": "Cet appareil contient déjà {{limit}} rapports non envoyés. Connectez-vous à Internet pour qu'ils partent, puis réessayez.",
+    "sentTitle": "Merci",
+    "sentBody": "Votre commentaire a été envoyé.",
+    "notSentTitle": "Commentaire non envoyé",
+    "notSentBody": "Vérifiez votre connexion et réessayez.",
+    "keptRefused": "AGI n'a pas accepté ce rapport. Copiez ce dont vous avez besoin dans un nouveau, puis renvoyez celui-ci ou supprimez-le.",
+    "sendAgain": "Renvoyer",
+    "delete": "Supprimer",
+    "deleteTitle": "Supprimer ce rapport ?",
+    "deleteBody": "Il n'est pas parvenu à AGI. Ce que vous avez écrit est retiré de cet appareil et ne peut pas être récupéré.",
+    "cancel": "Annuler",
+    "expired": "Votre rapport du {{date}} n'a pas pu être envoyé. Il a été conservé {{days}} jours et est maintenant retiré de cet appareil.",
+    "sentWithoutPicture": "Votre rapport du {{date}} a été envoyé, mais sans son image.",
+    "noteSeen": "OK",
+    "sentPictureLost": "Votre rapport a été envoyé, mais l'image n'a pas pu être enregistrée et n'est pas jointe.",
+    "refusalIds": "L'identifiant de la réponse refusée et celui de sa discussion sont envoyés avec votre rapport pour que l'équipe puisse la retrouver. La discussion elle-même n'est pas jointe.",
+    "pictureTooLargeTitle": "Image trop volumineuse",
+    "pictureTooLargeBody": "Choisissez une image de moins de {{limit}} Mo."
   }
 }

@@ -17,6 +17,7 @@ import {
   usePromptCoordinatorSignals,
   usePromptHold,
 } from '@/src/features/onboarding/promptCoordinator';
+import { resumeFeedbackQueue } from '@/services/feedbackQueue';
 import { useChatStore } from '@/stores/chatStore';
 import { useSessionIdleLimit } from '@/src/features/auth/hooks/useSessionIdleLimit';
 
@@ -55,6 +56,7 @@ export default function AppLayout() {
   usePromptHold(streaming, 'stream');
   const noteTouch = useSessionIdleLimit();
   useReleaseUpdateNotice();
+  useEffect(resumeFeedbackQueue, []);
 
   return (
     <View style={{ flex: 1 }} onStartShouldSetResponderCapture={noteTouch}>

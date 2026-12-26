@@ -403,6 +403,12 @@ export const ANONYMIZED_USER_COLUMNS: ReadonlyArray<{
     reason:
       'A chargeback is a financial record the card network and the processor keep as well; the dispute and its outcome survive, the subject does not.',
   },
+  {
+    table: 'improvement_issues',
+    column: 'assignee_user_id',
+    reason:
+      'A product problem belongs to the company; it loses the colleague who had it in charge and waits for another. Who decided or changed what stays in its history, as in the audit log.',
+  },
 ];
 
 /**
@@ -443,6 +449,8 @@ export const UNDELETED_USER_TABLES: Readonly<Record<string, string>> = {
   staff_roles:
     'Cascades from profiles (0470). granted_by and revoked_by name the platform operator who acted, not the subject, and stay as text; the grant itself stays in security_audit_logs.',
   staff_limit_usage: 'Cascades from profiles (0470).',
+  improvement_tasks:
+    'Engineering work on the product (0490), about no customer. cancel_requested_by names the colleague who stopped it, not the subject, as in the audit log.',
   test_accounts: 'Cascades from profiles (0470).',
   web_push_subscriptions: 'Cascades from profiles.',
   admin_account_actions:

@@ -90,6 +90,31 @@ describe('sign-out and the applied project (VSCODE-PROJECT-SELECTION-ACCOUNT-ISO
     expect(sidebarProvider.pushActiveProject).toHaveBeenCalled();
   });
 
+  it('asks before it takes unsent feedback along, and stops when the person would keep it', async () => {
+    const context = new ExtensionContext();
+    const key = 'agiWorkforce.feedbackQueue';
+    await context.globalState.update(key, [
+      {
+        ownerId: 'editor:a',
+        body: { report_id: 'r'.repeat(20), occurred_at: new Date().toISOString(), message: 'Mine' },
+      },
+    ]);
+    const { handlers } = register(context);
+    const signOut = vi.mocked(
+      (await import('../features/account-auth/deviceAuth')).signOutOfAgiCloud,
+    );
+
+    vi.mocked(vscode.window.showWarningMessage).mockResolvedValueOnce(undefined);
+    await handlers.get('agi-workforce.signOut')?.();
+    expect(signOut).not.toHaveBeenCalled();
+    expect(context.globalState.get(key)).toHaveLength(1);
+
+    vi.mocked(vscode.window.showWarningMessage).mockResolvedValueOnce('Sign out' as never);
+    await handlers.get('agi-workforce.signOut')?.();
+    expect(signOut).toHaveBeenCalledTimes(1);
+    expect(context.globalState.get(key)).toBeUndefined();
+  });
+
   it('says the CLI may still be signed in when it could not be reached (VSCODE-SIGNOUT-CLI-FAILURE-FEEDBACK-01)', async () => {
     cliLogout.result = { status: 'unavailable', reason: 'no CLI' };
     const context = new ExtensionContext();

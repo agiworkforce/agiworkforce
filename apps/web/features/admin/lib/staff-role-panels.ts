@@ -18,6 +18,7 @@ export const STAFF_PANEL_IDS = [
   'accountLookup',
   'feedbackInbox',
   'ticketQueue',
+  'improvement',
   'economics',
   'routeEconomics',
   'costOperations',
@@ -77,6 +78,12 @@ export const STAFF_PANELS: Readonly<Record<StaffPanelId, StaffPanelEntry>> = {
     requires: ['tickets.manage'],
     routes: ['GET /api/support/staff/tickets'],
     file: 'SupportTicketQueuePanel.tsx',
+  },
+  improvement: {
+    id: 'improvement',
+    requires: ['improvement.read'],
+    routes: [get('admin/improvement')],
+    file: 'ImprovementSummaryPanel.tsx',
   },
   economics: {
     id: 'economics',
@@ -200,7 +207,7 @@ export const STAFF_PANELS: Readonly<Record<StaffPanelId, StaffPanelEntry>> = {
  * that does not belong on its page (the Analyst reads flags but its page is statistics).
  */
 export const ROLE_PANELS: Readonly<Record<StaffRole, readonly StaffPanelId[]>> = {
-  support: ['overview', 'accountLookup', 'feedbackInbox', 'ticketQueue'],
+  support: ['overview', 'accountLookup', 'feedbackInbox', 'ticketQueue', 'improvement'],
   finance: [
     'overview',
     'accountLookup',
@@ -215,6 +222,7 @@ export const ROLE_PANELS: Readonly<Record<StaffRole, readonly StaffPanelId[]>> =
   ],
   operations: [
     'overview',
+    'improvement',
     'serviceHealth',
     'serviceDashboards',
     'routingHealth',
@@ -224,6 +232,7 @@ export const ROLE_PANELS: Readonly<Record<StaffRole, readonly StaffPanelId[]>> =
   ],
   engineering: [
     'overview',
+    'improvement',
     'featureFlags',
     'flagMaintenance',
     'routingHealth',

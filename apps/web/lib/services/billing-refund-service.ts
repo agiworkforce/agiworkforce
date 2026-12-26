@@ -999,7 +999,7 @@ interface PendingRequestSettlement {
 }
 
 type PendingRequestSettlementOutcome =
-  | { kind: 'decided'; row: RefundRequestRow; refund: NormalizedRefund }
+  | { kind: 'decided'; row: RefundRequestRow; refund: NormalizedRefund; planEnded: boolean }
   | { kind: 'pending'; refund: NormalizedRefund }
   | { kind: 'rejected'; code: string | null }
   | { kind: 'not_pending'; row: RefundRequestRow | null };
@@ -1044,7 +1044,7 @@ async function settlePendingRequest(
     if (result.outcome === 'rejected') return { kind: 'rejected', code: result.code };
     if (result.outcome === 'pending') return { kind: 'pending', refund: result.refund };
 
-    await input.endPlan();
+    const planEnded = await input.endPlan();
     const decided = await recordRefundDecision(tx, {
       requestId: input.requestId,
       status: 'refunded',
@@ -1055,7 +1055,7 @@ async function settlePendingRequest(
       note: input.note,
     });
     if (!decided) return { kind: 'not_pending', row: locked };
-    return { kind: 'decided', row: decided, refund: result.refund };
+    return { kind: 'decided', row: decided, refund: result.refund, planEnded };
   });
 }
 
@@ -1099,12 +1099,16 @@ export interface FileRefundRequestInput {
 export type RefundSettlement =
   'refunded' | 'provider_pending' | 'provider_rejected' | 'failed' | 'review' | 'existing';
 
+/** What became of the plan a refund paid back. `unknown` when ending it was asked for and not confirmed. */
+export type RefundedPlan = 'ended' | 'kept' | 'unknown';
+
 export interface FiledRefundRequest {
   request: RefundRequestView;
   created: boolean;
   settlement: RefundSettlement;
   /** The provider's state of the refund when one exists (pending, requires_action, succeeded, failed, canceled). */
   providerRefundStatus: string | null;
+  plan: RefundedPlan;
 }
 
 async function insertRefundRequest(
@@ -1150,6 +1154,7 @@ interface AutomaticSettlement {
   row: RefundRequestRow;
   settlement: RefundSettlement;
   providerRefundStatus: string | null;
+  plan: RefundedPlan;
 }
 
 async function settleAutomatically(
@@ -1158,7 +1163,7 @@ async function settleAutomatically(
 ): Promise<AutomaticSettlement> {
   const amountCents = numberOrNull(row.assessed_refund_cents);
   if (amountCents === null || amountCents <= 0) {
-    return { row, settlement: 'review', providerRefundStatus: null };
+    return { row, settlement: 'review', providerRefundStatus: null, plan: 'unknown' };
   }
 
   const ownerDb = getNeonDb();
@@ -1196,14 +1201,14 @@ async function settleAutomatically(
       { error, requestId: row.id, chargeId: row.charge_id, userId: input.userId },
       'Automatic refund could not be completed; the request stays pending and is retried when it is filed again or an operator completes it',
     );
-    return { row, settlement: 'failed', providerRefundStatus: null };
+    return { row, settlement: 'failed', providerRefundStatus: null, plan: 'unknown' };
   }
   if (outcome.kind === 'rejected') {
     logger.warn(
       { requestId: row.id, chargeId: row.charge_id, code: outcome.code },
       'Stripe refused an automatic refund; the request waits for an operator',
     );
-    return { row, settlement: 'provider_rejected', providerRefundStatus: null };
+    return { row, settlement: 'provider_rejected', providerRefundStatus: null, plan: 'unknown' };
   }
   if (outcome.kind === 'pending') {
     logger.info(
@@ -1224,6 +1229,7 @@ async function settleAutomatically(
       row,
       settlement: 'provider_pending',
       providerRefundStatus: outcome.refund.status,
+      plan: 'unknown',
     };
   }
   if (outcome.kind === 'not_pending') {
@@ -1232,6 +1238,7 @@ async function settleAutomatically(
       row: current,
       settlement: current.status === 'refunded' ? 'refunded' : 'existing',
       providerRefundStatus: null,
+      plan: 'unknown',
     };
   }
   await recordProviderRefundState(ownerDb, outcome.row.id, {
@@ -1240,7 +1247,12 @@ async function settleAutomatically(
     failureReason: null,
   });
   await notifyRefundDecision(ownerDb, outcome.row);
-  return { row: outcome.row, settlement: 'refunded', providerRefundStatus: outcome.refund.status };
+  return {
+    row: outcome.row,
+    settlement: 'refunded',
+    providerRefundStatus: outcome.refund.status,
+    plan: outcome.planEnded ? 'ended' : 'unknown',
+  };
 }
 
 async function subscriptionOfPlanCharge(chargeId: string): Promise<string | null> {
@@ -1447,6 +1459,7 @@ export async function fileRefundRequest(
           created: false,
           settlement: 'review',
           providerRefundStatus: null,
+          plan: 'unknown',
         };
       }
       const settled = await settleAutomatically(input, current);
@@ -1455,6 +1468,7 @@ export async function fileRefundRequest(
         created: false,
         settlement: settled.settlement,
         providerRefundStatus: settled.providerRefundStatus,
+        plan: settled.plan,
       };
     }
     return {
@@ -1462,6 +1476,7 @@ export async function fileRefundRequest(
       created: false,
       settlement: 'existing',
       providerRefundStatus: null,
+      plan: 'unknown',
     };
   }
 
@@ -1496,6 +1511,7 @@ export async function fileRefundRequest(
       created,
       settlement: created ? 'review' : 'existing',
       providerRefundStatus: null,
+      plan: 'unknown',
     };
   }
   const settled = await settleAutomatically(input, row);
@@ -1504,6 +1520,7 @@ export async function fileRefundRequest(
     created,
     settlement: settled.settlement,
     providerRefundStatus: settled.providerRefundStatus,
+    plan: settled.plan,
   };
 }
 
@@ -1571,6 +1588,7 @@ export interface ProviderRefundReconciliation {
   change: 'refunded' | 'reopened' | 'failed_while_pending' | 'none';
   /** The plan the refund paid back was ended in Stripe by this reconciliation. */
   planEnded: boolean;
+  plan: RefundedPlan;
 }
 
 /**
@@ -1608,7 +1626,13 @@ export async function reconcileProviderRefundIn(
     await recordProviderRefundState(tx, locked.id, refund);
     const link = await readRefundRequestLink(tx, locked.id);
     return link
-      ? { link, request: toRefundRequestView(locked), change: 'none', planEnded: false }
+      ? {
+          link,
+          request: toRefundRequestView(locked),
+          change: 'none',
+          planEnded: false,
+          plan: 'unknown',
+        }
       : null;
   }
   let row = locked;
@@ -1677,7 +1701,13 @@ export async function reconcileProviderRefundIn(
     }
     await notifyRefundDecision(tx, row);
   }
-  return { link, request: toRefundRequestView(row), change, planEnded };
+  return {
+    link,
+    request: toRefundRequestView(row),
+    change,
+    planEnded,
+    plan: planEnded ? 'ended' : refund.endPlan ? 'unknown' : 'kept',
+  };
 }
 
 /**

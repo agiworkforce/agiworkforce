@@ -1,12 +1,13 @@
 import 'server-only';
 
-import { NextResponse, type NextRequest } from 'next/server';
+import { after, NextResponse, type NextRequest } from 'next/server';
 
 import { auditStaffChange, field } from '@/app/api/admin/staff-actor';
 import { withErrorHandler } from '@/lib/error-handler';
 import { createError } from '@/lib/errors';
 import { readJsonBody } from '@/lib/read-json-body';
 import { getNeonDb } from '@/lib/server/neon-db';
+import { answerReturnedConversation } from '@/lib/support/conversation/assistant-turn';
 import { returnCaseToAssistant } from '@/lib/support/tickets/case-service';
 import { SupportDeskHandlerChangeSchema } from '@agiworkforce/cloud-contracts/support';
 
@@ -21,8 +22,10 @@ import { mutationResponse } from '../../../desk-response';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+/** Matches SUPPORT_MESSAGE_ROUTE_MAX_DURATION_SECONDS: the assistant answers after the response. */
+export const maxDuration = 60;
 
-/** Gives the conversation back to the assistant, which answers the customer's next message. */
+/** Gives the conversation back to the assistant, which answers what the customer still waits on. */
 async function handleChange(request: NextRequest, context: TicketRouteContext) {
   const auth = await requireDeskActor(request, { write: true });
   if (auth instanceof Response) return auth;
@@ -56,7 +59,9 @@ async function handleChange(request: NextRequest, context: TicketRouteContext) {
       }
       return changed;
     });
-    return NextResponse.json(await mutationResponse(ticketId, auth, result), { headers: NO_STORE });
+    const body = await mutationResponse(ticketId, auth, result);
+    after(() => answerReturnedConversation({ request, conversationId: body.conversation.id }));
+    return NextResponse.json(body, { headers: NO_STORE });
   } catch (error) {
     translateDeskError(error);
   }
