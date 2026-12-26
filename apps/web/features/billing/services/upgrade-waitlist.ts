@@ -43,6 +43,13 @@ export function upgradeNeedsWaitlist(status: UpgradeWaitlistStatus | null): bool
   return status === null || (status.upgradeGateEnabled && !status.accessGranted);
 }
 
+export type UpgradeAccess = 'checkout' | 'waitlist' | 'unknown';
+
+export function resolveUpgradeAccess(status: UpgradeWaitlistStatus | null): UpgradeAccess {
+  if (status === null) return 'unknown';
+  return upgradeNeedsWaitlist(status) ? 'waitlist' : 'checkout';
+}
+
 function timedOut(reason: unknown): boolean {
   return reason instanceof DOMException && reason.name === 'TimeoutError';
 }
