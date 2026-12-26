@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Principal architect (register); each row names the owner who resolves it
-Last updated: 2026-12-12
+Last updated: 2026-12-26
 
 Every open place where two owners of the same question (AGENTS.md section 2) say different
 things: a decision record against code or a product document, two documents describing one
@@ -72,6 +72,7 @@ only the map from each CR ID to its CX row or its closure.
 | CX-033 | Stale statements inside code and configuration (CR-057)           | Routing, documentation guards        | No                  |
 | CX-034 | The attachments help article lists six refusal reasons (CR-058)   | Support content                      | No                  |
 | CX-035 | Status and scope lines that disagree with use (CR-059)            | Audit and documentation owners       | No                  |
+| CX-036 | Words shown while dictating, declined as absent from the leaders  | Founder                              | Yes                 |
 
 ## Rows
 
@@ -354,11 +355,13 @@ only the map from each CR ID to its CX row or its closure.
 
 - **Statement A.** `audit/prior-audits/product-gaps-register.md` (last updated 2026-09-27) keeps
   open: PG-WEB-01 (shortcuts only on `/chat`, `:207`), PG-WEB-02 (`:222`), PG-CHAT-03 (no upload
-  progress or retry, `:466`), PG-MOB-07 (`:1122`) and PG-CHROME-08 (no `onInstalled`, `:1251`).
+  progress or retry, `:466`), PG-DESK-03 (Quick Ask has no preload, `:909`), PG-MOB-07 (`:1122`)
+  and PG-CHROME-08 (no `onInstalled`, `:1251`).
 - **Statement B.** `apps/web/shared/components/layout/WebAppShell.tsx:465` mounts
   `useKeyboardShortcuts` on every shell route; `OPEN_SEARCH_SHORTCUT` has its own chord
   (`packages/ui/unified-chat/src/lib/shortcutRegistry.ts`);
   `apps/web/features/chat/components/Composer/AttachmentPreview.tsx:21` to `:28` carries retry;
+  `apps/desktop/electron/main.ts:2856` gives Quick Ask the preload;
   `apps/mobile/src/ui/theme/__tests__/accessibilityPreferenceCoverage.test.ts` guards reduced
   motion; `apps/extension/src/background.ts:7718` has `onInstalled`, though no first-run surface.
 - **Evidence.** _code_. Carries CR-034 to CR-042, including the register's own conflicts: `:1507`
@@ -498,6 +501,22 @@ only the map from each CR ID to its CX row or its closure.
   surface ships.
 - **Resolution.** The audit owners decide whether the matrix is current or paused and align both
   places; security and the plan owner reword "shipping" to "product" surfaces.
+
+### CX-036 Words shown while dictating, declined as absent from the leaders
+
+- **Statement A.** `docs/decisions/2026-09-27-founder-decisions.md:130` to `:132` (D-2026-09-27-02)
+  declines interim dictation text (S49.04), "as in ChatGPT and Claude", under the rule that what
+  neither offers is not built. The S49.04 cells
+  (`audit/ledger/ecosystem-capability-ledger.jsonl:1602`) add a second reason: browser speech
+  recognition would send audio to an undisclosed processor.
+- **Statement B.** Claude Desktop 19.56994.1 has a "Show words as you speak" switch in Settings >
+  Desktop app > Quick write, a beta, seen on in the owner's screenshots of 2026-12-26.
+- **Evidence.** _record_ for A. For B, the owner's screenshots; the switch was not tried.
+  _unknown_: whether ChatGPT now shows words while dictating.
+- **Impact.** One leader now offers what the decision says neither does. The second reason still
+  stands: interim text here needs a disclosed streaming transcription route, not the browser's own.
+- **Resolution.** Founder confirms the decline or reopens S49.04. The rest of Quick write is
+  CAP-111 and CAP-112 in `capability-gaps.csv`, both deferred.
 
 ## Closed on re-check, 2026-12-05
 

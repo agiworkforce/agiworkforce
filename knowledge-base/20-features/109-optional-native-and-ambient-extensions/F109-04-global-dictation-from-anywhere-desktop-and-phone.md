@@ -148,11 +148,10 @@ From reading the code. Not a test result.
 
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
 
-- The doc table's 'No window at all' row is practically unreachable because surfaceQuickAsk always returns a window [inferred from voiceDictation.ts:44].
+- With no window at all a press raises Quick Ask, because surfaceQuickAsk always returns a window [inferred from voiceDictation.ts:44].
 
 **Proposed improvements** (suggestions, not requirements)
 
-- [proposed] Update docs/specs/desktop-global-voice/spec.md and docs/decisions/wire-or-cut.md:706, which still say the panel has no preload.
 - [proposed] Offer a Local-mode transcription path or state plainly that it needs the cloud.
 
 ## 5. Implementation map
@@ -277,7 +276,6 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## 10. Gaps and dependencies
 
-- **Docs say the Quick Ask panel has no preload and that no window means a tray-open notice; code now attaches the preload and surfaces Quick Ask** Affects: Engineers and testers reading docs. Evidence: docs/specs/desktop-global-voice/spec.md; docs/decisions/wire-or-cut.md:706 versus apps/desktop/electron/voiceDictation.ts:51-57. Work needed: Correct both documents.
 - **Mobile has no system-level dictation start; only a widget or shortcut opens the voice screen** Affects: Mobile users. Evidence: apps/mobile/app/_layout.tsx:219-224. Work needed: Product decision on a Siri or hardware path.
 - **Desktop dictation needs cloud transcription; no Local path found** Affects: Local-mode desktop users. Evidence: apps/web/features/chat/stores/voice-input-store.ts:231. Work needed: Establish and document Local behaviour.
 - **Chrome has no global dictation** Affects: Chrome users. Evidence: brief S109.07. Work needed: Product decision.

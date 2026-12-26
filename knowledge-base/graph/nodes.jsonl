@@ -5010,6 +5010,7 @@
 {"id": "file:packages/ui/ui/src/primitives/DropdownMenu.tsx", "type": "file", "title": "packages/ui/ui/src/primitives/DropdownMenu.tsx", "path": "packages/ui/ui/src/primitives/DropdownMenu.tsx"}
 {"id": "file:packages/ui/ui/src/primitives/AlertDialog.tsx", "type": "file", "title": "packages/ui/ui/src/primitives/AlertDialog.tsx", "path": "packages/ui/ui/src/primitives/AlertDialog.tsx"}
 {"id": "file:packages/ui/ui/src/primitives/Sheet.tsx", "type": "file", "title": "packages/ui/ui/src/primitives/Sheet.tsx", "path": "packages/ui/ui/src/primitives/Sheet.tsx"}
+{"id": "file:apps/mobile/components/ui/input.tsx", "type": "file", "title": "apps/mobile/components/ui/input.tsx", "path": "apps/mobile/components/ui/input.tsx"}
 {"id": "file:apps/extension-vscode/src/features/settings/settingsWebviewContent.ts", "type": "file", "title": "apps/extension-vscode/src/features/settings/settingsWebviewContent.ts", "path": "apps/extension-vscode/src/features/settings/settingsWebviewContent.ts"}
 {"id": "file:packages/ui/ui/src/sidebar/__tests__/SessionItem.rowState.test.tsx", "type": "file", "title": "packages/ui/ui/src/sidebar/__tests__/SessionItem.rowState.test.tsx", "path": "packages/ui/ui/src/sidebar/__tests__/SessionItem.rowState.test.tsx"}
 {"id": "file:packages/ui/ui/src/primitives/__tests__/Dialog.test.tsx", "type": "file", "title": "packages/ui/ui/src/primitives/__tests__/Dialog.test.tsx", "path": "packages/ui/ui/src/primitives/__tests__/Dialog.test.tsx"}
@@ -5279,6 +5280,7 @@
 {"id": "file:packages/ui/ui/src/primitives/Checkbox.tsx", "type": "file", "title": "packages/ui/ui/src/primitives/Checkbox.tsx", "path": "packages/ui/ui/src/primitives/Checkbox.tsx"}
 {"id": "file:packages/ui/ui/src/primitives/RadioGroup.tsx", "type": "file", "title": "packages/ui/ui/src/primitives/RadioGroup.tsx", "path": "packages/ui/ui/src/primitives/RadioGroup.tsx"}
 {"id": "file:packages/ui/ui/src/primitives/SegmentedControl.tsx", "type": "file", "title": "packages/ui/ui/src/primitives/SegmentedControl.tsx", "path": "packages/ui/ui/src/primitives/SegmentedControl.tsx"}
+{"id": "file:apps/mobile/components/ui/switch.tsx", "type": "file", "title": "apps/mobile/components/ui/switch.tsx", "path": "apps/mobile/components/ui/switch.tsx"}
 {"id": "file:apps/mobile/src/features/chat/components/ModeToggle.tsx", "type": "file", "title": "apps/mobile/src/features/chat/components/ModeToggle.tsx", "path": "apps/mobile/src/features/chat/components/ModeToggle.tsx"}
 {"id": "file:packages/ui/ui/src/primitives/__tests__/SegmentedControl.test.tsx", "type": "file", "title": "packages/ui/ui/src/primitives/__tests__/SegmentedControl.test.tsx", "path": "packages/ui/ui/src/primitives/__tests__/SegmentedControl.test.tsx"}
 {"id": "file:apps/mobile/__tests__/ModeToggle.test.tsx", "type": "file", "title": "apps/mobile/__tests__/ModeToggle.test.tsx", "path": "apps/mobile/__tests__/ModeToggle.test.tsx"}
@@ -5290,7 +5292,6 @@
 {"id": "test:apps/mobile/__tests__/SwitchContrast.test.tsx", "type": "test", "title": "apps/mobile/__tests__/SwitchContrast.test.tsx", "path": "apps/mobile/__tests__/SwitchContrast.test.tsx"}
 {"id": "test:apps/mobile/__tests__/SettingsSwitchRowLargeText.test.tsx", "type": "test", "title": "apps/mobile/__tests__/SettingsSwitchRowLargeText.test.tsx", "path": "apps/mobile/__tests__/SettingsSwitchRowLargeText.test.tsx"}
 {"id": "test:apps/cli/src/tui/widgets/skills_toggle.rs", "type": "test", "title": "apps/cli/src/tui/widgets/skills_toggle.rs", "path": "apps/cli/src/tui/widgets/skills_toggle.rs"}
-{"id": "file:apps/mobile/components/ui/switch.tsx", "type": "file", "title": "", "path": ""}
 {"id": "F008-05", "type": "feature", "title": "Choose one or more from a list", "path": "20-features/008-basic-interactive-elements/F008-05-choose-one-or-more-from-a-list.md"}
 {"id": "file:packages/ui/ui/src/primitives/ChipInput.tsx", "type": "file", "title": "packages/ui/ui/src/primitives/ChipInput.tsx", "path": "packages/ui/ui/src/primitives/ChipInput.tsx"}
 {"id": "file:apps/web/features/settings/sections/WorkspacePolicySection.tsx", "type": "file", "title": "apps/web/features/settings/sections/WorkspacePolicySection.tsx", "path": "apps/web/features/settings/sections/WorkspacePolicySection.tsx"}
@@ -16834,7 +16835,7 @@
 {"id": "GAP-F007-07-02", "type": "gap", "title": "Detached window size and position are not remembered.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F007-07-03", "type": "gap", "title": "Only two panels can be detached.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F007-07-04", "type": "gap", "title": "No test found for panel-windows.ts, use-detachable-panels.ts or the agi-panel window policy path.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F007-07-05", "type": "gap", "title": "docs/decisions/wire-or-cut.md:706 says Quick Ask has no preload but the code gives it one.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F007-07-05", "type": "gap", "title": "Not confirmed that the sender trust check limits what Quick Ask can call now that it has the preload.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F007-07-06", "type": "gap", "title": "Quick Ask behaviour in Local mode, own key and per plan is unknown.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F007-07-07", "type": "gap", "title": "Brief line pointers are out of date.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F007-08-NOTBUILT", "type": "gap", "title": "Browser beside the conversation: not built on Web, Desktop, Mobile, VS Code", "path": "80-gaps/gaps.jsonl"}
@@ -19446,7 +19447,7 @@
 {"id": "GAP-F049-09-04", "type": "gap", "title": "No way found to review or withdraw acceptance", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F049-09-05", "type": "gap", "title": "Phone uses Continue, not an explicit agree tick", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F049-10-NOTBUILT", "type": "gap", "title": "Desktop dictation into other apps: not built on Mobile, Chrome", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F049-10-01", "type": "gap", "title": "Product contract and flaw register say unbuilt", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F049-10-01", "type": "gap", "title": "No hold-to-talk, clean-up, never-type list or writing on request, which Claude's Quick write has", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F049-10-02", "type": "gap", "title": "Brief marks desktop missing", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F049-10-03", "type": "gap", "title": "macOS only", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F049-10-04", "type": "gap", "title": "Needs server transcription", "path": "80-gaps/gaps.jsonl"}
@@ -20709,7 +20710,6 @@
 {"id": "GAP-F070-02-03", "type": "gap", "title": "Linux tray support is not handled explicitly.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F070-03-01", "type": "gap", "title": "Brief says custom shortcuts can be set; the page may only pick presets or off.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F070-03-02", "type": "gap", "title": "Quick Ask model and mode behaviour is not established.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F070-03-03", "type": "gap", "title": "Brief S70.20 says cross-app dictation is not applicable, but code exists.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F070-04-NOTBUILT", "type": "gap", "title": "Window management: not built on Desktop", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F070-04-01", "type": "gap", "title": "No compact companion window exists apart from the Quick Ask panel.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F070-04-02", "type": "gap", "title": "Brief marks detachable panels missing but Details and Research detach today; artifact and preview do not.", "path": "80-gaps/gaps.jsonl"}
@@ -20742,6 +20742,7 @@
 {"id": "GAP-F070-11-01", "type": "gap", "title": "Unroutable link gives no message", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F070-11-02", "type": "gap", "title": "Clean-ups delete permanently, not to Trash", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F070-11-03", "type": "gap", "title": "'Clear cache' scope not tied to sign-in by a test", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F070-12-NOTBUILT", "type": "gap", "title": "Planned or not applicable items: not built on Desktop", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F070-12-01", "type": "gap", "title": "Brief statuses for S70.17, S70.20 and S70.23 disagree with the code", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F070-12-02", "type": "gap", "title": "MCP tools reach only the coding agent, not the chat assistant", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F070-12-03", "type": "gap", "title": "No active-app context for the assistant (title, selection, contents)", "path": "80-gaps/gaps.jsonl"}
@@ -22517,11 +22518,10 @@
 {"id": "GAP-F109-03-02", "type": "gap", "title": "Mobile has no floating assistant", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F109-03-03", "type": "gap", "title": "Local inference not reachable from the Quick Ask panel in the code read", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F109-04-NOTBUILT", "type": "gap", "title": "Global dictation from anywhere (desktop and phone): not built on Chrome", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F109-04-01", "type": "gap", "title": "Docs say the Quick Ask panel has no preload and that no window means a tray-open notice; code now attaches the preload and surfaces Quick Ask", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F109-04-02", "type": "gap", "title": "Mobile has no system-level dictation start; only a widget or shortcut opens the voice screen", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F109-04-03", "type": "gap", "title": "Desktop dictation needs cloud transcription; no Local path found", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F109-04-04", "type": "gap", "title": "Chrome has no global dictation", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F109-04-05", "type": "gap", "title": "Brief cites a wrong mobile file", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F109-04-01", "type": "gap", "title": "Mobile has no system-level dictation start; only a widget or shortcut opens the voice screen", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F109-04-02", "type": "gap", "title": "Desktop dictation needs cloud transcription; no Local path found", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F109-04-03", "type": "gap", "title": "Chrome has no global dictation", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F109-04-04", "type": "gap", "title": "Brief cites a wrong mobile file", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F109-05-NOTBUILT", "type": "gap", "title": "Phone home-screen widgets and hardware button: not built on Desktop, Mobile, Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F109-05-01", "type": "gap", "title": "Brief says home-screen widget missing on mobile, but widgets exist in code", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F109-05-02", "type": "gap", "title": "Widget target signing under EAS unverified", "path": "80-gaps/gaps.jsonl"}
@@ -23361,7 +23361,7 @@
 {"id": "GAP-CAP-voice-19", "type": "gap", "title": "Dictation languages: CLI lacks three Claude Code languages (CP51).", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-voice-20", "type": "gap", "title": "Dictation controls in the CLI and coding tools: No tap mode, auto-send, key rebinding, coding hints, agent-view dictation, Linux fallback recorder; usage exclusion unverified.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-voice-21", "type": "gap", "title": "Dictation cleanup and custom dictionary: No custom dictionary or cleanup setting is shown to users.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-CAP-voice-22", "type": "gap", "title": "System-wide dictation into any app: Sources disagree: the comparison says built, the contract and known-flaws row say unwired. Code wins per AGENTS.md rank 2, but no person has run it. Caps Lock not offered; Windows behaviour unknown.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-CAP-voice-22", "type": "gap", "title": "System-wide dictation into any app: Built in the public desktop app on macOS, off by default; no person has run it. Caps Lock not offered; Windows not available.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-voice-23", "type": "gap", "title": "Read a reply aloud: QA findings file (results/page/findings.json, code-read) says read aloud speaks the raw markdown so cards and charts read as 'code block omitted'. Privacy copy gap for cloud speech. A person saw uneven indentation of the Read message aloud menu item (cosmetic, W-6).", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-voice-24", "type": "gap", "title": "Voice recording privacy and training consent: No first-use consent sheet or per-call ask on mobile; no way to delete already-shared recordings; two comparison rows disagree about the consent sheet.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-voice-25", "type": "gap", "title": "Admin controls for voice and dictation: No voice switch in workspace controls.", "path": "80-gaps/gaps.jsonl"}

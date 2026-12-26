@@ -82266,7 +82266,7 @@
                 "Whether Quick Ask needs a signed-in session or shows sign-in inside the panel is not established; the panel hands sign-in URLs to the main window via the policy (quickAsk.ts:79)."
               ],
               "disconnected_or_disabled": [
-                "Brief S70.20 says cross-application dictation is not applicable anywhere, but code for it exists (dictationElsewhere.ts, main.ts:1893-1930). Whether it is shipped is unknown; it is off by default."
+                "Dictation into other apps (S70.20) is macOS only and off until the person turns it on (dictationElsewhere.ts, main.ts:2006-2016)."
               ],
               "not_available": [
                 "Custom chords outside presets from the settings page are refused (main.ts:2163-2172).",
@@ -82602,14 +82602,7 @@
                 "affects": "Testers and billing review",
                 "evidence": "quick-ask page renders WebChatRoot only",
                 "work_needed": "Read WebChatRoot compact mode and chat hooks."
-              },
-              {
-                "gap": "Brief S70.20 says cross-app dictation is not applicable, but code exists.",
-                "affects": "Docs accuracy",
-                "evidence": "main.ts:1893-1930",
-                "work_needed": "Reconcile brief with code and ship state."
-              }
-            ],
+              }            ],
             "depends_on": [
               "surface:desktop",
               "file:apps/desktop/electron/shortcuts.ts",
@@ -82680,7 +82673,7 @@
             "unknowns": [
               "Which model and mode Quick Ask uses by default.",
               "What an unsigned-in user sees in the panel.",
-              "Whether cross-app dictation is shipped (S70.20 conflict).",
+              "How dictation into other apps (S70.20) behaves in a run; none is recorded.",
               "Behaviour of chords on Linux Wayland sessions.",
               "Whether the Quick Ask chat history appears in the main window list [inferred yes, not verified]."
             ]
@@ -87056,8 +87049,8 @@
                   "source": "S70.18 in the same brief"
                 },
                 {
-                  "statement": "Dictation by global shortcut inserts text into the app in use (brief: not applicable anywhere).",
-                  "source": "S70.20 in the same brief"
+                  "statement": "Dictation by global shortcut inserts text into the app in use (capability ledger: desktop done, macOS only; the brief of 2026-11-24 still says not applicable anywhere).",
+                  "source": "audit/ledger/ecosystem-capability-ledger.jsonl, item S70.20"
                 },
                 {
                   "statement": "Where local models are offered, the desktop app lets the user list, choose and configure them (brief: not applicable).",
@@ -87385,7 +87378,7 @@
               {
                 "gap": "Brief statuses for S70.17, S70.20 and S70.23 disagree with the code",
                 "affects": "Documentation and test planning",
-                "evidence": "dispatcher.ts:2862, main.ts:1896, dispatcher.ts:3242",
+                "evidence": "dispatcher.ts:2862, main.ts:2006, dispatcher.ts:3242",
                 "work_needed": "Update the brief; add these to the test plan"
               },
               {
@@ -87479,7 +87472,7 @@
               "Whether local MCP is plan-gated anywhere",
               "Whether any file other than computerUseService reads the active window for the assistant",
               "Whether the dictation preference defaults to off (confirmation required to enable)",
-              "Why the brief lists S70.20 and S70.23 as not applicable anywhere"
+              "Why the brief lists S70.23 as not applicable anywhere"
             ]
           }
         ]

@@ -18,9 +18,9 @@ What has been documented, read in the code, tested by a person, and what is stil
 | Feature pages with all ten sections | 1148 |
 | Hands-on test items (item x app) | 7200 |
 | ...with a path whose labels are confirmed in the code | 5642 |
-| Built in the code (item x app) | 7608 |
+| Built in the code (item x app) | 7609 |
 | ...seen working by a person | 157 |
-| Open gaps linked to an area | 8587 |
+| Open gaps linked to an area | 8586 |
 
 ## By area
 
@@ -94,7 +94,7 @@ What has been documented, read in the code, tested by a person, and what is stil
 | 67 | [Coding capabilities and developer workflows](../20-features/067-coding-capabilities-and-developer-workflows/README.md) | 41 | 12 | yes | 11 | 159 | 144 | 160 | 0 | 97 |
 | 68 | [Session continuity and remote-session product](../20-features/068-session-continuity-and-remote-session-product/README.md) | 30 | 11 | yes | 11 | 86 | 61 | 86 | 0 | 94 |
 | 69 | [Web application](../20-features/069-web-application/README.md) | 20 | 12 | yes | 12 | 14 | 11 | 14 | 3 | 44 |
-| 70 | [Desktop application](../20-features/070-desktop-application/README.md) | 32 | 12 | yes | 12 | 24 | 20 | 24 | 2 | 78 |
+| 70 | [Desktop application](../20-features/070-desktop-application/README.md) | 32 | 12 | yes | 12 | 24 | 20 | 25 | 2 | 78 |
 | 71 | [Mobile application](../20-features/071-mobile-application/README.md) | 32 | 12 | yes | 12 | 23 | 1 | 25 | 0 | 74 |
 | 72 | [CLI and terminal application](../20-features/072-cli-and-terminal-application/README.md) | 39 | 13 | yes | 12 | 37 | 35 | 37 | 0 | 85 |
 | 73 | [VS Code and IDE extension](../20-features/073-vs-code-and-ide-extension/README.md) | 30 | 12 | yes | 12 | 30 | 27 | 30 | 0 | 41 |
@@ -130,15 +130,15 @@ What has been documented, read in the code, tested by a person, and what is stil
 | 106 | [Office, collaboration-channel, and email surfaces](../20-features/106-office-collaboration-channel-and-email-surfaces/README.md) | 25 | 11 | yes | 11 | 10 | 8 | 16 | 0 | 51 |
 | 107 | [Discovery, social, and public-content products](../20-features/107-discovery-social-and-public-content-products/README.md) | 23 | 12 | yes | 12 | 14 | 10 | 16 | 0 | 66 |
 | 108 | [Specialist workspaces](../20-features/108-specialist-workspaces/README.md) | 35 | 12 | yes | 12 | 50 | 43 | 50 | 0 | 75 |
-| 109 | [Optional native and ambient extensions](../20-features/109-optional-native-and-ambient-extensions/README.md) | 25 | 13 | yes | 13 | 23 | 19 | 23 | 0 | 86 |
+| 109 | [Optional native and ambient extensions](../20-features/109-optional-native-and-ambient-extensions/README.md) | 25 | 13 | yes | 13 | 23 | 19 | 23 | 0 | 85 |
 | 110 | [Cross-product experiences to include in the product map](../20-features/110-cross-product-experiences-to-include-in-the-product-map/README.md) | 30 | 12 | yes | 12 | 67 | 43 | 71 | 0 | 109 |
 
 ## Checks on this knowledge base
 
 - Pages: 2088 (0 without a metadata header).
-- Links checked: 28358; broken: 0.
-- References to project files checked: 37793; not found: 213 ({'00-start': 11, '20-features': 120, '30-surfaces': 12, '40-systems': 43, '50-competitors': 19, '60-engineering': 1, '70-qa': 7}).
+- Links checked: 28355; broken: 0.
+- References to project files checked: 37793; not found: 196 ({'00-start': 11, '20-features': 103, '30-surfaces': 12, '40-systems': 43, '50-competitors': 19, '60-engineering': 1, '70-qa': 7}).
 - Duplicate identifiers: 0.
-- Relationship map: 25176 nodes, 88189 edges.
+- Relationship map: 25176 nodes, 88198 edges.
 
 Details: [checks.json](checks.json).

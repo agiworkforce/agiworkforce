@@ -29,8 +29,8 @@ Checked 2026-12-12 against origin/main `241fadb64b` for the folders listed here 
 - `cloud-computer-agent/`: a persistent agent with its own cloud computer; one `README.md`
   holding spec, plan and status; Phase 0 is merged to main with the flag off, and the split into
   three files is still to do, as the later phases are open
-- `desktop-global-voice/`: desktop global voice; the shortcut ships, system-wide dictation stays
-  refused
+- `desktop-global-voice/`: desktop global voice; the Electron app dictates into other apps on macOS,
+  the Tauri shell still refuses
 - `desktop-parity/`: desktop parity with Claude and ChatGPT
 - `guardian-phase-3/`: Guardian phase 3
 - `jev-auto-routing/`: Jev-assisted Auto model selection

@@ -1624,21 +1624,6 @@
    ]
   },
   {
-   "feature": "F070-12",
-   "name": "Planned or not applicable items",
-   "app": "desktop",
-   "ledger_says": "missing",
-   "page_says": "partial",
-   "quote": "Local MCP servers (S70.17): list, add, remove, enable, test, tools, logs, open config and approval review are runtime commands",
-   "items": [
-    "S70.16",
-    "S70.17",
-    "S70.18",
-    "S70.20",
-    "S70.23"
-   ]
-  },
-  {
    "feature": "F084-12",
    "name": "Experimental features and restore defaults",
    "app": "web",

@@ -157,7 +157,7 @@ revision: "f51d16e747"
 
 **Cross-application dictation.** Dictation started by a global shortcut inserts text into whichever application the user is using.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates):
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Desktop done
 - Feature: [F070-12 Planned or not applicable items](../../20-features/070-desktop-application/F070-12-planned-or-not-applicable-items.md)
 
 ## S70.21

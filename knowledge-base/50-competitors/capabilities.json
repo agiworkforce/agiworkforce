@@ -18297,7 +18297,7 @@
    "comparison_ids": [
     "DP133"
    ],
-   "gap": "Sources disagree: the comparison says built, the contract and known-flaws row say unwired. Code wins per AGENTS.md rank 2, but no person has run it. Caps Lock not offered; Windows behaviour unknown.",
+   "gap": "Built in the public desktop app on macOS, off by default; no person has run it. Caps Lock not offered; Windows not available.",
    "verification": "not verified",
    "urls": [
     "https://support.claude.com/en/articles/12626668-use-quick-entry-with-claude-desktop-on-mac",

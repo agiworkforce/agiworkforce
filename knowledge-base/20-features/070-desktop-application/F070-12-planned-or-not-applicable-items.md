@@ -6,7 +6,7 @@ aliases: ["Local agent daemon", "Local MCP servers", "Developer settings", "Nati
 area: "70 Desktop application"
 available_on: ["desktop"]
 implementation: {web: "n/a", desktop: "partial", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "n/a"}
-verification: {web: "n/a", desktop: "n/a", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "n/a"}
+verification: {web: "n/a", desktop: "not seen by a person", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "n/a"}
 requirement_items: ["S70.16", "S70.17", "S70.18", "S70.20", "S70.23"]
 depends_on: ["surface:desktop", "SYS-connectors-plugins-and-skills", "SYS-voice-and-media", "SYS-local-inference", "SYS-agents-tools-and-automation", "SYS-subscriptions-entitlements-and-usage", "F070-07"]
 basis: "code inspection"
@@ -27,14 +27,13 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 | App | In the code: this page's reading, 2026-11-24 | In the code: ledger audit, 2026-09-26 and later updates | Seen working by a person |
 |---|---|---|---|
 | Web | does not apply | does not apply | n/a |
-| Desktop | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Desktop | partly built | partly built | not seen by a person |
 | Mobile | does not apply | does not apply | n/a |
 | CLI | does not apply | does not apply | n/a |
 | VS Code | does not apply | does not apply | n/a |
 | Chrome | does not apply | does not apply | n/a |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 
@@ -123,7 +122,7 @@ From reading the code. Not a test result.
 - A local agent service runs on the machine and keeps accepting work in the background (brief: not applicable anywhere). (source: capability ledger `audit/ledger/ecosystem-capability-ledger.jsonl`, item S70.16)
 - The desktop app can run MCP servers on the local machine and give their tools to the assistant (brief: desktop missing). (source: S70.17 in the same brief)
 - The assistant can read context from the app the user is working in (brief: desktop missing). (source: S70.18 in the same brief)
-- Dictation by global shortcut inserts text into the app in use (brief: not applicable anywhere). (source: S70.20 in the same brief)
+- Dictation by global shortcut inserts text into the app in use (capability ledger: desktop done, macOS only; the brief of 2026-11-24 still says not applicable anywhere). (source: audit/ledger/ecosystem-capability-ledger.jsonl, item S70.20)
 - Where local models are offered, the desktop app lets the user list, choose and configure them (brief: not applicable). (source: S70.23 in the same brief)
 - Local MCP servers on Electron are wired through a Developer settings page. (source: docs/decisions/wire-or-cut.md:1065)
 - Custom MCP servers come with every cloud plan, Free included, with Free's own lower count. (source: docs/product/definition.md:474-481 (D-2026-12-07-04))
@@ -270,7 +269,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## 10. Gaps and dependencies
 
-- **Brief statuses for S70.17, S70.20 and S70.23 disagree with the code** Affects: Documentation and test planning. Evidence: dispatcher.ts:2862, main.ts:1896, dispatcher.ts:3242. Work needed: Update the brief; add these to the test plan
+- **Brief statuses for S70.17, S70.20 and S70.23 disagree with the code** Affects: Documentation and test planning. Evidence: dispatcher.ts:2862, main.ts:2006, dispatcher.ts:3242. Work needed: Update the brief; add these to the test plan
 - **MCP tools reach only the coding agent, not the chat assistant** Affects: surface:desktop chat users. Evidence: LocalMcpSettings.tsx:35-36. Work needed: Decide whether chat should get local MCP tools
 - **No active-app context for the assistant (title, selection, contents)** Affects: surface:desktop. Evidence: front-app reads only in computerUseService.ts and dictation. Work needed: Design a permissioned context reader
 - **Local model panel code ships in the web app but is unreachable on Electron** Affects: Maintainers. Evidence: host.ts:45-48; host-bridge.ts:690. Work needed: Keep as Tauri-only or remove from the shared page
@@ -292,4 +291,4 @@ What has actually been seen by a person is in the Status table above. This secti
 - Whether local MCP is plan-gated anywhere
 - Whether any file other than computerUseService reads the active window for the assistant
 - Whether the dictation preference defaults to off (confirmation required to enable)
-- Why the brief lists S70.20 and S70.23 as not applicable anywhere
+- Why the brief lists S70.23 as not applicable anywhere

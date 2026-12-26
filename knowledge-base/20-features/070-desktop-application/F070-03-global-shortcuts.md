@@ -115,7 +115,7 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- Brief S70.20 says cross-application dictation is not applicable anywhere, but code for it exists (dictationElsewhere.ts, main.ts:1893-1930). Whether it is shipped is unknown; it is off by default.
+- Dictation into other apps (S70.20) is macOS only and off until the person turns it on (dictationElsewhere.ts, main.ts:2006-2016).
 
 **Not available**
 
@@ -268,7 +268,6 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - **Brief says custom shortcuts can be set; the page may only pick presets or off.** Affects: Desktop users wanting other chords. Evidence: garnishCore.ts:192-199, main.ts:2163-2172. Work needed: Decide whether a native capture-a-chord control is wanted.
 - **Quick Ask model and mode behaviour is not established.** Affects: Testers and billing review. Evidence: quick-ask page renders WebChatRoot only. Work needed: Read WebChatRoot compact mode and chat hooks.
-- **Brief S70.20 says cross-app dictation is not applicable, but code exists.** Affects: Docs accuracy. Evidence: main.ts:1893-1930. Work needed: Reconcile brief with code and ship state.
 
 **Depends on**
 
@@ -285,6 +284,6 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - Which model and mode Quick Ask uses by default.
 - What an unsigned-in user sees in the panel.
-- Whether cross-app dictation is shipped (S70.20 conflict).
+- How dictation into other apps (S70.20) behaves in a run; none is recorded.
 - Behaviour of chords on Linux Wayland sessions.
 - Whether the Quick Ask chat history appears in the main window list [inferred yes, not verified].

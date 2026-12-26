@@ -133081,10 +133081,9 @@
                 "On a phone, tapping the widget Voice button opens the voice screen (chat tab on Android below API 33)."
               ],
               "inferred": [
-                "The doc table's 'No window at all' row is practically unreachable because surfaceQuickAsk always returns a window [inferred from voiceDictation.ts:44]."
+                "With no window at all a press raises Quick Ask, because surfaceQuickAsk always returns a window [inferred from voiceDictation.ts:44]."
               ],
               "proposed": [
-                "[proposed] Update docs/specs/desktop-global-voice/spec.md and docs/decisions/wire-or-cut.md:706, which still say the panel has no preload.",
                 "[proposed] Offer a Local-mode transcription path or state plainly that it needs the cloud."
               ]
             },
@@ -133409,12 +133408,6 @@
               ]
             },
             "gaps": [
-              {
-                "gap": "Docs say the Quick Ask panel has no preload and that no window means a tray-open notice; code now attaches the preload and surfaces Quick Ask",
-                "affects": "Engineers and testers reading docs",
-                "evidence": "docs/specs/desktop-global-voice/spec.md; docs/decisions/wire-or-cut.md:706 versus apps/desktop/electron/voiceDictation.ts:51-57",
-                "work_needed": "Correct both documents."
-              },
               {
                 "gap": "Mobile has no system-level dictation start; only a widget or shortcut opens the voice screen",
                 "affects": "Mobile users",

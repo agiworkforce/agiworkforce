@@ -115,7 +115,7 @@ From reading the code. Not a test result.
 **Incomplete**
 
 - macOS only: other platforms never get the setting and typing needs the macOS helper (computerUseService.ts:226-232).
-- Product documents still say system dictation is unbuilt, so they are stale (doc: docs/product/experience-contract.md:667-674; audit/registers/known-flaws.md:235).
+- Next to Claude's Quick write it lacks hold-to-talk, model clean-up, a list of apps never typed into, and writing or editing on request (doc: audit/registers/capability-gaps.csv, CAP-111 and CAP-112).
 
 **Present but disconnected or switched off**
 
@@ -152,7 +152,6 @@ From reading the code. Not a test result.
 
 **Proposed improvements** (suggestions, not requirements)
 
-- Update the product contract and flaw register to match the code. [proposed]
 - Add a Local on-device transcription option so the bar works without a subscription. [proposed]
 - Add a Windows typing helper if Windows is in scope. [proposed]
 
@@ -280,7 +279,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## 10. Gaps and dependencies
 
-- **Product contract and flaw register say unbuilt** Affects: Docs, planning. Evidence: docs/product/experience-contract.md:667-674; audit/registers/known-flaws.md:235 versus the code in dictationElsewhere.ts. Work needed: Update both to describe the built, macOS-only, default-off feature.
+- **No hold-to-talk, clean-up, never-type list or writing on request, which Claude's Quick write has** Affects: People who dictate into other apps. Evidence: audit/registers/capability-gaps.csv CAP-111 and CAP-112; dictationElsewhere.ts. Work needed: Deferred by the owner on 2026-12-26. Build when the owner asks.
 - **Brief marks desktop missing** Affects: Brief accuracy. Evidence: S49.28 (area brief) versus main.ts:1896-1930. Work needed: Correct the status to partial.
 - **macOS only** Affects: Windows and Linux desktop. Evidence: computerUseService.ts:226-232. Work needed: Platform helpers or a decision to stay macOS only.
 - **Needs server transcription** Affects: Offline users, Local mode. Evidence: DictationBar.tsx:39-46; voice-input-store.ts:16. Work needed: On-device transcription option.

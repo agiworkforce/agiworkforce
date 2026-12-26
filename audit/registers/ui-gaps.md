@@ -1,6 +1,6 @@
 # agiworkforce UI/UX gap tracker
 
-<!-- ui-gaps-csv-sha256: d723fb414b7e5e09e127857110bd2130aa58732a4135c0f933295a36621971dd -->
+<!-- ui-gaps-csv-sha256: ce0ce9773a029be623dfa28e53eed5dc34cf57165e1a8a2b737d5021ebd62adf -->
 
 > Canonical comparison tracker normalized from the ChatGPT, Codex, and Claude UI/UX audit.
 > `audit/registers/ui-gaps.csv` is the source of truth; this document is generated with
@@ -5355,7 +5355,7 @@ DATA QUALITY NOTE (2026-08-21): this row's title ('No user-assignable shortcut s
 
 **Evidence**
 
-Re-verified 2026-08-21 (content matches GAP-246, see that row): apps/desktop/src/features/settings/VoiceSettings.tsx lines ~251-265 (single 'Dictation Hotkey' Select, 'Hold this key to record -- release to transcribe.'); grepped 'recent dictation|recentDictation|transcript history' across apps -- no match. Treat as a duplicate of GAP-246 pending a registry cleanup that fixes the title/detail mismatch.
+Re-verified 2026-08-21 (content matches GAP-246, see that row): apps/desktop/src/features/settings/VoiceSettings.tsx lines ~251-265 (single 'Dictation Hotkey' Select, 'Hold this key to record -- release to transcribe.'); grepped 'recent dictation|recentDictation|transcript history' across apps -- no match. Treat as a duplicate of GAP-246 pending a registry cleanup that fixes the title/detail mismatch. Corrected 2026-12-26 with GAP-246: hold-only describes the retained Tauri build; the public Electron app has the toggle and lacks hold.
 
 **Suggested fix**
 
@@ -5664,7 +5664,7 @@ Add a conversation overflow-menu group + shortcut actions that copy (a) the chat
 
 - `chatgpt_reference/106-codex-macos-settings-keyboard-shortcuts-composer-model-picker-copy-actions.png`
 
-### GAP-246, Dictation hotkey is hold-only and picked from a fixed list, no toggle-dictation mode
+### GAP-246, Dictation hotkey has one mode, press to start and stop, and a fixed list of chords
 
 - **Status:** Open
 - **Owner:** Unassigned
@@ -5673,11 +5673,11 @@ Add a conversation overflow-menu group + shortcut actions that copy (a) the chat
 
 **Gap**
 
-Reference exposes two separate system-wide hotkeys: 'Hold-to-dictate' and 'Toggle dictation hotkey' (press once to start, again to stop), both freely rebindable from the shortcuts screen. agiworkforce only offers a hold-to-record hotkey chosen from a preset Select, with copy that hard-codes the hold behaviour.
+Reference exposes two separate system-wide hotkeys: 'Hold-to-dictate' and 'Toggle dictation hotkey' (press once to start, again to stop), both freely rebindable from the shortcuts screen. The public Electron app has the toggle only, on one of three preset chords, and no hold-to-dictate. The retained Tauri build is the reverse: a hold-to-record hotkey from a preset Select, with copy that hard-codes the hold behaviour.
 
 **Evidence**
 
-Re-verified 2026-08-21, line numbers hold: apps/desktop/src/features/settings/VoiceSettings.tsx lines ~251-265 (HOTKEY_OPTIONS Select + 'Hold this key to record -- release to transcribe.'), features/voice/VoiceMode.tsx (spacebar push-to-talk only). Conclusion unchanged.
+Re-verified 2026-08-21, line numbers hold: apps/desktop/src/features/settings/VoiceSettings.tsx lines ~251-265 (HOTKEY_OPTIONS Select + 'Hold this key to record -- release to transcribe.'), features/voice/VoiceMode.tsx (spacebar push-to-talk only). Corrected 2026-12-26, read in code: that evidence is the retained Tauri build. In the Electron app a second press stops (apps/desktop/electron/dictationElsewhere.ts, handlePress), the chords are HOST_SHORTCUT_CHOICES.voice (packages/contracts/local-runtime/src/host-bridge.ts), and an Electron accelerator reports no key release, so hold needs native key monitoring (CAP-111).
 
 **Suggested fix**
 

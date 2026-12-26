@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 109. Optional native and ambient extensions
 
-86 open gaps that touch this area. Area page: [20-features/109-optional-native-and-ambient-extensions](../../20-features/109-optional-native-and-ambient-extensions/README.md).
+85 open gaps that touch this area. Area page: [20-features/109-optional-native-and-ambient-extensions](../../20-features/109-optional-native-and-ambient-extensions/README.md).
 
 ## CMP-D101
 
@@ -303,15 +303,6 @@ revision: "f51d16e747"
 
 ## GAP-F109-04-01
 
-**Docs say the Quick Ask panel has no preload and that no window means a tray-open notice; code now attaches the preload and surfaces Quick Ask**
-
-- Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
-- Features: [F109-04](../../20-features/109-optional-native-and-ambient-extensions/F109-04-global-dictation-from-anywhere-desktop-and-phone.md)
-- Detail: Affects: Engineers and testers reading docs. Work needed: Correct both documents.
-- Evidence: docs/specs/desktop-global-voice/spec.md; docs/decisions/wire-or-cut.md:706 versus apps/desktop/electron/voiceDictation.ts:51-57
-
-## GAP-F109-04-02
-
 **Mobile has no system-level dictation start; only a widget or shortcut opens the voice screen**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
@@ -319,7 +310,7 @@ revision: "f51d16e747"
 - Detail: Affects: Mobile users. Work needed: Product decision on a Siri or hardware path.
 - Evidence: apps/mobile/app/_layout.tsx:219-224
 
-## GAP-F109-04-03
+## GAP-F109-04-02
 
 **Desktop dictation needs cloud transcription; no Local path found**
 
@@ -328,7 +319,7 @@ revision: "f51d16e747"
 - Detail: Affects: Local-mode desktop users. Work needed: Establish and document Local behaviour.
 - Evidence: apps/web/features/chat/stores/voice-input-store.ts:231
 
-## GAP-F109-04-04
+## GAP-F109-04-03
 
 **Chrome has no global dictation**
 
@@ -337,7 +328,7 @@ revision: "f51d16e747"
 - Detail: Affects: Chrome users. Work needed: Product decision.
 - Evidence: brief S109.07
 
-## GAP-F109-04-05
+## GAP-F109-04-04
 
 **Brief cites a wrong mobile file**
 

@@ -1,6 +1,6 @@
 {
  "built_on": "2026-12-26",
- "built_at_commit": "bfccf86a6e",
+ "built_at_commit": "04ffb4bb9c",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "features": [
@@ -52420,24 +52420,13 @@
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
     "web": "n/a",
-    "desktop": "missing",
+    "desktop": "partial",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
    },
-   "existence_disagrees_with_ledger_on": [
-    "desktop"
-   ],
-   "existence_resolution": {
-    "desktop": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "n/a",
@@ -52449,7 +52438,7 @@
    },
    "verification": {
     "web": "n/a",
-    "desktop": "n/a",
+    "desktop": "not seen by a person",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
@@ -78023,9 +78012,9 @@
  ],
  "existence_review": {
   "reviewed_on": "2026-12-05",
-  "ledger_cases_before": 267,
+  "ledger_cases_before": 266,
   "closed": 60,
-  "open": 207,
+  "open": 206,
   "by_class": {
    "spot-check-page-right": 14,
    "spot-check-ledger-right": 5,
@@ -78038,7 +78027,7 @@
    "ledger-states-no-reason": 1,
    "unresolved-evidence-partly-found": 28,
    "ledger-strings-present-unread": 39,
-   "page-cites-existing-code": 135
+   "page-cites-existing-code": 134
   },
   "ledger_unverified_cells": {
    "total": 87,

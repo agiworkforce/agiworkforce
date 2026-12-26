@@ -869,7 +869,7 @@ separate competitor-named surface. Current status comes from
 | Artifacts/files                             | Partial        | Live/partial                                             | Partial                  | Developer files only   | Developer files/diffs  | Image/screenshot only                    |
 | Tools/approvals                             | Live/partial   | Live/partial                                             | Live/partial             | Live                   | Live                   | Live/partial                             |
 | Search/research                             | Live/partial   | Live/partial                                             | Partial                  | Tool-driven            | Workspace search       | Page operations only                     |
-| Voice                                       | Dictation only | In-window dictation; system-wide gated off               | Live conversation        | Live (REPL voice)      | Absent                 | Speech input only                        |
+| Voice                                       | Dictation only | Dictation; into other apps on macOS, off by default      | Live conversation        | Live (REPL voice)      | Absent                 | Speech input only                        |
 | Remote control                              | Absent         | Host/companion UI not mounted                            | Static/feature-off       | Host transport missing | Host transport missing | Native bridge is not Code remote control |
 
 This table is not a release claim. `packages/ai/model-registry/catalog/harnesses.json` remains authoritative for runtime wiring status.
@@ -897,14 +897,16 @@ work superseded; mirrors the same corrections in
   over the same host-owned session/tool/auth/file contracts consumed by CLI and
   VS Code. What is still missing is the remote projection, which the "Remote
   control" row already records.
-- Desktop voice no longer carries a broken system-wide claim. The settings
-  control is gated on the `systemDictationAvailable` probe
-  (`apps/desktop/src/api/voice.ts`, consumed in
-  `apps/desktop/src/features/settings/VoiceSettings.tsx`) and reads "Not
-  available in this build" while the probe is false, pinned by
-  `VoiceSettings.test.tsx`. The underlying capability is still unbuilt.
+- Desktop dictation into other apps differs by shell (read in code 2026-12-26,
+  not seen running). The public Electron app has it on macOS, off until the
+  person turns on "Dictate into the app you are using"
+  (`apps/desktop/electron/dictationElsewhere.ts`). The retained Tauri build
+  refuses it: its settings control is gated on the `systemDictationAvailable`
+  probe (`apps/desktop/src/api/voice.ts`) and reads "Not available in this
+  build", pinned by `VoiceSettings.test.tsx`, and
   `DESKTOP-SYSTEM-DICTATION-UNWIRED-01` in `audit/registers/known-flaws.md`
-  stays open, but the UI does not advertise it.
+  stays open for it. What Claude's Quick write adds is CAP-111 and CAP-112 in
+  `audit/registers/capability-gaps.csv`, both deferred.
 - CLI voice is present, not absent: `apps/cli/src/voice.rs` (`cpal` capture,
   Whisper API/local binary, Local-mode egress gate) is reached from both
   `apps/cli/src/repl/mod.rs` and `apps/cli/src/tui/tui_app.rs` via `/voice`.
@@ -916,8 +918,9 @@ work superseded; mirrors the same corrections in
 1. Complete Desktop system-wide dictation end to end. **The availability-claim
    branch of this item is done (2026-07-17, `dcb14ca97`)**, the settings control
    is gated on the `systemDictationAvailable` probe and says "Not available in
-   this build" while it is false. Building the feature is still open
-   (`DESKTOP-SYSTEM-DICTATION-UNWIRED-01`).
+   this build" while it is false. The public Electron app has the feature on
+   macOS, with no recorded run yet; in the retained Tauri build it is still
+   unbuilt (`DESKTOP-SYSTEM-DICTATION-UNWIRED-01`).
 2. Define and implement one developer-session remote protocol from CLI/Desktop host through signaling to Mobile/Web projection.
 3. Replace Mobile's static Code shell with that protocol or keep the routes unavailable.
 4. **Completed 2026-07-16:** Chrome Quick now travels with both side-panel send paths and routes the turn through the admitted `auto-economy` profile without mutating the saved model selection.

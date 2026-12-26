@@ -40714,7 +40714,7 @@
                   "apps/desktop/electron/main.ts:1899-1910"
                 ]
               },
-              "gap": "Sources disagree: the comparison says built, the contract and known-flaws row say unwired. Code wins per AGENTS.md rank 2, but no person has run it. Caps Lock not offered; Windows behaviour unknown.",
+              "gap": "Built in the public desktop app on macOS, off by default; no person has run it. Caps Lock not offered; Windows not available.",
               "acceptance_criteria": [
                 "With the setting on, press the shortcut in a text editor, speak; text is typed there.",
                 "In a password field it refuses.",
@@ -41384,7 +41384,7 @@
             "Whether VS Code gets dictation (the product matrix says a VS Code webview has no microphone) or stays absent.",
             "Whether web and desktop get push-to-talk in live voice.",
             "Whether to add workspace admin switches for voice and dictation.",
-            "Whether system-wide dictation on Desktop is a shipped feature (code says built, contract and known-flaws say unwired) and whether to add Windows and a Caps Lock key.",
+            "Whether system-wide dictation on Desktop, built on macOS and off by default, gets Windows and a Caps Lock key.",
             "Whether voice limits are shown to paid users as meters or minutes, and what the mobile voice limit is when subscription sales resume."
           ],
           "could_not_establish": [
@@ -41392,7 +41392,7 @@
             "Claude voice limits by plan, screen or camera sharing, background voice, translation, files in voice: not in the catalogue.",
             "Whether the spoken path of web live voice and dictation works: the test microphone produced silence (W-10), so no person has seen a spoken turn work.",
             "Whether web and desktop dictation and read aloud work in Local mode without sending audio or text to AGI Cloud: not established; only the CLI Local gate and mobile Local fallbacks were read.",
-            "Whether desktop system-wide dictation actually runs: sources conflict and no run exists.",
+            "Whether desktop system-wide dictation actually runs: no run is recorded.",
             "Whether the ledger rows for CLI voice conversation (S48.x CLI done) describe a spoken conversation or only dictation.",
             "Any behaviour on Windows desktop, Android, VS Code and Chrome beyond code reading; no person-run results for those apps.",
             "Whether the live voice provider can be changed by catalog slot alone (voice_live slot exists; only managed providers are accepted)."

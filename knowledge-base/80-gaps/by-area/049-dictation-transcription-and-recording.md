@@ -324,7 +324,7 @@ revision: "f51d16e747"
 
 ## GAP-CAP-voice-22
 
-**System-wide dictation into any app: Sources disagree: the comparison says built, the contract and known-flaws row say unwired. Code wins per AGENTS.md rank 2, but no person has run it. Caps Lock not offered; Windows behaviour unknown.**
+**System-wide dictation into any app: Built in the public desktop app on macOS, off by default; no person has run it. Caps Lock not offered; Windows not available.**
 
 - Kind: behind a competitor (competitor evidence; source: competitor trace)
 - Features: [F049-10](../../20-features/049-dictation-transcription-and-recording/F049-10-desktop-dictation-into-other-apps.md)
@@ -846,12 +846,12 @@ revision: "f51d16e747"
 
 ## GAP-F049-10-01
 
-**Product contract and flaw register say unbuilt**
+**No hold-to-talk, clean-up, never-type list or writing on request, which Claude's Quick write has**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F049-10](../../20-features/049-dictation-transcription-and-recording/F049-10-desktop-dictation-into-other-apps.md)
-- Detail: Affects: Docs, planning. Work needed: Update both to describe the built, macOS-only, default-off feature.
-- Evidence: docs/product/experience-contract.md:667-674; audit/registers/known-flaws.md:235 versus the code in dictationElsewhere.ts
+- Detail: Affects: People who dictate into other apps. Work needed: Deferred by the owner on 2026-12-26. Build when the owner asks.
+- Evidence: audit/registers/capability-gaps.csv CAP-111 and CAP-112; dictationElsewhere.ts
 
 ## GAP-F049-10-02
 
