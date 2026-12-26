@@ -484,7 +484,9 @@ import { flushAutomationAuditOutbox } from './features/observability/automationA
 import {
   SIDE_PANEL_PORT_NAME,
   SIDE_PANEL_PRESENCE_MESSAGE,
+  SIDE_PANEL_STILL_OPEN_MESSAGE,
   type SidePanelPresenceMessage,
+  type SidePanelStillOpenMessage,
 } from './features/side-panel/panelPresence';
 import {
   isCurrentManagedCloudOperation,
@@ -2240,20 +2242,57 @@ function handleSidePanelPresencePort(port: chrome.runtime.Port): void {
     return;
   }
   let registeredWindow: number | null = null;
+  let panelId: string | null = null;
   port.onMessage.addListener((message: unknown) => {
-    const windowId = (message as { windowId?: unknown } | null)?.windowId;
+    const { windowId, clientInstanceId } = (message ?? {}) as {
+      windowId?: unknown;
+      clientInstanceId?: unknown;
+    };
+    if (typeof clientInstanceId === 'string' && panelId === null) {
+      panelId = clientInstanceId;
+      sidePanelPorts.set(panelId, (sidePanelPorts.get(panelId) ?? 0) + 1);
+    }
     if (typeof windowId !== 'number' || registeredWindow !== null) return;
     registeredWindow = windowId;
     openSidePanelWindows.set(windowId, (openSidePanelWindows.get(windowId) ?? 0) + 1);
     publishSidePanelPresence(windowId);
   });
   port.onDisconnect.addListener(() => {
+    if (panelId !== null) {
+      const left = (sidePanelPorts.get(panelId) ?? 1) - 1;
+      if (left > 0) sidePanelPorts.set(panelId, left);
+      else sidePanelPorts.delete(panelId);
+      void endSitesOfClosedPanel(panelId);
+    }
     if (registeredWindow === null) return;
     const remaining = (openSidePanelWindows.get(registeredWindow) ?? 1) - 1;
     if (remaining > 0) openSidePanelWindows.set(registeredWindow, remaining);
     else openSidePanelWindows.delete(registeredWindow);
     void settleClosedSidePanel(registeredWindow, port.sender?.documentId);
   });
+}
+
+/** The open ports of each side panel, by the id the panel gives itself. */
+const sidePanelPorts = new Map<string, number>();
+const OPEN_PANEL_ANSWER_MS = 1_000;
+
+/**
+ * A closed panel ends what was allowed in it, whichever other panels are open. The dropped port is all
+ * Chrome reliably tells the worker: a message sent while the page goes away does not arrive. A panel
+ * that only lost its port is still there to say so, and keeps what it was given.
+ */
+async function endSitesOfClosedPanel(panelId: string): Promise<void> {
+  if (sidePanelPorts.has(panelId)) return;
+  const question: SidePanelStillOpenMessage = {
+    type: SIDE_PANEL_STILL_OPEN_MESSAGE,
+    clientInstanceId: panelId,
+  };
+  const answer: unknown = await Promise.race([
+    chrome.runtime.sendMessage(question).catch(() => undefined),
+    sleep(OPEN_PANEL_ANSWER_MS),
+  ]);
+  if (answer === true || sidePanelPorts.has(panelId)) return;
+  await taskSiteGrants.endPanel(panelId);
 }
 
 async function settleClosedSidePanel(

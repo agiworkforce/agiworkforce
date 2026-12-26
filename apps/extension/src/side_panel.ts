@@ -224,7 +224,10 @@ import { fetchOwnSkills, type AccountSkill } from './features/cloud-bridge/skill
 import { buildMemorySheet, type MemorySheet } from './features/side-panel/memorySheet';
 import { buildTasksSheet, type TasksSheet } from './features/side-panel/tasksSheet';
 import { buildPhoneSheet } from './features/side-panel/phoneSheet';
-import { SIDE_PANEL_PORT_NAME } from './features/side-panel/panelPresence';
+import {
+  SIDE_PANEL_PORT_NAME,
+  SIDE_PANEL_STILL_OPEN_MESSAGE,
+} from './features/side-panel/panelPresence';
 import { OPTIONS_DESTINATION, openOptionsDestination } from './features/side-panel/optionsLinks';
 import { compactAge } from './features/side-panel/compactAge';
 import { scheduleDraftFromChat, stageScheduleDraft } from './features/side-panel/schedulesSection';
@@ -20670,17 +20673,24 @@ function announceSidePanelPresence(): void {
     trackedPort = port;
     port.onDisconnect.addListener(() => release(port));
     void presence.then((windowId) => {
-      if (windowId === undefined || trackedPort !== port) return;
+      if (trackedPort !== port) return;
       try {
-        port.postMessage({ windowId });
+        // The id names whose permissions end when this port drops, whatever other panels are open.
+        port.postMessage({ clientInstanceId: SIDE_PANEL_CLIENT_INSTANCE_ID, windowId });
       } catch {
         release(port);
       }
     });
   };
   register();
-  chrome.runtime.onMessage.addListener(() => {
+  chrome.runtime.onMessage.addListener((message: unknown, _sender, sendResponse) => {
     register();
+    const { type, clientInstanceId } = (message ?? {}) as Record<string, unknown>;
+    if (
+      type === SIDE_PANEL_STILL_OPEN_MESSAGE &&
+      clientInstanceId === SIDE_PANEL_CLIENT_INSTANCE_ID
+    )
+      sendResponse(true);
   });
   let hostWindowId: number | undefined;
   void presence.then((windowId) => {

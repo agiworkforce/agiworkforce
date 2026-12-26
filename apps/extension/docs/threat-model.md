@@ -504,7 +504,9 @@ pending delete.
   console and network capture is held per run under that run's own task and is dropped when the task may
   no longer use the site; a read with no capture says that nothing was recorded. The tab a run drives answers for that run only (its site tools and the
   person's input there). The grant ends with the reply, by itself after 30 minutes, when its tab closes
-  or leaves the site while none of the task's runs is going, when its panel or the last panel closes,
+  or leaves the site while none of the task's runs is going, when its panel or the last panel closes
+  (the worker learns that from the panel's dropped port, which carries the panel's id: a message sent
+  while the panel goes away does not arrive; a panel that only lost its port keeps what it was given),
   when the account changes and when the worker restarts; opening another chat, coming back, starting,
   queueing, pausing or resuming a task changes nothing. Past the 30 minutes the worker carries it on a
   minute at a time while the owner's own run is paused, waits in line for a free slot or has reported a
