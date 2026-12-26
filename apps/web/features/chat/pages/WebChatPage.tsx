@@ -517,6 +517,7 @@ import {
   readProjectChatHandoff,
 } from '@features/projects/lib/project-chat-handoff';
 import { projectSourceAccess } from '@features/projects/lib/project-source-access';
+import { unarchivedProjects } from '@features/projects/lib/unarchived-projects';
 import { takeStagedLibraryAttachments } from '@features/library/lib/library-chat-handoff';
 import type { ChatAttachmentStageTarget } from '@features/chat/hooks/use-staged-chat-attachments';
 import {
@@ -1830,7 +1831,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
   // Map store Project[] -> SidebarProject[] (no starred->pinned: use starred as pinned proxy)
   const sidebarProjects = useMemo<SidebarProject[]>(
     () =>
-      storeProjects.map((p) => ({
+      unarchivedProjects(storeProjects).map((p) => ({
         id: p.id,
         name: p.name,
         color: p.color,
@@ -5599,20 +5600,18 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     [confirmKeepTemporaryChat, displayedConversationId, displayedMessages, updateConversation],
   );
 
+  const composerProjectId = conversationProjectId ?? activeProjectId;
   const composerProjectPicker = useMemo(
     () => ({
-      projects: storeProjects.map((p) => ({ id: p.id, name: p.name })),
-      activeProjectId: conversationProjectId ?? activeProjectId,
+      projects: unarchivedProjects(storeProjects, composerProjectId).map((p) => ({
+        id: p.id,
+        name: p.name,
+      })),
+      activeProjectId: composerProjectId,
       onSelectProject: setActiveProject,
       onCreateProject: handleComposerCreateProject,
     }),
-    [
-      storeProjects,
-      conversationProjectId,
-      activeProjectId,
-      setActiveProject,
-      handleComposerCreateProject,
-    ],
+    [storeProjects, composerProjectId, setActiveProject, handleComposerCreateProject],
   );
 
   useEffect(() => {

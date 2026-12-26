@@ -48,6 +48,7 @@ import { useBillingStore } from '@shared/stores/web-auth-store';
 import { useSettingsStore } from '@shared/stores/web-settings-store';
 import { useManagedCloudProjects, useProjectStore } from '@/features/projects';
 import { projectSourceAccess } from '@/features/projects/lib/project-source-access';
+import { unarchivedProjects } from '@/features/projects/lib/unarchived-projects';
 import { SidebarWordmark } from '@shared/components/agi/SidebarWordmark';
 import { ProductNoticeHost } from '@shared/components/ProductNoticeHost';
 import { SidebarBrandRow } from '@shared/components/layout/SidebarBrandRow';
@@ -297,18 +298,16 @@ export function WebAppShell({
 
   const sidebarProjects = useMemo<SidebarProject[]>(
     () =>
-      storeProjects
-        .filter((p) => !p.isArchived)
-        .map((p) => ({
-          id: p.id,
-          name: p.name,
-          color: p.color,
-          accentColor: p.accentColor,
-          iconEmoji: p.iconEmoji,
-          description: p.description,
-          pinned: p.starred ?? false,
-          access: projectSourceAccess(p),
-        })),
+      unarchivedProjects(storeProjects).map((p) => ({
+        id: p.id,
+        name: p.name,
+        color: p.color,
+        accentColor: p.accentColor,
+        iconEmoji: p.iconEmoji,
+        description: p.description,
+        pinned: p.starred ?? false,
+        access: projectSourceAccess(p),
+      })),
     [storeProjects],
   );
 
