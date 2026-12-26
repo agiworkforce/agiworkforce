@@ -996,18 +996,24 @@ function requestChatToolHandoff(
       resolve(outcome);
     };
     const onAbort = (): void => finish({ status: 'cancelled' });
-    const timeout = setTimeout(
-      () =>
-        finish(
-          callerCheckpoint
-            ? { status: 'cancelled' }
-            : {
-                status: 'resolved',
-                results: unansweredToolResults(calls, 'The browser tool did not answer in time.'),
-              },
-        ),
-      CHAT_TOOL_HANDOFF_TIMEOUT_MS,
-    );
+    // A browser task at work has its own bounds (its step limit, its approvals, its model requests, a
+    // pause nobody answers), so the wait for an answer starts again while one is running.
+    const expire = (): void => {
+      const task = pendingChatToolHandoffs.get(handoffId)?.nativeTask;
+      if (task && !task.terminal) {
+        timeout = setTimeout(expire, CHAT_TOOL_HANDOFF_TIMEOUT_MS);
+        return;
+      }
+      finish(
+        callerCheckpoint
+          ? { status: 'cancelled' }
+          : {
+              status: 'resolved',
+              results: unansweredToolResults(calls, 'The browser tool did not answer in time.'),
+            },
+      );
+    };
+    let timeout = setTimeout(expire, CHAT_TOOL_HANDOFF_TIMEOUT_MS);
     signal.addEventListener('abort', onAbort, { once: true });
     if (signal.aborted) {
       onAbort();
@@ -8083,6 +8089,12 @@ async function handleMessageAsync(
         requestTakeover: (reason) => {
           void notifyBrowserTask('needs-input', notificationTarget);
           return handComputerUseTabToUser(lease, reason);
+        },
+        onStepLimit: (stepsUsed) => {
+          void notifyBrowserTask('needs-input', notificationTarget);
+          return handComputerUseTabToUser(lease, t('cuStepLimitPaused', [String(stepsUsed)]), {
+            continueSite: hostOfUrl(lease.tabIntentUrl ?? ''),
+          });
         },
         ...(handedBackPages ? { handedBackPages } : {}),
         pendingTakeover: () => (lease.takeover ? untilHandedBack(lease, lease.takeover) : null),

@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, onTestFinished } from 'vitest';
 import {
   AGENT_EVENT_SCHEMA_VERSION,
   evaluateSitePolicy,
@@ -145,6 +145,8 @@ function harness(
     plan?: string;
     /** Where the worker says the page was loaded from; by default local for loopback, else public. */
     servedAddress?: 'local' | 'public' | 'unverifiable';
+    /** The browser task this turn has running, when it has one. */
+    nestedRun?: () => { nested: true } | null;
   } = {},
 ) {
   const assistant: SidePanelChatMessage = {
@@ -352,7 +354,7 @@ function harness(
     CHAT_SEARCH_HISTORY_TOOL,
     recordTransientHostPermission,
     forgetTransientHostPermissions,
-    composerBrowserRunForMessage: () => null,
+    composerBrowserRunForMessage: options.nestedRun ?? (() => null),
     openComposerBrowserRun: () => null,
     cancelComposerBrowserTask: vi.fn(),
     CHAT_TOOL_FENCE_RESERVE_CHARS,
@@ -434,6 +436,7 @@ function harness(
     writeSensitiveReadApproval,
     storageSet,
     startComposerBrowserTask,
+    cancelComposerBrowserTask: dependencies.cancelComposerBrowserTask,
     showAccessCard,
     allowlist,
     hasHistoryPermission,
@@ -587,6 +590,25 @@ describe('chat turns run browser tools the model chose', () => {
       { streamId: 'stream-1' },
       null,
     );
+  });
+
+  it('leaves a task that works past the wait for an answer alone, with its site approvals', async () => {
+    let nestedRun: { nested: true } | null = { nested: true };
+    const h = harness({ approved: true, mode: 'full', nestedRun: () => nestedRun });
+    let finish: (value: never) => void = () => undefined;
+    h.startComposerBrowserTask.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+    const release = vi.spyOn(h.api.taskSiteGrants, 'releaseTask');
+    vi.useFakeTimers();
+    onTestFinished(() => vi.useRealTimers());
+    const handled = h.api.handle(handoff(CHAT_BROWSER_TASK_TOOL, { goal: 'Create 40 contacts' }));
+    await vi.advanceTimersByTimeAsync(CHAT_TOOL_HANDOFF_TIMEOUT_MS * 2 + 1);
+    expect(h.startComposerBrowserTask).toHaveBeenCalled();
+    expect(h.cancelComposerBrowserTask).not.toHaveBeenCalled();
+    expect(release).not.toHaveBeenCalled();
+    nestedRun = null;
+    finish({ status: 'completed', message: 'All 40 are saved.' } as never);
+    await handled;
+    expect(h.resolved()?.results[0]?.content).toContain('All 40 are saved.');
   });
 
   it('does not adopt a completed task page that changed before handoff', async () => {

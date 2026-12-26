@@ -2795,6 +2795,30 @@ describe('background service worker security guards', () => {
         }
       });
 
+      it('pauses with one button when the task has used its steps, and goes on once they press it', async () => {
+        putStorage(CONSENT_KEY, [SITE_A]);
+        const options = await startRun('cu_run_step_limit');
+        try {
+          harness.chromeMock.runtime.sendMessage.mockClear();
+          let settled = false;
+          const waiting = options.onStepLimit!(100).then(() => {
+            settled = true;
+          });
+          const paused = sent('AGI_CU_STATE').find((message) => message['status'] === 'paused')!;
+          expect(paused['reason']).toBe('cuStepLimitPaused');
+          expect(paused['continueSite']).toBe(new URL(SITE_A).host);
+          expect(settled).toBe(false);
+          expect(
+            await dispatch({ type: 'RESUME_COMPUTER_USE', runId: 'cu_run_step_limit' }),
+          ).toMatchObject({ success: true, running: true });
+          await waiting;
+          expect(options.signal.aborted).toBe(false);
+          expect(sent('AGI_CU_STATE').some((message) => message['status'] === 'error')).toBe(false);
+        } finally {
+          await dispatch({ type: 'CANCEL_COMPUTER_USE', runId: 'cu_run_step_limit' });
+        }
+      });
+
       it('treats a public-looking name served from a private address as a local page, with its own card', async () => {
         const options = await startRun('cu_run_private_address');
         await options.onActionStateChange(true);

@@ -3,7 +3,7 @@ import * as cdp from './cdpDriver';
 import type { FrameAdmission, FrameRef } from './frameScope';
 import { createDomElementReader } from '../content/elementReader';
 import { waitForPageDialogToClose } from './debuggerSession';
-import { DEFAULT_CALLER_TOOL_MAX_STEPS } from '@agiworkforce/cloud-contracts';
+import { BROWSER_TASK_STEPS_BEFORE_PAUSE } from '@agiworkforce/cloud-contracts';
 import {
   assertDestinationAllowlisted,
   scanForInjection,
@@ -113,7 +113,7 @@ import {
 import type { TaskTabs, TaskTabPlan, TaskWindowResizePlan } from '../browser-tools/taskTabs';
 import type { BrowserAgentSiteTools, BrowserSiteToolPlan } from '../tools/browserAgentSiteTools';
 
-export const DEFAULT_MAX_AGENT_STEPS = DEFAULT_CALLER_TOOL_MAX_STEPS;
+export const DEFAULT_MAX_AGENT_STEPS = BROWSER_TASK_STEPS_BEFORE_PAUSE;
 export const MAX_RUN_GUIDANCE_CHARS = 4_096;
 export const RUN_GUIDANCE_HEADING = 'More details from me for this task';
 
@@ -121,6 +121,12 @@ export { APPROVED_ON_CARD };
 
 export interface AgentLoopOptions {
   maxSteps?: number;
+  /**
+   * Called when the run has used its steps with the work unfinished. It resolves when the person lets
+   * the run go on, which starts another allowance with the run's history kept, and rejects when the
+   * run is to end. Without it the run ends there and says so.
+   */
+  onStepLimit?: (stepsUsed: number) => Promise<void>;
   /**
    * Pages already handed to the user for this request, shared by the caller
    * across browser tasks it starts for the same request. Without it the set
@@ -1380,7 +1386,8 @@ export async function runAgentLoop(
   tabId: number,
   options: AgentLoopOptions = {},
 ): Promise<AgentLoopResult> {
-  const maxSteps = options.maxSteps ?? DEFAULT_MAX_AGENT_STEPS;
+  const stepAllowance = options.maxSteps ?? DEFAULT_MAX_AGENT_STEPS;
+  let maxSteps = stepAllowance;
   let lookStreak = 0;
   let previousLook: cdp.PageFingerprint | null = null;
   const runId = options.runId ?? crypto.randomUUID();
@@ -1504,22 +1511,28 @@ export async function runAgentLoop(
         `${DOM_SUMMARY_HEADING}:\n${initialDom}`,
     });
 
-    while (stepNumber < maxSteps) {
+    const readPageAfterPause = async (said: string): Promise<void> => {
+      await assertRunOwnership(options);
+      const dom = await readGuardedPageContent(drivenTabId, options);
+      const read = parsePageRead(dom);
+      if (read) memory.recordStep([read]);
+      history.push({ role: 'user', content: `${said}\n\n${DOM_SUMMARY_HEADING}:\n${dom}` });
+    };
+
+    while (stepNumber < maxSteps || options.onStepLimit) {
       await syncTarget();
       await assertRunOwnership(options);
       const handBack = options.pendingTakeover?.();
       if (handBack) {
         await handBack;
-        await assertRunOwnership(options);
-        const handedBackDom = await readGuardedPageContent(drivenTabId, options);
-        const handedBackRead = parsePageRead(handedBackDom);
-        if (handedBackRead) memory.recordStep([handedBackRead]);
-        history.push({
-          role: 'user',
-          content:
-            'I used the page myself and handed it back. It may have changed.\n\n' +
-            `${DOM_SUMMARY_HEADING}:\n${handedBackDom}`,
-        });
+        await readPageAfterPause('I used the page myself and handed it back. It may have changed.');
+      }
+      if (stepNumber >= maxSteps) {
+        await options.onStepLimit!(stepNumber);
+        maxSteps += stepAllowance;
+        await readPageAfterPause(
+          'Go on with the task from where you are. Do not repeat what is already done. The page may have changed while you waited.',
+        );
       }
       appendUserGuidance(history, options, stepNumber);
       stepNumber++;

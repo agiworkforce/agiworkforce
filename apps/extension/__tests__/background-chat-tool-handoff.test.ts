@@ -253,6 +253,24 @@ describe('a browser task a reply started, when its side panel closes', () => {
     ).toBe(false);
   });
 
+  it('waits for a task that is still working however long it takes, and only then gives up on a step', async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => vi.useRealTimers());
+    const streams = new Map<string, Record<string, unknown>>();
+    const { b, outcome, task, handoffId } = linkedTask(streams);
+    const answered = vi.fn();
+    void outcome.then(answered);
+    await vi.advanceTimersByTimeAsync(CHAT_TOOL_HANDOFF_TIMEOUT_MS * 2 + 1);
+    expect(answered).not.toHaveBeenCalled();
+    expect(b.pending.has(handoffId)).toBe(true);
+    task.fail();
+    await vi.advanceTimersByTimeAsync(CHAT_TOOL_HANDOFF_TIMEOUT_MS);
+    expect(answered).toHaveBeenCalledWith({
+      status: 'resolved',
+      results: [expect.objectContaining({ toolCallId: 'call_task' })],
+    });
+  });
+
   it('says why a stopped task ended and what it had done', async () => {
     const streams = new Map<string, Record<string, unknown>>();
     const { active, outcome, task } = linkedTask(streams);

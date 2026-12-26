@@ -9,6 +9,8 @@ export const CHAT_TOOL_MAX_STEPS_BY_EFFORT: Readonly<Record<string, number>> = {
 export const DEFAULT_WORK_TOOL_MAX_STEPS = 100;
 export const DEFAULT_CALLER_TOOL_MAX_STEPS = 20;
 export const MAX_CALLER_TOOL_STEPS = DEFAULT_WORK_TOOL_MAX_STEPS;
+/** Model turns a browser task takes before it pauses and asks the person whether to go on. */
+export const BROWSER_TASK_STEPS_BEFORE_PAUSE = DEFAULT_WORK_TOOL_MAX_STEPS;
 export const MAX_CHAT_COMPLETION_REQUEST_BYTES = 2_000_000;
 
 /**

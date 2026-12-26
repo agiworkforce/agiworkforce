@@ -11148,12 +11148,16 @@ async function runChatToolHandoff(message: ChatToolHandoffMessage): Promise<void
   ensureStreamingAssistant(streamId, quickModeByStreamId.get(streamId) === true);
   const results: ChatToolResult[] = [];
   localToolHandoffs.add(streamId);
-  const deadline = setTimeout(() => {
+  // A task at work ends by its own bounds, not by how long this step has been open.
+  const expire = (): void => {
+    if (composerBrowserRunForMessage(streamId)?.nested) {
+      deadline = setTimeout(expire, CHAT_TOOL_HANDOFF_TIMEOUT_MS);
+      return;
+    }
     dismissPendingSiteGrants(streamId);
     void taskSiteGrants.releaseTask(streamId);
-    const nestedRun = composerBrowserRunForMessage(streamId);
-    if (nestedRun?.nested) cancelComposerBrowserTask(nestedRun);
-  }, CHAT_TOOL_HANDOFF_TIMEOUT_MS);
+  };
+  let deadline = setTimeout(expire, CHAT_TOOL_HANDOFF_TIMEOUT_MS);
   for (const [index, call] of message.calls.entries()) {
     if (!stillCurrent()) break;
     if (index >= MAX_CHAT_TOOL_CALLS_PER_HANDOFF) {
