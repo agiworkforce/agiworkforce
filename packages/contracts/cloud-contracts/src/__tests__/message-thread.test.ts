@@ -4,6 +4,7 @@ import {
   appendToThread,
   compareThreadOrder,
   deepestDescendant,
+  lineAfterRemoval,
   questionLeftUnanswered,
   readsInLine,
   resolveLeafForSibling,
@@ -476,6 +477,32 @@ describe('appendToThread', () => {
 
     expect(next.rows.every((row) => row.parentId === undefined)).toBe(true);
     expect(next.activeLeafId).toBeNull();
+  });
+});
+
+describe('lineAfterRemoval', () => {
+  const rows = [
+    message('u1', { parentId: null, minute: 0 }),
+    message('a1', { parentId: 'u1', minute: 1, role: 'assistant' }),
+    message('u2', { parentId: null, minute: 2 }),
+    message('a2', { parentId: null, minute: 3, role: 'assistant' }),
+  ];
+  const without = (id: string) => rows.filter((row) => row.id !== id);
+
+  it('keeps every turn on the path once the answer that showed the line is gone', () => {
+    const line = lineAfterRemoval(rows, null, without('a2'));
+    expect(line?.activeLeafId).toBe('u2');
+    expect(resolveVisibleThread(line?.rows ?? [], line?.activeLeafId).map((row) => row.id)).toEqual(
+      ['u1', 'a1', 'u2'],
+    );
+  });
+
+  it('leaves versions, a recorded end and a chat that never branched alone', () => {
+    const versions = [rows[0]!, rows[1]!, rows[2]!];
+    expect(lineAfterRemoval(versions, null, versions.slice(0, 2))).toBeNull();
+    expect(lineAfterRemoval(rows, 'a2', without('a2'))).toBeNull();
+    const plain = rows.map(({ parentId: _parentId, ...row }) => row);
+    expect(lineAfterRemoval(plain, null, plain.slice(0, 3))).toBeNull();
   });
 });
 

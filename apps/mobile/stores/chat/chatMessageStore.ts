@@ -48,6 +48,7 @@ import {
   RESPONSE_RATING_RATE_LIMITED,
   RESPONSE_RATING_REMOVE_FAILED,
   RESPONSE_RATING_SEND_FAILED,
+  lineAfterRemoval,
   resolveSurvivingLeaf,
   type ManagedCloudConversation,
   type ManagedCloudConversationHistoryStats,
@@ -1127,28 +1128,32 @@ export const useChatMessageStore = create<MessageState>()(
         const handedDown = rows.map((m) =>
           m.parentId === messageId ? { ...m, parentId: heir } : m,
         );
-        const remaining = handedDown.filter((m) => m.id !== messageId);
-        const leafWasRemoved =
-          conversations.find((c) => c.id === conversationId)?.activeLeafMessageId === messageId;
-        const survivingLeaf = leafWasRemoved ? resolveSurvivingLeaf(handedDown, messageId) : null;
+        const leaf =
+          conversations.find((c) => c.id === conversationId)?.activeLeafMessageId ?? null;
+        const kept = handedDown.filter((m) => m.id !== messageId);
+        const left = lineAfterRemoval(rows, leaf, kept) ?? {
+          rows: kept,
+          activeLeafId: leaf === messageId ? resolveSurvivingLeaf(handedDown, messageId) : leaf,
+        };
+        const leafMoved = left.activeLeafId !== leaf;
         const cloudStore = getCloudStore();
         if (ownerStore === cloudStore) {
           ownerStore.setState((state) => ({
-            messages: { ...state.messages, [conversationId]: remaining },
+            messages: { ...state.messages, [conversationId]: left.rows },
           }));
-          if (leafWasRemoved) {
+          if (leafMoved) {
             cloudStore
               .getState()
-              .patchCloudConversation(conversationId, { activeLeafMessageId: survivingLeaf });
+              .patchCloudConversation(conversationId, { activeLeafMessageId: left.activeLeafId });
           }
           return;
         }
         ownerStore.setState((state) => ({
-          messages: { ...state.messages, [conversationId]: remaining },
-          ...(leafWasRemoved
+          messages: { ...state.messages, [conversationId]: left.rows },
+          ...(leafMoved
             ? {
                 conversations: state.conversations.map((c) =>
-                  c.id === conversationId ? { ...c, activeLeafMessageId: survivingLeaf } : c,
+                  c.id === conversationId ? { ...c, activeLeafMessageId: left.activeLeafId } : c,
                 ),
               }
             : {}),

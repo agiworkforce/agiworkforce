@@ -67,6 +67,7 @@ import type {
 import {
   ANSWER_DELETED_METADATA_KEY,
   appendToThread,
+  lineAfterRemoval,
   questionLeftUnanswered,
   resolveLeafForSibling,
   resolveSurvivingLeaf,
@@ -1783,13 +1784,10 @@ export const useChatStore = create<ChatState>()(
                   serverLeafId === undefined ? resolveSurvivingLeaf(spliced, id) : serverLeafId;
               }
               const shown = key === conversationKey(state.activeConversationId);
+              const kept = spliced.filter((m) => m.id !== id);
+              const line = lineAfterRemoval(rows, state.activeLeafByConversation[key], kept);
               return {
-                ...writeThread(
-                  state,
-                  key,
-                  spliced.filter((m) => m.id !== id),
-                  leafId,
-                ),
+                ...writeThread(state, key, line?.rows ?? kept, line?.activeLeafId ?? leafId),
                 // The failure this answer ended on leaves with it.
                 ...(target.error && shown ? { error: null } : {}),
               };
@@ -1806,10 +1804,15 @@ export const useChatStore = create<ChatState>()(
               const doomed = new Set(subtreeIds(rows, id));
               if (doomed.size === 0) return {};
               const readerLeafId = state.activeLeafByConversation[key] ?? null;
+              const kept = withAnswerDeleted(rows, id, readerLeafId).filter(
+                (m) => !doomed.has(m.id),
+              );
+              const line = lineAfterRemoval(rows, readerLeafId, kept);
+              if (line) return writeThread(state, key, line.rows, line.activeLeafId);
               return writeThread(
                 state,
                 key,
-                withAnswerDeleted(rows, id, readerLeafId).filter((m) => !doomed.has(m.id)),
+                kept,
                 readerLeafId !== null && !doomed.has(readerLeafId) ? readerLeafId : leafId,
               );
             },

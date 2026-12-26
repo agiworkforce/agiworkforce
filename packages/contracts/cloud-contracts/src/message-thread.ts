@@ -369,6 +369,11 @@ export function stampLinearParents<TMessage extends ThreadedMessage>(
   activeLeafId: string | null | undefined,
 ): TMessage[] {
   if (rows.length < 2 || !readsInLine(rows, activeLeafId)) return rows as TMessage[];
+  return chainRoots(rows);
+}
+
+/** Hangs every row without a parent here from the end of the line the one before it begins. */
+function chainRoots<TMessage extends ThreadedMessage>(rows: readonly TMessage[]): TMessage[] {
   const byId = indexById(rows);
   const roots = rows.filter((row) => !byId.has(parentOf(row) ?? '')).sort(compareThreadOrder);
   const newest = newestChildByParent(rows);
@@ -393,6 +398,26 @@ export function threadEnd(
   if (activeLeafId) return activeLeafId;
   const chain = deepestLatestChain(stampLinearParents(rows, null));
   return chain[chain.length - 1]?.id ?? null;
+}
+
+/**
+ * What is `left` of a chat that read in a line although some rows of it name a parent,
+ * with the parents and the end that keep it one. Null for any other chat, which a
+ * removal leaves as it is.
+ *
+ * A parentless answer can be the only sign that the turns stand in a line. Once it is
+ * gone they would read as versions of the first message, all but the last behind its
+ * arrows. The client mirror of the server's `lineNeedsRecording` and `recordLine`.
+ */
+export function lineAfterRemoval<TMessage extends ThreadedMessage>(
+  before: readonly TMessage[],
+  activeLeafId: string | null | undefined,
+  left: readonly TMessage[],
+): { rows: TMessage[]; activeLeafId: string | null } | null {
+  if (isUnbranchedThread(before, activeLeafId) || !readsInLine(before, activeLeafId)) return null;
+  const rows = chainRoots(left);
+  const chain = deepestLatestChain(rows);
+  return { rows, activeLeafId: chain[chain.length - 1]?.id ?? null };
 }
 
 /**

@@ -499,6 +499,25 @@ describe('web chat store, deleting a message from the tree', () => {
       expect(useChatStore.getState().messages.map((m) => m.id)).toEqual(['u1', 'a1b', 'u2', 'a2']);
     });
 
+    it('keeps every earlier turn of a chat that lost its end when its last answer goes', () => {
+      const store = useChatStore.getState();
+      const rows = [
+        message('u1', { parentId: null, minute: 0 }),
+        message('a1', { parentId: 'u1', minute: 1, role: 'assistant' }),
+        message('u2', { parentId: null, minute: 2 }),
+        message('a2', { parentId: null, minute: 3, role: 'assistant' }),
+      ];
+      for (const remove of [
+        () => store.deleteMessage('a2', CONVERSATION_ID, { askedFor: true }),
+        () => store.deleteMessageSubtree('a2', null, CONVERSATION_ID),
+      ]) {
+        store.setActiveConversationWithMessages(CONVERSATION_ID, rows, null);
+        remove();
+        store.addMessage(message('u3', { minute: 4 }));
+        expect(useChatStore.getState().messages.map((m) => m.id)).toEqual(['u1', 'a1', 'u2', 'u3']);
+      }
+    });
+
     it('costs a linear conversation nothing but the row', () => {
       useChatStore.getState().setActiveConversationWithMessages(CONVERSATION_ID, linearRows());
 

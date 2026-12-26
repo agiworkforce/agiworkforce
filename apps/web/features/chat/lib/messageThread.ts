@@ -5,6 +5,7 @@ export {
   deepestDescendant,
   isAnswerDeleted,
   isUnbranchedThread,
+  lineAfterRemoval,
   questionLeftUnanswered,
   readsInLine,
   ANSWER_DELETED_METADATA_KEY,
