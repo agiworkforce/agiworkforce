@@ -354,7 +354,7 @@ First run: to confirm
 | 8 | Click the x ("Dismiss notification prompt") | The bar is gone. Do not click "Enable": it asks a system permission | 3 s |
 | 9 | Press Escape | The answer stops | 3 s |
 | 10 | Open `http://localhost:3000/chat` | An empty chat | 10 s |
-| 11 | Click the plus ("More composer options") | The menu of the message box | 3 s |
+| 11 | Click the plus ("Add attachments and tools") | The menu of the message box | 3 s |
 | 12 | Click "More" | "Use incognito" among the lines | 2 s |
 | 13 | Click "Use incognito" | At the top "Temporary chat", "Not saved to your history, search or memory." and a switch "Personalized" | 5 s |
 | 14 | Hover "Personalized" | "Personalized uses your profile, instructions and response style." | 3 s |

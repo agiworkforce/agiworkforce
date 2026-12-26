@@ -260,7 +260,7 @@ The asking card's own field is read aloud "Your answer", a plan step "Research s
 | 35 | Session ends while idle | Wait 70 seconds | The first browser still shows the plan | 75 s |
 | 36 | Session ends while idle | Click "Start" | The sign-in page; no run starts | 20 s |
 | 37 | Session ends mid-action | Set up SIGN-IN premium | The account button at the bottom of the sidebar shows your name | 15 s |
-| 38 | Session ends mid-action | Click the plus ("More composer options") | "Deep Research" is in the menu | 2 s |
+| 38 | Session ends mid-action | Click the plus ("Add attachments and tools") | "Deep Research" is in the menu | 2 s |
 | 39 | Session ends mid-action | Click "Deep Research" | "Deep Research" stands in the message box | 2 s |
 | 40 | Session ends mid-action | Type `Compare solar and wind power` | The words are in the box | 2 s |
 | 41 | Session ends mid-action | Press Return | "Planning research" shows | 30 s |

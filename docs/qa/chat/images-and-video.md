@@ -223,7 +223,7 @@ First run: to confirm
 | 15 | Click the picture | The large view "Image preview" is open | 5 s |
 | 16 | Press Escape | The view closes | 3 s |
 | 17 | Click "New chat", top of the sidebar | An empty chat | 5 s |
-| 18 | Click the plus ("More composer options") | The menu | 3 s |
+| 18 | Click the plus ("Add attachments and tools") | The menu | 3 s |
 | 19 | Click the line that adds a file | A file window | 5 s |
 | 20 | Choose `picture.png` from `agi-qa-files` | A card "picture.png" over the message box | 20 s |
 | 21 | Click the plus again | The menu | 3 s |

@@ -38,7 +38,7 @@ First run: to confirm
 
 - Start: `http://localhost:3000/chat`, signed in as `premium` (Set up SIGN-IN premium), window 1280 by 800, gate on Normal.
 - State: "Send with Enter" is on in Settings, General. The message box is empty.
-- Anchors: a greeting in the middle of the page; under it the message box ("Message input") with the grey words "Ask anything. Type / for commands"; inside it at the bottom left a plus ("More composer options"); at the bottom right, from left to right, the model name, a microphone ("Start voice input") and a round button with sound bars ("Start voice mode").
+- Anchors: a greeting in the middle of the page; under it the message box ("Message input") with the grey words "Ask AGI"; inside it at the bottom left a plus ("Add attachments and tools"); at the bottom right, from left to right, the model name, a microphone ("Start voice input") and a round button with sound bars ("Start voice mode").
 
 ### Steps
 
@@ -76,10 +76,10 @@ First run: to confirm
 | 25 | Repeated press | Rapid-click the arrow ("Send message") | "QA echo once" stands once in the transcript, "once" is answered once, and Terminal 1 prints one numbered line for it. A press on the square may stop it: then "Response stopped." is right too | 10 s |
 | 26 | Repeated press | Type `QA echo twice` | The arrow button is there | 1 s |
 | 27 | Repeated press | Double-click the arrow ("Send message") | One message, one line in Terminal 1 | 10 s |
-| 28 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the chat | 5 s |
-| 29 | Session ends while idle | Type `QA short` | The words are in the box | 1 s |
-| 30 | Session ends while idle | Press Return | The sign-in page, or "Your session has expired. Please sign in again." Never a silent loss | 10 s |
-| 31 | Session ends while idle | Set up SIGN-IN premium | Your chats again. In the one of step 28 the message box is empty and "QA short" is not in the transcript: "Log out everywhere" keeps no unsent words | 15 s |
+| 28 | Session ends while idle | Set up SESSION-REVOKED | The page has gone to a sign-in page by itself, which says "Your session ended. Sign in again to continue." | 75 s |
+| 29 | Session ends while idle | Look | No message box, chat or name of the account | 3 s |
+| 30 | Session ends while idle | Wait | The sign-in page still stands; "QA short" was not sent and Terminal 1 prints no new line | 10 s |
+| 31 | Session ends while idle | Set up SIGN-IN premium | Your chats again. In the one of step 27 the message box is empty: nothing was typed after the session ended | 15 s |
 | 32 | Session ends mid-action | Type `QA long` | The words are in the box | 1 s |
 | 33 | Session ends mid-action | Press Return | Lines appear | 5 s |
 | 34 | Session ends mid-action | Set up SESSION-END | In the first tab the lines end or go on to the end; then a sign-in page or words that say the session ended | 60 s |
@@ -89,12 +89,12 @@ First run: to confirm
 | 38 | Input limits | Type `QA echo <b>7 😀 سلام` | The characters stand as typed, nothing is bold | 1 s |
 | 39 | Input limits | Press Return | Your bubble shows the tag as typed; the answer shows "7 😀 سلام" in bold, with no "<b>" | 10 s |
 | 40 | Input limits | Run `head -c 100000 /dev/zero \| tr '\0' a \| pbcopy` | Terminal is ready for the next command | 3 s |
-| 41 | Input limits | Press Command V in the message box | The text is in the box with "100,000 / 100,000 characters · limit reached" in red at its bottom right, or it became a file card. Write which | 5 s |
+| 41 | Input limits | Press Command V in the message box | A card "Pasted text.txt" stands in the box instead of the text. After a click on "Put it back in the message" the letters are in the box, with "100,000 / 100,000 characters · limit reached" in red at its bottom right | 5 s |
 | 42 | Input limits | Type `b` | The number does not grow | 2 s |
 | 43 | Input limits | Clear the message box | The grey words are back and the number is gone | 2 s |
 | 44 | Empty | Open `http://localhost:3000/chat` | The greeting, no transcript, no "Response stopped." | 10 s |
 | 45 | Error | Type `QA error` | The words are in the box | 1 s |
-| 46 | Error | Press Return | A row that says the model is unavailable or unreachable right now, with "Retry"; no code, no English from the test model's settings; your message stays | 45 s |
+| 46 | Error | Press Return | "The model failed to produce a response. Try again, or pick a specific model from the model picker." with "Switch model" and "Retry"; no code, no English from the test model's settings; your message stays | 45 s |
 | 47 | Error | Click "Retry" in that row | The row is replaced by a new try, which fails the same way. The message is not doubled | 45 s |
 | 48 | Offline | Type `Kept while offline` | The words are in the box | 1 s |
 | 49 | Offline | Set up BROWSER-OFFLINE | The arrow is greyed out and the words stay in the box | 3 s |
@@ -127,7 +127,7 @@ First run: to confirm
 
 - Start: `http://localhost:3000/chat`, signed in as `premium`, window 1280 by 800, gate on Normal.
 - State: the files of the README's "Test files" are in `agi-qa-files`. Uploads need a local file store; without one, every step after 2 is BLOCKED ("storage is not configured").
-- Anchors: the plus ("More composer options") at the bottom left of the message box; no file above the grey words.
+- Anchors: the plus ("Add attachments and tools") at the bottom left of the message box; no file above the grey words.
 
 ### Steps
 
@@ -141,7 +141,7 @@ First run: to confirm
 | 6 | Drag `items.csv` onto the message box | A second card "items.csv" that says "Spreadsheet" | 10 s |
 | 7 | Type `QA files` | The words are in the box, the cards stay | 1 s |
 | 8 | Press Return | Your message shows the picture and "items.csv"; the answer starts "I received 1 pictures" | 20 s |
-| 9 | Click the plus ("More composer options") | A menu whose first line is "Add photos & files", with how many files and how large each may be under it | 2 s |
+| 9 | Click the plus ("Add attachments and tools") | A menu whose first line is "Add photos & files", with how many files and how large each may be under it | 2 s |
 | 10 | Click "Add photos & files" | The file window opens again | 2 s |
 | 11 | Press Escape | The window closes and nothing was attached | 2 s |
 
@@ -155,17 +155,17 @@ First run: to confirm
 | 15 | Repeated press | Type `QA files` | The words are in the box | 1 s |
 | 16 | Repeated press | Rapid-click the arrow ("Send message") | One message with one "notes.txt", one numbered line in Terminal 1 | 20 s |
 | 17 | Session ends while idle | Drag `notes.txt` onto the message box | The card "notes.txt" | 10 s |
-| 18 | Session ends while idle | Set up SESSION-REVOKED | The card is still on screen | 5 s |
-| 19 | Session ends while idle | Press Return | The sign-in page, or words that ask you to sign in again | 10 s |
+| 18 | Session ends while idle | Set up SESSION-REVOKED | The page has gone to a sign-in page by itself; the card is gone with it | 75 s |
+| 19 | Session ends while idle | Look | No card and no message box of the account; nothing was sent | 3 s |
 | 20 | Session ends while idle | Set up SIGN-IN premium | Your chats again. The message box is empty and no notice asks for "notes.txt": "Log out everywhere" keeps nothing unsent | 15 s |
 | 21 | Session ends mid-action | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
 | 22 | Session ends mid-action | Drag `picture.png` onto the message box | A card with a turning ring | 3 s |
 | 23 | Session ends mid-action | Set up SESSION-END | The card says it did not upload ("Retry upload for picture.png", "Retry") or the sign-in page comes | 30 s |
 | 24 | Session ends mid-action | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 25 | Session ends mid-action | Set up SIGN-IN premium | The chat opens and no half-sent message is in it | 15 s |
-| 26 | Input limits | Drag `too-large.txt` onto the message box | No card; a notice that names the file and says it "is larger than the 25 MB limit for one file." or, on a plan with larger files, that it goes into a project | 5 s |
+| 26 | Input limits | Drag `too-large.txt` onto the message box | No card; ""too-large.txt" is too large (26.0 MB). Premium accounts can upload files up to 25.0 MB each." or, on a plan with larger files, that it goes into a project | 5 s |
 | 27 | Input limits | Drag `empty.txt` onto the message box | No card, and a notice that names the file and says it is empty | 5 s |
-| 28 | Input limits | Drag `drawing.svg` onto the message box | No card, and a notice that this kind of file cannot be read | 5 s |
+| 28 | Input limits | Drag `drawing.svg` onto the message box | No card; ""drawing.svg" has an unsupported file type (image/svg+xml)." | 5 s |
 | 29 | Input limits | Paste 25 copies of `notes.txt`, all chosen in the Finder | Cards up to the number the menu named, a notice for the rest, and "Show all attachments" when they do not fit in a row | 30 s |
 | 30 | Input limits | Click "Show all attachments" | All cards, and the button now says "Show fewer attachments" | 2 s |
 | 31 | Input limits | Click "Show fewer attachments" | One row of cards again | 2 s |
@@ -211,12 +211,12 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Press Command Shift K | A list titled "Models" opens above the message box, with "Search models", "Filters" and a tick at "Auto" | 3 s |
+| 1 | Press Command Shift K | A list titled "Models" opens (on a new chat beside the model name, over the message box; in a chat above the box), with "Search models", "Filters" and a tick at "Auto" | 3 s |
 | 2 | Type `zzzz` | "No models match" | 2 s |
 | 3 | Clear "Search models" | The list is back | 2 s |
-| 4 | Click "Filters" | Small buttons: "Quick" with Auto on, "Vision", "Reasoning", "Tools", "Search", "Code", "Image output", "Video output" | 2 s |
-| 5 | Click "Vision" | "Vision" turns dark, the line reads "Filters" and "Vision" in place of "All models", and fewer models show | 2 s |
-| 6 | Click "Vision" | It is light again and the line says "All models" | 2 s |
+| 4 | Click "Filters" | Small buttons: "Quick" with Auto on, "Instant", "Economy", "Images" and "Files". The filters by capability are in "All models" | 2 s |
+| 5 | Click "Images" | "Images" turns dark, the line reads "Filters" and "Images" in place of "All models", and only models that take pictures show | 2 s |
+| 6 | Click "Images" | It is light again and the line says "All models" | 2 s |
 | 7 | Click "More from" and a maker's name, under that maker's first model | More models of that maker. Some say "Beta" or "Coming soon Beta", some have "Upgrade" | 2 s |
 | 8 | Click a model without "Upgrade" or "Coming soon" | The list closes, "Saving model selection" may show for a moment ("Saving…"), then the model's name stands where "Auto" was, and the cursor is in the message box | 5 s |
 | 9 | Click the effort beside the name ("Reasoning effort") | A small panel: the model's name with the effort ("Change model"), a slider, and what this step means | 2 s |
@@ -240,26 +240,26 @@ First run: to confirm
 | 22 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 23 | Repeated press | Press Command Shift K | The list "Models" | 3 s |
 | 24 | Repeated press | Double-click "Auto" | The list closes once, "Auto" is chosen, and no second panel or page opened | 5 s |
-| 25 | Session ends while idle | Set up SESSION-REVOKED | The page still shows "Auto" | 5 s |
-| 26 | Session ends while idle | Press Command Shift K | The list opens from what the page knows, or you are asked to sign in | 5 s |
-| 27 | Session ends while idle | Click another model than "Auto" | The sign-in page, or a notice that the choice was not saved, with "Auto" shown again. Never a choice that looks saved and is not | 10 s |
+| 25 | Session ends while idle | Set up SESSION-REVOKED | The page has gone to a sign-in page by itself | 75 s |
+| 26 | Session ends while idle | Look | No "Models" list and no model name of the account | 3 s |
+| 27 | Session ends while idle | Wait | The sign-in page still stands; no choice of a model was made or looks saved | 10 s |
 | 28 | Session ends while idle | Set up SIGN-IN premium | The same chat with "Auto" | 15 s |
 | 29 | Session ends mid-action | Press Command Shift K | The list "Models" | 3 s |
 | 30 | Session ends mid-action | Set up SESSION-END | The first tab shows the open list or the sign-in page | 10 s |
 | 31 | Session ends mid-action | Set up SIGN-IN premium | The chat opens with the list closed and "Auto" chosen | 15 s |
-| 32 | Input limits | Press Command Shift K | The list "Models" with the cursor ready in "Search models" | 3 s |
+| 32 | Input limits | Press Command Shift K | The list "Models" with the ring on "Auto"; letters typed at once go into "Search models" | 3 s |
 | 33 | Input limits | Paste 500 letters `a` | One line that does not leave the field, and "No models match" | 3 s |
-| 34 | Empty | Clear "Search models" | "Auto" is the first line, with a tick. A plan that opens every model shows no "What each plan includes" | 2 s |
+| 34 | Empty | Clear "Search models" | "Auto" is the first line, with a tick. As `premium`, whose plan does not open every model, "What each plan includes" stands at the end | 2 s |
 | 35 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
 | 36 | Error | Reload | The page stands; the list shows "Could not load your plan's models. Try again" in place of models | 20 s |
 | 37 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 38 | Error | Click "Could not load your plan's models. Try again" | The models are back | 10 s |
 | 39 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
-| 40 | Offline | Click another model than the one with the tick | A notice that it was not saved, and the earlier name is shown again | 15 s |
+| 40 | Offline | Click another model than the one with the tick, in an open chat | A notice that it was not saved, and the earlier name is shown again. On a new chat the choice is kept on this device instead, with no notice | 15 s |
 | 41 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 42 | Refresh | Reload | The name that was shown before the reload | 10 s |
 
-Shown only in some states; write BLOCKED with the reason when you cannot reach one. After a file the new model cannot read: a question with "Switch anyway" and "Keep" and the model's name. As `free`: "What each plan includes" at the end of the list, and "Upgrade" under locked levels. With Ollama or LM Studio on this Mac: "Use models on this device" ("Asks once, then lists what Ollama and LM Studio have loaded"), then `agi-test-model` with "Local" (its name is "agi-test-model - LM Studio, runs on this device").
+Shown only in some states; write BLOCKED with the reason when you cannot reach one. After a file the new model cannot read: a question with "Switch anyway" and "Keep" and the model's name. As `free`: "Upgrade" under locked levels. Read aloud with a model's row, what it can do: "Vision", "Reasoning", "Tools", "Search", "Code", "Image output", "Video output". With Ollama or LM Studio on this Mac: "Use models on this device" ("Asks once, then lists what Ollama and LM Studio have loaded"), then `agi-test-model` with "Local" (its name is "agi-test-model - LM Studio, runs on this device").
 
 ### Pass
 
@@ -283,38 +283,38 @@ First run: to confirm
 ### Preconditions and visual anchors
 
 - Start: `http://localhost:3000/chat`, signed in as `premium`, window 1280 by 800, gate on Normal.
-- State: no connector, skill or plugin of your own, Memory on, tool approvals as seeded, "Auto".
-- Anchors: the plus ("More composer options") at the bottom left of the message box; to the right of the middle of the same row a warning triangle with "Tool approvals: Auto".
+- State: no connector, skill or plugin of your own, tool approvals as seeded, "Auto". Memory on: the seeded account has it off, so first turn on "Persistent memory" in Settings, Personalization.
+- Anchors: the plus ("Add attachments and tools") at the bottom left of the message box; to the right of the middle of the same row a warning triangle with "Tool approvals: Auto".
 
 ### Steps
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Click the plus ("More composer options") | A menu above it, from top to bottom: "Add photos & files", "Add from library", "Connectors", "Skills", "Deep Research", "Create image", "More". A line to record a skill may stand second | 2 s |
+| 1 | Click the plus ("Add attachments and tools") | A menu above it, from top to bottom: "Add photos & files", "Add from library", "Connectors", "Skills", "Deep Research", "Create image", "More". A line to record a skill may stand second | 2 s |
 | 2 | Click "Add from library" | Below it your newest files or a sentence that there are none, and "Browse all" | 5 s |
-| 3 | Click "Connectors" | "No connectors connected yet.", "Manage connectors" and "Add custom connector". Where they are not released: "Connectors are coming soon." with "Coming soon" | 2 s |
+| 3 | Click "Connectors" | "No connectors connected yet." and "Manage connectors", with "Add custom connector" once connectors are released. Where none is released: "Connectors are coming soon." with "Coming soon" | 2 s |
 | 4 | Click "Skills" | "No skills of your own yet." and "Manage skills" | 2 s |
-| 5 | Click "Deep Research" | The menu closes and "Deep Research" stands in the message box with an x | 2 s |
-| 6 | Click the x beside "Deep Research" in the message box | It is gone | 2 s |
-| 7 | Click the plus ("More composer options") | The menu, with no tick at "Deep Research" | 2 s |
+| 5 | Click "Deep Research" | The menu closes and "Deep Research" stands in blue beside the plus | 2 s |
+| 6 | Click "Deep Research" beside the plus ("Turn off Deep Research") | It is gone | 2 s |
+| 7 | Click the plus ("Add attachments and tools") | The menu, with no tick at "Deep Research" | 2 s |
 | 8 | Click "More" | More lines under it: "Create video", "Study", "Style", "Output", "Memory", "Plugins", "Use incognito", and "Add working folder" where the page offers it | 2 s |
 | 9 | Click "Output" | Three kinds of Office file, none chosen | 2 s |
-| 10 | Click the first kind | The menu closes and a chip with that kind stands in the message box | 2 s |
-| 11 | Click the plus ("More composer options") | The menu of the message box is open | 2 s |
+| 10 | Click the first kind | The menu closes and a chip "Document" stands in the row under the box, at the right | 2 s |
+| 11 | Click the plus ("Add attachments and tools") | The menu of the message box is open | 2 s |
 | 12 | Click "More" | More lines under it, "Output" and "Memory" among them | 2 s |
 | 13 | Click "Output" | The first kind has a tick and the line reads "Output" with that kind | 2 s |
 | 14 | Click the same kind | The menu closes and the chip is gone | 2 s |
-| 15 | Click the plus ("More composer options") | The menu of the message box is open | 2 s |
+| 15 | Click the plus ("Add attachments and tools") | The menu of the message box is open | 2 s |
 | 16 | Click "More" | More lines under it, "Output" and "Memory" among them | 2 s |
 | 17 | Click "Memory" | The menu closes | 2 s |
-| 18 | Click the plus ("More composer options") | The menu of the message box is open | 2 s |
+| 18 | Click the plus ("Add attachments and tools") | The menu of the message box is open | 2 s |
 | 19 | Click "More" | "Memory" has no tick | 2 s |
 | 20 | Click "Memory" | The menu closes | 2 s |
-| 21 | Click the plus ("More composer options") | The menu of the message box is open | 2 s |
+| 21 | Click the plus ("Add attachments and tools") | The menu of the message box is open | 2 s |
 | 22 | Click "More" | "Memory" has its tick again | 2 s |
 | 23 | Click "Plugins" | "No plugins installed yet." and "Manage plugins". With one installed: its name, then its skills or "Open plugin" | 5 s |
 | 24 | Click "Use incognito" | The menu closes and the page changes to a temporary chat: words say that it is not saved | 3 s |
-| 25 | Click the plus ("More composer options") | The menu of the message box is open | 2 s |
+| 25 | Click the plus ("Add attachments and tools") | The menu of the message box is open | 2 s |
 | 26 | Click "More" | "Exit incognito" is among the lines | 2 s |
 | 27 | Hover "Add photos & files" in that menu | "Kept out of your Library and deleted with this temporary chat." | 2 s |
 | 28 | Click "Exit incognito" | The page is a normal new chat again | 3 s |
@@ -327,7 +327,7 @@ First run: to confirm
 
 In a temporary chat that already holds a message the menu also has "End temporary chat" under "More".
 
-Each of these leads to another page or dialog with its own file. Click it once, see that the right one opens, and come back: "Browse all" (Library), "Manage connectors", "Add custom connector", "Manage skills", "Manage plugins" (Settings), "Create image" and "Create video" (the message box changes its mode), "Study" (the Study page), "Style" (the list of styles).
+Each of these leads to another page or dialog with its own file. Click it once, see that the right one opens, and come back: "Browse all" (Library), "Manage connectors", "Add custom connector" (where connectors are released), "Manage skills", "Manage plugins" (Settings), "Create image" and "Create video" (the message box changes its mode), "Study" (the Study page), "Style" (the list of styles).
 
 Only in AGI Desktop, as `lane-desktop`: "Attach from local folder", "Attach clipboard" (it reads "Reading clipboard…" while busy), "Run a local command", "Use the browser" and the switch "Use this computer". In a browser that cannot open folders "Add working folder" says "Not supported" and "Folder access is not supported in this browser"; after a folder is chosen it reads "Working folder:" and its name, with an x ("Clear working folder").
 
@@ -341,13 +341,13 @@ Small words at the end of a line, each in its state: "Checking" while the plan l
 | 36 | Loading | Reload | The row of the message box keeps its height; "Tool approvals" is greyed out with a turning ring until it is known | 25 s |
 | 37 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 38 | Repeated press | Rapid-click the plus | The menu is open or closed at the end, never two menus, and nothing was attached | 3 s |
-| 39 | Repeated press | Click the plus ("More composer options") | The menu of the message box is open | 2 s |
+| 39 | Repeated press | Click the plus ("Add attachments and tools") | The menu of the message box is open | 2 s |
 | 40 | Repeated press | Click "More" | "Memory" has its tick | 2 s |
 | 41 | Repeated press | Triple-click "Memory" | The menu closes at the first press and Memory changed once: opened again under "More", it has no tick, also after a reload | 5 s |
-| 42 | Session ends while idle | Set up SESSION-REVOKED | The page is unchanged | 5 s |
-| 43 | Session ends while idle | Click "Tool approvals: Ask" | The list opens | 2 s |
-| 44 | Session ends while idle | Wait 70 seconds | The list is still open or closed by itself; the old sign-in ticket has run out | 75 s |
-| 45 | Session ends while idle | Choose "Ask for changes" | "Could not change tool approvals. Try again." and the row still reads "Ask", or the row is gone with your session. Write which; a row that reads "Ask for changes" is FAIL | 10 s |
+| 42 | Session ends while idle | Set up SESSION-REVOKED | The page has gone to a sign-in page by itself | 75 s |
+| 43 | Session ends while idle | Look | No message box and no "Tool approvals: Ask" of the account | 3 s |
+| 44 | Session ends while idle | Wait 70 seconds | The sign-in page still stands | 75 s |
+| 45 | Session ends while idle | Look | No list and no notice about tool approvals | 10 s |
 | 46 | Session ends while idle | Set up SIGN-IN premium | The same chat, "Tool approvals: Ask" | 15 s |
 | 47 | Session ends mid-action | Type `Half a thought` | The words are in the box of the new chat | 1 s |
 | 48 | Session ends mid-action | Click the plus | The menu is open over the text | 2 s |
@@ -359,7 +359,7 @@ Small words at the end of a line, each in its state: "Checking" while the plan l
 | 54 | Empty | Look at the lines of steps 2, 3, 4 and 23 | Each empty list says so in a sentence and has a button that leads to where one is added | 2 s |
 | 55 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
 | 56 | Error | Reload | The new chat page | 15 s |
-| 57 | Error | Click the plus ("More composer options") | The menu of the message box is open | 2 s |
+| 57 | Error | Click the plus ("Add attachments and tools") | The menu of the message box is open | 2 s |
 | 58 | Error | Click "More" | "Plugins" is among the lines | 2 s |
 | 59 | Error | Click "Plugins" | "Your plugins could not be loaded." with "Try again" | 15 s |
 | 60 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
