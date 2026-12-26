@@ -644,6 +644,32 @@ async fn a_window_that_stays_full_is_named_instead_of_the_models_longest_answer(
 }
 
 #[tokio::test]
+async fn a_summary_cut_off_while_the_model_was_still_reasoning_is_not_used() {
+    let folder = Folder::with_parts(0, 0);
+    let server = FixtureServer::start(None, |request, earlier| {
+        if is_summary(request) {
+            let text = "Progress: part 1 has been read (via read";
+            cut_off(text, request).replace("\"completion_tokens\":20", "\"completion_tokens\":2048")
+        } else if earlier == 0 {
+            too_long(request, 8_192)
+        } else {
+            says("Here is the answer.", request)
+        }
+    })
+    .await;
+    let mut session = session_in(&folder);
+    earlier_turns(&mut session);
+    session
+        .send(&server.config(), "Go on", Box::new(|_| {}))
+        .await
+        .expect("answered");
+    assert_eq!(server.summaries(), 1);
+    let last = server.turn_requests().last().expect("sent").to_string();
+    assert!(!last.contains("(via read"), "{last}");
+    assert!(last.contains("describe the parser design"), "{last}");
+}
+
+#[tokio::test]
 async fn an_answer_already_begun_is_not_asked_for_again() {
     let folder = Folder::with_parts(0, 0);
     let server = FixtureServer::start(None, |request, _| {

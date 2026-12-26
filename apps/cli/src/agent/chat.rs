@@ -2,8 +2,8 @@ use std::collections::HashSet;
 use std::sync::Mutex;
 
 use agiworkforce_agent_core::context::{
-    compact_context, format_summary_input_within, ContextCompactionConfig, ContextCompactionResult,
-    ContextSummarizer, SummaryRequest, DEFAULT_SUMMARY_INSTRUCTION,
+    compact_context, estimate_text_tokens, format_summary_input_within, ContextCompactionConfig,
+    ContextCompactionResult, ContextSummarizer, SummaryRequest, DEFAULT_SUMMARY_INSTRUCTION,
 };
 use agiworkforce_agent_core::{
     run_turn, CancelFuture, Completion, DispatchMode, ExecFuture, ExecResult, LoopControl,
@@ -50,6 +50,10 @@ macro_rules! narrate {
         }
     };
 }
+
+/// Room for a summary and for what a model reasons before it writes one. How
+/// long the summary is comes from its instruction.
+const SUMMARY_OUTPUT_TOKENS: u32 = 8_192;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub(super) struct CompactionUsage {
@@ -178,7 +182,10 @@ impl ContextSummarizer for CliContextSummarizer<'_> {
             self.managed_origin,
             self.model,
             &summary_messages,
-            self.config.default.max_tokens.clamp(1, 2_048),
+            self.config
+                .default
+                .max_tokens
+                .clamp(1, SUMMARY_OUTPUT_TOKENS),
             None,
             Box::new(|_| {}),
             None,
@@ -199,6 +206,14 @@ impl ContextSummarizer for CliContextSummarizer<'_> {
                 None => call,
             });
         }
+        let cut = result
+            .stop
+            .as_ref()
+            .is_some_and(agiworkforce_llm::GenerationStop::is_output_limit);
+        anyhow::ensure!(
+            !cut || estimate_text_tokens(&result.text) * 4 >= result.output_tokens as usize,
+            "the model spent its answer on reasoning and never finished the summary"
+        );
         Ok(result.text)
     }
 }
