@@ -724,7 +724,7 @@
       "failed": "Council 没有收到这个操作。请重试。",
       "finish": "立即收尾",
       "finishing": "正在收尾…",
-      "keepWorking": "不暂停",
+      "keepWorking": "继续运行",
       "message": "消息",
       "pause": "暂停",
       "pausing": "正在暂停…",

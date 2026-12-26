@@ -68,7 +68,7 @@ export function CouncilControls({ run }: { run: CouncilRun }) {
             className={BUTTON_CLASS}
           >
             {pausing
-              ? t('council.actions.keepWorking', 'Do not pause')
+              ? t('council.actions.keepWorking', 'Keep going')
               : busy === 'pause'
                 ? t('council.actions.pausing', 'Pausing…')
                 : t('council.actions.pause', 'Pause')}

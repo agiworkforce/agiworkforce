@@ -67,7 +67,7 @@ First run: to confirm
 | 22 | Click "Keep going" | The question closes and the agent is as before | 3 s |
 | 23 | Click "Pause" under its name | "Paused" beside its name and a button "Resume" | 10 s |
 | 24 | Click "Resume" | The button "Pause" is back | 10 s |
-| 25 | Click "Pause", bottom of the panel | "Pausing…", then, once the answers being written are finished, "Paused" at the top of the panel and "Council paused" with "You paused the council.", "Details", "Resume" and "Stop council" in the chat | 180 s |
+| 25 | Click "Pause", bottom of the panel, and leave the "Keep going" that takes its place | "Pausing…" for a moment, "Pauses once the running work is done.", then, once the answers being written are finished, "Paused" at the top of the panel and "Council paused" with "You paused the council.", "Details", "Resume" and "Stop council" in the chat | 180 s |
 | 26 | Look at the clock at the top of the panel | It stands still | 10 s |
 | 27 | Type `QA long` in the message box of the chat | The words are in the box and the round button is the arrow: a paused council leaves the chat to you | 3 s |
 | 28 | Press Return | An ordinary answer with "Line 1 of 120" under the card of the council | 20 s |
@@ -97,7 +97,7 @@ Only with a real plan (BLOCKED for the test model): under "Tasks" a line "Waits 
 | 45 | Repeated press | Type `QA long` | The words are in the box | 2 s |
 | 46 | Repeated press | Press Return | **Uses usage.** "Planning" with "Follow along" | 30 s |
 | 47 | Repeated press | Click "Follow along" | The panel | 5 s |
-| 48 | Repeated press | Double-click "Pause", bottom of the panel | One "Pausing…". The gate counts one request, or the second press does nothing | 10 s |
+| 48 | Repeated press | Double-click "Pause", bottom of the panel | "Keep going" or "Pause", as the last press left it, and a council that does what the button says | 10 s |
 | 49 | Repeated press | Wait | "Council paused" in the chat | 180 s |
 | 50 | Repeated press | Rapid-click "Resume" in the chat | The council goes on once; no error about a second one | 30 s |
 | 51 | Repeated press | Click the plus ("More composer options") | The menu, while the council works | 5 s |

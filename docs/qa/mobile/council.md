@@ -148,7 +148,7 @@ First run: to confirm
 | 12 | Type `Keep it short.` | "Send" can be tapped | 3 s |
 | 13 | Tap "Send" | "Sending…", then the box is empty | 10 s |
 | 14 | Tap the x ("Close") | The chat with the card | 3 s |
-| 15 | Tap "Pause" on the card | "Pausing…"; once the answers being written are finished "Council paused" with "You paused the council.", "Resume", "Stop" and "Details" | 180 s |
+| 15 | Tap "Pause" on the card, and leave the "Keep going" that takes its place | "Pauses once the running work is done."; once the answers being written are finished "Council paused" with "You paused the council.", "Resume", "Stop" and "Details" | 180 s |
 | 16 | Tap "Details" | The sheet with the same words and buttons above its tabs | 5 s |
 | 17 | Tap "Resume" | "Resuming…", then the council goes on | 30 s |
 | 18 | Tap the x ("Close") | The card at work | 3 s |

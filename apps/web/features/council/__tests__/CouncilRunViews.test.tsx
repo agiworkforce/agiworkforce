@@ -157,7 +157,7 @@ describe('the council panel', () => {
     showPanel(runFixture({ asked: 'pause' }));
     const controls = screen.getByTestId('council-controls');
     expect(screen.getByText('Pauses once the running work is done.')).toBeInTheDocument();
-    await userEvent.click(within(controls).getByRole('button', { name: 'Do not pause' }));
+    await userEvent.click(within(controls).getByRole('button', { name: 'Keep going' }));
     expect(actSpy).toHaveBeenCalledWith(RUN_ID, { action: 'resume' });
   });
 
