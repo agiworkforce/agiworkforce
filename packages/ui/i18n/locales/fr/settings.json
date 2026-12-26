@@ -267,5 +267,22 @@
       "title": "{{code}} ne s’est pas ouvert",
       "body": "Il fonctionne mais n’a pas accepté cette fenêtre. Réessayez."
     }
+  },
+  "feedbackReport": {
+    "attached": "Envoyé avec votre rapport : {{facts}}.",
+    "diagnosticsLabel": "Joindre un diagnostic",
+    "diagnostics": "Joindre un diagnostic : langue, fuseau horaire, taille de l'écran, type d'appareil et mode de l'application. Vos conversations et vos fichiers ne sont pas inclus.",
+    "waiting": "Un rapport écrit plus tôt est enregistré sur cet appareil. L'application l'enverra dès que possible.",
+    "savedTitle": "Enregistré sur cet appareil",
+    "savedBody": "Votre rapport n'a pas pu être envoyé pour le moment. L'application l'enverra dès le retour de la connexion.",
+    "limitTitle": "Limite horaire atteinte",
+    "limitKept": "Vous avez envoyé beaucoup de rapports au cours de la dernière heure. Celui-ci est enregistré sur cet appareil et l'application l'enverra plus tard.",
+    "limitTryLater": "Vous avez envoyé beaucoup de rapports au cours de la dernière heure. Réessayez plus tard.",
+    "refused": "Ce rapport n'a pas été accepté. Retirez l'image ou raccourcissez le texte, puis réessayez.",
+    "queueFull": "Cet appareil contient déjà {{limit}} rapports non envoyés. Connectez-vous à Internet pour qu'ils partent, puis réessayez.",
+    "sentTitle": "Merci",
+    "sentBody": "Votre commentaire a été envoyé.",
+    "notSentTitle": "Commentaire non envoyé",
+    "notSentBody": "Vérifiez votre connexion et réessayez."
   }
 }

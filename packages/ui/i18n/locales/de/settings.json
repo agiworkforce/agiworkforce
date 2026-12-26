@@ -267,5 +267,22 @@
       "title": "{{code}} wurde nicht geöffnet",
       "body": "Es läuft, hat dieses Fenster aber nicht angenommen. Versuche es erneut."
     }
+  },
+  "feedbackReport": {
+    "attached": "Wird mit deinem Bericht gesendet: {{facts}}.",
+    "diagnosticsLabel": "Diagnosedaten anhängen",
+    "diagnostics": "Diagnosedaten anhängen: Sprache, Zeitzone, Bildschirmgröße, Gerätetyp und App-Modus. Deine Chats und Dateien sind nicht enthalten.",
+    "waiting": "Ein früherer Bericht ist auf diesem Gerät gespeichert. Die App sendet ihn, sobald es möglich ist.",
+    "savedTitle": "Auf diesem Gerät gespeichert",
+    "savedBody": "Dein Bericht konnte gerade nicht gesendet werden. Die App sendet ihn, sobald die Verbindung wieder da ist.",
+    "limitTitle": "Stundenlimit erreicht",
+    "limitKept": "Du hast in der letzten Stunde viele Berichte gesendet. Dieser ist auf diesem Gerät gespeichert, und die App sendet ihn später.",
+    "limitTryLater": "Du hast in der letzten Stunde viele Berichte gesendet. Versuche es später erneut.",
+    "refused": "Dieser Bericht wurde nicht angenommen. Entferne das Bild oder kürze den Text und versuche es erneut.",
+    "queueFull": "Auf diesem Gerät liegen bereits {{limit}} nicht gesendete Berichte. Stelle eine Internetverbindung her, damit sie gesendet werden, und versuche es dann erneut.",
+    "sentTitle": "Vielen Dank",
+    "sentBody": "Dein Feedback wurde gesendet.",
+    "notSentTitle": "Feedback nicht gesendet",
+    "notSentBody": "Prüfe deine Verbindung und versuche es noch einmal."
   }
 }

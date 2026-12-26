@@ -206,6 +206,8 @@ pub async fn run_repl(
         }))
     };
 
+    crate::feedback_queue::send_saved(session.privacy_mode);
+
     let hooks_config = session.hooks_config().clone();
     crate::hooks::run_hooks(
         &hooks_config,

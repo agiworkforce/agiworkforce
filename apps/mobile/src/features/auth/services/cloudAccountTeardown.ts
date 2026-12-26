@@ -55,6 +55,11 @@ function clearUnsentCloudWorkNow(ownerId?: string | null): void {
     clearUnsentArtifactWork(ownerId ?? undefined);
   });
 
+  runTeardownStep('unsent feedback', () => {
+    const { clearUnsentFeedback } = require('@/src/features/feedback/draft');
+    clearUnsentFeedback(ownerId ?? undefined);
+  });
+
   runTeardownStep('unsent work kept for the account', () => {
     const { forgetKeptUnsentWork } = require('@/src/features/auth/services/keptUnsentWork');
     forgetKeptUnsentWork(ownerId);

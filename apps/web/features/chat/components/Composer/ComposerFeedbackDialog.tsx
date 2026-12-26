@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   Button,
   Dialog,
@@ -11,13 +11,22 @@ import {
   Label,
 } from '@agiworkforce/ui';
 import { Camera, ImagePlus, MessageSquareText, X } from '@agiworkforce/icons';
-import { getCsrfToken } from '@/lib/client/csrf';
-import { collectDiagnostics } from '@/lib/support/diagnostics/collect';
+import {
+  FEEDBACK_REPORT_MESSAGE_MAX,
+  type FeedbackReportType,
+} from '@agiworkforce/cloud-contracts';
+import { takeRequestedFeedbackKind } from '@/lib/feedback/open-report';
+import { startFeedbackOutbox } from '@/lib/feedback/outbox';
+import { encodePicture, fitPicture } from '@/lib/feedback/picture';
+import { createDraftIdentity } from '@/lib/feedback/report-identity';
+import { FEEDBACK_SEND_FAILED, submitReport, type SubmitResult } from '@/lib/feedback/submit';
+import { useDesktopHost } from '@/features/desktop-host/lib/host';
 import { toUserMessage } from '@/lib/user-error-message';
 import { AGI_WORK_FEEDBACK_LABEL, TASK_LABEL } from '../../lib/agi-work';
+import { SavedFeedbackNotice, UnsentFeedbackReports } from './UnsentFeedbackReports';
 
-type FeedbackKind = 'bug' | 'feature' | 'general';
-type SubmitState = 'idle' | 'submitting' | 'success' | 'error';
+type FeedbackKind = FeedbackReportType;
+type SubmitState = { state: 'idle' } | { state: 'submitting' } | SubmitResult;
 type FeedbackVariant = 'general' | 'safety-appeal' | 'task';
 
 const FEEDBACK_KINDS: Array<{ value: FeedbackKind; label: string }> = [
@@ -63,13 +72,7 @@ async function captureScreenToDataUrl(): Promise<string> {
     video.muted = true;
     await video.play();
     await new Promise((resolve) => window.setTimeout(resolve, CAPTURE_SETTLE_MS));
-    const canvas = document.createElement('canvas');
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-    const context = canvas.getContext('2d');
-    if (!context) throw new Error('Could not draw the capture');
-    context.drawImage(video, 0, 0);
-    return canvas.toDataURL('image/png');
+    return encodePicture(video, video.videoWidth, video.videoHeight);
   } finally {
     for (const track of stream.getTracks()) track.stop();
   }
@@ -102,20 +105,34 @@ export function ComposerFeedbackDialog({
   const [kind, setKind] = useState<FeedbackKind>('general');
   const [includeDiagnostics, setIncludeDiagnostics] = useState(true);
   const [message, setMessage] = useState('');
-  const [submitState, setSubmitState] = useState<SubmitState>('idle');
+  const [submission, setSubmission] = useState<SubmitState>({ state: 'idle' });
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [screenshotDropped, setScreenshotDropped] = useState(false);
+  const [identity] = useState(createDraftIdentity);
+  const sendingRef = useRef(false);
+  const onDesktop = useDesktopHost() !== null;
+  const isSubmitting = submission.state === 'submitting';
   const isSafetyAppeal = variant === 'safety-appeal';
   const isTaskFeedback = variant === 'task';
   const isBugReport = variant === 'general' && kind === 'bug';
 
+  useEffect(() => startFeedbackOutbox(), []);
+
+  useEffect(() => {
+    const asked = open && variant === 'general' ? takeRequestedFeedbackKind() : null;
+    if (asked) setKind(asked);
+  }, [open, variant]);
+
+  // What became of a report that was still being sent when the form was closed is shown the next
+  // time it opens, and until then the form cannot send it a second time.
   const [wasOpen, setWasOpen] = useState(open);
+  const [closedWhileSending, setClosedWhileSending] = useState(false);
   if (open !== wasOpen) {
     setWasOpen(open);
-    if (open) {
-      setSubmitState('idle');
+    if (!open) {
+      setClosedWhileSending(isSubmitting);
+    } else if (!isSubmitting && !closedWhileSending) {
+      setSubmission({ state: 'idle' });
       setErrorMessage(null);
-      setScreenshotDropped(false);
     }
   }
 
@@ -132,7 +149,7 @@ export function ComposerFeedbackDialog({
       return;
     }
     try {
-      setScreenshot(await readFileAsDataUrl(file));
+      setScreenshot(await fitPicture(await readFileAsDataUrl(file)));
       setErrorMessage(null);
     } catch (error) {
       setErrorMessage(toUserMessage(error, 'Could not read the image.'));
@@ -157,75 +174,49 @@ export function ComposerFeedbackDialog({
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const trimmedMessage = message.trim();
-    const submittedScreenshot = screenshot;
-    if (!trimmedMessage || submitState === 'submitting' || captureState === 'capturing') return;
+    const submittedScreenshot = isSafetyAppeal ? null : screenshot;
+    if (!trimmedMessage || sendingRef.current || captureState === 'capturing') return;
 
-    setSubmitState('submitting');
+    sendingRef.current = true;
+    setSubmission({ state: 'submitting' });
     setErrorMessage(null);
 
+    let result: SubmitResult;
     try {
-      const csrfToken = await getCsrfToken();
-      const selectedKind = isSafetyAppeal
-        ? 'Incorrect safety refusal'
-        : isTaskFeedback
-          ? TASK_LABEL
-          : (FEEDBACK_KINDS.find((option) => option.value === kind)?.label ?? 'Feedback');
-      const response = await fetch('/api/feedback', {
-        method: 'POST',
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-csrf-token': csrfToken,
+      result = await submitReport({
+        identity: identity.identify(trimmedMessage, submittedScreenshot, kind),
+        label: isSafetyAppeal
+          ? 'Incorrect safety refusal'
+          : isTaskFeedback
+            ? TASK_LABEL
+            : (FEEDBACK_KINDS.find((option) => option.value === kind)?.label ?? 'Feedback'),
+        ...(isSafetyAppeal ? {} : { type: kind }),
+        message: trimmedMessage,
+        screenshot: submittedScreenshot,
+        conversationId,
+        withDiagnostics: isBugReport && includeDiagnostics,
+        facts: {
+          ...(isSafetyAppeal ? { feedback_context: 'safety_refusal' } : {}),
+          ...(isTaskFeedback ? { feedback_context: 'task_feedback' } : {}),
+          ...(isTaskFeedback && runId ? { run_id: runId } : {}),
+          ...((isSafetyAppeal || isTaskFeedback) && messageId ? { message_id: messageId } : {}),
+          ...(isSafetyAppeal && finishReason ? { finish_reason: finishReason } : {}),
         },
-        body: JSON.stringify({
-          subject: `${selectedKind} · Web chat`,
-          message: trimmedMessage,
-          metadata: {
-            source: 'web',
-            platform: 'web',
-            version: process.env['NEXT_PUBLIC_APP_VERSION'] ?? 'unknown',
-            user_agent: navigator.userAgent,
-            page_path: window.location.pathname,
-            ...(conversationId ? { conversation_id: conversationId } : {}),
-            ...(isSafetyAppeal ? { feedback_context: 'safety_refusal' } : {}),
-            ...(isTaskFeedback ? { feedback_context: 'task_feedback' } : {}),
-            ...(isTaskFeedback && runId ? { run_id: runId } : {}),
-            ...((isSafetyAppeal || isTaskFeedback) && messageId ? { message_id: messageId } : {}),
-            ...(isSafetyAppeal && finishReason ? { finish_reason: finishReason } : {}),
-            ...(variant === 'general' ? { type: kind } : {}),
-          },
-          ...(submittedScreenshot && !isSafetyAppeal
-            ? { screenshot: { data_url: submittedScreenshot } }
-            : {}),
-          ...(isBugReport && includeDiagnostics
-            ? { diagnostics: collectDiagnostics({ surface: 'web', conversationId }) }
-            : {}),
-        }),
       });
-
-      if (!response.ok) {
-        const body = (await response.json().catch(() => null)) as {
-          error?: { message?: string } | string;
-          message?: string;
-        } | null;
-        const serverMessage =
-          typeof body?.error === 'string'
-            ? body.error
-            : (body?.error?.message ?? body?.message ?? null);
-        throw new Error(serverMessage || 'Could not send feedback. Please try again.');
-      }
-
-      const receipt = (await response.json().catch(() => null)) as {
-        screenshot_stored?: boolean;
-      } | null;
-      setScreenshotDropped(Boolean(submittedScreenshot) && receipt?.screenshot_stored === false);
-      setSubmitState('success');
-      setMessage((current) => (current.trim() === trimmedMessage ? '' : current));
-      setScreenshot((current) => (current === submittedScreenshot ? null : current));
     } catch (error) {
-      setSubmitState('error');
-      setErrorMessage(toUserMessage(error, 'Could not send feedback. Please try again.'));
+      result = { state: 'failed', message: toUserMessage(error, FEEDBACK_SEND_FAILED) };
+    } finally {
+      sendingRef.current = false;
     }
+
+    setSubmission(result);
+    if (result.state === 'failed') {
+      setErrorMessage(result.message);
+      return;
+    }
+    identity.settle();
+    setMessage((current) => (current.trim() === trimmedMessage ? '' : current));
+    setScreenshot((current) => (current === submittedScreenshot ? null : current));
   };
 
   return (
@@ -273,18 +264,25 @@ export function ComposerFeedbackDialog({
             </DialogDescription>
           </DialogHeader>
 
-          {submitState === 'success' ? (
+          {submission.state === 'sent' || submission.state === 'saved' ? (
             <div className="space-y-4 py-2">
-              <p role="status" className="text-sm text-foreground">
-                {isSafetyAppeal
-                  ? 'Thanks, your report was recorded.'
-                  : 'Thanks, your feedback was sent.'}
-              </p>
-              {screenshotDropped ? (
-                <p role="status" className="text-sm text-muted-foreground">
-                  Your note was sent, but your screenshot could not be stored and was not attached.
-                </p>
-              ) : null}
+              {submission.state === 'saved' ? (
+                <SavedFeedbackNotice {...submission} />
+              ) : (
+                <>
+                  <p role="status" className="text-sm text-foreground">
+                    {isSafetyAppeal
+                      ? 'Thanks, your report was recorded.'
+                      : 'Thanks, your feedback was sent.'}
+                  </p>
+                  {submission.screenshotLost ? (
+                    <p role="status" className="text-sm text-muted-foreground">
+                      Your note was sent, but your screenshot could not be stored and was not
+                      attached.
+                    </p>
+                  ) : null}
+                </>
+              )}
               <div className="flex justify-end">
                 <Button type="button" onClick={() => setOpen(false)}>
                   Done
@@ -293,7 +291,8 @@ export function ComposerFeedbackDialog({
             </div>
           ) : (
             <form className="space-y-4" onSubmit={(event) => void handleSubmit(event)}>
-              <fieldset disabled={submitState === 'submitting'} className="min-w-0 space-y-4">
+              {variant === 'general' ? <UnsentFeedbackReports /> : null}
+              <fieldset disabled={isSubmitting} className="min-w-0 space-y-4">
                 {!isSafetyAppeal ? (
                   <fieldset className="space-y-2">
                     <legend className="text-sm font-medium text-foreground">Feedback type</legend>
@@ -390,7 +389,7 @@ export function ComposerFeedbackDialog({
                       if (errorMessage) setErrorMessage(null);
                     }}
                     required
-                    maxLength={10_000}
+                    maxLength={FEEDBACK_REPORT_MESSAGE_MAX}
                     rows={6}
                     autoFocus
                     placeholder={
@@ -406,6 +405,9 @@ export function ComposerFeedbackDialog({
                       : isTaskFeedback
                         ? "We include your app version, browser type, current AGI page, this task run's identifiers and, when a conversation is open, its ID. Your prompt and conversation content are not attached."
                         : 'We include your app version, browser type, current AGI page and, when a conversation is open, its ID. Your prompt and conversation content are not attached.'}
+                    {onDesktop
+                      ? ' In the desktop app we also include your operating system, its version and your processor type.'
+                      : null}
                   </p>
                 </div>
 
@@ -434,10 +436,8 @@ export function ComposerFeedbackDialog({
                 </Button>
                 <Button
                   type="submit"
-                  disabled={
-                    !message.trim() || submitState === 'submitting' || captureState === 'capturing'
-                  }
-                  isLoading={submitState === 'submitting'}
+                  disabled={!message.trim() || isSubmitting || captureState === 'capturing'}
+                  isLoading={isSubmitting}
                 >
                   {isSafetyAppeal ? 'Submit report' : 'Send feedback'}
                 </Button>

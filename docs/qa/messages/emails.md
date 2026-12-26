@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 Every email the web product sends, what makes it go out, its subject and what it must say. The local stack sends no email unless a test mail key is set, so reading the mail is BLOCKED there; the action on screen and the absence of a send are still tested. Never point a test at a real person's address.
 
@@ -59,6 +59,7 @@ Every email the web product sends, what makes it go out, its subject and what it
 - `email:web/partners-apply-handle-apply`
 - `email:web/privacy-requests-alert-operators`
 - `email:web/invitation-email-invitation-email`
+- `email:web/analyze-report-job-raise-alert`
 
 ## Flow MSG-EMAIL-01: Scheduled tasks, data export and security mail to a person
 
@@ -316,7 +317,7 @@ Take a screenshot of the whole window, and write the step number, what you saw w
 
 ## Flow MSG-EMAIL-05: Operator alerts, form notices, billing notices and invitations that need more than this Mac
 
-Covers: `email:web/api-copyright-notice-alert-operators`, `email:web/cron-enforce-billing-collection-owner-notice-content`, `email:web/cron-enforce-billing-collection-internal-notice-content`, `email:web/cron-evaluate-model-rollout`, `email:web/cron-evaluate-slo-burn-page`, `email:web/cron-evaluate-slo-burn-anomaly-page`, `email:web/cron-evaluate-slo-burn-report-anomalies`, `email:web/cron-evaluate-slo-burn`, `email:web/cron-health-probe-alert`, `email:web/cron-health-probe-dispatch-alert`, `email:web/cron-page-security-anomalies-page`, `email:web/cron-reconcile-billed-plans-report`, `email:web/cron-reconcile-billed-plans`, `email:web/cron-reconcile-credits-drift-alert`, `email:web/cron-reconcile-credits-stripe-divergence-alert`, `email:web/cron-reconcile-credits`, `email:web/partners-apply-handle-apply`, `email:web/privacy-requests-alert-operators`, `email:web/invitation-email-invitation-email`
+Covers: `email:web/api-copyright-notice-alert-operators`, `email:web/cron-enforce-billing-collection-owner-notice-content`, `email:web/cron-enforce-billing-collection-internal-notice-content`, `email:web/cron-evaluate-model-rollout`, `email:web/cron-evaluate-slo-burn-page`, `email:web/cron-evaluate-slo-burn-anomaly-page`, `email:web/cron-evaluate-slo-burn-report-anomalies`, `email:web/cron-evaluate-slo-burn`, `email:web/cron-health-probe-alert`, `email:web/cron-health-probe-dispatch-alert`, `email:web/cron-page-security-anomalies-page`, `email:web/cron-reconcile-billed-plans-report`, `email:web/cron-reconcile-billed-plans`, `email:web/cron-reconcile-credits-drift-alert`, `email:web/cron-reconcile-credits-stripe-divergence-alert`, `email:web/cron-reconcile-credits`, `email:web/partners-apply-handle-apply`, `email:web/privacy-requests-alert-operators`, `email:web/invitation-email-invitation-email`, `email:web/analyze-report-job-raise-alert`
 
 First run: to confirm
 
@@ -336,20 +337,21 @@ First run: to confirm
 | 4 | Look | BLOCKED. Operator alerts: "[AGI WARNING] (place) model rollout regression", "[AGI WARNING] (place) billed plan divergence · (count) / (total)", "[AGI WARNING] (place) credit settlement drift · (count) terminal", "[AGI WARNING] (place) Stripe subscription divergence · (count) / (total)" | 60 s |
 | 5 | Look | BLOCKED. Service alerts: "[AGI (level)] (place) error budget burning · (name)", "[AGI (level)] (place) cost or latency left its baseline · (name)", "[AGI (level)] (place) health (state) · (name)", "[AGI (level)] (place) security anomaly · (name)" | 60 s |
 | 6 | Look | BLOCKED. Form alerts: "[AGI IP] " notice words, "[AGI partners] " an application, "[AGI DPDP] " a level " data-rights request " and a number | 60 s |
+| 7 | Look | BLOCKED. A report sorted as a security problem alerts the operator: "[AGI CRITICAL] " or "[AGI WARNING] ", the problem's number and " was reported as a security problem", with "Problem:" and the number, "A report was sorted as a security problem. Its description is only in the console, under Product improvement." and "Follow docs/runbooks/incident-response.md.". Nothing the person wrote is in it | 60 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 7 | Loading | Look | BLOCKED. A message arrives within a few minutes of its job | 300 s |
-| 8 | Repeated press | Look | BLOCKED. Each event sends one message, not one for each run of the job | 300 s |
-| 9 | Session ends while idle | Look | Sending needs no one signed in; the jobs run on the server | 2 s |
-| 10 | Session ends mid-action | Look | An invitation already sent stays sent if the sender's session ends | 2 s |
-| 11 | Input limits | Look | BLOCKED. A workspace name with emoji and `<b>` shows as text in the subject and body | 60 s |
-| 12 | Empty | Look | BLOCKED. A quiet day sends no alert at all | 60 s |
-| 13 | Error | Look | BLOCKED. A mail service that refuses is logged by the server and does not break the page that caused it | 60 s |
-| 14 | Offline | Look | Offline testing does not apply to the server's mail; a browser that is offline cannot send an invitation | 2 s |
-| 15 | Refresh | Look | A reload of any page sends no mail again | 2 s |
+| 8 | Loading | Look | BLOCKED. A message arrives within a few minutes of its job | 300 s |
+| 9 | Repeated press | Look | BLOCKED. Each event sends one message, not one for each run of the job | 300 s |
+| 10 | Session ends while idle | Look | Sending needs no one signed in; the jobs run on the server | 2 s |
+| 11 | Session ends mid-action | Look | An invitation already sent stays sent if the sender's session ends | 2 s |
+| 12 | Input limits | Look | BLOCKED. A workspace name with emoji and `<b>` shows as text in the subject and body | 60 s |
+| 13 | Empty | Look | BLOCKED. A quiet day sends no alert at all | 60 s |
+| 14 | Error | Look | BLOCKED. A mail service that refuses is logged by the server and does not break the page that caused it | 60 s |
+| 15 | Offline | Look | Offline testing does not apply to the server's mail; a browser that is offline cannot send an invitation | 2 s |
+| 16 | Refresh | Look | A reload of any page sends no mail again | 2 s |
 
 ### Pass
 

@@ -299,6 +299,15 @@ const STORAGE: StorageRow[] = [
     source: 'shared/utils/browser-utils.ts',
   },
   {
+    key: 'agi.feedback-report',
+    store: 'Local storage',
+    holds:
+      'Feedback you sent that has not reached us yet: your text, a screenshot if it was small enough, the diagnostics you attached, what your report says about your app and device, and the id of your account, so that it is sent and shown for nobody else. The key ends with the id of the report.',
+    clearedBy:
+      'Reaching us, deleting it in the feedback form, signing out, or clearing site data. After fourteen days it is removed the next time the app is opened here.',
+    source: 'lib/feedback/unsent-reports.ts',
+  },
+  {
     key: 'Everything else, under an agi or agiworkforce prefix',
     store: 'Local storage',
     holds:

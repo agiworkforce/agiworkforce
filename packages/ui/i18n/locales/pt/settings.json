@@ -267,5 +267,22 @@
       "title": "O {{code}} não abriu",
       "body": "Ele está em execução, mas não aceitou esta janela. Tente novamente."
     }
+  },
+  "feedbackReport": {
+    "attached": "Enviado com o seu relato: {{facts}}.",
+    "diagnosticsLabel": "Anexar diagnóstico",
+    "diagnostics": "Anexar diagnóstico: idioma, fuso horário, tamanho da tela, tipo de dispositivo e modo do app. Suas conversas e seus arquivos não são incluídos.",
+    "waiting": "Um relato que você escreveu antes está salvo neste dispositivo. O app o envia quando puder.",
+    "savedTitle": "Salvo neste dispositivo",
+    "savedBody": "Não foi possível enviar o seu relato agora. O app o envia quando a conexão voltar.",
+    "limitTitle": "Limite por hora atingido",
+    "limitKept": "Você enviou muitos relatos na última hora. Este está salvo neste dispositivo e o app o envia mais tarde.",
+    "limitTryLater": "Você enviou muitos relatos na última hora. Tente novamente mais tarde.",
+    "refused": "Este relato não foi aceito. Remova a imagem ou encurte o texto e tente novamente.",
+    "queueFull": "Este dispositivo já tem {{limit}} relatos não enviados. Conecte-se à internet para que sejam enviados e tente novamente.",
+    "sentTitle": "Obrigado",
+    "sentBody": "Seu feedback foi enviado.",
+    "notSentTitle": "Feedback não enviado",
+    "notSentBody": "Verifique sua conexão e tente novamente."
   }
 }

@@ -267,5 +267,22 @@
       "title": "{{code}} did not open",
       "body": "It is running but did not accept this window. Try again."
     }
+  },
+  "feedbackReport": {
+    "attached": "Sent with your report: {{facts}}.",
+    "diagnosticsLabel": "Attach diagnostics",
+    "diagnostics": "Attach diagnostics: language, time zone, screen size, device type and app mode. Your chats and files are not included.",
+    "waiting": "A report you wrote earlier is saved on this device. The app sends it when it can.",
+    "savedTitle": "Saved on this device",
+    "savedBody": "Your report could not be sent right now. The app sends it when the connection is back.",
+    "limitTitle": "Hourly limit reached",
+    "limitKept": "You have sent a lot of reports in the last hour. This one is saved on this device, and the app sends it later.",
+    "limitTryLater": "You have sent a lot of reports in the last hour. Try again later.",
+    "refused": "This report was not accepted. Remove the picture or shorten the text, then try again.",
+    "queueFull": "This device already holds {{limit}} unsent reports. Connect to the internet so they can go out, then try again.",
+    "sentTitle": "Thank you",
+    "sentBody": "Your feedback has been submitted.",
+    "notSentTitle": "Feedback not sent",
+    "notSentBody": "Check your connection and try again."
   }
 }

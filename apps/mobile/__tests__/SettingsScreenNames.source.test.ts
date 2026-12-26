@@ -119,7 +119,7 @@ const PAIRS: Array<{
       usage: 'label: FEEDBACK_SCREEN_TITLE,',
     },
     screens: [
-      { file: 'src/features/feedback/index.tsx', usage: ': FEEDBACK_SCREEN_TITLE}' },
+      { file: 'src/features/feedback/FeedbackForm.tsx', usage: ': FEEDBACK_SCREEN_TITLE}' },
       { file: 'app/(app)/about.tsx', usage: 'accessibilityLabel={FEEDBACK_SCREEN_TITLE}' },
       { file: 'app/(app)/about.tsx', usage: '{FEEDBACK_SCREEN_TITLE}\n' },
     ],

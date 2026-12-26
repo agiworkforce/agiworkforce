@@ -3,7 +3,9 @@
 import { useId, useState, type FormEvent } from 'react';
 import { Button, Textarea } from '@agiworkforce/ui';
 import { ThumbsDown, ThumbsUp } from 'lucide-react';
-import { addCsrfHeaders } from '@/lib/client/csrf';
+import { createDraftIdentity, type ReportIdentity } from '@/lib/feedback/report-identity';
+import { describeReportingClient } from '@/lib/feedback/reporting-client';
+import { postFeedback } from '@/lib/feedback/post';
 
 type Rating = 'up' | 'down';
 type SendState = 'idle' | 'sending' | 'sent' | 'failed';
@@ -23,28 +25,26 @@ interface ArticleFeedbackProps {
   path: string;
 }
 
-async function postFeedback(body: {
-  subject: string;
-  message: string;
-  path: string;
-  rating?: Rating;
-}): Promise<void> {
-  const response = await fetch('/api/feedback', {
-    method: 'POST',
-    credentials: 'include',
-    headers: await addCsrfHeaders({ 'Content-Type': 'application/json' }),
-    body: JSON.stringify({
-      subject: body.subject,
-      message: body.message,
-      metadata: {
-        source: 'web',
-        platform: 'web',
-        version: process.env['NEXT_PUBLIC_APP_VERSION'] ?? 'unknown',
-        user_agent: navigator.userAgent,
-        page_path: body.path,
-        ...(body.rating ? { rating: body.rating } : {}),
-      },
-    }),
+async function sendArticleFeedback(
+  identity: ReportIdentity,
+  body: { subject: string; message: string; path: string; rating?: Rating },
+): Promise<void> {
+  const origin = await describeReportingClient();
+  const response = await postFeedback({
+    report_id: identity.reportId,
+    occurred_at: identity.occurredAt,
+    subject: body.subject,
+    message: body.message,
+    metadata: {
+      source: origin.source,
+      platform: origin.platform,
+      version: origin.version,
+      user_agent: origin.userAgent,
+      client: origin.client,
+      page_path: body.path,
+      feedback_context: 'article_feedback',
+      ...(body.rating ? { rating: body.rating } : {}),
+    },
   });
   if (!response.ok) throw new Error(`Feedback request failed with ${response.status}`);
 }
@@ -55,6 +55,8 @@ export function ArticleFeedback({ articleId, articleTitle, path }: ArticleFeedba
   const [ratingState, setRatingState] = useState<SendState>('idle');
   const [comment, setComment] = useState('');
   const [commentState, setCommentState] = useState<SendState>('idle');
+  const [voteIdentity] = useState(createDraftIdentity);
+  const [commentIdentity] = useState(createDraftIdentity);
   const subjectTitle = articleTitle.slice(0, SUBJECT_TITLE_MAX_CHARS);
   const trimmedComment = comment.trim();
   const voted = ratingState === 'sent' && rating !== null;
@@ -63,7 +65,7 @@ export function ArticleFeedback({ articleId, articleTitle, path }: ArticleFeedba
     if (ratingState === 'sending' || voted) return;
     setRatingState('sending');
     try {
-      await postFeedback({
+      await sendArticleFeedback(voteIdentity.identify(next), {
         subject: `Help article rated ${RATING_LABELS[next].toLowerCase()}: ${subjectTitle}`,
         message: `${RATING_LABELS[next]}: ${articleId}`,
         path,
@@ -81,7 +83,7 @@ export function ArticleFeedback({ articleId, articleTitle, path }: ArticleFeedba
     if (!rating || !trimmedComment || commentState === 'sending') return;
     setCommentState('sending');
     try {
-      await postFeedback({
+      await sendArticleFeedback(commentIdentity.identify(trimmedComment), {
         subject: `Help article comment (${RATING_LABELS[rating].toLowerCase()}): ${subjectTitle}`,
         message: trimmedComment,
         path,

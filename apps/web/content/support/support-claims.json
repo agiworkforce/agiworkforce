@@ -8873,6 +8873,52 @@
       ]
     },
     {
+      "id": "report-kept-when-agi-cannot-take-it",
+      "doc": "report-a-problem",
+      "section": "When you are offline",
+      "kind": "prose",
+      "sentence": "The same happens when AGI cannot take it for a moment.",
+      "implementation": [
+        "apps/web/lib/feedback/submit.ts#submitReport",
+        "apps/web/lib/feedback/outbox.ts#keepForLater"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/features/chat/components/Composer/ComposerFeedbackDialog.test.tsx",
+          "name": "is kept when the server is in trouble, and says so"
+        }
+      ]
+    },
+    {
+      "id": "report-queue-limits-and-author",
+      "doc": "report-a-problem",
+      "section": "When you are offline",
+      "kind": "prose",
+      "sentence": "Up to 20 reports wait for up to 14 days, only under the account that wrote them.",
+      "implementation": [
+        "apps/web/lib/feedback/unsent-reports.ts#keepUnsentReport",
+        "packages/contracts/cloud-contracts/src/feedback-report.ts#FEEDBACK_REPORT_QUEUE_MAX"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/lib/feedback/__tests__/outbox.test.ts",
+          "name": "are no more than one installation may keep"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/feedback/__tests__/outbox.test.ts",
+          "name": "are left alone once too old to describe the product"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/feedback/__tests__/outbox.test.ts",
+          "name": "are sent only for the account that wrote them"
+        }
+      ]
+    },
+    {
       "id": "report-includes-version-browser-and-page",
       "doc": "report-a-problem",
       "section": "What a bug report includes",

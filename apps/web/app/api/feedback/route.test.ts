@@ -108,17 +108,49 @@ vi.mock('@/lib/server/object-storage', async (importOriginal) => ({
   deletePrivateObject: feedbackRouteMocks.deletePrivateObject,
 }));
 
+const { queueReportAnalysis } = vi.hoisted(() => ({
+  queueReportAnalysis: vi.fn(async (..._args: unknown[]) => undefined),
+}));
+vi.mock('@/lib/improvement/intake', () => ({ queueReportAnalysis }));
+
 import { DELETE, POST } from './route';
 import { logger } from '@/lib/logger';
 import { withRateLimit } from '@/lib/rate-limit';
 import {
   CHROME_RESPONSE_RATING_MESSAGE,
+  feedbackReportBody,
   MOBILE_RESPONSE_RATING_MESSAGE,
   responseRatingFeedbackBody,
   RESPONSE_RATING_COMMENT_MAX_CHARS,
   RESPONSE_RATING_MESSAGE_MAX_CHARS,
   WEB_RESPONSE_RATING_MESSAGE,
 } from '@agiworkforce/cloud-contracts';
+
+const STORED_ID = '00000000-0000-4000-8000-000000000001';
+
+/** Answers an insert with the row it made, as the database does. */
+async function answerInsert(sql: string): Promise<unknown[]> {
+  return /^\s*insert into public\.feedback\s/.test(sql) ? [{ id: STORED_ID }] : [];
+}
+
+/** Every statement that reached the database, whichever way it was sent, in order. */
+function statements(): Array<[string, unknown[]]> {
+  return [feedbackRouteMocks.query, feedbackRouteMocks.execute]
+    .flatMap((mock) =>
+      mock.mock.calls.map((call, index) => ({
+        call: call as [string, unknown[]],
+        order: mock.mock.invocationCallOrder[index] as number,
+      })),
+    )
+    .sort((a, b) => a.order - b.order)
+    .map(({ call }) => call);
+}
+
+function insertedParams(): unknown[] {
+  const insert = statements().find(([sql]) => /^\s*insert into public\.feedback\s/.test(sql));
+  if (!insert) throw new Error('No report was stored');
+  return insert[1];
+}
 
 function request(body: unknown) {
   return new Request('http://localhost:3000/api/feedback', {
@@ -166,7 +198,7 @@ function feedbackTable(rows: StoredFeedback[] = []): StoredFeedback[] {
       rows.splice(0, rows.length, ...kept);
       return removed;
     }
-    if (/^\s*insert into public\.feedback \(user_id, subject, message, metadata\)/.test(sql)) {
+    if (/^\s*insert into public\.feedback\s/.test(sql)) {
       rows.push({
         user_id: params[0] as string | null,
         subject: String(params[1]),
@@ -180,7 +212,7 @@ function feedbackTable(rows: StoredFeedback[] = []): StoredFeedback[] {
   feedbackRouteMocks.execute.mockImplementation(run);
   feedbackRouteMocks.query.mockImplementation(async (sql: string, params?: unknown[]) => {
     await run(sql, params);
-    return [];
+    return answerInsert(sql);
   });
   return rows;
 }
@@ -193,7 +225,7 @@ describe('POST /api/feedback', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     feedbackRouteMocks.optionalUser.mockResolvedValue({ userId: 'user-web' });
-    feedbackRouteMocks.query.mockResolvedValue([]);
+    feedbackRouteMocks.query.mockImplementation(answerInsert);
   });
 
   it('stores web composer feedback with bounded diagnostic metadata', async () => {
@@ -220,11 +252,11 @@ describe('POST /api/feedback', () => {
         'Something is broken · Web chat',
         'The artifact did not refresh.',
         expect.stringContaining('"source":"web"'),
+        null,
+        null,
       ],
     );
-    expect(feedbackRouteMocks.query.mock.calls[0]?.[1]?.[3]).toContain(
-      '"conversation_id":"conversation-7"',
-    );
+    expect(insertedParams()[3]).toContain('"conversation_id":"conversation-7"');
   });
 
   it("stores a signed-in caller's feedback through a connection scoped to that caller", async () => {
@@ -256,7 +288,7 @@ describe('POST /api/feedback', () => {
 
     expect(response.status).toBe(200);
     expect(feedbackRouteMocks.claimScope).not.toHaveBeenCalled();
-    expect(feedbackRouteMocks.query.mock.calls[0]?.[1]?.[0]).toBeNull();
+    expect(insertedParams()[0]).toBeNull();
   });
 
   it('counts general feedback against the feedback limit', async () => {
@@ -281,7 +313,7 @@ describe('POST /api/feedback', () => {
     );
 
     expect(response.status).toBe(200);
-    expect(String(feedbackRouteMocks.query.mock.calls[0]?.[1]?.[3])).toContain('"source":"chrome"');
+    expect(String(insertedParams()[3])).toContain('"source":"chrome"');
   });
 
   it('keeps existing desktop payloads backward compatible', async () => {
@@ -299,7 +331,7 @@ describe('POST /api/feedback', () => {
     );
 
     expect(response.status).toBe(200);
-    const metadata = String(feedbackRouteMocks.query.mock.calls[0]?.[1]?.[3]);
+    const metadata = String(insertedParams()[3]);
     expect(metadata).toContain('"source":"desktop"');
     expect(metadata).toContain('"claimed_user_id":"untrusted-client-id"');
   });
@@ -324,7 +356,7 @@ describe('POST /api/feedback', () => {
     );
 
     expect(response.status).toBe(200);
-    const metadata = String(feedbackRouteMocks.query.mock.calls[0]?.[1]?.[3]);
+    const metadata = String(insertedParams()[3]);
     expect(metadata).toContain('"feedback_context":"safety_refusal"');
     expect(metadata).toContain('"message_id":"assistant-4"');
     expect(metadata).toContain('"finish_reason":"refusal"');
@@ -367,8 +399,12 @@ describe('POST /api/feedback', () => {
     );
 
     expect(response.status).toBe(200);
-    const [, storedSubject, storedMessage, storedMetadata] = feedbackRouteMocks.query.mock
-      .calls[0]?.[1] as [string | null, string, string, string];
+    const [, storedSubject, storedMessage, storedMetadata] = insertedParams() as [
+      string | null,
+      string,
+      string,
+      string,
+    ];
 
     expect(storedSubject).not.toContain(apiKey);
     expect(storedSubject).toContain('[redacted:api-key]');
@@ -450,7 +486,11 @@ describe('POST /api/feedback', () => {
     it('confirms the screenshot was stored', async () => {
       const response = await POST(withScreenshot());
 
-      await expect(response.json()).resolves.toEqual({ success: true, screenshot_stored: true });
+      await expect(response.json()).resolves.toEqual({
+        success: true,
+        id: STORED_ID,
+        screenshot_stored: true,
+      });
     });
 
     it('tells the sender the screenshot was not stored when private storage is unavailable', async () => {
@@ -461,7 +501,11 @@ describe('POST /api/feedback', () => {
       expect(response.status).toBe(200);
       expect(feedbackRouteMocks.putPrivateObject).not.toHaveBeenCalled();
       expect(feedbackRouteMocks.query).toHaveBeenCalledTimes(1);
-      await expect(response.json()).resolves.toEqual({ success: true, screenshot_stored: false });
+      await expect(response.json()).resolves.toEqual({
+        success: true,
+        id: STORED_ID,
+        screenshot_stored: false,
+      });
     });
 
     it('says nothing about a screenshot when none was sent', async () => {
@@ -473,7 +517,7 @@ describe('POST /api/feedback', () => {
         }),
       );
 
-      await expect(response.json()).resolves.toEqual({ success: true });
+      await expect(response.json()).resolves.toEqual({ success: true, id: STORED_ID });
     });
 
     beforeEach(() => {
@@ -481,11 +525,22 @@ describe('POST /api/feedback', () => {
       feedbackRouteMocks.execute.mockResolvedValue(1);
     });
 
-    const failStatement = (fragment: string) =>
+    const failStatement = (...fragments: string[]) => {
+      const refuse = (sql: string) => {
+        if (fragments.some((fragment) => sql.includes(fragment))) {
+          throw new Error('connection refused');
+        }
+      };
       feedbackRouteMocks.execute.mockImplementation(async (sql: string) => {
-        if (sql.includes(fragment)) throw new Error('connection refused');
+        refuse(sql);
         return 1;
       });
+      feedbackRouteMocks.query.mockImplementation(async (sql: string) => {
+        refuse(sql);
+        return answerInsert(sql);
+      });
+    };
+    const INSERT_REPORT = 'insert into public.feedback\n';
 
     it('writes the cleanup record before the upload and clears it with the report', async () => {
       const response = await POST(withScreenshot());
@@ -502,10 +557,14 @@ describe('POST /api/feedback', () => {
         feedbackRouteMocks.putPrivateObject.mock.invocationCallOrder[0] as number,
       );
       expect(feedbackRouteMocks.scopedDb.transaction).toHaveBeenCalledTimes(1);
-      const [, insertSql, clearSql] = feedbackRouteMocks.execute.mock.calls.map(([sql]) => sql);
-      expect(insertSql).toContain('insert into public.feedback ');
+      const [, [insertSql], [clearSql, clearParams]] = statements() as [
+        unknown,
+        [string],
+        [string, unknown[]],
+      ];
+      expect(insertSql).toContain(INSERT_REPORT);
       expect(clearSql).toContain('delete from public.feedback_screenshot_cleanups');
-      expect(feedbackRouteMocks.execute.mock.calls[2]?.[1]).toEqual([uploaded]);
+      expect(clearParams).toEqual([uploaded]);
     });
 
     it('records a signed-out screenshot with no owner on the owner connection', async () => {
@@ -522,7 +581,7 @@ describe('POST /api/feedback', () => {
     });
 
     it('deletes the uploaded screenshot and its record when the insert fails', async () => {
-      failStatement('insert into public.feedback ');
+      failStatement(INSERT_REPORT);
 
       const response = await POST(withScreenshot());
 
@@ -552,7 +611,7 @@ describe('POST /api/feedback', () => {
     });
 
     it('leaves the cleanup record for the sweep when the delete also fails', async () => {
-      failStatement('insert into public.feedback ');
+      failStatement(INSERT_REPORT);
       feedbackRouteMocks.deletePrivateObject.mockRejectedValueOnce(new Error('storage down'));
 
       const response = await POST(withScreenshot());
@@ -570,13 +629,7 @@ describe('POST /api/feedback', () => {
     });
 
     it('still reports the failed submission when the record cannot be cleared after the delete', async () => {
-      feedbackRouteMocks.execute.mockImplementation(async (sql: string) => {
-        if (sql.includes('insert into public.feedback ')) throw new Error('connection refused');
-        if (sql.includes('delete from public.feedback_screenshot_cleanups')) {
-          throw new Error('connection refused');
-        }
-        return 1;
-      });
+      failStatement(INSERT_REPORT, 'delete from public.feedback_screenshot_cleanups');
 
       const response = await POST(withScreenshot());
 
@@ -588,20 +641,24 @@ describe('POST /api/feedback', () => {
       );
     });
 
-    it('discards the object and its record when the upload itself fails', async () => {
+    it('loses the picture and not the report when private storage does not take it', async () => {
       feedbackRouteMocks.putPrivateObject.mockRejectedValueOnce(new Error('storage down'));
 
       const response = await POST(withScreenshot());
 
-      expect(response.status).toBeGreaterThanOrEqual(500);
+      expect(response.status).toBe(200);
+      await expect(response.json()).resolves.toEqual({
+        success: true,
+        id: STORED_ID,
+        screenshot_stored: false,
+      });
       expect(feedbackRouteMocks.deletePrivateObject).toHaveBeenCalledTimes(1);
-      const [lastSql] = feedbackRouteMocks.execute.mock.calls.at(-1) as [string];
-      expect(lastSql).toContain('delete from public.feedback_screenshot_cleanups');
+      expect(String(insertedParams()[3])).not.toContain('screenshot_key');
       expect(
-        feedbackRouteMocks.execute.mock.calls.some(([sql]) =>
-          String(sql).includes('insert into public.feedback '),
+        statements().some(([sql]) =>
+          sql.includes('delete from public.feedback_screenshot_cleanups'),
         ),
-      ).toBe(false);
+      ).toBe(true);
     });
 
     it('drops the screenshot, not the report, when its cleanup record cannot be written', async () => {
@@ -611,12 +668,248 @@ describe('POST /api/feedback', () => {
 
       expect(response.status).toBe(200);
       expect(feedbackRouteMocks.putPrivateObject).not.toHaveBeenCalled();
-      await expect(response.json()).resolves.toEqual({ success: true, screenshot_stored: false });
+      await expect(response.json()).resolves.toEqual({
+        success: true,
+        id: STORED_ID,
+        screenshot_stored: false,
+      });
       expect(feedbackRouteMocks.query).toHaveBeenCalledWith(
-        expect.stringContaining('insert into public.feedback '),
+        expect.stringContaining(INSERT_REPORT),
         expect.any(Array),
       );
     });
+  });
+});
+
+describe('a report sent again', () => {
+  const report = (extra: Record<string, unknown> = {}, metadata: Record<string, unknown> = {}) =>
+    request({
+      report_id: 'browser-report-000001',
+      subject: 'Something is broken · Web chat',
+      message: 'The answer never finished.',
+      metadata: {
+        source: 'web',
+        type: 'bug',
+        platform: 'web',
+        version: '1.2.3',
+        user_agent: 'test browser',
+        ...metadata,
+      },
+      ...extra,
+    });
+
+  const alreadyStored = (hasScreenshot: boolean) =>
+    feedbackRouteMocks.query.mockImplementation(async (sql: string) =>
+      sql.includes('client_report_id = $2')
+        ? [{ id: 'first-row', has_screenshot: hasScreenshot }]
+        : [],
+    );
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    feedbackRouteMocks.afterResponse.splice(0);
+    feedbackRouteMocks.optionalUser.mockResolvedValue({ userId: 'user-web' });
+    feedbackRouteMocks.query.mockImplementation(answerInsert);
+    feedbackRouteMocks.execute.mockResolvedValue(1);
+  });
+
+  it('answers for the first row, mails nobody again and queues nothing', async () => {
+    alreadyStored(false);
+
+    const response = await POST(report());
+    await runAfterResponse();
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({ success: true, id: 'first-row' });
+    expect(feedbackRouteMocks.notifyTeamOfBugReport).not.toHaveBeenCalled();
+    expect(queueReportAnalysis).not.toHaveBeenCalled();
+  });
+
+  it('throws the second copy of the picture away and says what the first row holds', async () => {
+    alreadyStored(true);
+
+    const response = await POST(
+      report({
+        screenshot: { data_url: `data:image/png;base64,${Buffer.from('png').toString('base64')}` },
+      }),
+    );
+
+    await expect(response.json()).resolves.toEqual({
+      success: true,
+      id: 'first-row',
+      screenshot_stored: true,
+    });
+    const uploaded = feedbackRouteMocks.putPrivateObject.mock.calls[0]?.[0]?.key;
+    expect(feedbackRouteMocks.deletePrivateObject).toHaveBeenCalledWith(uploaded);
+  });
+
+  it('refuses an id that is not one', async () => {
+    const response = await POST(report({ report_id: 'short' }));
+    expect(response.status).toBe(400);
+    expect(feedbackRouteMocks.query).not.toHaveBeenCalled();
+  });
+
+  it('keeps the time it was written, never one ahead of now and none past two weeks', async () => {
+    const stored = async (occurredAt: unknown) => {
+      feedbackRouteMocks.query.mockClear();
+      const response = await POST(report({ occurred_at: occurredAt }));
+      expect(response.status).toBe(200);
+      return insertedParams()[5];
+    };
+    const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
+    const DAY = 24 * 60 * 60_000;
+
+    const yesterday = ago(DAY);
+    expect(await stored(yesterday)).toBe(yesterday);
+    expect(await stored(ago(15 * DAY))).toBeNull();
+    expect(await stored(ago(-60 * 60_000))).toBeNull();
+    expect(await stored('last tuesday')).toBeNull();
+    expect(await stored(1_700_000_000_000)).toBeNull();
+    const clockAhead = Date.parse(String(await stored(ago(-60_000))));
+    expect(clockAhead).toBeLessThanOrEqual(Date.now());
+  });
+
+  it('stores what the client says about itself and drops a description it cannot read', async () => {
+    const stored = async (client: unknown) => {
+      feedbackRouteMocks.query.mockClear();
+      await POST(report({}, { client }));
+      return (JSON.parse(String(insertedParams()[3])) as Record<string, unknown>)['client'];
+    };
+    expect(
+      await stored({
+        appVersion: '0.9.1',
+        os: 'macos',
+        arch: null,
+        component: 'settings.billing',
+        owner: 'Sam',
+      }),
+    ).toEqual({ appVersion: '0.9.1', os: 'macos', component: 'settings.billing' });
+    expect(await stored({ appVersion: { nested: true } })).toBeUndefined();
+    expect(await stored('macos')).toBeUndefined();
+  });
+
+  it('takes the shared body from the mobile app', async () => {
+    const response = await POST(
+      request(
+        feedbackReportBody({
+          reportId: '01a26f76-53ca-7000-91e4-dc96a868fb07',
+          occurredAt: new Date().toISOString(),
+          source: 'mobile',
+          type: 'bug',
+          subject: 'Bug report',
+          message: 'It froze',
+          platform: 'ios',
+          version: '0.0.1',
+          userAgent: 'AGI/0.0.1 iOS',
+          client: { appVersion: '0.0.1', appBuild: '42', os: 'ios', osVersion: '27.2' },
+        }),
+      ),
+    );
+
+    expect(response.status).toBe(200);
+    expect(insertedParams()[4]).toBe('01a26f76-53ca-7000-91e4-dc96a868fb07');
+    expect(JSON.parse(String(insertedParams()[3]))).toMatchObject({
+      source: 'mobile',
+      type: 'bug',
+      client: { appBuild: '42', os: 'ios' },
+    });
+  });
+
+  it('cuts a long user agent and an address with a query instead of refusing the report', async () => {
+    const response = await POST(
+      report(
+        {},
+        {
+          user_agent: 'x'.repeat(900),
+          platform: 'p'.repeat(300),
+          page_path: '/chat/conversation-7?share=secret-token#part',
+        },
+      ),
+    );
+
+    expect(response.status).toBe(200);
+    const metadata = JSON.parse(String(insertedParams()[3])) as Record<string, string>;
+    expect(metadata['user_agent']).toHaveLength(500);
+    expect(metadata['platform']).toHaveLength(100);
+    expect(metadata['page_path']).toBe('/chat/conversation-7');
+  });
+
+  describe('kept in a browser until it could be sent', () => {
+    it('is stored for the account that wrote it', async () => {
+      const response = await POST(report({ written_by: 'user-web' }));
+      expect(response.status).toBe(200);
+    });
+
+    it.each([
+      ['another account', { userId: 'user-other' }, 'user-web', 409],
+      ['an ended session', null, 'user-web', 401],
+      ['somebody signed in since a visitor wrote it', { userId: 'user-other' }, null, 409],
+    ])('is not stored under %s', async (_case, session, writtenBy, status) => {
+      feedbackRouteMocks.optionalUser.mockResolvedValue(session);
+
+      const response = await POST(report({ written_by: writtenBy }));
+
+      expect(response.status).toBe(status);
+      expect(feedbackRouteMocks.query).not.toHaveBeenCalled();
+      expect(feedbackRouteMocks.putPrivateObject).not.toHaveBeenCalled();
+    });
+
+    it('is a visitor\u2019s own while nobody is signed in', async () => {
+      feedbackRouteMocks.optionalUser.mockResolvedValue(null);
+      const response = await POST(report({ written_by: null }));
+      expect(response.status).toBe(200);
+      expect(insertedParams()[0]).toBeNull();
+    });
+  });
+});
+
+describe('what is queued for analysis', () => {
+  const metadata = { source: 'web', platform: 'web', version: '1', user_agent: 'test' };
+  const send = async (extra: Record<string, unknown>) => {
+    queueReportAnalysis.mockClear();
+    const response = await POST(
+      request({ subject: 's', message: 'm', metadata: { ...metadata, ...extra } }),
+    );
+    expect(response.status).toBe(200);
+    expect(queueReportAnalysis).not.toHaveBeenCalled();
+    await runAfterResponse();
+    return queueReportAnalysis.mock.calls;
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    feedbackRouteMocks.afterResponse.splice(0);
+    feedbackRouteMocks.optionalUser.mockResolvedValue({ userId: 'user-web' });
+    feedbackRouteMocks.query.mockImplementation(answerInsert);
+    feedbackRouteMocks.execute.mockResolvedValue(1);
+  });
+
+  it('is a report, after the answer, on the owner connection', async () => {
+    expect(await send({ type: 'bug' })).toEqual([
+      [feedbackRouteMocks.ownerDb, { feedbackId: STORED_ID }],
+    ]);
+  });
+
+  it('is a rating only when the person wrote something', async () => {
+    const rating = { feedback_context: 'response_rating', message_id: 'msg-1', rating: 'down' };
+    expect(await send(rating)).toEqual([]);
+    expect(await send({ ...rating, comment: 'The date is wrong.' })).toEqual([
+      [feedbackRouteMocks.ownerDb, { feedbackId: STORED_ID }],
+    ]);
+  });
+
+  it('is never a vote on a help article', async () => {
+    expect(await send({ feedback_context: 'article_feedback', rating: 'up' })).toEqual([]);
+  });
+
+  it('never fails the report, whatever becomes of it', async () => {
+    queueReportAnalysis.mockRejectedValue(new Error('no queue'));
+    await POST(request({ subject: 's', message: 'm', metadata: { ...metadata, type: 'general' } }));
+    await expect(runAfterResponse()).resolves.toBeUndefined();
+    expect(logger.error).toHaveBeenCalledWith(
+      expect.objectContaining({ feedbackId: STORED_ID }),
+      expect.stringContaining('was not queued for analysis'),
+    );
   });
 });
 
@@ -760,7 +1053,7 @@ describe('a bug report', () => {
 
     expect(response.status).toBe(200);
     expect(rows).toHaveLength(1);
-    expect(feedbackRouteMocks.afterResponse).toHaveLength(1);
+    expect(feedbackRouteMocks.notifyTeamOfBugReport).not.toHaveBeenCalled();
   });
 
   it('keeps the report and skips the email when the mail ceiling refuses it', async () => {
@@ -918,7 +1211,7 @@ describe('task feedback', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     feedbackRouteMocks.optionalUser.mockResolvedValue({ userId: 'user-web' });
-    feedbackRouteMocks.query.mockResolvedValue([]);
+    feedbackRouteMocks.query.mockImplementation(answerInsert);
   });
 
   it('stores the run the report is about', async () => {
@@ -939,12 +1232,7 @@ describe('task feedback', () => {
     );
 
     expect(response.status).toBe(200);
-    const [, , , storedMetadata] = feedbackRouteMocks.query.mock.calls[0]?.[1] as [
-      string | null,
-      string,
-      string,
-      string,
-    ];
+    const [, , , storedMetadata] = insertedParams() as [string | null, string, string, string];
     expect(storedMetadata).toContain('"feedback_context":"task_feedback"');
     expect(storedMetadata).toContain('"run_id":"run-42"');
   });
@@ -1048,15 +1336,11 @@ describe('thumbs-down details', () => {
     });
     expect(feedbackRouteMocks.scopedDb.transaction).toHaveBeenCalledTimes(1);
     expect(feedbackRouteMocks.ownerDb.transaction).not.toHaveBeenCalled();
-    const statements = feedbackRouteMocks.execute.mock.calls as [string, unknown[]][];
-    expect(statements.map(([sql]) => sql.trim().split(/\s+/)[0])).toEqual([
-      'select',
-      'delete',
-      'insert',
-    ]);
-    expect(statements[0]?.[0]).toContain('pg_advisory_xact_lock');
-    expect(String(statements[0]?.[1][0])).toContain('user-web');
-    expect(String(statements[0]?.[1][0])).toContain('msg-1');
+    const sent = statements();
+    expect(sent.map(([sql]) => sql.trim().split(/\s+/)[0])).toEqual(['select', 'delete', 'insert']);
+    expect(sent[0]?.[0]).toContain('pg_advisory_xact_lock');
+    expect(String(sent[0]?.[1][0])).toContain('user-web');
+    expect(String(sent[0]?.[1][0])).toContain('msg-1');
   });
 
   it('refuses a signed-out rating, and writes nothing', async () => {

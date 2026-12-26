@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/lib/client/csrf', () => ({
   addCsrfHeaders: async (headers: HeadersInit = {}) => ({ ...headers, 'x-csrf-token': 'token' }),
+  clearCsrfToken: vi.fn(),
 }));
 
 import { ArticleFeedback } from './ArticleFeedback';
@@ -23,6 +24,7 @@ function renderFeedback() {
 function sentBodies(): Array<{
   subject: string;
   message: string;
+  report_id: string;
   metadata: Record<string, unknown>;
 }> {
   return fetchMock.mock.calls.map(([, init]) => JSON.parse(String(init?.body)));
@@ -68,7 +70,7 @@ describe('help article feedback', () => {
       rating: 'up',
       page_path: '/help/billing-and-plans',
     });
-    expect(body?.metadata).not.toHaveProperty('feedback_context');
+    expect(body?.metadata['feedback_context']).toBe('article_feedback');
     expect(screen.getByRole('button', { name: 'Yes' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: 'Yes' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'No' })).toBeDisabled();
@@ -118,6 +120,9 @@ describe('help article feedback', () => {
     await user.click(screen.getByRole('button', { name: 'Yes' }));
     await screen.findByPlaceholderText('Additional feedback (optional)');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    // The first vote may have been stored and its answer lost: the repeat must not count twice.
+    const [first, second] = sentBodies();
+    expect(second?.report_id).toBe(first?.report_id);
   });
 
   it('keeps the typed comment when sending it fails', async () => {

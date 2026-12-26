@@ -16,17 +16,30 @@ import {
 import { secureFilenameSegment } from '@/lib/secure-random';
 
 const MAX_SCREENSHOT_BYTES = 4 * 1024 * 1024;
-const MAX_SCREENSHOT_DATA_URL_CHARS = Math.ceil((MAX_SCREENSHOT_BYTES * 4) / 3) + 64;
+export const MAX_SCREENSHOT_DATA_URL_CHARS = Math.ceil((MAX_SCREENSHOT_BYTES * 4) / 3) + 64;
 const SCREENSHOT_DATA_URL = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/u;
 const SCREENSHOT_KEY_PREFIX = 'feedback';
 
-export const INSERT_FEEDBACK_SQL = `insert into public.feedback (user_id, subject, message, metadata)
-       values ($1, $2, $3, $4::jsonb)`;
+export const INSERT_FEEDBACK_SQL = `insert into public.feedback
+         (user_id, subject, message, metadata, client_report_id, written_at)
+       values ($1, $2, $3, $4::jsonb, $5, $6::timestamptz)
+       on conflict do nothing
+       returning id`;
+
+// Written as the unique index of 0489 is, so it finds the row the insert ran into.
+const FIND_SENT_REPORT_SQL = `select id, metadata->>'screenshot_key' is not null as has_screenshot
+        from public.feedback
+       where coalesce(user_id, '') = coalesce($1::text, '')
+         and client_report_id = $2`;
 
 export const FeedbackScreenshotSchema = z.object({
   data_url: z.string().max(MAX_SCREENSHOT_DATA_URL_CHARS),
 });
 
+/**
+ * Stores the picture of a report and answers its key, or null when it could not be kept: the
+ * report is worth more than its picture, so only a picture that is not one is refused.
+ */
 export async function storeFeedbackScreenshot(
   db: DatabaseAdapter,
   dataUrl: string,
@@ -62,8 +75,12 @@ export async function storeFeedbackScreenshot(
       contentLength: data.byteLength,
     });
   } catch (error) {
+    logger.error(
+      { error, userId, objectKey: key },
+      'feedback screenshot dropped: private object storage did not take it',
+    );
     await discardFeedbackScreenshot(db, key, userId);
-    throw error;
+    return null;
   }
   return key;
 }
@@ -92,17 +109,52 @@ export async function discardFeedbackScreenshot(
   }
 }
 
+export interface FeedbackInsertRow {
+  userId: string | null;
+  subject: string;
+  message: string;
+  metadata: Record<string, unknown>;
+  clientReportId: string | null;
+  occurredAt: string | null;
+}
+
+export function feedbackInsertParams(row: FeedbackInsertRow): unknown[] {
+  return [
+    row.userId,
+    row.subject,
+    row.message,
+    JSON.stringify(row.metadata),
+    row.clientReportId,
+    row.occurredAt,
+  ];
+}
+
+export interface StoredFeedbackReport {
+  id: string;
+  /** The sender had already sent this report: the row is the first one and nothing was written. */
+  replayed: boolean;
+  hasScreenshot: boolean;
+}
+
 export async function insertFeedbackReport(
   db: DatabaseAdapter,
-  row: unknown[],
+  row: FeedbackInsertRow,
   screenshotKey: string | null,
-): Promise<void> {
-  if (!screenshotKey) {
-    await db.query(INSERT_FEEDBACK_SQL, row);
-    return;
-  }
-  await db.transaction(async (tx) => {
-    await tx.execute(INSERT_FEEDBACK_SQL, row);
-    await tx.execute(CLEAR_FEEDBACK_SCREENSHOT_SQL, [screenshotKey]);
+): Promise<StoredFeedbackReport> {
+  return db.transaction(async (tx) => {
+    const [inserted] = await tx.query<{ id: string }>(
+      INSERT_FEEDBACK_SQL,
+      feedbackInsertParams(row),
+    );
+    if (inserted) {
+      if (screenshotKey) await tx.execute(CLEAR_FEEDBACK_SCREENSHOT_SQL, [screenshotKey]);
+      return { id: inserted.id, replayed: false, hasScreenshot: screenshotKey !== null };
+    }
+    const [first] = await tx.query<{ id: string; has_screenshot: boolean }>(FIND_SENT_REPORT_SQL, [
+      row.userId,
+      row.clientReportId,
+    ]);
+    if (!first) throw new Error('A feedback report was neither stored nor found');
+    return { id: first.id, replayed: true, hasScreenshot: first.has_screenshot };
   });
 }

@@ -2200,6 +2200,7 @@ export class ChatStateManager {
                   messageId: answerRatingId(thread.id, text),
                   conversationId: thread.id,
                   model: thread.model,
+                  trustMode: thread.trustMode,
                 });
           this._post({ type: 'answerRating', payload: { key, rating: settled } });
         };

@@ -7979,7 +7979,12 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         onClose={draftConflict.closeConflict}
       />
       <GlobalSearchDialog open={searchDialogOpen} onOpenChange={setSearchDialogOpen} />
-      <ComposerFeedbackDialog open={feedbackOpen} onOpenChange={setFeedbackOpen} hideTrigger />
+      <ComposerFeedbackDialog
+        open={feedbackOpen}
+        onOpenChange={setFeedbackOpen}
+        conversationId={displayedConversationId}
+        hideTrigger
+      />
       <KeyboardShortcutsDialog
         open={keyboardShortcutsOpen}
         onOpenChange={setKeyboardShortcutsOpen}

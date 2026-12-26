@@ -267,5 +267,22 @@
       "title": "{{code}} no se abrió",
       "body": "Está en marcha, pero no aceptó esta ventana. Vuelve a intentarlo."
     }
+  },
+  "feedbackReport": {
+    "attached": "Se envía con tu informe: {{facts}}.",
+    "diagnosticsLabel": "Adjuntar diagnóstico",
+    "diagnostics": "Adjuntar diagnóstico: idioma, zona horaria, tamaño de pantalla, tipo de dispositivo y modo de la app. No se incluyen tus chats ni tus archivos.",
+    "waiting": "Un informe que escribiste antes está guardado en este dispositivo. La app lo enviará cuando pueda.",
+    "savedTitle": "Guardado en este dispositivo",
+    "savedBody": "Tu informe no se pudo enviar ahora. La app lo enviará cuando vuelva la conexión.",
+    "limitTitle": "Límite por hora alcanzado",
+    "limitKept": "Has enviado muchos informes en la última hora. Este está guardado en este dispositivo y la app lo enviará más tarde.",
+    "limitTryLater": "Has enviado muchos informes en la última hora. Inténtalo más tarde.",
+    "refused": "Este informe no se aceptó. Quita la imagen o acorta el texto e inténtalo de nuevo.",
+    "queueFull": "Este dispositivo ya tiene {{limit}} informes sin enviar. Conéctate a internet para que se envíen e inténtalo de nuevo.",
+    "sentTitle": "Gracias",
+    "sentBody": "Tu comentario se ha enviado.",
+    "notSentTitle": "Comentario no enviado",
+    "notSentBody": "Comprueba tu conexión e inténtalo de nuevo."
   }
 }
