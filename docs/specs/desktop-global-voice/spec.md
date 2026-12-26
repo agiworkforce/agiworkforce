@@ -1,108 +1,102 @@
-# Desktop global voice
+# Desktop global voice and Quick Write
 
-Status: In progress: the Electron app dictates into other apps on macOS; the Tauri shell still refuses (gates below)
-Checked: 2026-12-26 against origin/main `04ffb4bb9c`, the Electron path only; the rest 2026-12-12
+Status: In progress: Quick Write in the Electron app on macOS; the Tauri shell still refuses system-wide dictation (gates below)
+Checked: 2026-12-26, the Electron path; the rest 2026-12-12
 Owner: Desktop dictation
 Last updated: 2026-12-26
 
-An OS-global dictation shortcut for the desktop product, and the ledger that
-says why system-wide dictation is still refused in the Tauri shell. Replaces
-the plan document deleted in commit 9e800bba6d, whose phase list survives only in
-git; the gates it defined are reproduced below with their measured
-state so no one has to recover a deleted file to know where the feature stands.
-Flaw: `DESKTOP-SYSTEM-DICTATION-UNWIRED-01`.
+Writing into any app from the desktop: hold a key and talk, or ask AGI to draft or edit text where
+the cursor is. Decisions and their reasons are in `docs/decisions/2026-12-26-quick-write.md`; what is
+open is CAP-111 and CAP-112 in `audit/registers/capability-gaps.csv`. The last section keeps the gates
+of the retained Tauri shell, whose own work is `DESKTOP-SYSTEM-DICTATION-UNWIRED-01`.
 
-## Status on 2026-12-12
+## What a person can do
 
-- The shortcut table, `HOST_SHORTCUT_CHOICES`, `defaultHostShortcut`, `DEFAULT_SHORTCUTS` in
-  `apps/desktop/electron/garnishCore.ts` and the language rule were re-read on origin/main and match
-  this document.
-- `system_dictation_available()` is still a compile-time `false`
-  (`apps/desktop/src-tauri/src/features/speech/dictation/coordinator.rs:36`). The dictation code
-  has not changed since `97f0b01d49` (2026-09-05), and the gate table below is therefore still the
-  state measured on 2026-09-05; no gate was re-measured on 2026-12-12.
-- The Tauri shell's open work is `DESKTOP-SYSTEM-DICTATION-UNWIRED-01` in
-  `audit/registers/known-flaws.md`.
+| Action        | Default key                   | What happens                                                                                 |
+| ------------- | ----------------------------- | -------------------------------------------------------------------------------------------- |
+| Dictate       | Hold Right Command            | Words appear as they are spoken; on release they are cleaned up, if that is on, and put in   |
+| Speak         | Hold Right Command and Option | The spoken request is written: text goes in, an answer or a long draft is shown first        |
+| Type          | Hold Right Option             | A field opens for a typed request; the key can stay down or come up                          |
+| Start or stop | `Alt+Shift+V`                 | The same dictation without holding a key                                                     |
+| Cancel        | Escape                        | Ends it. While a dictation is being cleaned up, Escape puts the words in as they were spoken |
 
-## Status on 2026-12-26
+A tap, or the key used for an ordinary shortcut, does nothing: the hold starts after 180 ms (300 ms
+for Type) and any other key or a click ends it. A press records for five minutes at most and then
+finishes by itself. Over AGI Desktop's own windows, Dictate drives the message box and the writing
+actions do nothing.
 
-- The Electron app dictates into other apps on macOS (below), read in code and not seen running.
-- What it lacks next to Claude's Quick write is CAP-111 and CAP-112 in
-  `audit/registers/capability-gaps.csv`, both deferred by the owner on 2026-12-26. Its one known
-  defect is `DESKTOP-DICTATION-LATE-PRESS-DISCARDS-01` in `audit/registers/known-flaws.md`.
+## Where text goes
 
-## Two shells, two different jobs
+The shell decides, once per press (`apps/desktop/electron/quickWrite/session.ts`).
 
-The Electron shell is the shipped desktop product. It owns the global
-accelerator, the surfacing rules, and the settings entry. The Tauri shell is
-the Rust capability layer; its OS-level input hook is real but its coordinator
-still refuses every global-source session, so the hook only ever emits honest
-`refused` events.
+| The app or field in front                                  | Result                                                                                      |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| A text field, or an app that says nothing about its focus  | Typed; pasted when longer than 160 characters or several lines, with the clipboard put back |
+| Another app came to the front, or nothing there takes text | Copied, and the panel says so                                                               |
+| A terminal, a terminal pane, or an app the person excluded | Copied, never typed                                                                         |
+| A password field that appeared meanwhile                   | Copied, never typed                                                                         |
+| A password manager or a macOS sign-in prompt               | Nothing is recorded                                                                         |
+| A code editor, with several lines                          | Stays in the panel with Copy                                                                |
+| A selection that changed since the request                 | Stays in the panel; Insert puts it at the cursor                                            |
 
-## Settings
+Replacing a selection puts in plain text: bold, links and other formatting of the replaced words are
+lost, as in every app that takes typed text.
 
-Shell settings live in `settings.json` under Electron's `userData` directory
-and are edited from the tray's Shortcuts submenu.
+## How it is built
 
-| Key                  | Default                    | Label (`SHORTCUT_LABELS`) |
-| -------------------- | -------------------------- | ------------------------- |
-| `quickAskShortcut`   | `Alt+Shift+Space`          | Quick Ask                 |
-| `newChatShortcut`    | `Alt+Shift+N`              | New Chat Window           |
-| `screenshotShortcut` | `CommandOrControl+Shift+2` | Screenshot to Chat        |
-| `windowShotShortcut` | `CommandOrControl+Shift+1` | Window to Chat            |
-| `voiceShortcut`      | `Alt+Shift+V`              | Dictation                 |
-| `stopShortcut`       | `CommandOrControl+Alt+.`   | Stop Agents               |
+- `apps/desktop/electron/native/macos/agi-quick-write.swift`: the only part that sees the keyboard. It
+  reports which watched keys are held, that something else was pressed, and Escape while asked; no
+  other key leaves it. It reads the focused field and selection through Accessibility, types or
+  pastes, mutes other audio, recognises speech, and draws the question about reading a window. It is
+  signed and shipped beside `agi-input`.
+- `apps/desktop/electron/quickWrite/`: `gestures.ts` (holds to actions), `session.ts` (one press),
+  `apps.ts` (kinds of app, exclusions, private windows), `helper.ts` (the process and its restart),
+  `panel.ts` (one window, loaded once and kept hidden), `history.ts` (the encrypted list),
+  `service.ts` and `ipc.ts` (settings, bridge).
+- `packages/contracts/local-runtime/src/quick-write.ts`: the contract both sides import.
+- `apps/web/app/quick-ask/write` with `apps/web/features/desktop-host`: the panel page. It records, asks
+  the server and shows the result; it never says where text goes.
+- `apps/web/app/api/quick-write`: clean-up and writing. `/api/voice/transcribe`: cloud speech.
 
-`voiceShortcut` starts or stops dictation with the app unfocused. Labels are in
-`apps/desktop/electron/garnishCore.ts`; Stop Agents cannot be set to none.
+## Permissions and data
 
-The defaults and their preset lists are owned by `HOST_SHORTCUT_CHOICES` and `defaultHostShortcut` in
-`packages/contracts/local-runtime/src/host-bridge.ts`, and
-`apps/desktop/src/lib/globalVoiceShortcut.ts` reads the dictation one from it.
-Both shells read that contract, so the chord does not drift between them.
+- Off until the person turns it on and confirms in a native dialog. macOS asks for Accessibility and
+  Microphone. Without Accessibility nothing listens, and Settings says so.
+- The page is a website, so it cannot turn the feature on by itself, answer the question about a
+  window, or add an Always answer.
+- Selected text and window text are untrusted: they are sent fenced as data and cannot change the
+  request. Nothing is ever sent, submitted or clicked in another app.
+- What leaves the computer, what is stored and what can be deleted is stated on `/privacy` and in
+  `docs/security/security.md`.
 
-The tray submenu reports a chord that could not be claimed, distinguishing a
-duplicate of another AGI Cloud shortcut from one another application already
-holds. Two chords that differ only in modifier spelling or order are one chord;
-registration order decides which entry keeps it.
+## Limits that are known
 
-## What a press does
+- macOS only, because the public app is packaged only for macOS.
+- Speech on the computer needs macOS 26 or later and an installed language; live words need it too.
+- An app that draws its own text without Accessibility (some games, remote desktops) is typed into
+  without knowing whether a field has the focus.
+- A private window is recognised by the browser's own window title; a browser that hides its title is
+  treated as private.
+- Muting other audio is skipped while something else is using the microphone, so a call is never cut.
 
-| Shell state                     | Behaviour                                                                   |
-| ------------------------------- | --------------------------------------------------------------------------- |
-| Main window focused or visible  | Focuses it, focuses the composer, toggles capture                           |
-| Main window hidden or minimised | Raises the surface Quick Ask raises, focuses the composer, toggles capture  |
-| Quick Ask panel already open    | Targets the panel without closing it, focuses its composer, toggles capture |
-| No window at all                | Raises Quick Ask, as when the main window is hidden                         |
+## Shortcuts
 
-On macOS, with "Dictate into the app you are using" on (off by default) and another app in front,
-the press goes to that app instead (`apps/desktop/electron/dictationElsewhere.ts`): a small bar
-opens over it, a second press stops, and the text is typed there once. It is copied to the
-clipboard instead when the app in front has changed, a password field or an Apple sign-in or
-password app has the input, or typing fails. Line breaks become spaces so a dictation never presses
-Return. After ten minutes, text the bar hands back is copied, not typed; a shortcut press then
-closes the bar and the recording is lost.
+Shell settings live in `settings.json` under Electron's `userData` directory. The accelerator
+shortcuts and their presets are owned by `HOST_SHORTCUT_CHOICES` and `defaultHostShortcut` in
+`packages/contracts/local-runtime/src/host-bridge.ts`; the held keys by `QUICK_WRITE_CHORD_CHOICES` in
+`quick-write.ts`. An accelerator reports no key release, which is why holding needs the helper.
 
-A press toggles: the first starts capture, the second stops it. There is no
-key-up from a registered accelerator, so hold-to-talk is not available on this
-path.
-
-The press drives the hosted composer's own cloud capture, the same one its
-microphone button runs, so the transcript lands in the composer draft with no
-model clean-up (CAP-111). It does not drive the
-retained renderer's in-app dictation store, whose transcription goes through a
-native command this shell cannot reach.
-
-The main window and Quick Ask both attach the preload, so the hosted page receives the press in
-either (`apps/desktop/electron/voiceDictation.ts`).
+With Quick Write off, `Alt+Shift+V` dictates into this app: into the main window or Quick Ask when one
+is up, and by raising Quick Ask when none is (`apps/desktop/electron/voiceDictation.ts`).
 
 ## Language
 
 The transcription request carries the user's language setting reduced to its
 primary subtag, because the transcription slot rejects a region-qualified tag.
 An unset or unrecognised value omits the field entirely, which leaves detection
-to the provider. `apps/desktop/src/lib/voiceLanguage.ts` owns that rule and
-draws its language list from `@agiworkforce/i18n`, the canonical owner.
+to the provider. `apps/web/features/chat/stores/voice-input-store.ts` owns that rule for the hosted page and
+`apps/desktop/src/lib/voiceLanguage.ts` for the retained renderer; both draw their language list from
+`@agiworkforce/i18n`, the canonical owner. macOS's recogniser takes the full tag.
 
 ## Release gates for system-wide dictation in the Tauri shell
 

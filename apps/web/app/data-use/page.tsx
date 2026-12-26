@@ -69,6 +69,22 @@ const QUESTIONS = [
     ),
   },
   {
+    title: 'What does Quick Write send, and what is kept?',
+    body: (
+      <>
+        Where AGI Desktop offers Quick Write on a Mac, it is off until you turn it on. Your Mac
+        turns speech into text itself when it can; otherwise, or if you choose Cloud, the recording
+        goes through our server to OpenAI. Cleaning up a dictation, or asking for text, sends your
+        words and any text you selected to us and to the model provider that answers. It reads the
+        text of a window only if you allow it.{' '}
+        <strong>Our server does not keep that content</strong>, only a record of usage. A list of
+        your requests stays on your Mac, encrypted. It is not in your account export, and deleting
+        your AGI account does not remove it: you delete it in the app. Sections 01 and 05 of the{' '}
+        <PageLink href={CANONICAL_POLICY_ROUTES.privacy}>privacy policy</PageLink> have the details.
+      </>
+    ),
+  },
+  {
     title: 'Do you sell my data?',
     body: (
       <>

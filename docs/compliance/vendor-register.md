@@ -92,7 +92,7 @@ DuckDuckGo and ElevenLabs; it is not the public Desktop, and this register does 
 | Group on `/subprocessors`                | Registry provider ids                                                   | Receives Cloud requests today, per the page                                                      |
 | ---------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | Model providers (Cloud)                  | `anthropic`, `openai`, `google`, `xai`, `deepseek`, `moonshot`          | Yes, except the services run by DeepSeek and Moonshot themselves                                 |
-| OpenAI (dictation and Voice Mode)        | same provider, second role                                              | Audio, only after a person starts dictation or Voice Mode                                        |
+| OpenAI (dictation and Voice Mode)        | same provider, second role                                              | Audio, only after a person starts dictation, Quick Write or Voice Mode                           |
 | OpenRouter                               | `open_router`                                                           | Yes, on routes that name the hosts. The page names each host, and one video route without a host |
 | Qwen (Alibaba) and Zhipu                 | `qwen`, `zhipu`, `zhipu_anthropic`                                      | Yes on `main`. The live page of 2026-12-21 still says their own services receive nothing         |
 | Vercel (AI Gateway)                      | `vercel_gateway`                                                        | Only with a gateway key and as the cheapest admitted route. Setting unknown                      |
@@ -114,6 +114,11 @@ DuckDuckGo and ElevenLabs; it is not the public Desktop, and this register does 
   taken out first and the screenshot is not sent (`prepareReport` in
   `apps/web/lib/improvement/intake/report-text.ts`). `/subprocessors` on `main` names this use, and no
   recipient is added.
+- **Quick Write** in AGI Desktop is a new use of listed recipients and is not released. Clean-up and
+  writing requests go to the provider of the model the person chose or, with none chosen, of the
+  `voice_rewrite` slot (a Google model on 2026-12-26), with the utility route behind it. Audio goes to
+  OpenAI when the Mac does not recognize the speech itself, and the person's saved words can go with it.
+  `/subprocessors` names both uses, and no recipient is added.
 - **Runbooks:** [`docs/runbooks/free-quota-models.md`](../runbooks/free-quota-models.md) for the free
   allowance terms, `docs/runbooks/provider-outage.md` for a provider that fails. **Replacement:** another
   route in the registry.

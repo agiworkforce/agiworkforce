@@ -224,7 +224,7 @@ export function QuickWritePanel() {
 
       {view.at === 'working' && (
         <>
-          <Spinner size="sm" />
+          <Spinner size="sm" aria-hidden="true" />
           <p role="status" className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
             {WORK_LABELS[view.doing]}
           </p>

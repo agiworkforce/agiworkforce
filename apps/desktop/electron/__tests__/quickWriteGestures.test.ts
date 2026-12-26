@@ -133,6 +133,32 @@ describe('the typing key', () => {
   });
 });
 
+describe('the first hold after the keys were set', () => {
+  it('counts, at the start and when the keys are set again', () => {
+    const gestures = createGestures(handlers);
+    gestures.setChords(CHORDS);
+    gestures.keys(COMMAND);
+    vi.advanceTimersByTime(HOLD_TO_TALK_MS);
+    expect(handlers.begin).toHaveBeenCalledExactlyOnceWith('dictate');
+    gestures.keys([]);
+
+    gestures.setChords(CHORDS);
+    gestures.keys(COMMAND);
+    vi.advanceTimersByTime(HOLD_TO_TALK_MS);
+    expect(handlers.begin).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not begin again from a hold that was under way', () => {
+    const gestures = listening();
+    gestures.keys(COMMAND);
+    vi.advanceTimersByTime(HOLD_TO_TALK_MS);
+    gestures.setChords(CHORDS);
+    gestures.keys(BOTH);
+    vi.advanceTimersByTime(HOLD_TO_TALK_MS);
+    expect(handlers.begin).toHaveBeenCalledOnce();
+  });
+});
+
 describe('what the listener is told to watch', () => {
   it('names each key once and none for an action that is off', () => {
     const gestures = createGestures(handlers);

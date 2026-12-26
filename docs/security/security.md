@@ -23,7 +23,7 @@ Other subjects have their own document:
 | How to report a vulnerability                     | `SECURITY.md` at the repository root                                                 |
 | Incidents                                         | `docs/runbooks/incident-response.md`                                                 |
 
-Read on 2026-12-26: this introduction, section 1.4, the network line of 1.6, 1.8 item 7, and in section 3
+Read on 2026-12-26: this introduction, sections 1.4 and 1.6c, the network line of 1.6, 1.8 item 7, and in section 3
 the accepted risk and the rotation steps. The rest was read on 2026-12-20.
 
 | Section | Subject                              | Owner                              |
@@ -860,6 +860,44 @@ person approves it unsandboxed.
 - **Seatbelt denies `.git` and `.gitmodules` in any letter case** at each writable root, and
   `.git` in each nested checkout folder, because a case-insensitive volume opens `.GIT` as
   `.git` (`seatbelt_git_denials`).
+
+#### 1.6c Quick Write in AGI Desktop on macOS
+
+Quick Write types dictated or written text into other apps while a key is held. It is built and awaits
+release. The shell's part is `apps/desktop/electron/quickWrite/`, and the keyboard, the focused field and
+the question about a window belong to `apps/desktop/electron/native/macos/agi-quick-write.swift`. What it
+sends and keeps is stated on `/privacy`, sections 01 and 05.
+
+- **Turning it on.** The hosted page cannot turn Quick Write on alone: the shell asks in a native dialog,
+  with Cancel as the default.
+- **Keyboard.** While it is on, the helper's event tap sees all keys and mouse buttons. It reports the
+  watched modifier keys that are held, that something else was pressed during a hold, and Escape when
+  asked. Other key codes stay inside the helper, which stores none.
+- **Typing.** Text goes in once per press, into the app that was in front at the press. A password manager
+  or a macOS sign-in prompt in front starts no recording. An app the person excluded is never typed into,
+  and what was said there is copied instead. Terminals and fields macOS marks as secure are treated the
+  same way.
+- **Window text.** The shell asks before it reads a window, in a question the helper draws. The page can
+  withdraw a saved answer or turn it into a refusal; a new permission comes from a click on that question.
+- **Outside text.** Selected and window text reaches the model fenced as material. Quick Write has no
+  action that submits, sends or clicks in another app. Text with line breaks is pasted, because a typed
+  break is the Return key.
+- **Storage.** The list of requests is encrypted with Electron's `safeStorage`, whose key is in the macOS
+  keychain. The saved words, the excluded apps and the answers about windows are in `settings.json`
+  without encryption. The desktop event log takes fixed outcome codes, with no field for text or app names.
+- **Server.** `/api/quick-write` stores usage and a hash of the request's sizes. Its logs hold outcomes,
+  the model and, for a refused or flagged request, the rule and a SHA-256 of the text.
+
+Limits recorded here rather than papered over:
+
+- **Selected text is outside the window rule.** A selection in a private browser window, a terminal or an
+  excluded app goes out with a writing request made there.
+- **Recognition is by signs.** A private window is known by its title, a terminal by its identifier, by the
+  shell it started or by its input's class. An app that reports nothing about its focus is typed into
+  without knowing which field has it.
+- **The list belongs to the macOS user.** It survives sign-out and account deletion, and another AGI account
+  used in the same macOS account can open it.
+- **The logged SHA-256 is unsalted,** so someone who holds the logs can confirm a guess of the exact text.
 
 ---
 

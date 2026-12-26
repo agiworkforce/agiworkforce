@@ -94,7 +94,7 @@ export function createGestures(handlers: GestureHandlers) {
     setChords(next: Record<QuickWriteMode, QuickWriteChord>): void {
       chords = next;
       stopWaiting();
-      state = { at: 'draining' };
+      state = state.at === 'active' ? { at: 'draining' } : { at: 'idle' };
     },
 
     watchedKeys(): QuickWriteKey[] {

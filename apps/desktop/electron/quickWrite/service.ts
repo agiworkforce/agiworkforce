@@ -144,6 +144,11 @@ export function createQuickWriteService(deps: QuickWriteServiceDeps) {
   // macOS can switch a listener off across sleep without telling it.
   powerMonitor.on('resume', later);
   powerMonitor.on('unlock-screen', later);
+  // The person comes back to the app after allowing Accessibility in System Settings.
+  const whenAllowed = () => {
+    if (deps.enabled() && state !== 'listening') void apply();
+  };
+  app.on('browser-window-focus', whenAllowed);
 
   return {
     apply,
@@ -212,6 +217,7 @@ export function createQuickWriteService(deps: QuickWriteServiceDeps) {
     stop(): void {
       powerMonitor.removeListener('resume', later);
       powerMonitor.removeListener('unlock-screen', later);
+      app.removeListener('browser-window-focus', whenAllowed);
       stop();
     },
   };
