@@ -181,7 +181,14 @@ Windows and Linux Chromium fetches the word list for the system language from Go
 (`redirector.gvt1.com`), once per language; the words a person types stay on the computer. It is
 kept, because without it the message box there would underline nothing. Serving the lists from our
 own address (`setSpellCheckerDictionaryDownloadURL`) would end the request to Google. The AGI Code
-view fetches no list.
+view and the browser pane check spelling only on macOS, so neither fetches a list.
+
+A right-click opens a native menu (`electron/contextMenu.ts`) in the main window, Quick Ask, the
+windows they open, the browser pane and AGI Code. It lists only what applies to what was pressed. A
+page that draws its own menu keeps it. In the pane and in AGI Code a link is offered only as a web
+address without credentials, and it opens in the system browser: nothing there reaches the app. A
+picture saved from the pane goes through the same save question as a download a page starts
+(`electron/paneDownloads.ts`).
 
 ## AGI Code view
 

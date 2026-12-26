@@ -269,6 +269,7 @@ import { toggleGlobalDictation } from './voiceDictation';
 import {
   NO_PUBLIC_PAGE_BOUNCE,
   applyRemoteWindowPolicy,
+  attachAppContextMenu,
   decideCommittedPage,
   deepLinkReceiverFor,
   isSignedInProductPage,
@@ -1187,6 +1188,8 @@ function createShellWindow(options: { primary: boolean; route?: string | null })
       });
     },
   });
+
+  attachAppContextMenu(win);
 
   const entryRoute = options.primary ? restore.route : (options.route ?? null);
   const entry: ShellWindowEntry = {

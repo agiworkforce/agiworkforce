@@ -7,6 +7,9 @@ import {
   type AgiCodeState,
 } from '@agiworkforce/local-runtime-contract';
 import { clampBounds, viewIsGone } from '../browserPane';
+import { CHECKS_SPELLING, attachContextMenu } from '../contextMenu';
+import { browserAddress } from '../windowPolicy';
+import { isPrivatePort } from './privatePort';
 import type { AgiCodeServer } from './serverProcess';
 
 export const AGI_CODE_PARTITION = 'persist:agi-code';
@@ -14,9 +17,6 @@ export const AGI_CODE_PARTITION = 'persist:agi-code';
 /** The page decides when and where the view appears, so a press this soon after may be meant for the page. */
 export const SETTLE_MS = 500;
 const SIGN_IN_AGAIN_MS = 30_000;
-
-/** macOS checks spelling itself. Elsewhere Chromium downloads word lists from Google for it. */
-const CHECKS_SPELLING = process.platform === 'darwin';
 
 export class AgiCodeRefused extends Error {}
 
@@ -217,6 +217,12 @@ export function createCodeViews(deps: CodeViewDeps): CodeViews {
     contents.setWindowOpenHandler(({ url }) => {
       if (!mayRequestFromCodeView(url, server.origin())) deps.openExternally(url);
       return { action: 'deny' };
+    });
+    attachContextMenu(contents, {
+      window: pane.window,
+      linkAddress: (url) => (isPrivatePort(url) ? null : browserAddress(url)),
+      openLink: deps.openExternally,
+      origin: () => pane.view.getBounds(),
     });
     const gate = (event: Electron.Event, url: string, isMainFrame: boolean): void => {
       if (url.startsWith(`${server.origin()}/`)) return;

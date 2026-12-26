@@ -66,12 +66,27 @@ class FakeView {
   setBounds(bounds: unknown) {
     this.bounds = bounds;
   }
+  getBounds() {
+    return this.bounds;
+  }
   setVisible(visible: boolean) {
     this.visible = visible;
   }
 }
 
+type MenuItem = { label?: string; click?: () => void };
+let menu: MenuItem[] = [];
+const openExternal = vi.fn(async (_url: string) => undefined);
+
 vi.mock('electron', () => ({
+  Menu: {
+    buildFromTemplate: (items: MenuItem[]) => {
+      menu = items;
+      return { popup: vi.fn() };
+    },
+  },
+  clipboard: { writeText: vi.fn() },
+  shell: { openExternal: (url: string) => openExternal(url) },
   app: { getPath: () => userData.dir },
   dialog: { showMessageBox: (...args: unknown[]) => showMessageBox(...args) },
   Notification: class {
@@ -83,6 +98,7 @@ vi.mock('electron', () => ({
   session: {
     fromPartition: () => ({
       on: (name: string, handler: unknown) => (sessionHandlers[name] = handler),
+      setSpellCheckerEnabled: vi.fn(),
       setPermissionRequestHandler: (handler: unknown) => (sessionHandlers['request'] = handler),
       setPermissionCheckHandler: (handler: unknown) => (sessionHandlers['check'] = handler),
       setDevicePermissionHandler: (handler: unknown) => (sessionHandlers['device'] = handler),
@@ -321,6 +337,7 @@ class FakeDownload {
     },
   ) {}
   getURL = () => this.details.url;
+  getURLChain = () => [this.details.url];
   getFilename = () => this.details.name ?? 'report.pdf';
   getInitiatorOrigin = () => this.details.initiator ?? '';
   hasUserGesture = () => this.details.gesture ?? true;
@@ -424,5 +441,79 @@ describe('a download a page in the pane starts', () => {
 
     expect(item.cancel).toHaveBeenCalledOnce();
     expect(notifications).toEqual([expect.objectContaining({ title: 'Download failed' })]);
+  });
+});
+
+describe('the right-click menu of a page in the pane', () => {
+  const press = (params: object) => {
+    menu = [];
+    views[0]?.webContents.emit(
+      'context-menu',
+      {},
+      {
+        x: 4,
+        y: 6,
+        linkURL: '',
+        srcURL: '',
+        mediaType: 'none',
+        hasImageContents: false,
+        isEditable: false,
+        selectionText: '',
+        misspelledWord: '',
+        dictionarySuggestions: [],
+        formControlType: 'none',
+        menuSourceType: 'mouse',
+        editFlags: {},
+        ...params,
+      },
+    );
+    return menu.map((item) => item.label);
+  };
+
+  beforeEach(async () => {
+    openExternal.mockClear();
+    const pane = await load();
+    await pane.openBrowserPane(fakeWindow() as never, BOUNDS, 'localhost:3000');
+  });
+
+  it('opens a web link in the browser and offers nothing for an address of another app', () => {
+    expect(press({ linkURL: 'https://example.com/a' })).toEqual([
+      'Open Link in Browser',
+      'Copy Link',
+    ]);
+    menu[0]?.click?.();
+    expect(openExternal).toHaveBeenCalledWith('https://example.com/a');
+
+    for (const linkURL of [
+      'vscode://agiworkforce.agi-workforce/context',
+      'agiworkforce://chat/1',
+      'https://user:secret@example.com/',
+      'javascript:alert(1)',
+      'file:///etc/hosts',
+    ])
+      expect(press({ linkURL }), linkURL).toEqual([]);
+  });
+
+  it('asks about a picture the person saves although a question was cancelled a moment ago', () => {
+    const contents = views[0]?.webContents as unknown as { downloadURL: unknown };
+    contents.downloadURL = vi.fn();
+    const handler = sessionHandlers['will-download'] as (...args: unknown[]) => void;
+    const start = (gesture: boolean) => {
+      const event = { preventDefault: vi.fn() };
+      const item = new FakeDownload({ url: 'http://localhost:3000/cat.png', gesture });
+      handler(event, item, contents);
+      return { item, refused: event.preventDefault.mock.calls.length > 0 };
+    };
+    start(true).item.finish('cancelled');
+    expect(start(false).refused).toBe(true);
+
+    press({
+      mediaType: 'image',
+      hasImageContents: true,
+      srcURL: 'http://localhost:3000/cat.png',
+    });
+    menu.find((item) => item.label === 'Save Image As…')?.click?.();
+    expect(contents.downloadURL).toHaveBeenCalledWith('http://localhost:3000/cat.png');
+    expect(start(false).refused).toBe(false);
   });
 });

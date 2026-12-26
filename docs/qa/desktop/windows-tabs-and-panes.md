@@ -230,34 +230,36 @@ First run: to confirm
 | 15 | Click "Cancel" | The panel is gone, and Downloads in Finder has no `qa-report.zip` and no half file | 5 s |
 | 16 | Click `qa-report.zip` in the pane | The same save panel | 5 s |
 | 17 | Click "Save" | A notification "Download saved" with "“qa-report.zip” was saved where you chose.", and the file is where you saved it | 10 s |
-| 18 | Press Command , (comma) | The Settings window | 15 s |
-| 19 | Click "General" under "Desktop app" | "General desktop settings" | 5 s |
-| 20 | Scroll to "Running on this Mac" | A line "CLI in agi-qa-code" with "Waiting for the next request in this folder" and "Stop" | 5 s |
-| 21 | Click "Stop" on that line | The line goes; without other work "Nothing is running in the background." | 10 s |
-| 22 | Look for a preview window | BLOCKED: a window titled "Preview" opens only in a program without the browser pane; here a page of a running command opens in the panel | 2 s |
-| 23 | Open `http://localhost:3000/code` in Chrome, signed in as `lane-desktop` | The Code page of the web | 20 s |
-| 24 | Click "More" in its left column | "Work with local code" with a small screen | 3 s |
-| 25 | Hover "Work with local code" | The name of this Mac and "is online", or "is offline; open Desktop on it first". With no Desktop known the line leads to the download page. Write which | 3 s |
-| 26 | Click "Work with local code" | Chrome asks to open the app; after yes AGI Desktop is in front on the Code page. In a run from the repository macOS may not know the link: then BLOCKED | 20 s |
-| 27 | Look at a step that leaves for the browser | As `free`, with a Stripe test key: choosing Premium opens Stripe in the browser and the window keeps a bar "Continue in your browser" with "Checkout opened in your browser. Pay there, then come back: this window reads your plan again when you return.", "Check again" and "Done". "Check again" reads "Checking" for a moment, "Done" takes the bar away. Pay nothing | 30 s |
+| 18 | Right-click `qa-report.zip` in the pane | "Open Link in Browser", "Copy Link" and what the Mac adds for marked text. Nothing that names AGI | 3 s |
+| 19 | Choose "Open Link in Browser" in that menu | The browser opens the same address; the pane stays | 10 s |
+| 20 | Press Command , (comma) | The Settings window | 15 s |
+| 21 | Click "General" under "Desktop app" | "General desktop settings" | 5 s |
+| 22 | Scroll to "Running on this Mac" | A line "CLI in agi-qa-code" with "Waiting for the next request in this folder" and "Stop" | 5 s |
+| 23 | Click "Stop" on that line | The line goes; without other work "Nothing is running in the background." | 10 s |
+| 24 | Look for a preview window | BLOCKED: a window titled "Preview" opens only in a program without the browser pane; here a page of a running command opens in the panel | 2 s |
+| 25 | Open `http://localhost:3000/code` in Chrome, signed in as `lane-desktop` | The Code page of the web | 20 s |
+| 26 | Click "More" in its left column | "Work with local code" with a small screen | 3 s |
+| 27 | Hover "Work with local code" | The name of this Mac and "is online", or "is offline; open Desktop on it first". With no Desktop known the line leads to the download page. Write which | 3 s |
+| 28 | Click "Work with local code" | Chrome asks to open the app; after yes AGI Desktop is in front on the Code page. In a run from the repository macOS may not know the link: then BLOCKED | 20 s |
+| 29 | Look at a step that leaves for the browser | As `free`, with a Stripe test key: choosing Premium opens Stripe in the browser and the window keeps a bar "Continue in your browser" with "Checkout opened in your browser. Pay there, then come back: this window reads your plan again when you return.", "Check again" and "Done". "Check again" reads "Checking" for a moment, "Done" takes the bar away. Pay nothing | 30 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 28 | Loading | Click "General" under "Desktop app" | A turning ring under "Running on this Mac" until the list is known, never "Nothing is running in the background." first | 5 s |
-| 29 | Repeated press | Rapid-click "Open Chat details in a new window" | One small window | 5 s |
-| 30 | Session ends while idle | Set up SESSION-REVOKED with the small window open | The window shows the page or "Sign in to AGI" | 75 s |
-| 31 | Session ends while idle | Reload | "Sign in to AGI", and the small window is closed | 20 s |
-| 32 | Session ends mid-action | Set up DESK-SIGN-IN | The page you left | 60 s |
-| 33 | Input limits | Type `not a site` in "Web address" of the browser pane | The words are in the box | 2 s |
-| 34 | Input limits | Press Return | "Enter a web address such as example.com." | 5 s |
-| 35 | Empty | Look at "Running on this Mac" after a fresh start | "Nothing is running in the background.", or "Chrome bridge" when Chrome is paired | 5 s |
-| 36 | Error | Close the small window with its red button | The panel can be opened in the page again | 5 s |
-| 37 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
-| 38 | Offline | Click "Open Chat details in a new window" | The small window opens from what the page holds | 5 s |
-| 39 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 40 | Refresh | Reload with the small window open | The small window closes; the panel opens again in the page when you ask for it | 10 s |
+| 30 | Loading | Click "General" under "Desktop app" | A turning ring under "Running on this Mac" until the list is known, never "Nothing is running in the background." first | 5 s |
+| 31 | Repeated press | Rapid-click "Open Chat details in a new window" | One small window | 5 s |
+| 32 | Session ends while idle | Set up SESSION-REVOKED with the small window open | The window shows the page or "Sign in to AGI" | 75 s |
+| 33 | Session ends while idle | Reload | "Sign in to AGI", and the small window is closed | 20 s |
+| 34 | Session ends mid-action | Set up DESK-SIGN-IN | The page you left | 60 s |
+| 35 | Input limits | Type `not a site` in "Web address" of the browser pane | The words are in the box | 2 s |
+| 36 | Input limits | Press Return | "Enter a web address such as example.com." | 5 s |
+| 37 | Empty | Look at "Running on this Mac" after a fresh start | "Nothing is running in the background.", or "Chrome bridge" when Chrome is paired | 5 s |
+| 38 | Error | Close the small window with its red button | The panel can be opened in the page again | 5 s |
+| 39 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
+| 40 | Offline | Click "Open Chat details in a new window" | The small window opens from what the page holds | 5 s |
+| 41 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 42 | Refresh | Reload with the small window open | The small window closes; the panel opens again in the page when you ask for it | 10 s |
 
 ### Pass
 

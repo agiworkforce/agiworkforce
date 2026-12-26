@@ -12,6 +12,8 @@ export interface DownloadingPage {
   url: string;
   /** Whether the pane is on screen, showing a page the person let in. */
   onScreen: boolean;
+  /** Whether the person chose Save Image As, which is never the page asking by itself. */
+  requested: boolean;
   mayLoad: (url: string) => boolean;
 }
 
@@ -73,6 +75,7 @@ export function askToSaveDownload(
   const fileUrl = item.getURL();
   const fromBlockedSite = /^https?:/i.test(fileUrl) && !page.mayLoad(fileUrl);
   const quiet =
+    !page.requested &&
     !item.hasUserGesture() &&
     state.declinedAt !== null &&
     Date.now() - state.declinedAt < DECLINED_QUIET_MS;

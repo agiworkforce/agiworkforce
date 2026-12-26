@@ -108,43 +108,51 @@ First run: to confirm
 | 24 | Press Command G | "2 of" the same number, and the mark moved | 3 s |
 | 25 | Press Command Option G | "1 of" again | 3 s |
 | 26 | Click the x of the box ("Close") | The box is gone and nothing is marked | 3 s |
-| 27 | Click "Edit" | Undo, Redo, Cut, Copy, Paste, Paste and Match Style, Delete, Select All, "Find" with an arrow, and "Focus Follow-up" | 3 s |
-| 28 | Hover "Find" | "Find…" ⌘F, "Find Next" ⌘G, "Find Previous" ⌥⌘G and "Find in Files", greyed out outside the Code tab | 3 s |
-| 29 | Press Escape | The inner list closes | 2 s |
-| 30 | Choose "Focus Follow-up" in the menu "Edit" | The cursor blinks in the message box | 3 s |
-| 31 | Type `one two` | The words are in the box | 2 s |
-| 32 | Press Command Z | The last words are gone | 2 s |
-| 33 | Press Command A | What is left is selected | 2 s |
-| 34 | Press Command X | The box is empty | 2 s |
-| 35 | Press Command V | The words are back | 2 s |
-| 36 | Clear the message box | The grey words are back | 2 s |
+| 27 | Right-click an empty place of the page | No menu opens there | 2 s |
+| 28 | Double-click a word of the answer | The word is marked | 2 s |
+| 29 | Right-click the marked word | A menu of the Mac: "Look Up" with the word, "Copy" and "Select All". No "Cut" and no "Paste" | 3 s |
+| 30 | Choose "Copy" in that menu | The menu closes | 2 s |
+| 31 | Type `recieve ` in the message box | The word is there, with a red line under it | 3 s |
+| 32 | Right-click `recieve` | "receive" among the first lines, "Add to Dictionary", then "Paste" and "Select All" | 3 s |
+| 33 | Choose "receive" in that menu | The box reads "receive" | 2 s |
+| 34 | Clear the message box | The grey words are back | 2 s |
+| 35 | Click "Edit" | Undo, Redo, Cut, Copy, Paste, Paste and Match Style, Delete, Select All, "Find" with an arrow, and "Focus Follow-up" | 3 s |
+| 36 | Hover "Find" | "Find…" ⌘F, "Find Next" ⌘G, "Find Previous" ⌥⌘G and "Find in Files", greyed out outside the Code tab | 3 s |
+| 37 | Press Escape | The inner list closes | 2 s |
+| 38 | Choose "Focus Follow-up" in the menu "Edit" | The cursor blinks in the message box | 3 s |
+| 39 | Type `one two` | The words are in the box | 2 s |
+| 40 | Press Command Z | The last words are gone | 2 s |
+| 41 | Press Command A | What is left is selected | 2 s |
+| 42 | Press Command X | The box is empty | 2 s |
+| 43 | Press Command V | The words are back | 2 s |
+| 44 | Clear the message box | The grey words are back | 2 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 37 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
-| 38 | Loading | Press Command N | A new chat after at least 5 seconds; until then the old page or a turning ring, never a white window | 30 s |
-| 39 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 40 | Repeated press | Press Command , (comma) three times quickly | One Settings window | 15 s |
-| 41 | Repeated press | Press Command F three times quickly | One box "Find in page" | 5 s |
-| 42 | Session ends while idle | Set up SESSION-REVOKED | The window shows the page or "Sign in to AGI" | 75 s |
-| 43 | Session ends while idle | Press Command N | "Sign in to AGI" | 20 s |
-| 44 | Session ends mid-action | Set up DESK-SIGN-IN | The page you left or a new chat | 60 s |
-| 45 | Session ends mid-action | Type `HALF` | The word is in the message box | 2 s |
-| 46 | Session ends mid-action | Press Command N | A new chat. Write whether "HALF" is in its box: the program loads the page again and must not lose it | 15 s |
-| 47 | Input limits | Press Command F | The box "Find in page" | 3 s |
-| 48 | Input limits | Type `zzzz` | "No matches", and both arrows ("Previous match", "Next match") are greyed out | 3 s |
-| 49 | Input limits | Clear the box | "Type to find text on this page" | 2 s |
-| 50 | Empty | Close the window | No window | 3 s |
-| 51 | Empty | Press Command N | The window is back on a new chat | 15 s |
-| 52 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
-| 53 | Error | Press Command , (comma) | The Settings window opens; parts that need the server say so | 20 s |
-| 54 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 55 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
-| 56 | Offline | Press Command N | "Can't reach AGI" with "Try again" | 15 s |
-| 57 | Offline | Set up GATE-NORMAL | The page comes back by itself | 70 s |
-| 58 | Refresh | Choose "Reload" in the menu "View" | The same page and the same menus | 15 s |
+| 45 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
+| 46 | Loading | Press Command N | A new chat after at least 5 seconds; until then the old page or a turning ring, never a white window | 30 s |
+| 47 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 48 | Repeated press | Press Command , (comma) three times quickly | One Settings window | 15 s |
+| 49 | Repeated press | Press Command F three times quickly | One box "Find in page" | 5 s |
+| 50 | Session ends while idle | Set up SESSION-REVOKED | The window shows the page or "Sign in to AGI" | 75 s |
+| 51 | Session ends while idle | Press Command N | "Sign in to AGI" | 20 s |
+| 52 | Session ends mid-action | Set up DESK-SIGN-IN | The page you left or a new chat | 60 s |
+| 53 | Session ends mid-action | Type `HALF` | The word is in the message box | 2 s |
+| 54 | Session ends mid-action | Press Command N | A new chat. Write whether "HALF" is in its box: the program loads the page again and must not lose it | 15 s |
+| 55 | Input limits | Press Command F | The box "Find in page" | 3 s |
+| 56 | Input limits | Type `zzzz` | "No matches", and both arrows ("Previous match", "Next match") are greyed out | 3 s |
+| 57 | Input limits | Clear the box | "Type to find text on this page" | 2 s |
+| 58 | Empty | Close the window | No window | 3 s |
+| 59 | Empty | Press Command N | The window is back on a new chat | 15 s |
+| 60 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
+| 61 | Error | Press Command , (comma) | The Settings window opens; parts that need the server say so | 20 s |
+| 62 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 63 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
+| 64 | Offline | Press Command N | "Can't reach AGI" with "Try again" | 15 s |
+| 65 | Offline | Set up GATE-NORMAL | The page comes back by itself | 70 s |
+| 66 | Refresh | Choose "Reload" in the menu "View" | The same page and the same menus | 15 s |
 
 ### Pass
 

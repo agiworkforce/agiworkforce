@@ -20,9 +20,11 @@ import {
   type PreviewConsoleReport,
 } from '@agiworkforce/local-runtime-contract';
 import { isPrivatePort } from './agiCode/privatePort';
+import { CHECKS_SPELLING, attachContextMenu } from './contextMenu';
 import { askToSaveDownload } from './paneDownloads';
 import { PreviewConsoleBuffer } from './previewConsole';
 import { showNativeMessage } from './runtime/nativeSurface';
+import { browserAddress, openBrowserAddress } from './windowPolicy';
 
 const PARTITION = 'persist:agi-browser-pane';
 const SITES_FILE = 'desktop-browser-sites.json';
@@ -35,6 +37,8 @@ interface Pane {
   asking: boolean;
   visibleRequested: boolean;
   consoleErrors: PreviewConsoleBuffer;
+  /** The picture the person chose to save, so its question is asked however lately one was declined. */
+  savingImage: string | null;
 }
 
 type BrowserPaneEmitter = (state: BrowserPaneState) => void;
@@ -158,12 +162,16 @@ function ensureSession(): Session {
       event.preventDefault();
       return;
     }
+    const requested = pane.savingImage !== null && item.getURLChain().includes(pane.savingImage);
+    pane.savingImage = null;
     askToSaveDownload(pane, event, item, {
+      requested,
       url: contents.getURL(),
       onScreen: pane.visibleRequested && pane.refusedHost === null,
       mayLoad: (url) => browserPaneDecision(url, readBrowserSites()) !== 'blocked',
     });
   });
+  created.setSpellCheckerEnabled(CHECKS_SPELLING);
   paneSession = created;
   return created;
 }
@@ -271,6 +279,15 @@ function watch(pane: Pane): void {
     const address = browserPaneAddress(url);
     if (address) void navigate(pane, address);
   };
+  attachContextMenu(contents, {
+    window: pane.window,
+    linkAddress: (url) => (isPrivatePort(url) ? null : browserAddress(url)),
+    openLink: (address) => void openBrowserAddress(address).catch(() => undefined),
+    onSaveImage: (url) => {
+      pane.savingImage = url;
+    },
+    origin: () => pane.view.getBounds(),
+  });
   contents.on('will-navigate', (event) => gate(event, event.url, event.isMainFrame));
   contents.on('will-redirect', (event) => gate(event, event.url, event.isMainFrame));
   for (const name of [
@@ -342,7 +359,7 @@ export async function openBrowserPane(
         contextIsolation: true,
         nodeIntegration: false,
         webviewTag: false,
-        spellcheck: false,
+        spellcheck: CHECKS_SPELLING,
       },
     });
     view.setVisible(false);
@@ -354,6 +371,7 @@ export async function openBrowserPane(
       asking: false,
       visibleRequested: false,
       consoleErrors: new PreviewConsoleBuffer(),
+      savingImage: null,
     };
     panes.set(window.id, pane);
     watch(pane);

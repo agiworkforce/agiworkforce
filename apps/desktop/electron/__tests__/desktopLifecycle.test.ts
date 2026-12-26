@@ -387,6 +387,12 @@ afterEach(() => {
   takenOver = false;
 });
 
+describe('the right-click menu of the window', () => {
+  it('is there from the first page on', () => {
+    expect(windowHandlers.get('context-menu')).toHaveLength(1);
+  });
+});
+
 describe('the first page of a window', () => {
   it('keeps loading visible through a blank paint and removes it when the page draws', async () => {
     await vi.waitFor(() => expect(showLoadingOverlay).toHaveBeenCalledTimes(1), { timeout: 3_000 });

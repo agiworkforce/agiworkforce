@@ -176,7 +176,6 @@ DESKTOP-ELECTRON-TESTS-UNTYPECHECKED-01 (Medium): Electron test files are never 
 | Remote-control messages are signed, not encrypted; the relay can read them | [requirement] DESKTOP-REMOTE-CONTROL-RELAY-READS-PAYLOADS-01 |
 | Quit, restart and clear-cache prompts do not name a cloud chat that is using this computer; Stop Agents omits hosted tasks | [requirement] DESKTOP-ACTIVE-TASK-QUIT-CONFIRMATION-01, DESKTOP-STOP-ALL-OMITS-HOSTED-TASKS-01 |
 | Remote Control phone pairing offered in Settings while the shipped phone app hides the control | [requirement] DESKTOP-PHONE-PAIRING-SETTINGS-01 |
-| Possible missing right-click menu (Copy, Paste, Look Up) | [unknown] DESKTOP-NATIVE-CONTEXT-MENU-01 (verify) |
 | System dictation was unwired in the retained renderer; Electron `voiceDictation.ts` exists | [requirement] DESKTOP-SYSTEM-DICTATION-UNWIRED-01; [code] |
 | Code tab behind Claude's desktop app: panes side by side, task panel, browser sign-in import, agent in browser pane, simulator tap and type | [requirement] `audit/flows/desktop-code-tab-parity-2026-11-13.md` |
 | Browser pane save question for page-started downloads (`paneDownloads.ts`) and the simulator pane screen not seen in a built app | [requirement] same file |
