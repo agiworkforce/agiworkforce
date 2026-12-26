@@ -147,8 +147,10 @@ import {
   DEVICE_STEP_RESUME_PATH,
   TOOL_APPROVAL_RESUME_PATH,
   TOOL_INPUT_RESUME_PATH,
+  managedCloudMessagePath,
   type ManagedCloudAgentRunHandle,
   type ManagedCloudAgentRunReference,
+  type ManagedCloudMessageMark,
   type ManagedCloudSaveMessageOptions,
   type ToolInputResumeRequest,
   type ToolApprovalDecisionValue,
@@ -1009,13 +1011,36 @@ function regenerateCreatesSibling(conversationId: string, parentMessageId: strin
   return stamped.some((row) => row.parentId === parentMessageId);
 }
 
-/** Drops the mark a deleted answer left on its question, and returns the row when it had one. */
-function takeAnswerDeletedMark(conversationId: string, questionId: string): Message | null {
+/** Drops the mark a deleted answer left on its question, and says whether it had one. */
+function takeAnswerDeletedMark(conversationId: string, questionId: string): boolean {
   const question = readConversationRows(conversationId).find((row) => row.id === questionId);
-  if (!question || !isAnswerDeleted(question)) return null;
+  if (!question || !isAnswerDeleted(question)) return false;
   const { answerDeleted: _asked, ...metadata } = question.metadata ?? {};
   useChatStore.getState().updateMessage(questionId, { metadata }, conversationId);
-  return { ...question, metadata };
+  return true;
+}
+
+/**
+ * Drops the same mark on the server, and nothing else: saving the question again
+ * would replace what the server alone knows of it, such as its stored pictures.
+ */
+async function clearSavedAnswerDeletedMark(
+  conversationId: string,
+  questionId: string,
+  getAuthToken: AuthTokenProvider,
+): Promise<void> {
+  const response = await ownerFetch(getAuthToken)(
+    managedCloudMessagePath(conversationId, questionId),
+    {
+      method: 'PATCH',
+      headers: await addCsrfHeaders({
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${await getAuthToken()}`,
+      }),
+      body: JSON.stringify({ answerDeleted: false } satisfies ManagedCloudMessageMark),
+    },
+  );
+  if (!response.ok) throw new Error(`Failed to update message: ${response.status}`);
 }
 
 /** An answer always hangs off the question it answers, once there is a tree. */
@@ -4993,9 +5018,9 @@ export function useChatStream(
         }
       }
       // A question whose answer was deleted is asked again, so it can go unanswered again.
-      const reaskedQuestion = regenerateParentId
+      const reasksDeletedAnswer = regenerateParentId
         ? takeAnswerDeletedMark(conversationId, regenerateParentId)
-        : null;
+        : false;
 
       const assistantMessageId = resolveClientMessageId(options.assistantMessageId);
       const request = beginConversationRequest(conversationId, assistantMessageId);
@@ -5227,17 +5252,10 @@ export function useChatStream(
           );
         }
 
-        if (reaskedQuestion && !isTemporaryConversation) {
-          await saveMessageToDb(
-            conversationId,
-            {
-              id: reaskedQuestion.id,
-              role: 'user',
-              content: reaskedQuestion.content,
-              metadata: reaskedQuestion.metadata,
-            },
-            getAuthToken,
-          ).catch((err) => notifyPersistenceFailure('user', err));
+        if (reasksDeletedAnswer && !isTemporaryConversation) {
+          await clearSavedAnswerDeletedMark(conversationId, userMessageId, getAuthToken).catch(
+            (err) => notifyPersistenceFailure('user', err),
+          );
         }
 
         for (;;) {

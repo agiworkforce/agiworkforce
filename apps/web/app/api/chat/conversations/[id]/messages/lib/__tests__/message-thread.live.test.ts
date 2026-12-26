@@ -83,7 +83,7 @@ vi.mock('../resolve-source-urls', () => ({
 }));
 
 const { persistConversationMessage } = await import('../persist-message');
-const { DELETE } = await import('../../[messageId]/route');
+const { DELETE, PATCH } = await import('../../[messageId]/route');
 const { POST: POST_BULK } = await import('../../bulk/route');
 const { GET } = await import('../../../route');
 const { GET: PULL, POST: PUSH } = await import('@/app/api/chat/sync/route');
@@ -135,6 +135,8 @@ interface Chat {
   tree: () => Promise<string[]>;
   leaf: () => Promise<string | null>;
   answerDeleted: () => Promise<string[]>;
+  metadata: (name: string) => Promise<Record<string, unknown>>;
+  askAgain: (name: string) => Promise<void>;
   version: (name: string) => Promise<string>;
   send: (
     name: string,
@@ -222,6 +224,23 @@ async function withChat(
               [conversationId],
             )
           ).map((row) => nameOf(row.id) ?? ''),
+        metadata: async (name) => {
+          const [row] = await tx.query<{ metadata: Record<string, unknown> }>(
+            'select metadata from public.web_messages where id = $1',
+            [id(name)],
+          );
+          return row?.metadata ?? {};
+        },
+        askAgain: async (name) => {
+          const response = await PATCH(
+            new NextRequest(
+              `https://agiworkforce.com/api/chat/conversations/${conversationId}/messages/${id(name)}`,
+              { method: 'PATCH', body: JSON.stringify({ answerDeleted: false }) },
+            ),
+            context(id(name)),
+          );
+          expect(response.status).toBe(200);
+        },
         version: async (name) => {
           const [row] = await tx.query<{ server_version: string }>(
             'select server_version::text as server_version from public.web_messages where id = $1',
@@ -327,11 +346,22 @@ describe.skipIf(!live)('a question whose answer was deleted', () => {
     });
   });
 
-  it('forgets it when the question is asked again', async () => {
-    await withChat(LINEAR, null, async (chat) => {
-      await chat.remove('a2');
-      await chat.send('q2', 'user');
+  it('forgets it when the question is asked again, and changes nothing else', async () => {
+    const attachments = [{ id: 'photo' }];
+    const rows: SeedRow[] = [
+      ['q1', 'user', null, { metadata: { attachments } }],
+      ['a1', 'assistant', 'q1'],
+      ['q2', 'user', 'a1'],
+      ['a2', 'assistant', 'q2'],
+      ['a2b', 'assistant', 'q2'],
+    ];
+    await withChat(rows, 'a2', async (chat) => {
+      await chat.remove('a1');
+      expect(await chat.answerDeleted()).toEqual(['q1']);
+      await chat.askAgain('q1');
       expect(await chat.answerDeleted()).toEqual([]);
+      expect((await chat.metadata('q1'))['attachments']).toEqual(attachments);
+      expect(await chat.leaf()).toBe('a2');
     });
   });
 });

@@ -375,11 +375,12 @@ describe('useChatStream, variant-aware context assembly', () => {
         });
       });
 
-      const saved = messageWrites(captured).find((body) => body['id'] === USER_TWO);
-      expect(saved).toMatchObject({ role: 'user', content: 'and its population', metadata: {} });
-      expect(captured.findIndex((call) => call.body === saved)).toBeLessThan(
-        captured.findIndex((call) => isCompletionsTurn(call.url)),
-      );
+      // Saving the question again would replace its stored pictures and move the end
+      // of the chat back to it, so only the mark is sent.
+      const [cleared] = captured.filter((call) => call.url.endsWith(`/messages/${USER_TWO}`));
+      expect(cleared?.body).toEqual({ answerDeleted: false });
+      expect(messageWrites(captured).some((body) => body['id'] === USER_TWO)).toBe(false);
+      expect(userAdmission(captured)).toBeUndefined();
       const question = useChatStore.getState().messages.find((row) => row.id === USER_TWO);
       expect(question?.metadata).not.toHaveProperty('answerDeleted');
       expect(useChatStore.getState().messages.at(-1)?.id).toBe(NEW_ASSISTANT);
