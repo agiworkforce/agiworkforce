@@ -28,13 +28,18 @@ import {
   DEFAULT_CONTEXT_WARNING_PERCENT,
   type ComposerFollowUpBehavior,
 } from '../../platform/config';
-import { slashMenuEntries, SURFACE_MENU_ITEMS } from '../surfaces/surfaceMenu';
+import {
+  slashCommandForPanel,
+  slashMenuEntries,
+  SURFACE_MENU_ITEMS,
+} from '../surfaces/surfaceMenu';
 import {
   MAX_COMPOSER_ATTACHMENT_BATCH,
   MAX_COMPOSER_ATTACHMENT_BYTES,
   MAX_SEND_MESSAGE_CHARS,
   MAX_SESSION_GROUP_SELECTION,
   MAX_SEND_MESSAGE_REFERENCES,
+  MAX_COMMAND_WORDS_CHARS,
   MAX_SIDE_QUESTION_CHARS,
   type SessionBinding,
 } from '../../protocol/webviewMessages';
@@ -6032,14 +6037,17 @@ export function getWebviewContent(
         (enterBehavior === 'modifierIfMultiline' && userInput.value.indexOf('\\n') !== -1);
     }
 
+    // A new turn makes an earlier stopped turn's Retry point at the wrong message.
+    function dropStaleRetries() {
+      messagesEl.querySelectorAll('.message-stopped-row button').forEach(function(retry) {
+        retry.remove();
+      });
+    }
+
     function setStreaming(value) {
       streaming = value;
       if (value) {
-        // A new turn makes an earlier stopped turn's Retry point at the wrong message.
-        var staleRetries = document.querySelectorAll('.message-stopped-row button');
-        for (var retryIndex = 0; retryIndex < staleRetries.length; retryIndex++) {
-          staleRetries[retryIndex].remove();
-        }
+        dropStaleRetries();
         removeUnfinishedTurn();
       }
       if (value) dropEarlierUndo(null);
@@ -7102,6 +7110,7 @@ export function getWebviewContent(
     var MAX_SEND_MESSAGE_CHARS = ${MAX_SEND_MESSAGE_CHARS};
     var MAX_SEND_MESSAGE_REFERENCES = ${MAX_SEND_MESSAGE_REFERENCES};
     var MAX_SIDE_QUESTION_CHARS = ${MAX_SIDE_QUESTION_CHARS};
+    var MAX_COMMAND_WORDS_CHARS = ${MAX_COMMAND_WORDS_CHARS};
     var composerLimitShown = false;
 
     function refuseOverLimit(label, count, limit, unit) {
@@ -7156,7 +7165,50 @@ export function getWebviewContent(
     function asideCommand(text) {
       var side = text.match(/^\\/(?:btw|side)\\s+([\\s\\S]+)$/);
       if (side) return function() { askSideQuestion(side[1].trim()); };
-      return /^\\/plan\\s+open$/i.test(text) ? openPlanDocument : null;
+      if (/^\\/plan\\s+open$/i.test(text)) return openPlanDocument;
+      var command = slashCommandIn(text);
+      if (!command || command.entry.words === 'message') return null;
+      return command.words !== '' && command.entry.words === 'none'
+        ? function() { refuseCommandWords(command.entry.name); }
+        : function() { runTypedCommand(command.entry.name, command.words); };
+    }
+
+    function slashCommandIn(text) {
+      if (text.charAt(0) !== '/') return null;
+      var name = text.split(/\\s/, 1)[0];
+      var typed = name.toLowerCase();
+      var entry = slashCommands.find(function(command) {
+        return command.name === typed || (command.aliases || []).indexOf(typed) !== -1;
+      });
+      return entry ? { entry: entry, words: text.slice(name.length).trim() } : null;
+    }
+
+    function refuseCommandWords(name) {
+      composerLimitShown = true;
+      showFollowUpStatus(
+        name + ' takes no text after it. Send ' + name + ' alone to run it, or start the message with another word.',
+        'error',
+        true
+      );
+    }
+
+    function runTypedCommand(name, words) {
+      if (words.length > MAX_COMMAND_WORDS_CHARS) {
+        refuseOverLimit('Too long for ' + name, words.length, MAX_COMMAND_WORDS_CHARS, 'characters');
+        return;
+      }
+      closeSlashMenu();
+      // A command about the whole chat waits for the reply, so what was typed stays to be sent then.
+      if (words === '' || !streaming) {
+        userInput.value = '';
+        autoResize();
+        saveComposerDraft();
+        syncSendState();
+      }
+      vscode.postMessage({
+        type: 'runSlashCommand',
+        payload: words === '' ? { name: name } : { name: name, words: words },
+      });
     }
 
     function sendMessage(oneTurnBehavior, generatedText) {
@@ -7984,9 +8036,7 @@ export function getWebviewContent(
     }
 
     // ── Slash commands ────────────────────────────────────────────────────────
-    var slashCommands = ${serializeForInlineScript(
-      slashMenuEntries([]).map(({ name, description }) => ({ name, description })),
-    )};
+    var slashCommands = ${serializeForInlineScript(slashMenuEntries([]).map(slashCommandForPanel))};
     var slashRequested = false;
     var slashCommandsLoaded = false;
     var slashHighlight = -1;
@@ -8032,9 +8082,12 @@ export function getWebviewContent(
     }
 
     function startNewChat() {
-      cancelDictation();
-      dictationBtn.hidden = true;
-      invalidateAttachmentBatches();
+      // While a reply runs the person is asked first, and may keep this chat with all that is in it.
+      if (!streaming) {
+        cancelDictation();
+        dictationBtn.hidden = true;
+        invalidateAttachmentBatches();
+      }
       vscode.postMessage({ type: 'newChat' });
     }
 
@@ -8616,10 +8669,7 @@ export function getWebviewContent(
     }
 
     function isCommandText(text) {
-      if (text.charAt(0) !== '/') return false;
-      var name = text.split(/\\s/, 1)[0];
-      return asideCommand(text) !== null ||
-        slashCommands.some(function(entry) { return entry.name === name; });
+      return asideCommand(text) !== null || slashCommandIn(text) !== null;
     }
 
     function answerFromComposer() {
@@ -9708,13 +9758,7 @@ export function getWebviewContent(
             appendTurnChanges(currentAssistantEl, msg.payload.turnId, msg.payload.changedFiles, true);
           }
         }
-        if (msg.payload && msg.payload.turnId) {
-          endedTurn = {
-            id: msg.payload.turnId,
-            el: currentAssistantEl,
-            after: toolCallStack || messagesEl.lastElementChild
-          };
-        }
+        if (msg.payload && msg.payload.turnId) noteEndedTurn(msg.payload.turnId);
         // A stopped answer otherwise ends mid-sentence and reads as complete. A stop
         // before the first word still ends the turn, so it gets its own marker.
         if (msg.payload && msg.payload.stopped) {
@@ -9732,6 +9776,10 @@ export function getWebviewContent(
           updateProviderBadge(msg.payload.providerLabel, msg.payload.brandColor || 'var(--border)');
         }
         setStreaming(false);
+        // A reply stopped before it wrote a word still lists the files it wrote.
+        if (msg.payload && msg.payload.turnId && msg.payload.changedFiles > 0) {
+          turnChangesBox(msg.payload.turnId, msg.payload.changedFiles);
+        }
         if (activeQueuedClientMessageId) {
           setUserMessageState(activeQueuedClientMessageId, '');
           activeQueuedClientMessageId = null;
@@ -10270,7 +10318,10 @@ export function getWebviewContent(
         for (var undeliveredIndex = 0; undeliveredIndex < undelivered.length; undeliveredIndex++) {
           messagesEl.appendChild(undelivered[undeliveredIndex]);
         }
-        if (streaming) showTyping();
+        if (streaming) {
+          dropStaleRetries();
+          showTyping();
+        }
         followTranscriptEnd();
       }
 
@@ -10359,7 +10410,14 @@ export function getWebviewContent(
 
       else if (msg.type === 'addUserMessage') {
         hideEmptyState();
-        addMessage('user', msg.payload.text);
+        var hostMessageEl = addMessage('user', msg.payload.text);
+        hostMessageEl.setAttribute('data-client-message-id', msg.payload.clientMessageId);
+        hostMessageEl.setAttribute('data-delivery-state', streaming ? 'queued' : 'sending');
+        if (!streaming) sendingClientMessageId = msg.payload.clientMessageId;
+      }
+
+      else if (msg.type === 'turnEnded') {
+        noteEndedTurn(msg.payload.turnId);
       }
 
       else if (msg.type === 'modeChanged') {
@@ -10892,6 +10950,14 @@ export function getWebviewContent(
     // The reply whose files are listed once the saved changes are read, a moment after it ended.
     var endedTurn = null;
     var LISTED_TURN_FILES = 6;
+
+    function noteEndedTurn(turnId) {
+      endedTurn = {
+        id: turnId,
+        el: currentAssistantEl,
+        after: toolCallStack || messagesEl.lastElementChild
+      };
+    }
 
     function filesChangedText(count) {
       return pluralText(L10N.filesChanged, count);

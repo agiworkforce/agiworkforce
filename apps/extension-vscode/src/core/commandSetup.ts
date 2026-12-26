@@ -5,6 +5,7 @@ import { execFile } from 'child_process';
 import { promisify } from 'util';
 import { SidebarProvider } from '../features/sidebar-webview/sidebarProvider';
 import { focusedChat } from '../features/sidebar-webview/chatFocus';
+import { copyTypedMessages } from '../features/sidebar-webview/typedMessages';
 import {
   EDIT_AUTOMATICALLY_DETAIL,
   EDIT_AUTOMATICALLY_HINT,
@@ -1820,6 +1821,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
         vscode.window.showWarningMessage(`${PRODUCT_NAMES.code}: Developer session not found.`);
         return;
       }
+      await copyTypedMessages(context.workspaceState, thread.id, forkedId);
       if (requestingChat !== undefined && requestingChat !== sidebarProvider) {
         await requestingChat.resumeConversation(forkedId);
         return;
@@ -2102,14 +2104,13 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
       terminal.sendText(testCmd);
     }),
 
-    register('agi-workforce.newConversation', () => {
+    register('agi-workforce.newConversation', async () => {
       const chat = focusedChat();
       if (chat !== undefined && chat !== sidebarProvider) {
-        chat.resetConversation();
+        await chat.startNewConversation();
         return;
       }
-      sidebarProvider.resetConversation();
-      sidebarProvider.reveal();
+      if (await sidebarProvider.startNewConversation()) sidebarProvider.reveal();
     }),
 
     register('agi-workforce.modelDashboard', () => {
@@ -2218,8 +2219,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
           break;
         }
         case 'clear':
-          sidebarProvider.resetConversation();
-          sidebarProvider.reveal();
+          if (await sidebarProvider.startNewConversation()) sidebarProvider.reveal();
           break;
         case 'history':
           await vscode.commands.executeCommand('agi-workforce.showSessionsHistory');

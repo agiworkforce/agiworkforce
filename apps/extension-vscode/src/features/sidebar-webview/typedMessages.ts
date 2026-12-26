@@ -7,6 +7,7 @@ const MAX_MESSAGES_PER_THREAD = 300;
 const MAX_TYPED_TEXT_LENGTH = 20_000;
 const MAX_CONTEXT_ENTRIES = 64;
 const MAX_CONTEXT_PREVIEW_LENGTH = 4_000;
+const MAX_UNMATCHED_MESSAGES = 32;
 
 export interface SentContext {
   label: string;
@@ -25,9 +26,35 @@ interface TypedMessage {
   context?: StoredContext[];
 }
 
+/** A message as the person sent it, kept from the moment its turn starts. */
+export interface SentMessage {
+  typed: string;
+  turnId: string;
+  context: readonly SentContext[];
+}
+
+/** Holds no text of a file: where an excerpt stands is found again by its length and digest. */
+interface UnmatchedMessage {
+  typed: string;
+  turnId: string;
+  context: Array<Omit<SentContext, 'text'> & { excerpt?: { length: number; digest: string } }>;
+}
+
+interface StoredUserMessage {
+  role: string;
+  text: string;
+  turnId?: string | undefined;
+}
+
 interface ThreadTypedMessages {
   touchedAt: number;
+  /**
+   * By the fingerprint of the stored text, because a summary gives the messages other numbers.
+   * Entries written before that are under their number.
+   */
   messages: Record<string, TypedMessage>;
+  /** Sent, but not yet matched with a stored message, which has no number until then. */
+  unmatched?: UnmatchedMessage[];
 }
 
 type TypedMessageStore = Record<string, ThreadTypedMessages>;
@@ -42,25 +69,31 @@ function readStore(memento: vscode.Memento): TypedMessageStore {
   return typeof stored === 'object' && stored !== null ? (stored as TypedMessageStore) : {};
 }
 
+function entryFor(
+  memento: vscode.Memento,
+  threadId: string,
+  storedText: string,
+): TypedMessage | undefined {
+  const messages = readStore(memento)[threadId]?.messages ?? {};
+  const sent = fingerprint(storedText);
+  return messages[sent] ?? Object.values(messages).find((entry) => entry.sent === sent);
+}
+
 export function typedTextFor(
   memento: vscode.Memento,
   threadId: string,
-  index: number,
   storedText: string,
 ): string | undefined {
-  const entry = readStore(memento)[threadId]?.messages[String(index)];
-  if (entry === undefined || entry.sent !== fingerprint(storedText)) return undefined;
-  return entry.typed;
+  return entryFor(memento, threadId, storedText)?.typed;
 }
 
 export function sentContextFor(
   memento: vscode.Memento,
   threadId: string,
-  index: number,
   storedText: string,
 ): SentContext[] | undefined {
-  const entry = readStore(memento)[threadId]?.messages[String(index)];
-  if (!Array.isArray(entry?.context) || entry.sent !== fingerprint(storedText)) return undefined;
+  const entry = entryFor(memento, threadId, storedText);
+  if (!Array.isArray(entry?.context)) return undefined;
   return entry.context.map(({ range, ...context }) => ({
     ...context,
     ...(range === undefined ? {} : { text: storedText.slice(range.start, range.end) }),
@@ -88,35 +121,16 @@ function storeContext(context: readonly SentContext[], storedText: string): Stor
   });
 }
 
-export async function rememberTypedText(
+async function updateStore(
   memento: vscode.Memento,
-  threadId: string,
-  index: number,
-  storedText: string,
-  typed: string,
-  context: readonly SentContext[] = [],
+  change: (store: TypedMessageStore) => boolean,
 ): Promise<void> {
-  if (typed.length > MAX_TYPED_TEXT_LENGTH || (typed === storedText && context.length === 0))
-    return;
   const previous = inProgress.get(memento);
   const write = (previous ?? Promise.resolve())
     .catch(() => undefined)
     .then(async () => {
       const store = readStore(memento);
-      const thread = store[threadId] ?? { touchedAt: 0, messages: {} };
-      thread.messages[String(index)] = {
-        ...(typed === storedText ? {} : { typed }),
-        sent: fingerprint(storedText),
-        ...(context.length === 0 ? {} : { context: storeContext(context, storedText) }),
-      };
-      const indexes = Object.keys(thread.messages)
-        .map(Number)
-        .sort((a, b) => a - b);
-      for (const stale of indexes.slice(0, Math.max(0, indexes.length - MAX_MESSAGES_PER_THREAD))) {
-        delete thread.messages[String(stale)];
-      }
-      thread.touchedAt = Date.now();
-      store[threadId] = thread;
+      if (!change(store)) return;
       const threads = Object.entries(store).sort(([, a], [, b]) => b.touchedAt - a.touchedAt);
       await memento.update(TYPED_MESSAGES_KEY, Object.fromEntries(threads.slice(0, MAX_THREADS)));
     });
@@ -126,4 +140,135 @@ export async function rememberTypedText(
   } finally {
     if (inProgress.get(memento) === write) inProgress.delete(memento);
   }
+}
+
+export async function rememberTypedText(
+  memento: vscode.Memento,
+  threadId: string,
+  storedText: string,
+  typed: string,
+  context: readonly SentContext[] = [],
+): Promise<void> {
+  if (typed.length > MAX_TYPED_TEXT_LENGTH || (typed === storedText && context.length === 0))
+    return;
+  await updateStore(memento, (store) => {
+    const thread = store[threadId] ?? { touchedAt: 0, messages: {} };
+    const sent = fingerprint(storedText);
+    delete thread.messages[sent];
+    thread.messages[sent] = {
+      ...(typed === storedText ? {} : { typed }),
+      sent,
+      ...(context.length === 0 ? {} : { context: storeContext(context, storedText) }),
+    };
+    const kept = Object.keys(thread.messages);
+    for (const oldest of kept.slice(0, Math.max(0, kept.length - MAX_MESSAGES_PER_THREAD))) {
+      delete thread.messages[oldest];
+    }
+    thread.touchedAt = Date.now();
+    store[threadId] = thread;
+    return true;
+  });
+}
+
+/**
+ * Keeps what was sent while its turn still runs. A window that reloads before the turn ends would
+ * otherwise know only the stored message, which joins the typed text with the editor's context.
+ */
+export async function rememberSentMessage(
+  memento: vscode.Memento,
+  threadId: string,
+  { typed, turnId, context }: SentMessage,
+): Promise<void> {
+  if (typed.length > MAX_TYPED_TEXT_LENGTH) return;
+  const unmatched: UnmatchedMessage = {
+    typed,
+    turnId,
+    context: previewSentContext(context).map(({ text, ...entry }) => ({
+      ...entry,
+      ...(text === undefined || text === ''
+        ? {}
+        : { excerpt: { length: text.length, digest: fingerprint(text) } }),
+    })),
+  };
+  await updateStore(memento, (store) => {
+    const thread = store[threadId] ?? { touchedAt: 0, messages: {} };
+    thread.unmatched = [...(thread.unmatched ?? []), unmatched].slice(-MAX_UNMATCHED_MESSAGES);
+    thread.touchedAt = Date.now();
+    store[threadId] = thread;
+    return true;
+  });
+}
+
+function excerptIn(
+  storedText: string,
+  { length, digest }: { length: number; digest: string },
+): string | undefined {
+  // Every excerpt is put on a line of its own, and the context follows what was typed.
+  for (let start = storedText.length - length; start >= 0;) {
+    const lineStart = start === 0 ? 0 : storedText.lastIndexOf('\n', start - 1) + 1;
+    const candidate = storedText.slice(lineStart, lineStart + length);
+    if (candidate.length === length && fingerprint(candidate) === digest) return candidate;
+    if (lineStart === 0) return undefined;
+    start = lineStart - 1;
+  }
+  return undefined;
+}
+
+/** Finds the stored message of each one sent from here, so the chat shows it as it was typed. */
+export async function matchSentMessages(
+  memento: vscode.Memento,
+  threadId: string,
+  stored: readonly StoredUserMessage[],
+): Promise<void> {
+  await inProgress.get(memento)?.catch(() => undefined);
+  const unmatched = readStore(memento)[threadId]?.unmatched ?? [];
+  if (unmatched.length === 0) return;
+  const userMessages = [...stored]
+    .reverse()
+    .filter((message) => message.role.toLowerCase() === 'user' && message.text.trim() !== '');
+  const claimed = new Set<StoredUserMessage>();
+  const matched = new Set<string>();
+  for (const sent of [...unmatched].reverse()) {
+    const candidates = userMessages.filter(
+      (message) =>
+        !claimed.has(message) && (message.turnId === undefined || message.turnId === sent.turnId),
+    );
+    const message =
+      candidates.find(({ text }) => text.includes(sent.typed)) ??
+      (sent.typed.trimStart().startsWith('/') ? candidates[0] : undefined);
+    if (message === undefined) continue;
+    claimed.add(message);
+    matched.add(JSON.stringify(sent));
+    const context = sent.context.map(({ excerpt, ...entry }) => {
+      const text = excerpt === undefined ? undefined : excerptIn(message.text, excerpt);
+      return { ...entry, ...(text === undefined ? {} : { text }) };
+    });
+    await rememberTypedText(memento, threadId, message.text, sent.typed, context);
+  }
+  if (matched.size === 0) return;
+  await updateStore(memento, (store) => {
+    const thread = store[threadId];
+    if (thread === undefined) return false;
+    const left = (thread.unmatched ?? []).filter((sent) => !matched.has(JSON.stringify(sent)));
+    if (left.length > 0) thread.unmatched = left;
+    else delete thread.unmatched;
+    return true;
+  });
+}
+
+/**
+ * A copy of a chat holds the same messages. What it does not hold is never shown: an entry is read
+ * only beside the stored text it was made for.
+ */
+export async function copyTypedMessages(
+  memento: vscode.Memento,
+  fromThreadId: string,
+  toThreadId: string,
+): Promise<void> {
+  await updateStore(memento, (store) => {
+    const from = store[fromThreadId];
+    if (from === undefined || fromThreadId === toThreadId) return false;
+    store[toThreadId] = { ...structuredClone(from), touchedAt: Date.now() };
+    return true;
+  });
 }

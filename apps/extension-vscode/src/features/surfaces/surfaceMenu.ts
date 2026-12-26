@@ -92,6 +92,8 @@ export interface SlashCommandItem {
   description: string;
   command: string;
   aliases?: readonly string[];
+  /** What is typed after the name goes with the command. */
+  takesWords?: true;
 }
 
 export const BUILT_IN_SLASH_COMMANDS: readonly SlashCommandItem[] = [
@@ -115,6 +117,7 @@ export const BUILT_IN_SLASH_COMMANDS: readonly SlashCommandItem[] = [
     name: '/compact',
     description: 'Summarize this session to free context',
     command: 'agi-workforce.compactConversation',
+    takesWords: true,
   },
   {
     name: '/status',
@@ -256,6 +259,9 @@ export type SlashMenuAction =
 export interface SlashMenuEntry {
   name: string;
   description: string;
+  aliases?: readonly string[];
+  /** Where words typed after the name go: into the chat with it, to the command, or nowhere. */
+  words: 'message' | 'command' | 'none';
   action: SlashMenuAction;
 }
 
@@ -284,6 +290,28 @@ const USED_MOST: readonly string[] = [
   '/resume',
 ];
 
+function commandEntry(item: SlashCommandItem): SlashMenuEntry {
+  return {
+    name: `/${bareName(item.name)}`,
+    description: item.description,
+    ...(item.aliases === undefined
+      ? {}
+      : { aliases: item.aliases.map((alias) => `/${bareName(alias)}`) }),
+    words: item.takesWords === true ? 'command' : 'none',
+    action: { kind: 'command', command: item.command },
+  };
+}
+
+/** What the panel needs to know of a command: how it is listed, and where typed words go. */
+export function slashCommandForPanel({
+  name,
+  description,
+  aliases,
+  words,
+}: SlashMenuEntry): Pick<SlashMenuEntry, 'name' | 'description' | 'aliases' | 'words'> {
+  return { name, description, ...(aliases === undefined ? {} : { aliases }), words };
+}
+
 export function slashMenuEntries(
   listed: readonly SlashCommandSummary[],
   extensionCommands: readonly SlashCommandItem[] = BUILT_IN_SLASH_COMMANDS,
@@ -296,34 +324,31 @@ export function slashMenuEntries(
     if (served !== undefined) {
       const servedName = `/${bareName(served.name)}`;
       if (!entries.has(servedName)) {
-        entries.set(servedName, {
-          name: servedName,
-          description: served.description,
-          action: { kind: 'command', command: served.command },
-        });
+        entries.set(servedName, commandEntry(served));
       }
       continue;
     }
     const action: SlashMenuAction | undefined =
       command.prompt === true ? { kind: 'prompt' } : command.runnable ? { kind: 'cli' } : undefined;
     if (action === undefined || entries.has(name)) continue;
-    entries.set(name, { name, description: command.description, action });
+    entries.set(name, {
+      name,
+      description: command.description,
+      words: action.kind === 'prompt' ? 'message' : 'none',
+      action,
+    });
   }
   for (const item of DRAFT_SLASH_COMMANDS) {
     entries.set(item.name, {
       name: item.name,
       description: item.description,
+      words: 'message',
       action: { kind: 'prompt' },
     });
   }
   for (const item of extensionCommands) {
     const name = `/${bareName(item.name)}`;
-    if (entries.has(name)) continue;
-    entries.set(name, {
-      name,
-      description: item.description,
-      action: { kind: 'command', command: item.command },
-    });
+    if (!entries.has(name)) entries.set(name, commandEntry(item));
   }
   const rank = ({ name }: SlashMenuEntry): number => {
     const place = USED_MOST.indexOf(name);

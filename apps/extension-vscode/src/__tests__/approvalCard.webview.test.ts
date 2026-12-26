@@ -907,6 +907,79 @@ describe('tool rows', () => {
     });
   });
 
+  it('lists the files of a stopped reply that wrote no word, with Undo and Review', () => {
+    boot();
+    deliver({ type: 'turnResumed' });
+    deliver({ type: 'done', payload: { stopped: true, turnId: 'turn-1', changedFiles: 2 } });
+    deliver({ type: 'done', payload: { stopped: true } });
+
+    const boxes = document.querySelectorAll('.turn-changes');
+    expect(boxes).toHaveLength(1);
+    expect(boxes[0]?.querySelector('.turn-changes__summary')?.textContent).toBe('2 files changed');
+    expect(boxes[0]?.querySelector('.turn-changes__undo')).not.toBeNull();
+    expect(boxes[0]?.querySelector('.turn-changes__review')).not.toBeNull();
+    expect(document.querySelectorAll('.message-stopped-row')).toHaveLength(1);
+  });
+
+  it('lists the files of a reply that ended in an error', () => {
+    boot();
+    deliver({ type: 'token', payload: { text: 'Working.' } });
+    deliver({ type: 'turnEnded', payload: { turnId: 'turn-1' } });
+    deliver({ type: 'error', payload: { headline: 'It failed', category: 'unknown' } });
+    deliver({
+      type: 'turnFiles',
+      payload: {
+        turnId: 'turn-1',
+        files: [{ path: 'a.ts', name: 'a.ts', folder: '', status: 'added', added: 1, removed: 0 }],
+        more: 0,
+      },
+    });
+    expect(document.querySelector('.message.assistant .turn-changes__undo')).not.toBeNull();
+  });
+
+  it('shows a reply that goes on by itself like any other: Stop, no Retry, words in the queue', () => {
+    const post = boot();
+    const conversation = {
+      threadId: 'thread-1',
+      title: 'Lighthouses',
+      trustMode: 'managed',
+      transcriptTruncated: false,
+      messages: [
+        { role: 'user', text: 'Rename the module' },
+        { role: 'assistant', text: 'Half', stopped: true },
+      ],
+    };
+    const retries = () => document.querySelectorAll('.message-stopped-row button');
+    const users = () =>
+      Array.from(document.querySelectorAll('.message.user')).map((el) => el.textContent);
+    deliver({ type: 'conversationLoaded', payload: conversation });
+    expect(retries()).toHaveLength(1);
+
+    deliver({ type: 'addUserMessage', payload: { text: 'Go on', clientMessageId: 'host-1' } });
+    deliver({ type: 'turnResumed' });
+    expect(document.getElementById('stopBtn')?.classList.contains('visible')).toBe(true);
+    expect(retries()).toHaveLength(0);
+
+    // Reading the stored chat again before the turn starts takes neither away.
+    deliver({ type: 'transcriptRefreshed', payload: { conversation } });
+    expect(retries()).toHaveLength(0);
+    expect(users().filter((text) => text?.includes('Go on'))).toHaveLength(1);
+
+    const input = document.getElementById('userInput') as HTMLTextAreaElement;
+    input.value = 'And then?';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    document.getElementById('sendBtn')!.click();
+    expect(post).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'sendMessage',
+        payload: expect.objectContaining({ text: 'And then?', followUpBehavior: 'queue' }),
+      }),
+    );
+
+    deliver({ type: 'error', payload: { headline: 'It went away', category: 'unknown' } });
+    expect(document.getElementById('stopBtn')?.classList.contains('visible')).toBe(false);
+  });
+
   it('offers Undo on the newest list only, and says when it is done', () => {
     const post = boot();
     const finish = (turnId: string): void => {
@@ -1143,7 +1216,7 @@ describe('answering from the message box', () => {
     ['/btw why do you need this change?', 'sideQuestion'],
     ['/side why do you need this change?', 'sideQuestion'],
     ['/plan open', 'openPlanDocument'],
-    ['/compact keep the decisions', 'sendMessage'],
+    ['/compact', 'runSlashCommand'],
   ])('runs %s and leaves the question open', (typed, message) => {
     for (const payload of [
       {

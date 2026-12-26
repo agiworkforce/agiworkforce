@@ -333,8 +333,8 @@ export class ChatEditorPanel {
     return this.stateManager.chooseAgentMode(mode, editAutomatically);
   }
 
-  resetConversation(): void {
-    this.stateManager.resetConversation();
+  startNewConversation(): Promise<boolean> {
+    return this.stateManager.startNewConversation();
   }
 
   resumeConversation(threadId: string): Promise<boolean> {

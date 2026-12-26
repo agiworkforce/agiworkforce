@@ -108,6 +108,57 @@ describe('the list of commands', () => {
     ]);
   });
 
+  describe('with words after its name', () => {
+    const press = (text: string): void => {
+      type(text);
+      composer().dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+      );
+    };
+    const typed = [
+      { name: '/compact', description: 'Summarize', words: 'command' },
+      { name: '/clear', description: 'Start a new chat', aliases: ['/new'], words: 'none' },
+      { name: '/review', description: 'Review the change', words: 'message' },
+    ];
+
+    it('gives the words to a command that takes them', () => {
+      const post = boot();
+      deliver({ type: 'slashCommands', payload: { items: typed } });
+      press('/compact keep the decisions');
+      expect(messagesOfType(post, 'runSlashCommand')).toEqual([
+        expect.objectContaining({ payload: { name: '/compact', words: 'keep the decisions' } }),
+      ]);
+      expect(messagesOfType(post, 'sendMessage')).toEqual([]);
+      expect(composer().value).toBe('');
+
+      deliver({ type: 'turnResumed' });
+      press('/compact keep the names');
+      expect(composer().value).toBe('/compact keep the names');
+    });
+
+    it.each(['/clear the cart', '/new cart please'])('says that %s takes none', (text) => {
+      const post = boot();
+      deliver({ type: 'slashCommands', payload: { items: typed } });
+      press(text);
+      expect(messagesOfType(post, 'runSlashCommand')).toEqual([]);
+      expect(messagesOfType(post, 'sendMessage')).toEqual([]);
+      expect(composer().value).toBe(text);
+      expect(document.body.textContent).toContain('/clear takes no text after it');
+    });
+
+    it('sends a prompt command with its words, and any other text, as a message', () => {
+      const post = boot();
+      deliver({ type: 'slashCommands', payload: { items: typed } });
+      press('/review src/cart.js');
+      deliver({ type: 'done', payload: {} });
+      press('/tmp/cart.js is broken');
+      expect(messagesOfType(post, 'sendMessage').map(({ payload }) => payload.text)).toEqual([
+        '/review src/cart.js',
+        '/tmp/cart.js is broken',
+      ]);
+    });
+  });
+
   it('finds a command by its name first, then by what it says it does', () => {
     boot();
     deliver({ type: 'slashCommands', payload: { items } });
