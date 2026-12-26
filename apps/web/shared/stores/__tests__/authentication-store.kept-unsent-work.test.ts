@@ -113,6 +113,7 @@ async function openPage(storage: Record<string, string> = {}) {
   const artifactDrafts = await import('@/features/chat/lib/artifact-drafts');
   const composer = await import('@/features/chat/components/Composer/composer-draft-storage');
   const kept = await import('../kept-unsent-work');
+  const sessionNote = await import('../session-note');
   await useAuthStore.getState().resyncSession();
   await vi.waitFor(() => expect(useAuthStore.getState().user?.id ?? null).toBe(subjectInCookie()), {
     timeout: 10_000,
@@ -139,6 +140,7 @@ async function openPage(storage: Record<string, string> = {}) {
     artifactDrafts,
     composer,
     kept,
+    sessionNote,
     storage,
     inTab,
     noticesTheEnd,
@@ -756,5 +758,91 @@ describe('what is remembered of the session', () => {
     leaveWorkBehind(page);
     await page.sessionEnds();
     expect(appKeys()).toEqual([KEPT_KEY]);
+  });
+});
+
+describe('what the sign-in screen may say of a session that is over', () => {
+  const said = async () => {
+    const { takeSessionEndedWhileShown } = await import('../session-note');
+    return takeSessionEndedWhileShown();
+  };
+
+  it('is told once when the session was ended elsewhere while this page showed the account', async () => {
+    const page = await openPage();
+    await page.noticesTheEnd();
+    expect(await said()).toBe(true);
+    expect(await said()).toBe(false);
+  });
+
+  it('is not told when the person logged out here, or signed in again since', async () => {
+    const loggedOut = await openPage();
+    await loggedOut.inTab(() => loggedOut.auth.getState().logout());
+    expect(await said()).toBe(false);
+
+    signInCookies('user-1');
+    const back = await openPage();
+    await back.noticesTheEnd();
+    signInCookies('user-1');
+    providerSession('user-1');
+    await back.inTab(() => back.auth.getState().resyncSession());
+    expect(await said()).toBe(false);
+  });
+
+  describe('in a tab whose person logged out in another one', () => {
+    /** Logs out in a second tab, clean-up included. The first tab hears of it when `heard` runs. */
+    const twoTabs = async () => {
+      const tab = await openPage();
+      const other = await openPage();
+      const written = vi.spyOn(Storage.prototype, 'setItem');
+      await other.inTab(() => other.auth.getState().logout());
+      const notes = written.mock.calls.filter(([key]) => key === 'agi.logging-out');
+      written.mockRestore();
+      expect(localStorage.getItem('agi.logging-out')).toBeNull();
+      const heard = () => {
+        for (const [key, newValue] of notes) {
+          window.dispatchEvent(
+            new StorageEvent('storage', { key, newValue, storageArea: localStorage }),
+          );
+        }
+      };
+      return { tab, heard };
+    };
+
+    it.each([
+      ['at once', 0],
+      ['a day later', DAY],
+    ])('nothing is said when it notices %s', async (_when, later) => {
+      const { tab, heard } = await twoTabs();
+      heard();
+      vi.setSystemTime(Date.now() + later);
+      await tab.noticesTheEnd();
+      expect(tab.sessionNote.takeSessionEndedWhileShown()).toBe(false);
+    });
+
+    it('nothing is said when it notices before it hears of the log-out', async () => {
+      const { tab, heard } = await twoTabs();
+      await tab.noticesTheEnd();
+      heard();
+      expect(tab.sessionNote.takeSessionEndedWhileShown()).toBe(false);
+    });
+
+    it('it is said of a later session that ends elsewhere', async () => {
+      const { tab, heard } = await twoTabs();
+      heard();
+      signInCookies('user-1');
+      document.cookie = '__client_uat=200; path=/';
+      providerSession('user-1');
+      await tab.inTab(() => tab.auth.getState().resyncSession());
+      await tab.noticesTheEnd();
+      expect(tab.sessionNote.takeSessionEndedWhileShown()).toBe(true);
+    });
+  });
+
+  it('knows the account of a page that went away before it could notice', async () => {
+    const page = await openPage();
+    signOutCookies();
+    expect(page.kept.holdsAccountOfEndedSession()).toBe(true);
+    page.kept.noteLoggingOut('user-1');
+    expect(page.kept.holdsAccountOfEndedSession()).toBe(false);
   });
 });

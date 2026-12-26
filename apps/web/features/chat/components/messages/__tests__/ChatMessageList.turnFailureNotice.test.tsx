@@ -4,7 +4,7 @@ import type { ChatMessage } from '@agiworkforce/unified-chat';
 import { FOLLOW_UP_SUGGESTIONS_IDLE_DELAY_MS } from '@agiworkforce/unified-chat/follow-ups';
 import { ChatMessageList } from '../ChatMessageList';
 
-const GENERIC_NOTICE = /returned no response for this turn/i;
+const GENERIC_NOTICE = /returned no response for this turn|this message was not answered/i;
 
 function trailingUserTurn(ageMs: number): ChatMessage[] {
   return [

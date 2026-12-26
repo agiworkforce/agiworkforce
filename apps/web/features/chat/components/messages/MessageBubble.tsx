@@ -310,6 +310,7 @@ import { AgiWorkPlanReview, type AgiWorkPlanDecision } from '../work-session/Agi
 import { promoteProseEmailDraft } from '@agiworkforce/unified-chat/rich-blocks';
 import { stripAgiWorkStepMarkers } from '../../utils/agiwork-plan';
 import { splitToolStepNotes } from '../../utils/tool-step-notes';
+import { toastCopied } from '../../lib/copied-toast';
 import {
   isFailedSend,
   splitAssistantErrorContent,
@@ -2611,7 +2612,7 @@ const MessageBubbleComponent = function MessageBubble({
     );
     if (!copiedText || !copyFeedbackMounted.current) return;
     setCopied(true);
-    toast.success('Copied to clipboard');
+    toastCopied();
     if (copyFeedbackTimer.current !== null) clearTimeout(copyFeedbackTimer.current);
     copyFeedbackTimer.current = setTimeout(() => {
       copyFeedbackTimer.current = null;

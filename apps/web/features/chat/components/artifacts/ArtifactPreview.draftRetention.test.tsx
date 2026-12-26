@@ -310,6 +310,14 @@ describe('ArtifactPreview recovery ownership', () => {
     expect(stored().content).toBe('replacement with one version');
   });
 
+  /** One of the two is on screen at any panel width: beside Save, or under the title. */
+  const expectDraftNote = (note: string) => {
+    const [narrow, wide] = screen.getAllByText(note);
+    expect(narrow).toHaveClass('@[30rem]:hidden');
+    expect(narrow).not.toHaveClass('hidden');
+    expect(wide).toHaveClass('hidden', '@[30rem]:inline');
+  };
+
   it('preserves newer failed-write text and status through history navigation', async () => {
     seed();
     useArtifactsStore.getState().upsertArtifact({ ...stored(), content: 'second version' });
@@ -331,7 +339,7 @@ describe('ArtifactPreview recovery ownership', () => {
     expect(await screen.findByLabelText('Modeled source editor')).toHaveValue(
       'newest text not retained',
     );
-    expect(screen.getByText('Draft not kept')).toBeInTheDocument();
+    expectDraftNote('Draft not kept');
     expect(keptText()).toBe('retained older text');
     expect(stored().content).toBe('second version');
   });
@@ -341,7 +349,7 @@ describe('ArtifactPreview recovery ownership', () => {
     render(<ReactivePanel />);
     const editor = await editSource();
     change(editor, 'retained older text');
-    expect(screen.getByText('Draft kept on this device')).toBeInTheDocument();
+    expectDraftNote('Draft kept on this device');
     const setItem = Storage.prototype.setItem;
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (
       this: Storage,
@@ -352,7 +360,7 @@ describe('ArtifactPreview recovery ownership', () => {
       setItem.call(this, name, value);
     });
     change(editor, 'latest text that failed');
-    expect(screen.getByText('Draft not kept')).toBeInTheDocument();
+    expectDraftNote('Draft not kept');
     expect(screen.queryByText('Draft kept on this device')).not.toBeInTheDocument();
     expect(keptText()).toBe('retained older text');
   });

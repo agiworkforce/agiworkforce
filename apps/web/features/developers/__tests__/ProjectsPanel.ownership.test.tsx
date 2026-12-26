@@ -313,14 +313,14 @@ describe('project intent ownership', () => {
     },
   );
 
-  it('rejects a same-account SDK session replacement during CSRF acquisition', async () => {
+  it('rejects a new sign-in of the same account during CSRF acquisition', async () => {
     render(<ProjectsPanel />, { wrapper });
     await openEditor();
     const csrf = deferred<string>();
     vi.mocked(getCsrfToken).mockReturnValueOnce(csrf.promise);
     fireEvent.click(screen.getByRole('button', { name: 'Create project' }));
     await waitFor(() => expect(vi.mocked(getCsrfToken)).toHaveBeenCalled());
-    fixture.sdk.session = { ...fixture.sdk.session };
+    fixture.sdk.session = { ...fixture.sdk.session, id: 'session-new' };
     await act(async () => csrf.resolve('csrf'));
     expect(writes()).toHaveLength(0);
     expect(fixture.error).not.toHaveBeenCalled();

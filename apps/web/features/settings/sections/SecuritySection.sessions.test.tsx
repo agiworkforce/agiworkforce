@@ -171,7 +171,9 @@ describe('SecuritySection sessions', () => {
     expect(requests).toEqual([]);
     fireEvent.click(screen.getByRole('button', { name: 'Log out everywhere' }));
 
-    await waitFor(() => expect(mocks.signOut).toHaveBeenCalledWith({ redirectUrl: '/login' }));
+    await waitFor(() =>
+      expect(mocks.signOut).toHaveBeenCalledWith(expect.any(Function), { redirectUrl: '/login' }),
+    );
     expect(requests).toContainEqual({ url: '/api/settings/sessions', method: 'DELETE' });
     expect(mocks.addCsrfHeaders).toHaveBeenCalled();
     expect(mocks.logout).toHaveBeenCalledOnce();
@@ -276,7 +278,9 @@ describe('SecuritySection sessions', () => {
     mocks.watching = true;
     fireEvent.click(await screen.findByRole('button', { name: 'Log out everywhere' }));
 
-    await waitFor(() => expect(mocks.signOut).toHaveBeenCalledWith({ redirectUrl: '/login' }));
+    await waitFor(() =>
+      expect(mocks.signOut).toHaveBeenCalledWith(expect.any(Function), { redirectUrl: '/login' }),
+    );
     expect(sent).toBe(2);
     expect(mocks.logout).toHaveBeenCalledOnce();
     expect(mocks.watched.length).toBeGreaterThan(0);

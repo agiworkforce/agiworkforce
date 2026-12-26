@@ -91,7 +91,12 @@ function errorBoundaryFiles(): string[] {
   return out;
 }
 
-const shellSource = readFileSync(path.join(LAYOUT_DIR, 'WebAppShell.tsx'), 'utf8');
+const shellSource = [
+  path.join(LAYOUT_DIR, 'WebAppShell.tsx'),
+  path.resolve(LAYOUT_DIR, '../../hooks/useLogOut.ts'),
+]
+  .map((file) => readFileSync(file, 'utf8'))
+  .join('\n');
 
 function literalDestinations(source: string): string[] {
   const patterns = [/router\.push\(\s*'([^']+)'/g, /redirectUrl:\s*'([^']+)'/g];

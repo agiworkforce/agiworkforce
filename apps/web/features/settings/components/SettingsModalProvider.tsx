@@ -2,6 +2,8 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
+import { useTranslation } from 'react-i18next';
+import { Dialog, DialogContent, DialogTitle, Spinner } from '@agiworkforce/ui';
 
 import {
   buildSettingsHash,
@@ -13,8 +15,46 @@ import { canonicalWebSettingsSection } from '../lib/web-settings-sections';
 
 const WebSettingsModal = dynamic(
   () => import('./WebSettingsModal').then((m) => ({ default: m.WebSettingsModal })),
-  { ssr: false },
+  { ssr: false, loading: SettingsModalLoading },
 );
+
+const LOADING_WINDOW_DELAY_MS = 200;
+
+function SettingsModalLoading() {
+  const { t } = useTranslation('settings');
+  const { closeSettings } = useSettingsModal();
+  const [shown, setShown] = useState(false);
+  const openerRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    const timer = setTimeout(() => setShown(true), LOADING_WINDOW_DELAY_MS);
+    return () => {
+      clearTimeout(timer);
+      // The Settings window that takes over in this commit remembers what has the focus as its opener.
+      openerRef.current?.focus({ preventScroll: true });
+    };
+  }, []);
+  if (!shown) return null;
+  return (
+    <Dialog open onOpenChange={(open) => !open && closeSettings()}>
+      <DialogContent
+        aria-describedby={undefined}
+        onOpenAutoFocus={() => {
+          const active = document.activeElement;
+          openerRef.current = active instanceof HTMLElement ? active : null;
+        }}
+        closeLabel={t('modal.close', { defaultValue: 'Close settings' })}
+        className="flex h-[100dvh] w-screen max-w-none flex-col gap-0 overflow-hidden rounded-none border-border/60 bg-background p-0 shadow-e4 cramped:max-h-none cramped:border-0 roomy:h-[min(90vh,800px)] roomy:w-[min(96vw,1024px)] roomy:rounded-xl"
+      >
+        <DialogTitle className="px-4 pe-12 pt-7 text-base font-semibold text-foreground cramped:flex cramped:h-12 cramped:items-center cramped:pt-0">
+          {t('modal.title', { defaultValue: 'Settings' })}
+        </DialogTitle>
+        <div className="flex min-h-0 flex-1 items-center justify-center">
+          <Spinner size="lg" className="text-muted-foreground" />
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 interface SettingsModalContextValue {
   isOpen: boolean;

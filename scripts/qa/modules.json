@@ -637,6 +637,7 @@
         "file:apps/web/features/settings/sections/Memory*",
         "file:apps/web/features/settings/components/Memory*",
         "file:apps/web/features/settings/components/ImportMemory*",
+        "file:apps/web/features/memory/*",
         "file:packages/ui/unified-chat/src/components/MemoryEditor*"
       ]
     },

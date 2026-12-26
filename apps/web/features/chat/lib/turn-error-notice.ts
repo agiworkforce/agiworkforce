@@ -355,8 +355,12 @@ export function interruptedTurnFailure(content: string): {
 const IMAGE_GENERATION_FAILED_MESSAGE =
   'Image generation did not finish. Check the status page for an outage, or retry.';
 
+const UNANSWERED_MESSAGE = 'This message was not answered. Retry to send it again.';
+
 function incompleteTurnCauseMessage(message: TurnMessage | undefined | null): string {
-  if (message?.role === 'user') return causeMessage('emptyResponse');
+  if (message?.role === 'user') {
+    return translateUi('errors', 'turn.unanswered', UNANSWERED_MESSAGE);
+  }
   if (isImageGenerationFailure(message)) {
     return translateUi('errors', 'turn.imageGeneration', IMAGE_GENERATION_FAILED_MESSAGE);
   }

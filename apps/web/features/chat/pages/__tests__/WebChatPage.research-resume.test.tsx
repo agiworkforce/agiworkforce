@@ -387,4 +387,56 @@ describe('WebChatPage research Resume while another reply streams', () => {
     );
     expect(resume.toastError).not.toHaveBeenCalled();
   });
+
+  describe('of an edited opening message', () => {
+    const VERSION_IDS = ['old-question', 'old-answer', 'm1', 'm2'];
+
+    function versionedResearchTurn(): Message[] {
+      const at = (minute: number) => new Date(`2026-09-01T09:0${minute}:00.000Z`).toISOString();
+      const [question, answer] = pausedResearchTurn();
+      return [
+        { id: 'old-question', role: 'user', content: 'old wording', parentId: null },
+        { id: 'old-answer', role: 'assistant', content: 'old', parentId: 'old-question' },
+        { ...question, parentId: null },
+        { ...answer, parentId: 'm1' },
+      ].map((row, index) => ({ ...row, createdAt: at(index) })) as unknown as Message[];
+    }
+
+    beforeEach(async () => {
+      await act(async () => {
+        useChatStore
+          .getState()
+          .setActiveConversationWithMessages(CONVERSATION_ID, versionedResearchTurn(), 'm2');
+      });
+    });
+
+    it('puts the new question where the replaced one stood, not behind the old version', async () => {
+      render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+
+      await userEvent.click(await screen.findByTestId('probe-resume'));
+
+      await waitFor(() => expect(resume.sendMessage).toHaveBeenCalledTimes(1));
+      expect(resume.sendMessage).toHaveBeenCalledWith(
+        'research the topic',
+        expect.objectContaining({
+          replacesMessageIds: ['m1', 'm2'],
+          userMessageParentId: null,
+        }),
+      );
+    });
+
+    it('puts every version and the reader back when the resume is refused', async () => {
+      resume.sendMessage.mockResolvedValueOnce(false);
+      render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+
+      await userEvent.click(await screen.findByTestId('probe-resume'));
+
+      await waitFor(() => expect(resume.results).toEqual([false]));
+      const state = useChatStore.getState();
+      expect(state.messagesByConversation[CONVERSATION_ID]?.map((row) => row.id)).toEqual(
+        VERSION_IDS,
+      );
+      expect(state.messages.map((row) => row.id)).toEqual(['m1', 'm2']);
+    });
+  });
 });

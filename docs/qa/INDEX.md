@@ -8,7 +8,7 @@ Last updated: 2026-12-26
 
 Written by `node scripts/qa/write-index.mjs` from `scripts/qa/modules.json` and the code. Change those, not this file. How to run a file is in [README.md](README.md), how to write one in [TEMPLATE.md](TEMPLATE.md).
 
-158 files cover 3055 parts: pages, dialogs, menus, panels, settings, shortcuts, commands and messages. `node scripts/qa/inventory.mjs --module <file>` lists the parts of one, with their words and their source.
+158 files cover 3057 parts: pages, dialogs, menus, panels, settings, shortcuts, commands and messages. `node scripts/qa/inventory.mjs --module <file>` lists the parts of one, with their words and their source.
 
 ## Smoke path, 20 minutes
 
@@ -65,7 +65,7 @@ The first run on the Mac goes through every "to confirm" flow, corrects words an
 | [chat/search-palette-and-shortcuts.md](chat/search-palette-and-shortcuts.md) | Search, command palette, shortcut list, slash commands | second | `free` | needs sign-in | 18 | 79 | `packages/ui/unified-chat/src/lib`, `apps/web/features/chat/components/dialogs` and 3 more | 4 flows, 0 confirmed |
 | [chat/guest-chat.md](chat/guest-chat.md) | Chat without an account | second | `none` | here | 2 | 9 | `apps/web/features/chat/guest` | 2 flows, 0 confirmed |
 
-## Writer 2: 14 files, 144 parts, 924 labels
+## Writer 2: 14 files, 145 parts, 924 labels
 
 | File | What it covers | Risk | Accounts | Seen | Parts | Labels | Source | State |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -73,7 +73,7 @@ The first run on the Mac goes through every "to confirm" flow, corrects words an
 | [chat/images-and-video.md](chat/images-and-video.md) | Make and edit images and video, lightbox, the Images page | first | `premium` | needs sign-in | 4 | 54 | `apps/web/features/chat/components`, `apps/web/app/chat/images` and 1 more | 5 flows, 0 confirmed |
 | [library/library-and-files.md](library/library-and-files.md) | Library: files, images, search, preview, delete, downloads | first | `premium` | needs sign-in | 8 | 53 | `packages/ui/unified-chat/src/components/library`, `packages/ui/unified-chat/src/components` and 3 more | 4 flows, 0 confirmed |
 | [projects/projects-list-and-create.md](projects/projects-list-and-create.md) | Projects list, create, rename, archive, delete | first | `free`, `premium` | needs sign-in | 5 | 37 | `packages/ui/unified-chat/src/components`, `apps/web/app/chat/projects` and 2 more | 3 flows, 0 confirmed |
-| [projects/project-page-and-sources.md](projects/project-page-and-sources.md) | One project: chats, sources, instructions, memory, notes, studio | first | `premium` | needs sign-in | 16 | 101 | `apps/web/features/projects/components`, `apps/web/features/notebook` and 1 more | 5 flows, 0 confirmed |
+| [projects/project-page-and-sources.md](projects/project-page-and-sources.md) | One project: chats, sources, instructions, memory, notes, studio | first | `premium` | needs sign-in | 17 | 101 | `apps/web/features/projects/components`, `apps/web/features/notebook` and 1 more | 5 flows, 1 confirmed |
 | [agents/agents.md](agents/agents.md) | AGI Agents: list, make, edit, publish, share, pause, delete | first | `premium` | needs sign-in | 10 | 74 | `apps/web/features/agents/components`, `apps/web/app/chat/agents/[id]/edit` and 3 more | 3 flows, 0 confirmed |
 | [agents/files-schedules-and-chat.md](agents/files-schedules-and-chat.md) | AGI Agents: files, schedules, chat, what it keeps, computer | first | `premium` | needs sign-in | 13 | 31 | `apps/web/features/agents/components`, `packages/ui/unified-chat/src/components/agents` and 3 more | 3 flows, 0 confirmed |
 | [code/local-code-in-desktop-sessions.md](code/local-code-in-desktop-sessions.md) | AGI Code in Desktop, web screens: local sessions, folders, trust | first | `lane-desktop` | Mac | 15 | 105 | `apps/web/features/code/components`, `apps/web/app/code/computer` and 1 more | 4 flows, 0 confirmed |
@@ -84,14 +84,14 @@ The first run on the Mac goes through every "to confirm" flow, corrects words an
 | [projects/project-sharing.md](projects/project-sharing.md) | Share a project, members and rights | second | `team`, `team-member` | needs sign-in | 3 | 17 | `apps/web/features/projects/components`, `apps/web/shared/components/people` | 1 flows, 0 confirmed |
 | [code/local-code-in-desktop-panes.md](code/local-code-in-desktop-panes.md) | AGI Code in Desktop, web screens: files, terminal, browser, simulator, review | second | `lane-desktop` | Mac | 12 | 97 | `apps/web/features/code/components`, `packages/ui/unified-chat/src/lib` | 6 flows, 0 confirmed |
 
-## Writer 3: 18 files, 208 parts, 1099 labels
+## Writer 3: 18 files, 209 parts, 1099 labels
 
 | File | What it covers | Risk | Accounts | Seen | Parts | Labels | Source | State |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [schedules/schedules-list-and-form.md](schedules/schedules-list-and-form.md) | Scheduled tasks: create, edit, pause, run now, history | first | `premium` | needs sign-in | 7 | 112 | `apps/web/features/schedules/components`, `apps/web/app/chat/schedules` | 4 flows, 0 confirmed |
 | [settings/settings-window-and-search.md](settings/settings-window-and-search.md) | Settings window: open, move, search, save, links to a section | first | `free` | needs sign-in | 22 | 59 | `apps/web/features/settings/components`, `apps/web/app/settings/[section]` and 16 more | 3 flows, 0 confirmed |
 | [settings/general-appearance-keyboard.md](settings/general-appearance-keyboard.md) | General, Appearance, Keyboard, language | first | `free` | needs sign-in | 8 | 75 | `apps/web/features/settings/components`, `apps/web/features/settings/lib` and 1 more | 5 flows, 0 confirmed |
-| [settings/personalization-and-memory.md](settings/personalization-and-memory.md) | Personalization, instructions, memory | first | `free`, `premium` | needs sign-in | 9 | 86 | `apps/web/features/settings/components`, `apps/web/features/settings/sections` and 3 more | 4 flows, 0 confirmed |
+| [settings/personalization-and-memory.md](settings/personalization-and-memory.md) | Personalization, instructions, memory | first | `free`, `premium` | needs sign-in | 10 | 86 | `apps/web/features/settings/components`, `apps/web/features/settings/sections` and 4 more | 4 flows, 0 confirmed |
 | [settings/account-and-deletion.md](settings/account-and-deletion.md) | Account, email change, API keys, export, delete the account | first | `free`, `new`, `premium` | needs sign-in | 12 | 61 | `apps/web/features/settings/components`, `apps/web/app/settings/account` and 4 more | 5 flows, 0 confirmed |
 | [settings/security-and-second-factor.md](settings/security-and-second-factor.md) | Password, second factor, passkeys, sessions, advanced security | first | `free`, `new` | needs sign-in | 14 | 71 | `apps/web/features/account-security/components`, `apps/web/features/settings/components/Settings` and 5 more | 3 flows, 0 confirmed |
 | [settings/privacy-safety-and-chat-data.md](settings/privacy-safety-and-chat-data.md) | Privacy, safety, archived, deleted and shared chats | first | `free`, `new`, `premium` | needs sign-in | 16 | 43 | `apps/web/features/settings/sections`, `apps/web/features/settings/lib` and 2 more | 4 flows, 0 confirmed |

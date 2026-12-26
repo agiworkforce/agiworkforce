@@ -21,6 +21,7 @@ import { useChatModelStore } from '@agiworkforce/unified-chat';
 import { ProviderLogo } from '@features/chat/components/Composer/ProviderLogo';
 import { SendButton } from '@features/chat/components/Composer/SendButton';
 import { TranscriptNotice } from '@features/chat/components/messages/TranscriptNotice';
+import { toastCopied } from '@features/chat/lib/copied-toast';
 import { useModelCatalogue } from '@features/chat/lib/use-model-catalogue';
 import { useModelFavourites } from '@features/chat/lib/use-model-favourites';
 import { useModelStore } from '@shared/stores/model-store';
@@ -388,7 +389,7 @@ function AnswerPanel({ answer, entry, resolvedName, queuedNote, onChatWith }: An
       return;
     }
     setCopied(true);
-    toast.success('Answer copied');
+    toastCopied('Answer copied');
     setTimeout(() => setCopied(false), COPIED_RESET_MS);
   };
 

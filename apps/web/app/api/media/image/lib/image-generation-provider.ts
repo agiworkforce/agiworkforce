@@ -37,6 +37,7 @@ import {
 } from '@agiworkforce/provider-runtime';
 import { providerApiUrl } from '@/lib/server/provider-endpoints';
 import { getActiveWorkspaceMediaAssetById } from '@/lib/server/media-assets';
+import { holdNamedChatFile } from '@/lib/server/staged-chat-copies';
 import { readStoredMedia } from '@/lib/server/media-storage';
 import { IMAGE_GENERATION_PROVIDER_DEADLINE_MS } from '@/lib/deadline-policy';
 import {
@@ -565,6 +566,7 @@ export async function resolveImageRefBytes(
   if (!asset.storagePathname) {
     throw new Error('Source image could not be read');
   }
+  if (!(await holdNamedChatFile(db, asset))) throw new Error('Source image not found');
   const object = await readStoredMedia(asset.storagePathname);
   if (!object) throw new Error('Source image could not be read');
   return new Uint8Array(object.data);

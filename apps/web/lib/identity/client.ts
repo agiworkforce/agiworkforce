@@ -7,8 +7,9 @@ import type { AuthProviderId } from '@agiworkforce/client-runtime';
 import { getHostBridge } from '@agiworkforce/local-runtime-contract';
 import { isAuthPath } from '@agiworkforce/types/product-routes';
 import { AUTH_LOGIN_PATH } from '@/features/auth/authRoutes';
-import type { RequestAuthority, SessionAuthority } from './request-authority';
-import { bindNativeSession, nativeSessionFor } from './native-session-authority';
+import type { RequestAuthority } from './request-authority';
+import { endSession } from './end-session';
+import { nativeSessionFor } from './native-session-authority';
 import { browserSupportsPasskeys } from '@/lib/identity/passkey-support';
 
 /**
@@ -49,6 +50,8 @@ export interface IdentityCurrentUserState {
 export interface IdentitySignOutOptions {
   redirectUrl?: string;
   sessionId?: string;
+  /** Goes to `redirectUrl` even when the session has already ended and the SDK would stay put. */
+  redirectWithoutSession?: boolean;
 }
 
 export type IdentitySignOut = (options?: IdentitySignOutOptions) => Promise<void>;
@@ -123,12 +126,32 @@ export function signedOutRedirectUrl(
   return isAuthPath(redirectUrl) ? redirectUrl : AUTH_LOGIN_PATH;
 }
 
+function identityReady(clerk: ReturnType<typeof useClerk>): Promise<void> {
+  if (clerk.loaded !== false) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const settle = (status: string) => {
+      if (status === 'error') reject(new Error('The identity client did not load.'));
+      else if (clerk.loaded) resolve();
+      else return;
+      clerk.off('status', settle);
+    };
+    clerk.on('status', settle, { notify: true });
+  });
+}
+
+/**
+ * The SDK resolves a sign-out asked for before it has loaded without having ended anything, so this
+ * waits for it. With no session to end it also resolves without going to `redirectUrl`; a page that
+ * only waits to be sent on asks for `redirectWithoutSession`. A caller that has just run `logout()`
+ * must not: that sign-out is already on its way to its own destination. It rejects, and the page stays,
+ * when the session is still alive afterwards, so a caller has to say so.
+ */
 export function useSignOut(): IdentitySignOut {
-  const { signOut } = useClerk();
+  const clerk = useClerk();
   return useCallback(
-    async (options?: IdentitySignOutOptions) => {
-      const redirectUrl = signedOutRedirectUrl(options?.redirectUrl, getHostBridge() !== null);
-      if (options?.sessionId === undefined) {
+    async ({ redirectWithoutSession = false, ...options }: IdentitySignOutOptions = {}) => {
+      const redirectUrl = signedOutRedirectUrl(options.redirectUrl, getHostBridge() !== null);
+      if (options.sessionId === undefined) {
         try {
           const { disableWebPush } = await import('@/features/notifications/lib/web-push-client');
           await disableWebPush();
@@ -136,9 +159,18 @@ export function useSignOut(): IdentitySignOut {
           // Leaving the browser registered must not keep the person signed in.
         }
       }
-      await signOut(redirectUrl === undefined ? options : { ...options, redirectUrl });
+      await identityReady(clerk);
+      const { sessionId } = options;
+      const sessions = clerk.client?.sessions ?? [];
+      const nothingToEnd =
+        sessionId === undefined
+          ? sessions.length === 0
+          : !sessions.some((session) => session.id === sessionId);
+      await endSession(clerk, redirectUrl === undefined ? options : { ...options, redirectUrl });
+      if (redirectWithoutSession && nothingToEnd && redirectUrl !== undefined)
+        window.location.replace(redirectUrl);
     },
-    [signOut],
+    [clerk],
   );
 }
 
@@ -196,7 +228,7 @@ export function usePasskeys(): IdentityPasskeysState {
       if (
         !isLoaded ||
         !capturedUser ||
-        capturedUser !== user ||
+        capturedUser.id !== user?.id ||
         capturedUser.id !== authority.session.userId
       ) {
         throw new Error('The account changed. Open passkey settings again.');
@@ -207,8 +239,8 @@ export function usePasskeys(): IdentityPasskeysState {
         throw new Error('That passkey is no longer on this account.');
       const assertCurrent = () => {
         if (
-          session.user !== capturedUser ||
-          clerk.user !== capturedUser ||
+          session.user?.id !== capturedUser.id ||
+          clerk.user?.id !== capturedUser.id ||
           capturedUser.id !== authority.session.userId
         )
           authority.retire();
@@ -223,8 +255,8 @@ export function usePasskeys(): IdentityPasskeysState {
       const observe = () => {
         if (
           !authority.isCurrent() ||
-          session.user !== capturedUser ||
-          clerk.user !== capturedUser ||
+          session.user?.id !== capturedUser.id ||
+          clerk.user?.id !== capturedUser.id ||
           (!dispatched &&
             target &&
             !capturedUser.passkeys.some((key) => key === target && key.id === passkeyId))
@@ -414,8 +446,8 @@ export function useConnectedAccounts(): IdentityConnectedAccountsState {
       if (
         !isLoaded ||
         !capturedUser ||
-        capturedUser !== user ||
-        clerk.user !== user ||
+        capturedUser.id !== user?.id ||
+        clerk.user?.id !== user.id ||
         capturedUser.id !== authority.session.userId
       ) {
         throw new Error('The account changed. Open sign-in settings again.');
@@ -431,8 +463,8 @@ export function useConnectedAccounts(): IdentityConnectedAccountsState {
       let dispatched = false;
       const observe = () => {
         if (
-          native.user !== capturedUser ||
-          clerk.user !== capturedUser ||
+          native.user?.id !== capturedUser.id ||
+          clerk.user?.id !== capturedUser.id ||
           capturedUser.id !== authority.session.userId ||
           (!dispatched &&
             target &&
@@ -698,7 +730,7 @@ export function useEmailAddressVerification(): IdentityEmailAddressVerification 
       const observe = () => {
         if (
           !authority.isCurrent() ||
-          session.user !== user ||
+          session.user?.id !== user.id ||
           user.id !== authority.session.userId
         ) {
           authority.retire();
@@ -800,119 +832,4 @@ export function useEmailAddressVerification(): IdentityEmailAddressVerification 
         }),
     };
   }, []);
-}
-
-export type IdentitySessionSnapshot = SessionAuthority;
-
-function useIdentityObservation() {
-  const clerk = useClerk();
-  const { isLoaded, isSignedIn, userId, sessionId } = useAuth();
-  const current = useRef({ clerk, isLoaded, isSignedIn, userId, sessionId });
-  const generation = useRef(0);
-  const renderedIdentity = `${isLoaded}:${isSignedIn}:${userId}:${sessionId}`;
-  const observed = useRef({
-    clerk,
-    loaded: clerk.loaded,
-    session: clerk.session,
-    sessionId: clerk.session?.id,
-    sessionUserId: clerk.session?.user?.id,
-    userId: clerk.user?.id,
-    renderedIdentity,
-  });
-  const observe = useCallback(() => {
-    const sdk = current.current.clerk;
-    const previous = observed.current;
-    const rendered = current.current;
-    const identity = `${rendered.isLoaded}:${rendered.isSignedIn}:${rendered.userId}:${rendered.sessionId}`;
-    if (
-      previous.clerk !== sdk ||
-      previous.loaded !== sdk.loaded ||
-      previous.session !== sdk.session ||
-      previous.sessionId !== sdk.session?.id ||
-      previous.sessionUserId !== sdk.session?.user?.id ||
-      previous.userId !== sdk.user?.id ||
-      previous.renderedIdentity !== identity
-    ) {
-      generation.current += 1;
-      observed.current = {
-        clerk: sdk,
-        loaded: sdk.loaded,
-        session: sdk.session,
-        sessionId: sdk.session?.id,
-        sessionUserId: sdk.session?.user?.id,
-        userId: sdk.user?.id,
-        renderedIdentity: identity,
-      };
-    }
-  }, []);
-  current.current = { clerk, isLoaded, isSignedIn, userId, sessionId };
-  observe();
-  return { current, generation, observe };
-}
-
-export function useReadonlyIdentityLifetime(): () => { isCurrent: () => boolean } {
-  const { generation, observe } = useIdentityObservation();
-  return useCallback(() => {
-    observe();
-    const capturedGeneration = generation.current;
-    let retired = false;
-    return {
-      isCurrent: () => {
-        observe();
-        if (generation.current !== capturedGeneration) retired = true;
-        return !retired;
-      },
-    };
-  }, [generation, observe]);
-}
-
-export function useSessionSnapshot(): () => IdentitySessionSnapshot | null {
-  const { current, generation, observe } = useIdentityObservation();
-  return useCallback(() => {
-    const rendered = current.current;
-    const sdk = rendered.clerk;
-    const session = sdk.session;
-    const ownerId = rendered.userId;
-    const incarnation = rendered.sessionId;
-    const capturedGeneration = generation.current;
-    let retired = false;
-    const isCurrent = () => {
-      observe();
-      const latest = current.current;
-      const matches = Boolean(
-        capturedGeneration === generation.current &&
-        ownerId &&
-        incarnation &&
-        session &&
-        latest.clerk === sdk &&
-        latest.isLoaded &&
-        latest.isSignedIn === true &&
-        latest.userId === ownerId &&
-        latest.sessionId === incarnation &&
-        sdk.loaded &&
-        sdk.session === session &&
-        session.id === incarnation &&
-        sdk.user?.id === ownerId &&
-        session.user?.id === ownerId,
-      );
-      if (!matches) retired = true;
-      return !retired;
-    };
-    if (!isCurrent() || !ownerId || !incarnation || !session) return null;
-    const snapshot: SessionAuthority = {
-      userId: ownerId,
-      sessionId: incarnation,
-      isCurrent,
-      subscribe: (listener) => sdk.addListener(() => listener()),
-      getToken: async (options) => {
-        if (!isCurrent()) return null;
-        const token = await (options === undefined
-          ? session.getToken()
-          : session.getToken(options));
-        return isCurrent() ? token : null;
-      },
-    };
-    bindNativeSession(snapshot, session);
-    return snapshot;
-  }, [current, generation, observe]);
 }

@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import JSZip from 'jszip';
+import { toast } from 'sonner';
 import { FREE_TRIAL_MODELS } from '@/lib/free-trial-config';
 import { AVAILABLE_MODELS } from '@shared/stores/model-store';
 import { regenerateModelOptions } from '@features/chat/lib/regenerate-model-options';
@@ -1261,6 +1262,21 @@ describe('MessageBubble', () => {
       await waitFor(() => {
         expect(navigator.clipboard.writeText).toHaveBeenCalledWith('copy me');
       });
+    });
+
+    it('keeps one notice on screen through five quick presses', async () => {
+      const success = vi.spyOn(toast, 'success').mockReturnValue('copied');
+      render(<MessageBubble message={makeMessage({ content: 'copy me' })} />);
+
+      for (let press = 0; press < 5; press += 1) {
+        fireEvent.click(screen.getByLabelText(/Copy message|Message copied/));
+        await waitFor(() => expect(success).toHaveBeenCalledTimes(press + 1));
+      }
+
+      const ids = success.mock.calls.map(([, options]) => options?.id);
+      expect(new Set(ids).size).toBe(1);
+      expect(ids[0]).toEqual(expect.any(String));
+      success.mockRestore();
     });
 
     it('handles a refused clipboard write without an uncaught rejection or a copied tick', async () => {

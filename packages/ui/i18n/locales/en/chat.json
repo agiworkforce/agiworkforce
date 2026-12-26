@@ -702,6 +702,13 @@
     "shareText": "Share answer text",
     "failed": "This answer could not be shared"
   },
+  "messageActions": {
+    "notDeleted": "The message was not deleted",
+    "notRated": "Your rating was not saved",
+    "notPinned": "The message was not pinned",
+    "notUnpinned": "The message was not unpinned",
+    "tryAgain": "Try again."
+  },
   "composerPaste": {
     "tooLong": "This paste has {{count}} characters, more than the {{limit}} a message can hold, so it was kept out of the message.",
     "attachInstead": "Attach it as a file to send all of it.",

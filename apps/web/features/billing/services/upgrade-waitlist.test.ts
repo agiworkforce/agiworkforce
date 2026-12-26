@@ -11,6 +11,7 @@ import {
   joinUpgradeWaitlist,
   readUpgradeWaitlistStatus,
   redeemUpgradeAccessCode,
+  resolveUpgradeAccess,
   upgradeNeedsWaitlist,
 } from './upgrade-waitlist';
 
@@ -116,5 +117,15 @@ describe('upgrade waitlist client', () => {
 
   it('keeps the gate when access cannot be verified', () => {
     expect(upgradeNeedsWaitlist(null)).toBe(true);
+  });
+
+  it('tells an access it could not read apart from the waitlist and from checkout', () => {
+    expect(resolveUpgradeAccess(null)).toBe('unknown');
+    expect(
+      resolveUpgradeAccess({ joinedPlans: [], upgradeGateEnabled: true, accessGranted: false }),
+    ).toBe('waitlist');
+    expect(
+      resolveUpgradeAccess({ joinedPlans: [], upgradeGateEnabled: false, accessGranted: false }),
+    ).toBe('checkout');
   });
 });

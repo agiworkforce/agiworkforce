@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Spinner } from '@agiworkforce/ui';
 import { formatBillingDate, formatBillingMoney } from '@features/billing/lib/billing-format';
+import { RECEIPT_TABLE } from '@features/billing/lib/receipt-table-layout';
 import { toUserMessage } from '@/lib/user-error-message';
 
 interface Invoice {
@@ -120,39 +121,82 @@ export function InvoiceList() {
           from the billing portal in Settings.
         </p>
       ) : null}
-      <table className="w-full border-collapse text-sm">
+      <table role="table" className={`w-full border-collapse text-sm ${RECEIPT_TABLE.table}`}>
         <caption className="sr-only">Your invoices, newest first</caption>
-        <thead>
-          <tr className="border-b border-border text-start text-xs text-muted-foreground">
-            <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">
+        <thead role="rowgroup" className={RECEIPT_TABLE.head}>
+          <tr
+            role="row"
+            className="border-b border-border text-start text-xs text-muted-foreground"
+          >
+            <th
+              role="columnheader"
+              scope="col"
+              className="whitespace-nowrap px-4 py-3 font-semibold"
+            >
               Date
             </th>
-            <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">
+            <th
+              role="columnheader"
+              scope="col"
+              className="whitespace-nowrap px-4 py-3 font-semibold"
+            >
               Invoice
             </th>
-            <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">
+            <th
+              role="columnheader"
+              scope="col"
+              className="whitespace-nowrap px-4 py-3 font-semibold"
+            >
               Total
             </th>
-            <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">
+            <th
+              role="columnheader"
+              scope="col"
+              className="whitespace-nowrap px-4 py-3 font-semibold"
+            >
               Status
             </th>
-            <th scope="col" className="whitespace-nowrap px-4 py-3 text-end font-semibold">
+            <th
+              role="columnheader"
+              scope="col"
+              className="whitespace-nowrap px-4 py-3 text-end font-semibold"
+            >
               Receipt
             </th>
           </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup" className={RECEIPT_TABLE.body}>
           {state.invoices.map((invoice) => (
-            <tr key={invoice.id} className="border-b border-border last:border-b-0">
-              <td className="whitespace-nowrap px-4 py-3">{formatDate(invoice.created_at)}</td>
-              <td className="whitespace-nowrap px-4 py-3 font-mono text-muted-foreground">
+            <tr
+              key={invoice.id}
+              role="row"
+              className={`border-b border-border last:border-b-0 ${RECEIPT_TABLE.row}`}
+            >
+              <td role="cell" className={`whitespace-nowrap px-4 py-3 ${RECEIPT_TABLE.date}`}>
+                {formatDate(invoice.created_at)}
+              </td>
+              <td
+                role="cell"
+                className={`whitespace-nowrap px-4 py-3 font-mono text-muted-foreground ${RECEIPT_TABLE.detail}`}
+              >
                 {invoice.number || invoice.id}
               </td>
-              <td className="whitespace-nowrap px-4 py-3 font-mono">
+              <td
+                role="cell"
+                className={`whitespace-nowrap px-4 py-3 font-mono ${RECEIPT_TABLE.amount}`}
+              >
                 {formatAmount(invoice.amount, invoice.currency)}
               </td>
-              <td className="px-4 py-3 capitalize text-muted-foreground">{invoice.status}</td>
-              <td className="whitespace-nowrap px-4 py-3 text-end">
+              <td
+                role="cell"
+                className={`px-4 py-3 capitalize text-muted-foreground ${RECEIPT_TABLE.status}`}
+              >
+                {invoice.status}
+              </td>
+              <td
+                role="cell"
+                className={`whitespace-nowrap px-4 py-3 text-end ${RECEIPT_TABLE.receipt}`}
+              >
                 {invoice.hosted_invoice_url ? (
                   <a
                     href={invoice.hosted_invoice_url}

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import React from 'react';
 import {
@@ -99,7 +99,11 @@ vi.mock('@shared/components/ServiceNotices', () => ({
   ),
 }));
 
-import { LOCALIZED_PRICING_PATH } from '@features/billing/lib/localized-pricing';
+import { useAuthStore } from '@shared/stores/authentication-store';
+import {
+  CHECKOUT_AVAILABILITY_ERROR_NOTICE,
+  LOCALIZED_PRICING_PATH,
+} from '@features/billing/lib/localized-pricing';
 import {
   enterprisePlanFeatures,
   individualPlanFeatures,
@@ -205,6 +209,7 @@ beforeEach(() => {
   waitlistState.status = { joinedPlans: [], upgradeGateEnabled: false, accessGranted: true };
   waitlistState.checking = false;
   waitlistState.enabled = [];
+  useAuthStore.setState({ user: null, isLoading: false });
   fetchState.pricing = localizedCatalog();
   fetchState.pricingOk = true;
   vi.stubGlobal(
@@ -705,21 +710,36 @@ describe('UpgradePlanDialog while paid upgrades open in stages', () => {
     expect(waitlistState.enabled).toContain(true);
   });
 
-  it('offers the waitlist join when upgrade access cannot be read, as the order screen and pricing do', async () => {
+  it('greys the paid plans and says why when upgrade access cannot be read', async () => {
     waitlistState.status = null;
     const { onUpgrade } = renderDialog({ waitlistApplies: true });
     await pricingSettled();
 
-    expect(screen.getByText(STAGED_UPGRADES)).toBeVisible();
-    expect(screen.queryByRole('button', { name: planCtaLabel('premium', t()) })).toBeNull();
-    expect(screen.queryByTestId('service-notices')).toBeNull();
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: t()('joinPlanWaitlistCta', { plan: PLAN_LABEL.premium }),
-      }),
-    );
+    const upgrade = screen.getByRole('button', { name: planCtaLabel('premium', t()) });
+    expect(upgrade).toBeDisabled();
+    fireEvent.click(upgrade);
+    expect(onUpgrade).not.toHaveBeenCalled();
+    expect(screen.getByText(CHECKOUT_AVAILABILITY_ERROR_NOTICE)).toBeVisible();
+    expect(screen.queryByText(STAGED_UPGRADES)).toBeNull();
+    expect(screen.queryByRole('button', { name: /waitlist/i })).toBeNull();
+  });
 
-    expect(onUpgrade.mock.calls).toEqual([['premium', 'join-waitlist']]);
+  it('keeps checking while the account itself is still being read', async () => {
+    waitlistState.status = null;
+    useAuthStore.setState({ user: null, isLoading: true });
+    renderDialog({ waitlistApplies: true });
+    await pricingSettled();
+
+    expect(
+      screen.getByRole('button', {
+        name: `Checking upgrade access for ${PLAN_LABEL.premium}`,
+      }),
+    ).toBeDisabled();
+    expect(screen.queryByText(CHECKOUT_AVAILABILITY_ERROR_NOTICE)).toBeNull();
+    expect(screen.queryByText(STAGED_UPGRADES)).toBeNull();
+    act(() => useAuthStore.setState({ isLoading: false }));
+
+    expect(screen.getByText(CHECKOUT_AVAILABILITY_ERROR_NOTICE)).toBeVisible();
   });
 
   it('never asks a paying subscriber about the waitlist', async () => {
