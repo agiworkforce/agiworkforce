@@ -82,6 +82,7 @@ import {
 } from '@features/chat/hooks/use-dictation';
 import {
   DesktopRuntimeError,
+  DICTATION_ACTIVE_ATTRIBUTE,
   LOCAL_ATTACHMENT_REFUSAL,
   type WorkspaceRoot,
 } from '@agiworkforce/local-runtime-contract';
@@ -6407,6 +6408,7 @@ const ChatComposerNewComponent = ({
           )}
 
           <div
+            {...(dictation.isActive ? { [DICTATION_ACTIVE_ATTRIBUTE]: '' } : {})}
             className={cn(
               'chat-composer-row min-w-0 flex-row items-end gap-1 sm:gap-2',
               composerStacked ? 'flex-wrap' : 'flex-nowrap pointer-coarse:items-center',

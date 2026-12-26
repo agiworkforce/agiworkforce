@@ -5,6 +5,7 @@ import { ELECTRON_IPC_CHANNELS } from '../../src/lib/tauri-electron/bridgeContra
 const exposed = new Map<string, Record<string, unknown>>();
 
 const invoke = vi.fn(async (..._args: unknown[]): Promise<unknown> => undefined);
+const send = vi.fn();
 const subscriptions = new Map<string, (event: unknown, payload: unknown) => void>();
 const getPathForFile = vi.fn((_file: unknown) => '');
 
@@ -16,6 +17,7 @@ vi.mock('electron', () => ({
   },
   ipcRenderer: {
     invoke,
+    send: (...args: unknown[]) => send(...args),
     on: vi.fn((channel: string, listener: (event: unknown, payload: unknown) => void) => {
       subscriptions.set(channel, listener);
     }),
@@ -78,6 +80,21 @@ describe('what the preload puts on the page', () => {
     for (const name of HOSTED_PAGE) expect(typeof bridge[name], name).toBe('function');
     expect(bridge['appVersion']).toBe('1.8.0');
     expect(bridge['browserSignIn']).toEqual({ cancellation: true });
+  });
+});
+
+describe('a dictation press for the page', () => {
+  it('is answered to main only while the page listens for it', async () => {
+    const bridge = await loadPreload([]);
+    const pressed = vi.fn();
+    const stop = (bridge['onVoiceHotkey'] as (callback: () => void) => () => void)(pressed);
+
+    subscriptions.get(ELECTRON_IPC_CHANNELS.voiceHotkey)?.({}, undefined);
+
+    expect(pressed).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledWith(ELECTRON_IPC_CHANNELS.voiceHeard);
+    stop();
+    expect(subscriptions.has(ELECTRON_IPC_CHANNELS.voiceHotkey)).toBe(false);
   });
 });
 

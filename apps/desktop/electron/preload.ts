@@ -179,7 +179,10 @@ const hostBridge: HostBridge = {
   },
 
   onVoiceHotkey(callback: () => void): () => void {
-    const listener = () => callback();
+    const listener = () => {
+      ipcRenderer.send(ELECTRON_IPC_CHANNELS.voiceHeard);
+      callback();
+    };
     ipcRenderer.on(ELECTRON_IPC_CHANNELS.voiceHotkey, listener);
     return () => {
       ipcRenderer.removeListener(ELECTRON_IPC_CHANNELS.voiceHotkey, listener);
