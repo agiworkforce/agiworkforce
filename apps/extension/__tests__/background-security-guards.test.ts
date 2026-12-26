@@ -164,6 +164,7 @@ const harness = vi.hoisted(() => {
       ),
       query: vi.fn(() => Promise.resolve([{ ...tab }])),
       sendMessage: vi.fn(() => Promise.resolve()),
+      onCreated: { addListener: vi.fn(), removeListener: vi.fn() },
       onRemoved: {
         addListener: vi.fn((listener: (typeof tabRemovedListeners)[number]) => {
           tabRemovedListeners.push(listener);

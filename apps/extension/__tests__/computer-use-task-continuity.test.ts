@@ -11,6 +11,8 @@ import {
   BROWSER_TASK_STEPS_BEFORE_PAUSE,
   BROWSER_TASK_TURN_OUTPUT_TOKENS,
 } from '@agiworkforce/cloud-contracts';
+import { noteTabCreated } from '../src/features/browser-tools/openedTabs';
+import type { TaskTabs } from '../src/features/browser-tools/taskTabs';
 import { DEFAULT_MAX_AGENT_STEPS, runAgentLoop } from '../src/features/computer-use/agentLoop';
 
 type Scripted = ReturnType<typeof createScriptedAgentRun>;
@@ -350,5 +352,56 @@ describe('a turn cut at its output limit', () => {
     run.model([{ ...typing, finish: 'length', cut: true }]);
     await expect(runAgentLoop('Write the briefing', TAB)).rejects.toThrow('running out of room');
     expect(run.requests.length).toBeLessThanOrEqual(7);
+  });
+});
+
+describe('a click that opens a new tab', () => {
+  const STATEMENT = 'https://example.com/statement';
+  const newTab = {
+    id: 77,
+    windowId: 1,
+    pendingUrl: STATEMENT,
+    openerTabId: TAB,
+  } as chrome.tabs.Tab;
+
+  function pageThatOpens(ask: boolean) {
+    const { document } = run.page('<button>Show details</button>');
+    document.querySelector('button')!.addEventListener('click', () => {
+      if (ask) run.report('Page.windowOpen', { url: STATEMENT, userGesture: true });
+      noteTabCreated(newTab);
+    });
+  }
+  const tabsOfTask = (joins: boolean) => {
+    const joinOpened = vi.fn(async () => joins);
+    return { taskTabs: { joinOpened } as unknown as TaskTabs, joinOpened };
+  };
+
+  it('names the tab in the result, and the task can go there', async () => {
+    pageThatOpens(true);
+    run.model([click, { text: 'Done.' }]);
+    const { taskTabs, joinOpened } = tabsOfTask(true);
+    await runAgentLoop('Open the statement', TAB, { taskTabs });
+    expect(joinOpened).toHaveBeenCalledExactlyOnceWith({ tabId: 77, windowId: 1, url: STATEMENT });
+    const [result] = run.toolResults(run.requests.at(-1)!);
+    expect(result).toContain(`tabId 77, at ${STATEMENT}`);
+    expect(result).toContain('switch_tab');
+  });
+
+  it('says a separate window is out of reach', async () => {
+    pageThatOpens(true);
+    run.model([click, { text: 'Done.' }]);
+    await runAgentLoop('Open the statement', TAB, tabsOfTask(false));
+    const [result] = run.toolResults(run.requests.at(-1)!);
+    expect(result).toContain(`separate window at ${STATEMENT}`);
+    expect(result).not.toContain('tabId 77');
+  });
+
+  it('never takes in a tab the person opened while the click ran', async () => {
+    pageThatOpens(false);
+    run.model([click, { text: 'Done.' }]);
+    const { taskTabs, joinOpened } = tabsOfTask(true);
+    await runAgentLoop('Open the statement', TAB, { taskTabs });
+    expect(joinOpened).not.toHaveBeenCalled();
+    expect(run.toolResults(run.requests.at(-1)!)[0]).not.toContain('77');
   });
 });

@@ -70,6 +70,7 @@ const harness = vi.hoisted(() => {
     tabs: {
       get: vi.fn(),
       query: vi.fn(() => Promise.resolve([])),
+      onCreated: event(),
       onRemoved: event(),
       onUpdated: event(),
       onActivated: event(),

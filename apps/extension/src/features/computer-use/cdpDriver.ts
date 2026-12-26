@@ -30,6 +30,7 @@ import {
   parseFrameSources,
 } from './blockedFrames';
 import { noteAgentNavigation, noteNavigationEvent } from './navigationEvidence';
+import { notePageOpening } from '../browser-tools/openedTabs';
 import {
   MAX_FRAME_DEPTH,
   MAX_FRAMES_PER_READ,
@@ -350,6 +351,7 @@ function ensureIsolatedWorldListeners(): void {
   onDebuggerEvent((tabId, method, params) => {
     recordNetworkEvent(tabId, method, params);
     noteNavigationEvent(tabId, method, params);
+    notePageOpening(tabId, method, params);
     const world = isolatedWorlds.get(tabId);
     if (!world) return;
     if (method === 'Runtime.executionContextCreated') {

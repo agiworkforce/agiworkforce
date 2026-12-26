@@ -108,6 +108,7 @@ import {
   StalePageError,
   StaleResultCounter,
 } from './taskNavigation';
+import { takeOpenedTabs } from '../browser-tools/openedTabs';
 import { MAX_PAGE_FIND_CHARACTERS } from '../content/pageTextWindow';
 import type { ResolvedBrowserUpload } from './userFileUpload';
 import {
@@ -1416,6 +1417,38 @@ const LOOK_ONLY_TOOLS: ReadonlySet<string> = new Set([
   'read_console',
   'read_network',
 ]);
+// The actions that press something on the page, which is what makes a page open a tab.
+const OPENS_TABS: ReadonlySet<string> = new Set([
+  'click',
+  'press_key',
+  'type',
+  'select_option',
+  'drag',
+  'swipe',
+]);
+
+const MAX_REPORTED_ADDRESS_CHARS = 2_000;
+
+/** Says which tabs the page opened for this action, and lets them join the task. */
+async function openedTabsReport(
+  tabId: number,
+  since: number,
+  options: AgentLoopOptions,
+): Promise<string> {
+  if (!options.taskTabs) return '';
+  const lines: string[] = [];
+  for (const tab of await takeOpenedTabs(tabId, since, options.signal)) {
+    const joined = await runOwnedOperation(options, () => options.taskTabs!.joinOpened(tab));
+    const address = tab.url.slice(0, MAX_REPORTED_ADDRESS_CHARS);
+    lines.push(
+      joined
+        ? `This opened a new tab, tabId ${tab.tabId}, at ${address}. The task is still on the tab it was on: call switch_tab with that tabId to work there.`
+        : `This opened a separate window at ${address}, which this task cannot use. Open that address with open_tab if it is needed.`,
+    );
+  }
+  return lines.join('\n');
+}
+
 const MAX_TURNS_CUT_IN_A_ROW = 3;
 
 const TURN_CUT =
@@ -3248,10 +3281,15 @@ async function dispatchToolCall(
           ),
         )
       : () => undefined;
+    const startedAt = Date.now();
     try {
       execution = await executeTool(tabId, toolName, args, options, approvedTargets);
     } finally {
       releaseDialogs();
+    }
+    if (OPENS_TABS.has(toolName)) {
+      const opened = await openedTabsReport(tabId, startedAt, options);
+      if (opened) execution = { ...execution, result: `${execution.result}\n${opened}` };
     }
     onExecuted?.();
   } catch (err) {

@@ -146,6 +146,8 @@ export function createScriptedAgentRun() {
       return JSON.stringify({ summary: summary(), indexMap: { '1': 'button' } });
     return undefined;
   };
+  type DebuggerListener = Parameters<typeof inspection.onEvent.addListener>[0];
+  const debuggerListeners = new Set<DebuggerListener>();
   let page: ReturnType<typeof createScriptedPage> | null = null;
   const sendCommand: SendCommand = (target, method, params, callback) => {
     commands.push({ method, params: params ?? {} });
@@ -182,7 +184,12 @@ export function createScriptedAgentRun() {
       detach: (_target: unknown, callback: () => void) => callback(),
       sendCommand,
       onDetach: { addListener: () => undefined, removeListener: () => undefined },
-      onEvent: inspection.onEvent,
+      onEvent: {
+        addListener: (listener: DebuggerListener) => {
+          debuggerListeners.add(listener);
+          inspection.onEvent.addListener(listener);
+        },
+      },
     },
     tabs: { get: async (tabId: number) => ({ id: tabId, url: PAGE_URL }) },
     permissions: { contains: async () => true },
@@ -258,6 +265,10 @@ export function createScriptedAgentRun() {
     page(html: string): Window & typeof globalThis {
       page = createScriptedPage(html);
       return page.win;
+    },
+    /** An event the browser reports for the driven tab. */
+    report(method: string, params: Record<string, unknown>, tabId = 42): void {
+      for (const listener of debuggerListeners) listener({ tabId }, method, params);
     },
     /** The model's turns in order; the last one answers every later request. */
     model(turns: readonly ModelTurn[]): void {

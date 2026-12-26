@@ -205,6 +205,7 @@ import {
   isExtensionAccountOrigin,
 } from './features/computer-use/accountOrigins';
 import { TaskTabs, admitSelectedContextTabs } from './features/browser-tools/taskTabs';
+import { forgetOpenedTabs, noteTabCreated } from './features/browser-tools/openedTabs';
 import {
   browserTaskOutcomeText,
   buildBrowserTaskToolResult,
@@ -9156,7 +9157,10 @@ function sendNativeMessage(message: Record<string, unknown>): Promise<void> {
     });
 }
 
+chrome.tabs.onCreated.addListener((tab) => noteTabCreated(tab));
+
 chrome.tabs.onRemoved.addListener((tabId) => {
+  forgetOpenedTabs(tabId);
   void servedAddresses.forgetTab(tabId);
   cancelInPagePrompts(tabId);
   void discardRecordingSession(tabId);

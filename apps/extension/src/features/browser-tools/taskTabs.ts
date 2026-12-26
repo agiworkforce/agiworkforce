@@ -1,4 +1,5 @@
 import { readPageDocument } from './documentBridge';
+import type { OpenedTab } from './openedTabs';
 import { parseTaskTabScope, type TaskTabScope } from './taskTabScope';
 import { authorizeBrowserToolUrl, authorizeBrowserToolTab } from './tabAuthority';
 import { isTaskTabAction, type TaskTabAction } from '../computer-use/browserToolDefinitions';
@@ -159,6 +160,8 @@ export interface TaskTabContext {
   readonly groupCreatedTab?: (tabId: number) => Promise<void>;
 }
 
+const OPENED_TAB_LOAD_MS = 10_000;
+
 class TaskTabUnavailableError extends Error {
   constructor(readonly tabId: number) {
     super('This task tab is no longer available.');
@@ -167,6 +170,9 @@ class TaskTabUnavailableError extends Error {
 
 export class TaskTabs {
   private readonly owned = new Map<number, boolean>();
+  // Tabs a click of the task opened, by where the page sent them. Nothing in one is read until the
+  // task goes there, which asks for the site as any other step does.
+  private readonly opened = new Map<number, string>();
   private readonly selectedSnapshots = new Map<number, BrowserContextTabReference>();
   private readonly restoredSnapshots = new Map<number, TaskTabScope[number]>();
   private readonly plans = new WeakSet<TaskTabPlan>();
@@ -192,6 +198,22 @@ export class TaskTabs {
     }
   }
 
+  /**
+   * Lets a tab the task's own click opened join the task. A tab in another window cannot: a task
+   * works in one window.
+   */
+  async joinOpened(tab: OpenedTab): Promise<boolean> {
+    await this.assertCurrent();
+    if (this.owned.has(tab.tabId)) return true;
+    const current = await chrome.tabs.get(tab.tabId).catch(() => null);
+    await this.assertCurrent();
+    if (!current || current.windowId !== this.context.windowId) return false;
+    this.opened.set(tab.tabId, tab.url);
+    await this.context.groupCreatedTab?.(tab.tabId).catch(() => undefined);
+    await this.assertCurrent();
+    return true;
+  }
+
   async list(): Promise<{
     tabId: number;
     tabs: Array<{ tabId: number; url: string; closeable: boolean }>;
@@ -209,6 +231,12 @@ export class TaskTabs {
         this.selectedSnapshots.delete(tabId);
         this.restoredSnapshots.delete(tabId);
       }
+    }
+    for (const [tabId, url] of this.opened) {
+      const current = await chrome.tabs.get(tabId).catch(() => null);
+      await this.assertCurrent();
+      if (current?.windowId === this.context.windowId) tabs.push({ tabId, url, closeable: true });
+      else this.opened.delete(tabId);
     }
     await this.assertCurrent();
     return { tabId: this.context.currentTabId(), tabs };
@@ -339,7 +367,8 @@ export class TaskTabs {
   }
 
   private async read(tabId: number): Promise<chrome.tabs.Tab & { url: string }> {
-    if (!this.owned.has(tabId)) throw new Error('That tab is not owned by this browser task.');
+    if (!this.owned.has(tabId) && !this.opened.has(tabId))
+      throw new Error('That tab is not owned by this browser task.');
     await this.assertCurrent();
     const snapshot = this.selectedSnapshots.get(tabId);
     let tab: chrome.tabs.Tab;
@@ -398,7 +427,16 @@ export class TaskTabs {
     const listed = await this.list();
     const tabs: TaskTabScope[number][] = [];
     for (const reference of listed.tabs) {
-      const tab = await this.readDocument(reference.tabId);
+      let tab: Awaited<ReturnType<typeof this.readDocument>>;
+      try {
+        tab = await this.readDocument(reference.tabId);
+      } catch (error) {
+        // An opened tab the task never went to may be on a site it has no permission for, or still
+        // loading: the next task does without it.
+        await this.assertCurrent();
+        if (!this.opened.has(reference.tabId)) throw error;
+        continue;
+      }
       tabs.push({
         tabId: reference.tabId,
         windowId: tab.windowId,
@@ -443,8 +481,13 @@ export class TaskTabs {
       )
         throw new Error(`${action} requires a task-owned tab ID.`);
       targetTabId = args['tabId'];
-      if (action === 'close_tab' && this.owned.get(targetTabId) !== true)
+      if (
+        action === 'close_tab' &&
+        this.owned.get(targetTabId) !== true &&
+        !this.opened.has(targetTabId)
+      )
         throw new Error('Only tabs created by this task can be closed.');
+      if (this.opened.has(targetTabId)) await this.waitUntilLoaded(targetTabId);
       const target = await this.readDocument(targetTabId);
       targetUrl = target.url;
       targetDocumentId = target.documentId;
@@ -503,11 +546,26 @@ export class TaskTabs {
       if (current.url !== url || current.documentId !== target.documentId)
         throw new Error('The approved task tab changed during activation.');
       this.context.commitTransition(token, url);
+      if (this.opened.delete(tabId)) this.owned.set(tabId, true);
       await this.assertCurrent();
     } catch (error) {
       this.context.abortTransition(token);
       this.context.transitionFailed();
       throw error;
+    }
+  }
+
+  /** A tab a page has just opened may still be loading; one that takes longer is reported as it is. */
+  private async waitUntilLoaded(tabId: number): Promise<void> {
+    const deadline = Date.now() + OPENED_TAB_LOAD_MS;
+    while (Date.now() < deadline) {
+      const tab = await chrome.tabs.get(tabId).catch(() => null);
+      await this.assertCurrent();
+      if (!tab || tab.status !== 'loading') return;
+      await this.waitForPreparation(
+        new Promise<void>((resolve) => setTimeout(resolve, 100)),
+        OPENED_TAB_LOAD_MS,
+      );
     }
   }
 
@@ -615,6 +673,7 @@ export class TaskTabs {
           throw new Error('The task-created document changed before closing.');
         await chrome.tabs.remove(plan.targetTabId!);
         this.owned.delete(plan.targetTabId!);
+        this.opened.delete(plan.targetTabId!);
         await this.assertCurrent();
       }
     }
@@ -624,7 +683,10 @@ export class TaskTabs {
       affectedTabId: affectedTabId!,
       tabId: this.context.currentTabId(),
       url: current.url,
-      knownTabs: [...this.owned].map(([tabId, closeable]) => ({ tabId, closeable })),
+      knownTabs: [
+        ...[...this.owned].map(([tabId, closeable]) => ({ tabId, closeable })),
+        ...[...this.opened.keys()].map((tabId) => ({ tabId, closeable: true })),
+      ],
     };
   }
 }
