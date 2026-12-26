@@ -1056,10 +1056,45 @@ async fn a_sync_can_leave_the_removals_to_the_list() {
     assert_eq!(account.says(), ["q1", "a1", "q2", "a2", "instead"]);
     assert_eq!(synced.removal.unfinished(2), None, "nothing to say yet");
     assert_eq!(chat.left(), 2);
+    assert_eq!(synced.to_list, [], "the rewind wrote them down itself");
 
     chat.sync(&client).await.expect("removed");
     server.abort();
     assert_eq!(account.says(), ["q1", "a1", "instead"]);
+}
+
+/// The rewind came before the account was read, so what it wrote down were ids
+/// counted by place, and one message here is missing.
+#[tokio::test]
+async fn a_list_that_was_given_counted_ids_is_told_the_real_ones() {
+    let account = Account::holding(&[
+        ("user", "q1"),
+        ("assistant", ""),
+        ("assistant", "a1"),
+        ("user", "q2"),
+        ("assistant", "a2"),
+    ]);
+    let (client, server) = account.serve().await;
+    let hosted = ["row-0", "row-1", "row-2", "row-3", "row-4"];
+    let mut chat = Program::saying(&TWO_TURNS).of_first_release(&hosted);
+    chat.rewind(2);
+    let counted: Vec<String> = chat
+        .session
+        .account_copy
+        .pending()
+        .iter()
+        .map(|row| row.id.clone())
+        .collect();
+    assert_eq!(counted, ["row-2", "row-3"]);
+
+    let synced = chat.sync_and(&client, false).await.expect("read");
+    let found: Vec<&str> = synced.to_list.iter().map(|row| row.id.as_str()).collect();
+    assert_eq!(found, ["row-3", "row-4"]);
+    assert_eq!(account.asked(), ["GET"], "the list removes them");
+
+    let synced = chat.sync_and(&client, false).await.expect("nothing new");
+    server.abort();
+    assert_eq!(synced.to_list, [], "they are not listed again once removed");
 }
 
 #[tokio::test]
