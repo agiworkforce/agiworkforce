@@ -695,6 +695,7 @@ export function WebAppShell({
             id="webappshell-mobile-nav"
             side="left"
             hideCloseButton
+            tabIndex={-1}
             style={{ width: MOBILE_NAV_DRAWER_WIDTH }}
             className="max-w-[85vw] gap-0 overflow-y-auto overscroll-contain p-0 outline-none [scrollbar-width:thin]"
             data-testid="mobile-nav-drawer"

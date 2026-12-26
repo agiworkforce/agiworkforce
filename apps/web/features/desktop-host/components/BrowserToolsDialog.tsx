@@ -50,7 +50,7 @@ const ACTIVITY_TIME = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minu
 const BUTTON_CLASS =
   'min-h-[32px] rounded-md border border-border px-3 py-1 text-xs text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60';
 const FIELD_CLASS =
-  'min-h-[36px] w-full rounded-md border border-border bg-background px-3 py-2 font-mono text-xs text-foreground outline-none';
+  'min-h-[36px] w-full rounded-md border border-border bg-background px-3 py-2 font-mono text-xs text-foreground';
 
 type Field = 'selector' | 'text' | 'url';
 

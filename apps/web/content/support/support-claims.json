@@ -8322,7 +8322,7 @@
       "doc": "models-and-reasoning",
       "section": "What the badges mean",
       "kind": "prose",
-      "sentence": "**Upgrade**: the model exists but your plan does not include it.",
+      "sentence": "**Needs Premium**, or another plan: the model exists but your plan does not include it.",
       "implementation": ["apps/web/features/chat/lib/model-plan-admission.ts#modelLock"],
       "proof": [
         {
@@ -8333,7 +8333,7 @@
         {
           "kind": "test",
           "file": "apps/web/features/chat/components/Composer/__tests__/ComposerFooter.billing-readiness.test.tsx",
-          "name": "expands the Free section and marks paid models Upgrade to use on the free plan"
+          "name": "expands the Free section and marks paid models with the plan they need on the free plan"
         }
       ]
     },
@@ -8362,7 +8362,7 @@
       "doc": "models-and-reasoning",
       "section": "What the badges mean",
       "kind": "prose",
-      "sentence": "**Auto (free) · community models, capacity varies**: the free routing lane, whose capacity is not guaranteed.",
+      "sentence": "**Auto (free), community models, capacity varies**: the free routing lane, whose capacity is not guaranteed.",
       "implementation": [
         "apps/web/features/chat/components/Composer/ComposerFooter.tsx#FREE_LANE_SLOT_TEXT"
       ],
@@ -8370,7 +8370,7 @@
         {
           "kind": "copy",
           "file": "apps/web/features/chat/components/Composer/ComposerFooter.tsx",
-          "text": "const FREE_LANE_SLOT_TEXT = 'Auto (free) · community models, capacity varies';"
+          "text": "const FREE_LANE_SLOT_TEXT = 'Auto (free), community models, capacity varies';"
         },
         {
           "kind": "test",
@@ -9709,7 +9709,7 @@
         {
           "kind": "copy",
           "file": "apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts",
-          "text": "this._mode = undefined;\n    this._editAutomatically = false;"
+          "text": "this._chatMode = undefined;\n    this._postAgentMode();"
         }
       ]
     },

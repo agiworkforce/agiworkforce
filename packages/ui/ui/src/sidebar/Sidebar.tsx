@@ -1338,13 +1338,8 @@ function WidthHandle({
       onPointerDown={onPointerDown}
       onDoubleClick={() => onWidthChange(SIDEBAR_EXPANDED_WIDTH)}
       onKeyDown={onKeyDown}
-      className="group/width absolute inset-y-0 -end-1.75 z-[var(--z-control)] w-3 cursor-col-resize touch-none outline-none"
-    >
-      <span
-        aria-hidden="true"
-        className="absolute inset-y-0 end-1.5 w-px transition-colors group-hover/width:bg-[var(--chat-border-strong)] group-focus-visible/width:w-0.5 group-focus-visible/width:bg-[var(--focus-ring)] motion-reduce:transition-none"
-      />
-    </div>
+      className="absolute inset-y-0 -end-1.75 z-[var(--z-control)] w-3 cursor-col-resize touch-none outline-none after:absolute after:inset-y-0 after:end-1.5 after:w-px after:transition-colors hover:after:bg-[var(--chat-border-strong)] focus-visible:after:w-0.5 focus-visible:after:bg-[var(--focus-ring)] motion-reduce:after:transition-none"
+    />
   );
 }
 

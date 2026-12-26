@@ -2099,8 +2099,8 @@
           "ordinal": 1,
           "heading": "What the badges mean",
           "headingPath": "Pick a model, and control how hard it thinks › What the badges mean",
-          "text": "- **Upgrade**: the model exists but your plan does not include it.\n- **Coming soon, not yet available**: it is in the catalogue but not live.\n- **Unavailable right now**: it is live but not answering at the moment.\n- **Auto (free) · community models, capacity varies**: the free routing lane,\n  whose capacity is not guaranteed.",
-          "phoneText": "- **Coming soon, not yet available**: it is in the catalogue but not live.\n- **Unavailable right now**: it is live but not answering at the moment.\n- **Auto (free) · community models, capacity varies**: the free routing lane,\n  whose capacity is not guaranteed."
+          "text": "- **Needs Premium**, or another plan: the model exists but your plan does not include it.\n- **Coming soon, not yet available**: it is in the catalogue but not live.\n- **Unavailable right now**: it is live but not answering at the moment.\n- **Auto (free), community models, capacity varies**: the free routing lane,\n  whose capacity is not guaranteed.",
+          "phoneText": "- **Coming soon, not yet available**: it is in the catalogue but not live.\n- **Unavailable right now**: it is live but not answering at the moment.\n- **Auto (free), community models, capacity varies**: the free routing lane,\n  whose capacity is not guaranteed."
         },
         {
           "id": "models-and-reasoning#2",
@@ -3248,7 +3248,7 @@
           "ordinal": 5,
           "heading": "Free routing",
           "headingPath": "Usage limits, credits and top-ups › Free routing",
-          "text": "The free lane is offered as **Auto (free) · community models, capacity varies**.\nIts capacity is not guaranteed, which is what \"capacity varies\" means, so a free\nrequest can be refused when a paid one would not be."
+          "text": "The free lane is offered as **Auto (free), community models, capacity varies**.\nIts capacity is not guaranteed, which is what \"capacity varies\" means, so a free\nrequest can be refused when a paid one would not be."
         }
       ]
     },

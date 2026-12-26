@@ -7988,6 +7988,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
             id={MOBILE_NAV_DRAWER_ID}
             side="left"
             hideCloseButton
+            tabIndex={-1}
             className="w-[280px] max-w-[85vw] gap-0 overflow-y-auto overscroll-contain p-0 outline-none [scrollbar-width:thin]"
             data-testid="chat-mobile-nav-drawer"
             onEscapeKeyDown={keepOpenForMenuEscape}

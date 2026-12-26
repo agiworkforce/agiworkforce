@@ -108,7 +108,7 @@ const CHIP_CLASS =
 const CHIP_REMOVE_CLASS =
   'min-h-[24px] min-w-[24px] rounded-full text-muted-foreground transition-colors hover:text-foreground';
 const FIELD_CLASS =
-  'min-h-[32px] w-40 rounded-md border border-border bg-background px-3 py-1 font-mono text-xs text-foreground outline-none';
+  'min-h-[32px] w-40 rounded-md border border-border bg-background px-3 py-1 font-mono text-xs text-foreground';
 const SUB_HEADING_CLASS = 'text-xs font-medium text-muted-foreground';
 
 const MODELS_HEADING = 'Local models';
@@ -122,7 +122,7 @@ const MODELS_URL_FOOTNOTE =
   'Only a localhost address is accepted. A model reached over the network would not be local, so the Local label would be untrue.';
 const MODELS_URL_SAVE_FAILED = 'That address was not saved.';
 const MODEL_URL_FIELD_CLASS =
-  'min-h-[32px] w-56 rounded-md border border-border bg-background px-3 py-1 font-mono text-xs text-foreground outline-none';
+  'min-h-[32px] w-56 rounded-md border border-border bg-background px-3 py-1 font-mono text-xs text-foreground';
 
 function messageFor(error: unknown, fallback: string): string | null {
   if (error instanceof DesktopRuntimeError) {

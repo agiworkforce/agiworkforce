@@ -41,7 +41,7 @@ const PARENT_LABEL = 'Back';
 const ROOT_SEGMENT = '';
 const SUB_HEADING_CLASS = 'px-3 pt-2 text-xs font-medium text-muted-foreground';
 const FIELD_CLASS =
-  'min-h-[32px] min-w-0 flex-1 rounded-md border border-border bg-background px-3 py-1 text-sm text-foreground outline-none';
+  'min-h-[32px] min-w-0 flex-1 rounded-md border border-border bg-background px-3 py-1 text-sm text-foreground';
 
 type AttachableEntry = Pick<FileEntry, 'name' | 'path'>;
 

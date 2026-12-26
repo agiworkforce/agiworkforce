@@ -18,7 +18,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** Auto picks a model per request from the registry for the task, plan and constraints.
 - **Code:** done. Evidence moved: apps/web/features/chat/components/Composer/ComposerFooter.tsx:278 (quoted code not found in the file now); packages/ai/routing/src/auto.ts:1406; packages/ai/routing/src/auto.ts:1425
 - **Where to find it:** Composer model button (the selected model name, e.g. under the message box) > top row "Auto" (some labels not found in the code; trust the screen)
-- **Needs:** a paid account (Free accounts see "Auto (free) · community models, capacity varies" instead)
+- **Needs:** a paid account (Free accounts see "Auto (free), community models, capacity varies" instead)
 
 ## S79.02 User-selected model.
 
