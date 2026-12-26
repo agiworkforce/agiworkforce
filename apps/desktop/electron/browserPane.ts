@@ -49,6 +49,7 @@ let emit: BrowserPaneEmitter = () => undefined;
 let paneSession: Session | null = null;
 let sitesCache: BrowserSites | null = null;
 const panes = new Map<number, Pane>();
+const followedWindows = new WeakSet<BrowserWindow>();
 
 export class BrowserPaneRefused extends Error {}
 
@@ -353,6 +354,21 @@ function requirePane(window: BrowserWindow): Pane {
   return pane;
 }
 
+/**
+ * The page underneath places the pane. When another document takes that page's
+ * place, or it crashes, nothing is left there to take the pane away, and it
+ * would cover what comes next.
+ */
+function leaveWithPage(window: BrowserWindow): void {
+  if (followedWindows.has(window)) return;
+  followedWindows.add(window);
+  const leave = (): void => {
+    if (!window.isDestroyed()) hideBrowserPane(window);
+  };
+  window.webContents.on('did-navigate', leave);
+  window.webContents.on('render-process-gone', leave);
+}
+
 export async function openBrowserPane(
   window: BrowserWindow,
   bounds: BrowserPaneBounds,
@@ -385,6 +401,7 @@ export async function openBrowserPane(
     panes.set(window.id, pane);
     watch(pane);
     const created = pane;
+    leaveWithPage(window);
     window.once('closed', () => {
       panes.delete(window.id);
       if (!viewIsGone(created.view)) created.view.webContents.close();

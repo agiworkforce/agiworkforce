@@ -117,7 +117,7 @@ function fakeWindow(id = 1, zoom = 1) {
   return {
     id,
     isDestroyed: () => false,
-    webContents: { getZoomFactor: () => zoom },
+    webContents: Object.assign(new FakeContents(), { getZoomFactor: () => zoom }),
     getContentBounds: () => ({ x: 0, y: 0, width: 1200, height: 800 }),
     contentView: { addChildView: vi.fn(), removeChildView: vi.fn() },
     once: vi.fn(),
@@ -155,6 +155,24 @@ describe('the browser pane', () => {
     const [event, closed] = window.once.mock.calls[0] as [string, () => void];
     expect(event).toBe('closed');
     expect(closed).not.toThrow();
+  });
+
+  it.each([
+    ['its page is replaced by another', 'did-navigate'],
+    ['its page crashes', 'render-process-gone'],
+  ])('leaves the window when %s, until a page asks for it again', async (_case, event) => {
+    const pane = await load();
+    const window = fakeWindow();
+    await pane.openBrowserPane(window as never, BOUNDS, 'localhost:3000');
+    expect(views[0]?.visible).toBe(true);
+
+    window.webContents.emit(event);
+    expect(views[0]?.visible).toBe(false);
+    await pane.navigateBrowserPane(window as never, 'localhost:3000/late');
+    expect(views[0]?.visible).toBe(false);
+
+    await pane.openBrowserPane(window as never, BOUNDS, null);
+    expect(views[0]?.visible).toBe(true);
   });
 
   it('opens a page on this computer without asking', async () => {
