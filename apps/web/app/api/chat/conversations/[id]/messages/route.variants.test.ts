@@ -375,11 +375,43 @@ describe('POST /api/chat/conversations/[id]/messages, sibling writes', () => {
     ]);
   });
 
-  it('starts a root rather than a conversion when a plain send follows a null leaf', async () => {
-    // The sequence a client performs right after resetting a branched
-    // conversation to linear: no parent named, no leaf to continue from. This
-    // one never reaches the gate at all, it takes the single statement, which
-    // is the reason a client-reachable null leaf cannot re-parent anything.
+  it('continues the newest version when a plain send finds a tree with no leaf', async () => {
+    // The state a chat started through Siri or an older delete is in. A row with
+    // no parent here would be a second opening message, and hide every turn.
+    givenDatabase([
+      {
+        match: CONVERSATION_SELECT,
+        rows: [
+          {
+            id: CONVERSATION_ID,
+            model: null,
+            active_leaf_message_id: null,
+            has_thread_parents: true,
+          },
+        ],
+      },
+      { match: LOCK, rows: [{ active_leaf_message_id: null }] },
+      { match: BRANCH_PROBE, rows: [{ unbranched: false }] },
+      {
+        match: /with recursive newest_row/,
+        rows: [{ conversation_id: CONVERSATION_ID, id: PARENT_ID }],
+      },
+      { match: INSERT, rows: [savedRow(SIBLING_ID, PARENT_ID, 'user')] },
+    ]);
+
+    await POST(
+      request({ id: SIBLING_ID, role: 'user', content: 'carrying on', skipLlm: true }),
+      context,
+    );
+
+    const queries = mocks.query.mock.calls as [string, unknown[]?][];
+    const executes = mocks.execute.mock.calls as [string, unknown[]?][];
+
+    expect(paramsOf(queries, INSERT)[6]).toBe(PARENT_ID);
+    expect(paramsOf(executes, LEAF_MOVE)[0]).toBe(SIBLING_ID);
+  });
+
+  it('saves a plain send in one statement while no message names a parent', async () => {
     givenDatabase([
       {
         match: CONVERSATION_SELECT,

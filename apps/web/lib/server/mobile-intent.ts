@@ -5,6 +5,7 @@ import { randomBytes } from 'node:crypto';
 import { classifyTaskLocally, estimateTokens } from '@agiworkforce/routing';
 import { isFlagshipModel } from '@agiworkforce/types';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
+import { setActiveLeaf } from '@/app/api/chat/conversations/[id]/messages/lib/message-thread';
 import { applySecretHandlingToTexts } from '@/app/api/llm/v1/chat/completions/lib/secret-handling-gate';
 import { accountAccessDecision } from '@/lib/auth/account-status';
 import { orderInstructionBlocks } from '@/lib/prompts/instruction-precedence';
@@ -80,9 +81,10 @@ async function saveAskConversation(
        returning id`,
       [conversation.id, input.prompt, input.model, JSON.stringify({ source: 'siri' })],
     );
-    await tx.execute(
+    const [answer] = await tx.query<{ id: string }>(
       `insert into web_messages (conversation_id, role, content, model, metadata, parent_id)
-       values ($1, 'assistant', $2, $3, $4::jsonb, $5::uuid)`,
+       values ($1, 'assistant', $2, $3, $4::jsonb, $5::uuid)
+       returning id`,
       [
         conversation.id,
         input.answer,
@@ -90,6 +92,16 @@ async function saveAskConversation(
         JSON.stringify({ source: 'siri' }),
         question?.id ?? null,
       ],
+    );
+    // A message that names its parent makes the chat a tree, which needs its end recorded.
+    await setActiveLeaf(
+      tx,
+      {
+        conversationId: conversation.id,
+        userId: owner.userId,
+        organizationId: owner.organizationId,
+      },
+      answer?.id ?? null,
     );
     return conversation.id;
   });

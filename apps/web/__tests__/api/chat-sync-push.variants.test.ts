@@ -359,6 +359,7 @@ describe('POST /api/chat/sync, threaded pushes', () => {
         ],
       },
       { match: BATCH, rows: appliedRows([FIRST_ID]) },
+      { match: /select not exists/, rows: [{ unbranched: true }] },
     ]);
 
     await push([pushed(FIRST_ID)]);

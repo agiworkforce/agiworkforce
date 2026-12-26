@@ -52,6 +52,7 @@ const LOCK = /for update/;
 const CONVERSION = /lag\(id\) over/;
 const BRANCH_PROBE = /select not exists/;
 const TAIL = /order by created_at desc, id desc/;
+const UNRECORDED_LEAF = /with recursive newest_row/;
 const PARENT_CHECK = /select id from web_messages where id = \$1 and conversation_id = \$2/;
 const INSERT = /insert into web_messages/;
 const LEAF_SET = /update web_conversations\s+set active_leaf_message_id/;
@@ -286,7 +287,8 @@ describe('POST /api/chat/conversations/[id]/messages/bulk, sibling writes', () =
     // Branched and leafless at once: deleting a root the reader was sitting on
     // sets the leaf to that row's parent, which is null for a root. Converting
     // here would chain the surviving roots into a single line, and the tail read
-    // that follows would answer with the newest row across every branch.
+    // that follows would answer with the newest row across every branch. The end
+    // of the newest version is read instead.
     givenDatabase([
       {
         match: CONVERSATION_SELECT,
@@ -294,6 +296,7 @@ describe('POST /api/chat/conversations/[id]/messages/bulk, sibling writes', () =
       },
       { match: LOCK, rows: [{ active_leaf_message_id: null }] },
       { match: BRANCH_PROBE, rows: [{ unbranched: false }] },
+      { match: UNRECORDED_LEAF, rows: [{ conversation_id: CONVERSATION_ID, id: PARENT_ID }] },
       { match: TAIL, rows: [{ id: TAIL_ID }] },
       { match: PARENT_CHECK, rows: [{ id: PARENT_ID }] },
       insertEchoesTheRow,

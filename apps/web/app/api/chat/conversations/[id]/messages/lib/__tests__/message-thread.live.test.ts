@@ -2,6 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import { NextRequest } from 'next/server';
 import { PostgresDatabaseAdapter, type DatabaseAdapter } from '@agiworkforce/data-layer';
+import { ChatSyncPushResponseSchema, SYNC_PROTOCOL_VERSION } from '@agiworkforce/cloud-contracts';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 
 type RlsDbModule = typeof import('@/lib/server/rls-db');
@@ -79,6 +80,8 @@ vi.mock('../resolve-source-urls', () => ({
 
 const { persistConversationMessage } = await import('../persist-message');
 const { DELETE } = await import('../../[messageId]/route');
+const { POST: POST_BULK } = await import('../../bulk/route');
+const { POST: PUSH } = await import('@/app/api/chat/sync/route');
 
 const liveDatabaseUrl = process.env['AGI_LIVE_DATABASE_URL'] ?? '';
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
@@ -118,6 +121,9 @@ type SeedRow = [name: string, role: 'user' | 'assistant', parent: string | null]
 interface Chat {
   conversationId: string;
   id: (name: string) => string;
+  /** Every live row as `name<-parent`, in the order the page reads them. */
+  tree: () => Promise<string[]>;
+  leaf: () => Promise<string | null>;
   answerDeleted: () => Promise<string[]>;
   send: (
     name: string,
@@ -125,6 +131,7 @@ interface Chat {
     extra?: { parentId?: string | null; replacesMessageIds?: string[] },
   ) => Promise<void>;
   remove: (name: string, subtree?: boolean) => Promise<string | null | undefined>;
+  push: (messages: Array<Record<string, unknown>>) => Promise<Map<string, string>>;
 }
 
 /** Runs one chat against the migrated schema and takes every row of it back afterwards. */
@@ -178,6 +185,21 @@ async function withChat(
       await run({
         conversationId,
         id,
+        tree: async () =>
+          (
+            await tx.query<{ id: string; parent_id: string | null }>(
+              `select id, parent_id from public.web_messages
+                where conversation_id = $1 and deleted_at is null order by created_at, id`,
+              [conversationId],
+            )
+          ).map((row) => `${nameOf(row.id)}<-${nameOf(row.parent_id)}`),
+        leaf: async () => {
+          const [row] = await tx.query<{ active_leaf_message_id: string | null }>(
+            'select active_leaf_message_id from public.web_conversations where id = $1',
+            [conversationId],
+          );
+          return nameOf(row?.active_leaf_message_id ?? null);
+        },
         answerDeleted: async () =>
           (
             await tx.query<{ id: string }>(
@@ -207,6 +229,22 @@ async function withChat(
           return body.activeLeafMessageId === undefined
             ? undefined
             : nameOf(body.activeLeafMessageId);
+        },
+        push: async (messages) => {
+          const response = await PUSH(
+            new NextRequest('https://agiworkforce.com/api/chat/sync', {
+              method: 'POST',
+              body: JSON.stringify({
+                protocolVersion: SYNC_PROTOCOL_VERSION,
+                messages: messages.map((message) => ({ conversationId, ...message })),
+              }),
+            }),
+          );
+          const parsed = ChatSyncPushResponseSchema.parse(await response.json());
+          expect(parsed.conflicts.messages).toEqual([]);
+          return new Map(
+            parsed.applied.messages.map((row) => [nameOf(row.id) ?? '', row.server_version]),
+          );
         },
       });
       throw new RollBack();
@@ -253,6 +291,62 @@ describe.skipIf(!live)('a question whose answer was deleted', () => {
       await chat.remove('a2');
       await chat.send('q2', 'user');
       expect(await chat.answerDeleted()).toEqual([]);
+    });
+  });
+});
+
+// llm-guardrail-allow: needs a loopback AGI_LIVE_DATABASE_URL at a migrated Postgres, which ci.yml js-verify sets for its test step; every case rolls its transaction back.
+describe.skipIf(!live)('a message that names no parent', () => {
+  it('continues a tree that never recorded where it ends', async () => {
+    await withChat(SIRI, null, async (chat) => {
+      await chat.send('q2', 'user');
+      expect(await chat.tree()).toEqual(['q1<-null', 'a1<-q1', 'q2<-a1']);
+      expect(await chat.leaf()).toBe('q2');
+    });
+  });
+
+  it('leaves a chat that never branched without parents or a leaf', async () => {
+    await withChat(LINEAR, null, async (chat) => {
+      await chat.send('q3', 'user');
+      expect(await chat.tree()).toEqual([
+        'q1<-null',
+        'a1<-null',
+        'q2<-null',
+        'a2<-null',
+        'q3<-null',
+      ]);
+      expect(await chat.leaf()).toBeNull();
+    });
+  });
+
+  it('keeps the earlier turns when it replaces the last one of such a chat', async () => {
+    await withChat(LINEAR, null, async (chat) => {
+      await chat.send('q2 again', 'user', {
+        replacesMessageIds: [chat.id('q2'), chat.id('a2')],
+      });
+      expect(await chat.tree()).toEqual(['q1<-null', 'a1<-q1', 'q2 again<-a1']);
+    });
+  });
+
+  it('continues the same line through the bulk save and the sync push', async () => {
+    await withChat(SIRI, null, async (chat) => {
+      const response = await POST_BULK(
+        new NextRequest('https://agiworkforce.com/bulk', {
+          method: 'POST',
+          body: JSON.stringify({ messages: [{ id: chat.id('q2'), content: 'q2' }] }),
+        }),
+        { params: Promise.resolve({ id: chat.conversationId }) },
+      );
+      expect(response.status).toBe(200);
+      expect(await chat.tree()).toContain('q2<-a1');
+    });
+    await withChat(SIRI, null, async (chat) => {
+      await chat.push([
+        { id: chat.id('q2'), role: 'user', content: 'q2', baseVersion: '0' },
+        { id: chat.id('a2'), role: 'assistant', content: 'a2', baseVersion: '0' },
+      ]);
+      expect(await chat.tree()).toEqual(['q1<-null', 'a1<-q1', 'q2<-a1', 'a2<-q2']);
+      expect(await chat.leaf()).toBe('a2');
     });
   });
 });

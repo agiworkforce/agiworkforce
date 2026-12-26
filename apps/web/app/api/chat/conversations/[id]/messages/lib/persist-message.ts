@@ -22,10 +22,12 @@ import {
   assertParentInConversation,
   conversationIsUnbranched,
   deleteMessages,
+  HAS_THREAD_PARENTS_SQL,
   INSERT_MESSAGE_SQL,
   isHttpError,
   lockConversationThread,
   resolveParentId,
+  resolveThreadEnd,
   setActiveLeaf,
   spliceMessageChildren,
   stampLinearParents,
@@ -92,8 +94,9 @@ export async function persistConversationMessage(input: {
     model: string | null;
     active_leaf_message_id: string | null;
     is_temporary: boolean;
+    has_thread_parents: boolean;
   }>(
-    `select id, model, active_leaf_message_id, is_temporary
+    `select id, model, active_leaf_message_id, is_temporary, ${HAS_THREAD_PARENTS_SQL}
        from web_conversations
       where id = $1
         and user_id = $2
@@ -134,7 +137,8 @@ export async function persistConversationMessage(input: {
     if (
       replacedIds.length === 0 &&
       requestedMessage.parentId === undefined &&
-      conversation.active_leaf_message_id === null
+      conversation.active_leaf_message_id === null &&
+      !conversation.has_thread_parents
     ) {
       [persisted] = await db.query<ChatMessageRow>(INSERT_MESSAGE_SQL, insertParams(null));
     } else {
@@ -156,9 +160,14 @@ export async function persistConversationMessage(input: {
           lockedLeafMessageId,
         );
 
+        const continuesFromId =
+          requestedMessage.parentId === undefined
+            ? await resolveThreadEnd(tx, scope.conversationId, leafMessageId)
+            : leafMessageId;
+
         const [inserted] = await tx.query<ChatMessageRow>(
           INSERT_MESSAGE_SQL,
-          insertParams(resolveParentId(requestedMessage.parentId, leafMessageId)),
+          insertParams(resolveParentId(requestedMessage.parentId, continuesFromId)),
         );
         if (!inserted) {
           await refuseEditedAssistantOverwrite({

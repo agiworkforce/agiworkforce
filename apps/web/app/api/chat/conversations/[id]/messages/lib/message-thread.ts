@@ -215,8 +215,8 @@ export async function stampLinearParents(
  *
  * Carries the same precondition as the conversion it follows: on a conversation
  * that has already branched this returns the newest row across every branch,
- * which is the end of no particular thread. Only call it behind
- * {@link conversationIsUnbranched}.
+ * which is the end of no particular thread. {@link resolveThreadEnd} answers for
+ * both kinds.
  */
 export async function resolveLinearTail(
   tx: DatabaseAdapter,
@@ -233,6 +233,83 @@ export async function resolveLinearTail(
   );
   return tail?.id ?? null;
 }
+
+/**
+ * Where a tree that records no leaf ends: its newest first message, then the
+ * newest child at each step. That is where the pager lands by default and where a
+ * delete leaves the reader, so for a leaf lost by an older delete it is the answer
+ * that delete would give today. A conversation with no parent pointer is absent
+ * from the result: it is linear, or its versions cannot be told from turns.
+ */
+export async function resolveUnrecordedLeaves(
+  db: DatabaseAdapter,
+  conversationIds: readonly string[],
+): Promise<Map<string, string>> {
+  if (conversationIds.length === 0) return new Map();
+  const rows = await db.query<{ conversation_id: string; id: string }>(
+    `with recursive newest_row as (
+       select distinct on (message.conversation_id, message.parent_id)
+              message.conversation_id, message.parent_id, message.id
+         from web_messages as message
+        where message.conversation_id = any($1::uuid[])
+          and message.deleted_at is null
+          and exists (
+            select 1
+              from web_messages as child
+             where child.conversation_id = message.conversation_id
+               and child.parent_id is not null
+               and child.deleted_at is null
+          )
+        order by message.conversation_id, message.parent_id, message.created_at desc, message.id desc
+     ),
+     line as (
+       select conversation_id, id, 0 as depth
+         from newest_row
+        where parent_id is null
+       union all
+       select newest_row.conversation_id, newest_row.id, line.depth + 1
+         from line
+         join newest_row
+           on newest_row.conversation_id = line.conversation_id
+          and newest_row.parent_id = line.id
+        where line.depth < $2
+     )
+     select distinct on (conversation_id) conversation_id::text as conversation_id, id::text as id
+       from line
+      order by conversation_id, depth desc`,
+    [conversationIds, MAX_THREAD_WALK_DEPTH],
+  );
+  return new Map(rows.map((row) => [row.conversation_id, row.id]));
+}
+
+/**
+ * The row a write that names no parent continues from: the recorded leaf, the
+ * last row of a conversation that has never branched, which is given its parents
+ * first, or the end of a tree nobody recorded. Null only when there is no row.
+ */
+export async function resolveThreadEnd(
+  tx: DatabaseAdapter,
+  conversationId: string,
+  activeLeafMessageId: string | null,
+): Promise<string | null> {
+  if (activeLeafMessageId !== null) return activeLeafMessageId;
+  if (await conversationIsUnbranched(tx, conversationId)) {
+    await stampLinearParents(tx, conversationId);
+  } else {
+    const leaves = await resolveUnrecordedLeaves(tx, [conversationId]);
+    const leaf = leaves.get(conversationId);
+    if (leaf) return leaf;
+  }
+  return resolveLinearTail(tx, conversationId);
+}
+
+/** Selects, for a row of `web_conversations`, whether any of its messages names a parent. */
+export const HAS_THREAD_PARENTS_SQL = `exists (
+         select 1
+           from web_messages
+          where web_messages.conversation_id = web_conversations.id
+            and web_messages.parent_id is not null
+       ) as has_thread_parents`;
 
 /**
  * Moves the visible path onto a row in the same transaction that created it.

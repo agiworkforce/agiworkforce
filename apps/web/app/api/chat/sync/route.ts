@@ -53,7 +53,10 @@ import {
   referencedCloudAgentRunId,
 } from '@/app/api/llm/v1/chat/completions/lib/stopped-run-turn';
 import {
+  conversationIsUnbranched,
+  HAS_THREAD_PARENTS_SQL,
   lockConversationThread,
+  resolveThreadEnd,
   setActiveLeaf,
   type ThreadScope,
 } from '@/app/api/chat/conversations/[id]/messages/lib/message-thread';
@@ -429,10 +432,10 @@ type ThreadParent = { id: string; parentId: string | null };
  * Applies one push batch of messages, giving the new rows of any conversation
  * that has been branched a place in its tree.
  *
- * A conversation with no active leaf is still linear, and stays that way: the
- * batch runs exactly as it always has, with an empty thread table leaving every
- * parent null. Only a branched conversation pays for the row lock, and it pays
- * once for the whole batch rather than once per message.
+ * A conversation whose messages name no parents is still linear, and stays that
+ * way: the batch runs exactly as it always has, with an empty thread table leaving
+ * every parent null. Only a branched conversation pays for the row lock, and it
+ * pays once for the whole batch rather than once per message.
  *
  * The scope carried into the lock is the conversation's own workspace, not the
  * request's. A push writes any row its owner owns, the insert below asks only
@@ -449,10 +452,12 @@ async function pushMessages(
     id: string;
     organization_id: string | null;
     active_leaf_message_id: string | null;
+    has_thread_parents: boolean;
   }>(
     `select id::text as id,
             organization_id::text as organization_id,
-            active_leaf_message_id::text as active_leaf_message_id
+            active_leaf_message_id::text as active_leaf_message_id,
+            ${HAS_THREAD_PARENTS_SQL}
        from web_conversations
       where id = any($1::uuid[])
         and user_id = $2
@@ -467,7 +472,7 @@ async function pushMessages(
   // locale data its own idea of where a hyphen sorts.
   const threadScopes: ThreadScope[] = leafRows
     .flatMap((row) =>
-      row.active_leaf_message_id
+      row.active_leaf_message_id || row.has_thread_parents
         ? [{ conversationId: row.id, userId, organizationId: row.organization_id ?? null }]
         : [],
     )
@@ -490,9 +495,9 @@ async function pushMessages(
   // Only the rows this batch creates take a parent. An edit or a tombstone
   // carries a base version, which means the row it names already has a lineage,
   // and re-deciding it here would move a turn the reader has kept.
-  const branched = new Set(threadScopes.map((scope) => scope.conversationId));
+  const threaded = new Set(threadScopes.map((scope) => scope.conversationId));
   const newRows = messages.filter(
-    (item) => Number(item.baseVersion) === 0 && branched.has(item.conversationId),
+    (item) => Number(item.baseVersion) === 0 && threaded.has(item.conversationId),
   );
 
   return db.transaction(async (tx) => {
@@ -532,10 +537,13 @@ async function pushMessages(
       // conversation whose shape it is not touching.
       if (!bucket) continue;
 
-      let leafMessageId: string | null = await lockConversationThread(tx, scope);
+      let leafMessageId = await lockConversationThread(tx, scope);
       // The branch this push read was undone before it owned the lock, so the
       // conversation is linear again and its rows go in the way they always did.
-      if (leafMessageId === null) continue;
+      if (leafMessageId === null) {
+        if (await conversationIsUnbranched(tx, scope.conversationId)) continue;
+        leafMessageId = await resolveThreadEnd(tx, scope.conversationId, null);
+      }
 
       for (const item of bucket) {
         threadParents.push({ id: item.id, parentId: leafMessageId });

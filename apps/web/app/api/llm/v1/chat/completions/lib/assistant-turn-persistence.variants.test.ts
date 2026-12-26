@@ -223,6 +223,7 @@ describe('persistAssistantTurn, threaded conversations', () => {
     givenDatabase([
       { match: LOCK, rows: [{ active_leaf_message_id: null }] },
       { match: CONVERSATION_SELECT, rows: [{ active_leaf_message_id: QUESTION_ID }] },
+      { match: /select not exists/, rows: [{ unbranched: true }] },
     ]);
 
     await persist();

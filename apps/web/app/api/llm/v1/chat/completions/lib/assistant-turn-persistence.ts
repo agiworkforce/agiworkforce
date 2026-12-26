@@ -41,9 +41,11 @@ import { scheduleArtifactIndexing } from '@/app/api/chat/conversations/[id]/mess
 import {
   assertParentInConversation,
   conversationIsUnbranched,
+  HAS_THREAD_PARENTS_SQL,
   lockConversationThread,
   messageExists,
   resolveAnsweredParentId,
+  resolveThreadEnd,
   setActiveLeaf,
   stampLinearParents,
 } from '@/app/api/chat/conversations/[id]/messages/lib/message-thread';
@@ -829,8 +831,11 @@ export async function persistAssistantTurn(params: {
       userId,
       organizationId: threadScope.organizationId,
     });
-    const [conversation] = await db.query<{ active_leaf_message_id: string | null }>(
-      `select active_leaf_message_id
+    const [conversation] = await db.query<{
+      active_leaf_message_id: string | null;
+      has_thread_parents: boolean;
+    }>(
+      `select active_leaf_message_id, ${HAS_THREAD_PARENTS_SQL}
          from web_conversations
         where id = $1
           and user_id = $2
@@ -845,30 +850,30 @@ export async function persistAssistantTurn(params: {
     // same zero-row no-op rather than to a lock that would throw.
     const explicitParentId = processed.assistantParentId;
     const affected =
-      !explicitParentId && (conversation?.active_leaf_message_id ?? null) === null
+      !explicitParentId &&
+      (conversation?.active_leaf_message_id ?? null) === null &&
+      !conversation?.has_thread_parents
         ? await db.execute(INSERT_ASSISTANT_TURN_SQL, insertParams(null))
         : await db.transaction(async (tx) => {
             const lockedLeafMessageId = await lockConversationThread(tx, threadScope);
+            const unbranched =
+              lockedLeafMessageId === null && (await conversationIsUnbranched(tx, conversationId));
             if (explicitParentId) {
               await assertParentInConversation(tx, conversationId, explicitParentId);
-              if (
-                lockedLeafMessageId === null &&
-                (await conversationIsUnbranched(tx, conversationId))
-              ) {
-                await stampLinearParents(tx, conversationId);
-              }
-            } else if (lockedLeafMessageId === null) {
+              if (unbranched) await stampLinearParents(tx, conversationId);
+            } else if (unbranched) {
               return tx.execute(INSERT_ASSISTANT_TURN_SQL, insertParams(null));
             }
 
             // Probed before the insert: afterwards the row exists either way,
             // and a replay is no longer distinguishable from a first write.
             const alreadyWritten = await messageExists(tx, conversationId, messageId);
+            const threadEndId = explicitParentId
+              ? null
+              : await resolveThreadEnd(tx, conversationId, lockedLeafMessageId);
             const parentId =
               explicitParentId ??
-              (lockedLeafMessageId
-                ? await resolveAnsweredParentId(tx, conversationId, lockedLeafMessageId)
-                : null);
+              (threadEndId ? await resolveAnsweredParentId(tx, conversationId, threadEndId) : null);
             const written = await tx.execute(INSERT_ASSISTANT_TURN_SQL, insertParams(parentId));
 
             // A replay must not drag the visible path back onto a turn the

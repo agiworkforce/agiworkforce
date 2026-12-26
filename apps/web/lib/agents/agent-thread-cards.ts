@@ -10,10 +10,8 @@ import {
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
 import {
-  conversationIsUnbranched,
-  resolveLinearTail,
+  resolveThreadEnd,
   setActiveLeaf,
-  stampLinearParents,
 } from '@/app/api/chat/conversations/[id]/messages/lib/message-thread';
 import { isAppError } from '@/lib/errors';
 import { getOrCreateAgentThread } from '@/lib/services/custom-agent-service';
@@ -176,11 +174,7 @@ export async function postAgentThreadCard(
       userId: input.userId,
       organizationId: conversation.organization_id,
     };
-    let leafId = conversation.active_leaf_message_id;
-    if (leafId === null && (await conversationIsUnbranched(tx, conversationId))) {
-      await stampLinearParents(tx, conversationId);
-      leafId = await resolveLinearTail(tx, conversationId);
-    }
+    const leafId = await resolveThreadEnd(tx, conversationId, conversation.active_leaf_message_id);
     const streaming = leafId ? await streamingQuestion(tx, scope, leafId) : null;
     const [inserted] = await tx.query<{ id: string }>(INSERT_CARD_SQL, [
       messageId,
