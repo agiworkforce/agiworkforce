@@ -4276,6 +4276,172 @@
       ]
     },
     {
+      "id": "automatic-check-allows-listed-commands",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "**Only listed commands.** `apps/cli/src/safety/ordinary_commands.rs` lists the programs, subcommands and options the check may allow: reading, building, testing and local git work that keeps what is there.",
+      "implementation": ["apps/cli/src/safety/ordinary_commands.rs#is_ordinary"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/auto_review.rs",
+          "name": "an_ordinary_line_stays_checkable"
+        },
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/auto_review.rs",
+          "name": "a_line_that_would_send_run_or_destroy_unseen_is_never_allowed"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-holds-unlisted-commands",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "A command that is not on it can be stopped but not allowed, so publishing, deploying, infrastructure and database programs, `rm -r`, a forced branch or tag, `git restore`, a `git config` that writes and a `gh` command that does more than read all wait for the person.",
+      "implementation": [
+        "apps/cli/src/safety/line_reach.rs#is_held",
+        "apps/cli/src/safety/ordinary_commands.rs#git_is_ordinary",
+        "apps/cli/src/safety/ordinary_commands.rs#forge_only_reads"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/auto_review.rs",
+          "name": "a_line_that_would_send_run_or_destroy_unseen_is_never_allowed"
+        },
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/auto_review.rs",
+          "name": "a_push_under_another_name_is_never_allowed"
+        },
+        {
+          "kind": "test",
+          "file": "apps/cli/tests/automatic_check.rs",
+          "name": "a_step_that_only_a_person_can_allow_does_not_run_on_the_word_of_the_check"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-whole-git-options",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "Git options must be written whole, because git reads a shortened one as another.",
+      "implementation": ["apps/cli/src/safety/ordinary_commands.rs#only_known_options"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/auto_review.rs",
+          "name": "a_line_that_would_send_run_or_destroy_unseen_is_never_allowed"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-scripts-in-the-folder",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "**Where commands come from.** A shell or an interpreter is only allowed with a script file in the folder.",
+      "implementation": ["apps/cli/src/safety/ordinary_commands.rs#script_run_by"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/auto_review.rs",
+          "name": "a_line_that_would_send_run_or_destroy_unseen_is_never_allowed"
+        },
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/auto_review.rs",
+          "name": "an_ordinary_line_stays_checkable"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-protected-and-system-paths",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "So does one that hands a protected path or a system folder to a program that is not known to only read it, or that starts in a protected folder.",
+      "implementation": [
+        "apps/cli/src/safety/line_reach.rs#protected_paths_named",
+        "apps/cli/src/safety/line_reach.rs#writes_a_system_folder"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/auto_review.rs",
+          "name": "a_line_that_writes_a_protected_or_system_path_is_for_the_person_whatever_writes_it"
+        },
+        {
+          "kind": "test",
+          "file": "apps/cli/src/features/exec/tools/bash/mod.rs",
+          "name": "a_folder_is_protected_for_a_command_that_starts_in_it"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-connected-tool-names",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "A connected tool is allowed only when its name says it reads, creates or edits, and never when one of its arguments is named as a command, a script or SQL.",
+      "implementation": ["apps/cli/src/safety/line_reach.rs#of_arguments"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/auto_review.rs",
+          "name": "a_connected_tool_is_held_by_what_its_name_and_its_arguments_say_it_does"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-judges-the-text",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "**What it cannot see.** This judges text: a glob or a recursive read can reach a file the line does not name, and a push inside a script, a test or a build the step runs is seen by nobody.",
+      "implementation": ["apps/cli/src/safety/line_reach.rs#of_a_line"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/auto_review.rs",
+          "name": "a_line_does_not_show_what_a_pattern_a_folder_or_a_script_reaches"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-typed-text-only",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "A client marks the text the person typed (`typed` on a text input); the rest of that message, such as a selection or a project's name, is not given to the check.",
+      "implementation": [
+        "apps/cli/src/app_server/developer_host.rs#prepare_input",
+        "apps/cli/src/safety/auto_review.rs#hear_message"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/app_server/developer_host.rs",
+          "name": "only_what_a_client_marks_as_typed_is_taken_as_the_persons_words"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-drops-quoted-text",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "When a client marks nothing, and in text rebuilt from a saved chat, attached files are removed and what is left can only add limits.",
+      "implementation": ["apps/cli/src/safety/auto_review.rs#without_quoted_text"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/auto_review.rs",
+          "name": "text_a_client_quoted_is_not_the_persons_word"
+        },
+        {
+          "kind": "test",
+          "file": "apps/cli/src/app_server/developer_host.rs",
+          "name": "only_what_a_client_marks_as_typed_is_taken_as_the_persons_words"
+        }
+      ]
+    },
+    {
       "id": "automatic-check-unreadable-line",
       "section": "1.6c The automatic check in Edit and run",
       "kind": "prose",
@@ -4308,39 +4474,6 @@
           "kind": "test",
           "file": "apps/cli/src/safety/auto_review.rs",
           "name": "a_connected_tool_is_held_to_the_same_places_and_pushes"
-        }
-      ]
-    },
-    {
-      "id": "automatic-check-reads-a-push-from-the-text",
-      "section": "1.6c The automatic check in Edit and run",
-      "kind": "prose",
-      "sentence": "A git command that is not one of a known list that sends nothing counts as a push, and so does a `gh` command that does more than read.",
-      "implementation": ["apps/cli/src/safety/line_reach.rs#may_push"],
-      "proof": [
-        {
-          "kind": "test",
-          "file": "apps/cli/src/safety/auto_review.rs",
-          "name": "a_push_under_another_name_is_never_allowed"
-        },
-        {
-          "kind": "test",
-          "file": "apps/cli/src/safety/auto_review.rs",
-          "name": "a_push_is_seen_however_its_words_are_written"
-        }
-      ]
-    },
-    {
-      "id": "automatic-check-judges-the-text",
-      "section": "1.6c The automatic check in Edit and run",
-      "kind": "prose",
-      "sentence": "This judges text: a glob or a recursive read can reach a file the line does not name, and a push inside a script the step runs is seen only by the model.",
-      "implementation": ["apps/cli/src/safety/line_reach.rs#of_a_line"],
-      "proof": [
-        {
-          "kind": "test",
-          "file": "apps/cli/src/safety/auto_review.rs",
-          "name": "a_line_does_not_show_what_a_pattern_a_folder_or_a_script_reaches"
         }
       ]
     },
@@ -4393,20 +4526,6 @@
           "kind": "test",
           "file": "apps/cli/src/app_server/developer_host.rs",
           "name": "an_automatic_turn_checks_its_steps_and_its_helpers_without_asking_the_person"
-        }
-      ]
-    },
-    {
-      "id": "automatic-check-drops-quoted-text",
-      "section": "1.6c The automatic check in Edit and run",
-      "kind": "prose",
-      "sentence": "Text quoted into a message, such as an attached file, is removed, and text rebuilt from a saved chat can only add limits.",
-      "implementation": ["apps/cli/src/safety/auto_review.rs#without_quoted_text"],
-      "proof": [
-        {
-          "kind": "test",
-          "file": "apps/cli/src/safety/auto_review.rs",
-          "name": "text_a_client_quoted_is_not_the_persons_word"
         }
       ]
     },

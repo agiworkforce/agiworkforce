@@ -858,15 +858,30 @@ lowers the number of prompts; the sandbox and the rules still apply.
   hook bypass), git pointed at another folder and a request to this machine or its network.
   Everything else goes to the person with no model call: a saved Ask rule, a protected or
   outside path, a credential file, an untrusted folder, a repeated action, computer use,
-  questions and trust grants.
+  questions, trust grants and a step the person did not allow before in the same chat, until
+  they allow it.
+- **Only listed commands.** `apps/cli/src/safety/ordinary_commands.rs` lists the programs,
+  subcommands and options the check may allow: reading, building, testing and local git work
+  that keeps what is there. A command that is not on it can be stopped but not allowed, so
+  publishing, deploying, infrastructure and database programs, `rm -r`, a forced branch or tag,
+  `git restore`, a `git config` that writes and a `gh` command that does more than read all wait
+  for the person. Git options must be written whole, because git reads a shortened one as another.
+  A task or script whose name says it deploys, publishes, migrates or destroys is held too.
+- **Where commands come from.** A shell or an interpreter is only allowed with a script file in
+  the folder. Code on the line (`python3 -c`), from a pipe, a heredoc or a device is held, and so
+  are `xargs`, whose operands nobody sees, and a line that writes the script it runs.
 - **How it reads a step.** `apps/cli/src/safety/line_reach.rs` reads every word of a command
   line, redirections included, and every string a connected tool is given. A line with a word
   the shell builds as it runs (a variable, a substitution, a brace expansion) or a part that
-  cannot be read goes to the person. A git command that is not one of a known list that sends
-  nothing counts as a push, and so does a `gh` command that does more than read. The question
-  whether a command may use the network carries whatever held the command itself. This judges
-  text: a glob or a recursive read can reach a file the line does not name, and a push inside
-  a script the step runs is seen only by the model.
+  cannot be read goes to the person. So does one that hands a protected path or a system folder
+  to a program that is not known to only read it, or that starts in a protected folder. A
+  connected tool is allowed only when its name says it reads, creates or edits, and never when one
+  of its arguments is named as a command, a script or SQL. The question whether a command may use the network
+  carries whatever held the command itself.
+- **What it cannot see.** This judges text: a glob or a recursive read can reach a file the line
+  does not name, and a push inside a script, a test or a build the step runs is seen by nobody.
+  The check is given the command and not the script, and in this mode the agent can write a
+  script without a question, so the sandbox is what limits it.
 - **It fails closed.** An error, no answer within 20 seconds, an answer that is not exactly the
   expected object, or a mode that changed meanwhile leaves the step to the person. With nobody
   to ask, the step does not run, and the run says it was left to a person. An answer the person
@@ -875,12 +890,16 @@ lowers the number of prompts; the sandbox and the rules still apply.
   steps checked so far in the turn and the pending step, each bounded. When a message or the
   file is too long it gets both ends and is told a part is missing. It never reads a tool
   result, any other file or a web page, because that text is written by others and could claim an
-  approval. Text quoted into a message, such as an attached file, is removed, and text rebuilt
-  from a saved chat can only add limits. A step longer than the bound goes to the person whole.
+  approval. A client marks the text the person typed (`typed` on a text input); the rest of that
+  message, such as a selection or a project's name, is not given to the check. When a client marks
+  nothing, and in text rebuilt from a saved chat, attached files are removed and what is left can
+  only add limits. It is told which steps the person did not allow, and what they wrote when they
+  answered. A step longer than the bound goes to the person whole.
 - **Where it runs.** The session's own provider and trust boundary, with the configured fast
   model when that provider serves it. A Local session has no check and asks as before. On
-  Managed Cloud the request names no conversation and turns off memory, past chats, custom
-  instructions and connector tools. It is counted in the session's cost.
+  Managed Cloud the request names no conversation and turns off memory, past chats and custom
+  instructions. It chooses no tools, which the server takes as none at all
+  (`toolsDeclinedByCaller`), so no search or page reading runs for it. It is counted in the session's cost.
 - **It stops itself.** After 3 stops in a row or 20 in a session it pauses and the person is
   asked, until they allow a step. Subagents and teammates share the person's words and the
   counts of the session that started them, and what the agent writes to them is never taken as
