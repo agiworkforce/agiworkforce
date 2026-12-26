@@ -85,29 +85,25 @@
    }
   ],
   "needs": "a signed-in account; a search key for Local or BYOK (see \"Set up web search\" in the same menu)",
-  "note": "The menu description says \"Local privacy mode refuses network\"; I did not verify the final send-time behaviour.",
+  "note": "The menu description says \"Search the web (off in Local mode)\"; I did not verify the final send-time behaviour.",
   "reachable": "yes",
   "where": "Sidebar > composer \"+\" button (title \"Attach or use tools\") > \"Browse the web\"."
  },
  "S12.15": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Mode and reasoning effort"
-   },
-   {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Plan mode"
+    "file": "packages/contracts/local-runtime/src/developer-session.ts",
+    "text": "Edit and run"
    },
    {
     "file": "packages/contracts/local-runtime/src/developer-session.ts",
-    "text": "Auto"
+    "text": "Plan"
    }
   ],
   "needs": "none",
-  "note": "There is no separate \"agentic\" button on the new-chat screen; the agentic choice is made through the mode picker.",
+  "note": "There is no separate \"agentic\" button on the new-chat screen; the agentic choice is made in the mode menu.",
   "reachable": "yes",
-  "where": "Sidebar > composer \"Mode and reasoning effort\" button > choose \"Auto\" (or \"Plan\" from the \"+\" menu as \"Plan mode\")."
+  "where": "Sidebar > mode button in the message box > choose \"Edit and run\" (or \"Plan\")."
  },
  "S12.16": {
   "labels": [],
@@ -128,9 +124,9 @@
    }
   ],
   "needs": "none",
-  "note": "The pill changes to the model name only after the CLI reports the session route (webviewContent.ts comment near line 3880), so a new chat may show \"Auto\" until then.",
+  "note": "The button changes to the model name only after the CLI reports the session route, so a new chat may show \"Auto\" until then.",
   "reachable": "yes",
-  "where": "Sidebar > New chat > composer bottom row > model pill (default text \"Auto\")."
+  "where": "Sidebar > New chat > message box, bottom row > model button (default text \"Auto\")."
  },
  "S12.20": {
   "labels": [
@@ -151,22 +147,30 @@
  "S12.21": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Mode and reasoning effort"
+    "file": "packages/contracts/local-runtime/src/developer-session.ts",
+    "text": "Ask first"
    },
    {
-    "file": "apps/extension-vscode/src/core/commandSetup.ts",
-    "text": "Modes"
+    "file": "packages/contracts/local-runtime/src/developer-session.ts",
+    "text": "Edit and run"
    },
    {
     "file": "packages/contracts/local-runtime/src/developer-session.ts",
     "text": "Bypass permissions"
+   },
+   {
+    "file": "apps/extension-vscode/src/features/permissions/editAutomatically.ts",
+    "text": "Edit automatically"
+   },
+   {
+    "file": "apps/extension-vscode/package.json",
+    "text": "AGI Code: Choose Agent Mode"
    }
   ],
   "needs": "none",
-  "note": "The example text is in the Command Palette mode picker (commandSetup.ts); I did not confirm that the sidebar popover shows examples.",
+  "note": "The example text is in the Command Palette list (commandSetup.ts); the menu in the sidebar has one short sentence for each mode and no examples.",
   "reachable": "yes",
-  "where": "Sidebar > New chat > \"Mode and reasoning effort\" button (mode list shows \"Ask\", \"Auto\", \"Plan\", \"Bypass permissions\"). Command palette: the \"Modes\" picker."
+  "where": "Sidebar > New chat > mode button in the message box (its menu shows \"Plan\", \"Ask first\", \"Edit automatically\", \"Edit and run\", \"Bypass permissions\"). Command Palette: AGI Code: Choose Agent Mode."
  },
  "S12.22": {
   "labels": [

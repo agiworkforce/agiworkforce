@@ -2,7 +2,7 @@
 id: "F003-01"
 type: "feature"
 title: "Sign in to your account"
-aliases: ["Log in or sign up", "Sign in", "Log in", "Continue in your browser", "Continue in browser", "Device sign-in", "agi login", "Code: Sign In to AGI Cloud", "Sign in to Cloud", "S3.01", "S3.18", "Conflicting-account resolution"]
+aliases: ["Log in or sign up", "Sign in", "Log in", "Continue in your browser", "Continue in browser", "Device sign-in", "agi login", "AGI Code: Sign In to AGI Cloud", "Sign in to Cloud", "S3.01", "S3.18", "Conflicting-account resolution"]
 area: "3 Authentication and onboarding screens"
 available_on: ["web", "desktop", "mobile", "cli", "vscode", "chrome"]
 implementation: {web: "built", desktop: "built", mobile: "partial", cli: "built", vscode: "built", chrome: "built"}
@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F003-01 Sign in to your account
 
@@ -65,7 +66,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Desktop: the signed-out window shows a shell-drawn screen titled with the Desktop product name, line Sign in to <brand>, button Continue in browser (apps/desktop/electron/signInScreen.ts:55-63). The web pages Desktop navigates to for sign-in are replaced by that screen (apps/desktop/electron/windowPolicy.ts:102-103).
 - Mobile: Cloud sign-in screen headed AGI Cloud, inner heading Log in or sign up, reached from the Cloud entry; a close button returns to Local Mode (apps/mobile/app/(auth)/login.tsx:326; apps/mobile/src/features/auth/components/MobileSignIn.tsx:452-453).
 - CLI: command agi login (apps/cli/src/lib.rs:988-992, 7269-7272).
-- VS Code: command palette entry Code: Sign In to AGI Cloud (apps/extension-vscode/package.json:157-158; apps/extension-vscode/src/core/commandSetup.ts:1221).
+- VS Code: command palette entry AGI Code: Sign In to AGI Cloud (apps/extension-vscode/package.json:157-158; apps/extension-vscode/src/core/commandSetup.ts:1221).
 - Chrome: the side panel opens a new tab on the web sign-in page with a return to /auth/chrome-extension (apps/extension/src/features/cloud-bridge/clerkAuth.ts:215-223); that page offers Sign in to Cloud (apps/web/app/auth/chrome-extension/page.tsx:50-55).
 
 **Before you start**

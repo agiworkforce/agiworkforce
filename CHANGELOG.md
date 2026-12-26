@@ -16,6 +16,38 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - See what a council usually uses before you start it, what each agent and model used, where the answers disagreed, and which figures and sources were checked.
 - Start, follow and control the same councils on your phone, in Chrome, in VS Code and with `agi council` in the terminal. Roles, models and limits are changed on the web.
 
+## [Unreleased, new look in VS Code], 2026-12-26
+
+### Added
+
+- When AGI Code asks before it changes a file, the question shows the change itself, with old lines in red and new lines in green, and says why it asks when there is a special reason.
+- After a reply changed a file that is open, its new lines are marked green in the editor with Keep and Undo above each change. The setting "Marks on agent edits" turns this off.
+- Allow and Deny are also in the title bar of the comparison, and Alt+F5 goes to the next change.
+- Every reply lists the files it changed, with added and removed lines, and opens the comparison of the one you press. This now also works for patches and for files a command changed.
+- Undo on the list of changed files takes back what the last reply did, and only that. It names every file first, moves files the reply created to the Trash, waits for unsaved changes, and leaves a file alone that changed since.
+- Under the message box you see where the chat runs and how full it is. Press the ring to shorten the chat.
+- Typing @ shows your open files at once, and the plus menu has Picture.
+
+### Changed
+
+- A question offers two answers, Allow and Deny. Allowing for the whole chat or always is behind the small arrow. What you type in the message box while a question waits tells AGI what to do instead.
+- The message box has room for two lines, a clear Send button and one row of tools. Commands moved into the plus menu and open the same list as typing /, with the ones used most first.
+- The grey words in the message box say what happens to a message you send while AGI works, and to an answer you type while a question waits.
+- The mode menu opens over its own button. Reasoning effort is chosen beside the model it belongs to.
+- Fix, Refactor and Write docs show their result in the editor to accept or reject, instead of a yes or no question in the corner.
+- Reading, searching, edits and commands are single lines with the file name and its counts. A finished group says what was done, such as "Edited 2 files, ran 1 command".
+- The commands for the editor's right-click menu are in one submenu, and the More menu keeps connectors, skills, plugins and the like under Customize.
+
+### Fixed
+
+- The command Git Commit takes only changes to files Git already knows, as its question says. Before, it also committed new files.
+- A permission question that waits is shown again when the panel is loaded again.
+- Changed lines are counted exactly. One added line no longer makes every line below it count as changed.
+- Links above a function with several lines of parameters take the whole function, so Refactor no longer leaves the old body behind.
+- A press that was already on its way when a question appears no longer answers it, and a message you were writing at that moment stays a message.
+- In a low panel a waiting question no longer pushes the message box and Stop out of view.
+- A file named probe.txt no longer opens for a moment before you can accept a fix. It still does once when fixes are set to apply by themselves.
+
 ## [Unreleased, VS Code and coding chats], 2026-12-25
 
 ### Fixed
@@ -24,7 +56,13 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - Summarizing, reverting or rewinding a coding chat first reads what you added to it in a terminal. VS Code shows those messages before it asks, and a copy of the chat is kept when messages it had not read are cut.
 - A coding chat renamed in an earlier version gets that name back.
 - Rewinding, reverting or editing an earlier message of a cloud coding chat no longer brings the removed messages back.
+- Those messages now also leave your account, so the website and your other devices no longer show them. VS Code, the desktop app and the terminal's checkpoint list say so before you rewind. A message you changed on the website since stays.
+- A long cloud coding chat keeps its earlier messages in your account after it is summarized. Later messages used to replace some of them there.
+- A message you delete on the website stays deleted when you go on with the chat in VS Code or a terminal, and going on in both at once keeps the messages of both.
+- Messages you take back leave your account even if you close the app right after, or are offline: the next time it starts, it goes on.
+- A terminal no longer rewinds, or sends to your account, an older copy of a chat that went on in VS Code. It shows the saved version and asks you to choose the point again.
 - In VS Code you can choose any reasoning effort for the first message of a new chat, not only from the second one.
+- VS Code no longer says that a chat continued in another app after you summarize it, and the line that says what was summarized stays.
 - VS Code says in plain words when a plan limit is reached, and no longer asks for an OpenAI key above models of other providers.
 
 ## [Unreleased, attaching tabs in Chrome], 2026-12-25

@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Relationship map
 
-25229 nodes and 88298 edges, built by `tools/04_build_indexes.py` from the pages and the capability ledger. One JSON object per line.
+25231 nodes and 88304 edges, built by `tools/04_build_indexes.py` from the pages and the capability ledger. One JSON object per line.
 
 - [nodes.jsonl](nodes.jsonl): `id`, `type`, `title`, `path` (a page of this knowledge base or a file of the project).
 - [edges.jsonl](edges.jsonl): `from`, `rel`, `to`, `evidence` (files and lines, or web addresses), `basis` (code, requirement, competitor, executed), `source` (which page or data set stated it). `available_on` edges also carry `status` (built, partial, missing) and `verification`.
@@ -17,7 +17,7 @@ revision: "f51d16e747"
 | Type | Count |
 |---|---:|
 | gap | 8705 |
-| file | 5864 |
+| file | 5866 |
 | test | 3776 |
 | requirement item | 3470 |
 | feature | 1161 |
@@ -38,7 +38,7 @@ revision: "f51d16e747"
 
 | Relationship | Count | Meaning |
 |---|---:|---|
-| implemented_by | 29299 | the code that implements it |
+| implemented_by | 29305 | the code that implements it |
 | depends_on | 16787 | needs this to work |
 | blocked_by | 10321 | an open gap |
 | tested_by | 9900 | a test file that covers it |

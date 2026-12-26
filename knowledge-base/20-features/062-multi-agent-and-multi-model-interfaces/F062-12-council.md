@@ -5,7 +5,7 @@ title: "Council"
 aliases: ["Council", "Default Council", "Customize Council", "Multi-model council", "agi council", "AGI Code: Ask a Council"]
 area: "62 Multi-agent and multi-model interfaces"
 available_on: ["web", "desktop", "mobile", "cli", "vscode", "chrome"]
-implementation: {web: "built", desktop: "built", mobile: "partial", cli: "partial", vscode: "partial", chrome: "partial"}
+implementation: {web: "built", desktop: "built", mobile: "built", cli: "partial", vscode: "partial", chrome: "partial"}
 verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "not seen by a person", chrome: "not seen by a person"}
 requirement_items: ["S62.20", "S62.21", "S62.24", "S62.25", "S62.26", "S62.28"]
 depends_on: ["surface:web", "surface:desktop", "surface:mobile", "surface:cli", "surface:vscode", "surface:chrome", "mode:cloud", "SYS-model-catalog-and-routing", "SYS-subscriptions-entitlements-and-usage", "SYS-data-model-and-migrations", "SYS-execution-boundaries", "SYS-inference-providers"]
@@ -28,7 +28,7 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 |---|---|---|---|
 | Web | built | built | not seen by a person |
 | Desktop | built | built | not seen by a person |
-| Mobile | partly built | partly built | not seen by a person |
+| Mobile | partly built (this page lists unfinished parts) | built | not seen by a person |
 | CLI | partly built | partly built | not seen by a person |
 | VS Code | partly built | partly built | not seen by a person |
 | Chrome | partly built | partly built | not seen by a person |

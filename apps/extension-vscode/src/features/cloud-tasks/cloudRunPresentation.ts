@@ -105,7 +105,7 @@ export function cloudRunQuietLabel(run: CloudAgentRun): string | undefined {
 export function cloudRunDescription(run: CloudAgentRun, now = Date.now()): string {
   return [cloudRunStateLabel(run.state), cloudRunAgeLabel(run, now), cloudRunQuietLabel(run)]
     .filter((part): part is string => part !== undefined && part !== '')
-    .join(' · ');
+    .join(', ');
 }
 
 export function cloudRunPendingToolNames(run: CloudAgentRun): string[] {
@@ -115,7 +115,7 @@ export function cloudRunPendingToolNames(run: CloudAgentRun): string[] {
 export function cloudRunTooltipLines(run: CloudAgentRun, now = Date.now()): string[] {
   const lines = [
     cloudRunTitle(run),
-    `${cloudRunStateLabel(run.state)} · ${CLOUD_RUN_WORK_MODE_TITLES[run.workMode]} · started on ${cloudRunOriginLabel(run.originSurface)}`,
+    `${cloudRunStateLabel(run.state)}, ${CLOUD_RUN_WORK_MODE_TITLES[run.workMode]}, started on ${cloudRunOriginLabel(run.originSurface)}`,
     `${run.provider}/${run.model}`,
     cloudRunAgeLabel(run, now),
   ];

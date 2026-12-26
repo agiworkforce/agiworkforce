@@ -1,6 +1,6 @@
 {
  "built_on": "2026-12-26",
- "built_at_commit": "d5898f1993",
+ "built_at_commit": "8b5809cc61",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "pages": 2089,
@@ -19,8 +19,8 @@
   "60-engineering": 1,
   "70-qa": 7
  },
- "graph_nodes": 25229,
- "graph_edges": 88298,
+ "graph_nodes": 25231,
+ "graph_edges": 88304,
  "gaps": 10651,
  "codebase_folders": 79,
  "codebase_folders_not_covered": [],

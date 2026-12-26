@@ -91,7 +91,7 @@ import { SCHEDULE_ROW_ACTIONS, SCHEDULE_TITLE_ACTIONS } from '../features/surfac
 describe('schedule presentation', () => {
   it('names the status, the cadence, the next run and the last run', () => {
     expect(scheduleDescription(makeSchedule(), NOW)).toBe(
-      'Active · 0 9 * * * · next in 2h · never run',
+      'Active, 0 9 * * *, next in 2h, never run',
     );
   });
 
@@ -126,7 +126,7 @@ describe('schedule presentation', () => {
   });
 
   it('names a manual run as run now and keeps the servers error text', () => {
-    expect(scheduleRunDetail(makeRun({ triggerSource: 'manual' }))).toBe('run now · 30s');
+    expect(scheduleRunDetail(makeRun({ triggerSource: 'manual' }))).toBe('run now, 30s');
     expect(scheduleRunDetail(makeRun({ status: 'failed', error: 'quota exhausted' }))).toContain(
       'quota exhausted',
     );

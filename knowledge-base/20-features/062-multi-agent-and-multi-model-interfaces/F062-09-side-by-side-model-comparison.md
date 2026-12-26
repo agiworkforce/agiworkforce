@@ -5,7 +5,7 @@ title: "Side-by-side model comparison"
 aliases: ["Compare answers", "Compare Models", "/models/compare", "/compare", "Model-comparison view", "Side-by-side model comparison", "S62.19", "S62.20", "S62.26"]
 area: "62 Multi-agent and multi-model interfaces"
 available_on: ["web", "desktop", "mobile", "cli", "vscode", "chrome"]
-implementation: {web: "partial", desktop: "partial", mobile: "built", cli: "partial", vscode: "partial", chrome: "partial"}
+implementation: {web: "built", desktop: "built", mobile: "built", cli: "partial", vscode: "partial", chrome: "partial"}
 verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "not seen by a person", chrome: "not seen by a person"}
 requirement_items: ["S62.19", "S62.20", "S62.26"]
 depends_on: ["surface:web", "surface:mobile", "mode:cloud", "plan:free", "SYS-model-catalog-and-routing", "SYS-subscriptions-entitlements-and-usage", "SYS-chat-turn-pipeline", "SYS-inference-providers", "SYS-execution-boundaries", "api:GET /api/models/catalogue", "api:POST /api/llm/v1/chat/completions", "file:packages/contracts/types/src/billing-catalog.ts", "SYS-shared-ui-and-design", "F062-12"]
@@ -27,8 +27,8 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 
 | App | In the code: this page's reading, 2026-11-24, corrected 2026-12-26 | In the code: ledger audit, 2026-09-26 and later updates | Seen working by a person |
 |---|---|---|---|
-| Web | built (this page lists unfinished parts) | partly built | not seen by a person |
-| Desktop | partly built | partly built | not seen by a person |
+| Web | built | built | not seen by a person |
+| Desktop | partly built (this page lists unfinished parts) | built | not seen by a person |
 | Mobile | built | built | not seen by a person |
 | CLI | partly built | partly built | not seen by a person |
 | VS Code | partly built | partly built | not seen by a person |

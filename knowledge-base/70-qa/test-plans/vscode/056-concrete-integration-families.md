@@ -108,7 +108,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The assistant can search code across a connected repository (hosted, or the local checkout on coding surfaces).
 - **Code:** done. Evidence moved: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:8797; apps/extension-vscode/src/integrations/localRuntimeClient.ts:950 (quoted code not found in the file now)
-- **Where to find it:** Code: Show Connectors (Command Palette) for hosted repos; for the local checkout, sidebar chat > type a code question (labels found in the code)
+- **Where to find it:** AGI Code: Show Connectors (Command Palette) for hosted repos; for the local checkout, sidebar chat > type a code question (labels found in the code)
 - **Needs:** a folder open in VS Code; a GitHub account connected on the web for hosted search
 
 ## S56.32 Pull-request workflows.

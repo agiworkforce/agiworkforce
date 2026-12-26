@@ -649,13 +649,13 @@ revision: "f51d16e747"
 
 ## GAP-F062-09-NOTBUILT
 
-**Side-by-side model comparison: not built on Web, Desktop, CLI, VS Code, Chrome**
+**Side-by-side model comparison: not built on CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Web, Desktop, CLI, VS Code, Chrome
+- Apps: CLI, VS Code, Chrome
 - Features: [F062-09](../../20-features/062-multi-agent-and-multi-model-interfaces/F062-09-side-by-side-model-comparison.md)
 - Requirement items: S62.19, S62.26
-- Detail: Web: S62.19; Desktop: S62.19; CLI: S62.19, S62.26; VS Code: S62.19, S62.26; Chrome: S62.19, S62.26
+- Detail: CLI: S62.19, S62.26; VS Code: S62.19, S62.26; Chrome: S62.19, S62.26
 
 ## GAP-F062-10-01
 
@@ -700,18 +700,18 @@ revision: "f51d16e747"
 - Kind: not built on an app (read in the code; source: capability ledger)
 - Apps: Web, Desktop, Mobile, CLI, VS Code, Chrome
 - Features: [F062-10](../../20-features/062-multi-agent-and-multi-model-interfaces/F062-10-synthesis-agreement-and-unique-findings.md)
-- Requirement items: S62.22, S62.23
-- Detail: Web: S62.23; Desktop: S62.23; Mobile: S62.22, S62.23; CLI: S62.22, S62.23; VS Code: S62.22, S62.23; Chrome: S62.22, S62.23
+- Requirement items: S62.23
+- Detail: Web: S62.23; Desktop: S62.23; Mobile: S62.23; CLI: S62.23; VS Code: S62.23; Chrome: S62.23
 
 ## GAP-F062-10-PARTLY
 
-**Synthesis, agreement and unique findings: partly built on Web, Desktop**
+**Synthesis, agreement and unique findings: partly built on Web, Desktop, Mobile, CLI, VS Code, Chrome**
 
 - Kind: partly built (read in the code; source: capability ledger)
-- Apps: Web, Desktop
+- Apps: Web, Desktop, Mobile, CLI, VS Code, Chrome
 - Features: [F062-10](../../20-features/062-multi-agent-and-multi-model-interfaces/F062-10-synthesis-agreement-and-unique-findings.md)
 - Requirement items: S62.22
-- Detail: Web S62.22: ['Council lists where answers differ, each position and how it was settled. It does not list where they agree.'] | Desktop S62.22: ['Council lists where answers differ, each position and how it was settled. It does not list where they agree.']
+- Detail: Web S62.22: ['Council lists where answers differ, each position and how it was settled. It does not list where they agree.'] | Desktop S62.22: ['Council lists where answers differ, each position and how it was settled. It does not list where they agree.'] | Mobile S62.22: ['Council lists where answers differ, each position and how it was settled. It does not list where they agree.'] | CLI S62.22: ['It lists the disagreements that are still open. It does not list the ones that were settled, or where the answers agree.'] | VS Code S62.22: ['It lists the disagreements that are still open. It does not list the ones that were settled, or where the answers agree.'] | Chrome S62.22: ['It lists the disagreements that are still open. It does not list the ones that were settled, or where the answers agree.']
 
 ## GAP-F062-11-01
 
@@ -766,7 +766,7 @@ revision: "f51d16e747"
 - Apps: Web, Desktop, Mobile, CLI, VS Code, Chrome
 - Features: [F062-11](../../20-features/062-multi-agent-and-multi-model-interfaces/F062-11-comparison-sources-cost-rerun-and-save.md)
 - Requirement items: S62.24, S62.27
-- Detail: Web: S62.27; Desktop: S62.27; Mobile: S62.24, S62.27; CLI: S62.24, S62.27; VS Code: S62.24, S62.27; Chrome: S62.24, S62.27
+- Detail: Web: S62.27; Desktop: S62.27; Mobile: S62.27; CLI: S62.24, S62.27; VS Code: S62.27; Chrome: S62.27
 
 ## GAP-F062-12-01
 

@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F073-09 Approvals and task notices
 
@@ -53,7 +54,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Start an agent turn, switch to the Explorer; the chat icon shows a badge '1' when approval is needed.
 - Switch to another application; VS Code shows 'Allow once / Deny / Open chat' for a tool approval.
-- Run 'Code: Show Approval History' to see decisions made on any AGI client.
+- Run 'AGI Code: Show Approval History' to see decisions made on any AGI client.
 
 ## 2. User experience
 
@@ -61,7 +62,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Activity Bar icon 'AGI Code' (apps/extension-vscode/package.json:953-960); badge on the sidebar view.
 - Pop-up notifications from VS Code (title text from the shared codeSessionActivityNotice) (apps/extension-vscode/src/features/sidebar-webview/sessionActivityAlert.ts:26-34).
-- Command Palette: 'Code: Show Approval History' (package.json:582-584).
+- Command Palette: 'AGI Code: Show Approval History' (package.json:582-584).
 
 **Before you start**
 
@@ -74,7 +75,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Badge value equals the count of pending approvals; tooltip '<Code> is waiting for your approval' or 'is waiting on N approvals'; otherwise '<Code> finished a reply' (apps/extension-vscode/src/features/sidebar-webview/attentionBadge.ts:44-58).
 - Warning pop-up with buttons 'Allow once', 'Deny', 'Open chat' for a tool approval; only 'Open chat' for a question (sessionActivityAlert.ts:36-52).
 - Info pop-up with 'Open chat' for a finished turn; warning pop-up for a failed turn (sessionActivityAlert.ts:54-62).
-- Quick pick 'Code, Approval history' with 'Open the conversation' detail (approvalHistory.ts:67-75).
+- Quick pick 'AGI Code, Approval history' with 'Open the conversation' detail (approvalHistory.ts:67-75).
 
 **Journey**
 
@@ -247,7 +248,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Approval history signed in**
   1. Sign in.
   2. Approve a tool in the chat.
-  3. Run 'Code: Show Approval History'.
+  3. Run 'AGI Code: Show Approval History'.
   - Expected: The decision is listed as Approved with its time; picking it opens the web chat.
 - **Approval history signed out**
   1. Sign out.

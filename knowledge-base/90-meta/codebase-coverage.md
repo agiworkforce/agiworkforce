@@ -47,7 +47,7 @@ Every app, package, service and crate in the project (79 folders), with how many
 | `packages/platform/local-llm` | 8 | 8 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md), [mobile](../30-surfaces/mobile.md), [execution-boundaries](../40-systems/execution-boundaries.md) |
 | `packages/platform/object-storage` | 3 | 4 | [system-architecture](../00-start/system-architecture.md), [data-model-and-migrations](../40-systems/data-model-and-migrations.md), [files-artifacts-and-storage](../40-systems/files-artifacts-and-storage.md), [configuration](../60-engineering/configuration.md) |
 | `packages/platform/observability` | 0 | 1 | [system-architecture](../00-start/system-architecture.md) |
-| `packages/platform/utils` | 35 | 3 | [system-architecture](../00-start/system-architecture.md), [execution-boundaries](../40-systems/execution-boundaries.md), [sync-and-continuity](../40-systems/sync-and-continuity.md) |
+| `packages/platform/utils` | 36 | 3 | [system-architecture](../00-start/system-architecture.md), [execution-boundaries](../40-systems/execution-boundaries.md), [sync-and-continuity](../40-systems/sync-and-continuity.md) |
 | `packages/tools/apply-patch` | 0 | 3 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md), [agents-tools-and-automation](../40-systems/agents-tools-and-automation.md) |
 | `packages/tools/browser-tool` | 0 | 2 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md) |
 | `packages/tools/mcp` | 3 | 2 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md) |

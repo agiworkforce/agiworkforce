@@ -6846,9 +6846,16 @@
   {
    "feature": "F062-09",
    "name": "Side-by-side model comparison",
-   "app": "web",
-   "ledger_says": "partial",
-   "page_says": "built"
+   "app": "desktop",
+   "ledger_says": "built",
+   "page_says": "partial"
+  },
+  {
+   "feature": "F062-12",
+   "name": "Council",
+   "app": "mobile",
+   "ledger_says": "built",
+   "page_says": "partial"
   },
   {
    "feature": "F063-01",

@@ -1132,10 +1132,10 @@ The build reads this resolution from `data/existence-resolution.json` (`tools/01
 | [F062-06](062-multi-agent-and-multi-model-interfaces/F062-06-agent-handoff-with-summary.md) | Agent handoff with summary | no | no | no | no | partly | no |
 | [F062-07](062-multi-agent-and-multi-model-interfaces/F062-07-background-fork-and-conversation-branch.md) | Background fork and conversation branch | partly | partly | partly | built | partly | no |
 | [F062-08](062-multi-agent-and-multi-model-interfaces/F062-08-advisor-consultation.md) | Advisor consultation | no | no | no | built | no | no |
-| [F062-09](062-multi-agent-and-multi-model-interfaces/F062-09-side-by-side-model-comparison.md) | Side-by-side model comparison | partly | partly | built | partly | partly | partly |
+| [F062-09](062-multi-agent-and-multi-model-interfaces/F062-09-side-by-side-model-comparison.md) | Side-by-side model comparison | built | built | built | partly | partly | partly |
 | [F062-10](062-multi-agent-and-multi-model-interfaces/F062-10-synthesis-agreement-and-unique-findings.md) | Synthesis, agreement and unique findings | partly | partly | partly | partly | partly | partly |
 | [F062-11](062-multi-agent-and-multi-model-interfaces/F062-11-comparison-sources-cost-rerun-and-save.md) | Comparison sources, cost, rerun and save | partly | partly | partly | partly | partly | partly |
-| [F062-12](062-multi-agent-and-multi-model-interfaces/F062-12-council.md) | Council | built | built | partly | partly | partly | partly |
+| [F062-12](062-multi-agent-and-multi-model-interfaces/F062-12-council.md) | Council | built | built | built | partly | partly | partly |
 
 ## 63. Routines, schedules, and triggers
 

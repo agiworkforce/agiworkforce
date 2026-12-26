@@ -13,7 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
-corrected_on: "2026-12-25"
+corrected_on: "2026-12-26"
 ---
 # F004-05 Tasks, approvals and details
 
@@ -65,7 +65,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web: /tasks page titled 'Tasks' (apps/web/app/tasks/page.tsx:9; apps/web/features/chat/lib/agi-work.ts:3).
 - Web: filters 'Active', 'Needs you', 'All', 'Archived' (TasksPage.tsx:70-75); layout 'List' or 'Board' (TasksPage.tsx:79-82).
 - Mobile: drawer row 'Tasks' (folded under More) opens the runs list; filters 'All', 'Needs you', 'Running', 'Finished' (runPresentation.ts:15-37); detail opens in a sheet (CloudRunDetailSheet.tsx).
-- VS Code: 'Code: Show Cloud Tasks' tree with groups Needs you, Working, Ready for review, Done, Stopped (cloudTasksTree.ts:45-50); approve and reject commands.
+- VS Code: 'AGI Code: Show Cloud Tasks' tree with groups Needs you, Working, Ready for review, Done, Stopped (cloudTasksTree.ts:45-50); approve and reject commands.
 - Chrome: a 'Tasks' sheet listing runs with Stop and a link 'All tasks on the web' (tasksSheet.ts; _locales spTasksTitle).
 - CLI: not available.
 

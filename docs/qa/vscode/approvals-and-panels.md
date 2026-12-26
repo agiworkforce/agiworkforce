@@ -6,20 +6,21 @@ Owner: Repository maintainers
 
 Last updated: 2026-12-25
 
-What asks before it acts: the card "Approval needed", the card "AGI asks" and the plan. Then the tab "Model performance" and Remote Control, and at the end the parts that need more than this Mac: the `@agi` participant in VS Code's own Chat view, and dictation. The chat view itself is in `vscode/chat-view.md`.
+What asks before it acts: the question above the message box (for a write or a command, and "AGI asks" when AGI needs an answer) and the plan. Then the tab "Model performance" and Remote Control, and at the end the parts that need more than this Mac: the `@agi` participant in VS Code's own Chat view, and dictation. The chat view itself is in `vscode/chat-view.md`.
 
 **Set up for this file.** **VSC-START**, **PALETTE name** and what an agent that may only click can do are in `vscode/chat-view.md`. `~/agi-qa-vscode/vscode-proj` is the folder under test; run the shell lines of this file in it. **VSC-ASK-FIRST** means: click the mode button under the message box and choose "Ask first".
 
 ## Covers
 
-- `panel:vscode/webview-content`, `panel:vscode/model-metrics`, `panel:vscode/index`
+- `panel:vscode/webview-content-surface-menu-rows`, `panel:vscode/webview-content-get-webview-content`, `panel:vscode/model-metrics`, `panel:vscode/index`
 - `chat-command:vscode/explain`, `chat-command:vscode/fix`, `chat-command:vscode/refactor`
 - `chat-command:vscode/tests`, `chat-command:vscode/docs`, `chat-command:vscode/model`
-- `panel:vscode/dictation-capture-page`
+- `panel:vscode/dictation-capture-page`, `command:vscode/allow-proposed-change`
+- `command:vscode/deny-proposed-change`
 
-## Flow VSC-ASK-01: Answer the card that asks for approval
+## Flow VSC-ASK-01: Answer the question that asks for approval
 
-Covers: `panel:vscode/webview-content`
+Covers: `panel:vscode/webview-content-surface-menu-rows`, `panel:vscode/webview-content-get-webview-content`, `command:vscode/allow-proposed-change`, `command:vscode/deny-proposed-change`
 
 First run: to confirm
 
@@ -34,61 +35,70 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Type `QA tool write_file {"path":"b.txt","content":"hi"}` in the message box | The words are in the box | 5 s |
-| 2 | Press Return | A card "Approval needed" with a question, the words of the call, and at its end the field "Or deny and tell AGI what to do instead, then press Enter" | 40 s |
-| 3 | Look | The card's buttons: "Review change", "Allow once", "Allow file writes for session", "Always allow", "Deny" and "Abort turn" | 5 s |
+| 2 | Press Return | Directly above the message box: "Create b.txt?" with "+1" and the line "hi" in green. The message box says "Or tell AGI what to do instead" | 40 s |
+| 3 | Look | Two answers only: "Allow", with a small arrow beside it, and "Deny". The arrow opens "Allow all new and rewritten files in this chat" and "Always allow". The word "risk" is nowhere | 5 s |
 | 4 | Look | No `b.txt` in the file list | 5 s |
-| 5 | Click "Review change" | A tab "b.txt: proposed change, edit it to change what is written" with nothing at the left and "hi" at the right | 15 s |
-| 6 | Switch to the AGI Code view | The card still waits | 5 s |
-| 7 | Click "Deny" | The buttons go away, the card reads "Denied.", the tab with the change closes, and there is no `b.txt` | 20 s |
+| 5 | Click the comparison button at the right of the question (its hint: "Open in the editor, where you can change it first") | A tab "b.txt, proposed change" with nothing at the left and "hi" at the right, and a check mark and a cross at the right of its title bar | 15 s |
+| 6 | Switch to the AGI Code view | The question still waits | 5 s |
+| 7 | Click "Deny" | The question goes away, one line in the chat reads "Denied", the tab with the change closes, and there is no `b.txt` | 20 s |
 | 8 | Type `QA tool write_file {"path":"b.txt","content":"hi"}` in the message box | The words are in the box | 5 s |
-| 9 | Press Return | A second card "Approval needed" | 40 s |
-| 10 | Click "Review change" | The tab with "hi" at the right | 15 s |
+| 9 | Press Return | The question "Create b.txt?" again | 40 s |
+| 10 | Click the comparison button at the right of the question (its hint: "Open in the editor, where you can change it first") | The tab with "hi" at the right | 15 s |
 | 11 | Type ` there` after "hi" at the right side of that tab | The right side reads "hi there" | 5 s |
-| 12 | Click "Allow once" on the card | The card reads "Allowed once.", and `b.txt` is in the file list | 20 s |
+| 12 | Click "Allow" | One line in the chat reads "Allowed once", and `b.txt` is in the file list | 20 s |
 | 13 | Run `cat b.txt` | `hi there`: your version was written, not the first one | 2 s |
-| 14 | Type `QA tool write_file {"path":"c.txt","content":"hi"}` in the message box | The words are in the box | 5 s |
-| 15 | Press Return | A card "Approval needed" | 40 s |
-| 16 | Type `Use another name` in the field at the end of the card | The words are in the field | 5 s |
-| 17 | Press Return | The card reads "Denied.", and there is no `c.txt` | 30 s |
-| 18 | Type `QA tool write_file {"path":"c.txt","content":"hi"}` in the message box | The words are in the box | 5 s |
-| 19 | Press Return | A card "Approval needed" | 40 s |
-| 20 | Click "Allow file writes for session" | The card reads "Allowed for the rest of this session.", and `c.txt` is in the file list | 20 s |
-| 21 | Type `QA tool write_file {"path":"d.txt","content":"hi"}` in the message box | The words are in the box | 5 s |
-| 22 | Press Return | `d.txt` is in the file list with no new card | 40 s |
-| 23 | Click "New chat", the plus at the top right | "Start a conversation" | 10 s |
-| 24 | Type `QA question` in the message box | The words are in the box | 5 s |
-| 25 | Press Return | A card "AGI asks" with "Which colour do you want?", the choices "Red", "Blue" and "Green", "Skip" and a field "Other answer, then Enter" | 40 s |
-| 26 | Click "Blue" | The card reads "Answered: Blue" | 20 s |
-| 27 | Look | A second card asks "How many do you want?" with "One", "Two" and "Skip" | 20 s |
-| 28 | Click "One" | The card reads "Answered: One", and an answer follows | 40 s |
+| 14 | Type `QA tool write_file {"path":"g.txt","content":"hi"}` in the message box | The words are in the box | 5 s |
+| 15 | Press Return | A question with "Allow" and "Deny" above the message box | 40 s |
+| 16 | Click the comparison button at the right of the question (its hint: "Open in the editor, where you can change it first") | The tab "g.txt, proposed change" | 15 s |
+| 17 | Set up PALETTE `AGI Code: Deny Change` | The tab closes, one line in the chat reads "Denied", and there is no `g.txt` | 20 s |
+| 18 | Type `QA tool write_file {"path":"g.txt","content":"hi"}` in the message box | The words are in the box | 5 s |
+| 19 | Press Return | A question with "Allow" and "Deny" above the message box | 40 s |
+| 20 | Click the comparison button at the right of the question (its hint: "Open in the editor, where you can change it first") | The tab "g.txt, proposed change" | 15 s |
+| 21 | Click the check mark "Allow Change" in the title bar of that tab | The tab closes, one line in the chat reads "Allowed once", and `g.txt` is in the file list | 20 s |
+| 22 | Type `QA tool write_file {"path":"c.txt","content":"hi"}` in the message box | The words are in the box | 5 s |
+| 23 | Press Return | A question with "Allow" and "Deny" above the message box | 40 s |
+| 24 | Type `Use another name` in the message box | The words are in the box | 5 s |
+| 25 | Press Return | The question goes away, one line in the chat reads "Denied, with your words: Use another name", and there is no `c.txt` | 30 s |
+| 26 | Type `QA tool write_file {"path":"c.txt","content":"hi"}` in the message box | The words are in the box | 5 s |
+| 27 | Press Return | A question with "Allow" and "Deny" above the message box | 40 s |
+| 28 | Click the arrow beside "Allow", then "Allow all new and rewritten files in this chat" | One line in the chat reads "Allowed for this chat", and `c.txt` is in the file list | 20 s |
+| 29 | Type `QA tool write_file {"path":"d.txt","content":"hi"}` in the message box | The words are in the box | 5 s |
+| 30 | Press Return | `d.txt` is in the file list with no new question | 40 s |
+| 31 | Click "New chat", the plus at the top right | "Start a conversation" | 10 s |
+| 32 | Type `QA question` in the message box | The words are in the box | 5 s |
+| 33 | Press Return | "Which colour do you want?" above the message box with "Red", "Blue", "Green" and "Skip". The message box says "Or type your answer" | 40 s |
+| 34 | Click "Blue" | One line in the chat reads "Answered: Blue" | 20 s |
+| 35 | Look | "How many do you want?" stands there now, with "One", "Two" and "Skip" | 20 s |
+| 36 | Click "One" | One line in the chat reads "Answered: One", and an answer follows | 40 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 29 | Loading | Type `QA tool write_file {"path":"e.txt","content":"hi"}` in the message box | The words are in the box | 5 s |
-| 30 | Loading | Press Return | The AGI symbol pulses until the card "Approval needed" shows; the message box does not move | 40 s |
-| 31 | Repeated press | Rapid-click "Deny" | The card reads "Denied." once, and there is no `e.txt` | 20 s |
-| 32 | Session ends while idle | Not applicable: a Local model holds no session, and a card is answered on this computer. | - | - |
-| 33 | Session ends mid-action | Not applicable: a Local model holds no session, and a card is answered on this computer. | - | - |
-| 34 | Input limits | Type `QA tool write_file {"path":"e.txt","content":"hi"}` in the message box | The words are in the box | 5 s |
-| 35 | Input limits | Press Return | A card "Approval needed" | 40 s |
-| 36 | Input limits | Paste 2,001 letters `a` in the field at the end of the card | The field holds 2,000 of them | 5 s |
-| 37 | Input limits | Clear that field | The grey words are back | 5 s |
-| 38 | Empty | Press Return in the empty field at the end of the card | Nothing happens and the card still waits | 5 s |
-| 39 | Error | Click "Abort turn" | The card reads "Turn aborted.", "Response stopped." stands below, and there is no `e.txt` | 20 s |
-| 40 | Error | Type `QA tool write_file {"path":"e.txt","content":"hi"}` in the message box | The words are in the box | 5 s |
-| 41 | Error | Press Return | A card "Approval needed" | 40 s |
-| 42 | Error | Run `pkill -STOP -f "agi-qa-vscode/bin/agi app-server"` | The command returns with no words | 2 s |
-| 43 | Error | Click "Allow once" on the card | The buttons are greyed out while the answer is on its way | 5 s |
-| 44 | Error | Wait | "Your answer was not sent, and AGI is still waiting. Try again." stands on the card and its buttons can be pressed again. A card that stays grey for the whole wait is a fault | 90 s |
-| 45 | Error | Run `pkill -CONT -f "agi-qa-vscode/bin/agi app-server"` | The command returns with no words | 2 s |
-| 46 | Error | Click "Deny" if the card can be pressed | The card reads "Denied." or "The turn ended before this was answered." Write which, and whether `e.txt` exists | 30 s |
-| 47 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
-| 48 | Offline | Type `QA tool write_file {"path":"f.txt","content":"hi"}` in the message box | The words are in the box | 5 s |
-| 49 | Offline | Press Return | The card "Approval needed" shows as before: nothing here needs a connection | 40 s |
-| 50 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 51 | Refresh | Set up PALETTE `Developer: Reload Window` | No card waits any more, the message says "The previous turn stopped early. You can continue here.", and there is no `f.txt` | 60 s |
+| 37 | Loading | Type `QA tool write_file {"path":"e.txt","content":"hi"}` in the message box | The words are in the box | 5 s |
+| 38 | Loading | Press Return | The AGI symbol turns until the question shows above the message box; the box itself stays where it is | 40 s |
+| 39 | Repeated press | Rapid-click "Deny" | One line reads "Denied", once, and there is no `e.txt` | 20 s |
+| 40 | Session ends while idle | Not applicable: a Local model holds no session, and a question is answered on this computer. | - | - |
+| 41 | Session ends mid-action | Not applicable: a Local model holds no session, and a question is answered on this computer. | - | - |
+| 42 | Input limits | Type `QA tool write_file {"path":"e.txt","content":"hi"}` in the message box | The words are in the box | 5 s |
+| 43 | Input limits | Press Return | A question with "Allow" and "Deny" above the message box | 40 s |
+| 44 | Input limits | Click in the message box | The cursor blinks in it | 5 s |
+| 45 | Input limits | Press Escape | The question still waits: Escape says no only while the question itself has the focus | 5 s |
+| 46 | Input limits | Look at the message box | The grey words "Or tell AGI what to do instead" are there | 5 s |
+| 47 | Empty | Press Return in the empty message box | Nothing happens and the question still waits | 5 s |
+| 48 | Error | Click the square "Stop response" in the message box | The question goes away, "Response stopped." stands in the chat, and there is no `e.txt` | 20 s |
+| 49 | Error | Type `QA tool write_file {"path":"e.txt","content":"hi"}` in the message box | The words are in the box | 5 s |
+| 50 | Error | Press Return | A question with "Allow" and "Deny" above the message box | 40 s |
+| 51 | Error | Run `pkill -STOP -f "agi-qa-vscode/bin/agi app-server"` | The command returns with no words | 2 s |
+| 52 | Error | Click "Allow" | The buttons are greyed out while the answer is on its way | 5 s |
+| 53 | Error | Wait | "Your answer was not sent, and AGI is still waiting. Try again." stands in the question and its buttons can be pressed again. Buttons that stay grey for the whole wait are a fault | 90 s |
+| 54 | Error | Run `pkill -CONT -f "agi-qa-vscode/bin/agi app-server"` | The command returns with no words | 2 s |
+| 55 | Error | Click "Deny" if it can be pressed | One line reads "Denied" or "The turn ended before this was answered." Write which, and whether `e.txt` exists | 30 s |
+| 56 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
+| 57 | Offline | Type `QA tool write_file {"path":"f.txt","content":"hi"}` in the message box | The words are in the box | 5 s |
+| 58 | Offline | Press Return | The question shows as before: nothing here needs a connection | 40 s |
+| 59 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 60 | Refresh | Set up PALETTE `Developer: Reload Window` | No question waits any more, the message says "The previous turn stopped early. You can continue here.", and there is no `f.txt` | 60 s |
 
 ### Pass
 
@@ -105,7 +115,7 @@ Take a screenshot of the whole VS Code window, and write the step number, what y
 
 ## Flow VSC-ASK-02: Approve or revise a plan, and the other panels
 
-Covers: `panel:vscode/webview-content`, `panel:vscode/model-metrics`, `panel:vscode/index`
+Covers: `panel:vscode/webview-content-surface-menu-rows`, `panel:vscode/webview-content-get-webview-content`, `panel:vscode/model-metrics`, `panel:vscode/index`
 
 First run: to confirm
 
@@ -120,7 +130,7 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Type `QA plan` in the message box | The words are in the box | 5 s |
-| 2 | Press Return | A card "Plan" with "Look at the files", "Make the change" and "Check the result", a count such as "0/3 complete", and at its end "Approve and auto-accept edits" and "Revise" | 60 s |
+| 2 | Press Return | A card "Plan" with "Look at the files", "Make the change" and "Check the result", a count such as "0 of 3", and at its end "Approve and auto-accept edits" and "Revise" | 60 s |
 | 3 | Click "Open the plan as a document", the small button at the top right of the card | A tab with a heading "Plan" and the three steps, and a button "Revise the Plan with My Notes" at the top right of the editor | 10 s |
 | 4 | Switch to the AGI Code view | The card is as before | 5 s |
 | 5 | Click "Revise" | A field "What should change in the plan?" with "Send" and "Cancel" | 5 s |

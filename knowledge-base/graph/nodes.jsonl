@@ -10719,10 +10719,12 @@
 {"id": "F062-12", "type": "feature", "title": "", "path": ""}
 {"id": "F062-10", "type": "feature", "title": "Synthesis, agreement and unique findings", "path": "20-features/062-multi-agent-and-multi-model-interfaces/F062-10-synthesis-agreement-and-unique-findings.md"}
 {"id": "file:apps/web/lib/council/finish.ts", "type": "file", "title": "apps/web/lib/council/finish.ts", "path": "apps/web/lib/council/finish.ts"}
-{"id": "file:apps/web/features/council/components/CouncilFindingsView.tsx", "type": "file", "title": "apps/web/features/council/components/CouncilFindingsView.tsx", "path": "apps/web/features/council/components/CouncilFindingsView.tsx"}
-{"id": "file:apps/cli/src/cloud/council/follow.rs", "type": "file", "title": "apps/cli/src/cloud/council/follow.rs", "path": "apps/cli/src/cloud/council/follow.rs"}
 {"id": "file:apps/extension-vscode/src/features/council/councilDocument.ts", "type": "file", "title": "apps/extension-vscode/src/features/council/councilDocument.ts", "path": "apps/extension-vscode/src/features/council/councilDocument.ts"}
 {"id": "file:apps/extension/src/features/side-panel/councilBlock.ts", "type": "file", "title": "apps/extension/src/features/side-panel/councilBlock.ts", "path": "apps/extension/src/features/side-panel/councilBlock.ts"}
+{"id": "file:apps/web/features/council/components/CouncilFindingsView.tsx", "type": "file", "title": "apps/web/features/council/components/CouncilFindingsView.tsx", "path": "apps/web/features/council/components/CouncilFindingsView.tsx"}
+{"id": "file:apps/cli/src/cloud/council/follow.rs", "type": "file", "title": "apps/cli/src/cloud/council/follow.rs", "path": "apps/cli/src/cloud/council/follow.rs"}
+{"id": "file:apps/mobile/src/features/council/components/CouncilReportSheet.tsx", "type": "file", "title": "apps/mobile/src/features/council/components/CouncilReportSheet.tsx", "path": "apps/mobile/src/features/council/components/CouncilReportSheet.tsx"}
+{"id": "file:apps/cli/src/cloud/council/render.rs", "type": "file", "title": "apps/cli/src/cloud/council/render.rs", "path": "apps/cli/src/cloud/council/render.rs"}
 {"id": "test:apps/web/lib/council/__tests__/planner.test.ts", "type": "test", "title": "apps/web/lib/council/__tests__/planner.test.ts", "path": "apps/web/lib/council/__tests__/planner.test.ts"}
 {"id": "test:apps/web/features/council/__tests__/CouncilRunViews.test.tsx", "type": "test", "title": "apps/web/features/council/__tests__/CouncilRunViews.test.tsx", "path": "apps/web/features/council/__tests__/CouncilRunViews.test.tsx"}
 {"id": "F062-11", "type": "feature", "title": "", "path": ""}
@@ -14749,7 +14751,7 @@
 {"id": "file:apps/web/features/developers/lib/prompts-client.ts", "type": "file", "title": "apps/web/features/developers/lib/prompts-client.ts", "path": "apps/web/features/developers/lib/prompts-client.ts"}
 {"id": "file:apps/web/features/developers/lib/run-completion.ts", "type": "file", "title": "apps/web/features/developers/lib/run-completion.ts", "path": "apps/web/features/developers/lib/run-completion.ts"}
 {"id": "file:apps/web/features/developers/lib/cases-csv.ts", "type": "file", "title": "apps/web/features/developers/lib/cases-csv.ts", "path": "apps/web/features/developers/lib/cases-csv.ts"}
-{"id": "file:apps/web/features/developers/lib/text-diff.ts", "type": "file", "title": "apps/web/features/developers/lib/text-diff.ts", "path": "apps/web/features/developers/lib/text-diff.ts"}
+{"id": "file:packages/platform/utils/src/lineDiff.ts", "type": "file", "title": "packages/platform/utils/src/lineDiff.ts", "path": "packages/platform/utils/src/lineDiff.ts"}
 {"id": "file:packages/contracts/cloud-contracts/src/developer-console.ts", "type": "file", "title": "packages/contracts/cloud-contracts/src/developer-console.ts", "path": "packages/contracts/cloud-contracts/src/developer-console.ts"}
 {"id": "file:apps/web/app/api/developers/prompts/route.ts", "type": "file", "title": "apps/web/app/api/developers/prompts/route.ts", "path": "apps/web/app/api/developers/prompts/route.ts"}
 {"id": "file:apps/web/app/api/developers/prompts/[promptId]/route.ts", "type": "file", "title": "apps/web/app/api/developers/prompts/[promptId]/route.ts", "path": "apps/web/app/api/developers/prompts/[promptId]/route.ts"}
@@ -16766,7 +16768,7 @@
 {"id": "GAP-F005-06-PARTLY", "type": "gap", "title": "Row actions: menu, rename, reorder and move: partly built on VS Code", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F005-06-01", "type": "gap", "title": "Drag to reorder not built", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F005-06-02", "type": "gap", "title": "Drag a chat onto a project not built", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F005-06-03", "type": "gap", "title": "VS Code Sessions sheet has no rename, archive, share or delete", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F005-06-03", "type": "gap", "title": "VS Code Chats sheet has no rename, archive, share or delete", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F005-06-04", "type": "gap", "title": "Brief marks Chrome rename and pin missing but code has them", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F005-06-05", "type": "gap", "title": "Shared row Delete has no confirmation of its own", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F005-06-06", "type": "gap", "title": "Mobile drawer menu reachable only by long press", "path": "80-gaps/gaps.jsonl"}
@@ -20306,7 +20308,7 @@
 {"id": "GAP-F062-08-02", "type": "gap", "title": "Full-screen view lacks the 'not added to conversation' note; the answer is shown as a system message.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F062-08-03", "type": "gap", "title": "The label uses the requested model, which may differ from the model the provider resolved.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F062-08-04", "type": "gap", "title": "No end-to-end test of /advisor output formatting found.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F062-09-NOTBUILT", "type": "gap", "title": "Side-by-side model comparison: not built on Web, Desktop, CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F062-09-NOTBUILT", "type": "gap", "title": "Side-by-side model comparison: not built on CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F062-09-01", "type": "gap", "title": "No desktop compare screen.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F062-09-02", "type": "gap", "title": "No side-by-side view in CLI, VS Code, Chrome.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F062-09-03", "type": "gap", "title": "Mobile fixed to two models; web allows three.", "path": "80-gaps/gaps.jsonl"}
@@ -20314,7 +20316,7 @@
 {"id": "GAP-F062-09-05", "type": "gap", "title": "No tests found for the web compare page or hook; only the stream parser.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F062-09-06", "type": "gap", "title": "Local on-device comparison not offered.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F062-10-NOTBUILT", "type": "gap", "title": "Synthesis, agreement and unique findings: not built on Web, Desktop, Mobile, CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F062-10-PARTLY", "type": "gap", "title": "Synthesis, agreement and unique findings: partly built on Web, Desktop", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F062-10-PARTLY", "type": "gap", "title": "Synthesis, agreement and unique findings: partly built on Web, Desktop, Mobile, CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F062-10-01", "type": "gap", "title": "Agreement and unique findings are not shown.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F062-10-02", "type": "gap", "title": "The compare screens have no synthesis.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F062-10-03", "type": "gap", "title": "Mobile 'Faster' badge may be read as a quality verdict.", "path": "80-gaps/gaps.jsonl"}
