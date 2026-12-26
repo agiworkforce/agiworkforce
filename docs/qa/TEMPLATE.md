@@ -13,7 +13,11 @@ A flow is one thing a person wants, from an entry they can find to a result they
 ```markdown
 # Title of the module
 
-Status: Current Owner: Repository maintainers Last updated: 2026-12-25
+Status: Current
+
+Owner: Repository maintainers
+
+Last updated: 2026-12-25
 
 One or two sentences: what this covers, and what it does not.
 
