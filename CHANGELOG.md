@@ -6,6 +6,30 @@ Last updated: 2026-12-26
 
 All notable changes to AGI Workforce. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased, support desk], 2026-12-26
+
+### Added
+
+- The support desk holds everything customers send in one place: every bug report and piece of feedback, however old, with its picture, diagnostics and the app it came from; every conversation, also those the assistant handled; and every case.
+- A report can be turned into a case with one press. The case keeps the picture, the diagnostics, the app and the category.
+
+### Changed
+
+- A resolved or closed request opens again for a person whenever the customer writes, in the messenger as well as on the ticket.
+- The team is alerted at once when a ticket is raised or reopened from the phone, instead of at the next daily check.
+- Raising a ticket or a usage report says that support can see it, and no longer claims that an email was sent.
+- The figure on the console's first page counts reports only, without answer ratings.
+
+### Fixed
+
+- A new message from a customer can no longer be closed over: if they write while a specialist finishes the case, the case stays open and the specialist sees the message first.
+- Tickets and reports record the app they were sent from, including iOS, Android and AGI Desktop.
+- A closed ticket can be answered on the phone, a ticket there shows what you wrote instead of its title twice, and the same reply sent again after an answer is delivered.
+- A reply you write on a ticket always reaches a person.
+- Keys, tokens and database addresses with a password that are pasted into a report are removed before it is stored, listed or used as a title.
+- Customer text is shown to staff only when the read has been recorded.
+- The reply button can be reached on small screens.
+
 ## [Unreleased, new look in VS Code], 2026-12-26
 
 ### Added
