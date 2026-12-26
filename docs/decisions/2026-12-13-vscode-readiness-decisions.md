@@ -73,6 +73,11 @@ Models are described in words; the catalog owns their identifiers.
   reached the first; a chat deleted in the account is not made again; and a chat that somebody moved
   to another project, or took out of one, is not moved back. A chat that this device put in its
   project follows the project the person applies next.
+  An account that stops showing a chat, as while another workspace is active, does not undo what it
+  said of the project before. A refused project or chat is asked for again when the chat is opened,
+  and with the first message sent a minute or more after the refusal, so a restored project comes
+  back by itself; a deleted one does not and is not asked for. An editor that sends a project
+  without the instructions field does not know these reasons, so its turn fails with the server's.
 - **Basis.** Showing one account while another is billed misleads; the agent's account is the
   source of truth for chats. A project applied under one account is not another account's choice,
   the rule sign-in and sign-out already follow, so it must not reach turns the other account runs.

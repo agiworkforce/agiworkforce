@@ -281,6 +281,15 @@ impl<'a> ProjectsSync<'a> {
         Ok(merged)
     }
 
+    /// Whether the account deleted its project `id`. Asked from the start: this
+    /// device may have read of it before.
+    pub async fn was_deleted(&self, id: &str) -> Result<bool, CloudError> {
+        let projects = self.pull_all(super::state::INITIAL_CURSOR).await?.projects;
+        Ok(projects
+            .iter()
+            .any(|project| project.id == id && project.deleted_at.is_some()))
+    }
+
     pub async fn push(
         &self,
         request: &ProjectsPushRequest,

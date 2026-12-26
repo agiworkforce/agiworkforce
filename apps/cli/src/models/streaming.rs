@@ -1116,7 +1116,7 @@ async fn run_managed_cloud(
         .as_ref()
         .err()
         .and_then(conversation_refusal)
-        .filter(|_| crate::cloud::bound_conversation().is_some());
+        .filter(|_| crate::cloud::can_leave_conversation_out());
     let mut completed = if let Some(refusal) = refusal {
         crate::cloud::refuse_bound_conversation(refusal);
         spec = managed_cloud_spec_for_base(jwt, raw_base)?;
@@ -3397,6 +3397,7 @@ mod tests {
         crate::cloud::TurnProject {
             conversation_id: conversation_id.map(str::to_string),
             instructions: Some("Answer in French.".to_string()),
+            is_required: false,
         }
     }
 
@@ -3431,12 +3432,24 @@ mod tests {
         );
         assert_eq!(refused, None);
 
+        let as_background = r#"<untrusted_context_json>"Answer in French.""#;
         let linked = [
-            Message::text("system", "prompt. Answer in French."),
+            Message::text("system", as_background),
             Message::text("user", "hi"),
         ];
         let (asked, _) = turn_in_project(None, in_a_project(None), &linked).await;
-        assert_eq!(roles_and_french(&asked[0]), (vec!["system", "user"], 1));
+        assert_eq!(
+            roles_and_french(&asked[0]),
+            (vec!["system", "system", "user"], 2),
+            "what the model reads as background is not an instruction"
+        );
+
+        let without_any = crate::cloud::TurnProject {
+            instructions: Some(String::new()),
+            ..in_a_project(None)
+        };
+        let (asked, _) = turn_in_project(None, without_any, &said).await;
+        assert_eq!(roles_and_french(&asked[0]), (vec!["system", "user"], 0));
     }
 
     #[tokio::test]

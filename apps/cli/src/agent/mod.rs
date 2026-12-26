@@ -3164,7 +3164,7 @@ impl AgentSession {
             return;
         };
         match refusal {
-            crate::cloud::ConversationRefusal::NotShown => session.account_copy.set_refused(true),
+            crate::cloud::ConversationRefusal::NotShown => session.account_copy.was_refused(),
             crate::cloud::ConversationRefusal::ProjectUnavailable => {
                 if let Some((owner, project)) = crate::cloud::signed_in_owner().zip(project) {
                     session.account_copy.has_no_project(&owner, &project);
@@ -3177,7 +3177,8 @@ impl AgentSession {
     /// one that never got there is not given to the next account signed in to.
     pub(crate) fn claim_for_account(&mut self) {
         // A test runs with the sign-in of whoever runs it.
-        if cfg!(test) {
+        #[cfg(test)]
+        if !crate::tier_cache::test_fixture::is_isolated() {
             return;
         }
         let Some(owner) = crate::cloud::signed_in_owner() else {

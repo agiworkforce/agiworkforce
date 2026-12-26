@@ -1795,7 +1795,7 @@ pub(crate) mod test_fixture {
     /// `true` once the child passed. In the child: return `false`, and the test
     /// body runs.
     pub(crate) fn rerun_in_isolated_home(test: &str) -> bool {
-        if std::env::var_os(CHILD).is_some() {
+        if is_isolated() {
             return false;
         }
         let home = tempfile::tempdir().expect("isolated home");
@@ -1819,6 +1819,11 @@ pub(crate) mod test_fixture {
             "the child did not run exactly {test}:\n{stdout}"
         );
         true
+    }
+
+    /// Whether this process is such a child, so the sign-in it holds is a test's.
+    pub(crate) fn is_isolated() -> bool {
+        std::env::var_os(CHILD).is_some()
     }
 
     /// Sign this process in with a session credential and record `tier` as the
