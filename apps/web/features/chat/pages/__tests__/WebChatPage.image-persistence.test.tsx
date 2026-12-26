@@ -34,6 +34,7 @@ const mocks = vi.hoisted(() => ({
   regenerateImage: undefined as
     undefined | ((messageId: string, options: ImageRevisionRequest) => Promise<string>),
   deleteMessage: undefined as undefined | ((messageId: string) => void),
+  retryVideo: undefined as undefined | ((messageId: string) => void),
   paywallDismiss: undefined as undefined | ((messageId: string) => void),
   routerReplace: vi.fn(),
   openSettings: vi.fn(),
@@ -261,6 +262,7 @@ vi.mock('../../components/messages/ChatMessageList', async (importOriginal) => {
       messages,
       onRegenerateImage,
       onDelete,
+      onRetryVideo,
       onPaywallDismiss,
     }: {
       messages?: Array<{
@@ -272,10 +274,12 @@ vi.mock('../../components/messages/ChatMessageList', async (importOriginal) => {
       }>;
       onRegenerateImage?: typeof mocks.regenerateImage;
       onDelete?: typeof mocks.deleteMessage;
+      onRetryVideo?: typeof mocks.retryVideo;
       onPaywallDismiss?: typeof mocks.paywallDismiss;
     }) => {
       mocks.regenerateImage = onRegenerateImage;
       mocks.deleteMessage = onDelete;
+      mocks.retryVideo = onRetryVideo;
       mocks.paywallDismiss = onPaywallDismiss;
       return (
         <div data-testid="message-list">
@@ -806,10 +810,28 @@ describe('WebChatPage paid image transcript recovery', () => {
     },
   );
 
-  const savedUserRow = (fetchMock: ReturnType<typeof vi.fn>) =>
+  const savedRows = (fetchMock: ReturnType<typeof vi.fn>) =>
     fetchMock.mock.calls
       .map(([, init]) => JSON.parse(String((init as RequestInit | undefined)?.body ?? '{}')))
-      .find((body) => body['role'] === 'user');
+      .filter((body) => body['role']);
+  const savedUserRow = (fetchMock: ReturnType<typeof vi.fn>) =>
+    savedRows(fetchMock).findLast((body) => body['role'] === 'user');
+  const savesEveryRow = () =>
+    vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
+      return jsonResponse(200, { message: { id: body['id'] } });
+    });
+  const uploadStillRunning = () => {
+    let finish!: () => void;
+    mocks.uploadChatAttachments.mockImplementation(
+      (_files: File[], options: { signal: AbortSignal }) =>
+        new Promise((resolve, reject) => {
+          finish = () => resolve([STORED_PICTURE]);
+          options.signal.addEventListener('abort', () => reject(new Error('cancelled')));
+        }),
+    );
+    return { finish: () => act(async () => finish()) };
+  };
   const shownUserMessage = () =>
     useChatStore
       .getState()
@@ -832,16 +854,160 @@ describe('WebChatPage paid image transcript recovery', () => {
 
       fireEvent.click(screen.getByRole('button', { name }));
 
-      await waitFor(() => expect(savedUserRow(fetchMock)).toBeDefined());
-      expect(savedUserRow(fetchMock)['metadata']).toEqual({ attachments: [STORED_PICTURE] });
+      await waitFor(() =>
+        expect(savedUserRow(fetchMock)?.['metadata']).toEqual({ attachments: [STORED_PICTURE] }),
+      );
       expect(shownUserMessage()?.attachments).toEqual([STORED_PICTURE]);
       expect(mocks.uploadChatAttachments).toHaveBeenCalledWith(
         [SOURCE_PICTURE],
-        { conversationId: CONVERSATION_ID, temporary: false },
+        expect.objectContaining({ conversationId: CONVERSATION_ID, temporary: false }),
         expect.anything(),
       );
     },
   );
+
+  it.each([
+    ['picture edit', 'Trigger picture edit', mocks.generateImage],
+    ['video', 'Trigger video generation from an image', mocks.startVideoGeneration],
+  ])(
+    'saves and works on a %s while its picture still uploads, and adds the picture after',
+    async (_k, name, provider) => {
+      const fetchMock = savesEveryRow();
+      vi.stubGlobal('fetch', fetchMock);
+      provider.mockReturnValue(new Promise(() => undefined));
+      const upload = uploadStillRunning();
+      render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+
+      fireEvent.click(screen.getByRole('button', { name }));
+
+      await waitFor(() => expect(provider).toHaveBeenCalledTimes(1));
+      const working = useChatStore
+        .getState()
+        .messagesByConversation[CONVERSATION_ID]?.find((message) => message.role === 'assistant');
+      expect(working?.isStreaming).toBe(true);
+      expect(savedUserRow(fetchMock)?.['content']).toBe(shownUserMessage()?.content);
+      expect(shownUserMessage()?.attachments).toBeUndefined();
+
+      await upload.finish();
+
+      await waitFor(() =>
+        expect(savedUserRow(fetchMock)).toMatchObject({
+          id: shownUserMessage()?.id,
+          content: shownUserMessage()?.content,
+          metadata: { attachments: [STORED_PICTURE] },
+        }),
+      );
+      expect(shownUserMessage()?.attachments).toEqual([STORED_PICTURE]);
+      expect(provider).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  describe('in a branched chat, where the row saved last is where the reader is', () => {
+    const EARLIER_ID = '00000000-0000-4000-8000-000000000404';
+    beforeEach(() => {
+      useChatStore
+        .getState()
+        .setActiveConversationWithMessages(
+          CONVERSATION_ID,
+          [{ id: EARLIER_ID, role: 'assistant', content: 'earlier', createdAt: '2026-08-10' }],
+          EARLIER_ID,
+        );
+      mocks.generateImage.mockResolvedValue(generatedImageResult());
+    });
+    const savedRoles = (fetchMock: ReturnType<typeof vi.fn>) =>
+      savedRows(fetchMock).map((body) => body['role']);
+
+    it('saves the answer after the picture', async () => {
+      const fetchMock = savesEveryRow();
+      vi.stubGlobal('fetch', fetchMock);
+      const upload = uploadStillRunning();
+      render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+      fireEvent.click(screen.getByRole('button', { name: 'Trigger picture edit' }));
+      await waitFor(() => expect(mocks.generateImage).toHaveBeenCalledTimes(1));
+
+      await upload.finish();
+
+      await waitFor(() => expect(savedRoles(fetchMock)).toEqual(['user', 'user', 'assistant']));
+    });
+
+    it('stops a stalled upload, and never saves the message again after the answer', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      const fetchMock = savesEveryRow();
+      vi.stubGlobal('fetch', fetchMock);
+      uploadStillRunning();
+      const said = vi.spyOn(toast, 'error');
+      render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+      fireEvent.click(screen.getByRole('button', { name: 'Trigger picture edit' }));
+      await waitFor(() => expect(mocks.generateImage).toHaveBeenCalledTimes(1));
+      expect(savedRoles(fetchMock)).toEqual(['user']);
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(CHAT_MESSAGE_PERSISTENCE_TIMEOUT_MS);
+      });
+
+      await waitFor(() => expect(savedRoles(fetchMock)).toEqual(['user', 'assistant']));
+      expect(said).toHaveBeenCalledTimes(1);
+      said.mockRestore();
+    });
+  });
+
+  it('says nothing of the picture when the request was not sent, and stores it on Retry', async () => {
+    let serverFails = true;
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      if (serverFails) return jsonResponse(403, { error: { message: 'refused' } });
+      const body = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
+      return jsonResponse(200, { message: { id: body['id'] } });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    mocks.uploadChatAttachments.mockImplementation(async () => {
+      if (serverFails) throw new Error('The upload failed.');
+      return [STORED_PICTURE];
+    });
+    mocks.generateImage.mockResolvedValue(generatedImageResult());
+    const said = vi.spyOn(toast, 'error');
+    render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Trigger picture edit' }));
+    const retry = await screen.findByRole('button', { name: 'Retry save and create image' });
+    expect(said).not.toHaveBeenCalled();
+    expect(mocks.generateImage).not.toHaveBeenCalled();
+
+    serverFails = false;
+    fireEvent.click(retry);
+
+    await waitFor(() =>
+      expect(savedUserRow(fetchMock)?.['metadata']).toEqual({ attachments: [STORED_PICTURE] }),
+    );
+    expect(shownUserMessage()?.attachments).toEqual([STORED_PICTURE]);
+    expect(mocks.generateImage).toHaveBeenCalledTimes(1);
+    said.mockRestore();
+  });
+
+  it('stores the picture of a failed video with the message its retry makes', async () => {
+    const fetchMock = savesEveryRow();
+    vi.stubGlobal('fetch', fetchMock);
+    mocks.uploadChatAttachments.mockRejectedValueOnce(new Error('The upload failed.'));
+    const started = { taskId: 'fixture-task', status: 'queued', provider: 'google' };
+    mocks.startVideoGeneration.mockResolvedValue({ ...started, model: mocks.modelId });
+    mocks.watchVideoGeneration.mockResolvedValue({ status: 'failed', error: 'It failed.' });
+    render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+    fireEvent.click(screen.getByRole('button', { name: 'Trigger video generation from an image' }));
+    const failedVideo = () =>
+      useChatStore
+        .getState()
+        .messagesByConversation[CONVERSATION_ID]?.find(
+          (message) => message.metadata?.videoRetryable === true,
+        );
+    await waitFor(() => expect(failedVideo()).toBeDefined());
+    expect(shownUserMessage()?.attachments).toBeUndefined();
+
+    await act(async () => mocks.retryVideo?.(failedVideo()!.id));
+
+    await waitFor(() =>
+      expect(savedUserRow(fetchMock)?.['metadata']).toEqual({ attachments: [STORED_PICTURE] }),
+    );
+    expect(mocks.startVideoGeneration).toHaveBeenCalledTimes(2);
+  });
 
   it('still makes the picture when the one it is made from cannot be stored', async () => {
     const fetchMock = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
@@ -857,8 +1023,9 @@ describe('WebChatPage paid image transcript recovery', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Trigger picture edit' }));
 
     await waitFor(() => expect(mocks.generateImage).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(said).toHaveBeenCalled());
     expect(said).toHaveBeenCalledWith(
-      'Your picture could not be saved with your message. The request still runs.',
+      'Your picture could not be saved with your message. Your request is not affected.',
       { description: 'Your storage is full.' },
     );
     expect(shownUserMessage()?.attachments).toBeUndefined();

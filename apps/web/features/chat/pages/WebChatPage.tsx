@@ -137,6 +137,7 @@ import {
   imageRegenerationPendingMetadata,
   mergeImageGenerationMetadata,
 } from '../lib/imageGenerationPersistence';
+import { CHAT_MESSAGE_PERSISTENCE_TIMEOUT_MS } from '@shared/config/network';
 import { runDurableImageGenerationTurn } from '../lib/durableImageGenerationTurn';
 import { startVideoAfterTranscriptCommit } from '../lib/durableVideoGenerationTurn';
 import { resolveVideoRetryInputs, videoInputKindOf } from '../lib/videoRetryInputs';
@@ -693,7 +694,7 @@ function clientFallbackTitle(firstUserContent: string): string {
 const BLOCKED_SEND_TOAST =
   'Your last message is still starting. This one was saved here, send it again in a moment.';
 const REQUEST_PICTURES_NOT_SHOWN_TOAST =
-  'Your picture could not be saved with your message. The request still runs.';
+  'Your picture could not be saved with your message. Your request is not affected.';
 const PROJECT_TURN_NOT_STARTED_TOAST =
   'The project turn did not start. Your draft is ready to send again.';
 const RESEARCH_RESUME_WHILE_STREAMING_MESSAGE =
@@ -3511,6 +3512,62 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     ],
   );
 
+  // The request's own message shows the pictures it was made with, stored as a chat message's files
+  // are. The message is saved first and again with them, so a slow upload holds nothing up. In a
+  // branched chat a second save moves the reader back to that message, so there the answer is saved
+  // after it: what this returns waits for the pictures, and gives up on a stalled upload.
+  const storeRequestPictures = useCallback(
+    (
+      files: File[] | undefined,
+      message: { id: string; conversationId: string; temporary: boolean },
+      authority: RequestAuthority,
+    ): (() => Promise<void>) => {
+      if (!files?.length) return async () => undefined;
+      const { id, conversationId, temporary } = message;
+      const upload = new AbortController();
+      const requestMessage = () =>
+        selectConversationAllRows(conversationId)(useChatStore.getState()).find(
+          (row) => row.id === id,
+        );
+      const stored = (async () => {
+        try {
+          const attachments = await uploadChatAttachments(
+            files,
+            { conversationId, temporary, signal: upload.signal },
+            authority,
+          );
+          authority.assertCurrent();
+          const request = requestMessage();
+          if (!request) return;
+          updateMessage(id, { attachments }, conversationId);
+          if (temporary) return;
+          requireImageMessagePersistence(
+            await persistImageGenerationUserMessage({
+              conversationId,
+              messageId: id,
+              content: request.content,
+              attachments,
+              getAuthToken: mediaPersistenceToken(authority),
+              updateMessage: (rowId, updates) => updateMessage(rowId, updates, conversationId),
+            }),
+          );
+        } catch (error) {
+          if (!authority.isCurrent() || !requestMessage()) return;
+          toast.error(REQUEST_PICTURES_NOT_SHOWN_TOAST, {
+            description: upload.signal.aborted ? undefined : toUserMessage(error, ''),
+          });
+        }
+      })();
+      return async () => {
+        if (temporary || !selectActiveLeafId(conversationId)(useChatStore.getState())) return;
+        const limit = setTimeout(() => upload.abort(), CHAT_MESSAGE_PERSISTENCE_TIMEOUT_MS);
+        await stored;
+        clearTimeout(limit);
+      };
+    },
+    [updateMessage],
+  );
+
   /**
    * One new-image transaction for both the initial composer submit and a
    * prompt-save retry. The coordinator owns the durability order; this page
@@ -3522,6 +3579,8 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       const authority = turn.authority;
       authority.assertCurrent();
       let generatedImage: GeneratedImageResult | null = null;
+      let savedUserMessageId = turn.userMessageId;
+      let requestPicturesStored = async () => undefined as void;
       const updateOwnMessage = (id: string, updates: Partial<Message>) => {
         authority.assertCurrent();
         updateMessage(id, updates, turn.conversationId);
@@ -3541,16 +3600,16 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         mode: 'new',
         temporary: turn.temporary,
         persistPrompt: async () => {
-          requireImageMessagePersistence(
+          const saved = requireImageMessagePersistence(
             await persistImageGenerationUserMessage({
               conversationId: turn.conversationId,
               messageId: turn.userMessageId,
               content: turn.prompt,
-              ...(turn.attachments ? { attachments: turn.attachments } : {}),
               getAuthToken,
               updateMessage: updateOwnMessage,
             }),
           );
+          savedUserMessageId = saved.messageId;
         },
         beforeGenerate: () => {
           authority.assertCurrent();
@@ -3574,6 +3633,15 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
               },
             },
             turn.conversationId,
+          );
+          requestPicturesStored = storeRequestPictures(
+            turn.files,
+            {
+              id: savedUserMessageId,
+              conversationId: turn.conversationId,
+              temporary: turn.temporary,
+            },
+            authority,
           );
         },
         generate: async () => {
@@ -3605,6 +3673,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
           void refreshManagedUsageSummary();
         },
         persistResult: async (imageUrl) => {
+          await requestPicturesStored();
           requireImageMessagePersistence(
             await persistImageGenerationAssistantMessage({
               conversationId: turn.conversationId,
@@ -3628,7 +3697,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
           userMessageId: turn.userMessageId,
           assistantMessageId: turn.assistantMessageId,
           prompt: turn.prompt,
-          ...(turn.attachments ? { attachments: turn.attachments } : {}),
+          ...(turn.files ? { files: turn.files } : {}),
           requestedAspect: turn.requestedAspect,
           imageRequest: turn.imageRequest,
           ...(turn.requestedModel ? { requestedModel: turn.requestedModel } : {}),
@@ -3643,6 +3712,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
           turn.conversationId,
         );
         if (!turn.temporary) {
+          await requestPicturesStored();
           const persistence = await persistImageGenerationAssistantMessage({
             conversationId: turn.conversationId,
             messageId: turn.assistantMessageId,
@@ -3696,6 +3766,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       removeImageTranscriptRecovery,
       setAccountUsageBlock,
       setImageTranscriptRecovery,
+      storeRequestPictures,
       updateMessage,
     ],
   );
@@ -3707,35 +3778,6 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       if (files?.length) setRestoredAttachments(files);
     },
     [displayedConversationId],
-  );
-
-  // The request's own message shows the pictures it was made with, stored as a chat message's files
-  // are. One that cannot be stored is said, and does not stop the request.
-  const showRequestPictures = useCallback(
-    async (
-      files: File[] | undefined,
-      message: { id: string; conversationId: string; temporary: boolean },
-      authority: RequestAuthority,
-    ): Promise<Attachment[] | undefined> => {
-      if (!files?.length) return undefined;
-      try {
-        const attachments = await uploadChatAttachments(
-          files,
-          { conversationId: message.conversationId, temporary: message.temporary },
-          authority,
-        );
-        authority.assertCurrent();
-        updateMessage(message.id, { attachments }, message.conversationId);
-        return attachments;
-      } catch (error) {
-        authority.assertCurrent();
-        toast.error(REQUEST_PICTURES_NOT_SHOWN_TOAST, {
-          description: toUserMessage(error, ''),
-        });
-        return undefined;
-      }
-    },
-    [updateMessage],
   );
 
   // ---------------------------------------------------------------------------
@@ -3828,18 +3870,15 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
               },
               convId,
             );
-            const attachments = await showRequestPictures(
-              options.edit?.operation === 'inpaint' ? options.files?.slice(0, 1) : options.files,
-              { id: userMessageId, conversationId: convId, temporary },
-              authority,
-            );
+            const files =
+              options.edit?.operation === 'inpaint' ? options.files?.slice(0, 1) : options.files;
             await executeNewImageGenerationTurn({
               authority,
               conversationId: convId,
               userMessageId,
               assistantMessageId,
               prompt,
-              ...(attachments ? { attachments } : {}),
+              ...(files ? { files } : {}),
               requestedAspect,
               imageRequest,
               temporary,
@@ -3871,7 +3910,6 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       releaseImageTranscriptMutation,
       returnMediaRequest,
       router,
-      showRequestPictures,
       claimSendWindow,
       savedConversationIdOf,
       tryAcquireImageTranscriptMutation,
@@ -4172,7 +4210,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
             userMessageId: recovery.userMessageId,
             assistantMessageId: recovery.assistantMessageId,
             prompt: recovery.prompt,
-            ...(recovery.attachments ? { attachments: recovery.attachments } : {}),
+            ...(recovery.files ? { files: recovery.files } : {}),
             requestedAspect: recovery.requestedAspect,
             imageRequest: recovery.imageRequest,
             temporary: false,
@@ -4224,6 +4262,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
   const watchedVideoTasksRef = useRef<Set<string>>(new Set());
   const autoResumedVideoTasksRef = useRef<Set<string>>(new Set());
   const videoInputImagesRef = useRef<Map<string, VideoInputImages>>(new Map());
+  const videoRequestFilesRef = useRef<Map<string, File[]>>(new Map());
 
   /** Watch one durable task without ever repeating its provider-start POST. */
   const watchVideoMessage = useCallback(
@@ -4295,6 +4334,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         const current = readMessageMetadata(input.conversationId, input.messageId);
         if (result.status === 'completed') {
           videoInputImagesRef.current.delete(input.messageId);
+          videoRequestFilesRef.current.delete(input.messageId);
           updateMessage(
             input.messageId,
             {
@@ -4489,30 +4529,27 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
           );
 
           try {
-            const attachments =
-              videoOptions?.attachments ??
-              (await showRequestPictures(
+            const storePictures = (id: string) =>
+              storeRequestPictures(
                 videoOptions?.files,
-                {
-                  id: userMessageId,
-                  conversationId: convId,
-                  temporary: isTemporaryConversation,
-                },
+                { id, conversationId: convId, temporary: isTemporaryConversation },
                 authority,
-              ));
+              );
+            if (isTemporaryConversation) storePictures(userMessageId);
             const startResult = await startVideoAfterTranscriptCommit({
               temporary: isTemporaryConversation,
               persistPrompt: async () => {
-                requireImageMessagePersistence(
+                const saved = requireImageMessagePersistence(
                   await persistImageGenerationUserMessage({
                     conversationId: convId,
                     messageId: userMessageId,
                     content: prompt,
-                    ...(attachments ? { attachments } : {}),
+                    ...(videoOptions?.attachments ? { attachments: videoOptions.attachments } : {}),
                     getAuthToken,
                     updateMessage: updateOwnMessage,
                   }),
                 );
+                await storePictures(saved.messageId)();
               },
               persistPlaceholder: async () => {
                 const persisted = requireImageMessagePersistence(
@@ -4533,6 +4570,9 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                 authority.assertCurrent();
                 if (videoOptions?.inputImages) {
                   videoInputImagesRef.current.set(assistantMessageId, videoOptions.inputImages);
+                }
+                if (videoOptions?.files) {
+                  videoRequestFilesRef.current.set(assistantMessageId, videoOptions.files);
                 }
                 return startVideoGeneration(prompt, {
                   authority,
@@ -4731,7 +4771,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       captureSessionSnapshot,
       claimSendWindow,
       returnMediaRequest,
-      showRequestPictures,
+      storeRequestPictures,
       savedConversationIdOf,
       subscriptionTier,
       managedUsageSummary,
@@ -4814,11 +4854,17 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         return;
       }
       const { inputImages } = inputs;
+      const files = videoRequestFilesRef.current.get(messageId);
       videoInputImagesRef.current.delete(messageId);
+      videoRequestFilesRef.current.delete(messageId);
       handleGenerateVideo(userMessage.content, {
         authority,
         ...(inputImages ? { inputImages } : {}),
-        ...(userMessage.attachments?.length ? { attachments: userMessage.attachments } : {}),
+        ...(userMessage.attachments?.length
+          ? { attachments: userMessage.attachments }
+          : files
+            ? { files }
+            : {}),
         ...(typeof failed.videoModel === 'string' ? { modelId: failed.videoModel } : {}),
         ...(typeof failed.videoAspect === 'string' ? { aspectRatio: failed.videoAspect } : {}),
         ...(typeof failed.videoResolution === 'string'
