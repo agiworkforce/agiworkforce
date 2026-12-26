@@ -94,6 +94,13 @@ async function carryOut(runner: Runner, commit: string, times: DeployTimes): Pro
       `production serves ${named(previousSha)}, which holds the change`,
     );
   }
+  // A correction put live past main would be gone, so a person decides about it first.
+  if ((await git.contains(commit, previousSha)) !== true) {
+    return unstarted(
+      'failed',
+      `production serves ${named(previousSha)}, which is not part of ${named(commit)} and would be lost`,
+    );
+  }
 
   const options = { cwd: config.repository, env: operatorEnvironment(source) };
   const command = commandFor(deployCommand, commit);

@@ -27,7 +27,12 @@ async function handleList(request: NextRequest): Promise<NextResponse> {
   if (rateLimitResponse) return rateLimitResponse;
   const auth = await requireStaffCapability(request, 'levers.manage');
   return NextResponse.json(
-    { levers: await listPlatformLevers(auditViewerOf(auth.staff)) },
+    {
+      levers: await listPlatformLevers({
+        viewer: auditViewerOf(auth.staff),
+        holds: (capability) => actorHolds(auth, capability),
+      }),
+    },
     { headers: NO_STORE },
   );
 }
@@ -51,9 +56,7 @@ async function handleChange(request: NextRequest): Promise<NextResponse> {
     viewer: auditViewerOf(auth.staff),
     holds: (capability: Capability) => actorHolds(auth, capability),
   };
-  const stored = (await listPlatformLevers(actor.viewer)).find(
-    (entry) => entry.key === parsed.data.key,
-  );
+  const stored = (await listPlatformLevers(actor)).find((entry) => entry.key === parsed.data.key);
   const lever =
     parsed.data.action === 'set'
       ? await setPlatformLever(actor, parsed.data.key, parsed.data.setting, parsed.data.confirm)

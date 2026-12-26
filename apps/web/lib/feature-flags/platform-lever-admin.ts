@@ -45,6 +45,18 @@ export interface PlatformLeverView extends LeverResolution {
   lastChange: LastAuditedChange | null;
   /** The value a rollback would restore, when the last change recorded one. */
   rollbackTo: LeverSetting | null;
+  /** The directions this reader may not take, each with who may. */
+  refused: Partial<Record<LeverSetting, string>>;
+}
+
+type Holds = LeverActor['holds'];
+
+function refusedTo(lever: PlatformLever, holds: Holds): PlatformLeverView['refused'] {
+  return Object.fromEntries(
+    Object.entries(lever.needs ?? {}).flatMap(([setting, needed]) =>
+      holds(needed.capability) ? [] : [[setting, needed.refusal]],
+    ),
+  );
 }
 
 function asSetting(value: string | undefined): LeverSetting | null {
@@ -55,6 +67,7 @@ function present(
   lever: PlatformLever,
   stored: StoredLever,
   lastChange: LastAuditedChange | null,
+  holds: Holds,
 ): PlatformLeverView {
   const envRaw = lever.envValue();
   return {
@@ -69,17 +82,21 @@ function present(
     typedPhrase: lever.typedPhrase,
     lastChange,
     rollbackTo: asSetting(lastChange?.before[0]),
+    refused: refusedTo(lever, holds),
   };
 }
 
-export async function listPlatformLevers(viewer?: AuditViewer): Promise<PlatformLeverView[]> {
+export async function listPlatformLevers({
+  viewer,
+  holds,
+}: Pick<LeverActor, 'viewer' | 'holds'>): Promise<PlatformLeverView[]> {
   const keys = PLATFORM_LEVERS.map((lever) => lever.key);
   const [stored, lastChanges] = await Promise.all([
     Promise.all(keys.map((key) => readStoredLever(key))),
     readLastAuditedChanges(FLAG_CHANGED_EVENT, keys, undefined, viewer),
   ]);
   return PLATFORM_LEVERS.map((lever, index) =>
-    present(lever, stored[index] ?? 'unavailable', lastChanges.get(lever.key) ?? null),
+    present(lever, stored[index] ?? 'unavailable', lastChanges.get(lever.key) ?? null, holds),
   );
 }
 
@@ -158,7 +175,7 @@ export async function setPlatformLever(
     undefined,
     actor.viewer,
   );
-  return present(lever, setting, lastChanges.get(lever.key) ?? null);
+  return present(lever, setting, lastChanges.get(lever.key) ?? null, actor.holds);
 }
 
 /** Put a lever back to the value its last audited change replaced. */

@@ -136,6 +136,19 @@ describe('a deployment', () => {
     expect(calls('back.mjs')).toEqual([]);
   });
 
+  it('replaces nothing that was put live past main', async () => {
+    git(world.remote, 'branch', 'hotfix', before);
+    const tree = git(world.remote, 'rev-parse', `${commit}^{tree}`);
+    const hotfix = git(world.remote, 'commit-tree', tree, '-p', before, '-m', 'fix: urgent');
+    git(world.remote, 'update-ref', 'refs/heads/hotfix', hotfix);
+    production.serve(hotfix);
+    const runner = await world.runner(undefined, settings(tool('go.mjs', { moves: true })));
+    const outcome = await deploy(runner, { ...DEPLOYMENT, commitSha: commit }, QUICK);
+    expect(outcome).toMatchObject({ state: 'failed', servingSha: hotfix });
+    expect(outcome.evidence).toContain('would be lost');
+    expect(calls('go.mjs')).toEqual([]);
+  });
+
   it('takes nothing back when somebody put a newer commit live meanwhile', async () => {
     const newer = world.commitToMain({ 'src/b.js': 'export {};\n' }, 'feat: two');
     const go = tool('go.mjs', { moves: false });
