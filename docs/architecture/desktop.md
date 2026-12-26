@@ -198,6 +198,11 @@ handles (`electron/composerPicture.ts`), so the clipboard keeps what the person 
 held, macOS puts the picture on the clipboard itself; the shell attaches it and puts the earlier copy
 back. Only a picture that could not be attached stays on the clipboard, and a notification says so.
 
+While a question about stopping, quitting, updating or clearing the cache is open, computer use takes no
+step (`holdScreenWhileAsking` in `electron/runtime/computerUseSession.ts`): Escape and the mouse belong
+to the question then, so they can neither stop nor pause the run. Cancel lets the run go on from a fresh
+screenshot, and a yes takes the screen back before a waiting step is let go.
+
 The chats and tasks of the hosted page run on our servers, so only the page can stop them. Each page
 tells the shell which it has working, and which of those use this computer (`setRunningTurns`), when
 it opens and on every change. Stop Agents sends the host command `stop-running-turns` to every window

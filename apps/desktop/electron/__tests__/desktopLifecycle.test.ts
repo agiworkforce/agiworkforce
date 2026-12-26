@@ -270,15 +270,14 @@ vi.mock('../remote/remoteControlService', async (importOriginal) => ({
 
 let takenOver = false;
 let screenRunning = false;
-const withoutInputWatch = vi.fn((ask: () => Promise<unknown>, _options?: unknown) => ask());
+const holdScreenWhileAsking = vi.fn((ask: () => Promise<unknown>) => ask());
 const takeOverComputerUse = vi.fn(() => {
   takenOver = true;
 });
 vi.mock('../runtime/computerUseSession', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   computerUsePhase: () => (takenOver ? 'paused' : screenRunning ? 'active' : 'idle'),
-  withoutInputWatch: (ask: () => Promise<unknown>, options?: unknown) =>
-    withoutInputWatch(ask, options),
+  holdScreenWhileAsking: (ask: () => Promise<unknown>) => holdScreenWhileAsking(ask),
   configureComputerUse: vi.fn(),
   handBackComputerUse: vi.fn(() => {
     takenOver = false;
@@ -789,7 +788,7 @@ describe('quitting with work in flight', () => {
 
   it('asks before a quit that would end a computer use run, and Cancel leaves it running', async () => {
     screenRunning = true;
-    withoutInputWatch.mockClear();
+    holdScreenWhileAsking.mockClear();
     try {
       showMessageBox.mockResolvedValueOnce({ response: 0, checkboxChecked: false });
       const event = beforeQuit();
@@ -798,9 +797,7 @@ describe('quitting with work in flight', () => {
       expect(event.preventDefault).toHaveBeenCalled();
       const options = showMessageBox.mock.calls[0]?.at(-1) as { detail: string };
       expect(options.detail).toContain('Computer use is controlling your screen');
-      expect(withoutInputWatch).toHaveBeenCalledWith(expect.any(Function), {
-        releaseStopShortcut: true,
-      });
+      expect(holdScreenWhileAsking).toHaveBeenCalledTimes(1);
       expect(quit).not.toHaveBeenCalled();
       expect(takeOverComputerUse).not.toHaveBeenCalled();
     } finally {
@@ -920,6 +917,56 @@ describe('stopping agents', () => {
     (trayHandlers?.['onStopAll'] as () => void)();
     await settle();
     expect(interruptDeveloperTurn).toHaveBeenCalledWith('root-1', 'thread-1', 'turn-1');
+  });
+});
+
+describe('a question about the run while computer use works', () => {
+  beforeEach(() => {
+    showMessageBox.mockReset();
+    holdScreenWhileAsking.mockReset();
+    takeOverComputerUse.mockClear();
+    screenRunning = true;
+    takenOver = false;
+    emit({ type: 'runtime-stopped', message: 'reset' });
+  });
+  afterEach(() => {
+    holdScreenWhileAsking.mockImplementation((ask) => ask());
+    screenRunning = false;
+  });
+
+  it('takes the screen on a yes before a waiting step is let go', async () => {
+    const takenWhenAnswered: boolean[] = [];
+    holdScreenWhileAsking.mockImplementation(async (ask) => {
+      const answer = await ask();
+      takenWhenAnswered.push(takenOver);
+      return answer;
+    });
+    showMessageBox.mockResolvedValueOnce({ response: 0, checkboxChecked: false });
+    (trayHandlers?.['onStopAll'] as () => void)();
+    await settle();
+    expect(takeOverComputerUse).not.toHaveBeenCalled();
+
+    showMessageBox.mockResolvedValueOnce({ response: 1, checkboxChecked: false });
+    (trayHandlers?.['onStopAll'] as () => void)();
+    await settle();
+    expect(takenWhenAnswered).toEqual([false, true]);
+  });
+
+  it('holds the screen over both questions of Clear Cache and Restart', async () => {
+    holdScreenWhileAsking.mockImplementation((ask) => ask());
+    appHandlers.get('browser-window-focus')?.();
+    const cleared = vi.mocked(electron.session.fromPartition('').clearCache);
+    showMessageBox
+      .mockResolvedValueOnce({ response: 1, checkboxChecked: false })
+      .mockImplementationOnce(async () => {
+        expect(holdScreenWhileAsking.mock.settledResults[0]?.type).toBe('incomplete');
+        return { response: 0, checkboxChecked: false };
+      });
+    vi.mocked(installAppMenu).mock.calls.at(-1)?.[0].clearCacheAndRestart();
+    await settle();
+    expect(showMessageBox).toHaveBeenCalledTimes(2);
+    expect(takeOverComputerUse).not.toHaveBeenCalled();
+    expect(cleared).not.toHaveBeenCalled();
   });
 });
 

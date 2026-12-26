@@ -127,6 +127,7 @@ export async function runScreenAction(
   await reviewScreenStep(window, command, args);
   await gateClipboardKeys(window, command, args);
   await confirmApplicationsUnchanged(command, args, approved);
+  await confirmScreenStepStillWanted(command);
   try {
     await withoutInputWatch(action, { releaseStopShortcut: pressesStopKey(command, args) });
   } catch (error) {

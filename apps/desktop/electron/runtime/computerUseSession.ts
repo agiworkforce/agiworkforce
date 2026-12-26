@@ -75,6 +75,7 @@ let stopShortcutHeld = false;
 let quietTimer: ReturnType<typeof setTimeout> | null = null;
 let inputWatch: ReturnType<typeof setInterval> | null = null;
 let busy = 0;
+let openQuestions = 0;
 let lastSyntheticInputAt = 0;
 let inputWatchResumesAt = 0;
 let cursorBaseline: Electron.Point | null = null;
@@ -123,7 +124,7 @@ function announce(title: string, body: string): void {
 }
 
 function claimStopShortcut(): void {
-  if (stopShortcutHeld) return;
+  if (stopShortcutHeld || openQuestions > 0) return;
   try {
     stopShortcutHeld = globalShortcut.register(COMPUTER_USE_STOP_SHORTCUT, () => {
       stopComputerUse();
@@ -173,7 +174,7 @@ function touchQuietTimer(): void {
   if (quietTimer) clearTimeout(quietTimer);
   quietTimer = setTimeout(() => {
     quietTimer = null;
-    if (held.size > 0 || phase === 'paused') touchQuietTimer();
+    if (held.size > 0 || phase === 'paused' || openQuestions > 0) touchQuietTimer();
     else endRun('finished');
   }, QUIET_RUN_LIMIT_MS);
   quietTimer.unref?.();
@@ -289,8 +290,14 @@ export function refuseScreenStepEarly(): void {
   }
 }
 
+function screenIsWithUser(): boolean {
+  return phase === 'paused' || openQuestions > 0;
+}
+
 async function awaitHandBack(command: string): Promise<void> {
-  const outcome = await holdUntilHandedBack();
+  let outcome: HeldOutcome;
+  do outcome = await holdUntilHandedBack();
+  while (outcome === 'resume' && screenIsWithUser());
   touchQuietTimer();
   if (outcome === 'stopped') throw new ComputerUseRefused('paused', STOPPED_MESSAGE);
   if (outcome === 'finished') throw new ComputerUseRefused('paused', FINISHED_MESSAGE);
@@ -307,15 +314,15 @@ export async function enterScreenStep(
 ): Promise<void> {
   refuseScreenStepEarly();
   touchQuietTimer();
-  if (phase === 'paused') await awaitHandBack(command);
-  else if (phase === 'idle') beginRun(window);
+  if (screenIsWithUser()) await awaitHandBack(command);
+  if (phase === 'idle') beginRun(window);
   await matchClipboardToGrant();
 }
 
 export async function confirmScreenStepStillWanted(command: string): Promise<void> {
   if (stopped) throw new ComputerUseRefused('paused', STOPPED_MESSAGE);
   if (phase === 'idle') throw new ComputerUseRefused('paused', FINISHED_MESSAGE);
-  if (phase === 'paused') await awaitHandBack(command);
+  if (screenIsWithUser()) await awaitHandBack(command);
 }
 
 export async function withoutInputWatch<T>(
@@ -332,6 +339,25 @@ export async function withoutInputWatch<T>(
     lastSyntheticInputAt = Date.now();
     cursorBaseline = null;
     if (released && phase === 'active') claimStopShortcut();
+  }
+}
+
+/**
+ * Asks the person something about the run itself, such as whether to stop it.
+ * Escape and the mouse belong to the question, so they cannot stop or pause the
+ * run; the run therefore takes no step until every such question is answered.
+ * An answer that ends the run does so inside `ask`, before a step is let go.
+ */
+export async function holdScreenWhileAsking<T>(ask: () => Promise<T>): Promise<T> {
+  openQuestions += 1;
+  try {
+    return await withoutInputWatch(ask, { releaseStopShortcut: true });
+  } finally {
+    openQuestions -= 1;
+    if (openQuestions === 0) {
+      if (phase === 'active') resumeRun();
+      else if (phase === 'idle') settleHeld('resume');
+    }
   }
 }
 
@@ -360,7 +386,7 @@ export function stopComputerUse(): ComputerUseStatus {
   withdrawGrant('computer.use', GLOBAL_SCOPE);
   stopComputerUseHelper();
   recordDesktopEvent({ domain: 'desktop_control', outcome: 'refused', cause: 'cancelled' });
-  if (phase !== 'idle') endRun('stopped');
+  if (phase !== 'idle' || held.size > 0) endRun('stopped');
   else hooks.onChange();
   return computerUseStatus();
 }
@@ -378,10 +404,16 @@ export function takeOverComputerUse(): ComputerUseStatus {
 
 export function handBackComputerUse(): ComputerUseStatus {
   if (phase !== 'paused') return computerUseStatus();
-  const owed = resumeOwed && held.size === 0;
-  resumeOwed = false;
   phase = 'active';
   pausedBy = null;
+  resumeRun();
+  return computerUseStatus();
+}
+
+/** The person had the screen, so what the last picture showed may be gone. */
+function resumeRun(): void {
+  const owed = resumeOwed && held.size === 0;
+  resumeOwed = false;
   forgetLastFrame();
   lastSyntheticInputAt = Date.now();
   inputWatchResumesAt = lastSyntheticInputAt + USER_LET_GO_MS;
@@ -391,13 +423,12 @@ export function handBackComputerUse(): ComputerUseStatus {
   touchQuietTimer();
   hooks.onChange();
   if (owed) hooks.onResumeOwed(driver);
-  return computerUseStatus();
 }
 
 export function finishComputerUse(window: BrowserWindow | null): ComputerUseStatus {
   if (driver && window && driver !== window) return computerUseStatus();
   if (phase === 'paused') return computerUseStatus();
-  if (phase !== 'idle' || stopped) endRun('finished');
+  if (phase !== 'idle' || stopped || held.size > 0) endRun('finished');
   return computerUseStatus();
 }
 

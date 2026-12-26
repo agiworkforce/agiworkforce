@@ -115,7 +115,7 @@ From reading the code. Not a test result.
 - Renderer recovery: first fault reloads on the same page when it is ours; a second within 30 seconds shows the crash screen; an unresponsive page is only acted on after 10 seconds (rendererRecovery.ts:23, :42, :63; main.ts:895-940).
 - Faults are counted in desktop telemetry as domain 'crash' (main.ts:903).
 - Offline and 5xx recovery screens exist (main.ts:1296, :1314).
-- Quit guard asks before quitting with live agent turns, AGI Code turns, a computer use run, local commands or an active phone remote session (apps/desktop/electron/quitGuard.ts, main.ts).
+- Quit guard asks before quitting with live agent turns, AGI Code turns, a computer use run, local commands or an active phone remote session (apps/desktop/electron/quitGuard.ts, main.ts). Computer use takes no step while the question is open (runtime/computerUseSession.ts).
 - Test files cover the lifecycle pieces (desktopLifecycle.test.ts, windowLifecycle.test.ts, rendererRecovery.test.ts).
 
 **Incomplete**

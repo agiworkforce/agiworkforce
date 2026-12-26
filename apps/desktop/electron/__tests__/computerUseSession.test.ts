@@ -46,11 +46,15 @@ vi.mock('../runtime/systemPermissions', async (importOriginal) => ({
   systemPermissionStatus: vi.fn(() => 'granted'),
 }));
 
+const electron = await import('electron');
 const {
+  computerUsePhase,
   configureComputerUse,
+  confirmScreenStepStillWanted,
   enterScreenStep,
   finishComputerUse,
   handBackComputerUse,
+  holdScreenWhileAsking,
   stopComputerUse,
   takeOverComputerUse,
 } = await import('../runtime/computerUseSession');
@@ -122,5 +126,110 @@ describe('stopping computer use', () => {
 
     expect(revokePermission).not.toHaveBeenCalled();
     expect(onChange).toHaveBeenCalledOnce();
+  });
+});
+
+describe('a question about the run while it works', () => {
+  const stopKeyHeld = (): boolean => {
+    const { register, unregister } = electron.globalShortcut;
+    const last = (calls: number[]): number => calls.at(-1) ?? 0;
+    return (
+      last(vi.mocked(register).mock.invocationCallOrder) >
+      last(vi.mocked(unregister).mock.invocationCallOrder)
+    );
+  };
+  /** The state of a step once everything that could settle it has run. */
+  const watch = (step: Promise<unknown>) => {
+    const seen = { state: 'waiting' };
+    step.then(
+      () => (seen.state = 'admitted'),
+      (error: Error) => (seen.state = error.message),
+    );
+    return seen;
+  };
+  const openQuestion = (onConfirm: () => void = () => undefined) => {
+    let answer = (_confirmed: boolean): void => undefined;
+    const closed = holdScreenWhileAsking(async () => {
+      const confirmed = await new Promise<boolean>((resolve) => (answer = resolve));
+      if (confirmed) onConfirm();
+      return confirmed;
+    });
+    return {
+      answer: async (confirmed: boolean) => {
+        answer(confirmed);
+        await closed;
+        await vi.advanceTimersByTimeAsync(0);
+      },
+    };
+  };
+
+  beforeEach(async () => {
+    vi.useFakeTimers();
+    finishComputerUse(null);
+    await enterScreenStep(null, 'computer_click');
+  });
+  afterEach(() => {
+    handBackComputerUse();
+    finishComputerUse(null);
+    vi.useRealTimers();
+  });
+
+  it('lets no step through until it is answered, and Cancel keeps the run and its stop key', async () => {
+    const question = openQuestion();
+    const click = watch(enterScreenStep(null, 'computer_click'));
+    const look = watch(enterScreenStep(null, 'computer_screenshot'));
+    const approved = watch(confirmScreenStepStillWanted('computer_type'));
+
+    await vi.advanceTimersByTimeAsync(5 * 60_000);
+    expect([click.state, look.state, approved.state]).toEqual(['waiting', 'waiting', 'waiting']);
+    expect(stopKeyHeld()).toBe(false);
+    expect(computerUsePhase()).toBe('active');
+
+    await question.answer(false);
+    expect(computerUsePhase()).toBe('active');
+    expect(stopKeyHeld()).toBe(true);
+    expect(look.state).toBe('admitted');
+    expect(click.state).toContain('Take a fresh screenshot');
+    expect(approved.state).toContain('Take a fresh screenshot');
+    await expect(enterScreenStep(null, 'computer_click')).resolves.toBeUndefined();
+  });
+
+  it('keeps waiting steps out when the answer takes the screen back or ends the run', async () => {
+    const question = openQuestion(takeOverComputerUse);
+    const look = watch(enterScreenStep(null, 'computer_screenshot'));
+    await question.answer(true);
+    expect(computerUsePhase()).toBe('paused');
+    expect(look.state).toBe('waiting');
+    expect(stopKeyHeld()).toBe(false);
+
+    finishComputerUse(null);
+    stopComputerUse();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(look.state).toContain('stopped computer use');
+  });
+
+  it('waits for the last of two questions, also when the screen is handed back between them', async () => {
+    const first = openQuestion();
+    const second = openQuestion();
+    const look = watch(enterScreenStep(null, 'computer_screenshot'));
+    await second.answer(false);
+    takeOverComputerUse();
+    handBackComputerUse();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(look.state).toBe('waiting');
+    expect(stopKeyHeld()).toBe(false);
+    await first.answer(false);
+    expect(look.state).toBe('admitted');
+  });
+
+  it('starts no run behind the question either', async () => {
+    finishComputerUse(null);
+    const question = openQuestion();
+    const look = watch(enterScreenStep(null, 'computer_screenshot'));
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(computerUsePhase()).toBe('idle');
+    await question.answer(false);
+    expect(look.state).toBe('admitted');
+    expect(computerUsePhase()).toBe('active');
   });
 });
