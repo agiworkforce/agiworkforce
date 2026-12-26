@@ -249,7 +249,7 @@ From reading the code. Not a test result.
 | Owner left the workspace | Event fires nothing; a warning logs why | trigger-ingest.ts:122-148 |
 | Routine paused, expired, at run limit or credit cap | Delivery marked filtered with the reason, no retry | trigger-fire.ts:107-118 |
 | Triggered run fails | Delivery marked dead with the reason. The run is not repeated, because it may already have acted | trigger-fire.ts; trigger-fire.test.ts |
-| A run waits for approval | New events still start runs until the request expires. They stop when its triggers are turned off, its chat is deleted or archived, or its plan or credit cap refuses it | schedule-service.ts (pausedOnlyForRunApproval); migration 0502 |
+| A run waits for approval | New events still start runs until the request expires. They stop when its triggers are turned off, its chat is deleted or archived, or its plan or credit cap refuses it | schedule-service.ts (pausedOnlyForRunApproval); migration 0504 |
 | Gmail watch failed or lapsed | Row shows notice; 'Register watch' button; CLI 'triggers watch' | schedules/triggers.rs:267-295; mobile 'Register mailbox watch' |
 | Offline in the app | not handled in the code beyond request errors | not handled in the code |
 

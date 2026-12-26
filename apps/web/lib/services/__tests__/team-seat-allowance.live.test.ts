@@ -14,7 +14,7 @@ type UsageLimitPromotionServiceModule =
 
 /**
  * One paid Team seat, many people, against real PostgreSQL with the whole chain
- * (0498). Every case rolls back.
+ * (0500). Every case rolls back.
  */
 const connectionString = allowOnlyTestDatabase(process.env['AGI_PAY_PER_USE_TEST_DATABASE_URL']);
 

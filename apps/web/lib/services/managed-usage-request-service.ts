@@ -902,7 +902,7 @@ function reservationError(decision: string): ManagedUsageRequestError {
   }
 }
 
-/** A new member's seat has no plan usage left, because of who held it before (0498). */
+/** A new member's seat has no plan usage left, because of who held it before (0500). */
 const SEAT_ALLOWANCE_DECISION = 'organization_seat_allowance';
 
 type PlanLimitWindow =
@@ -1027,7 +1027,7 @@ async function withUsageCreditsState(
   return refined;
 }
 
-/** The refusals the organization admission hook (0436, 0498) makes, each one audited. */
+/** The refusals the organization admission hook (0436, 0500) makes, each one audited. */
 const ORGANIZATION_REFUSALS: ReadonlySet<string> = new Set([
   SEAT_ALLOWANCE_DECISION,
   'organization_spend_cap',
@@ -1284,7 +1284,7 @@ async function recordAttemptOutcome(
   }
 }
 
-/** Covers a database without 0495, where a row does not take its key as it is written. */
+/** Covers a database without 0497, where a row does not take its key as it is written. */
 async function attributeToApiKey(
   db: DatabaseAdapter,
   userId: string,

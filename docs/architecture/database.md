@@ -204,7 +204,7 @@ The chain in `apps/web/db/neon/` is append-only and checksummed. `scripts/lib/ne
 records each applied file with its SHA-256 checksum in `public.schema_migrations` and takes a
 Postgres advisory lock while applying, so two runners cannot interleave. Each file runs in one
 transaction. The exception is a file marked `-- non-transactional: <why>`, which may only drop and
-build indexes `CONCURRENTLY`, so a large table keeps taking writes (0489 is the pattern); if one fails,
+build indexes `CONCURRENTLY`, so a large table keeps taking writes (0491 is the pattern); if one fails,
 it is not recorded and the next run starts it over. A change is the next
 numbered file, never an edit to an applied one, not even to a comment. A correction to the prose
 inside an applied migration is recorded in `apps/web/db/neon/CORRECTIONS.md` instead.

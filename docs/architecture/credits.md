@@ -36,9 +36,9 @@ nothing, and waiting until all of it has left would keep people away from usage 
 A seat keeps its allowance when it changes hands. A new member starts with a full one until everyone
 the Team subscription funds in the period, people who left included, has used twice what its seats
 include; from then on people who joined in that period wait for the next one or use credits of their
-own (`managed_usage_organization_admission_microusd`, 0498). A plan that ends early, by a refund, a
+own (`managed_usage_organization_admission_microusd`, 0500). A plan that ends early, by a refund, a
 lost dispute or a cancellation, closes its usage period at once, and bought and given credits move to
-the period open next (`end_plan_credit_period`, 0498).
+the period open next (`end_plan_credit_period`, 0500).
 
 | plan         | 5-hour   | weekly   | monthly           |
 | ------------ | -------- | -------- | ----------------- |

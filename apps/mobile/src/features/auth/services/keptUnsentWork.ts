@@ -61,10 +61,13 @@ function eraseKept(kept: KeptUnsentWork): void {
   /* eslint-disable @typescript-eslint/no-require-imports */
   const { listDraftAttachmentUris } =
     require('@/src/features/chat/draftStore') as typeof import('@/src/features/chat/draftStore');
+  const { listFeedbackPictureUris } =
+    require('@/services/feedbackQueue') as typeof import('@/services/feedbackQueue');
   const { clearPickerCopies } =
     require('@/src/features/media/pickerCache') as typeof import('@/src/features/media/pickerCache');
   /* eslint-enable @typescript-eslint/no-require-imports */
-  void clearPickerCopies(listDraftAttachmentUris()).catch((error: unknown) => {
+  const waiting = [...listDraftAttachmentUris(), ...listFeedbackPictureUris()];
+  void clearPickerCopies(waiting).catch((error: unknown) => {
     console.warn('[auth] Files of expired drafts could not be removed:', error);
   });
 }

@@ -133,7 +133,7 @@ First run: seen in part 2026-12-25 (the header, the review card, the three-dot m
 | 16 | Loading | Click the AGI icon in the toolbar | "Checking your AGI Cloud account…" first, then the greeting; nothing else jumps | 25 s |
 | 17 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 18 | Repeated press | Click the three-dot button | The menu with "Log out" | 2 s |
-| 19 | Repeated press | Click "Log out" | The row becomes "Yes, log out", with "Log out of AGI here and on the web app? Your saved autofill profile on this device is removed." and "Cancel" | 2 s |
+| 19 | Repeated press | Click "Log out" | The row becomes "Yes, log out", with "Log out of AGI here and on the web app? Your saved autofill profile and any report you have not sent are removed from this device." and "Cancel" | 2 s |
 | 20 | Repeated press | Click "Cancel" | "Log out" again; still signed in | 2 s |
 | 21 | Session ends while idle | Set up SESSION-END | The panel changes by itself to "Sign in to chat"; the old messages are gone | 15 s |
 | 22 | Session ends while idle | Rapid-click "Sign in" | One new tab only | 5 s |

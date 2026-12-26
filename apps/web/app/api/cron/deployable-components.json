@@ -90,8 +90,8 @@
     {
       "name": "drain-background-jobs",
       "role": "queue-drain",
-      "version": "1.1.0",
-      "produces": [],
+      "version": "1.2.0",
+      "produces": ["improvement"],
       "consumes": [
         "notifications",
         "email",
@@ -101,13 +101,19 @@
         "research",
         "event-triggers",
         "media-generation",
-        "mcp-tasks"
+        "mcp-tasks",
+        "improvement"
       ],
       "inFlightWork": {
         "holds": "Jobs claimed for the length of this invocation's drain budget.",
         "recovery": "lease-expiry"
       },
       "changelog": [
+        {
+          "version": "1.2.0",
+          "date": "2026-12-26",
+          "change": "Runs one tick of the product improvement engine before the drain (expired work, planning, finished watches, reporter notices) and claims the improvement queue it fills."
+        },
         {
           "version": "1.1.0",
           "date": "2026-09-18",

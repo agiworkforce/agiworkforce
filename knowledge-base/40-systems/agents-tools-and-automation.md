@@ -120,7 +120,7 @@ Notes. The Rust agent-core engine does no I/O: it schedules tool calls (sub-agen
 |---|---|---|
 | Account approval policy | table:user_settings, `settings` JSON, namespace `tool-approvals`, key `defaultPolicy` | Read fresh each request and resume (tool-approval-policy.ts:44-63) |
 | Saved connector tool levels | connector tool permissions, per user and org, plus per-conversation grants | allow, ask, deny (connector-tool-permissions.ts) |
-| Approval checkpoints and runs | table:cloud_agent_runs, table:cloud_agent_events (migration 0061) | 24 h expiry; three days after a run ends, the hourly `reap-agent-runs` joins its streamed text pieces into whole passages (cloud-agent-run-reaper.ts, migration 0493) |
+| Approval checkpoints and runs | table:cloud_agent_runs, table:cloud_agent_events (migration 0061) | 24 h expiry; three days after a run ends, the hourly `reap-agent-runs` joins its streamed text pieces into whole passages (cloud-agent-run-reaper.ts, migration 0495) |
 | Work plans | table:work_plans, table:work_plan_steps, table:work_plan_revisions | max 32 steps |
 | Schedules and runs | table:scheduled_tasks, table:scheduled_task_runs (0009, 0057), table:agent_approval_requests | RLS forced; a unique (task, idempotency key) stops double runs |
 | Triggers | table:event_triggers, table:event_trigger_events | deliveries deduped |

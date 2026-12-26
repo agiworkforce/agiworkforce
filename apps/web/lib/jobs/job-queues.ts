@@ -123,6 +123,19 @@ export const JOB_QUEUE_POLICIES = {
     retainDeadDays: 30,
   },
   /**
+   * Reading one report and matching it to known problems, and one notice to a person
+   * whose problem was fixed. Few at a time: each spends the company's own money.
+   */
+  improvement: {
+    maxConcurrency: 3,
+    maxAttempts: 5,
+    backoffBaseSeconds: 60,
+    backoffMaxSeconds: 3_600,
+    leaseSeconds: 90,
+    retainFinishedDays: 7,
+    retainDeadDays: 30,
+  },
+  /**
    * Ending a live voice session at the provider once its funded time is up,
    * and finishing its settlement. Short backoff: every minute a session runs
    * unfunded is paid for by the company.
@@ -173,6 +186,8 @@ export const JOB_KINDS = {
   'webhooks.identity-account-status': 'webhooks',
   'voice.funding-check': 'voice',
   'mcp-tasks.poll': 'mcp-tasks',
+  'improvement.analyze-report': 'improvement',
+  'improvement.notify-reporter': 'improvement',
 } as const satisfies Record<string, JobQueueName>;
 
 export type JobKind = keyof typeof JOB_KINDS;

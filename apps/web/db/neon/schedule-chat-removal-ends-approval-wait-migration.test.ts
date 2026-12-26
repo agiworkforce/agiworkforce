@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-const FILE = '0502_schedule_chat_removal_ends_approval_wait';
+const FILE = '0504_schedule_chat_removal_ends_approval_wait';
 const migration = fs.readFileSync(path.resolve(import.meta.dirname, `${FILE}.sql`), 'utf8');
 const reversal = fs.readFileSync(
   path.resolve(import.meta.dirname, `down/${FILE}.down.sql`),

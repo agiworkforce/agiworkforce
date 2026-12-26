@@ -4,13 +4,13 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 The extension's settings page: permissions and sites, options, keys, theme, shortcuts, account, privacy, Desktop and help. Schedules on the same page are in [answers-artifacts-and-files.md](answers-artifacts-and-files.md). Do "Set up for this file" of [install-sign-in-and-panel.md](install-sign-in-and-panel.md) and of [page-control-and-approvals.md](page-control-and-approvals.md) first.
 
 ## Covers
 
-`window:chrome/options`, `window:chrome/managed-site-policy`, `panel:chrome/all-sites-row`, `panel:chrome/appearance-section`, `panel:chrome/approval-history-section`, `panel:chrome/blocked-sites-section`, `panel:chrome/data-handling-section-build-toggle-row`, `panel:chrome/data-handling-section-build-link-row`, `panel:chrome/desktop-pairing-rows`, `panel:chrome/destinations`, `panel:chrome/history-access-row`, `panel:chrome/keyboard-shortcut-rows`, `panel:chrome/logout-control`, `panel:chrome/microphone-section`, `panel:chrome/notifications-row`, `panel:chrome/preference-rows-create-in-page-assistant-row`, `panel:chrome/preference-rows-create-dictation-language-row`, `panel:chrome/read-aloud-row`, `panel:chrome/shortcuts-section-create-shortcuts-section`, `panel:chrome/shortcuts-section-build-recording-rows`, `panel:chrome/site-permission-policy`, `panel:chrome/options-build-page`, `panel:chrome/options-refresh-allowlist`
+`window:chrome/options`, `window:chrome/managed-site-policy`, `panel:chrome/all-sites-row`, `panel:chrome/appearance-section`, `panel:chrome/approval-history-section`, `panel:chrome/blocked-sites-section`, `panel:chrome/data-handling-section-build-toggle-row`, `panel:chrome/data-handling-section-build-link-row`, `panel:chrome/desktop-pairing-rows`, `panel:chrome/destinations`, `panel:chrome/history-access-row`, `panel:chrome/keyboard-shortcut-rows`, `panel:chrome/logout-control`, `panel:chrome/microphone-section`, `panel:chrome/notifications-row`, `panel:chrome/preference-rows-create-in-page-assistant-row`, `panel:chrome/preference-rows-create-dictation-language-row`, `panel:chrome/read-aloud-row`, `panel:chrome/shortcuts-section-create-shortcuts-section`, `panel:chrome/shortcuts-section-build-recording-rows`, `panel:chrome/site-permission-policy`, `panel:chrome/options-build-page`, `panel:chrome/options-refresh-allowlist`, `panel:chrome/report-form-create-report-section`, `panel:chrome/report-form-secondary-button`, `panel:chrome/report-form-refused-row`
 
 "Open settings" below means: click the three-dot button in the panel, then "Extension settings". The page is titled "AGI Extension settings" with "Permissions", "Shortcuts", "Options", "Account" and "Help" at the left.
 
@@ -257,7 +257,7 @@ First run: seen in part 2026-12-25 (the signed-out cards)
 | 9 | Click "Sign in" under "Account" | "Opening…", a local sign-in tab, and the button reads "Check sign-in" | 5 s |
 | 10 | Set up SIGN-IN lane-chrome, in that tab | "Signed in to AGI Cloud." | 30 s |
 | 11 | Switch to the settings tab | The same page | 2 s |
-| 12 | Click "Check sign-in" | "Checking…" then a "Log out" row with "Sign out of AGI in this browser. This also signs you out of the AGI web app, and removes your saved autofill profile from this device." | 10 s |
+| 12 | Click "Check sign-in" | "Checking…" then a "Log out" row with "Sign out of AGI in this browser. This also signs you out of the AGI web app, and removes your saved autofill profile and unsent reports from this device." | 10 s |
 | 13 | Click "Open" beside "Plan and usage" | The usage page of the local site in a new tab | 10 s |
 | 14 | Close that tab | Settings | 2 s |
 | 15 | Click "Open" beside "Memory" | The memory settings of the local site | 10 s |
@@ -267,7 +267,7 @@ First run: seen in part 2026-12-25 (the signed-out cards)
 | 19 | Click "Save profile" | "Saved" for two seconds | 5 s |
 | 20 | Click "Delete profile" | "Click again to delete" and "Click again to erase every saved profile field from this device. It cannot be recovered." | 2 s |
 | 21 | Click "Click again to delete" | "Deleted from this device" and the fields are empty | 5 s |
-| 22 | Click "Log out" | "Yes, log out", "Cancel" and "Log out of AGI here and on the web app? Your saved autofill profile on this device is removed." | 2 s |
+| 22 | Click "Log out" | "Yes, log out", "Cancel" and "Log out of AGI here and on the web app? Your saved autofill profile and any report you have not sent are removed from this device." | 2 s |
 | 23 | Click "Cancel" | "Log out" again. A log out that fails would read "Could not log out. Try again." | 2 s |
 | 24 | Look | A "Computer Use, Cloud Auth" box with "Paste Clerk JWT here…" is only in a development build; this build has none | 2 s |
 
@@ -328,7 +328,7 @@ Take a screenshot, and write the step number, what you saw word for word and the
 
 ## Flow CHROME-OPTIONS-05: Desktop pairing, help and diagnostics
 
-Covers: `panel:chrome/desktop-pairing-rows`, `panel:chrome/options-build-page`, `window:chrome/managed-site-policy`
+Covers: `panel:chrome/desktop-pairing-rows`, `panel:chrome/options-build-page`, `panel:chrome/report-form-create-report-section`, `panel:chrome/report-form-secondary-button`, `panel:chrome/report-form-refused-row`, `window:chrome/managed-site-policy`
 
 First run: to confirm
 
@@ -344,7 +344,7 @@ First run: to confirm
 | 1 | Look | "Not paired" and "Pair with Desktop" | 3 s |
 | 2 | Click "Pair with Desktop" | "Pairing…" then "Pairing failed" with a reason and "Retry Pairing" | 30 s |
 | 3 | Click "Retry Pairing" | The same outcome | 30 s |
-| 4 | Click "Help" at the left | "Help center" / "Open help center", "Documentation" / "Open documentation", "Contact support" / "Open support" and "Export diagnostics" / "Export" | 3 s |
+| 4 | Click "Help" at the left | "Help center" / "Open help center", "Documentation" / "Open documentation", "Contact support" / "Open support", "Report a problem" / "Write a report" and "Export diagnostics" / "Export" | 3 s |
 | 5 | Click "Open help center" | The local help page | 10 s |
 | 6 | Close that tab | Settings | 2 s |
 | 7 | Click "Open documentation" | The local docs page | 10 s |
@@ -352,33 +352,55 @@ First run: to confirm
 | 9 | Click "Open support" | The local support page | 10 s |
 | 10 | Close that tab | Settings | 2 s |
 | 11 | Click "Export" | "Preparing…", a downloaded file and a line that sums it up | 30 s |
-| 12 | Click "Account" at the top right of the page | The "Account" cards again | 3 s |
+| 12 | Click "Write a report" | A form with "Kind" on "Something is broken", "What happened, or what would you like?" with the cursor in it, a ticked "Attach diagnostics", "What is in the diagnostics", a line that starts "Every report also says which versions of the extension and Chrome you use", and "Send report" | 3 s |
+| 13 | Click "What is in the diagnostics" | A list with each value by name, such as "Extension version", "Browser and system", "Language", "Time zone" and "Window size" | 3 s |
+| 14 | Click the list "Kind" | "Something is broken", "An idea or a request" and "Something else" | 2 s |
+| 15 | Choose "An idea or a request" | It is selected | 2 s |
+| 16 | Type `QA extension report` in the large box | The words are in the box | 3 s |
+| 17 | Click "Send report" | "Sending…" then "Thank you. Your report reached the team." and the box is empty | 30 s |
+| 18 | Click "Account" at the top right of the page | The "Account" cards again | 3 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 13 | Loading | Set up GATE-SLOW | "Network gate: Slow" | 2 s |
-| 14 | Loading | Click "Help" | The card | 3 s |
-| 15 | Loading | Click "Export" | "Preparing…" with the button greyed out | 30 s |
-| 16 | Loading | Set up GATE-NORMAL | "Network gate: Normal" | 2 s |
-| 17 | Repeated press | Rapid-click "Export" | One file | 20 s |
-| 18 | Session ends while idle | Set up SESSION-END | The page is unchanged | 15 s |
-| 19 | Session ends mid-action | Click "Export" | "Sign in first, the bundle is redacted on the server." | 10 s |
-| 20 | Session ends mid-action | Set up SIGN-IN lane-chrome | Signed in | 30 s |
-| 21 | Input limits | Look | Without a pairing code there is nothing to type | 2 s |
-| 22 | Empty | Look | With no Desktop the card holds only "Not paired" and the button | 2 s |
-| 23 | Error | Set up GATE-FAILING | "Network gate: Server errors" | 2 s |
-| 24 | Error | Click "Export" | A failure line in words; no file | 30 s |
-| 25 | Error | Set up GATE-NORMAL | "Network gate: Normal" | 2 s |
-| 26 | Offline | Set up GATE-OFFLINE | "Network gate: No connection" | 2 s |
-| 27 | Offline | Click "Export" | "No diagnostics file was saved. Check your connection and export again." | 30 s |
-| 28 | Offline | Set up GATE-NORMAL | "Network gate: Normal" | 2 s |
-| 29 | Refresh | Reload | "Not paired" again | 10 s |
+| 19 | Loading | Set up GATE-SLOW | "Network gate: Slow" | 2 s |
+| 20 | Loading | Click "Help" | The card | 3 s |
+| 21 | Loading | Click "Export" | "Preparing…" with the button greyed out | 30 s |
+| 22 | Loading | Set up GATE-NORMAL | "Network gate: Normal" | 2 s |
+| 23 | Repeated press | Rapid-click "Export" | One file | 20 s |
+| 24 | Session ends while idle | Set up SESSION-END | The page is unchanged | 15 s |
+| 25 | Session ends mid-action | Click "Export" | "Sign in first, the bundle is redacted on the server." | 10 s |
+| 26 | Session ends mid-action | Set up SIGN-IN lane-chrome | Signed in | 30 s |
+| 27 | Input limits | Look | Without a pairing code there is nothing to type | 2 s |
+| 28 | Empty | Look | With no Desktop the card holds only "Not paired" and the button | 2 s |
+| 29 | Error | Set up GATE-FAILING | "Network gate: Server errors" | 2 s |
+| 30 | Error | Click "Export" | A failure line in words; no file | 30 s |
+| 31 | Error | Set up GATE-NORMAL | "Network gate: Normal" | 2 s |
+| 32 | Offline | Set up GATE-OFFLINE | "Network gate: No connection" | 2 s |
+| 33 | Offline | Click "Export" | "No diagnostics file was saved. Check your connection and export again." | 30 s |
+| 34 | Offline | Set up GATE-NORMAL | "Network gate: Normal" | 2 s |
+| 35 | Input limits | Click "Help" | "Report a problem" | 3 s |
+| 36 | Input limits | Click "Write a report" | The form | 3 s |
+| 37 | Input limits | Type three spaces in the large box | The box holds only spaces | 2 s |
+| 38 | Input limits | Click "Send report" | "Describe what happened first." | 3 s |
+| 39 | Error | Set up GATE-FAILING | "Network gate: Server errors" | 2 s |
+| 40 | Error | Type `QA failing report` in the large box | The words are in the box | 2 s |
+| 41 | Error | Click "Send report" | "Your report could not be sent right now. It is saved in this browser and goes out by itself.", and under the form "A report is saved in this browser and waiting to be sent." with "Send now" | 30 s |
+| 42 | Error | Set up GATE-NORMAL | "Network gate: Normal" | 2 s |
+| 43 | Error | Click "Send now" | The waiting line is gone | 30 s |
+| 44 | Offline | Set up GATE-OFFLINE | "Network gate: No connection" | 2 s |
+| 45 | Offline | Type `QA offline report` in the large box | The words are in the box | 2 s |
+| 46 | Offline | Click "Send report" | "Your report could not be sent right now. It is saved in this browser and goes out by itself." | 30 s |
+| 47 | Offline | Set up GATE-NORMAL | "Network gate: Normal" | 2 s |
+| 48 | Offline | Click "Send now" | The waiting line is gone | 30 s |
+| 49 | Session ends mid-action | Look | A report written signed out waits while an account is signed in, with "A report you wrote while signed out is waiting." and "Send with my account". When an attempt got no answer, it also says that the team may already have it and that sending can leave a second copy | 3 s |
+| 50 | Error | Look | A report the server refused later stays under the form with "AGI did not accept this report.", your words, "Send again" and "Delete", which becomes "Yes, delete it" beside a line that the words cannot be recovered. One that could not be sent for 14 days leaves a line with its date and "OK". BLOCKED: the gate cannot make these | 3 s |
+| 51 | Refresh | Reload | "Not paired" again | 10 s |
 
 ### Pass
 
-Pairing without Desktop says why, each help button opens its local page and Export saves one file or says why not.
+Pairing without Desktop says why, each help button opens its local page, a report is sent once or kept until it can go, and Export saves one file or says why not.
 
 ### Fail
 

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-const name = '0496_github_linked_account';
+const name = '0498_github_linked_account';
 const sql = readFileSync(join(__dirname, `${name}.sql`), 'utf8');
 const down = readFileSync(join(__dirname, 'down', `${name}.down.sql`), 'utf8');
 const executable = sql
@@ -17,7 +17,7 @@ const COLUMNS = [
   ['github_install_authorizations', 'verified_github_login text'],
 ] as const;
 
-describe('0496 the GitHub account a link was made with', () => {
+describe('0498 the GitHub account a link was made with', () => {
   it('adds nullable columns with no default, so no row is rewritten or backfilled', () => {
     for (const [table, column] of COLUMNS) {
       expect(executable).toMatch(

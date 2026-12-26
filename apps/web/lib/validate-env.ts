@@ -1490,6 +1490,23 @@ const CONFIG_KEY_DESCRIPTORS: readonly ConfigKeyDescriptor[] = [
     description:
       'the planned maintenance window the product announces 72 hours ahead and during, as start/end',
   }),
+  published('PRODUCT_IMPROVEMENT_ENABLED', {
+    type: 'boolean',
+    owner: 'apps/web/lib/improvement',
+    defaultValue: '0',
+    requiredIn: [],
+    validate: isBooleanish,
+    description:
+      'break-glass for the product improvement engine: 0 stops it whatever the console says',
+  }),
+  secret('IMPROVEMENT_RUNNER_TOKEN', {
+    type: 'string',
+    owner: 'apps/web/lib/improvement',
+    defaultValue: null,
+    requiredIn: [],
+    validate: minimumLength(32),
+    description: 'what an engineering runner authenticates with; unset, no runner is admitted',
+  }),
   published('SUPPORT_AGENT_ENABLED', {
     type: 'boolean',
     owner: 'apps/web/lib/support',

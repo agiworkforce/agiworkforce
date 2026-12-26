@@ -212,7 +212,7 @@ same daily run empties it: past the thirty day window, and once no active hold
 covers the project, its name, description, instructions, icon, metadata and chat
 defaults are cleared (`apps/web/lib/server/retention/deleted-projects.ts`). The
 sync sends none of that text from the moment of deletion, and the memories of
-the project are deleted with it by a trigger on `user_projects` (0491).
+the project are deleted with it by a trigger on `user_projects` (0493).
 
 ## Related
 

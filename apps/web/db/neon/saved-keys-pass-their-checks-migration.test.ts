@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-const FILE = '0503_saved_keys_pass_their_checks';
+const FILE = '0505_saved_keys_pass_their_checks';
 const neonDir = path.resolve(import.meta.dirname);
 const read = (file: string) => fs.readFileSync(path.join(neonDir, file), 'utf8');
 const migration = read(`${FILE}.sql`);

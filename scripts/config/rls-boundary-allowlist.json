@@ -83,7 +83,7 @@
     },
     {
       "path": "apps/web/app/api/feedback/route.ts",
-      "reason": "feedback is reachable from Local mode with no cloud account, so user_id is nullable by design and a null owner cannot satisfy any WITH CHECK: a signed-out report is a plain insert with no user id that reads nothing back. A signed-in caller's report, and every response rating write and removal (a rating needs a signed-in caller), run under RLS through createClaimedUserScopedDb bound to the verified user id, and getNeonDb there is the schema-owner pool that SET ROLE app_rls needs"
+      "reason": "response ratings only: every rating write and removal needs a signed-in caller and runs under RLS through createClaimedUserScopedDb bound to the verified user id; getNeonDb there is the schema-owner pool that SET ROLE app_rls needs. Reports are stored by lib/server/feedback-intake.ts"
     },
     {
       "path": "apps/web/lib/github-install-app-return.ts",
@@ -111,7 +111,7 @@
     },
     {
       "path": "apps/web/app/api/mobile/feedback/route.ts",
-      "reason": "feedback is reachable from Local mode with no cloud account, so user_id is nullable by design and a null owner cannot satisfy any WITH CHECK; the insert carries the server-derived user id and reads nothing back"
+      "reason": "getNeonDb there only checks that a conversation the sender chose to include is theirs, constrained by the server-derived user id; the report is stored by lib/server/feedback-intake.ts"
     },
     {
       "path": "apps/web/app/api/mobile/iap/catalog/route.ts",
@@ -408,6 +408,18 @@
     {
       "path": "apps/web/lib/server/session-sightings.ts",
       "reason": "runs no statement on notifications itself (the scanner matched the name of the notice module it imports): it hands the service connection to the sign-in notice writers for the account whose session was just verified, or whose one-time desktop code was just redeemed, and every row they read or write is bound by that user id"
+    },
+    {
+      "path": "apps/web/app/api/admin/improvement/reports/route.ts",
+      "reason": "staff list of the reports people sent about the product, behind requireStaffCapability feedback.read (a 404 to anyone else) and spanning every account by design; support case text is added only for tickets.manage, and each page that quotes a person is recorded as data_accessed"
+    },
+    {
+      "path": "apps/web/lib/server/feedback-intake.ts",
+      "reason": "the one writer of product feedback for /api/feedback and /api/mobile/feedback. A signed-in report is written under RLS through createClaimedUserScopedDb bound to the verified user id. A signed-out report has no owner to satisfy a WITH CHECK, so it is inserted on the owner connection with a null user id and reads back only the id of its own row, or of the signed-out row that carries the same client_report_id. The owner connection is also passed to queueReportAnalysis with that id"
+    },
+    {
+      "path": "apps/web/app/api/cron/drain-background-jobs/route.ts",
+      "reason": "the platform's job drain behind the cron secret; it reaches notifications only by importing the support alert dispatcher (lib/support/notifications), which sends alerts of every account's cases by design and reads each by its own id"
     }
   ]
 }

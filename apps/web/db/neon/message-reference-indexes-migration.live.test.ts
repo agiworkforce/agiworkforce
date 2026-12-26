@@ -5,7 +5,7 @@ import { createDatabaseClient, type DatabaseAdapter } from '@agiworkforce/data-l
 vi.mock('server-only', () => ({}));
 
 /**
- * 0489 against PostgreSQL: whatever refers to a chat, a message, a file, or one of the many things
+ * 0491 against PostgreSQL: whatever refers to a chat, a message, a file, or one of the many things
  * a chat makes, is found by index when that row is deleted. A partial index counts only when it
  * leaves out nothing but nulls, because the delete looks for every row that refers to it. The test
  * only reads the catalogue.
@@ -24,7 +24,7 @@ afterAll(async () => {
 });
 
 // llm-guardrail-allow: needs AGI_LIVE_DATABASE_URL at a migrated Postgres, which ci.yml js-verify sets for its test step; it only reads the catalogue.
-describe.skipIf(!connectionString)('references that deleting a chat has to look up (0489)', () => {
+describe.skipIf(!connectionString)('references that deleting a chat has to look up (0491)', () => {
   it('has an index that starts with the column of each of them', async () => {
     const references = await db.query<{ reference: string; indexed: boolean }>(
       `select con.conrelid::regclass || '.' || col.attname as reference,

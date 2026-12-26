@@ -21,7 +21,7 @@ import {
 } from '@/lib/server/organization-encryption-keys';
 
 /**
- * 0503 against PostgreSQL: a workspace key and a passkey saved through the
+ * 0505 against PostgreSQL: a workspace key and a passkey saved through the
  * services that save them in production. The fixture database holds the full
  * chain; rows are committed under a fresh account and removed afterwards.
  */
@@ -75,7 +75,7 @@ function unsignedJwtFor(subject: string): string {
 }
 
 // llm-guardrail-allow: requires a local disposable _test database holding the full chain; its rows are removed.
-describe.skipIf(!connectionString)('keys saved on a real database (0503)', () => {
+describe.skipIf(!connectionString)('keys saved on a real database (0505)', () => {
   beforeEach(async () => {
     userId = `saved-keys-${randomUUID()}`;
     await db.execute(`insert into public.profiles (id) values ($1)`, [userId]);

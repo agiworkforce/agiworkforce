@@ -71,6 +71,7 @@ import {
 import { createDataHandlingSection } from './features/options/data-handling-section';
 import { createAppearanceSection } from './features/options/appearance-section';
 import { exportExtensionDiagnostics } from './features/diagnostics';
+import { createReportSection } from './features/feedback/report-form';
 import { SITE_ALLOWLIST_STORAGE_KEY } from './background/policy';
 import { loadSitePolicyInput } from './features/site-policy/store';
 import {
@@ -1273,7 +1274,7 @@ const SECTION_HINTS: Readonly<Record<string, string>> = {
   'opt-account': 'Who is signed in on this browser',
   'opt-preferences': 'Details AGI may type into forms',
   'opt-privacy': 'What AGI can reach and what it keeps',
-  'opt-help': 'Guides, contact and diagnostics',
+  'opt-help': 'Guides, contact, reports and diagnostics',
 };
 
 /** The rows people look for most, each with a picture of what it switches. */
@@ -2231,6 +2232,7 @@ function buildPage(): void {
     );
     helpSection.appendChild(row);
   }
+  helpSection.appendChild(createReportSection().element);
 
   const diagnosticsRow = el('div', { class: 'opt-row' });
   const diagnosticsLeft = el('div');

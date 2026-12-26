@@ -71,7 +71,6 @@
     "media/video/cancel",
     "media/video/status",
     "mobile/agent-status",
-    "mobile/feedback",
     "portal",
     "projects/[id]/export",
     "releases/[target]/[version]",

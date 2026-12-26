@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-const name = '0500_governance_reads_ask_for_permissions';
+const name = '0502_governance_reads_ask_for_permissions';
 const sql = readFileSync(join(__dirname, `${name}.sql`), 'utf8');
 const down = readFileSync(join(__dirname, 'down', `${name}.down.sql`), 'utf8');
 
@@ -16,7 +16,7 @@ const POLICIES = [
   ['organization_key_rewrap_runs', 'organization_key_rewrap_runs_admin_read', 'admin.policy.view'],
 ] as const;
 
-describe('0500 the governance reads ask for a permission', () => {
+describe('0502 the governance reads ask for a permission', () => {
   it.each(POLICIES)('%s stays a read for app_rls, on %s with %s', (table, policy, permission) => {
     const statement = new RegExp(
       `create policy ${policy}\\s+on public\\.${table} for select to app_rls\\s+using \\(([^;]*)\\);`,

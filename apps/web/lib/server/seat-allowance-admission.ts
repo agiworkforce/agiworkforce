@@ -12,7 +12,7 @@ const PREMIUM_SEAT_SETTING = 'agi.premium_seat_allowance_microusd';
 const USER_ID_ARGUMENT = '$1::text';
 
 /**
- * Tells admission (0498) what one Standard and one Premium seat include in a
+ * Tells admission (0500) what one Standard and one Premium seat include in a
  * period, so that it can hold a seat that changes hands to its allowance. The
  * values are transaction-local and set in the statement that reserves: the
  * function's first argument is made to depend on them, so Postgres evaluates

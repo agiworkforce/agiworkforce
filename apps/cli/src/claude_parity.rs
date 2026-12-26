@@ -192,25 +192,10 @@ pub fn handle_shared_command(
         "/route" => ParityCommandResult::SystemMessage(session.routing_profile(arg)),
         "/replay" => ParityCommandResult::SystemMessage(render_replay()),
         "/insights" => ParityCommandResult::SystemMessage(render_insights(session)),
-        "/feedback" | "/bug" if arg.trim().is_empty() => {
-            ParityCommandResult::SystemMessage(crate::cloud::feedback::USAGE.to_string())
-        }
-        "/feedback" | "/bug" => {
-            let request = arg.trim();
-            let feature = (command == "/feedback")
-                .then(|| request.strip_prefix("feature "))
-                .flatten();
-            ParityCommandResult::Feedback {
-                kind: if command == "/bug" {
-                    crate::cloud::feedback::FeedbackKind::Bug
-                } else if feature.is_some() {
-                    crate::cloud::feedback::FeedbackKind::Feature
-                } else {
-                    crate::cloud::feedback::FeedbackKind::Feedback
-                },
-                message: feature.unwrap_or(request).trim().to_string(),
-            }
-        }
+        "/feedback" | "/bug" => match crate::cloud::feedback::requested(&command, arg) {
+            Some((kind, message)) => ParityCommandResult::Feedback { kind, message },
+            None => ParityCommandResult::SystemMessage(crate::cloud::feedback::USAGE.to_string()),
+        },
         "/advisor" => ParityCommandResult::NotHandled,
         "/team-onboarding" => ParityCommandResult::SystemMessage(render_team_onboarding()),
         "/terminal-setup" | "/shell-setup" => {

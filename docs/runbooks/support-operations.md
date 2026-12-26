@@ -50,7 +50,12 @@ including requests wrapped in product or error terminology. Answers must have
 real retrieved citations and pass the existing grounding checks. Program source
 is refused even when an answer names a real citation. Missing documentation,
 malformed answers and provider failures keep the existing help or human-handoff
-path. Actions remain proposals behind the existing confirmation flow.
+path. Actions remain proposals behind the existing confirmation flow, and a
+cancellation card is prepared only when the customer asks to cancel or says yes
+to our offer of it. What a reply says was done, is fixed, is released or will
+happen needs a stored event or a check about the very payment, problem or case it
+names (`apps/web/lib/support/agent/turn/claim-evidence.ts`); without one it is
+written once more and then withheld.
 
 The published support prompt remains at its existing stable version; version 2
 is still internal in the release ledger and requires its separate evaluation
@@ -190,8 +195,12 @@ in the product.
   `lost` is `password`, `email` or `factor`). It is CSRF-checked, rate limited
   and bot-challenged, and always answers 202 so it does not reveal which
   addresses have accounts. For an account that exists and does not have
-  Advanced Account Security on, it opens a case owned by the account, with the
-  requester's contact address; nothing is mailed to that address. Only the CEO can remove a second factor or replace the sign-in
+  Advanced Account Security on, it opens a case about the account, with the
+  requester's contact address; nothing is mailed to that address. The case belongs
+  to the requester: whoever is signed in to the account, who may have taken it over,
+  cannot list, read, answer, close or export it (`ownedBy` in
+  `apps/web/lib/support/tickets/store.ts`), and the requester follows it through the
+  emailed link. Only the CEO can remove a second factor or replace the sign-in
   email, from the desk's Actions on that case
   (`apps/web/app/api/support/staff/tickets/[ticketId]/recovery/route.ts`); each
   ends every signed-in session and every device sign-in (command line, editor,
@@ -372,17 +381,27 @@ release's blockers are checked against the week's High and Critical reports
 before it ships (`audit/blockers/`). Incidents are announced on `/status` and
 handled by `incident-response.md`, not answered report by report.
 
-**What each surface sends today.** Engineering owners for the gaps are the
-surface engineers; the change each needs is in the right-hand column.
+**A report is stored once.** A client that gives a report an id keeps it until
+the server has answered, so a repeat after a lost answer finds the first row and
+makes no second row, picture or email (`feedback.client_report_id`, migration
+0489). A client that sends no id is stored each time. `written_at` holds when
+the person wrote the report, up to 14 days before `created_at` for one that
+waited in a browser or an app. A picture that private storage does not take is
+lost and the report is kept; the sender is told. A report written under one
+account is refused for another (`written_by` in `POST /api/feedback`: 401 when
+nobody is signed in, 409 for somebody else), so it waits for its author.
 
-| Surface     | In-product report                                                               | Diagnostics attached to it                                    | Missing                                                                                                                                                                              |
-| ----------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Web         | Account menu, Get help, Send feedback; Settings, Help ticket                    | Bundle behind a switch, screenshot, version, page             | Nothing for the Free launch                                                                                                                                                          |
-| AGI Desktop | Help menu, Send Feedback opens the web form                                     | As web                                                        | Bundle surface reads `web`, not `desktop`                                                                                                                                            |
-| AGI Mobile  | Settings, Report App Issue (Cloud: `/api/mobile/feedback`; Local: the mail app) | Build, OS, device class, app mode                             | Send `diagnostics` from `apps/mobile/src/features/settings/diagnostics/diagnosticsBundle.ts` behind a switch                                                                         |
-| CLI         | `/bug` and `/feedback` post to `/api/feedback`                                  | Version and platform only                                     | Send `metadata.type` (`bug`, `feature`, `general`) and the `agi doctor` bundle from `apps/cli/src/diagnostics_bundle.rs` after asking; without `type` a CLI bug report is not mailed |
-| VS Code     | Code: Help, Send feedback                                                       | Version, editor and OS; Export diagnostics is a separate file | Send `metadata.type` and the exported bundle with the report in `apps/extension-vscode/src/features/feedback/submitFeedback.ts`                                                      |
-| Chrome      | Options, Contact support opens `/support`; Export diagnostics saves a file      | None in a report                                              | An in-extension report posting to `/api/feedback` with `source: 'chrome'`, `type` and the bundle from `apps/extension/src/features/diagnostics/index.ts`                             |
+**What each surface sends today.** A change a surface still needs is in the
+right-hand column.
+
+| Surface     | In-product report                                                                                                                  | Diagnostics attached to it                                                           | Missing |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ------- |
+| Web         | Account menu, Get help, Send feedback; Settings, Help, Report a bug; waits when offline                                            | Bundle behind a switch, screenshot, the build's commit as `web-<commit>`, page       | Nothing |
+| AGI Desktop | Help menu, Send Feedback opens the web form, sent as `source: desktop`                                                             | As web, with the app's version, OS, OS version and architecture in `metadata.client` | Nothing |
+| AGI Mobile  | Settings, Report App Issue (Cloud: `/api/feedback`; older builds: `/api/mobile/feedback`; Local: the mail app); waits when offline | Build, OS, device model; bundle behind a switch; picture                             | Nothing |
+| CLI         | `/bug`, `/feedback` and `/feedback feature`; waits when offline                                                                    | Version, OS and architecture; `/bug` adds the bundle unless `--no-diagnostics`       | Nothing |
+| VS Code     | Code: Help, Send feedback; waits when offline                                                                                      | Version, editor, OS and architecture; bundle with a bug report                       | Nothing |
+| Chrome      | Options, Report a problem; waits when offline                                                                                      | Version, OS and architecture; bundle behind a switch                                 | Nothing |
 
 ## 11. The support desk: the model in one paragraph
 
@@ -438,8 +457,9 @@ shows the live counts. `/operator/support` (the retired live-wait queue) redirec
 
 - Your first public reply on a case takes the conversation from the assistant and, if nobody is
   assigned, assigns it to you. Take over does the same without a reply.
-- Return to assistant gives the conversation back: the assistant answers the customer's next
-  messages, and the case stays open with no response deadline until it is resolved or the customer
+- Return to assistant gives the conversation back: the assistant answers at once what the customer
+  asked and nobody has answered, a question its own answer was cut off from when you took over
+  included, and then their next messages. The case stays open with no response deadline until it is resolved or the customer
   asks for a person again. It asks for confirmation first. Taking the case back gives it a new
   deadline.
 - Access recovery and account appeals never go back to the assistant: the requester may not be the
@@ -527,16 +547,21 @@ by it. An unreadable setting deletes nothing.
   `blocked` means this deployment cannot send email.
 - **A case is missing from a view**: check its status and `waiting_on`; returned-to-assistant cases
   have no deadline and are only in All open.
+- **A staff alert was not sent**: `suppressed` with `not_waiting_for_support` or `case_finished`
+  means support had answered, handed back or finished the case before the alert could go out. If
+  the customer waits again, the alert is queued again.
 - **"Someone else changed this case"** is expected when two people edit at once; check and repeat.
 
-## 19. Known limits (2026-12-13)
+## 19. Known limits (2026-12-26)
 
 - Bounces and complaints: nothing in the repository records provider bounces or complaints, so a
   bounced address is skipped only if the provider's own suppression refuses the send (recorded as
   a final `failed`). Not verified.
-- The sweep runs once a day (the deployment's cron schedule); the desk's Overdue view is live, but
-  the overdue alert email can lag by up to a day. New-case alerts and reply emails are sent right
-  after the request that queued them.
+- Overdue alerts and repeats of a failed send go out with the background job drain, every five
+  minutes, so an overdue alert can lag by that much; the desk's Overdue view is live. New-case,
+  customer-waiting and refund alerts and reply emails are sent right after the request that queued
+  them. A failed send is tried again after 1, 4, 16 and 64 minutes. One that was blocked because
+  email was not configured is sent once it is, for up to 7 days.
 - The inbox shows the plan from the customer's own subscription; the case panel's plan and usage
   come from the entitlement owner, so a Team seat member shows their seat's plan only there.
 - A service-down report is not detected automatically; a specialist sets the priority to urgent.

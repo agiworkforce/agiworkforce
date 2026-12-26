@@ -9,7 +9,7 @@ const MICROUSD_PER_CREDIT_SETTING = 'agi.microusd_per_credit';
 const USER_ID_ARGUMENT = '$1::text';
 
 /**
- * Tells admission (0495) whose request this is, transaction-local and in the
+ * Tells admission (0497) whose request this is, transaction-local and in the
  * statement that reserves: the API key that sent it, whose project limit then
  * applies, or the request it runs inside, whose key it takes over. The limit
  * was applied when that request was admitted, so it does not stop what the

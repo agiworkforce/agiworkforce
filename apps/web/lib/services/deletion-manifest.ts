@@ -187,6 +187,8 @@ const OPERATIONAL_RECORD = [
   'github_install_authorizations',
   'github_installations',
   'identities',
+  'improvement_issues',
+  'improvement_tasks',
   'legal_holds',
   'legal_hold_custodians',
   'live_voice_admissions',

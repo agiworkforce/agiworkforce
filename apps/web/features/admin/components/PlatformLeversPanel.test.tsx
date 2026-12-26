@@ -43,6 +43,7 @@ const PURGE = {
   typedPhrase: { on: 'purge soft-deleted data' },
   lastChange: null,
   rollbackTo: null,
+  refused: {},
 };
 
 const CHECKOUT = {
@@ -109,6 +110,16 @@ describe('PlatformLeversPanel', () => {
     expect(
       (within(checkout).getByRole('button', { name: /Roll back/ }) as HTMLButtonElement).disabled,
     ).toBe(true);
+  });
+
+  it('says who may turn a lever on, and offers nothing that would be refused', async () => {
+    http.requestJson.mockResolvedValue({
+      levers: [{ ...SUPPORT, refused: { on: 'Only the CEO can switch this on.' } }],
+    });
+    render(<PlatformLeversPanel />);
+    const support = await waitFor(() => lever('Automated support answers'));
+    expect(within(support).getByText('Only the CEO can switch this on.')).toBeTruthy();
+    expect(within(support).queryByRole('button')).toBeNull();
   });
 
   it('asks for the typed phrase before the purge can be turned on, and sends it', async () => {

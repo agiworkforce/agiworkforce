@@ -10,7 +10,7 @@ import {
 } from '@/lib/server/shared-content-handover';
 
 /**
- * 0490 against PostgreSQL: what is left of an agent for the person who built it
+ * 0492 against PostgreSQL: what is left of an agent for the person who built it
  * once they are out of the workspace. The fixture database holds the full chain
  * and every case rolls back; the reads and writes under test run as app_rls.
  */
@@ -96,7 +96,7 @@ const ADD_FILE = `insert into public.user_agent_files
    values ($1, $2, 'policy.md', 'text/markdown', 'added', '${FILE_HASH}', 5)`;
 
 // llm-guardrail-allow: requires a local disposable _test database holding the full chain; every case rolls back.
-describe.skipIf(!connectionString)('an agent after its builder left the workspace (0490)', () => {
+describe.skipIf(!connectionString)('an agent after its builder left the workspace (0492)', () => {
   it('leaves a current member with everything they built, in the workspace and out of it', async () => {
     await inWorkspace(async ({ tx, agentId, organizationId }) => {
       for (const scope of [organizationId, '']) {

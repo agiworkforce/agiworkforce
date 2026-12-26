@@ -19,6 +19,7 @@ import {
 
 import { bumpConversationAccessEpoch, requestStartsAssistant } from './access-token';
 import { SupportConversationError } from './errors';
+import { storedHandover } from './stored-handover';
 import {
   appendConversationEvent,
   appendCustomerMessage,
@@ -101,14 +102,14 @@ export async function sendCustomerMessage(input: {
   });
 
   const after = await requireOwned(input.ownerSessionKey, input.conversationId);
-  const lease =
-    !stored.replayed &&
-    requestStartsAssistant({
-      viaAccessLink: input.viaAccessLink,
-      ownerUserId: after.owner_user_id,
-    })
-      ? await claimAssistantTurn(db, input.conversationId)
-      : null;
+  // A retried send claims too: the first try may have stored the message and died before its
+  // own claim. A message already answered leaves nothing to claim.
+  const lease = requestStartsAssistant({
+    viaAccessLink: input.viaAccessLink,
+    ownerUserId: after.owner_user_id,
+  })
+    ? await claimAssistantTurn(db, input.conversationId)
+    : null;
   const conversation = lease
     ? await requireOwned(input.ownerSessionKey, input.conversationId)
     : after;
@@ -145,6 +146,8 @@ export async function escalateConversation(input: {
     );
   }
 
+  const learned = await storedHandover(getNeonDb(), input.conversationId);
+  const category = input.category ?? learned.category;
   const opened = await getNeonDb().transaction(async (tx) => {
     await lockConversation(tx, input.conversationId);
     if (!input.userId && input.contactEmail) {
@@ -156,8 +159,11 @@ export async function escalateConversation(input: {
     return openOrReopenCase(tx, {
       conversationId: input.conversationId,
       escalationReason: input.reason,
-      ...(input.category ? { category: input.category } : {}),
-      handover: SupportCaseHandoverSchema.parse(input.details ? { issue: input.details } : {}),
+      ...(category ? { category } : {}),
+      handover: SupportCaseHandoverSchema.parse({
+        ...learned.handover,
+        ...(input.details ? { issue: input.details } : {}),
+      }),
       productSurface: (before.product_surface as SupportProductSurface | null) ?? null,
       actor: { kind: 'customer', userId: input.userId },
       diagnostics: input.diagnostics,

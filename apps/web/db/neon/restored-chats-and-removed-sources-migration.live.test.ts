@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { createDatabaseClient, type DatabaseAdapter } from '@agiworkforce/data-layer';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-/** 0492 against PostgreSQL. Every case runs in a transaction it rolls back. */
+/** 0494 against PostgreSQL. Every case runs in a transaction it rolls back. */
 const connectionString = process.env['AGI_LIVE_DATABASE_URL'] ?? '';
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 
@@ -93,7 +93,7 @@ async function indexed(tx: DatabaseAdapter, userId: string): Promise<string[]> {
 }
 
 // llm-guardrail-allow: needs AGI_TEST_LIVE_FILE_STORAGE_LOCK=1 and a loopback AGI_LIVE_DATABASE_URL with the migrated schema.
-describe.skipIf(!live)('0492 what comes back with a chat, and what goes with a source', () => {
+describe.skipIf(!live)('0494 what comes back with a chat, and what goes with a source', () => {
   it.each([
     ['archived and unarchived', 'archived = true', 'archived = false'],
     ['deleted and restored', 'deleted_at = now()', 'deleted_at = null'],

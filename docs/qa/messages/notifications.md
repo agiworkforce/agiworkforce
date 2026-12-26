@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 The bell and its list, the browser's permission, and every notice the product raises with its title. Mail is in `messages/emails.md`. Notices that need money, a device or a fault are marked BLOCKED where the local stack cannot make them.
 
@@ -28,6 +28,7 @@ The bell and its list, the browser's permission, and every notice the product ra
 - `push:web/video-completion-notice-deliver-video-completion-notice`
 - `push:web/chat-reply-notification-notify-chat-reply-ready`
 - `push:web/product-update-notification-push-announcement`
+- `push:web/notify-reporter-job-push`
 - `push:web/push-notification-fan-out-push`
 - `push:web/send-usage-reset-reminder-usage-reset-reminder-step`
 - `notification:web/slack-assistant-publish-outcome`
@@ -196,7 +197,7 @@ Take a screenshot of the whole window, and write the step number, what you saw w
 
 ## Flow MSG-NOTIFY-03: Notices and pushes about work
 
-Covers: `notification:web/agent-notification-notify-agent-run-event`, `push:web/agent-notification-notify-agent-run-event`, `notification:web/agent-notification-notify-research-report-settled`, `push:web/agent-notification-notify-research-report-settled`, `notification:web/agent-notification-notify-cloud-code-turn-event`, `push:web/agent-notification-notify-cloud-code-turn-event`, `notification:web/agent-notification-notify-local-code-session-event`, `push:web/agent-notification-notify-local-code-session-event`, `notification:web/schedule-notification-notify-schedule-completed`, `push:web/schedule-notification-notify-schedule-completed`, `notification:web/video-completion-notice-deliver-video-completion-notice`, `push:web/video-completion-notice-deliver-video-completion-notice`, `push:web/chat-reply-notification-notify-chat-reply-ready`, `push:web/product-update-notification-push-announcement`, `push:web/push-notification-fan-out-push`, `push:web/send-usage-reset-reminder-usage-reset-reminder-step`, `notification:web/slack-assistant-publish-outcome`, `notification:web/trigger-ingest-announce-event-run-cap`, `notification:web/oauth-access-notify-reconnect-required`, `notification:web/plugin-submissions-id-handle-post`
+Covers: `notification:web/agent-notification-notify-agent-run-event`, `push:web/agent-notification-notify-agent-run-event`, `notification:web/agent-notification-notify-research-report-settled`, `push:web/agent-notification-notify-research-report-settled`, `notification:web/agent-notification-notify-cloud-code-turn-event`, `push:web/agent-notification-notify-cloud-code-turn-event`, `notification:web/agent-notification-notify-local-code-session-event`, `push:web/agent-notification-notify-local-code-session-event`, `notification:web/schedule-notification-notify-schedule-completed`, `push:web/schedule-notification-notify-schedule-completed`, `notification:web/video-completion-notice-deliver-video-completion-notice`, `push:web/video-completion-notice-deliver-video-completion-notice`, `push:web/chat-reply-notification-notify-chat-reply-ready`, `push:web/product-update-notification-push-announcement`, `push:web/notify-reporter-job-push`, `push:web/push-notification-fan-out-push`, `push:web/send-usage-reset-reminder-usage-reset-reminder-step`, `notification:web/slack-assistant-publish-outcome`, `notification:web/trigger-ingest-announce-event-run-cap`, `notification:web/oauth-access-notify-reconnect-required`, `notification:web/plugin-submissions-id-handle-post`
 
 First run: to confirm
 
@@ -224,27 +225,28 @@ First run: to confirm
 | 12 | Look | A video ends with "Your video is ready" ("Open the chat to watch it."), "Your video did not finish" or "Your video could not be confirmed". BLOCKED | 3 s |
 | 13 | Look | "Your AGI usage limit has reset" when a window you asked to be told about reopens. Use `window-nearly-full` and wait, or BLOCKED | 3 s |
 | 14 | Look | "Reconnect" and a connector's name; "A Slack message is waiting for your approval" (or another kind of item); "Event-triggered tasks reached the hourly limit" or "Event-triggered tasks reached the daily limit"; a plugin review result; a product announcement push. BLOCKED without those services | 3 s |
+| 15 | Look | When a problem you reported is fixed and released in your app, the bell says "A fix for a problem you reported is out" with its subject, "is in" the app, and "If it still happens, say so in Settings, Help."; a request reads "Something you asked for is here". A click opens Settings, "Help". A phone that takes product updates also gets the push. BLOCKED: needs a released fix | 3 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 15 | Loading | Set up GATE-SLOW and repeat steps 4 to 6 | The popup comes after the answer, not before | 120 s |
-| 16 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
-| 17 | Repeated press | Click the bell after step 8 | One notice per run, never two | 10 s |
-| 18 | Session ends while idle | Set up SESSION-REVOKED while a task is due | No push shows the task's content to a signed-out browser. Write what arrived | 200 s |
-| 19 | Session ends mid-action | Set up SIGN-IN premium, start `QA long` | The chat page | 90 s |
-| 20 | Session ends mid-action | Set up SESSION-END | No push opens another account's chat | 90 s |
-| 21 | Input limits | Type a task name `QA <b>سلام😀` and let it run | The push shows it as typed | 200 s |
-| 22 | Empty | Type `QA short` | The words stand in the field | 2 s |
-| 23 | Empty | Press Return and stay on the chat page | No popup for a reply you are watching | 30 s |
-| 24 | Error | Type `QA error` | The words stand in the field | 2 s |
-| 25 | Error | Press Return | Your message shows | 5 s |
-| 26 | Error | Switch to another tab | No "Reply ready" popup; back on the chat there is an error row | 90 s |
-| 27 | Error | Set up GATE-FAILING, then GATE-NORMAL | No flood of notices afterwards | 60 s |
-| 28 | Offline | Set up BROWSER-OFFLINE while a task runs | Nothing arrives | 200 s |
-| 29 | Offline | Set up BROWSER-ONLINE | The bell lists the finished run once | 30 s |
-| 30 | Refresh | Reload | The same notices | 20 s |
+| 16 | Loading | Set up GATE-SLOW and repeat steps 4 to 6 | The popup comes after the answer, not before | 120 s |
+| 17 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
+| 18 | Repeated press | Click the bell after step 8 | One notice per run, never two | 10 s |
+| 19 | Session ends while idle | Set up SESSION-REVOKED while a task is due | No push shows the task's content to a signed-out browser. Write what arrived | 200 s |
+| 20 | Session ends mid-action | Set up SIGN-IN premium, start `QA long` | The chat page | 90 s |
+| 21 | Session ends mid-action | Set up SESSION-END | No push opens another account's chat | 90 s |
+| 22 | Input limits | Type a task name `QA <b>سلام😀` and let it run | The push shows it as typed | 200 s |
+| 23 | Empty | Type `QA short` | The words stand in the field | 2 s |
+| 24 | Empty | Press Return and stay on the chat page | No popup for a reply you are watching | 30 s |
+| 25 | Error | Type `QA error` | The words stand in the field | 2 s |
+| 26 | Error | Press Return | Your message shows | 5 s |
+| 27 | Error | Switch to another tab | No "Reply ready" popup; back on the chat there is an error row | 90 s |
+| 28 | Error | Set up GATE-FAILING, then GATE-NORMAL | No flood of notices afterwards | 60 s |
+| 29 | Offline | Set up BROWSER-OFFLINE while a task runs | Nothing arrives | 200 s |
+| 30 | Offline | Set up BROWSER-ONLINE | The bell lists the finished run once | 30 s |
+| 31 | Refresh | Reload | The same notices | 20 s |
 
 ### Pass
 

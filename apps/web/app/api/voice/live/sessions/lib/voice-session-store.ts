@@ -134,7 +134,7 @@ interface VoiceSessionRow {
   backend_usage: Record<string, StoredBackendUsage> | null;
 }
 
-/** One entry of voice_sessions.backend_usage (0494), keyed by the provider's response or search id. */
+/** One entry of voice_sessions.backend_usage (0496), keyed by the provider's response or search id. */
 interface StoredBackendUsage {
   i?: number;
   o?: number;

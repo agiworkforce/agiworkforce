@@ -4,7 +4,7 @@ import { createDatabaseClient, type DatabaseAdapter } from '@agiworkforce/data-l
 type NeonDbModule = typeof import('@/lib/server/neon-db');
 
 /**
- * 0496 against PostgreSQL, through the statement that links an installation.
+ * 0498 against PostgreSQL, through the statement that links an installation.
  * The fixture database holds the full chain and every case rolls back.
  */
 const connectionString = process.env['AGI_LEDGER_CONCURRENCY_TEST_DATABASE_URL'];
@@ -60,7 +60,7 @@ async function linkedAccount(tx: DatabaseAdapter) {
 }
 
 // llm-guardrail-allow: requires a local disposable _test database holding the full chain; every case rolls back.
-describe.skipIf(!connectionString)('a GitHub link names the account that made it (0496)', () => {
+describe.skipIf(!connectionString)('a GitHub link names the account that made it (0498)', () => {
   it('records the account, and replaces it when the installation changes hands', async () => {
     await expect(
       db.transaction(async (tx) => {
