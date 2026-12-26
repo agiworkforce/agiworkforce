@@ -1,6 +1,10 @@
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+type SecurityAuditModule = typeof import('@/lib/security-audit');
+type CouncilActionsModule = typeof import('@/lib/council/actions');
+type CouncilStoreModule = typeof import('@/lib/council/store');
+
 const mocks = vi.hoisted(() => ({
   scoped: vi.fn(),
   access: vi.fn(),
@@ -14,16 +18,16 @@ vi.mock('@/lib/rate-limit', () => ({ withRateLimit: vi.fn(async () => null) }));
 vi.mock('@/lib/server/rls-db', () => ({ getUserScopedDb: mocks.scoped }));
 vi.mock('@/lib/csrf', () => ({ requireCsrfToken: vi.fn(async () => null) }));
 vi.mock('@/lib/security-audit', async (actual) => ({
-  ...(await actual<typeof import('@/lib/security-audit')>()),
+  ...(await actual<SecurityAuditModule>()),
   recordAuditEvent: mocks.audit,
 }));
 vi.mock('@/lib/council/access', () => ({ readCouncilAccess: mocks.access }));
 vi.mock('@/lib/council/actions', async (actual) => ({
-  ...(await actual<typeof import('@/lib/council/actions')>()),
+  ...(await actual<CouncilActionsModule>()),
   applyCouncilAction: mocks.act,
 }));
 vi.mock('@/lib/council/store', async (actual) => ({
-  ...(await actual<typeof import('@/lib/council/store')>()),
+  ...(await actual<CouncilStoreModule>()),
   loadCouncil: mocks.load,
 }));
 vi.mock('@/lib/council/view', () => ({ viewCouncil: mocks.view, viewCouncilAgent: vi.fn() }));

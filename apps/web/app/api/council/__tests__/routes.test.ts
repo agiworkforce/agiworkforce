@@ -4,6 +4,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createError } from '@/lib/errors';
 
+type SecurityAuditModule = typeof import('@/lib/security-audit');
+type CouncilPrepareModule = typeof import('@/lib/council/prepare');
+type CouncilActionsModule = typeof import('@/lib/council/actions');
+type CouncilStoreModule = typeof import('@/lib/council/store');
+
 /**
  * The gates every Council route stands behind, in the order they apply: the rate
  * limit, who is asking, the request token, the body, whose council it is, and
@@ -37,22 +42,22 @@ vi.mock('@/lib/rate-limit', () => ({ withRateLimit: mocks.limited }));
 vi.mock('@/lib/server/rls-db', () => ({ getUserScopedDb: mocks.scoped }));
 vi.mock('@/lib/csrf', () => ({ requireCsrfToken: mocks.csrf }));
 vi.mock('@/lib/security-audit', async (actual) => ({
-  ...(await actual<typeof import('@/lib/security-audit')>()),
+  ...(await actual<SecurityAuditModule>()),
   recordAuditEvent: mocks.audit,
 }));
 vi.mock('@/lib/council/access', () => ({ readCouncilAccess: mocks.access }));
 vi.mock('@/lib/council/prepare', async (actual) => ({
-  ...(await actual<typeof import('@/lib/council/prepare')>()),
+  ...(await actual<CouncilPrepareModule>()),
   prepareCouncil: mocks.prepare,
 }));
 vi.mock('@/lib/council/context', () => ({ readCouncilContext: mocks.context }));
 vi.mock('@/lib/council/start', () => ({ startCouncil: mocks.start }));
 vi.mock('@/lib/council/actions', async (actual) => ({
-  ...(await actual<typeof import('@/lib/council/actions')>()),
+  ...(await actual<CouncilActionsModule>()),
   applyCouncilAction: mocks.act,
 }));
 vi.mock('@/lib/council/store', async (actual) => ({
-  ...(await actual<typeof import('@/lib/council/store')>()),
+  ...(await actual<CouncilStoreModule>()),
   loadCouncil: mocks.load,
   readCouncilRevision: mocks.revision,
 }));

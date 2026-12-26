@@ -1,6 +1,8 @@
 import { NextRequest } from 'next/server';
 import { beforeEach, expect, it, vi } from 'vitest';
 
+type CouncilStoreModule = typeof import('@/lib/council/store');
+
 const mocks = vi.hoisted(() => ({ load: vi.fn(), view: vi.fn() }));
 const db = vi.hoisted(() => ({ role: 'the caller’s own' }));
 
@@ -9,7 +11,7 @@ vi.mock('@/lib/server/rls-db', () => ({
   getUserScopedDb: vi.fn(async () => ({ db, userId: 'user_2', organizationId: 'org' })),
 }));
 vi.mock('@/lib/council/store', async (actual) => ({
-  ...(await actual<typeof import('@/lib/council/store')>()),
+  ...(await actual<CouncilStoreModule>()),
   loadCouncil: mocks.load,
 }));
 vi.mock('@/lib/council/view', () => ({ viewCouncil: vi.fn(), viewCouncilAgent: mocks.view }));
