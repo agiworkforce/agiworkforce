@@ -31,6 +31,7 @@
   "currentPlan": "現在のプラン",
   "accountCheckFailed": "アカウントを確認できなかったため、現在プランを購入できません。請求は発生していません。",
   "accountCheckRetry": "もう一度試す",
+  "accountChecking": "アカウントを確認中…",
   "upgrade": "アップグレード",
   "downgrade": "ダウングレード",
   "cancel": "サブスクリプションをキャンセル",

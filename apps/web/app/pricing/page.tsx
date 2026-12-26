@@ -544,7 +544,7 @@ export default function PricingPage() {
     if (session === 'checking') {
       return (
         <button type="button" className="s-btn" data-kind="dark" disabled>
-          Checking account…
+          {t('accountChecking')}
         </button>
       );
     }
@@ -1200,7 +1200,7 @@ export default function PricingPage() {
                       void recheckAccount().finally(() => setRecheckingAccount(false));
                     }}
                   >
-                    {recheckingAccount ? 'Checking account…' : t('accountCheckRetry')}
+                    {recheckingAccount ? t('accountChecking') : t('accountCheckRetry')}
                   </button>
                 </div>
               ) : null}

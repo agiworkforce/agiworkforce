@@ -433,7 +433,7 @@ describe('PricingPage', () => {
 
     render(<PricingPage />);
 
-    expect(screen.getAllByRole('button', { name: 'Checking account…' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: 'accountChecking' }).length).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: 'premiumCta' })).toBeNull();
   });
 
@@ -442,7 +442,7 @@ describe('PricingPage', () => {
 
     render(<PricingPage />);
 
-    expect(screen.getAllByRole('button', { name: 'Checking account…' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: 'accountChecking' }).length).toBeGreaterThan(0);
     expect(screen.queryByRole('link', { name: 'freeCta' })).toBeNull();
     expect(screen.queryByRole('link', { name: /Cta$/ })).toBeNull();
     expect(screen.queryByText('accountCheckFailed')).toBeNull();
@@ -461,6 +461,7 @@ describe('PricingPage', () => {
     expect(screen.queryByRole('link', { name: 'freeCta' })).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'accountCheckRetry' }));
+    expect(screen.getByRole('button', { name: 'accountChecking' })).toBeDisabled();
     expect(testState.auth.retrySession).toHaveBeenCalledTimes(1);
     expect(testState.account.refreshUser).toHaveBeenCalledTimes(1);
     expect(await screen.findByRole('button', { name: 'accountCheckRetry' })).toBeEnabled();

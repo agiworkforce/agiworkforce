@@ -31,6 +31,7 @@
   "currentPlan": "الخطة الحالية",
   "accountCheckFailed": "تعذّر التحقق من حسابك، لذلك لا يمكن شراء أي خطة الآن. لم يتم خصم أي مبلغ.",
   "accountCheckRetry": "حاول مرة أخرى",
+  "accountChecking": "جارٍ التحقق من الحساب…",
   "upgrade": "ترقية",
   "downgrade": "تخفيض",
   "cancel": "إلغاء الاشتراك",

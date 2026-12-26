@@ -31,6 +31,7 @@
   "currentPlan": "Plan Actual",
   "accountCheckFailed": "No pudimos comprobar tu cuenta, así que ahora no se puede comprar ningún plan. No se cobró nada.",
   "accountCheckRetry": "Reintentar",
+  "accountChecking": "Comprobando la cuenta…",
   "upgrade": "Actualizar",
   "downgrade": "Reducir",
   "cancel": "Cancelar Suscripción",
