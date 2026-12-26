@@ -2,6 +2,7 @@ import { act, render, renderHook } from '@testing-library/react';
 import { memo } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useChatStore } from '@shared/stores/web-chat-store';
+import { closeServerTurns, openServerTurns, unattendedServerTurns } from '@shared/lib/server-turns';
 import { collectPendingApprovals } from '@/features/chat/components/approvals/ApprovalInbox';
 import {
   hasPendingApproval,
@@ -207,6 +208,68 @@ describe('useChatStream, tool approval → resume', () => {
       expectApprovalStateAfterDone(true);
     },
   );
+
+  describe('a run that goes on after an approval', () => {
+    beforeEach(() => openServerTurns('user-1'));
+    afterEach(() => {
+      closeServerTurns();
+      window.localStorage.removeItem('agi.server-turns');
+    });
+
+    async function approveAndWait() {
+      mockSseStream([approvalEvent]);
+      const page = renderHook(() => useChatStream());
+      await act(async () => {
+        await page.result.current.sendMessage('summarize PR 7', {
+          conversationId: TEMP_CONVERSATION.id,
+        });
+      });
+      holdNextFetch();
+      let resumed: Promise<void> | undefined;
+      act(() => {
+        resumed = page.result.current.resolveToolApproval(
+          assistantMessage()!.id,
+          'call_1',
+          'approved',
+        );
+      });
+      await vi.waitFor(() =>
+        expect(vi.mocked(fetch).mock.calls.at(-1)?.[0]).toBe(
+          '/api/llm/v1/chat/completions/approve',
+        ),
+      );
+      return { page, resumed };
+    }
+
+    it('is kept when the page that approved it goes', async () => {
+      const { page, resumed } = await approveAndWait();
+      expect(unattendedServerTurns()).toEqual([]);
+      page.unmount();
+      await act(async () => void (await resumed?.catch(() => undefined)));
+      expect(unattendedServerTurns()).toEqual([
+        expect.objectContaining({
+          kind: 'chat',
+          id: TEMP_CONVERSATION.id,
+          runId: RUN_ID,
+          running: true,
+          resumed: true,
+        }),
+      ]);
+    });
+
+    it('is cancelled on the server by Stop, not only on this page', async () => {
+      const { page, resumed } = await approveAndWait();
+      vi.mocked(fetch).mockImplementation(async () => new Response('{}', { status: 500 }));
+      act(() => page.result.current.stopGeneration(TEMP_CONVERSATION.id));
+      await act(async () => void (await resumed?.catch(() => undefined)));
+      expect(
+        vi
+          .mocked(fetch)
+          .mock.calls.filter(([url, init]) => url === RUN_PATH && init?.method === 'POST'),
+      ).toHaveLength(1);
+      page.unmount();
+    });
+  });
 
   it('dispatches the resume request on approve and streams the continuation', async () => {
     mockSseStream([approvalEvent]);

@@ -8,6 +8,7 @@ import {
   isCloudCodeTurnLive,
   ManagedCloudAgentRunHttpError,
 } from '@agiworkforce/cloud-contracts';
+import { TERMINAL_AGENT_TASK_STATES } from '@agiworkforce/types';
 import {
   cancelCloudRunAndConfirm,
   CLOUD_STOP_FAILED_MESSAGE,
@@ -43,7 +44,7 @@ const ENDED_TURN_CHECK_MS = 2_000;
 /** How long a turn may take to appear on the server after it was sent. */
 const TURN_START_GRACE_MS = 15_000;
 const STOP_RECHECK_MS = 1_000;
-const CODE_STOP_ATTEMPTS = 30;
+const STOP_ATTEMPTS = 30;
 
 type Answer = { state: 'working' | 'ended' | 'unknown'; runId?: string };
 
@@ -78,7 +79,9 @@ async function ask(turn: ServerTurn, authority: RequestAuthority): Promise<Answe
   }
   if (turn.runId) {
     const { run } = await runClient(authority).getRun(turn.runId, { limit: 1 });
-    return { state: isRunWorking(run) ? 'working' : 'ended', runId: turn.runId };
+    if (isRunWorking(run)) return { state: 'working', runId: turn.runId };
+    const waits = !TERMINAL_AGENT_TASK_STATES.has(run.state);
+    return turn.resumed && waits ? notFound : { state: 'ended' };
   }
   const found = await askWhetherTurnIsRunning(turn.id, authority.signal, authority.fetch);
   if (!found.verified) return { state: 'unknown' };
@@ -191,7 +194,7 @@ export function useServerTurns(): void {
       await withAuthority((authority) =>
         createOwnedCloudCodeApi(() => authority).cancelAgentTurn(turn.id, runId),
       );
-      for (let attempt = 0; attempt < CODE_STOP_ATTEMPTS && isMine(turn); attempt += 1) {
+      for (let attempt = 0; attempt < STOP_ATTEMPTS && isMine(turn); attempt += 1) {
         const { state } = await learn({ ...turn, since: 0 });
         if (state === 'ended') return true;
         await wait();
@@ -205,7 +208,11 @@ export function useServerTurns(): void {
       stopping.add(key);
       try {
         let named = { ...turn };
-        while (named.kind === 'chat' && !named.runId) {
+        for (
+          let attempt = 0;
+          attempt < STOP_ATTEMPTS && named.kind === 'chat' && !named.runId;
+          attempt += 1
+        ) {
           const answer = await learn(named);
           if (!isMine(named)) return;
           if (answer.state === 'ended') return finish(named, true);

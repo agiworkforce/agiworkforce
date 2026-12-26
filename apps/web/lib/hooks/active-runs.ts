@@ -6,7 +6,7 @@ import { attendServerTurn, leaveServerTurn } from '@shared/lib/server-turns';
  * The server runs one chat hook streams, by conversation. Whatever leaves this
  * map is handed to `server-turns`, because a run goes on without the hook.
  */
-export class ActiveRuns<Run extends { runId: string }> extends Map<string, Run> {
+export class ActiveRuns<Run extends { runId: string; resumed?: boolean }> extends Map<string, Run> {
   readonly #expected = new Map<string, object>();
 
   /** A send is on its way, and the server may start a run before it names one. */
@@ -30,7 +30,8 @@ export class ActiveRuns<Run extends { runId: string }> extends Map<string, Run> 
   override set(conversationId: string, run: Run): this {
     this.#expected.delete(conversationId);
     super.set(conversationId, run);
-    attendServerTurn({ kind: 'chat', id: conversationId, runId: run.runId }, this);
+    const { runId, resumed } = run;
+    attendServerTurn({ kind: 'chat', id: conversationId, runId, resumed }, this);
     return this;
   }
 

@@ -428,10 +428,14 @@ const STYLE_SYSTEM_INSTRUCTIONS: Record<string, string> = {
 export type ToolApprovalDecision = ToolApprovalDecisionValue;
 
 type ActiveRun = Pick<ManagedCloudAgentRunHandle, 'runId'> & {
+  resumed?: boolean;
   assistantMessageId?: string;
   authority?: RequestAuthority;
   settlement?: ChatRequestSettlement;
 };
+
+/** Names the server run an answer sets going again. The result ends that. */
+type TrackResumedRun = (conversationId: string, run: ActiveRun) => () => void;
 
 export interface UseChatStreamReturn {
   sendMessage: (content: string, options?: SendMessageOptions) => Promise<boolean>;
@@ -4808,8 +4812,25 @@ export function useChatStream(
     requestSettlements,
   ]);
 
-  const resolveToolApproval = useResolveToolApproval(abortControllersRef, requestSettlements);
-  const resolveToolInput = useResolveToolInput(abortControllersRef, requestSettlements);
+  const trackResumedRun = useCallback<TrackResumedRun>((conversationId, run) => {
+    activeRunsRef.current.set(conversationId, { ...run, resumed: true });
+    return () => {
+      const activeRun = activeRunsRef.current.get(conversationId);
+      if (activeRun?.settlement === run.settlement && !cancellationsRef.current.has(run.runId)) {
+        activeRunsRef.current.delete(conversationId);
+      }
+    };
+  }, []);
+  const resolveToolApproval = useResolveToolApproval(
+    abortControllersRef,
+    requestSettlements,
+    trackResumedRun,
+  );
+  const resolveToolInput = useResolveToolInput(
+    abortControllersRef,
+    requestSettlements,
+    trackResumedRun,
+  );
 
   const sendMessage = useCallback(
     async (content: string, options: SendMessageOptions = {}): Promise<boolean> => {
@@ -6332,6 +6353,7 @@ export function useChatStream(
 export function useResolveToolApproval(
   sharedAbortControllers: MutableRefObject<Map<string, AbortController>>,
   sharedRequests?: ChatRequestSettlements,
+  trackRun?: TrackResumedRun,
 ): UseChatStreamReturn['resolveToolApproval'] {
   const captureSessionSnapshot = useSessionSnapshot();
   const abortControllers = sharedAbortControllers;
@@ -6550,6 +6572,12 @@ export function useResolveToolApproval(
         setError(null, turn.conversationId);
 
         let answered = false;
+        const endRun = trackRun?.(turn.conversationId, {
+          runId: turn.runId,
+          assistantMessageId,
+          authority,
+          settlement: request,
+        });
         try {
           const resumeOperationId = crypto.randomUUID();
           const hostContext = await readChatHostContext(turn.conversationId);
@@ -6685,6 +6713,7 @@ export function useResolveToolApproval(
             updateMessage,
           });
         } finally {
+          endRun?.();
           if (abortControllers.current.get(turn.conversationId) === abortController) {
             abortControllers.current.delete(turn.conversationId);
           }
@@ -6693,7 +6722,7 @@ export function useResolveToolApproval(
         request.finish();
       }
     },
-    [abortControllers, captureSessionSnapshot, requests],
+    [abortControllers, captureSessionSnapshot, requests, trackRun],
   );
 }
 
@@ -6703,6 +6732,7 @@ const ANSWERED_APPROVAL_STATUSES = new Set([404, 409, 410]);
 function useResolveToolInput(
   sharedAbortControllers: MutableRefObject<Map<string, AbortController>>,
   requests: ChatRequestSettlements,
+  trackRun: TrackResumedRun,
 ): UseChatStreamReturn['resolveToolInput'] {
   const captureSessionSnapshot = useSessionSnapshot();
   const abortControllers = sharedAbortControllers;
@@ -6827,6 +6857,12 @@ function useResolveToolInput(
         setError(null, turn.conversationId);
 
         let answered = false;
+        const endRun = trackRun(turn.conversationId, {
+          runId: turn.runId,
+          assistantMessageId,
+          authority,
+          settlement: request,
+        });
         try {
           const hostContext = await readChatHostContext(turn.conversationId);
           const headers = await addCsrfHeaders({
@@ -6949,6 +6985,7 @@ function useResolveToolInput(
           });
           return false;
         } finally {
+          endRun();
           if (abortControllers.current.get(turn.conversationId) === abortController) {
             abortControllers.current.delete(turn.conversationId);
           }
@@ -6957,7 +6994,7 @@ function useResolveToolInput(
         request.finish();
       }
     },
-    [abortControllers, captureSessionSnapshot, requests],
+    [abortControllers, captureSessionSnapshot, requests, trackRun],
   );
 }
 

@@ -11,6 +11,8 @@ export interface ServerTurn {
   id: string;
   /** The run, or the turn of the session. Missing until the server has named it. */
   runId?: string;
+  /** The run was waiting, and an answer to go on is on its way to it. */
+  resumed?: boolean;
   since: number;
 }
 
@@ -81,12 +83,12 @@ function writeStored(turns: ReadonlyMap<string, ServerTurn>): void {
   }
 }
 
-function store({ kind, id, runId, since }: ServerTurn): void {
+function store({ kind, id, runId, resumed, since }: ServerTurn): void {
   if (!account) return;
   const turns = readStored();
   const key = keyOf({ kind, id });
   turns.delete(key);
-  turns.set(key, { kind, id, since, ...(runId ? { runId } : {}) });
+  turns.set(key, { kind, id, since, ...(runId ? { runId } : {}), ...(resumed ? { resumed } : {}) });
   writeStored(turns);
 }
 
@@ -216,11 +218,12 @@ export function attendServerTurn(turn: Omit<ServerTurn, 'since'>, owner: object)
     changed();
     return;
   }
-  if (!turn.runId || (entry.runId && entry.runId !== turn.runId)) {
+  if (!turn.runId || turn.resumed || (entry.runId && entry.runId !== turn.runId)) {
     entry.since = Date.now();
     delete entry.runId;
   }
   if (turn.runId) entry.runId = turn.runId;
+  entry.resumed = turn.resumed === true;
   entry.owners.add(owner);
   entry.running = true;
   store(entry);

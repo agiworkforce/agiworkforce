@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { HostRunningTurns } from '@agiworkforce/local-runtime-contract';
+import { toast } from 'sonner';
 import { emitAppCommand } from '@shared/lib/app-commands';
 import {
   attendServerTurn,
@@ -28,6 +29,7 @@ const server = vi.hoisted(() => ({
   calls: [] as string[],
 }));
 
+vi.mock('sonner', () => ({ toast: { error: vi.fn() } }));
 vi.mock('@/lib/client/csrf', () => ({ addCsrfHeaders: async (headers = {}) => headers }));
 vi.mock('@/features/code/services/cloud-code-api', () => ({
   createOwnedCloudCodeApi: () => ({
@@ -143,6 +145,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.mocked(toast.error).mockClear();
   closeServerTurns();
   window.localStorage.clear();
   vi.unstubAllGlobals();
@@ -229,6 +232,34 @@ describe('what our servers still do after the page that showed it', () => {
     await settle(3_000);
     expect(cancels()).toEqual([`POST ${RUNS}/${RUN}`]);
     expect(next.reports().at(-1)).toEqual([]);
+    next.unmount();
+  });
+
+  it('gives an approval time to reach the run it was given for', async () => {
+    const page = openPage();
+    attendServerTurn({ kind: 'chat', id: CHAT, runId: RUN, resumed: true }, {});
+    server.runState = 'awaiting_input';
+    const next = page.replace();
+    await settle(100);
+    expect(next.reports()).toEqual([[CHAT]]);
+    await settle(20_000);
+    expect(next.reports().at(-1)).toEqual([]);
+    next.unmount();
+  });
+
+  it('gives up a Stop our servers never answer, and can be told again', async () => {
+    const page = openPage();
+    attendServerTurn({ kind: 'chat', id: CHAT }, {});
+    vi.mocked(fetch).mockRejectedValue(new TypeError('offline'));
+    const next = page.replace();
+    await settle(100);
+    act(() => emitAppCommand('stop-running-turns'));
+    await settle(60_000);
+    expect(toast.error).toHaveBeenCalledTimes(1);
+    act(() => emitAppCommand('stop-running-turns'));
+    await settle(60_000);
+    expect(toast.error).toHaveBeenCalledTimes(2);
+    expect(next.reports()).toEqual([[CHAT]]);
     next.unmount();
   });
 
