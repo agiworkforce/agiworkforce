@@ -228,14 +228,14 @@ import type {
   ResearchStep,
 } from '@agiworkforce/types';
 import {
-  RESEARCH_STOPPED_STEP_NOTE,
   elapsedAtStop,
+  interruptedResearch,
   parseResearchPlanClarify,
   parseResearchPlanEvent,
   parseResearchPlanTitle,
   rendersResearchPlan,
+  researchAfterRunEnded,
   researchFromRunEvent,
-  stoppedResearchSteps,
 } from '@/features/chat/utils/research-plan';
 import {
   parseResearchPlanQuestions,
@@ -3649,6 +3649,13 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
       runState = 'failed';
     }
 
+    if (runState !== 'awaiting_input') {
+      const endedResearch = researchAfterRunEnded(currentResearch);
+      if (endedResearch && endedResearch !== currentResearch) {
+        currentResearch = endedResearch;
+        setResearchState(assistantMessageId, endedResearch, conversationId);
+      }
+    }
     coalescedAppends.flush();
     publishCloudRunReference({
       lastSequence: lastKnownSequence,
@@ -4410,12 +4417,10 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
     }
 
     if (researchActive && isAbort) {
-      currentResearch = {
-        ...currentResearch!,
-        phase: 'interrupted',
-        steps: stoppedResearchSteps(currentResearch!.steps, RESEARCH_STOPPED_STEP_NOTE),
-        elapsedMs: elapsedAtStop(currentResearch!, Date.now()),
-      };
+      currentResearch = interruptedResearch(
+        currentResearch!,
+        elapsedAtStop(currentResearch!, Date.now()),
+      );
       setResearchState(assistantMessageId, { ...currentResearch }, conversationId);
       finishRunningTools();
       persistAssistant(fullAssistantContent);

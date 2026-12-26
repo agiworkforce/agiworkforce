@@ -294,6 +294,28 @@ function phaseWhileRunning(steps: readonly ResearchStep[]): MessageResearchState
   return steps.some((step) => step.status !== 'pending') ? 'searching' : 'planning';
 }
 
+/** The state of a run that ended before its report, for any end that says no more than that. */
+export function interruptedResearch(
+  current: MessageResearchState,
+  elapsedMs: number | undefined,
+): MessageResearchState {
+  return {
+    ...current,
+    label: undefined,
+    elapsedMs,
+    phase: 'interrupted',
+    steps: stoppedResearchSteps(current.steps, RESEARCH_STOPPED_STEP_NOTE),
+  };
+}
+
+/** A run that is over and still shows as working is one that stopped. */
+export function researchAfterRunEnded(
+  current: MessageResearchState | undefined,
+): MessageResearchState | undefined {
+  if (!current || !RUNNING_PHASES.has(current.phase)) return current;
+  return interruptedResearch(current, current.elapsedMs);
+}
+
 /**
  * A run followed from its journal, after a reload or a lost connection, sends no research frames:
  * its progress events are all there is to draw the run from. Returns `current` for any other event.
@@ -348,13 +370,10 @@ export function researchFromRunEvent(
     const started = steps.some((step) => step.status !== 'pending');
     return { ...current, elapsedMs, phase: started ? 'paused' : 'awaiting_approval' };
   }
-  if (event.type === 'stop' && event.reason === 'cancelled') {
-    return {
-      ...current,
-      elapsedMs,
-      phase: 'interrupted',
-      steps: stoppedResearchSteps(current.steps, RESEARCH_STOPPED_STEP_NOTE),
-    };
+  // The journal never holds a plan that waits for approval, so a pause with no step names nothing
+  // that could be reviewed here. The plan itself comes with the saved reply.
+  if (event.type === 'stop' || (event.type === 'lifecycle' && event.phase === 'paused')) {
+    return interruptedResearch(current, elapsedMs);
   }
   return current;
 }

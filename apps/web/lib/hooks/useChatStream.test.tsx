@@ -2861,6 +2861,54 @@ describe('useChatStream', () => {
       window.removeEventListener(IN_FLIGHT_TURN_SETTLED_EVENT, settled);
     });
 
+    it('shows research as stopped when the reload ended its run while the plan was being written', async () => {
+      const assistantId = '77777777-7777-4777-8777-777777777777';
+      const planning = {
+        schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
+        sessionId: RECOVERED_CONVERSATION_ID,
+        turnId: assistantId,
+        sequence: 0,
+        emittedAtMs: Date.parse('2026-07-17T19:00:00.000Z'),
+        event: {
+          type: 'progress-update',
+          progressId: RESEARCH_STATUS_PROGRESS_ID,
+          summary: 'Planning research',
+          status: 'running',
+        },
+      };
+      const running = recoveredRunSnapshot();
+      const run = { ...running.run, requestId: `agi.chat.web.send.${assistantId}` };
+      vi.mocked(fetch).mockImplementation(async (input) => {
+        const url = String(input);
+        if (url === RECOVERY_PATH) return new Response(JSON.stringify({ runs: [run] }));
+        if (url.startsWith(MANAGED_RUN_PATH)) {
+          const probe = url.includes('limit=1&') || url.endsWith('limit=1');
+          const snapshot = probe ? running : managedRunSnapshot('cancelled', [planning], 0);
+          return new Response(
+            JSON.stringify({
+              ...snapshot,
+              run: {
+                ...snapshot.run,
+                requestId: run.requestId,
+                conversationId: run.conversationId,
+              },
+            }),
+          );
+        }
+        if (url.startsWith('/api/chat/conversations')) return new Response('{}');
+        throw new Error(`Unexpected request: ${url}`);
+      });
+
+      renderHook(() => useChatStream());
+      const reply = () => useChatStore.getState().messages.find((m) => m.id === assistantId);
+      await vi.waitFor(() => {
+        expect(reply()?.metadata?.research).toBeDefined();
+        expect(reply()?.isStreaming).toBe(false);
+      });
+      expect(reply()?.metadata?.research).toMatchObject({ phase: 'interrupted' });
+      expect(reply()?.metadata?.research?.label).toBeUndefined();
+    });
+
     it('keeps following a re-attached turn when the session refreshes mid-run', async () => {
       const assistantId = '55555555-5555-4555-8555-555555555555';
       const startedAtMs = Date.parse('2026-07-17T19:00:00.000Z');

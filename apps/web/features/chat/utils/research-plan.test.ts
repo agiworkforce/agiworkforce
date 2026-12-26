@@ -13,6 +13,7 @@ import {
   elapsedAtStop,
   messagesAfterCount,
   parseResearchPlanEvent,
+  researchAfterRunEnded,
   researchFromRunEvent,
   researchReplayConfirmation,
   researchTranscriptSummary,
@@ -275,6 +276,25 @@ describe('a research run read from its journal', () => {
       phase: 'interrupted',
       steps: [{ id: 'plan-1', status: 'dropped' }],
     });
+  });
+
+  it('shows a run that paused on its plan as stopped, for the journal holds no plan to review', () => {
+    const waiting = read(
+      status('Planning research'),
+      status('Review the plan to start searching'),
+      { type: 'lifecycle', phase: 'paused' },
+      { type: 'stop', reason: 'end-turn' },
+    );
+    expect(waiting?.phase).toBe('interrupted');
+    expect(waiting?.label).toBeUndefined();
+  });
+
+  it('is never left working once the run is over', () => {
+    const planning = read(status('Planning research'));
+    expect(researchAfterRunEnded(planning)).toMatchObject({ phase: 'interrupted' });
+    const complete = read(status('Research complete', 'completed'));
+    expect(researchAfterRunEnded(complete)).toBe(complete);
+    expect(researchAfterRunEnded(undefined)).toBeUndefined();
   });
 
   it('is nothing for a run that is not research', () => {

@@ -50,6 +50,7 @@ export interface ResearchRunContext {
   failover: ToolLoopFailoverPlan;
   onCancellationRequested?: () => void;
   onReportStored: (report: PersistedResearchReport) => void;
+  onPlanProposed?: ResearchLoopOptions['onPlanProposed'];
 }
 
 /**
@@ -147,6 +148,7 @@ export function buildResearchRunOptions(context: ResearchRunContext): ResearchLo
         }
       : {}),
     requirePlanApproval: (resume?.approvedSteps.length ?? 0) === 0,
+    ...(context.onPlanProposed ? { onPlanProposed: context.onPlanProposed } : {}),
     domainPolicy: processed.webSearchDomainPolicy ?? null,
     sources: {
       files: processed.researchSources?.files ?? false,

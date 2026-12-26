@@ -346,6 +346,8 @@ export interface ResearchLoopOptions {
    * holds no server-side session.
    */
   requirePlanApproval?: boolean;
+  /** Told the plan a run stops on, so the reply can be stored with it. */
+  onPlanProposed?: (plan: ProposedResearchPlan) => void;
   /**
    * §24 Domain restrictions: the sites this run may read. Applied to every
    * source the aggregator would keep and to url_fetch before it makes a
@@ -376,6 +378,16 @@ export interface ResearchLoopOptions {
   resumeFrom?: ResearchLoopCheckpoint;
   invocation?: ResearchInvocationLimits;
   reloadConnectorPermissions?: () => Promise<ConnectorToolPermissions>;
+}
+
+/** The plan a run stopped on for the person's Start or Cancel. */
+export interface ProposedResearchPlan {
+  steps: ResearchStep[];
+  runConfig: ResearchRunConfig;
+  questions: readonly string[];
+  clarify: readonly ClarifyQuestion[];
+  title?: string;
+  runId?: string;
 }
 
 export interface ResearchLoopCheckpoint {
@@ -3564,6 +3576,14 @@ export async function* runResearchLoop(
           });
         }
         awaitingApproval = true;
+        options.onPlanProposed?.({
+          steps: plan.map((step) => ({ ...step })),
+          runConfig: { sources: sourceSelection, deliverable },
+          questions: planQuestions,
+          clarify: planClarify,
+          ...(planTitle ? { title: planTitle } : {}),
+          ...(processed.researchRunId ? { runId: processed.researchRunId } : {}),
+        });
         yield encoder.encode(
           researchPlanEvent(
             plan,

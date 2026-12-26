@@ -42,6 +42,7 @@ import {
   runResearchLoop,
   siteNameOf,
   withNativeSearchAllowance,
+  type ProposedResearchPlan,
   type ResearchRunReport,
 } from './research-loop';
 import { buildToolLoopStream } from './tool-loop-anthropic';
@@ -319,6 +320,24 @@ describe('asking before the plan', () => {
     expect(clarify[0]!.question).toBe('Which region should the research cover?');
     expect(clarify[0]!.options).toHaveLength(2);
     expect(clarify[0]!.isOther).toBe(true);
+  });
+
+  it('tells its caller the plan it stopped on', async () => {
+    streamRequestMock.mockResolvedValueOnce(planWithQuestions());
+    const onPlanProposed = vi.fn();
+
+    const raw = await rawRun(
+      runResearchLoop(makeProcessed(), BILLING, { requirePlanApproval: true, onPlanProposed }),
+    );
+
+    expect(onPlanProposed).toHaveBeenCalledTimes(1);
+    const plan = onPlanProposed.mock.calls[0]![0] as ProposedResearchPlan;
+    expect(plan.title).toBe('Household food waste');
+    expect(plan.clarify).toHaveLength(1);
+    expect(plan.steps.map((step) => step.id)).toEqual(
+      (planEvents(raw).at(-1)!['steps'] as Array<{ id: string }>).map((step) => step.id),
+    );
+    expect(plan.steps.every((step) => step.status === 'pending')).toBe(true);
   });
 
   it('plans from the answers and does not ask again', async () => {
