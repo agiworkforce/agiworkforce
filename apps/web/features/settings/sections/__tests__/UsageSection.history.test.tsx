@@ -271,7 +271,7 @@ describe('Settings > Usage history', () => {
   it('files a billing report for the window shown, with the invoice it names', async () => {
     const report = vi.fn((_init: RequestInit) => ({
       ok: true,
-      body: { ticket: { subject: 'Billing report: Jul 24 to Aug 23' }, staffNotified: true },
+      body: { ticket: { subject: 'Billing report: Jul 24 to Aug 23' }, staffNotified: false },
     }));
     stubUsageApi('premium', () => ({ ok: true, body: history() }), report);
     renderSection();
@@ -292,10 +292,11 @@ describe('Settings > Usage history', () => {
       ),
     ).toBeTruthy();
     expect(
-      screen.getByText('Support has been notified. Replies and status updates appear under Help.'),
+      screen.getByText('Support can see it now. Replies and status updates appear under Help.'),
     ).toBeTruthy();
     const [init] = report.mock.calls[0] as [RequestInit];
     expect(init.method).toBe('POST');
+    expect(new Headers(init.headers).get('x-agi-surface')).toBe('web');
     expect(JSON.parse(String(init.body))).toEqual({
       from: '2026-07-24T00:00:00.000Z',
       to: '2026-08-23T00:00:00.000Z',

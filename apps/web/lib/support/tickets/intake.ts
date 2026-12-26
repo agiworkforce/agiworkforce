@@ -12,6 +12,7 @@ import type {
 } from '@agiworkforce/cloud-contracts/support';
 
 import { appendCustomerMessage, createConversation } from '@/lib/support/conversation';
+import { productSurfaceOfDiagnostics } from '@/lib/support/product-surface';
 
 import { openOrReopenCase } from './case-service';
 
@@ -76,8 +77,7 @@ export async function openCaseFromIntake(
         intake.idempotencyKey,
       ),
       surface: 'app',
-      productSurface:
-        (intake.productSurface ?? intake.diagnostics?.surface === 'web') ? 'web' : null,
+      productSurface: intake.productSurface ?? productSurfaceOfDiagnostics(intake.diagnostics),
       pagePath: null,
       title: intake.title,
       contactEmail: intake.contactEmail ?? null,

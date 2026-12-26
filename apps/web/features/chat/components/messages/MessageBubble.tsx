@@ -347,6 +347,7 @@ import {
 } from '../../utils/turn-artifacts';
 import type { ImageRevisionRequest } from '@features/chat/lib/imageGenerationOptions';
 import { CodeExecutionBlock } from './CodeExecutionBlock';
+import { readHostApp } from '@/features/desktop-host/lib/host';
 import { answerFormatCardType } from '@agiworkforce/unified-chat/message-format';
 import { MessageFormatCard } from '../cards/MessageFormatCard';
 import { MediaGenerationPlaceholder } from './MediaGenerationPlaceholder';
@@ -1351,8 +1352,9 @@ const MessageBubbleComponent = function MessageBubble({
   }, []);
   const postResponseRating = useCallback(
     (rating: 'up' | 'down', details?: ResponseRatingDetailsInput): Promise<void> =>
-      queueRatingRequest(async () =>
-        fetch(FEEDBACK_PATH, {
+      queueRatingRequest(async () => {
+        const app = readHostApp();
+        return fetch(FEEDBACK_PATH, {
           method: 'POST',
           headers: await addCsrfHeaders({ 'Content-Type': 'application/json' }),
           credentials: 'include',
@@ -1360,17 +1362,17 @@ const MessageBubbleComponent = function MessageBubble({
             responseRatingFeedbackBody({
               rating,
               messageId: message.id,
-              surface: 'web',
-              platform: 'web',
-              version: 'web',
+              surface: app.surface,
+              platform: app.platform,
+              version: app.version ?? 'web',
               userAgent: typeof navigator === 'undefined' ? 'unknown' : navigator.userAgent,
               ...(codeRunConversationId ? { conversationId: codeRunConversationId } : {}),
               ...(details?.reason ? { reason: details.reason } : {}),
               ...(details?.comment ? { comment: details.comment } : {}),
             }),
           ),
-        }),
-      ),
+        });
+      }),
     [codeRunConversationId, message.id, queueRatingRequest],
   );
   const removeResponseRating = useCallback(

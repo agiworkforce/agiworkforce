@@ -23,6 +23,7 @@ vi.mock('@agiworkforce/unified-chat', async (importOriginal) => {
   };
 });
 
+import { hostBridgeStub } from '@/test/host-bridge-stub';
 import { MessageBubble } from '../MessageBubble';
 import { useResponseRatingDraftStore } from '../../../stores/response-rating-draft-store';
 import {
@@ -106,6 +107,23 @@ describe('rating an assistant response', () => {
     expect(body.metadata.rating).toBe('down');
     expect(body.metadata.message_id).toBe('msg-1');
     expect(init.headers).toMatchObject({ 'x-csrf-token': 'test-token' });
+  });
+
+  it('says which app the answer was rated in', async () => {
+    window.agiHost = { ...hostBridgeStub(), appVersion: '4.2.0', platform: 'electron-darwin' };
+    try {
+      render(<MessageBubble message={assistantMessage()} />);
+      await userEvent.click(screen.getByRole('button', { name: 'Good response' }));
+      await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    } finally {
+      delete window.agiHost;
+    }
+
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(JSON.parse(String(init.body))).toMatchObject({
+      message: 'An answer in the Desktop app. The answer text is not attached.',
+      metadata: { source: 'desktop', platform: 'electron-darwin', version: '4.2.0' },
+    });
   });
 
   it('shows the recorded verdict to assistive technology, not just by colour', async () => {

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { RefreshCw } from 'lucide-react';
-import { IDEMPOTENCY_KEY_HEADER } from '@agiworkforce/cloud-contracts';
+import { IDEMPOTENCY_KEY_HEADER, SURFACE_REQUEST_HEADER } from '@agiworkforce/cloud-contracts';
 import {
   Progress,
   SegmentedControl,
@@ -53,6 +53,7 @@ import { formatUsageResetMoment } from '@/lib/usage-reset-moment';
 import { SettingsPageLink, SettingsSectionLink } from '../components/SettingsSectionLink';
 import { HelpArticleLink } from '@/features/support/components/HelpArticleLink';
 import { useSettingsModal } from '@/features/settings/components/SettingsModalProvider';
+import { readHostApp } from '@/features/desktop-host/lib/host';
 import { openUpgrade } from '@shared/lib/app-commands';
 
 type Granularity = AccountUsageHistoryResponse['granularity'];
@@ -913,7 +914,7 @@ function DiscrepancyReportForm({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [refusedField, setRefusedField] = useState<UsageDiscrepancyField | null>(null);
-  const [filed, setFiled] = useState<{ subject: string; staffNotified: boolean } | null>(null);
+  const [filed, setFiled] = useState<{ subject: string } | null>(null);
 
   const periods = [...history.periods].reverse();
   const errorId = 'usage-discrepancy-error';
@@ -945,7 +946,10 @@ function DiscrepancyReportForm({
       const response = await fetch('/api/usage/discrepancy', {
         method: 'POST',
         credentials: 'include',
-        headers: await addCsrfHeaders({ 'Content-Type': 'application/json' }),
+        headers: await addCsrfHeaders({
+          'Content-Type': 'application/json',
+          [SURFACE_REQUEST_HEADER]: readHostApp().surface,
+        }),
         body: JSON.stringify({ ...window, ...note.data }),
       });
       const payload: unknown = await response.json().catch(() => null);
@@ -958,7 +962,6 @@ function DiscrepancyReportForm({
         isRecord(payload) && isRecord(payload['ticket']) ? payload['ticket']['subject'] : null;
       setFiled({
         subject: typeof subject === 'string' ? subject : 'Billing report',
-        staffNotified: isRecord(payload) && payload['staffNotified'] === true,
       });
     } catch (submitError) {
       setError(toUserMessage(submitError, 'That report was not filed.'));
@@ -977,9 +980,7 @@ function DiscrepancyReportForm({
           {`Report filed as “${filed.subject}”, with the usage record for that period attached.`}
         </span>
         <span style={DETAIL}>
-          {filed.staffNotified
-            ? 'Support has been notified. Replies and status updates appear under Help.'
-            : 'It is saved, but the notification to support did not send. Follow it under Help.'}
+          Support can see it now. Replies and status updates appear under Help.
         </span>
         <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
           <SettingsSectionLink

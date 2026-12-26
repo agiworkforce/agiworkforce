@@ -3,6 +3,7 @@
 import { useId, useState, type FormEvent } from 'react';
 import { Button, Textarea } from '@agiworkforce/ui';
 import { ThumbsDown, ThumbsUp } from 'lucide-react';
+import { readHostApp } from '@/features/desktop-host/lib/host';
 import { addCsrfHeaders } from '@/lib/client/csrf';
 
 type Rating = 'up' | 'down';
@@ -29,6 +30,7 @@ async function postFeedback(body: {
   path: string;
   rating?: Rating;
 }): Promise<void> {
+  const app = readHostApp();
   const response = await fetch('/api/feedback', {
     method: 'POST',
     credentials: 'include',
@@ -37,9 +39,9 @@ async function postFeedback(body: {
       subject: body.subject,
       message: body.message,
       metadata: {
-        source: 'web',
-        platform: 'web',
-        version: process.env['NEXT_PUBLIC_APP_VERSION'] ?? 'unknown',
+        source: app.surface,
+        platform: app.platform,
+        version: app.version ?? process.env['NEXT_PUBLIC_APP_VERSION'] ?? 'unknown',
         user_agent: navigator.userAgent,
         page_path: body.path,
         ...(body.rating ? { rating: body.rating } : {}),

@@ -120,7 +120,7 @@ describe('openTicket', () => {
     });
     expect(String(intake['message'])).not.toContain('sk-live-');
     expect(String(intake['message']).length).toBeLessThanOrEqual(MAX_TICKET_MESSAGE_CHARS + 20);
-    expect(opened).toEqual({ ticket: TICKET, staffNotified: true });
+    expect(opened).toEqual({ ticket: TICKET, staffNotified: false });
   });
 
   it('uses one idempotency key for the same subject and text, so a double submit is one case', async () => {
@@ -178,6 +178,18 @@ describe('replyToTicket', () => {
       mocks.tx,
       expect.objectContaining({ conversationId: TICKET.handoffSessionId, messageSeq: 9 }),
     );
+  });
+
+  it('takes a reply on a closed case, which the case service reopens', async () => {
+    mocks.getTicketForUser.mockResolvedValue({ ...TICKET, status: 'closed' });
+    mocks.appendCustomerMessage.mockResolvedValue({
+      message: { seq: 9 },
+      replayed: false,
+      reopened: true,
+    });
+    mocks.listConversationMessages.mockResolvedValue([]);
+    await replyToTicket({ ticketId: TICKET.id, userId: USER, message: 'It broke again' });
+    expect(mocks.onCustomerMessage).toHaveBeenCalledTimes(1);
   });
 
   it('does not run the case reaction twice for a retried reply', async () => {

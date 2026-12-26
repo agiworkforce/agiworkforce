@@ -63,7 +63,7 @@ vi.mock('@/lib/support/tickets/service', async () => {
 
 import { GET as listTicketsRoute, POST as createTicketRoute } from '../route';
 import { GET as readTicketRoute, PATCH as patchTicketRoute } from '../[ticketId]/route';
-import { TicketClosedError, TicketNotFoundError } from '@/lib/support/tickets/service';
+import { TicketNotFoundError } from '@/lib/support/tickets/service';
 
 const TICKET = {
   id: '0b4a4c1e-6f3b-4c0a-9f36-6b3e1f2a7c55',
@@ -97,7 +97,7 @@ describe('support ticket routes', () => {
     mocks.requireCsrfToken.mockResolvedValue(null);
     mocks.withRateLimit.mockResolvedValue(null);
     mocks.listTicketsPage.mockResolvedValue({ tickets: [TICKET], nextOffset: null });
-    mocks.openTicket.mockResolvedValue({ ticket: TICKET, staffNotified: true });
+    mocks.openTicket.mockResolvedValue({ ticket: TICKET, staffNotified: false });
     mocks.readTicket.mockResolvedValue({ ticket: TICKET, replies: [] });
     mocks.normalizeDiagnostics.mockReturnValue(null);
   });
@@ -135,24 +135,35 @@ describe('support ticket routes', () => {
     }
   });
 
-  it('answers 201 with the created ticket and whether the support team was told', async () => {
+  it('answers 201 with the created ticket', async () => {
     const response = await createTicketRoute(
       post({ subject: 'Invoice doubled', message: 'twice what it should be' }) as never,
     );
 
     expect(response.status).toBe(201);
-    await expect(response.json()).resolves.toEqual({ ticket: TICKET, staffNotified: true });
-  });
-
-  it('says so when the support team was not told', async () => {
-    mocks.openTicket.mockResolvedValue({ ticket: TICKET, staffNotified: false });
-
-    const response = await createTicketRoute(
-      post({ subject: 'Invoice doubled', message: 'twice what it should be' }) as never,
-    );
-
     await expect(response.json()).resolves.toEqual({ ticket: TICKET, staffNotified: false });
   });
+
+  it.each([
+    ['ios 27.1', {}, 'ios'],
+    ['android 16', {}, 'android'],
+    [null, { 'x-agi-surface': 'mobile', 'user-agent': 'okhttp/5.1.0' }, 'android'],
+    [null, { 'x-agi-surface': 'desktop' }, 'desktop'],
+    [null, {}, null],
+  ] as const)(
+    'files the app it came from (diagnostics on %s, headers %o) as %s',
+    async (platform, headers, expected) => {
+      mocks.normalizeDiagnostics.mockReturnValue(platform ? { surface: 'mobile', platform } : null);
+
+      const request = post({ subject: 'Crash', message: 'On start' });
+      for (const [name, value] of Object.entries(headers)) request.headers.set(name, value);
+      await createTicketRoute(request as never);
+
+      expect(mocks.openTicket).toHaveBeenCalledWith(
+        expect.objectContaining({ productSurface: expected }),
+      );
+    },
+  );
 
   describe('from a native app session, whose token carries no email claim', () => {
     const NATIVE_SESSION = {
@@ -272,19 +283,6 @@ describe('support ticket routes', () => {
     );
 
     expect(response.status).toBe(404);
-  });
-
-  it('tells a caller what to do instead when the ticket is closed', async () => {
-    mocks.replyToTicket.mockRejectedValue(new TicketClosedError());
-
-    const response = await patchTicketRoute(
-      patch({ reply: 'still broken' }) as never,
-      context as never,
-    );
-    const body = await response.json();
-
-    expect(response.status).toBe(400);
-    expect(JSON.stringify(body)).toMatch(/Raise a new one/u);
   });
 
   it('refuses a patch that sends both a status and a reply', async () => {

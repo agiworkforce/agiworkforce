@@ -11,6 +11,7 @@ import {
   Label,
 } from '@agiworkforce/ui';
 import { Camera, ImagePlus, MessageSquareText, X } from '@agiworkforce/icons';
+import { readHostApp } from '@/features/desktop-host/lib/host';
 import { getCsrfToken } from '@/lib/client/csrf';
 import { collectDiagnostics } from '@/lib/support/diagnostics/collect';
 import { toUserMessage } from '@/lib/user-error-message';
@@ -170,6 +171,7 @@ export function ComposerFeedbackDialog({
         : isTaskFeedback
           ? TASK_LABEL
           : (FEEDBACK_KINDS.find((option) => option.value === kind)?.label ?? 'Feedback');
+      const app = readHostApp();
       const response = await fetch('/api/feedback', {
         method: 'POST',
         credentials: 'include',
@@ -178,12 +180,12 @@ export function ComposerFeedbackDialog({
           'x-csrf-token': csrfToken,
         },
         body: JSON.stringify({
-          subject: `${selectedKind} · Web chat`,
+          subject: `${selectedKind} · ${app.surface === 'desktop' ? 'Desktop' : 'Web'} chat`,
           message: trimmedMessage,
           metadata: {
-            source: 'web',
-            platform: 'web',
-            version: process.env['NEXT_PUBLIC_APP_VERSION'] ?? 'unknown',
+            source: app.surface,
+            platform: app.platform,
+            version: app.version ?? process.env['NEXT_PUBLIC_APP_VERSION'] ?? 'unknown',
             user_agent: navigator.userAgent,
             page_path: window.location.pathname,
             ...(conversationId ? { conversation_id: conversationId } : {}),
@@ -198,7 +200,13 @@ export function ComposerFeedbackDialog({
             ? { screenshot: { data_url: submittedScreenshot } }
             : {}),
           ...(isBugReport && includeDiagnostics
-            ? { diagnostics: collectDiagnostics({ surface: 'web', conversationId }) }
+            ? {
+                diagnostics: collectDiagnostics({
+                  surface: app.surface,
+                  appVersion: app.version,
+                  conversationId,
+                }),
+              }
             : {}),
         }),
       });

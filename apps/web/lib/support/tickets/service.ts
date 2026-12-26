@@ -9,11 +9,11 @@ import {
   type SupportCaseCategory,
   type SupportDiagnostics,
   type SupportEscalationReason,
+  type SupportProductSurface,
   MAX_ESCALATION_SUMMARY_CHARS,
   MAX_TICKETS_LISTED,
   MAX_TICKET_MESSAGE_CHARS,
   MAX_TICKET_SUBJECT_CHARS,
-  OPEN_TICKET_STATUSES,
   pagesOnCall,
   severityForPriority,
   type EscalationTracker,
@@ -97,6 +97,8 @@ export interface OpenTicketInput {
   category?: SupportCaseCategory;
   escalationReason?: SupportEscalationReason;
   diagnostics?: SupportDiagnostics | null;
+  /** The app it was written in, as the request states it; read from the diagnostics when absent. */
+  productSurface?: SupportProductSurface | null;
 }
 
 /**
@@ -115,6 +117,7 @@ export async function openTicket(input: OpenTicketInput): Promise<OpenedSupportT
     escalationReason: input.escalationReason ?? 'form',
     category: input.category ?? 'other',
     diagnostics: input.diagnostics ?? null,
+    productSurface: input.productSurface ?? null,
     idempotencyKey: contentKey(subject, message),
   });
   const ticket = await getTicketForUser(opened.ticketId, input.userId);
@@ -123,9 +126,10 @@ export async function openTicket(input: OpenTicketInput): Promise<OpenedSupportT
     { ticketId: ticket.id, created: opened.created },
     '[support-ticket] opened from a form',
   );
-  // The case is in the desk's New view the moment it commits; the email alert to the
-  // support inbox is queued separately and reported in the outbox, not here.
-  return { ticket, staffNotified: true };
+  // The case is in the desk the moment it commits. The alert to the support inbox is
+  // queued and may never be sent, and installed phone builds read `true` as "support
+  // has been emailed", so nothing here claims it.
+  return { ticket, staffNotified: false };
 }
 
 export function findLatestTicket(userId: string, subject: string): Promise<SupportTicket | null> {
@@ -188,9 +192,6 @@ export async function replyToTicket(input: {
 }): Promise<SupportTicketThread> {
   const ticket = await getTicketForUser(input.ticketId, input.userId);
   if (!ticket || !ticket.handoffSessionId) throw new TicketNotFoundError();
-  if (!OPEN_TICKET_STATUSES.includes(ticket.status) && ticket.status !== 'closed') {
-    throw new TicketClosedError();
-  }
   const conversationId = ticket.handoffSessionId;
   const body = clamp(input.message, MAX_TICKET_MESSAGE_CHARS);
   await getNeonDb().transaction(async (tx) => {

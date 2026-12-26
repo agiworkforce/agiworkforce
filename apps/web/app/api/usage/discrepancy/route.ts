@@ -12,6 +12,7 @@ import { logger } from '@/lib/logger';
 import { withRateLimit } from '@/lib/rate-limit';
 import { readJsonBody } from '@/lib/read-json-body';
 import { getUserScopedDb } from '@/lib/server/rls-db';
+import { productSurfaceOfRequest } from '@/lib/support/product-surface';
 import { openTicket } from '@/lib/support/tickets/service';
 import {
   UsageDiscrepancyReportSchema,
@@ -186,6 +187,7 @@ async function handleCreate(request: NextRequest) {
       ...(parsed.data.reference ? [`Charge or invoice reference: ${parsed.data.reference}`] : []),
       usageRecord({ history, summary, request: disputed[0] ?? null }),
     ].join('\n\n'),
+    productSurface: productSurfaceOfRequest(request),
   });
 
   logger.info({ userId, ticketId: ticket.id }, '[usage-discrepancy] reported');
