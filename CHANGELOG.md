@@ -6,6 +6,29 @@ Last updated: 2026-12-26
 
 All notable changes to AGI Workforce. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased, chat history, research and artifacts], 2026-12-26
+
+### Changed
+
+- Deleting one version of a question or an answer also deletes what followed it, after a question that names how much goes and what you see next.
+- Asking about a research report sends only your question, on the web and on the phone. A report from another chat goes along as a file, also to a model on your own device.
+- Research reports can be saved to your library, once each, and the plan's "Save the finished report to my library" does so.
+- When a part of a page cannot be fetched, only that part says so and offers another try. Editing an artifact works without a connection.
+
+### Fixed
+
+- A chat open in two tabs or on two devices takes edits and deletes made in the other one, and keeps messages you have not sent yet. A message sent while you edit the same chat on another device stays in the conversation.
+- No earlier message disappears any more when you delete the last answer of an older chat, save an earlier answer again, retry a question after deleting its answer, or continue a chat that was started through Siri.
+- Chats cut short by a message deleted on another device show all of their remaining messages again, and older chats that showed every version of an edited first message in one line open at the newest version.
+- A message typed without a connection is no longer lost after you retry it, and after a limit on one model your next messages are sent and saved.
+- Picture, video and voice requests appear at once in a chat with more than one version of an answer, with a working Stop.
+- Deleting an answer no longer shows that the model returned no response.
+- A Deep Research run you reload or leave for another chat keeps its card with Steer and Pause, its steps and its sources, and shows its report when it finishes.
+- A chat that cannot be loaded keeps its address and offers another try, and the home page recovers by itself after a server error.
+- A tool you refuse no longer stays listed as running, and the list of skills in Settings loads again.
+- Renaming an artifact always selects the whole name, and a made page whose buttons cannot run here says so.
+- Long chats with several versions open faster.
+
 ## [Unreleased, account, limits, projects and settings], 2026-12-26
 
 ### Changed
