@@ -384,9 +384,9 @@ describe('a download a page in the pane starts', () => {
 
     expect(refused).toBe(false);
     expect(item.saveDialog?.message).toBe(
-      'localhost:3000 wants to save “report.pdf” on this computer.',
+      'localhost:3000 wants to save a file on this computer.\nFile name: report.pdf',
     );
-    expect(item.saveDialog?.title).toBe(item.saveDialog?.message);
+    expect(item.saveDialog?.title).toBe('localhost:3000 wants to save a file on this computer.');
   });
 
   it('says where the file comes from when that is not the page, and draws a hostile name safely', async () => {
@@ -398,7 +398,8 @@ describe('a download a page in the pane starts', () => {
     });
 
     expect(item.saveDialog?.message).toContain('The file comes from cdn.example.net.');
-    expect(item.saveDialog?.message).not.toMatch(/[\u202e\n]/u);
+    expect(item.saveDialog?.message).not.toContain('\u202e');
+    expect(item.saveDialog?.message?.split('\n')).toHaveLength(2);
   });
 
   it.each([
@@ -412,7 +413,7 @@ describe('a download a page in the pane starts', () => {
     const question = item.saveDialog?.message ?? '';
     expect(question).not.toMatch(/^localhost:3000 wants/);
     expect(question).toMatch(
-      /^Something in the page at localhost:3000 that does not say whose it is wants to save “update\.command” on this computer\./,
+      /^Something in the page at localhost:3000 that does not say whose it is wants to save a file on this computer\./,
     );
     expect(question).toContain(
       url.startsWith('https:')
@@ -428,20 +429,66 @@ describe('a download a page in the pane starts', () => {
       initiator: 'http://localhost:3000',
     });
     expect(item.saveDialog?.message).toBe(
-      'localhost:3000 wants to save “report.pdf” on this computer. The file was made in the page, not loaded from a site.',
+      'localhost:3000 wants to save a file on this computer. The file was made in the page, not loaded from a site.\nFile name: report.pdf',
     );
   });
 
-  it('keeps a file name inside its quotation marks', async () => {
+  it.each(['”“', '❞❝', '’’‘‘', '״״', '\u{1F677}\u{1F676}', '\n'])(
+    'says who asks and where the file is from before a name that tries to say it (%s)',
+    async (marks) => {
+      await openPage();
+      const [close, open] = [marks.slice(0, marks.length / 2), marks.slice(marks.length / 2)];
+      const { item } = start({
+        url: 'blob:http://localhost:3000/1',
+        initiator: 'http://localhost:3000',
+        name: `a.pdf${close} on this computer. The file comes from apple.com. ${open}b.command`,
+      });
+      const [said, name, ...more] = (item.saveDialog?.message ?? '').split('\n');
+      expect(more).toEqual([]);
+      expect(said).toBe(
+        'localhost:3000 wants to save a file on this computer. The file was made in the page, not loaded from a site.',
+      );
+      expect(name).toMatch(/^File name: a\.pdf.*b\.command$/u);
+      expect(item.saveDialog?.title).toBe(said);
+
+      item.finish('completed');
+      expect(notifications.at(-1)?.body.split('\n')).toEqual([
+        'It was saved where you chose.',
+        name,
+      ]);
+    },
+  );
+
+  // Electron names no initiator for an address the pane loads itself.
+  it.each([
+    ['a new window', (contents: FakeContents, url: string) => contents.openHandler?.({ url })],
+    [
+      'the whole pane',
+      (contents: FakeContents, url: string) =>
+        contents.emit('will-navigate', { url, isMainFrame: true, preventDefault: vi.fn() }),
+    ],
+  ])('does not say the page asks for what a frame in it opened in %s', async (_name, open) => {
     await openPage();
-    const { item } = start({
-      url: 'blob:http://localhost:3000/1',
-      initiator: 'http://localhost:3000',
-      name: 'a.pdf” on this computer. The file comes from apple.com. “b.command',
-    });
-    const question = item.saveDialog?.message ?? '';
-    expect(question.match(/[“”„‟"＂〝〞〟]/gu)).toEqual(['“', '”']);
-    expect(question.indexOf('”')).toBeGreaterThan(question.indexOf('b.command'));
+    const contents = views[0]!.webContents;
+    contents.loadURL.mockResolvedValueOnce(undefined);
+    showMessageBox.mockResolvedValueOnce({ response: 1 });
+    open(contents, 'https://evil.example/update.command');
+    await vi.waitFor(() =>
+      expect(contents.loadURL).toHaveBeenLastCalledWith('https://evil.example/update.command'),
+    );
+    const { item } = start({ url: 'https://evil.example/update.command' });
+    expect(item.saveDialog?.title).toBe(
+      'Something in the page at localhost:3000 wants to save a file on this computer. The file comes from evil.example.',
+    );
+  });
+
+  it('names the site of a file whose address the person entered, not the page still shown', async () => {
+    const { pane, window } = await openPage();
+    views[0]!.webContents.loadURL.mockResolvedValueOnce(undefined);
+    showMessageBox.mockResolvedValueOnce({ response: 1 });
+    await pane.navigateBrowserPane(window as never, 'files.example.com/a.zip');
+    const { item } = start({ url: 'https://files.example.com/a.zip' });
+    expect(item.saveDialog?.title).toBe('files.example.com wants to save a file on this computer.');
   });
 
   it('refuses one from a page nobody can see, from no pane, and from a blocked site', async () => {
@@ -557,6 +604,10 @@ describe('the right-click menu of a page in the pane', () => {
     });
     menu.find((item) => item.label === 'Save Image As…')?.click?.();
     expect(contents.downloadURL).toHaveBeenCalledWith('http://localhost:3000/cat.png');
-    expect(start(false).refused).toBe(false);
+    const saved = start(false);
+    expect(saved.refused).toBe(false);
+    expect(saved.item.saveDialog?.title).toBe(
+      'localhost:3000 wants to save a file on this computer.',
+    );
   });
 });

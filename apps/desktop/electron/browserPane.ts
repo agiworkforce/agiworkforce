@@ -39,6 +39,8 @@ interface Pane {
   consoleErrors: PreviewConsoleBuffer;
   /** The picture the person chose to save, so its question is asked however lately one was declined. */
   savingImage: string | null;
+  /** The page that had the pane load an address, until another page is there. */
+  askedBy: string | null;
 }
 
 type BrowserPaneEmitter = (state: BrowserPaneState) => void;
@@ -166,6 +168,7 @@ function ensureSession(): Session {
     pane.savingImage = null;
     askToSaveDownload(pane, event, item, {
       requested,
+      askedBy: pane.askedBy,
       url: contents.getURL(),
       onScreen: pane.visibleRequested && pane.refusedHost === null,
       mayLoad: (url) => browserPaneDecision(url, readBrowserSites()) !== 'blocked',
@@ -240,7 +243,8 @@ async function askToAllow(pane: Pane, host: string): Promise<boolean> {
   }
 }
 
-async function navigate(pane: Pane, url: string): Promise<void> {
+/** Loads an address for the person, or for the page at `askedBy`. */
+async function navigate(pane: Pane, url: string, askedBy: string | null = null): Promise<void> {
   const decision = browserPaneDecision(url, readBrowserSites());
   const host = hostOf(url);
   if (decision === 'blocked') {
@@ -257,6 +261,7 @@ async function navigate(pane: Pane, url: string): Promise<void> {
   pane.refusedHost = null;
   if (viewIsGone(pane.view)) return;
   pane.view.setVisible(pane.visibleRequested);
+  pane.askedBy = askedBy;
   await pane.view.webContents.loadURL(url).catch(() => undefined);
   report(pane);
 }
@@ -270,14 +275,14 @@ function watch(pane: Pane): void {
   const contents = pane.view.webContents;
   contents.setWindowOpenHandler(({ url }) => {
     const address = browserPaneAddress(url);
-    if (address) void navigate(pane, address);
+    if (address) void navigate(pane, address, contents.getURL());
     return { action: 'deny' };
   });
   const gate = (event: Electron.Event, url: string, isMainFrame: boolean) => {
     if (!isMainFrame || mayLoadNow(url)) return;
     event.preventDefault();
     const address = browserPaneAddress(url);
-    if (address) void navigate(pane, address);
+    if (address) void navigate(pane, address, contents.getURL());
   };
   attachContextMenu(contents, {
     window: pane.window,
@@ -299,6 +304,9 @@ function watch(pane: Pane): void {
   ] as const) {
     contents.on(name as 'did-stop-loading', () => report(pane));
   }
+  contents.on('did-navigate', () => {
+    pane.askedBy = null;
+  });
   contents.on('did-start-navigation', (details) => {
     if (details.isMainFrame && !details.isSameDocument) pane.consoleErrors.reset();
   });
@@ -372,6 +380,7 @@ export async function openBrowserPane(
       visibleRequested: false,
       consoleErrors: new PreviewConsoleBuffer(),
       savingImage: null,
+      askedBy: null,
     };
     panes.set(window.id, pane);
     watch(pane);

@@ -227,10 +227,10 @@ First run: to confirm
 | 11 | Run `mkdir -p ~/agi-qa-files && cd ~/agi-qa-files && zip -q qa-report.zip /etc/hosts && python3 -m http.server 8123 --bind 127.0.0.1` in Terminal 9 | "Serving HTTP on 127.0.0.1 port 8123" | 5 s |
 | 12 | Type `localhost:8123` in "Web address" of the browser pane | The words are in the box | 2 s |
 | 13 | Press Return | "Directory listing for /" with `qa-report.zip` | 5 s |
-| 14 | Click `qa-report.zip` in the pane | The save panel of macOS with "localhost:8123 wants to save “qa-report.zip” on this computer.", "Cancel" and "Save" | 5 s |
+| 14 | Click `qa-report.zip` in the pane | The save panel of macOS with "localhost:8123 wants to save a file on this computer.", under it "File name: qa-report.zip", "Cancel" and "Save" | 5 s |
 | 15 | Click "Cancel" | The panel is gone, and Downloads in Finder has no `qa-report.zip` and no half file | 5 s |
 | 16 | Click `qa-report.zip` in the pane | The same save panel | 5 s |
-| 17 | Click "Save" | A notification "Download saved" with "“qa-report.zip” was saved where you chose.", and the file is where you saved it | 10 s |
+| 17 | Click "Save" | A notification "Download saved" with "It was saved where you chose." and "File name: qa-report.zip", and the file is where you saved it | 10 s |
 | 18 | Right-click `qa-report.zip` in the pane | "Open Link in Browser", "Copy Link" and what the Mac adds for marked text. Nothing that names AGI | 3 s |
 | 19 | Choose "Open Link in Browser" in that menu | The browser opens the same address; the pane stays | 10 s |
 | 20 | Press Command , (comma) | The Settings window | 15 s |

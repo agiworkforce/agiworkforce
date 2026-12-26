@@ -14,6 +14,8 @@ export interface DownloadingPage {
   onScreen: boolean;
   /** Whether the person chose Save Image As, which is never the page asking by itself. */
   requested: boolean;
+  /** The page that had the pane load an address, or null when none did since the last page. */
+  askedBy: string | null;
   mayLoad: (url: string) => boolean;
 }
 
@@ -38,30 +40,51 @@ function shownHost(host: string): string {
   return shownValue(host, HOST_SHOWN);
 }
 
-const DOUBLE_QUOTES = /["“”„‟«»″‶〝〞〟＂]/gu;
 /** What Electron calls the origin of a sandboxed frame, which hides whose it is. */
 const OPAQUE_ORIGIN = 'null';
 
-/** The name goes between quotation marks, so one of its own would end it early. */
-function shownName(item: DownloadItem): string {
-  return shownValue(item.getFilename().replace(DOUBLE_QUOTES, "'"), NAME_SHOWN);
+/**
+ * The page chose the name, so it goes last and on a line of its own, where nothing
+ * it says can pass for what this app says before it.
+ */
+function withFileName(words: string, item: DownloadItem): string {
+  return `${words}\nFile name: ${shownValue(item.getFilename(), NAME_SHOWN)}`;
 }
 
-/** Who asks for a download, never in the name of the page around a frame that hides whose it is. */
-function asker(item: DownloadItem, pageUrl: string): { site: string | null; words: string } {
-  const pageHost = hostOf(pageUrl);
-  if (item.getInitiatorOrigin() === OPAQUE_ORIGIN) {
-    const page = pageHost === null ? 'the page' : `the page at ${shownHost(pageHost)}`;
-    return { site: null, words: `Something in ${page} that does not say whose it is` };
+function pageWords(url: string): string {
+  const host = hostOf(url);
+  return host === null ? 'the page' : `the page at ${shownHost(host)}`;
+}
+
+/**
+ * Who asks for a download, never in the name of the page around a frame that hides
+ * whose it is. Electron names nobody when the pane loaded the address itself, which
+ * it does for a frame of the page as well as for the person.
+ */
+function asker(
+  item: DownloadItem,
+  page: Pick<DownloadingPage, 'url' | 'requested' | 'askedBy'>,
+): { site: string | null; words: string } {
+  const initiator = item.getInitiatorOrigin();
+  if (initiator === OPAQUE_ORIGIN) {
+    const words = `Something in ${pageWords(page.url)} that does not say whose it is`;
+    return { site: null, words };
   }
-  const site = hostOf(item.getInitiatorOrigin()) ?? pageHost ?? hostOf(item.getURL());
+  const named = hostOf(initiator) ?? (page.requested ? hostOf(page.url) : null);
+  if (named === null && page.askedBy !== null) {
+    return { site: null, words: `Something in ${pageWords(page.askedBy)}` };
+  }
+  const site = named ?? hostOf(item.getURL());
   return { site, words: site === null ? 'A page' : shownHost(site) };
 }
 
 /** Who asks for a download, and where the file is from when that is elsewhere. */
-export function downloadQuestion(item: DownloadItem, page: Pick<DownloadingPage, 'url'>): string {
-  const { site, words } = asker(item, page.url);
-  const asks = `${words} wants to save “${shownName(item)}” on this computer.`;
+function downloadQuestion(
+  item: DownloadItem,
+  page: Pick<DownloadingPage, 'url' | 'requested' | 'askedBy'>,
+): string {
+  const { site, words } = asker(item, page);
+  const asks = `${words} wants to save a file on this computer.`;
   if (/^(?:data|blob):/i.test(item.getURL())) {
     return `${asks} The file was made in the page, not loaded from a site.`;
   }
@@ -105,7 +128,10 @@ export function askToSaveDownload(
       notify(
         'Download refused',
         fromBlockedSite
-          ? `“${shownName(item)}” comes from a site that is blocked in the browser pane. Nothing was saved.`
+          ? withFileName(
+              'Nothing was saved: the file comes from a site that is blocked in the browser pane.',
+              item,
+            )
           : 'The page asked to save another file while a question about one was open. Nothing more was saved.',
       );
     }
@@ -114,11 +140,10 @@ export function askToSaveDownload(
 
   state.asking = item;
   state.refusalShown = false;
-  const name = shownName(item);
-  const message = downloadQuestion(item, page);
+  const question = downloadQuestion(item, page);
   item.setSaveDialogOptions({
-    title: message,
-    message,
+    title: question,
+    message: withFileName(question, item),
     properties: ['createDirectory', 'showOverwriteConfirmation'],
   });
 
@@ -135,7 +160,7 @@ export function askToSaveDownload(
   item.once('done', (_event, outcome) => {
     answered();
     if (failed || outcome === 'interrupted') {
-      notify('Download failed', `“${name}” was not saved: the download was cut off.`);
+      notify('Download failed', withFileName('It was cut off, so nothing was saved.', item));
       return;
     }
     if (outcome === 'cancelled') {
@@ -143,6 +168,6 @@ export function askToSaveDownload(
       return;
     }
     state.declinedAt = null;
-    notify('Download saved', `“${name}” was saved where you chose.`);
+    notify('Download saved', withFileName('It was saved where you chose.', item));
   });
 }
