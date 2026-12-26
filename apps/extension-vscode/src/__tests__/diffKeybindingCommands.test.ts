@@ -35,6 +35,12 @@ function makeEditor(uri: vscode.Uri, cursorLine: number) {
   } as unknown as vscode.TextEditor;
 }
 
+let markedLines: number[] = [];
+
+function tabInFront(tab: { input: unknown } | undefined): void {
+  (vscode.window.tabGroups.activeTabGroup as { activeTab: unknown }).activeTab = tab;
+}
+
 function registerDiffCommands(): {
   handlers: Map<string, Handler>;
   provider: DiffDecorationProvider;
@@ -56,6 +62,7 @@ function registerDiffCommands(): {
       contextPanelProvider: stub,
       memoryTreeProvider: stub,
       diffDecorationProvider: provider,
+      agentEditMarks: { changeLines: () => markedLines },
       diagnosticsProvider: stub,
     } as unknown as CommandDeps,
   );
@@ -69,6 +76,8 @@ describe('diff keybinding commands (SIX-14)', () => {
     __resetSubsystemHealthForTests();
     vscode.window.activeTextEditor = undefined;
     vscode.window.visibleTextEditors = [];
+    tabInFront(undefined);
+    markedLines = [];
     vi.mocked(vscode.workspace.applyEdit).mockResolvedValue(true);
     // Accept now reads the file to confirm nobody edited those lines first.
     vi.mocked(vscode.workspace.openTextDocument).mockResolvedValue({
@@ -225,5 +234,76 @@ describe('diff keybinding commands (SIX-14)', () => {
         `${id} threw when invoked with no arguments`,
       ).resolves.not.toThrow();
     }
+  });
+
+  describe('in the comparison of a proposal', () => {
+    function inFront(cursorLine: number) {
+      const { handlers, provider } = registerDiffCommands();
+      const uri = vscode.Uri.file('/mock/workspace/src/app.ts');
+      const editor = makeEditor(uri, cursorLine);
+      provider.showDiff(editor, 'other', 'new', new vscode.Range(1, 0, 1, 5));
+      const session = provider.showDiff(editor, 'old value', 'new', new vscode.Range(3, 0, 3, 9));
+      const proposal = uri.with({ scheme: 'agi-diff-proposal', query: session.id });
+      tabInFront({
+        input: new vscode.TabInputTextDiff(uri, proposal),
+      });
+      return { handlers, provider, session, editor, proposal };
+    }
+
+    it.each([
+      ['the proposed side', true],
+      ["the file's own side", false],
+    ])(
+      'a key means the proposal of that tab, wherever the cursor is in %s',
+      async (_side, right) => {
+        const { handlers, provider, session, editor, proposal } = inFront(11);
+        vscode.window.activeTextEditor = right ? makeEditor(proposal, 11) : editor;
+
+        expect(provider.currentSession()).toBe(session);
+        await handlers.get('agi-workforce.acceptDiff')?.();
+
+        expect(provider.getSession(session.id)).toBeUndefined();
+        expect(provider.sessionCount).toBe(1);
+      },
+    );
+
+    it('the title bar buttons answer for the proposal of that tab', async () => {
+      const { handlers, provider, session, proposal } = inFront(11);
+      tabInFront(undefined);
+
+      await handlers.get('agi-workforce.rejectDiff')?.(proposal, { groupId: 0 });
+
+      expect(provider.getSession(session.id)).toBeUndefined();
+      expect(provider.sessionCount).toBe(1);
+    });
+  });
+
+  it('steps through proposals and marked edits of the file in order, going round', async () => {
+    const { handlers, provider } = registerDiffCommands();
+    const editor = Object.assign(
+      makeEditor(vscode.Uri.file('/mock/workspace/src/app.ts'), 2) as object,
+      { revealRange: vi.fn() },
+    ) as unknown as vscode.TextEditor;
+    provider.showDiff(editor, 'line 5', 'x', new vscode.Range(5, 0, 5, 6));
+    vscode.window.activeTextEditor = editor;
+    markedLines = [2, 9];
+    const visited: number[] = [];
+    for (const step of ['next', 'next', 'next', 'previous', 'previous']) {
+      await handlers.get(`agi-workforce.${step}Change`)?.();
+      visited.push(editor.selection.active.line);
+    }
+
+    expect(visited).toEqual([5, 9, 2, 9, 5]);
+  });
+
+  it("hands the step to VS Code's own changes when the file has none of ours", async () => {
+    const { handlers } = registerDiffCommands();
+    vscode.window.activeTextEditor = makeEditor(vscode.Uri.file('/mock/workspace/src/app.ts'), 2);
+
+    await handlers.get('agi-workforce.nextChange')?.();
+
+    expect(vscode.commands.executeCommand).toHaveBeenCalledWith(
+      'workbench.action.editor.nextChange',
+    );
   });
 });

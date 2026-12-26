@@ -23,7 +23,7 @@ The page "AGI Code Settings", and the settings of the extension that only VS Cod
 - `setting:vscode/memory-enabled`, `setting:vscode/editor-context-auto-attach`
 - `setting:vscode/editor-context-attach-open-file`, `setting:vscode/editor-context-save-open-file-before-send`
 - `setting:vscode/editor-context-attach-selection`, `setting:vscode/respect-git-ignore`
-- `setting:vscode/hover-enabled`, `setting:vscode/code-lens-enabled`, `setting:vscode/inline-completions-enabled`
+- `setting:vscode/hover-enabled`, `setting:vscode/code-lens-enabled`, `setting:vscode/mark-agent-edits`, `setting:vscode/inline-completions-enabled`
 - `setting:vscode/inline-completions-debounce-ms`, `setting:vscode/inline-completions-max-length`
 - `setting:vscode/activate-on-startup`, `setting:vscode/telemetry-enabled`, `setting:vscode/opt-out-memory`
 - `setting:vscode/opt-out-auto-apply-fixes`, `setting:vscode/opt-out-inline-completions`
@@ -138,7 +138,7 @@ Take a screenshot of the whole VS Code window, and write the step number, the se
 
 ## Flow VSC-SET-02: Instructions, editor context, decorations and telemetry
 
-Covers: `setting:vscode/api-endpoint`, `setting:vscode/auto-apply-fixes`, `setting:vscode/memory-enabled`, `setting:vscode/editor-context-auto-attach`, `setting:vscode/editor-context-attach-open-file`, `setting:vscode/editor-context-save-open-file-before-send`, `setting:vscode/editor-context-attach-selection`, `setting:vscode/respect-git-ignore`, `setting:vscode/hover-enabled`, `setting:vscode/code-lens-enabled`, `setting:vscode/inline-completions-enabled`, `setting:vscode/inline-completions-debounce-ms`, `setting:vscode/inline-completions-max-length`, `setting:vscode/activate-on-startup`, `setting:vscode/telemetry-enabled`, `panel:vscode/settings-webview-content`
+Covers: `setting:vscode/api-endpoint`, `setting:vscode/auto-apply-fixes`, `setting:vscode/memory-enabled`, `setting:vscode/editor-context-auto-attach`, `setting:vscode/editor-context-attach-open-file`, `setting:vscode/editor-context-save-open-file-before-send`, `setting:vscode/editor-context-attach-selection`, `setting:vscode/respect-git-ignore`, `setting:vscode/hover-enabled`, `setting:vscode/code-lens-enabled`, `setting:vscode/mark-agent-edits`, `setting:vscode/inline-completions-enabled`, `setting:vscode/inline-completions-debounce-ms`, `setting:vscode/inline-completions-max-length`, `setting:vscode/activate-on-startup`, `setting:vscode/telemetry-enabled`, `panel:vscode/settings-webview-content`
 
 First run: to confirm
 
@@ -177,41 +177,42 @@ First run: to confirm
 | 23 | Click the switch "Respect .gitignore" | The switch is off | 5 s |
 | 24 | Click the switch "Hover actions" | "Hover actions saved." | 5 s |
 | 25 | Click the switch "Code lenses" | "Code lenses saved." | 5 s |
-| 26 | Click the tab `app.js` | Above each function stand "Ask AI", "Tests", "Refactor" and "Docs" | 10 s |
-| 27 | Hover the word `label` | A small box "AGI Code" with "Explain", "Fix" and "Tests" | 10 s |
-| 28 | Switch to the tab "AGI Code Settings" | The page as before | 5 s |
-| 29 | Click the switch "Ghost-text completions" | The switch is on, and a note says "Code inline completions need Cloud sign-in or an AGI API key." with "Open account" | 10 s |
-| 30 | Click the switch "Connect when the window opens" | The switch is on | 5 s |
-| 31 | Click the switch "Share usage events" | The switch is on; under it stands "Product analytics for your account" with "Manage" | 5 s |
-| 32 | Click "Manage" beside "Product analytics for your account" | The browser opens the privacy settings of `localhost:3000` | 20 s |
+| 26 | Click the switch "Marks on agent edits" | The switch is off, and "Marks on agent edits saved." | 5 s |
+| 27 | Click the tab `app.js` | Above each function stand "Ask", "Write tests", "Refactor" and "Write docs" | 10 s |
+| 28 | Hover the word `label` | A small box "AGI Code" with "Explain", "Fix" and "Tests" | 10 s |
+| 29 | Switch to the tab "AGI Code Settings" | The page as before | 5 s |
+| 30 | Click the switch "Ghost-text completions" | The switch is on, and a note says "Code inline completions need Cloud sign-in or an AGI API key." with "Open account" | 10 s |
+| 31 | Click the switch "Connect when the window opens" | The switch is on | 5 s |
+| 32 | Click the switch "Share usage events" | The switch is on; under it stands "Product analytics for your account" with "Manage" | 5 s |
+| 33 | Click "Manage" beside "Product analytics for your account" | The browser opens the privacy settings of `localhost:3000` | 20 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 33 | Loading | Click "General" on the page | The section shows at once | 5 s |
-| 34 | Loading | Click "Instructions & editor" | The saved words are still in both fields | 5 s |
-| 35 | Repeated press | Type ` Be exact.` at the end of "Host default" | "Save host instructions" can be pressed | 5 s |
-| 36 | Repeated press | Double-click "Save host instructions" | "Host instructions saved." once, and the button is greyed out | 10 s |
-| 37 | Session ends while idle | Not applicable: these settings are kept on this computer and need no account. | - | - |
-| 38 | Session ends mid-action | Not applicable: these settings are kept on this computer and need no account. | - | - |
-| 39 | Input limits | Clear "Host default" | "0 / 8,000" | 5 s |
-| 40 | Input limits | Paste 8,001 letters `a` in "Host default" | The field holds 8,000 of them: "8,000 / 8,000" | 5 s |
-| 41 | Input limits | Clear "Request delay" | The field is empty | 5 s |
-| 42 | Input limits | Type `49` | The number is in the field | 5 s |
-| 43 | Input limits | Press Tab | "must be at least 50." in the line at the bottom | 5 s |
-| 44 | Input limits | Clear "Maximum suggestion length" | The field is empty | 5 s |
-| 45 | Input limits | Type `5001` | The number is in the field | 5 s |
-| 46 | Input limits | Press Tab | "must be at most 5000." in the line at the bottom | 5 s |
-| 47 | Empty | Clear "Host default" | The grey example "For example: Prefer focused changes, explain tradeoffs, and run relevant tests." is back | 5 s |
-| 48 | Empty | Click "Save host instructions" | "Host instructions saved.": an empty field takes the instructions away | 10 s |
-| 49 | Error | Look | A refused number is said in red and is never saved, as in the steps above | 5 s |
-| 50 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
-| 51 | Offline | Click the switch "Hover actions" | "Hover actions saved.": saving needs no connection | 5 s |
-| 52 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 53 | Refresh | Type `not saved` in "Host default" | The words are in the field | 5 s |
-| 54 | Refresh | Set up PALETTE `Developer: Reload Window` | The window is back | 60 s |
-| 55 | Refresh | Set up PALETTE `AGI Code: Open Settings` | Under "Instructions & editor" the workspace words "Answer briefly." are kept and "not saved" is gone | 15 s |
+| 34 | Loading | Click "General" on the page | The section shows at once | 5 s |
+| 35 | Loading | Click "Instructions & editor" | The saved words are still in both fields | 5 s |
+| 36 | Repeated press | Type ` Be exact.` at the end of "Host default" | "Save host instructions" can be pressed | 5 s |
+| 37 | Repeated press | Double-click "Save host instructions" | "Host instructions saved." once, and the button is greyed out | 10 s |
+| 38 | Session ends while idle | Not applicable: these settings are kept on this computer and need no account. | - | - |
+| 39 | Session ends mid-action | Not applicable: these settings are kept on this computer and need no account. | - | - |
+| 40 | Input limits | Clear "Host default" | "0 / 8,000" | 5 s |
+| 41 | Input limits | Paste 8,001 letters `a` in "Host default" | The field holds 8,000 of them: "8,000 / 8,000" | 5 s |
+| 42 | Input limits | Clear "Request delay" | The field is empty | 5 s |
+| 43 | Input limits | Type `49` | The number is in the field | 5 s |
+| 44 | Input limits | Press Tab | "must be at least 50." in the line at the bottom | 5 s |
+| 45 | Input limits | Clear "Maximum suggestion length" | The field is empty | 5 s |
+| 46 | Input limits | Type `5001` | The number is in the field | 5 s |
+| 47 | Input limits | Press Tab | "must be at most 5000." in the line at the bottom | 5 s |
+| 48 | Empty | Clear "Host default" | The grey example "For example: Prefer focused changes, explain tradeoffs, and run relevant tests." is back | 5 s |
+| 49 | Empty | Click "Save host instructions" | "Host instructions saved.": an empty field takes the instructions away | 10 s |
+| 50 | Error | Look | A refused number is said in red and is never saved, as in the steps above | 5 s |
+| 51 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
+| 52 | Offline | Click the switch "Hover actions" | "Hover actions saved.": saving needs no connection | 5 s |
+| 53 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 54 | Refresh | Type `not saved` in "Host default" | The words are in the field | 5 s |
+| 55 | Refresh | Set up PALETTE `Developer: Reload Window` | The window is back | 60 s |
+| 56 | Refresh | Set up PALETTE `AGI Code: Open Settings` | Under "Instructions & editor" the workspace words "Answer briefly." are kept and "not saved" is gone | 15 s |
 
 ### Pass
 

@@ -393,6 +393,7 @@ export function activate(context: vscode.ExtensionContext): void {
         contextPanelProvider: chat.contextPanelProvider,
         memoryTreeProvider: chat.memoryTreeProvider,
         diffDecorationProvider: providers.diffDecorationProvider,
+        agentEditMarks: providers.agentEditMarks,
         diagnosticsProvider: providers.diagnosticsProvider,
       });
       void resumePendingDeveloperSession(context.globalState);

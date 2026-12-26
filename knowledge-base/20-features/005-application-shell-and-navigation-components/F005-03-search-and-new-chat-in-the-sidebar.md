@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F005-03 Search and new chat in the sidebar
 
@@ -63,7 +64,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web and Desktop: 'New Chat' button (SquarePen icon, accessible name 'New chat') and 'Search' button with a shortcut badge in the sidebar header; in the rail, icon buttons 'New chat' and 'Search'. (packages/ui/ui/src/sidebar/Sidebar.tsx:597-640, 510-518)
 - Mobile: search icon button labelled by key search at the top of the drawer; row 'New chat' (key drawer.newChat) first in the navigation. (apps/mobile/src/features/drawer/components/DrawerContent.tsx:631, 645)
 - CLI: no sidebar; history picker via /history or /resume. (apps/cli/src/repl/slash_commands.rs:177-180)
-- VS Code: header buttons 'Sessions', 'Settings' and 'New chat'; the Sessions sheet has a 'Search sessions' box. (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:2928-2937, 3040-3046)
+- VS Code: header buttons 'Chats', 'New chat' and 'More'; the Chats sheet has a 'Search chats' box. (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts)
 - Chrome: button 'New chat' (id sp-new-chat-btn) and a 'Search recent chats' box in the history list. (apps/extension/src/side_panel.ts:11533-11535, 12159-12165)
 
 **Before you start**
@@ -161,7 +162,7 @@ From reading the code. Not a test result.
 | component | DrawerContent search and New chat | `apps/mobile/src/features/drawer/components/DrawerContent.tsx` | Header search button and New chat row |
 | screen | Search screen | `apps/mobile/app/(app)/search` (not found) | Mobile search route target (directory not opened) |
 | service | clearNewChatProjectScope | `apps/mobile/stores/projects/newChatProjectScope.ts` | Resets project scope for a new chat |
-| component | VS Code header buttons and Sessions sheet | `apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts` | newChatBtn, sessionsBtn, sessionsSearch |
+| component | VS Code header buttons and Chats sheet | `apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts` | newChatBtn, sessionsBtn, sessionsSearch |
 | component | Chrome side panel new chat and history search | `apps/extension/src/side_panel.ts` | sp-new-chat-btn and sp-drawer-history-search |
 | command | CLI /history and /resume | `apps/cli/src/repl/slash_commands.rs` | Open the Sessions picker |
 | component | SessionPickerView | `apps/cli/src/tui/widgets/session_picker.rs` | CLI sessions list overlay |

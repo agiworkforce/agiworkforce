@@ -13,7 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
-corrected_on: "2026-12-25"
+corrected_on: "2026-12-26"
 ---
 # F040-09 Custom output styles
 
@@ -54,7 +54,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Create 'Plain English' with the instruction 'Avoid jargon' and use it in many chats.
 - CLI: /output-style new review 'Lead with risks' then /output-style review.
-- VS Code: Output style > New custom style for terse code explanations.
+- VS Code: More > Customize > Output style > New custom style for terse code explanations.
 
 ## 2. User experience
 
@@ -62,7 +62,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Web and Desktop (hosted web app): in the message box, plus button, 'More', then 'Style', section 'Custom styles' > 'Create Custom Style' (StyleMenu.tsx:270-336).
 - CLI: /output-style new <name> <instructions>, /output-style delete <name>, or add ~/.agiworkforce/output-styles/<name>.md (claude_parity.rs:1304-1327; output_styles.rs:107-122).
-- VS Code: chat actions menu item 'Output style' opens a quick pick with 'New custom style…' and 'Edit a custom style…' (webviewContent.ts:2949-2952; outputStyles.ts:65-78).
+- VS Code: More > Customize > 'Output style' opens a quick pick with 'New custom style…' and 'Edit a custom style…' (webviewContent.ts:2949-2952; outputStyles.ts:65-78).
 - Mobile and Chrome: not available.
 
 **Before you start**

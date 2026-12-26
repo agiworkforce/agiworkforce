@@ -811,7 +811,7 @@ revision: "f51d16e747"
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F022-08](../../20-features/022-rich-answers-and-structured-result-widgets/F022-08-approvals-and-questions.md)
 - Detail: Affects: VS Code. Work needed: Render the clarify.v1 body fully in the VS Code webview.
-- Evidence: webviewContent.ts:7262-7360
+- Evidence: webviewContent.ts:8982-9038
 
 ## GAP-F022-08-02
 
@@ -829,7 +829,7 @@ revision: "f51d16e747"
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F022-08](../../20-features/022-rich-answers-and-structured-result-widgets/F022-08-approvals-and-questions.md)
 - Detail: Affects: Brief accuracy. Work needed: Update brief; live-check each app.
-- Evidence: mobile InteractiveCardBlock.tsx:1077; webviewContent.ts:7262; bubbles.ts:245
+- Evidence: mobile InteractiveCardBlock.tsx:1077; webviewContent.ts:8982; bubbles.ts:245
 
 ## GAP-F022-08-04
 

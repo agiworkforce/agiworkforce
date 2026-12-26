@@ -2112,12 +2112,22 @@ function listed(paths: readonly string[]): string {
   return `${named.slice(0, -1).join(', ')} and ${named[named.length - 1]}`;
 }
 
+/** What a rewind takes out of the chat. A cloud chat is kept in the account too. */
+function messagesTakenBack(count: number, trustMode: LocalDeveloperSession['trustMode']): string {
+  const removed =
+    count === 1
+      ? 'The last message is removed from the conversation'
+      : `${count} messages are removed from the conversation`;
+  return trustMode === 'managed' ? `${removed} and from your account` : removed;
+}
+
 /** The consequence of a rewind, naming every file whose current content goes. */
-export function localRewindConsequence(files: readonly string[], messagesRemoved: number): string {
-  const conversation =
-    messagesRemoved === 1
-      ? 'The last message is removed from the conversation.'
-      : `${messagesRemoved} messages are removed from the conversation.`;
+export function localRewindConsequence(
+  files: readonly string[],
+  messagesRemoved: number,
+  trustMode: LocalDeveloperSession['trustMode'],
+): string {
+  const conversation = `${messagesTakenBack(messagesRemoved, trustMode)}.`;
   if (files.length === 0) return conversation;
   return `What ${listed(files)} hold now is replaced with how ${files.length === 1 ? 'it was' : 'they were'} before this turn, including any edits you made since. ${conversation} The current state is kept in git, but this page cannot bring it back.`;
 }
@@ -2127,13 +2137,10 @@ export function localRestoreConsequence(
   restore: 'code' | 'conversation',
   files: readonly string[],
   messagesRemoved: number,
+  trustMode: LocalDeveloperSession['trustMode'],
 ): string {
   if (restore === 'conversation') {
-    const removed =
-      messagesRemoved === 1
-        ? 'The last message is removed from the conversation'
-        : `${messagesRemoved} messages are removed from the conversation`;
-    return `${removed} and cannot be recovered. Every file stays as it is now, including what the agent changed in this turn.`;
+    return `${messagesTakenBack(messagesRemoved, trustMode)} and cannot be recovered. Every file stays as it is now, including what the agent changed in this turn.`;
   }
   return `What ${listed(files)} hold now is replaced with how ${files.length === 1 ? 'it was' : 'they were'} before this turn, including any edits you made since. The conversation stays as it is. The current files are kept in git, but this page cannot bring them back.`;
 }

@@ -17,5 +17,5 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can cancel a research run; it stops and records that it was cancelled.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/cloud-tasks/cloudRunDetail.ts:178; apps/extension-vscode/src/features/cloud-tasks/cloudRunDetail.ts:314; apps/web/app/api/llm/v1/chat/completions/lib/research-loop.ts:2034
-- **Where to find it:** Code: Show Cloud Tasks > select the research task in the Cloud tasks list > Actions > $(stop-circle) Stop this task > Stop this task (modal confirmation) (labels found in the code)
+- **Where to find it:** AGI Code: Show Cloud Tasks > select the research task in the Cloud tasks list > Actions > $(stop-circle) Stop this task > Stop this task (modal confirmation) (labels found in the code)
 - **Needs:** A signed-in AGI Cloud account and a research run that has not yet finished.
