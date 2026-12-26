@@ -267,7 +267,7 @@ describe('/auth/device page', () => {
     expect(screen.getByRole('status')).toHaveTextContent('You can close this tab.');
     expect(screen.queryByRole('button', { name: 'Approve device' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /Manage linked devices/ }));
-    expect(routerPush).toHaveBeenCalledWith('/settings/account');
+    expect(routerPush).toHaveBeenCalledWith('/chat?settings=account');
   });
 
   it('declines the request with the same CSRF token and shows the declined state', async () => {
