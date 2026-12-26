@@ -2,7 +2,7 @@
 id: "F067-02"
 type: "feature"
 title: "Change code: implement, fix, refactor, write tests and docs, migrate, upgrade"
-aliases: ["Change code", "Implement a feature (S67.06)", "Fix a defect (S67.07)", "Refactor code (S67.08)", "Generate tests (S67.09)", "Generate documentation (S67.26)", "Perform migrations (S67.27)", "Upgrade dependencies (S67.28)", "Code: Fix Issue", "Code: Refactor Code", "Code: Generate Tests", "Code: Generate Docs"]
+aliases: ["Change code", "Implement a feature (S67.06)", "Fix a defect (S67.07)", "Refactor code (S67.08)", "Generate tests (S67.09)", "Generate documentation (S67.26)", "Perform migrations (S67.27)", "Upgrade dependencies (S67.28)", "AGI Code: Fix Issue", "AGI Code: Refactor Code", "AGI Code: Generate Tests", "AGI Code: Generate Docs"]
 area: "67 Coding capabilities and developer workflows"
 available_on: ["web", "desktop", "mobile", "cli", "vscode"]
 implementation: {web: "partial", desktop: "built", mobile: "built", cli: "built", vscode: "built", chrome: "n/a"}
@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F067-02 Change code: implement, fix, refactor, write tests and docs, migrate, upgrade
 
@@ -62,7 +63,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Desktop: Code page folder session composer (apps/web/features/code/components/LocalSessionPanel.tsx:159).
 - CLI: interactive agi; tools write_file, edit_file, multiedit, apply_patch (apps/cli/src/platform/runtime/tool_catalog.rs:241-243, 291).
-- VS Code: commands 'Code: Fix Issue', 'Code: Refactor Code', 'Code: Generate Tests', 'Code: Generate Docs' (apps/extension-vscode/package.json:142, 147, 152, 310) and the sidebar chat.
+- VS Code: commands 'AGI Code: Fix Issue', 'AGI Code: Refactor Code', 'AGI Code: Generate Tests', 'AGI Code: Generate Docs' (apps/extension-vscode/package.json:142, 147, 152, 310) and the sidebar chat.
 - Mobile: composer 'Message this session' on a Desktop session, or a cloud session on the 'AGI Code' screen (apps/mobile/src/features/companion/components/codeSessionTimeline.ts:10).
 - Web browser tab: cloud session on /code, only when the sandbox is switched on (apps/web/lib/e2b/gate.ts:20).
 

@@ -75,7 +75,7 @@ describe('cloud task presentation', () => {
   it('names the state, the age and the quiet time the server measured', () => {
     const description = cloudRunDescription(makeRun({ staleForMs: 90_000 }), NOW);
 
-    expect(description).toBe('Running · updated 2m ago · quiet 1m');
+    expect(description).toBe('Running, updated 2m ago, quiet 1m');
   });
 
   it('reads every state word from the contracts owner', () => {

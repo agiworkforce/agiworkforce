@@ -19,7 +19,7 @@
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Send Feedback"
+    "text": "AGI Code: Send Feedback"
    },
    {
     "file": "apps/extension-vscode/src/features/help/helpMenu.ts",
@@ -29,7 +29,7 @@
   "needs": "a signed-in AGI Cloud account (signed-out users get a Sign in prompt)",
   "note": "The sidebar More actions button was located from its markup (title More, aria-label More actions) but its visible position was not confirmed. The build and platform are added to the sent report silently, so the tester cannot see them in the UI.",
   "reachable": "yes",
-  "where": "Command palette > Code: Send Feedback > Report a Bug (also Sidebar > More actions > Help > Send feedback)"
+  "where": "Command palette > AGI Code: Send Feedback > Report a Bug (also Sidebar > More actions > Help > Send feedback)"
  },
  "S88.05": {
   "labels": [
@@ -39,13 +39,13 @@
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Send Feedback"
+    "text": "AGI Code: Send Feedback"
    }
   ],
   "needs": "a signed-in AGI Cloud account",
   "note": "The tester cannot see the stored record from inside the app; the code sends it to the server endpoint /api/feedback and labels it as general feedback.",
   "reachable": "yes",
-  "where": "Command palette > Code: Send Feedback > General Feedback"
+  "where": "Command palette > AGI Code: Send Feedback > General Feedback"
  },
  "S88.06": {
   "labels": [
@@ -55,19 +55,19 @@
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Send Feedback"
+    "text": "AGI Code: Send Feedback"
    }
   ],
   "needs": "a signed-in AGI Cloud account",
   "note": "The request is stored on the server as a feature-type report, which the tester cannot see from the app.",
   "reachable": "yes",
-  "where": "Command palette > Code: Send Feedback > Feature Request"
+  "where": "Command palette > AGI Code: Send Feedback > Feature Request"
  },
  "S88.07": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Export Diagnostics"
+    "text": "AGI Code: Export Diagnostics"
    },
    {
     "file": "apps/extension-vscode/src/features/help/helpMenu.ts",
@@ -77,7 +77,7 @@
   "needs": "a signed-in AGI Cloud account",
   "note": "The Expected line says the user can see what the bundle contains and choose to share it. The code only offers a save dialog after the server redacts the bundle; sharing with support is a manual step, and the Help item's description reads: A redacted report to attach when you contact support.",
   "reachable": "yes",
-  "where": "Command palette > Code: Export Diagnostics (also Sidebar > More actions > Help > Export diagnostics)"
+  "where": "Command palette > AGI Code: Export Diagnostics (also Sidebar > More actions > Help > Export diagnostics)"
  },
  "S88.08": {
   "labels": [

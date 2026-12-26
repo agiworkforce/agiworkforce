@@ -47,7 +47,7 @@ async function addSource(request: MarketplaceRequest): Promise<boolean> {
     'Add this marketplace source to AGI Cloud?',
     {
       modal: true,
-      detail: `${body.repositoryUrl}${body.ref === undefined ? '' : ` · ${body.ref}`}\n\nAdding an existing repository updates its catalog. Entries removed by the publisher can also remove their installations.`,
+      detail: `${body.repositoryUrl}${body.ref === undefined ? '' : `, ${body.ref}`}\n\nAdding an existing repository updates its catalog. Entries removed by the publisher can also remove their installations.`,
     },
     add,
   );

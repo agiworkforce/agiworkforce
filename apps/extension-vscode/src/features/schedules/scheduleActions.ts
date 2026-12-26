@@ -71,7 +71,7 @@ export function scheduleRunQuickPickItems(
     return {
       label: `$(${scheduleRunStatusIcon(run.status)}) ${scheduleRunLabel(run)}`,
       detail:
-        preview === undefined ? scheduleRunDetail(run) : `${scheduleRunDetail(run)} · ${preview}`,
+        preview === undefined ? scheduleRunDetail(run) : `${scheduleRunDetail(run)}, ${preview}`,
       run,
     };
   });

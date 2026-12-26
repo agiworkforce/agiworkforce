@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "4 of 10 sampled statements were correct; the others were corrected on this page"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F022-08 Approvals and questions
 
@@ -41,7 +42,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Why it exists.** Consent must be explicit before an action that changes things, and a vague request is better answered with a few structured questions than with a guess. (doc: AGENTS.md section 9; area brief S22.28, S22.29)
 
-**Who uses it.** Anyone using an agent that calls tools (all six apps) and anyone whose request is vague (the model-driven clarify tool is offered on web, desktop via hosted web, mobile and Chrome; VS Code has its own separate 'AGI asks' question card that does not come from clarify.v1; CLI shows tool-server questions). [apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1278-1291; apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:7262-7300]
+**Who uses it.** Anyone using an agent that calls tools (all six apps) and anyone whose request is vague (the model-driven clarify tool is offered on web, desktop via hosted web, mobile and Chrome; VS Code has its own separate question above the message box that does not come from clarify.v1; CLI shows tool-server questions). [apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1278-1291; apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:8982-9038]
 
 **Problems it solves**
 
@@ -63,7 +64,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web and Desktop (hosted web app): approval card is a section labelled 'Approve <tool>' with buttons from the scope labels (Allow once, Allow for this chat, Always allow) and 'Deny' (apps/web/features/chat/components/approvals/ToolApprovalCard.tsx:79-140; packages/contracts/types/src/tool-approval-policy.ts:23-36). Question card is a card in the reply with buttons 'Send answers' and 'I'll just type it' (ClarifyCard.tsx:195-216).
 - Mobile: approval controls with 'Raw JSON' toggle, guidance field and decision buttons (apps/mobile/src/features/chat/components/CloudToolApprovalControls.tsx:260-410). Question card with 'Send answers' and 'I'll just type it' (apps/mobile/src/features/chat/components/ClarifyCard.tsx).
 - CLI: full-screen approval overlay titled 'Tool Approval' with keys y, n, s, a, d, t and Tab to add a note; MCP request overlay with Accept, Decline, Cancel (apps/cli/src/tui/widgets/approval_overlay.rs:1-30; elicitation_overlay.rs:1-25,375).
-- VS Code: approval card with approve/deny style buttons and a guidance field; question card titled 'AGI asks' with option buttons, 'Skip' and a typed-answer box; this card is a separate request/response path (respondToApproval), not clarify.v1 (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:7262-7360).
+- VS Code: above the message box, a permission question with 'Allow' and 'Deny', or a question from AGI with its choices and 'Skip'; other words are typed in the message box itself; this card is a separate request/response path (respondToApproval), not clarify.v1 (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:8895-9038).
 - Chrome side panel: approval with 'Approve', 'Decline', 'Allow for this chat' and a guidance field (apps/extension/_locales/en/messages.json:1154-1170,1942; apps/extension/src/features/side-panel/bubbles.ts:946-1042); question card built by buildClarifyCard (apps/extension/src/features/side-panel/interactiveCards.ts; bubbles.ts:245).
 
 **Before you start**
@@ -110,12 +111,12 @@ From reading the code. Not a test result.
 - Mobile ClarifyCard registered in InteractiveCardBlock (apps/mobile/src/features/chat/components/InteractiveCardBlock.tsx:1077-1088). The brief marks S22.29 mobile as missing; code contradicts it.
 - Mobile cloud approval controls (CloudToolApprovalControls.tsx).
 - CLI approval overlay and MCP elicitation overlay with unit tests inside the Rust files.
-- VS Code approval card and 'AGI asks' question card (webviewContent.ts:7262-7360). The brief marks vscode questionnaires missing; code contradicts it.
+- VS Code permission question and question from AGI, both above the message box (webviewContent.ts, renderApprovalCard and renderQuestionCard). The brief marks vscode questionnaires missing; code contradicts it.
 - Chrome approval buttons and clarify card (bubbles.ts:946-1042; interactiveCards.ts:245).
 
 **Incomplete**
 
-- VS Code asks one question at a time with options and a typed answer, not a multi-question form; it is a separate respondToApproval path, not clarify.v1 (webviewContent.ts:7262-7360).
+- VS Code asks one question at a time with options and a typed answer, not a multi-question form; it is a separate respondToApproval path, not clarify.v1 (webviewContent.ts:8982-9038).
 - CLI elicitation overlay answers MCP server requests, not the model's clarify tool; the brief maps S22.29 to it (elicitation_overlay.rs:1-25). Whether the CLI has a model-driven question card is unknown. The server never offers the clarify tool to the CLI surface (request-processor.ts:1278-1291).
 - The surface feature matrix lists CLI approvals as 'unverified' for reachability (doc: docs/product/surface-feature-matrix.md:397), though tui_app.rs maps overlay choices to decisions (apps/cli/src/tui/tui_app.rs:1595-1625).
 
@@ -184,7 +185,7 @@ From reading the code. Not a test result.
 | component | approval overlay (CLI) | `apps/cli/src/tui/widgets/approval_overlay.rs` | Keyboard approval overlay. |
 | component | elicitation overlay (CLI) | `apps/cli/src/tui/widgets/elicitation_overlay.rs` | Form for MCP server input requests. |
 | service | tui_app approval mapping | `apps/cli/src/tui/tui_app.rs` | Maps overlay choices to approval decisions (line 1595). |
-| component | VS Code webview approval and question cards | `apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts` | renderQuestionCard (line 7262) and approval cards; the question card uses a separate respondToApproval path, not clarify.v1. |
+| component | VS Code webview approval and question cards | `apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts` | renderQuestionCard and renderApprovalCard; the question card uses a separate respondToApproval path, not clarify.v1. |
 | component | Chrome side-panel bubbles and interactive cards | `apps/extension/src/features/side-panel/bubbles.ts` | Approval buttons and card registry (lines 245, 946-1042). |
 | other | clarify tool surface gate | `apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts` | Offers the clarify tool only for web, mobile and chrome surfaces, tool-capable models, streamed requests and clients declaring clarify.v1 in x_interactive_cards (lines 1278-1291). |
 | table | web_messages | `apps/web/app/api/interactive-cards/respond/route.ts` | Stores the card state in message metadata. |
@@ -252,7 +253,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `packages/contracts/cloud-contracts/src/__tests__/interactive-card-response.test.ts`: Response deadline and acceptance
 - `apps/web/features/chat/components/approvals/ToolApprovalCard.test.tsx`: Approval card
 - `apps/mobile/__tests__/CloudToolApprovalReview.test.tsx`: Mobile approval review
-- `apps/extension-vscode/src/__tests__/approvalCard.webview.test.ts`: VS Code approval card
+- `apps/extension-vscode/src/__tests__/approvalCard.webview.test.ts`: VS Code permission question
 - `apps/cli/src/tui/widgets/approval_overlay.rs`: Inline unit tests for the CLI approval overlay
 - `apps/cli/src/tui/widgets/elicitation_overlay.rs`: Inline unit tests for the elicitation overlay
 
@@ -297,9 +298,9 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## 10. Gaps and dependencies
 
-- **VS Code question card handles one question at a time, not the multi-question form; it is a separate respondToApproval path and does not come from clarify.v1, which the server never offers to VS Code.** Affects: VS Code. Evidence: webviewContent.ts:7262-7360; request-processor.ts:1278-1291. Work needed: Decide whether VS Code should get the clarify.v1 tool and form, or keep its own question path.
+- **VS Code question card handles one question at a time, not the multi-question form; it is a separate respondToApproval path and does not come from clarify.v1, which the server never offers to VS Code.** Affects: VS Code. Evidence: webviewContent.ts:8982-9038; request-processor.ts:1278-1291. Work needed: Decide whether VS Code should get the clarify.v1 tool and form, or keep its own question path.
 - **CLI has no model-driven question form; the overlay serves MCP elicitation only.** Affects: CLI. Evidence: elicitation_overlay.rs:1-25. Work needed: Decide whether the clarify tool is offered in the CLI and render it.
-- **Brief is out of date on mobile, VS Code and Chrome questionnaires.** Affects: Brief accuracy. Evidence: mobile InteractiveCardBlock.tsx:1077; webviewContent.ts:7262; bubbles.ts:245. Work needed: Update brief; live-check each app.
+- **Brief is out of date on mobile, VS Code and Chrome questionnaires.** Affects: Brief accuracy. Evidence: mobile InteractiveCardBlock.tsx:1077; webviewContent.ts:8982; bubbles.ts:245. Work needed: Update brief; live-check each app.
 - **Surface matrix marks CLI approvals 'unverified'.** Affects: CLI. Evidence: doc: docs/product/surface-feature-matrix.md:397. Work needed: Run a CLI session and record the result.
 - **No Local-mode path for question cards.** Affects: Mobile and desktop Local mode. Evidence: clarify-tool-service.ts is server-only. Work needed: Decide if local models should offer a clarify tool.
 

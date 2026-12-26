@@ -13,7 +13,7 @@ basis: "code inspection"
 second_reader: "6 of 11 sampled statements were correct; the others were corrected on this page"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
-corrected_on: "2026-12-25"
+corrected_on: "2026-12-26"
 ---
 # F012-10 First-use introduction
 
@@ -64,7 +64,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web: /welcome page showing the wizard (apps/web/app/welcome/page.tsx:12).
 - Mobile: first screen after the age gate when no 'onboarding-done' value exists (apps/mobile/app/index.tsx:16).
 - CLI: first interactive launch with no .setup_complete file, or 'agi onboarding' (apps/cli/src/lib.rs:6119) (apps/cli/src/lib.rs:7803).
-- VS Code: Getting Started walkthrough 'Get started with AGI Code' and the command 'Code: Show Getting Started' (apps/extension-vscode/package.json:818) and a first-run panel in the sidebar (apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:1392).
+- VS Code: Getting Started walkthrough 'Get started with AGI Code' and the command 'AGI Code: Show Getting Started' (apps/extension-vscode/package.json:818) and a first-run panel in the sidebar (apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:1392).
 - Chrome: Before you start note in the side panel listing each data-handling disclosure, with Got it and Read the details (apps/extension/src/features/side-panel/onboardingPrompt.ts).
 - Desktop: the hosted web wizard (doc: AGENTS.md section 5).
 
@@ -104,7 +104,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web: name and work description are stored as general preferences and editable later in Settings (apps/web/features/onboarding/lib/onboarding-preferences.ts:58).
 - Mobile: personalization nickname and occupation (apps/mobile/app/(public)/onboarding.tsx:310).
 - CLI: 'agi onboarding' re-runs; /login configures later.
-- VS Code: 'Code: Show Getting Started' resets the seen flag (apps/extension-vscode/src/core/commandSetup.ts:2543).
+- VS Code: 'AGI Code: Show Getting Started' resets the seen flag (apps/extension-vscode/src/core/commandSetup.ts:2543).
 
 ## 3. Current implementation
 
