@@ -376,7 +376,7 @@
   "webview.archivedSessions": "Archivierte Sitzungen",
   "messageActions.resendTitle": "Diese Nachricht erneut senden?",
   "messageActions.resendDetail": "Die Antwort darauf und alles danach werden aus dieser Sitzung entfernt, dann wird die Nachricht erneut gesendet. Dateien bleiben unverändert.",
-  "messageActions.resendDetailCloud": "Die Antwort darauf und alles danach werden aus dieser Sitzung und aus deinem Konto entfernt, dann wird die Nachricht erneut gesendet. Dateien bleiben unverändert.",
+  "messageActions.resendDetailCloud": "Die Antwort darauf und alles danach werden aus dieser Sitzung und aus Ihrem Konto entfernt, dann wird die Nachricht erneut gesendet. Dateien bleiben unverändert.",
   "messageActions.resend": "Erneut senden",
   "messageActions.stopFirst": "AGI Code: Beenden Sie zuerst die laufende Antwort.",
   "messageActions.notFound": "AGI Code: Diese Nachricht ist nicht mehr in dieser Sitzung. Öffnen Sie die Sitzung erneut und versuchen Sie es noch einmal.",

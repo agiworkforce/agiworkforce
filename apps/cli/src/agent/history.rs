@@ -143,24 +143,21 @@ impl AgentSession {
         Ok(fork)
     }
 
-    /// Whether a summary was made after the message at `position`. The summary
-    /// comes first in the context, before the turns it left as they were, so
-    /// cutting at one of those would also lose what the summary stands for,
-    /// which the chat still shows.
     fn is_summarized(&self, position: usize) -> bool {
-        self.managed_session.as_ref().is_some_and(|session| {
-            session
-                .addressable_span_in(&self.messages, position)
-                .is_none()
-        })
+        self.managed_session
+            .as_ref()
+            .is_some_and(|session| session.is_behind_summary(&self.messages, position))
     }
 
     /// The person took the conversation back to its first `count` messages.
-    pub(crate) fn take_back_to(&mut self, count: usize) {
-        if let Some(session) = self.managed_session.as_mut() {
-            session.taken_back_to(&self.messages, count);
-        }
+    /// Returns whether the account had any of what went.
+    pub(crate) fn take_back_to(&mut self, count: usize) -> bool {
+        let in_account = self
+            .managed_session
+            .as_mut()
+            .is_some_and(|session| session.taken_back_to(&self.messages, count));
         self.messages.truncate(count);
+        in_account
     }
 
     pub fn rewind_to(&mut self, index: usize, mode: RewindMode) -> anyhow::Result<RewindOutcome> {
@@ -183,8 +180,9 @@ impl AgentSession {
         });
         let files_retryable = files.as_ref().is_some_and(|report| report.retryable);
         let restores_conversation = mode.restores_conversation() && !files_retryable;
+        let mut taken_from_account = false;
         if restores_conversation {
-            self.take_back_to(message_count);
+            taken_from_account = self.take_back_to(message_count);
             self.checkpoint_log.truncate(index);
             self.checkpoint_captures.clear();
             self.report_unsaved_checkpoints();
@@ -193,6 +191,7 @@ impl AgentSession {
             prompt,
             files,
             conversation_restored: restores_conversation,
+            taken_from_account,
             remaining: self.checkpoint_log.len(),
         })
     }
@@ -239,7 +238,7 @@ impl AgentSession {
             !self.is_summarized(position),
             "the conversation was summarized after that prompt, so it can no longer be cut back to it"
         );
-        self.take_back_to(position);
+        let taken_from_account = self.take_back_to(position);
         self.checkpoint_log.truncate(kept);
         self.checkpoint_captures.clear();
         self.report_unsaved_checkpoints();
@@ -247,6 +246,7 @@ impl AgentSession {
             prompt,
             files: None,
             conversation_restored: true,
+            taken_from_account,
             remaining: self.checkpoint_log.len(),
         })
     }

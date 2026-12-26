@@ -14,8 +14,9 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - Summarizing, reverting or rewinding a coding chat first reads what you added to it in a terminal. VS Code shows those messages before it asks, and a copy of the chat is kept when messages it had not read are cut.
 - A coding chat renamed in an earlier version gets that name back.
 - Rewinding, reverting or editing an earlier message of a cloud coding chat no longer brings the removed messages back.
-- Those messages now also leave your account, so the website and your other devices no longer show them. VS Code, the desktop app and the terminal say so before you rewind.
+- Those messages now also leave your account, so the website and your other devices no longer show them. VS Code, the desktop app and the terminal's checkpoint list say so before you rewind. A message you changed on the website since stays.
 - A long cloud coding chat keeps its earlier messages in your account after it is summarized. Later messages used to replace some of them there.
+- A message you delete on the website stays deleted when you go on with the chat in VS Code or a terminal, and going on in both at once keeps the messages of both.
 - In VS Code you can choose any reasoning effort for the first message of a new chat, not only from the second one.
 - VS Code no longer says that a chat continued in another app after you summarize it, and the line that says what was summarized stays.
 - VS Code says in plain words when a plan limit is reached, and no longer asks for an OpenAI key above models of other providers.

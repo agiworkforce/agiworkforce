@@ -50,6 +50,19 @@ impl SyncSection {
             .insert(id.to_string(), server_version.to_string());
     }
 
+    fn take_changes(&mut self, before: &Self, after: &Self) {
+        if after.cursor != before.cursor {
+            self.cursor.clone_from(&after.cursor);
+        }
+        self.versions
+            .retain(|id, _| after.versions.contains_key(id) || !before.versions.contains_key(id));
+        for (id, version) in &after.versions {
+            if before.versions.get(id) != Some(version) {
+                self.record(id, version);
+            }
+        }
+    }
+
     pub fn advance(&mut self, cursor: &str) {
         if version_greater(cursor, &self.cursor) {
             self.cursor = cursor.to_string();
@@ -89,6 +102,42 @@ impl SyncState {
                 ..SyncState::default()
             },
         }
+    }
+
+    /// Write what changed since `loaded`. A sync waits for the network while
+    /// another chat's, or another program's, writes this file, so the whole of
+    /// it is not this one's to write back.
+    pub fn save_changes(&self, loaded: &SyncState, config_dir: &Path) -> std::io::Result<()> {
+        if self == loaded {
+            return Ok(());
+        }
+        let lock_path = state_path(config_dir).with_extension("lock");
+        if let Some(parent) = lock_path.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        let lock = std::fs::File::options()
+            .create(true)
+            .truncate(false)
+            .write(true)
+            .open(lock_path)?;
+        lock.lock()?;
+        let mut current = Self::load(config_dir, &self.owner);
+        for (section, before, after) in [
+            (
+                &mut current.conversations,
+                &loaded.conversations,
+                &self.conversations,
+            ),
+            (&mut current.messages, &loaded.messages, &self.messages),
+            (&mut current.projects, &loaded.projects, &self.projects),
+            (&mut current.memories, &loaded.memories, &self.memories),
+        ] {
+            section.take_changes(before, after);
+        }
+        if self.projects_scope != loaded.projects_scope {
+            current.projects_scope.clone_from(&self.projects_scope);
+        }
+        current.save(config_dir)
     }
 
     pub fn save(&self, config_dir: &Path) -> std::io::Result<()> {
@@ -136,6 +185,32 @@ mod tests {
     fn an_unseen_record_pushes_as_an_insert() {
         let section = SyncSection::default();
         assert_eq!(section.base_version("anything"), INITIAL_CURSOR);
+    }
+
+    #[test]
+    fn two_syncs_at_once_keep_what_each_of_them_learned() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut first = SyncState::load(dir.path(), "me");
+        first.conversations.record("kept", "1");
+        first.conversations.record("forgotten", "1");
+        first.projects.advance("5");
+        first.save(dir.path()).unwrap();
+
+        let loaded = SyncState::load(dir.path(), "me");
+        let (mut one, mut other) = (loaded.clone(), loaded.clone());
+        one.conversations.record("new chat", "7");
+        one.conversations.versions.remove("forgotten");
+        other.messages.record("row", "8");
+        other.conversations.record("kept", "9");
+        one.save_changes(&loaded, dir.path()).unwrap();
+        other.save_changes(&loaded, dir.path()).unwrap();
+
+        let both = SyncState::load(dir.path(), "me");
+        assert_eq!(both.conversations.base_version("new chat"), "7");
+        assert_eq!(both.conversations.base_version("kept"), "9");
+        assert_eq!(both.conversations.base_version("forgotten"), INITIAL_CURSOR);
+        assert_eq!(both.messages.base_version("row"), "8");
+        assert_eq!(both.projects.cursor, "5");
     }
 
     #[test]

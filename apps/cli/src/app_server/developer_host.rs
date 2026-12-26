@@ -125,9 +125,6 @@ const APPROVAL_TIMEOUT_SECONDS: u64 = 600;
 // the two timers and make the emitted notification nondeterministic.
 const MCP_LOAD_TIMEOUT_SECONDS: u64 = 60;
 const ACCOUNT_CONVERSATION_READ_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(8);
-/// The account's limit on message changes is counted by the minute.
-const ACCOUNT_REMOVAL_INTERVAL: std::time::Duration = std::time::Duration::from_secs(60);
-const ACCOUNT_REMOVAL_ROUNDS: usize = 10;
 const MAX_CONTEXT_FILES_PER_TURN: usize = 64;
 const MAX_USER_INPUT_ITEMS_PER_TURN: usize = 128;
 const MAX_USER_INPUT_TEXT_CHARS: usize =
@@ -2301,39 +2298,6 @@ impl CliDeveloperSessionHost {
             .await;
     }
 
-    /// The account loses what a rewind took back without the person waiting for
-    /// it. The session is held only to read and to note what is gone, never
-    /// across a request, so the next prompt is not held up; what is left when
-    /// this stops, the next turn's sync removes.
-    fn remove_taken_back_from_account(&self, session: &Arc<Mutex<AgentSession>>) {
-        let session = Arc::clone(session);
-        let shutdown_started = self.shutdown_started.clone();
-        tokio::spawn(async move {
-            for _ in 0..ACCOUNT_REMOVAL_ROUNDS {
-                let (privacy, taken_back) = {
-                    let agent = session.lock().await;
-                    (agent.privacy_mode, agent.taken_back_in_account())
-                };
-                let Some((session_id, rows)) = taken_back else {
-                    return;
-                };
-                let removal = crate::cloud::remove_taken_back(privacy, &session_id, &rows).await;
-                // The next turn's sync asks again and tells the person why.
-                if removal.kept_because.is_some() || removal.settled.is_empty() {
-                    return;
-                }
-                session.lock().await.note_removed(&removal.settled);
-                if removal.settled.len() == rows.len() {
-                    return;
-                }
-                tokio::time::sleep(ACCOUNT_REMOVAL_INTERVAL).await;
-                if shutdown_started.load(Ordering::Acquire) {
-                    return;
-                }
-            }
-        });
-    }
-
     /// Saving while a turn or a summary has the thread would make that one's
     /// own save look like another process's, so the account's messages are
     /// left for the next time the thread is opened.
@@ -4005,11 +3969,15 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
         let checkpoints = log
             .summaries(&session.messages)
             .into_iter()
-            .map(|summary| ThreadCheckpoint {
+            .zip(log.checkpoints())
+            .map(|(summary, checkpoint)| ThreadCheckpoint {
                 checkpoint_index: u32::try_from(summary.index).unwrap_or(u32::MAX),
                 created_at: summary.created_at.to_rfc3339(),
                 message_index: summary
                     .message_index
+                    .filter(|_| {
+                        !session.is_behind_summary(&session.messages, checkpoint.message_count)
+                    })
                     .and_then(|index| u32::try_from(index).ok()),
                 tracked_files: u32::try_from(summary.tracked_files).unwrap_or(u32::MAX),
                 prompt: summary.prompt,
@@ -4108,7 +4076,9 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
             }
             .map_err(invalid_request)?;
             let persisted = if outcome.conversation_restored {
-                agent.persist_managed_session()
+                agent
+                    .persist_managed_session()
+                    .inspect(|()| agent.remove_taken_back())
             } else {
                 Ok(())
             };
@@ -4116,7 +4086,6 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
         };
         drop(running_turns);
         persisted.map_err(internal_error)?;
-        self.remove_taken_back_from_account(&session);
         let files = outcome.files.unwrap_or_default();
         let display = |paths: Vec<PathBuf>| {
             paths
@@ -6796,7 +6765,7 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
         if let (Some(mark), false) = (&mark, params.preview) {
             agent.take_back_to(mark.message_count);
             agent.persist_managed_session().map_err(internal_error)?;
-            self.remove_taken_back_from_account(&session);
+            agent.remove_taken_back();
         }
         let outcome = outcome.unwrap_or_default();
         Ok(ThreadRevertResponse {
@@ -9939,13 +9908,13 @@ mod tests {
             let session = host.load_agent(&thread.id).await.expect("agent");
             let pushed = {
                 let mut agent = session.lock().await;
-                let snapshot = agent.cloud_snapshot().expect("snapshot");
-                let pushed = crate::cloud::chat::build_push(&snapshot, 0, &Default::default());
-                let synced = crate::cloud::Synced {
-                    held: pushed.messages.len(),
-                    ..Default::default()
-                };
-                agent.record_sync(snapshot, &synced);
+                let mut snapshot = agent.cloud_snapshot().expect("snapshot");
+                let pushed = crate::cloud::chat::build_push(&snapshot, &Default::default());
+                for turn in &mut snapshot.turns {
+                    turn.standing = crate::runtime::account_copy::Standing::Held;
+                }
+                snapshot.copy.record(&snapshot.turns);
+                agent.record_sync(snapshot.copy);
                 pushed
             };
             let sent: Vec<String> = pushed.messages.iter().map(|row| row.id.clone()).collect();
@@ -9998,8 +9967,9 @@ mod tests {
 
             let session = host.load_agent(&thread.id).await.expect("agent");
             let mut agent = session.lock().await;
+            let pending = agent.cloud_snapshot().expect("snapshot").copy.pending();
             assert_eq!(
-                agent.taken_back_in_account().expect("rows to remove").1,
+                pending.into_iter().map(|row| row.id).collect::<Vec<_>>(),
                 sent[2..],
                 "reverted: {reverts}"
             );
@@ -10007,7 +9977,8 @@ mod tests {
                 .messages
                 .push(crate::models::Message::text("user", "asked instead"));
             let snapshot = agent.cloud_snapshot().expect("snapshot");
-            assert_eq!(snapshot.held, 2);
+            let held = snapshot.turns.iter().filter(|turn| turn.is_held());
+            assert_eq!(held.count(), 2);
             assert!(!sent.contains(&snapshot.turns[2].id), "reverted: {reverts}");
         }
     }

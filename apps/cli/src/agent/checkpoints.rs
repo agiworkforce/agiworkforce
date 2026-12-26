@@ -105,6 +105,8 @@ pub struct RewindOutcome {
     pub prompt: String,
     pub files: Option<RestoreReport>,
     pub conversation_restored: bool,
+    /// Whether the account had any of what the conversation lost.
+    pub taken_from_account: bool,
     pub remaining: usize,
 }
 

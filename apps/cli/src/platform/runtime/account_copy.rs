@@ -1,15 +1,35 @@
 //! What a saved session knows of its copy in the person's account.
 //!
 //! The account keeps one row for each turn a chat shows. This module says which
-//! messages are such turns, what each row is called, and which rows the person
+//! messages are such turns, which row stands for each, and which rows the person
 //! took back on this device.
+//!
+//! A row is matched to a turn by what was said, never by its place: turns go
+//! missing from the middle of a chat (a line that cannot be read, a message
+//! deleted on the web, one with no words), and counting would then point every
+//! later turn at another one's row.
 
 use std::borrow::Cow;
+use std::collections::HashSet;
 
+use agiworkforce_agent_core::context::UNTRUSTED_SUMMARY_MARKER;
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
 use crate::models::{ContentBlock, Message, MessageContent};
+
+/// How a turn stands with the account.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Standing {
+    /// The account was never given it, as far as this device knows.
+    New,
+    /// The first release may have sent it under this id: it did not write down
+    /// what the account answered.
+    Unsure,
+    /// The account has it, or had it and lost it there.
+    Held,
+}
 
 /// One turn as the account keeps it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -17,13 +37,66 @@ pub struct AccountTurn {
     pub id: String,
     pub role: String,
     pub words: String,
+    pub standing: Standing,
+    fingerprint: String,
+    own_id: String,
+}
+
+impl AccountTurn {
+    #[cfg(test)]
+    pub fn for_test(id: &str, role: &str, words: &str) -> Self {
+        Self {
+            id: id.to_string(),
+            role: role.to_string(),
+            words: words.to_string(),
+            standing: Standing::New,
+            fingerprint: fingerprint(role, words),
+            own_id: format!("own-{id}"),
+        }
+    }
+
+    pub fn is_held(&self) -> bool {
+        self.standing == Standing::Held
+    }
+
+    /// The account has another turn under the id the first release gave this one.
+    pub fn use_own_id(&mut self) {
+        self.id.clone_from(&self.own_id);
+        self.standing = Standing::New;
+    }
+}
+
+/// What tells one turn from another: who said it, and what the account keeps of
+/// the words.
+pub fn fingerprint(role: &str, words: &str) -> String {
+    digest(&[role, &crate::cloud::chat::text_kept(words)])
+}
+
+/// The fingerprint of a row as the account gives it back, or `None` for one that
+/// says nothing, such as a reply that was stopped before its first word.
+pub fn row_fingerprint(role: &str, content: &str) -> Option<String> {
+    let message = Message::text(role, content);
+    said(&message).map(|(role, words)| fingerprint(role, &words))
+}
+
+fn digest(parts: &[&str]) -> String {
+    let mut hasher = Sha256::new();
+    for part in parts {
+        hasher.update(part.len().to_le_bytes());
+        hasher.update(part.as_bytes());
+    }
+    let hash: [u8; 32] = hasher.finalize().into();
+    Uuid::from_slice(&hash[..16])
+        .expect("16 bytes make a uuid")
+        .simple()
+        .to_string()
 }
 
 /// Who said `message` and in what words, or `None` for one that is no part of
 /// the account's history: a system message, a tool result, a turn with no text.
-/// The context the CLI puts in front of a prompt, and the line that stands in
-/// for an image once a summary took it out of the model's context, are not
-/// words anyone said.
+/// The context the CLI puts in front of a prompt, the line that stands in for an
+/// image once a summary took it out of the model's context, and the summary
+/// itself are not words anyone said.
 pub fn said(message: &Message) -> Option<(&str, Cow<'_, str>)> {
     let role = match message.role.as_str() {
         role @ ("user" | "assistant") => role,
@@ -52,65 +125,573 @@ pub fn said(message: &Message) -> Option<(&str, Cow<'_, str>)> {
         ("user", Cow::Owned(text)) => Cow::Owned(crate::agent::user_words(&text).to_string()),
         (_, text) => text,
     };
-    (!words.trim().is_empty()).then_some((role, words))
+    let nobodys = words.trim().is_empty() || words.starts_with(UNTRUSTED_SUMMARY_MARKER);
+    (!nobodys).then_some((role, words))
 }
 
-/// New rows from turn `from` on are named with `seed`.
+/// A row the account was given for a turn of this chat.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-struct RowSeed {
-    from: usize,
-    seed: String,
+struct AccountRow {
+    id: String,
+    fingerprint: String,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    unsure: bool,
+}
+
+/// A row the person took back here. Reading the account leaves it out, or it
+/// would undo the rewind.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TakenBack {
+    pub id: String,
+    pub fingerprint: String,
+    /// The account may still have it, and is to lose it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub pending: bool,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AccountCopy {
-    /// Rows the person took back here. Reading the account leaves them out, or
-    /// it would undo the rewind.
+    /// In the order the chat shows them.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub taken_back: Vec<String>,
-    /// Those of `taken_back` the account may still have.
+    rows: Vec<AccountRow>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub to_remove: Vec<String>,
-    /// A row is named by its place in the chat, so the turn that takes a
-    /// removed one's place needs another name, or it would be read as removed.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    seeds: Vec<RowSeed>,
+    taken_back: Vec<TakenBack>,
+    /// The account answered for a turn of this chat at least once, so it has the
+    /// conversation, even if every turn was taken back since.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    given: bool,
+    /// The first release saved this chat without saying which of its messages
+    /// are which rows. The account has to be read before anything is sent, or it
+    /// would be given its own messages again.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    unread: bool,
+    #[serde(skip)]
+    unrecorded: bool,
 }
 
 impl AccountCopy {
-    pub fn is_empty(&self) -> bool {
-        self == &Self::default()
+    /// For a session file that says nothing about the account, as the first
+    /// release wrote them.
+    pub fn unrecorded() -> Self {
+        Self {
+            unrecorded: true,
+            ..Self::default()
+        }
     }
 
-    /// The seed that names the row of turn `ordinal`, when a cut came before it.
-    pub fn seed_for(&self, ordinal: usize) -> Option<&str> {
-        self.seeds
+    pub fn is_unrecorded(&self) -> bool {
+        self.unrecorded
+    }
+
+    /// For a file of the first release: the ids it would have given each turn,
+    /// which are guesses if the chat is `unread`.
+    pub(super) fn of_first_release(
+        turns: impl IntoIterator<Item = (String, String)>,
+        opened_from_account: bool,
+        unread: bool,
+    ) -> Self {
+        Self {
+            rows: turns
+                .into_iter()
+                .map(|(id, fingerprint)| AccountRow {
+                    id,
+                    fingerprint,
+                    unsure: true,
+                })
+                .collect(),
+            given: opened_from_account,
+            unread,
+            ..Self::default()
+        }
+    }
+
+    pub fn is_given(&self) -> bool {
+        self.given
+    }
+
+    pub fn is_unread(&self) -> bool {
+        self.unread
+    }
+
+    /// Whether the person took the account's row `id` back while it said this.
+    /// One that was changed in the account since is not what they took back.
+    pub fn is_taken_back(&self, id: &str, fingerprint: &str) -> bool {
+        self.taken_back
             .iter()
-            .rev()
-            .find(|seed| seed.from <= ordinal)
-            .map(|seed| seed.seed.as_str())
+            .any(|row| row.id == id && row.fingerprint == fingerprint)
     }
 
-    /// Turns from `from` on get names no turn here has had.
-    pub(super) fn rename_from(&mut self, from: usize) {
-        self.seeds.retain(|seed| seed.from < from);
-        self.seeds.push(RowSeed {
-            from,
-            seed: Uuid::new_v4().to_string(),
-        });
+    /// Rows the person took back that the account may still have.
+    pub fn pending(&self) -> Vec<TakenBack> {
+        self.taken_back
+            .iter()
+            .filter(|row| row.pending)
+            .cloned()
+            .collect()
     }
 
-    pub(super) fn take_back(&mut self, rows: impl IntoIterator<Item = String>) {
-        for row in rows {
-            if !self.taken_back.contains(&row) {
-                self.taken_back.push(row.clone());
-                self.to_remove.push(row);
+    /// The chat's turns, each under the id the account has it by or will be
+    /// given it by.
+    ///
+    /// A new turn is named after what was said up to it. A push whose answer was
+    /// lost then names the same rows when it is sent again, and two programs
+    /// that go on with one chat at the same time name different turns
+    /// differently.
+    pub fn turns(
+        &self,
+        conversation_id: &str,
+        said: impl IntoIterator<Item = (String, String)>,
+    ) -> Vec<AccountTurn> {
+        let mut so_far = String::new();
+        let mut turns: Vec<AccountTurn> = said
+            .into_iter()
+            .map(|(role, words)| {
+                let fingerprint = fingerprint(&role, &words);
+                so_far = digest(&[&so_far, &fingerprint]);
+                let own_id = self.unused_id(conversation_id, &so_far);
+                AccountTurn {
+                    id: own_id.clone(),
+                    role,
+                    words,
+                    standing: Standing::New,
+                    fingerprint,
+                    own_id,
+                }
+            })
+            .collect();
+        let rows = same_turns(
+            &fingerprints(&turns, |turn| &turn.fingerprint),
+            &fingerprints(&self.rows, |row| &row.fingerprint),
+        );
+        for (turn, row) in turns.iter_mut().zip(rows) {
+            if let Some(row) = row.map(|row| &self.rows[row]) {
+                turn.id.clone_from(&row.id);
+                turn.standing = if row.unsure {
+                    Standing::Unsure
+                } else {
+                    Standing::Held
+                };
+            }
+        }
+        turns
+    }
+
+    /// The same words said again after a rewind need another name than the row
+    /// that is being removed.
+    fn unused_id(&self, conversation_id: &str, so_far: &str) -> String {
+        (0u32..)
+            .map(|again| crate::cloud::chat::turn_id_for(conversation_id, so_far, again))
+            .find(|id| !self.taken_back.iter().any(|row| row.id == *id))
+            .expect("some name is unused")
+    }
+
+    /// Remember what the account answered for the chat's turns.
+    pub fn record(&mut self, turns: &[AccountTurn]) {
+        self.rows = turns
+            .iter()
+            .filter(|turn| turn.standing != Standing::New)
+            .map(|turn| AccountRow {
+                id: turn.id.clone(),
+                fingerprint: turn.fingerprint.clone(),
+                unsure: turn.standing == Standing::Unsure,
+            })
+            .collect();
+        self.given |= turns.iter().any(AccountTurn::is_held);
+    }
+
+    /// The chat shows exactly the account's `rows`, as `(id, fingerprint)`.
+    pub fn adopt(&mut self, rows: Vec<(String, String)>) {
+        self.rows = rows
+            .into_iter()
+            .map(|(id, fingerprint)| AccountRow {
+                id,
+                fingerprint,
+                unsure: false,
+            })
+            .collect();
+        self.given = true;
+        self.unread = false;
+    }
+
+    /// Learn which of the account's rows, as `(id, fingerprint)` in their order,
+    /// stand for the `turns` of a chat the first release saved, and for those
+    /// taken back since.
+    ///
+    /// Turns are sent in order, so one that is not in the account while a later
+    /// one is was deleted there, and is not sent again.
+    pub fn learn(&mut self, turns: &mut [AccountTurn], account: &[(String, String)]) {
+        let there: Vec<&(String, String)> = account
+            .iter()
+            .filter(|(id, fingerprint)| !self.is_taken_back(id, fingerprint))
+            .collect();
+        let rows = same_turns(
+            &fingerprints(turns, |turn| &turn.fingerprint),
+            &fingerprints(&there, |row| &row.1),
+        );
+        let named: HashSet<&str> = rows
+            .iter()
+            .flatten()
+            .map(|row| there[*row].0.as_str())
+            .collect();
+        let last = rows.iter().rposition(Option::is_some);
+        for (index, (turn, row)) in turns.iter_mut().zip(&rows).enumerate() {
+            if let Some(row) = row {
+                turn.id.clone_from(&there[*row].0);
+            } else if named.contains(turn.id.as_str()) {
+                turn.use_own_id();
+            }
+            if last.is_some_and(|last| index <= last) {
+                turn.standing = Standing::Held;
+            }
+        }
+
+        // What was taken back came after all that is left, so it is looked for
+        // there, and only among rows that stand for nothing else.
+        let after = rows.iter().flatten().max().map_or(0, |row| row + 1);
+        let (mut misnamed, rest): (Vec<&mut TakenBack>, Vec<&(String, String)>) = (
+            self.taken_back
+                .iter_mut()
+                .filter(|row| {
+                    row.pending
+                        && !account
+                            .iter()
+                            .any(|(id, said)| row.id == *id && row.fingerprint == *said)
+                })
+                .collect(),
+            there[after..].to_vec(),
+        );
+        let found = same_turns(
+            &fingerprints(&misnamed, |row| &row.fingerprint),
+            &fingerprints(&rest, |row| &row.1),
+        );
+        for (row, found) in misnamed.iter_mut().zip(found) {
+            if let Some(found) = found {
+                row.id.clone_from(&rest[found].0);
+            }
+        }
+        self.unread = false;
+    }
+
+    /// The person took `turns` out of the chat, so the account is to lose them.
+    pub(super) fn take_back(&mut self, turns: &[AccountTurn]) {
+        self.leave_out(turns, true);
+    }
+
+    /// `turns` left this chat without the person taking them back: the account
+    /// keeps them, and reading it does not bring them here again.
+    pub fn let_go(&mut self, turns: &[AccountTurn]) {
+        self.leave_out(turns, false);
+    }
+
+    fn leave_out(&mut self, turns: &[AccountTurn], pending: bool) {
+        let out: HashSet<&str> = turns.iter().map(|turn| turn.id.as_str()).collect();
+        self.rows.retain(|row| !out.contains(row.id.as_str()));
+        for turn in turns {
+            if !self.taken_back.iter().any(|row| row.id == turn.id) {
+                self.taken_back.push(TakenBack {
+                    id: turn.id.clone(),
+                    fingerprint: turn.fingerprint.clone(),
+                    pending,
+                });
             }
         }
     }
 
     /// The account answered for `rows`: they are gone, or it is keeping them.
     pub fn settle(&mut self, rows: &[String]) {
-        self.to_remove.retain(|row| !rows.contains(row));
+        for row in &mut self.taken_back {
+            if rows.contains(&row.id) {
+                row.pending = false;
+            }
+        }
+    }
+}
+
+/// How many turns both have, from the first, in the same words.
+pub fn shared(turns: &[AccountTurn], others: &[(String, String)]) -> usize {
+    turns
+        .iter()
+        .zip(others)
+        .take_while(|(turn, (_, other))| turn.fingerprint == *other)
+        .count()
+}
+
+fn fingerprints<T>(items: &[T], fingerprint: impl Fn(&T) -> &String) -> Vec<&str> {
+    items
+        .iter()
+        .map(|item| fingerprint(item).as_str())
+        .collect()
+}
+
+/// Past this many comparisons two sequences are matched in one pass instead.
+const MOST_COMPARISONS: usize = 16_000_000;
+
+/// For each of `ours`, the one of `theirs` that says the same, so that as many as
+/// possible are matched with both in order. Where the same was said more than
+/// once, the latest is taken: what goes missing from a chat is its oldest part.
+fn same_turns(ours: &[&str], theirs: &[&str]) -> Vec<Option<usize>> {
+    let both = ours.len().min(theirs.len());
+    if ours[..both] == theirs[..both] {
+        return (0..ours.len())
+            .map(|index| (index < both).then_some(index))
+            .collect();
+    }
+    let mut matched = vec![None; ours.len()];
+    let tail = ours
+        .iter()
+        .rev()
+        .zip(theirs.iter().rev())
+        .take_while(|(a, b)| a == b)
+        .count();
+    for back in 1..=tail {
+        matched[ours.len() - back] = Some(theirs.len() - back);
+    }
+    let (ours, theirs) = (&ours[..ours.len() - tail], &theirs[..theirs.len() - tail]);
+
+    let width = theirs.len() + 1;
+    if ours.len().saturating_mul(width) > MOST_COMPARISONS {
+        let mut from = 0;
+        for (index, said) in ours.iter().enumerate() {
+            if let Some(ahead) = theirs[from..].iter().position(|other| other == said) {
+                matched[index] = Some(from + ahead);
+                from += ahead + 1;
+            }
+        }
+        return matched;
+    }
+    let mut longest = vec![0u32; (ours.len() + 1) * width];
+    for (i, said) in ours.iter().enumerate() {
+        for (j, other) in theirs.iter().enumerate() {
+            longest[(i + 1) * width + j + 1] = if said == other {
+                longest[i * width + j] + 1
+            } else {
+                longest[i * width + j + 1].max(longest[(i + 1) * width + j])
+            };
+        }
+    }
+    let (mut i, mut j) = (ours.len(), theirs.len());
+    while i > 0 && j > 0 {
+        if ours[i - 1] == theirs[j - 1] {
+            i -= 1;
+            j -= 1;
+            matched[i] = Some(j);
+        } else if longest[(i - 1) * width + j] >= longest[i * width + j - 1] {
+            i -= 1;
+        } else {
+            j -= 1;
+        }
+    }
+    matched
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn say(words: &[&str]) -> Vec<(String, String)> {
+        words
+            .iter()
+            .enumerate()
+            .map(|(index, words)| {
+                let role = if index % 2 == 0 { "user" } else { "assistant" };
+                (role.to_string(), words.to_string())
+            })
+            .collect()
+    }
+
+    /// The account's rows for `words`, named `name-0` and on.
+    fn account(name: &str, words: &[&str]) -> Vec<(String, String)> {
+        say(words)
+            .iter()
+            .enumerate()
+            .map(|(index, (role, words))| (format!("{name}-{index}"), fingerprint(role, words)))
+            .collect()
+    }
+
+    fn held(copy: &mut AccountCopy, words: &[&str]) -> Vec<String> {
+        let mut turns = copy.turns("chat", say(words));
+        for turn in &mut turns {
+            turn.standing = Standing::Held;
+        }
+        copy.record(&turns);
+        ids(&turns)
+    }
+
+    fn ids(turns: &[AccountTurn]) -> Vec<String> {
+        turns.iter().map(|turn| turn.id.clone()).collect()
+    }
+
+    fn standing(turns: &[AccountTurn]) -> Vec<Standing> {
+        turns.iter().map(|turn| turn.standing).collect()
+    }
+
+    #[test]
+    fn a_turn_keeps_its_row_whatever_is_missing_around_it() {
+        let mut copy = AccountCopy::default();
+        let all = held(&mut copy, &["q1", "a1", "q2", "a2", "q3", "a3"]);
+        for missing in 0..6 {
+            let mut said = say(&["q1", "a1", "q2", "a2", "q3", "a3"]);
+            said.remove(missing);
+            said.push(("user".to_string(), "new".to_string()));
+            let turns = copy.turns("chat", said);
+            let mut left = all.clone();
+            left.remove(missing);
+            assert_eq!(ids(&turns)[..5], left, "without turn {missing}");
+            assert_eq!(turns[5].standing, Standing::New);
+            assert!(!all.contains(&turns[5].id));
+        }
+    }
+
+    #[test]
+    fn what_is_left_of_a_chat_that_lost_its_beginning_is_its_end() {
+        let mut copy = AccountCopy::default();
+        let all = held(&mut copy, &["yes", "ok", "yes", "done"]);
+        let turns = copy.turns("chat", say(&["yes", "done"]));
+        assert_eq!(ids(&turns), all[2..]);
+        let turns = copy.turns("chat", say(&["yes", "done", "yes"]));
+        assert_eq!(ids(&turns)[..2], all[2..]);
+        assert_eq!(
+            turns[2].standing,
+            Standing::New,
+            "said for the first time now"
+        );
+    }
+
+    #[test]
+    fn two_programs_that_go_on_at_once_never_share_a_name() {
+        let mut copy = AccountCopy::default();
+        held(&mut copy, &["q1", "a1"]);
+        let editor = ids(&copy.turns("chat", say(&["q1", "a1", "from the editor", "its answer"])));
+        let mut both = say(&["q1", "a1", "from the editor"]);
+        both.push(("user".to_string(), "from the terminal".to_string()));
+        let terminal = ids(&copy.turns("chat", both));
+        assert_eq!(
+            editor[2], terminal[2],
+            "the same turn, sent twice, is one row"
+        );
+        assert_ne!(editor[3], terminal[3]);
+    }
+
+    #[test]
+    fn the_same_words_said_again_after_a_rewind_are_another_row() {
+        let mut copy = AccountCopy::default();
+        let first = held(&mut copy, &["q1", "a1", "q2", "a2"]);
+        for _ in 0..3 {
+            let turns = copy.turns("chat", say(&["q1", "a1", "q2", "a2"]));
+            assert_eq!(standing(&turns)[..2], [Standing::Held; 2]);
+            copy.take_back(&turns[2..]);
+            let again = copy.turns("chat", say(&["q1", "a1", "q2", "a2"]));
+            assert_eq!(ids(&again)[..2], first[..2]);
+            assert_eq!(standing(&again)[2..], [Standing::New; 2]);
+            for turn in &again[2..] {
+                assert!(!copy.taken_back.iter().any(|row| row.id == turn.id));
+            }
+        }
+        assert_eq!(copy.pending().len(), 6);
+    }
+
+    #[test]
+    fn a_chat_is_the_accounts_only_once_the_account_answered_for_it() {
+        let mut copy = AccountCopy::default();
+        let turns = copy.turns("chat", say(&["never sent"]));
+        copy.take_back(&turns);
+        assert!(!copy.is_given(), "a rewind says nothing about the account");
+
+        held(&mut copy, &["sent"]);
+        let turns = copy.turns("chat", say(&["sent"]));
+        copy.take_back(&turns);
+        copy.record(&[]);
+        assert!(
+            copy.is_given(),
+            "nothing is left, and the account has the chat"
+        );
+    }
+
+    #[test]
+    fn turns_let_go_stay_in_the_account_and_out_of_the_chat() {
+        let mut copy = AccountCopy::default();
+        held(&mut copy, &["q1", "a1", "mine", "answer"]);
+        let turns = copy.turns("chat", say(&["q1", "a1", "mine", "answer"]));
+        copy.let_go(&turns[2..]);
+        assert!(copy.pending().is_empty());
+        let mine = &turns[2];
+        assert!(copy.is_taken_back(&mine.id, &mine.fingerprint));
+        assert!(
+            !copy.is_taken_back(&mine.id, "changed in the account since"),
+            "words the person did not take back"
+        );
+    }
+
+    fn first_release(words: &[&str]) -> AccountCopy {
+        AccountCopy::of_first_release(account("guess", words), true, true)
+    }
+
+    #[test]
+    fn the_accounts_ids_are_learned_by_what_was_said() {
+        let said = ["q1", "gone", "q2", "a2", "not sent"];
+        let mut copy = first_release(&said);
+        let mut turns = copy.turns("chat", say(&said));
+        assert_eq!(standing(&turns), [Standing::Unsure; 5]);
+
+        let mut there = account("web", &said[..4]);
+        there.remove(1);
+        copy.learn(&mut turns, &there);
+        assert_eq!(
+            ids(&turns),
+            ["web-0", "guess-1", "web-2", "web-3", "guess-4"]
+        );
+        assert_eq!(
+            standing(&turns)[..4],
+            [Standing::Held; 4],
+            "deleted there is not new here"
+        );
+        assert_eq!(standing(&turns)[4], Standing::Unsure);
+        assert!(!copy.is_unread());
+    }
+
+    #[test]
+    fn a_guessed_id_that_is_another_turns_row_is_given_up() {
+        let said = ["q1", "a1", "q2", "new"];
+        let mut copy = first_release(&said);
+        let mut turns = copy.turns("chat", say(&said));
+        let mut there = account("guess", &["q1", "q2"]);
+        there[1] = ("guess-1".to_string(), fingerprint("user", "q2"));
+        there.push(("guess-3".to_string(), fingerprint("user", "someone else's")));
+        copy.learn(&mut turns, &there);
+        assert_eq!(ids(&turns)[2], "guess-1");
+        assert!(!ids(&turns)[1].starts_with("guess"));
+        assert_eq!(standing(&turns)[..3], [Standing::Held; 3]);
+        assert_eq!(
+            ids(&turns)[3],
+            "guess-3",
+            "it may be this turn, edited on the web"
+        );
+    }
+
+    #[test]
+    fn what_was_taken_back_before_the_account_was_read_is_found_in_it() {
+        let said = ["yes", "ok", "yes", "ok"];
+        let mut copy = first_release(&said);
+        let turns = copy.turns("chat", say(&said));
+        copy.take_back(&turns[2..]);
+        let mut turns = copy.turns("chat", say(&said[..2]));
+
+        copy.learn(&mut turns, &account("web", &said));
+
+        assert_eq!(ids(&turns), ["web-0", "web-1"]);
+        let pending: Vec<String> = copy.pending().into_iter().map(|row| row.id).collect();
+        assert_eq!(pending, ["web-2", "web-3"]);
+    }
+
+    #[test]
+    fn a_very_long_chat_with_a_line_missing_is_still_matched() {
+        let words: Vec<String> = (0..5_000).map(|index| format!("said {index}")).collect();
+        let theirs: Vec<&str> = words.iter().map(String::as_str).collect();
+        let mut ours = theirs.clone();
+        ours.remove(1);
+        ours.push("new");
+        let matched = same_turns(&ours, &theirs);
+        assert_eq!(matched[..2], [Some(0), Some(2)]);
+        assert_eq!(matched[4_998..], [Some(4_999), None]);
     }
 }

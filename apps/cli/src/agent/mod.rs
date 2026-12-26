@@ -1531,9 +1531,14 @@ impl AgentSession {
             "<additional_directory_context path=\"{}\">",
             escape_attr(&root)
         );
-        self.messages.retain(|message| {
-            !(message.role == "system" && message.text_content().starts_with(&opening))
-        });
+        while let Some(index) = self.messages.iter().position(|message| {
+            message.role == "system" && message.text_content().starts_with(&opening)
+        }) {
+            self.messages.remove(index);
+            if let Some(session) = self.managed_session.as_mut() {
+                session.context_removed_at(index, &self.messages);
+            }
+        }
         self.messages.push(Message::text(
             "system",
             format!(
@@ -2464,6 +2469,7 @@ impl AgentSession {
         {
             *failed = (*failed).min(self.messages.len());
         }
+        self.remove_taken_back();
         Ok(())
     }
 
@@ -2989,7 +2995,6 @@ impl AgentSession {
         };
         managed_session.reconcile_transcript(&self.messages);
         managed_session.messages = self.messages.clone();
-        managed_session.settle_account_turns();
         managed_session.model = Some(self.model.clone());
         managed_session.routing_authority = Some(ManagedSessionRoutingAuthority {
             privacy_mode: self.privacy_mode,
@@ -3071,9 +3076,7 @@ impl AgentSession {
             provider: Some(models::provider_persistence_name(&self.provider)),
             project_id: self.cloud_project_id(),
             turns: session.account_turns(&self.messages),
-            held: session.hosted_message_ids.len(),
-            in_account: session.in_account(),
-            to_remove: session.account_copy.to_remove.clone(),
+            copy: session.account_copy.clone(),
         })
     }
 
@@ -3083,7 +3086,8 @@ impl AgentSession {
         let Some(snapshot) = self.cloud_snapshot() else {
             return Ok(());
         };
-        let (synced, outcome) = crate::cloud::sync_session(self.privacy_mode, &snapshot).await;
+        let to_remove = snapshot.copy.pending().len();
+        let (synced, outcome) = crate::cloud::sync_session(self.privacy_mode, snapshot).await;
         if let Some(reason) = &synced.removal.kept_because {
             crate::output::print_warn(&format!(
                 "some messages you took back stay in your account: {reason}"
@@ -3092,33 +3096,52 @@ impl AgentSession {
         // A push that failed too says so itself, and for the same reason.
         if let Some(notice) = synced
             .removal
-            .unfinished(snapshot.to_remove.len())
+            .unfinished(to_remove)
             .filter(|_| outcome.is_ok())
         {
             crate::output::print_warn(&notice);
         }
-        self.record_sync(snapshot, &synced);
+        self.record_sync(synced.copy);
         outcome
     }
 
-    pub(crate) fn record_sync(
-        &mut self,
-        snapshot: crate::cloud::chat::SessionSnapshot,
-        synced: &crate::cloud::Synced,
-    ) {
-        if synced.held == snapshot.held && synced.removal.settled.is_empty() {
-            return;
+    /// Whether the saved chat is no longer the one this session read or wrote.
+    fn is_saved_by_another(&self) -> bool {
+        let saved = self
+            .managed_session_path
+            .as_deref()
+            .and_then(crate::runtime::session::session_fingerprint);
+        saved != self.loaded_fingerprint
+    }
+
+    /// Save on the way out, unless another program went on with the chat and
+    /// nothing was said here since this session last had it: its newer copy
+    /// would be put aside for an older one.
+    pub(crate) fn persist_on_exit(&mut self) -> Result<()> {
+        use crate::runtime::session::context_fingerprint;
+        let nothing_new = self.managed_session.as_ref().is_some_and(|session| {
+            context_fingerprint(&session.messages) == context_fingerprint(&self.messages)
+        });
+        if nothing_new && self.is_saved_by_another() {
+            return Ok(());
         }
+        self.persist_managed_session()
+    }
+
+    pub(crate) fn record_sync(&mut self, copy: crate::runtime::account_copy::AccountCopy) {
         let Some(session) = self.managed_session.as_mut() else {
             return;
         };
-        session.hosted_message_ids = snapshot
-            .turns
-            .into_iter()
-            .take(synced.held)
-            .map(|turn| turn.id)
-            .collect();
-        session.account_copy.settle(&synced.removal.settled);
+        if session.account_copy == copy {
+            return;
+        }
+        session.account_copy = copy;
+        // The account took its time to answer. Another program that saved the
+        // chat meanwhile has the newer one, and what was sent is found there
+        // again under the same ids.
+        if self.is_saved_by_another() {
+            return;
+        }
         if let Err(error) = self.persist_managed_session_file() {
             tracing::warn!("could not record what the account has of this session: {error:#}");
         }
@@ -3129,19 +3152,15 @@ impl AgentSession {
         self.privacy_mode == PrivacyMode::Managed && self.managed_session.is_some()
     }
 
-    /// The session's id with the rows its person took back that the account may
-    /// still have, or `None` when there are none.
-    pub(crate) fn taken_back_in_account(&self) -> Option<(String, Vec<String>)> {
-        let session = self.managed_session.as_ref()?;
-        let rows = &session.account_copy.to_remove;
-        (!rows.is_empty()).then(|| (session.session_id.clone(), rows.clone()))
-    }
-
-    /// Kept in memory until the next save: a sync that finds a row gone already
-    /// settles it the same way.
-    pub(crate) fn note_removed(&mut self, rows: &[String]) {
-        if let Some(session) = self.managed_session.as_mut() {
-            session.account_copy.settle(rows);
+    /// Have the account lose what the person took back, without waiting for it.
+    /// Called once the chat is saved without it, or it would come back.
+    pub(crate) fn remove_taken_back(&self) {
+        let Some(session) = self.managed_session.as_ref() else {
+            return;
+        };
+        let rows = session.account_copy.pending();
+        if !rows.is_empty() {
+            crate::cloud::remove_in_background(self.privacy_mode, &session.session_id, rows);
         }
     }
 
@@ -4058,6 +4077,10 @@ mod tests {
             .collect()
     }
 
+    fn taken_back(session: &AgentSession) -> Vec<crate::runtime::account_copy::TakenBack> {
+        session.cloud_snapshot().expect("snapshot").copy.pending()
+    }
+
     /// Keep the system prompt and the last turn, as a summary does.
     fn summarize(session: &mut AgentSession) {
         let before = session.messages.clone();
@@ -4088,6 +4111,36 @@ mod tests {
     }
 
     #[test]
+    fn a_chat_another_program_went_on_with_is_not_overwritten_by_this_one() {
+        let (_temp, mut session) = cloud_session_with(&[("ask 1", "answer 1")]);
+        let path = session.managed_session_path.clone().expect("path");
+        let mut elsewhere = ManagedSession::load_from_path(&path).expect("open elsewhere");
+        elsewhere
+            .messages
+            .push(Message::text("user", "from the editor"));
+        elsewhere.save_to_path(&path).expect("saved elsewhere");
+        let last_said = || {
+            let saved = ManagedSession::load_from_path(&path).expect("load");
+            saved.messages.last().expect("a message").text_content()
+        };
+
+        let mut snapshot = session.cloud_snapshot().expect("snapshot");
+        for turn in &mut snapshot.turns {
+            turn.standing = crate::runtime::account_copy::Standing::Held;
+        }
+        snapshot.copy.record(&snapshot.turns);
+        session.record_sync(snapshot.copy);
+        assert_eq!(last_said(), "from the editor", "after a sync");
+
+        session.persist_on_exit().expect("exit");
+        assert_eq!(last_said(), "from the editor", "on the way out");
+
+        session.messages.push(Message::text("user", "said here"));
+        session.persist_on_exit().expect("exit");
+        assert_eq!(last_said(), "said here", "what was said here is kept");
+    }
+
+    #[test]
     fn a_rewind_is_neither_offered_nor_made_behind_a_summary() {
         let (_temp, mut session) =
             cloud_session_with(&[("ask 1", "answer 1"), ("ask 2", "answer 2")]);
@@ -4114,13 +4167,13 @@ mod tests {
             .rewind_to_message(kept_prompt - 1, RewindMode::Conversation)
             .is_err());
         assert_eq!(sent_words(&session), shown, "nothing was cut");
-        assert!(session.taken_back_in_account().is_none());
+        assert!(taken_back(&session).is_empty());
 
         session
             .rewind_to(1, RewindMode::Conversation)
             .expect("asked since the summary");
         assert_eq!(sent_words(&session), shown[..4]);
-        assert_eq!(session.taken_back_in_account().expect("rows").1.len(), 1);
+        assert_eq!(taken_back(&session).len(), 1);
     }
 
     #[test]

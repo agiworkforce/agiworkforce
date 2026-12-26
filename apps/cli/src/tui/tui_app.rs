@@ -7657,7 +7657,7 @@ pub async fn run(
         let _ = tokio::time::timeout(std::time::Duration::from_secs(3), link.task).await;
     }
 
-    if let Err(error) = app.session.persist_managed_session() {
+    if let Err(error) = app.session.persist_on_exit() {
         tracing::warn!("failed to persist the session on exit: {error:#}");
     }
 

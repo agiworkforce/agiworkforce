@@ -1165,13 +1165,18 @@ pub fn rewind_session(
         Ok(outcome) => {
             let mut text = describe_rewind(steps, &outcome, session.messages.len());
             if outcome.conversation_restored {
-                if session.taken_back_in_account().is_some() {
-                    text.push_str("\nThe later messages are removed from your account too.");
-                }
-                if let Err(error) = session.persist_managed_session() {
-                    text.push_str(&format!(
+                match session.persist_managed_session() {
+                    Ok(()) => {
+                        if outcome.taken_from_account && session.is_kept_in_account() {
+                            text.push_str(
+                                "\nThe later messages are being removed from your account too.",
+                            );
+                        }
+                        session.remove_taken_back();
+                    }
+                    Err(error) => text.push_str(&format!(
                         "\nThe rewound conversation could not be saved ({error:#}); resuming this session later brings back the later messages."
-                    ));
+                    )),
                 }
             }
             (CommandOutcome::Info(text), Some(outcome))
@@ -1336,23 +1341,32 @@ mod rewind_tests {
 
     #[test]
     fn says_that_a_cloud_chat_loses_the_messages_in_the_account_too() {
-        for in_account in [true, false] {
+        for (cloud, sent) in [(true, true), (true, false), (false, false)] {
             let store = tempfile::tempdir().unwrap();
             let mut session = test_session(true);
-            if in_account {
+            if cloud {
                 session.provider = crate::models::Provider::ManagedCloud;
                 session.set_privacy_mode(crate::runtime::session::PrivacyMode::Managed);
             }
             session.messages.push(Message::text("user", "first"));
             seed_managed_session(&mut session, store.path(), "rewound-chat");
             session.save_checkpoint();
+            session.messages.push(Message::text("user", "second"));
+            if sent {
+                let mut snapshot = session.cloud_snapshot().expect("snapshot");
+                for turn in &mut snapshot.turns {
+                    turn.standing = crate::runtime::account_copy::Standing::Held;
+                }
+                snapshot.copy.record(&snapshot.turns);
+                session.record_sync(snapshot.copy);
+            }
 
-            for (arg, words) in [
-                ("list", "from your account too"),
-                ("1", "removed from your account too"),
+            for (arg, words, expected) in [
+                ("list", "from your account too", cloud),
+                ("1", "being removed from your account too", sent),
             ] {
                 let said = rewind_session_for_display(arg, &mut session).plain_message();
-                assert_eq!(said.contains(words), in_account, "{arg}: {said}");
+                assert_eq!(said.contains(words), expected, "{arg}: {said}");
             }
         }
     }

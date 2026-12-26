@@ -36,16 +36,20 @@ pub mod referrals;
 pub mod shares;
 pub mod skills;
 pub mod state;
+#[cfg(test)]
+mod sync_tests;
 pub(crate) mod uploads;
 pub(crate) mod work_plan;
 pub mod workspace_policy;
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
 
 use serde::Deserialize;
 
 use crate::config::CliConfig;
+use crate::platform::runtime::account_copy::{AccountCopy, AccountTurn, TakenBack};
 use crate::platform::runtime::session::PrivacyMode;
 
 pub use client::{CloudClient, CloudError, Method, Route};
@@ -135,6 +139,8 @@ pub fn forget_account_data(config_dir: &Path) {
 pub struct CloudSession {
     pub client: CloudClient,
     pub state: SyncState,
+    /// `state` as it was read, to tell what this session changed in it.
+    loaded: SyncState,
     pub config_dir: PathBuf,
 }
 
@@ -150,13 +156,14 @@ impl CloudSession {
         let state = SyncState::load(&config_dir, client.owner());
         Ok(Self {
             client,
+            loaded: state.clone(),
             state,
             config_dir,
         })
     }
 
     pub fn persist(&self) {
-        if let Err(error) = self.state.save(&self.config_dir) {
+        if let Err(error) = self.state.save_changes(&self.loaded, &self.config_dir) {
             crate::output::print_warn(&format!(
                 "could not record the account sync position: {error}"
             ));
@@ -307,8 +314,8 @@ pub(crate) fn forget_hosted_conversation(conversation_id: &str) {
 /// How far a sync got, whether or not it finished.
 #[derive(Debug, Default)]
 pub struct Synced {
-    /// How many of the chat's turns, from the first, the account has now.
-    pub held: usize,
+    /// What is now known of the account's copy of the chat.
+    pub copy: AccountCopy,
     pub removal: chat::Removal,
 }
 
@@ -317,7 +324,7 @@ pub struct Synced {
 /// A removal that fails does not hold the new turns back.
 pub async fn sync_session(
     privacy: PrivacyMode,
-    snapshot: &chat::SessionSnapshot,
+    snapshot: chat::SessionSnapshot,
 ) -> (Synced, Result<(), CloudError>) {
     match CloudSession::open(privacy) {
         Ok(mut session) => {
@@ -327,7 +334,7 @@ pub async fn sync_session(
         }
         Err(error) => (
             Synced {
-                held: snapshot.held,
+                copy: snapshot.copy,
                 ..Synced::default()
             },
             Err(error),
@@ -335,56 +342,98 @@ pub async fn sync_session(
     }
 }
 
+/// How often a removal that did not get through is tried again, and how many
+/// times, before it is left for the chat's next sync.
+const REMOVAL_INTERVAL: Duration = Duration::from_secs(60);
+const REMOVAL_ROUNDS: usize = 10;
+
 /// Remove from the account what the person took back in one CLI session, without
-/// sending it anything new.
-pub(crate) async fn remove_taken_back(
+/// anyone waiting for it and without sending anything new. Nothing is written
+/// down here: the next sync finds these rows gone and settles them.
+pub(crate) fn remove_in_background(
     privacy: PrivacyMode,
     session_id: &str,
-    rows: &[String],
-) -> chat::Removal {
-    match CloudClient::connect(privacy) {
-        Ok(client) => {
-            chat::remove_messages(&client, &chat::conversation_id_for(session_id), rows).await
-        }
-        Err(error) => chat::Removal {
-            stopped_by: Some(error),
-            ..chat::Removal::default()
-        },
+    mut rows: Vec<TakenBack>,
+) {
+    // A test runs with the sign-in of whoever runs it.
+    if cfg!(test) {
+        return;
     }
+    let Ok(runtime) = tokio::runtime::Handle::try_current() else {
+        return;
+    };
+    let conversation_id = chat::conversation_id_for(session_id);
+    runtime.spawn(async move {
+        for _ in 0..REMOVAL_ROUNDS {
+            let removal = match CloudClient::connect(privacy) {
+                Ok(client) => chat::remove_messages(&client, &conversation_id, &rows).await,
+                Err(_) => return,
+            };
+            rows.retain(|row| !removal.settled.contains(&row.id));
+            let no_use = match &removal.stopped_by {
+                Some(error) => error.is_boundary(),
+                None => removal.settled.is_empty(),
+            };
+            // A row the account must keep stays noted, and the next sync says why.
+            if rows.is_empty() || no_use || removal.kept_because.is_some() {
+                return;
+            }
+            tokio::time::sleep(REMOVAL_INTERVAL).await;
+        }
+    });
 }
 
 async fn sync_in(
     client: &CloudClient,
     state: &mut state::SyncState,
-    snapshot: &chat::SessionSnapshot,
+    mut snapshot: chat::SessionSnapshot,
 ) -> (Synced, Result<(), CloudError>) {
-    let mut synced = Synced {
-        held: snapshot.held,
-        ..Synced::default()
-    };
-    if !snapshot.to_remove.is_empty() {
-        synced.removal = chat::remove_messages(
-            client,
-            &chat::conversation_id_for(&snapshot.session_id),
-            &snapshot.to_remove,
-        )
-        .await;
+    let conversation_id = chat::conversation_id_for(&snapshot.session_id);
+    let mut removal = chat::Removal::default();
+    let read = read_first(client, &conversation_id, &mut snapshot).await;
+    let pending = snapshot.copy.pending();
+    if read.is_ok() && !pending.is_empty() {
+        removal = chat::remove_messages(client, &conversation_id, &pending).await;
+        snapshot.copy.settle(&removal.settled);
     }
-    let pushed = push_turns(client, state, snapshot, &mut synced.held).await;
+    let pushed = match read {
+        Ok(()) => push_turns(client, state, &mut snapshot).await,
+        Err(error) => Err(error),
+    };
+    snapshot.copy.record(&snapshot.turns);
+    let synced = Synced {
+        copy: snapshot.copy,
+        removal,
+    };
     (synced, pushed)
+}
+
+/// Learn from the account which of its messages a chat of the first release
+/// already has. A chat the account does not show takes nothing either.
+async fn read_first(
+    client: &CloudClient,
+    conversation_id: &str,
+    snapshot: &mut chat::SessionSnapshot,
+) -> Result<(), CloudError> {
+    if !snapshot.copy.is_unread() {
+        return Ok(());
+    }
+    if let Some(conversation) = chat::fetch_conversation(client, conversation_id).await? {
+        let rows = chat::rows_of(&conversation);
+        snapshot.copy.learn(&mut snapshot.turns, &rows);
+    }
+    Ok(())
 }
 
 async fn push_turns(
     client: &CloudClient,
     state: &mut state::SyncState,
-    snapshot: &chat::SessionSnapshot,
-    held: &mut usize,
+    snapshot: &mut chat::SessionSnapshot,
 ) -> Result<(), CloudError> {
     let sync = chat::ChatSync::new(client);
-    let mut snapshot = std::borrow::Cow::Borrowed(snapshot);
     let mut differs = false;
     loop {
-        let mut request = chat::build_push(&snapshot, *held, state);
+        let mut request = chat::build_push(snapshot, state);
         let response = match sync.push(&request).await {
             // A project link that points at a project this account no longer has
             // makes the server refuse the whole batch. The history is what matters,
@@ -396,18 +445,20 @@ async fn push_turns(
                     "this directory's account project is not available ({message}); saving the \
                      conversation to your account without it"
                 ));
-                snapshot.to_mut().project_id = None;
-                request = chat::build_push(&snapshot, *held, state);
+                snapshot.project_id = None;
+                request = chat::build_push(snapshot, state);
                 sync.push(&request).await?
             }
             response => response?,
         };
-        let answer = chat::apply_push_response(&request, &response, state);
+        let answer = chat::apply_push_response(&request, &response, state, &mut snapshot.turns);
         differs |= answer.differs;
-        *held += answer.held;
-        if answer.held < request.messages.len() || *held >= snapshot.turns.len() {
+        if !answer.moved || snapshot.turns.iter().all(AccountTurn::is_held) {
             break;
         }
+        // The account dates the rows of a push a millisecond apart from when it
+        // arrives, and shows them by date, so the next push waits its turn.
+        tokio::time::sleep(Duration::from_millis(request.messages.len() as u64)).await;
     }
     if differs {
         crate::output::print_warn(
@@ -457,15 +508,8 @@ pub async fn hosted_conversation(
     privacy: PrivacyMode,
     conversation_id: &str,
 ) -> Result<Option<chat::HostedConversation>, CloudError> {
-    let mut session = CloudSession::open(privacy)?;
-    let found =
-        chat::fetch_conversation(&session.client, &chat::conversation_id_for(conversation_id))
-            .await?;
-    if let Some(conversation) = &found {
-        chat::record_hosted(conversation, &mut session.state);
-        session.persist();
-    }
-    Ok(found)
+    let client = CloudClient::connect(privacy)?;
+    chat::fetch_conversation(&client, &chat::conversation_id_for(conversation_id)).await
 }
 
 /// Refresh the local project cache from the account and return it.

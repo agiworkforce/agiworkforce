@@ -2,6 +2,7 @@
 //! Chrome extension and mobile read, so a CLI turn appears in the sidebar of
 //! every other client signed in to the account.
 
+use std::borrow::Cow;
 use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
@@ -9,7 +10,9 @@ use uuid::Uuid;
 
 use super::client::{CloudClient, CloudError, Route};
 use super::state::{SyncSection, SyncState, INITIAL_CURSOR};
-use crate::platform::runtime::account_copy::AccountTurn;
+use crate::platform::runtime::account_copy::{
+    row_fingerprint, AccountCopy, AccountTurn, Standing, TakenBack,
+};
 
 pub const CHAT_SYNC_PATH: &str = "/api/chat/sync";
 pub const SYNC_PROTOCOL_VERSION: u8 = 2;
@@ -21,10 +24,17 @@ fn title_max_chars() -> usize {
 /// The most messages `ChatSyncPushRequestSchema` takes in one push.
 const MESSAGES_PER_PUSH: usize = 2_000;
 
+/// How many bytes of messages go into one push. The account refuses a body over
+/// 4 MiB, and one that is refused whole would be sent again whole, for good.
+const BYTES_PER_PUSH: usize = 3_600_000;
+
+/// How long one message may be in a push, with every escape JSON needs.
+const MESSAGE_CONTENT_MAX_BYTES: usize = 3_200_000;
+
 /// The most removals one sync asks for. They come out of the account's limit on
 /// message changes, which the person's own chats on the web need too, so a long
 /// rewind is carried out over a few syncs.
-const REMOVALS_PER_SYNC: usize = 15;
+pub(super) const REMOVALS_PER_SYNC: usize = 15;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SessionSnapshot {
@@ -33,16 +43,24 @@ pub struct SessionSnapshot {
     pub model: Option<String>,
     pub provider: Option<String>,
     pub project_id: Option<String>,
-    /// Every turn the chat shows, oldest first.
+    /// Every turn the chat shows, oldest first. Those the account has are not
+    /// sent again: a turn's words never change once it is over, and an edit made
+    /// in the account since is not this device's to undo.
     pub turns: Vec<AccountTurn>,
-    /// How many of `turns` the account has. They are not sent again: a turn's
-    /// words never change once it is over, and an edit made in the account since
-    /// is not this device's to undo.
-    pub held: usize,
-    /// Whether the account was ever given a turn of this chat.
-    pub in_account: bool,
-    /// Rows the person took back here that the account may still have.
-    pub to_remove: Vec<String>,
+    pub copy: AccountCopy,
+}
+
+/// What the account's rows of `conversation` say, as `(id, fingerprint)`, leaving
+/// out those with no words.
+pub fn rows_of(conversation: &HostedConversation) -> Vec<(String, String)> {
+    conversation
+        .messages
+        .iter()
+        .filter_map(|message| {
+            let fingerprint = row_fingerprint(&message.role, &message.content)?;
+            Some((message.id.clone(), fingerprint))
+        })
+        .collect()
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -245,55 +263,57 @@ pub fn conversation_id_for(session_id: &str) -> String {
     }
 }
 
-/// The hosted id for the message at `index` of a conversation. Derived from
-/// position so re-pushing a session updates the rows it already wrote instead
-/// of appending the whole transcript again.
-pub fn message_id_for(conversation_id: &str, index: usize) -> String {
+/// The id a new turn is given: its conversation, everything said up to and with
+/// it, and how many times the same was said and taken back before.
+pub fn turn_id_for(conversation_id: &str, so_far: &str, again: u32) -> String {
     Uuid::new_v5(
         &Uuid::NAMESPACE_URL,
-        format!("agiworkforce:cli:message:{conversation_id}:{index}").as_bytes(),
+        format!("agiworkforce:cli:turn:{conversation_id}:{so_far}:{again}").as_bytes(),
     )
     .to_string()
 }
 
-/// Keyed on the last account message, so ids from separate imports never collide.
-fn continued_message_id_for(conversation_id: &str, last_hosted_id: &str, ordinal: usize) -> String {
-    Uuid::new_v5(
-        &Uuid::NAMESPACE_URL,
-        format!("agiworkforce:cli:message:{conversation_id}:after:{last_hosted_id}:{ordinal}")
-            .as_bytes(),
-    )
-    .to_string()
-}
-
-/// A turn added after a cut. The turn that had its place is being removed from
-/// the account, so its name cannot be used again.
-fn reseeded_message_id_for(conversation_id: &str, seed: &str, ordinal: usize) -> String {
-    Uuid::new_v5(
-        &Uuid::NAMESPACE_URL,
-        format!("agiworkforce:cli:message:{conversation_id}:seed:{seed}:{ordinal}").as_bytes(),
-    )
-    .to_string()
-}
-
-/// The account's id for turn `ordinal` of a chat, which is its message `index`.
-/// A row the account already has keeps its id. The others are derived, so a push
-/// whose answer was lost names the same rows when it is sent again.
-pub fn row_id_for(
+/// The id the first release gave turn `ordinal` of a chat, which is its message
+/// `index`. `hosted_message_ids` are those of the messages the chat had when it
+/// was opened from the account.
+pub fn first_release_id_for(
     conversation_id: &str,
     hosted_message_ids: &[String],
-    seed: Option<&str>,
     ordinal: usize,
     index: usize,
 ) -> String {
-    if let Some(hosted) = hosted_message_ids.get(ordinal) {
-        return hosted.clone();
+    let place = match (hosted_message_ids.get(ordinal), hosted_message_ids.last()) {
+        (Some(hosted), _) => return hosted.clone(),
+        (None, Some(last)) => format!("after:{last}:{ordinal}"),
+        (None, None) => index.to_string(),
+    };
+    Uuid::new_v5(
+        &Uuid::NAMESPACE_URL,
+        format!("agiworkforce:cli:message:{conversation_id}:{place}").as_bytes(),
+    )
+    .to_string()
+}
+
+/// What the account keeps of a turn's words.
+pub fn text_kept(words: &str) -> Cow<'_, str> {
+    // No character takes more than six bytes for each of its own in JSON.
+    if words.len() <= MESSAGE_CONTENT_MAX_CHARS.min(MESSAGE_CONTENT_MAX_BYTES / 6) {
+        return Cow::Borrowed(words);
     }
-    match (seed, hosted_message_ids.last()) {
-        (Some(seed), _) => reseeded_message_id_for(conversation_id, seed, ordinal),
-        (None, Some(last)) => continued_message_id_for(conversation_id, last, ordinal),
-        (None, None) => message_id_for(conversation_id, index),
-    }
+    let (mut units, mut bytes) = (0, 0);
+    let end = words
+        .char_indices()
+        .find(|(_, character)| {
+            units += character.len_utf16();
+            bytes += match character {
+                '"' | '\\' | '\n' | '\r' | '\t' | '\u{8}' | '\u{c}' => 2,
+                character if u32::from(*character) < 0x20 => 6,
+                character => character.len_utf8(),
+            };
+            units > MESSAGE_CONTENT_MAX_CHARS || bytes > MESSAGE_CONTENT_MAX_BYTES
+        })
+        .map_or(words.len(), |(at, _)| at);
+    Cow::Borrowed(&words[..end])
 }
 
 fn truncate(value: &str, max_chars: usize) -> String {
@@ -311,14 +331,14 @@ pub fn message_metadata(session_id: &str) -> serde_json::Value {
     })
 }
 
-/// Build the push of a session's turns from `snapshot.turns[from]` on, as many
-/// as one push takes. Records whose base version the hosted side already told us
-/// about are sent as updates; everything else is an insert.
+/// Build a push of the turns the account does not have, as many as one push
+/// takes. Records whose base version the hosted side already told us about are
+/// sent as updates; everything else is an insert.
 ///
 /// The conversation goes with them unless the account has it and this device
 /// never learned its version, as with a chat opened from the web: that push
 /// could only be refused.
-pub fn build_push(snapshot: &SessionSnapshot, from: usize, state: &SyncState) -> ChatPushRequest {
+pub fn build_push(snapshot: &SessionSnapshot, state: &SyncState) -> ChatPushRequest {
     let conversation_id = conversation_id_for(&snapshot.session_id);
     let title = {
         let trimmed = snapshot.title.trim();
@@ -330,7 +350,7 @@ pub fn build_push(snapshot: &SessionSnapshot, from: usize, state: &SyncState) ->
     };
 
     let known = state.conversations.versions.contains_key(&conversation_id);
-    let new = !snapshot.in_account && !snapshot.turns.is_empty();
+    let new = !snapshot.copy.is_given() && !snapshot.turns.is_empty();
     let conversations = if known || new {
         vec![ConversationPushItem {
             id: conversation_id.clone(),
@@ -344,20 +364,26 @@ pub fn build_push(snapshot: &SessionSnapshot, from: usize, state: &SyncState) ->
     };
 
     let metadata = message_metadata(&snapshot.session_id);
+    let mut bytes = 0;
     let messages = snapshot
         .turns
         .iter()
-        .skip(from)
+        .filter(|turn| !turn.is_held())
         .take(MESSAGES_PER_PUSH)
         .map(|turn| MessagePushItem {
             id: turn.id.clone(),
             conversation_id: conversation_id.clone(),
             role: turn.role.clone(),
-            content: truncate(&turn.words, MESSAGE_CONTENT_MAX_CHARS),
+            content: text_kept(&turn.words).into_owned(),
             model: snapshot.model.clone(),
             provider: snapshot.provider.clone(),
             metadata: metadata.clone(),
             base_version: state.messages.base_version(&turn.id),
+        })
+        .take_while(|message| {
+            let first = bytes == 0;
+            bytes += serde_json::to_string(message).map_or(0, |json| json.len());
+            first || bytes <= BYTES_PER_PUSH
         })
         .collect();
 
@@ -371,13 +397,15 @@ pub fn build_push(snapshot: &SessionSnapshot, from: usize, state: &SyncState) ->
 /// What the account made of a push.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct PushAnswer {
-    /// How many of the pushed messages, from the first, the account has now.
-    pub held: usize,
+    /// Whether it answered for any of the pushed messages, so that asking again
+    /// gets further.
+    pub moved: bool,
     /// Whether the account has something else in place of what was pushed.
     pub differs: bool,
 }
 
-/// Fold a push response into the device's sync state.
+/// Fold a push response into the device's sync state and into the turns that
+/// were pushed.
 ///
 /// Applied rows advance their versions. A conflict does not replace the local
 /// content, so adopting its version would let the next push overwrite the
@@ -385,10 +413,14 @@ pub struct PushAnswer {
 /// pushed is no conflict at all, and its version is taken. The pull cursor stays
 /// unchanged: a push reply can pass rows another device wrote since the last
 /// pull.
+///
+/// A row this device has a version of and the account no longer has was deleted
+/// there. It counts as held: sending it again would bring it back.
 pub fn apply_push_response(
     request: &ChatPushRequest,
     response: &ChatPushResponse,
     state: &mut SyncState,
+    turns: &mut [AccountTurn],
 ) -> PushAnswer {
     for row in &response.applied.conversations {
         state.conversations.record(&row.id, &row.server_version);
@@ -399,12 +431,13 @@ pub fn apply_push_response(
 
     let mut differs = false;
     for conflict in &response.conflicts.conversations {
+        // The model is only what the chat last ran on, so another one in the
+        // account is nothing the person has to settle.
         let same = conflict.current.as_ref().filter(|current| {
             current.deleted_at.is_none()
                 && request.conversations.iter().any(|pushed| {
                     pushed.id == conflict.id
                         && pushed.title == current.title
-                        && pushed.model == current.model
                         && pushed.project_id == current.project_id
                 })
         });
@@ -415,30 +448,47 @@ pub fn apply_push_response(
             None => differs = true,
         }
     }
-    let mut absent = std::collections::HashSet::new();
-    for conflict in &response.conflicts.messages {
-        let same = conflict.current.as_ref().filter(|current| {
-            current.deleted_at.is_none()
-                && request.messages.iter().any(|pushed| {
-                    pushed.id == conflict.id
-                        && pushed.role == current.role
-                        && pushed.content == current.content
-                })
-        });
-        match same {
-            Some(current) => state.messages.record(&conflict.id, &current.server_version),
-            None => differs = true,
-        }
-        if conflict.current.is_none() {
-            absent.insert(conflict.id.as_str());
-        }
-    }
-    let held = request
+
+    let pushed: HashMap<&str, &MessagePushItem> = request
         .messages
         .iter()
-        .take_while(|pushed| !absent.contains(pushed.id.as_str()))
-        .count();
-    PushAnswer { held, differs }
+        .map(|message| (message.id.as_str(), message))
+        .collect();
+    let mut refused = std::collections::HashSet::new();
+    let mut anothers = std::collections::HashSet::new();
+    for conflict in &response.conflicts.messages {
+        let Some(pushed) = pushed.get(conflict.id.as_str()) else {
+            continue;
+        };
+        match &conflict.current {
+            None if pushed.base_version == INITIAL_CURSOR => {
+                differs = true;
+                refused.insert(conflict.id.as_str());
+            }
+            None => {}
+            Some(current) if current.role != pushed.role => {
+                anothers.insert(conflict.id.as_str());
+            }
+            Some(current) if current.deleted_at.is_none() && current.content == pushed.content => {
+                state.messages.record(&conflict.id, &current.server_version);
+            }
+            Some(_) => differs = true,
+        }
+    }
+    let mut moved = false;
+    for turn in turns {
+        let id = turn.id.as_str();
+        if turn.is_held() || !pushed.contains_key(id) || refused.contains(id) {
+            continue;
+        }
+        moved = true;
+        if anothers.contains(id) && turn.standing == Standing::Unsure {
+            turn.use_own_id();
+        } else {
+            turn.standing = Standing::Held;
+        }
+    }
+    PushAnswer { moved, differs }
 }
 
 pub fn delete_message_route(conversation_id: &str, message_id: &str) -> Route {
@@ -483,23 +533,27 @@ impl Removal {
 /// Remove `rows` from the account's copy of a conversation, newest first, so one
 /// that stops half way ends sooner rather than missing its middle.
 ///
-/// The account's copy is read before anything is asked of it: a row that was
-/// never sent, or that another device removed, is not there to remove. A
+/// The account's copy is read before anything is asked of it. A row that was
+/// never sent, or that another device removed, is not there to remove, and one
+/// that says something else by now is not what the person took back. A
 /// conversation that cannot be read is in another workspace or gone, and its
 /// rows wait for a sync that finds it. So does everything from the first request
 /// that fails on.
 pub async fn remove_messages(
     client: &CloudClient,
     conversation_id: &str,
-    rows: &[String],
+    rows: &[TakenBack],
 ) -> Removal {
     let mut removal = Removal::default();
-    let there: std::collections::HashSet<String> =
+    let there: HashMap<String, Option<String>> =
         match fetch_conversation(client, conversation_id).await {
             Ok(Some(conversation)) => conversation
                 .messages
                 .into_iter()
-                .map(|message| message.id)
+                .map(|message| {
+                    let fingerprint = row_fingerprint(&message.role, &message.content);
+                    (message.id, fingerprint)
+                })
                 .collect(),
             Ok(None) => return removal,
             Err(error) => {
@@ -507,12 +561,17 @@ pub async fn remove_messages(
                 return removal;
             }
         };
-    let (present, absent): (Vec<&String>, Vec<&String>) =
-        rows.iter().partition(|row| there.contains(*row));
-    removal.settled.extend(absent.into_iter().cloned());
+    let (present, absent): (Vec<&TakenBack>, Vec<&TakenBack>) = rows.iter().partition(|row| {
+        there
+            .get(&row.id)
+            .is_some_and(|said| said.as_ref() == Some(&row.fingerprint))
+    });
+    removal
+        .settled
+        .extend(absent.into_iter().map(|row| row.id.clone()));
     for row in present.into_iter().rev().take(REMOVALS_PER_SYNC) {
         let answer: Result<serde_json::Value, CloudError> = client
-            .call(&delete_message_route(conversation_id, row), &[], None)
+            .call(&delete_message_route(conversation_id, &row.id), &[], None)
             .await;
         match answer {
             Ok(_) | Err(CloudError::Api { status: 404, .. }) => {}
@@ -525,7 +584,7 @@ pub async fn remove_messages(
                 break;
             }
         }
-        removal.settled.push(row.clone());
+        removal.settled.push(row.id.clone());
     }
     removal
 }
@@ -563,23 +622,6 @@ pub struct HostedMessage {
     pub role: String,
     pub content: String,
     pub server_version: String,
-}
-
-/// Nonempty versions require prior adoption of the corresponding local content.
-/// The single-conversation response rows currently supply no sync versions.
-pub fn record_hosted(conversation: &HostedConversation, state: &mut SyncState) {
-    if !conversation.server_version.is_empty() {
-        state
-            .conversations
-            .record(&conversation.id, &conversation.server_version);
-    }
-    for message in conversation
-        .messages
-        .iter()
-        .filter(|message| !message.server_version.is_empty())
-    {
-        state.messages.record(&message.id, &message.server_version);
-    }
 }
 
 /// The server version changes on every edit, so only creation time keeps turn order.
@@ -1588,31 +1630,10 @@ mod tests {
         );
         assert_eq!(page.messages[0].content, "name two planets");
         assert!(!page.has_more);
-
-        let mut state = SyncState::default();
-        record_hosted(
-            &HostedConversation {
-                model: None,
-                id: "c1".to_string(),
-                title: String::new(),
-                project_id: None,
-                updated_at: String::new(),
-                archived: false,
-                server_version: String::new(),
-                messages: vec![hosted("m1", "user", "q", "")],
-            },
-            &mut state,
-        );
-        assert_eq!(state.conversations.base_version("c1"), INITIAL_CURSOR);
-        assert_eq!(state.messages.base_version("m1"), INITIAL_CURSOR);
     }
 
     fn turn(id: &str, role: &str, words: &str) -> AccountTurn {
-        AccountTurn {
-            id: id.to_string(),
-            role: role.to_string(),
-            words: words.to_string(),
-        }
+        AccountTurn::for_test(id, role, words)
     }
 
     fn snapshot() -> SessionSnapshot {
@@ -1626,9 +1647,7 @@ mod tests {
                 turn("row-1", "user", "hello"),
                 turn("row-2", "assistant", "hi"),
             ],
-            held: 0,
-            in_account: false,
-            to_remove: Vec::new(),
+            copy: AccountCopy::default(),
         }
     }
 
@@ -1648,41 +1667,29 @@ mod tests {
     }
 
     #[test]
-    fn message_ids_are_stable_per_position_and_conversation() {
-        let conversation = conversation_id_for("20260101_120000");
+    fn a_chat_of_the_first_release_keeps_the_ids_that_release_gave() {
         assert_eq!(
-            message_id_for(&conversation, 3),
-            message_id_for(&conversation, 3)
+            first_release_id_for("chat", &[], 1, 3),
+            "7fb0c62e-fdf9-59a7-acd1-2ebb6ff635a0"
         );
-        assert_ne!(
-            message_id_for(&conversation, 3),
-            message_id_for(&conversation, 4)
+        let hosted = ["first".to_string(), "last".to_string()];
+        assert_eq!(first_release_id_for("chat", &hosted, 1, 9), "last");
+        assert_eq!(
+            first_release_id_for("chat", &hosted, 2, 9),
+            "07d680bd-2cf8-58e9-9032-0b6c4c65789e"
         );
-        assert_ne!(message_id_for(&conversation, 3), message_id_for("other", 3));
-        assert!(Uuid::parse_str(&message_id_for(&conversation, 0)).is_ok());
     }
 
-    #[test]
-    fn a_row_keeps_the_name_it_was_first_given() {
-        let named = |hosted: &[&str], seed: Option<&str>| {
-            let hosted: Vec<String> = hosted.iter().map(|id| id.to_string()).collect();
-            row_id_for("chat", &hosted, seed, 1, 4)
-        };
-        assert_eq!(named(&["a", "b"], Some("seed")), "b");
-        assert_eq!(named(&[], None), message_id_for("chat", 4));
-        assert_eq!(
-            named(&["a"], None),
-            continued_message_id_for("chat", "a", 1)
-        );
-        let reseeded = named(&["a"], Some("seed"));
-        assert_ne!(reseeded, named(&["a"], None));
-        assert_ne!(reseeded, named(&["a"], Some("another")));
-        assert_eq!(reseeded, named(&["a"], Some("seed")));
+    fn held(mut snapshot: SessionSnapshot, count: usize) -> SessionSnapshot {
+        for turn in &mut snapshot.turns[..count] {
+            turn.standing = Standing::Held;
+        }
+        snapshot
     }
 
     #[test]
     fn turns_the_account_has_are_not_sent_again() {
-        let request = build_push(&snapshot(), 1, &SyncState::default());
+        let request = build_push(&held(snapshot(), 1), &SyncState::default());
         assert_eq!(request.protocol_version, SYNC_PROTOCOL_VERSION);
         assert_eq!(
             request
@@ -1692,7 +1699,7 @@ mod tests {
                 .collect::<Vec<_>>(),
             ["hi"]
         );
-        assert!(build_push(&snapshot(), 2, &SyncState::default())
+        assert!(build_push(&held(snapshot(), 2), &SyncState::default())
             .messages
             .is_empty());
     }
@@ -1703,47 +1710,35 @@ mod tests {
             turns: Vec::new(),
             ..snapshot()
         };
-        assert!(build_push(&empty, 0, &SyncState::default()).is_empty());
+        assert!(build_push(&empty, &SyncState::default()).is_empty());
     }
 
     #[test]
-    fn a_push_takes_no_more_messages_than_the_account_accepts() {
-        let long = SessionSnapshot {
-            turns: (0..MESSAGES_PER_PUSH + 1)
-                .map(|index| turn(&format!("row-{index}"), "user", "words"))
-                .collect(),
-            ..snapshot()
-        };
-        let state = SyncState::default();
+    fn a_message_is_cut_to_what_the_account_takes_of_it() {
+        let cut = |words: &str| text_kept(words).chars().count();
         assert_eq!(
-            build_push(&long, 0, &state).messages.len(),
-            MESSAGES_PER_PUSH
+            cut(&"x".repeat(MESSAGE_CONTENT_MAX_CHARS + 1)),
+            MESSAGE_CONTENT_MAX_CHARS
         );
+        // The account counts as JavaScript does, where an emoji is two.
         assert_eq!(
-            build_push(&long, MESSAGES_PER_PUSH, &state).messages.len(),
-            1
+            cut(&"\u{1f600}".repeat(MESSAGE_CONTENT_MAX_CHARS)),
+            MESSAGE_CONTENT_MAX_CHARS / 2
         );
-    }
-
-    fn hosted(id: &str, role: &str, content: &str, version: &str) -> HostedMessage {
-        HostedMessage {
-            id: id.to_string(),
-            role: role.to_string(),
-            content: content.to_string(),
-            server_version: version.to_string(),
+        let control = "\u{1}".repeat(MESSAGE_CONTENT_MAX_CHARS);
+        assert_eq!(cut(&control), MESSAGE_CONTENT_MAX_BYTES / 6);
+        for words in ["short", "\"quoted\"\n", "\u{1}\u{1f600}é"] {
+            assert_eq!(text_kept(words), words);
         }
     }
 
     #[test]
     fn a_chat_opened_from_the_account_adds_only_its_new_turns() {
-        let continued = SessionSnapshot {
-            held: 1,
-            in_account: true,
-            ..snapshot()
-        };
+        let mut continued = held(snapshot(), 1);
+        continued.copy.adopt(Vec::new());
         let mut state = SyncState::default();
 
-        let request = build_push(&continued, continued.held, &state);
+        let request = build_push(&continued, &state);
         assert!(
             request.conversations.is_empty(),
             "a version this device never learned cannot be updated"
@@ -1751,24 +1746,14 @@ mod tests {
         assert_eq!(request.messages.len(), 1);
         assert_eq!(request.messages[0].base_version, INITIAL_CURSOR);
 
-        let conversation = HostedConversation {
-            model: None,
-            id: continued.session_id.clone(),
-            title: "Started on the web".to_string(),
-            project_id: None,
-            updated_at: "2026-10-18T00:00:00Z".to_string(),
-            archived: false,
-            server_version: "40".to_string(),
-            messages: vec![hosted("row-1", "user", "hello", "41")],
-        };
-        record_hosted(&conversation, &mut state);
-        let request = build_push(&continued, continued.held, &state);
+        state.conversations.record(&continued.session_id, "40");
+        let request = build_push(&continued, &state);
         assert_eq!(request.conversations[0].base_version, "40");
     }
 
     #[test]
     fn an_unsynced_session_pushes_as_an_insert() {
-        let request = build_push(&snapshot(), 0, &SyncState::default());
+        let request = build_push(&snapshot(), &SyncState::default());
         assert_eq!(request.conversations[0].base_version, INITIAL_CURSOR);
         assert!(request
             .messages
@@ -1779,7 +1764,7 @@ mod tests {
     #[test]
     fn a_second_push_updates_the_rows_the_server_returned() {
         let mut state = SyncState::default();
-        let first = build_push(&snapshot(), 0, &state);
+        let first = build_push(&snapshot(), &state);
         let response = ChatPushResponse {
             applied: AppliedGroups {
                 conversations: vec![AppliedRow {
@@ -1798,16 +1783,12 @@ mod tests {
             conflicts: ConflictGroups::default(),
             cursor: "12".to_string(),
         };
-        let answer = apply_push_response(&first, &response, &mut state);
-        assert_eq!(
-            answer,
-            PushAnswer {
-                held: 2,
-                differs: false
-            }
-        );
+        let mut turns = snapshot().turns;
+        let answer = apply_push_response(&first, &response, &mut state, &mut turns);
+        assert!(answer.moved && !answer.differs);
+        assert!(turns.iter().all(AccountTurn::is_held));
 
-        let second = build_push(&snapshot(), 0, &state);
+        let second = build_push(&snapshot(), &state);
         assert_eq!(second.conversations[0].base_version, "11");
         assert!(second
             .messages
@@ -1822,7 +1803,7 @@ mod tests {
             for deleted_at in [None, Some("2026-09-13T00:00:00Z")] {
                 let local = snapshot();
                 let mut state = SyncState::default();
-                let request = build_push(&local, 0, &state);
+                let request = build_push(&local, &state);
                 let conversation_id = request.conversations[0].id.clone();
                 let message_id = request.messages[0].id.clone();
                 if let Some(version) = known_version {
@@ -1832,7 +1813,7 @@ mod tests {
                 state.conversations.advance("5");
                 state.messages.advance("6");
                 let before = state.clone();
-                let original_request = build_push(&local, 0, &state);
+                let original_request = build_push(&local, &state);
                 let response = ChatPushResponse {
                     applied: AppliedGroups::default(),
                     conflicts: ConflictGroups {
@@ -1866,11 +1847,16 @@ mod tests {
                 };
 
                 for _ in 0..2 {
-                    let answer = apply_push_response(&original_request, &response, &mut state);
+                    let mut turns = snapshot().turns;
+                    let answer =
+                        apply_push_response(&original_request, &response, &mut state, &mut turns);
                     assert!(answer.differs);
-                    assert_eq!(answer.held, 2, "the account has its own version of them");
+                    assert!(
+                        turns.iter().all(AccountTurn::is_held),
+                        "the account has its own version of them"
+                    );
                     assert_eq!(state, before);
-                    assert_eq!(build_push(&local, 0, &state), original_request);
+                    assert_eq!(build_push(&local, &state), original_request);
                 }
                 assert_eq!(local, snapshot());
             }
@@ -1881,7 +1867,7 @@ mod tests {
     fn applied_rows_advance_while_conflicted_rows_keep_their_original_bases() {
         let local = snapshot();
         let mut state = SyncState::default();
-        let request = build_push(&local, 0, &state);
+        let request = build_push(&local, &state);
         let conversation_id = request.conversations[0].id.clone();
         let applied_message_id = request.messages[0].id.clone();
         let conflicted_message_id = request.messages[1].id.clone();
@@ -1916,8 +1902,8 @@ mod tests {
             cursor: "10".to_string(),
         };
 
-        apply_push_response(&request, &response, &mut state);
-        let next = build_push(&local, 0, &state);
+        apply_push_response(&request, &response, &mut state, &mut snapshot().turns);
+        let next = build_push(&local, &state);
         assert_eq!(next.conversations[0].base_version, "8");
         assert_eq!(next.messages[0].base_version, "9");
         assert_eq!(next.messages[1].base_version, "4");
@@ -1951,14 +1937,14 @@ mod tests {
             conversations: Vec::new(),
             messages: Vec::new(),
         };
-        assert!(apply_push_response(&request, &response, &mut state).differs);
+        assert!(apply_push_response(&request, &response, &mut state, &mut []).differs);
         assert_eq!(state, before);
     }
 
     #[test]
     fn a_row_that_already_reads_as_it_was_pushed_is_no_conflict() {
         let mut state = SyncState::default();
-        let request = build_push(&snapshot(), 0, &state);
+        let request = build_push(&snapshot(), &state);
         let pushed = request.conversations[0].clone();
         let response = ChatPushResponse {
             applied: AppliedGroups::default(),
@@ -1997,285 +1983,58 @@ mod tests {
             },
             cursor: INITIAL_CURSOR.to_string(),
         };
-        let answer = apply_push_response(&request, &response, &mut state);
+        let mut turns = snapshot().turns;
+        let answer = apply_push_response(&request, &response, &mut state, &mut turns);
         assert_eq!(state.conversations.base_version(&pushed.id), "7");
         assert_eq!(state.messages.base_version("row-1"), "8");
+        assert!(answer.moved && answer.differs);
         assert_eq!(
-            answer,
-            PushAnswer {
-                held: 1,
-                differs: true
-            },
-            "a row the account does not have is sent again"
+            turns.iter().map(AccountTurn::is_held).collect::<Vec<_>>(),
+            [true, false],
+            "a row the account would not take is sent again"
         );
     }
 
-    /// An account with one conversation, for what a removal asks of it.
-    #[derive(Clone, Default)]
-    struct FakeAccount {
-        /// Every request in order, as `METHOD last-path-part`.
-        asked: std::sync::Arc<std::sync::Mutex<Vec<String>>>,
-        rows: std::sync::Arc<std::sync::Mutex<Vec<String>>>,
-        /// Answers a removal of the named row with this status.
-        refuses: Option<(&'static str, u16)>,
-        hidden: bool,
-    }
-
-    impl FakeAccount {
-        fn holding(rows: &[&str]) -> Self {
-            Self {
-                rows: std::sync::Arc::new(std::sync::Mutex::new(
-                    rows.iter().map(|row| row.to_string()).collect(),
-                )),
-                ..Self::default()
-            }
-        }
-
-        fn rows(&self) -> Vec<String> {
-            self.rows.lock().unwrap().clone()
-        }
-
-        fn asked(&self) -> Vec<String> {
-            self.asked.lock().unwrap().clone()
-        }
-
-        async fn serve(&self) -> (CloudClient, tokio::task::JoinHandle<()>) {
-            use axum::extract::{Path, State};
-            use axum::http::StatusCode;
-            use axum::routing::{delete, get, post};
-            use axum::Json;
-            use serde_json::{json, Value};
-
-            async fn read(
-                State(account): State<FakeAccount>,
-                Path(id): Path<String>,
-            ) -> (StatusCode, Json<Value>) {
-                account.asked.lock().unwrap().push("GET".to_string());
-                if account.hidden {
-                    let missing = json!({ "error": "Conversation not found" });
-                    return (StatusCode::NOT_FOUND, Json(missing));
-                }
-                let rows: Vec<Value> = account
-                    .rows()
-                    .iter()
-                    .map(|row| json!({ "id": row, "role": "user", "content": row }))
-                    .collect();
-                let page = json!({
-                    "conversation": {
-                        "id": id, "title": "The chat", "updated_at": "2026-12-25T00:00:00Z",
-                        "archived": false, "pinned": false,
+    #[test]
+    fn an_answer_for_a_row_that_is_not_this_turn_leaves_the_turn_to_be_sent() {
+        let mut state = SyncState::default();
+        state.messages.record("row-2", "5");
+        let request = build_push(&snapshot(), &state);
+        let response = ChatPushResponse {
+            applied: AppliedGroups::default(),
+            conflicts: ConflictGroups {
+                conversations: Vec::new(),
+                messages: vec![
+                    MessageConflict {
+                        id: "row-1".to_string(),
+                        current: Some(MessageDelta {
+                            id: "row-1".to_string(),
+                            conversation_id: request.conversations[0].id.clone(),
+                            role: "assistant".to_string(),
+                            content: "an answer".to_string(),
+                            created_at: None,
+                            deleted_at: None,
+                            server_version: "8".to_string(),
+                        }),
                     },
-                    "messages": rows,
-                    "hasMore": false,
-                });
-                (StatusCode::OK, Json(page))
-            }
-
-            async fn remove(
-                State(account): State<FakeAccount>,
-                Path((_, row)): Path<(String, String)>,
-            ) -> (StatusCode, Json<Value>) {
-                account.asked.lock().unwrap().push(format!("DELETE {row}"));
-                if let Some((_, status)) = account.refuses.filter(|(named, _)| *named == row) {
-                    let refusal = json!({ "error": "refused here" });
-                    return (StatusCode::from_u16(status).unwrap(), Json(refusal));
-                }
-                account.rows.lock().unwrap().retain(|held| *held != row);
-                (StatusCode::OK, Json(json!({ "success": true })))
-            }
-
-            async fn push(
-                State(account): State<FakeAccount>,
-                Json(request): Json<Value>,
-            ) -> Json<Value> {
-                let applied: Vec<Value> = request["messages"]
-                    .as_array()
-                    .unwrap()
-                    .iter()
-                    .map(|row| json!({ "id": row["id"], "server_version": "1" }))
-                    .collect();
-                account
-                    .asked
-                    .lock()
-                    .unwrap()
-                    .push(format!("PUSH {}", applied.len()));
-                account.rows.lock().unwrap().extend(
-                    applied
-                        .iter()
-                        .map(|row| row["id"].as_str().unwrap().to_string()),
-                );
-                Json(json!({
-                    "applied": { "conversations": [], "messages": applied },
-                    "conflicts": { "conversations": [], "messages": [] },
-                    "cursor": "1",
-                }))
-            }
-
-            let router = axum::Router::new()
-                .route("/api/chat/conversations/{id}", get(read))
-                .route(
-                    "/api/chat/conversations/{id}/messages/{row}",
-                    delete(remove),
-                )
-                .route("/api/chat/sync", post(push))
-                .with_state(self.clone());
-            let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-            let client =
-                CloudClient::for_test(&format!("http://{}", listener.local_addr().unwrap()));
-            let server = tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
-            (client, server)
-        }
-    }
-
-    fn named(rows: &[&str]) -> Vec<String> {
-        rows.iter().map(|row| row.to_string()).collect()
-    }
-
-    #[tokio::test]
-    async fn rows_leave_the_account_newest_first_and_only_those_it_has() {
-        let account = FakeAccount::holding(&["kept", "ask", "answer", "from the web"]);
-        let (client, server) = account.serve().await;
-
-        let removal =
-            remove_messages(&client, "chat", &named(&["ask", "answer", "never sent"])).await;
-        server.abort();
-
-        assert_eq!(account.asked(), ["GET", "DELETE answer", "DELETE ask"]);
-        assert_eq!(account.rows(), ["kept", "from the web"]);
-        assert_eq!(removal.settled, ["never sent", "answer", "ask"]);
-        assert_eq!(removal.unfinished(3), None);
-    }
-
-    #[tokio::test]
-    async fn a_removal_that_is_stopped_leaves_the_rest_for_the_next_sync() {
-        let account = FakeAccount {
-            refuses: Some(("two", 429)),
-            ..FakeAccount::holding(&["one", "two", "three"])
+                    MessageConflict {
+                        id: "row-2".to_string(),
+                        current: None,
+                    },
+                ],
+            },
+            cursor: INITIAL_CURSOR.to_string(),
         };
-        let (client, server) = account.serve().await;
-
-        let removal = remove_messages(&client, "chat", &named(&["one", "two", "three"])).await;
-        server.abort();
-
-        assert_eq!(removal.settled, ["three"]);
-        assert_eq!(account.rows(), ["one", "two"]);
-        let notice = removal.unfinished(3).expect("a notice");
-        assert!(notice.contains("still in your account: 2"), "{notice}");
-        assert!(notice.contains("refused here"), "{notice}");
-    }
-
-    #[tokio::test]
-    async fn a_row_the_account_must_keep_is_said_once_and_not_asked_for_again() {
-        let account = FakeAccount {
-            refuses: Some(("two", 403)),
-            ..FakeAccount::holding(&["one", "two"])
-        };
-        let (client, server) = account.serve().await;
-
-        let removal = remove_messages(&client, "chat", &named(&["one", "two"])).await;
-        server.abort();
-
-        assert_eq!(removal.settled, ["two", "one"]);
-        assert_eq!(account.rows(), ["two"]);
-        assert_eq!(removal.kept_because.as_deref(), Some("refused here"));
-    }
-
-    #[tokio::test]
-    async fn rows_of_a_chat_the_account_does_not_show_wait_without_a_word() {
-        let account = FakeAccount {
-            hidden: true,
-            ..FakeAccount::holding(&["one"])
-        };
-        let (client, server) = account.serve().await;
-
-        let removal = remove_messages(&client, "chat", &named(&["one"])).await;
-        server.abort();
-
-        assert_eq!(account.asked(), ["GET"]);
-        assert!(removal.settled.is_empty());
-        assert_eq!(removal.unfinished(1), None);
-    }
-
-    #[tokio::test]
-    async fn a_long_rewind_is_carried_out_over_a_few_syncs() {
-        let rows: Vec<String> = (0..REMOVALS_PER_SYNC + 2)
-            .map(|index| format!("row-{index}"))
-            .collect();
-        let account = FakeAccount::holding(&rows.iter().map(String::as_str).collect::<Vec<_>>());
-        let (client, server) = account.serve().await;
-
-        let removal = remove_messages(&client, "chat", &rows).await;
-        server.abort();
-
-        assert_eq!(removal.settled.len(), REMOVALS_PER_SYNC);
-        assert_eq!(account.rows(), ["row-0", "row-1"]);
-        assert!(removal.unfinished(rows.len()).is_some());
-    }
-
-    #[tokio::test]
-    async fn a_sync_removes_what_was_taken_back_before_it_adds_what_replaced_it() {
-        let account = FakeAccount::holding(&["row-1", "taken back"]);
-        let (client, server) = account.serve().await;
-        let continued = SessionSnapshot {
-            held: 1,
-            in_account: true,
-            to_remove: named(&["taken back"]),
-            ..snapshot()
-        };
-
-        let (synced, outcome) =
-            crate::cloud::sync_in(&client, &mut SyncState::default(), &continued).await;
-        server.abort();
-
-        outcome.expect("synced");
-        assert_eq!(account.asked(), ["GET", "DELETE taken back", "PUSH 1"]);
-        assert_eq!(account.rows(), ["row-1", "row-2"]);
-        assert_eq!(synced.held, 2);
-        assert_eq!(synced.removal.settled, ["taken back"]);
-    }
-
-    #[tokio::test]
-    async fn a_removal_that_fails_does_not_hold_back_the_new_turns() {
-        let account = FakeAccount {
-            refuses: Some(("taken back", 500)),
-            ..FakeAccount::holding(&["row-1", "taken back"])
-        };
-        let (client, server) = account.serve().await;
-        let continued = SessionSnapshot {
-            held: 1,
-            in_account: true,
-            to_remove: named(&["taken back"]),
-            ..snapshot()
-        };
-
-        let (synced, outcome) =
-            crate::cloud::sync_in(&client, &mut SyncState::default(), &continued).await;
-        server.abort();
-
-        outcome.expect("the turns were sent");
-        assert_eq!(synced.held, 2);
-        assert!(synced.removal.settled.is_empty());
-        assert!(synced.removal.stopped_by.is_some());
-    }
-
-    #[tokio::test]
-    async fn a_chat_longer_than_one_push_goes_up_whole() {
-        let account = FakeAccount::default();
-        let (client, server) = account.serve().await;
-        let long = SessionSnapshot {
-            turns: (0..MESSAGES_PER_PUSH + 3)
-                .map(|index| turn(&format!("row-{index}"), "user", "words"))
-                .collect(),
-            ..snapshot()
-        };
-
-        let (synced, outcome) =
-            crate::cloud::sync_in(&client, &mut SyncState::default(), &long).await;
-        server.abort();
-
-        outcome.expect("synced");
-        assert_eq!(synced.held, long.turns.len());
-        assert_eq!(account.asked(), ["PUSH 2000", "PUSH 3"]);
+        let mut turns = snapshot().turns;
+        turns[0].standing = Standing::Unsure;
+        let answer = apply_push_response(&request, &response, &mut state, &mut turns);
+        assert!(answer.moved && !answer.differs);
+        assert_eq!(turns[0].standing, Standing::New);
+        assert_ne!(turns[0].id, "row-1", "it goes up under a name of its own");
+        assert!(
+            turns[1].is_held(),
+            "deleted in the account, and not sent again"
+        );
     }
 
     #[test]
@@ -2518,7 +2277,7 @@ mod tests {
 
     #[test]
     fn a_push_request_serializes_to_the_hosted_field_names() {
-        let request = build_push(&snapshot(), 0, &SyncState::default());
+        let request = build_push(&snapshot(), &SyncState::default());
         let json = serde_json::to_value(&request).expect("serializes");
         assert_eq!(json["protocolVersion"], 2);
         assert!(json["conversations"][0]["baseVersion"].is_string());
