@@ -280,14 +280,6 @@
     background: var(--s-chip);
   }
 
-  [data-site] .s-box:has(a.s-box-name:hover) .s-arrow > svg:first-child {
-    transform: translateX(115%);
-  }
-
-  [data-site] .s-box:has(a.s-box-name:hover) .s-arrow > svg:last-child {
-    transform: none;
-  }
-
   [data-site] .s-seg-item:hover {
     color: var(--s-ink);
   }

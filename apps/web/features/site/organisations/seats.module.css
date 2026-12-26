@@ -39,13 +39,13 @@
 .stepper {
   display: inline-grid;
   grid-template-columns: 2.75rem 3rem 2.75rem;
-  border: 1px solid var(--s-field);
+  border: 1px solid var(--s-line);
   border-radius: var(--s-r-control);
   overflow: hidden;
 }
 
 .stepper:focus-within {
-  border-color: var(--s-mark);
+  border-color: var(--s-line-strong);
 }
 
 .stepper :is(button, input) {

@@ -2,7 +2,7 @@
 id: "F085-02"
 type: "feature"
 title: "Custom instructions and reply style"
-aliases: ["Custom instructions (S85.02)", "Communication style (S85.03)", "Instructions for AGI", "Personalization", "Response style", "Characteristics", "/personalize", "Reset response style", "Code: Personalization"]
+aliases: ["Custom instructions (S85.02)", "Communication style (S85.03)", "Instructions for AGI", "Personalization", "Response style", "Characteristics", "/personalize", "Reset response style", "AGI Code: Personalization"]
 area: "85 Personalization and data settings"
 available_on: ["web", "desktop", "mobile", "cli", "vscode"]
 implementation: {web: "built", desktop: "built", mobile: "built", cli: "built", vscode: "partial", chrome: "missing"}
@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F085-02 Custom instructions and reply style
 
@@ -63,7 +64,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web and Desktop (hosted web): Settings > Personalization (apps/web/features/settings/sections/PersonalizationSection.tsx:379).
 - Mobile: Settings > Assistant > Personalization (apps/mobile/src/features/settings/index.tsx:775).
 - CLI: slash command /personalize (apps/cli/src/repl/slash_commands.rs:262).
-- VS Code: command 'Code: Personalization' (apps/extension-vscode/package.json:748-749; commandSetup.ts:2667).
+- VS Code: command 'AGI Code: Personalization' (apps/extension-vscode/package.json:748-749; commandSetup.ts:2667).
 - Project: Project settings dialog, section 'Personalization' with two checkboxes (apps/web/features/projects/components/ProjectSettingsDialog.tsx:340-376).
 - Chrome: no control found.
 
@@ -187,7 +188,7 @@ From reading the code. Not a test result.
 | service | cloudSettingsMapping | `apps/mobile/services/cloudSettingsMapping.ts` | Maps mobile fields to account groups (lines 137-160). |
 | service | renderPersonalizationBlock | `apps/mobile/src/features/memory/services/personalization.ts` | On-device block for Local mode. |
 | command | /personalize | `apps/cli/src/cloud/personalization.rs` | CLI show, set and clear. |
-| command | Code: Personalization | `apps/extension-vscode/src/features/personalization/personalization.ts` | VS Code quick-pick editor. |
+| command | AGI Code: Personalization | `apps/extension-vscode/src/features/personalization/personalization.ts` | VS Code quick-pick editor. |
 | service | custom instructions (editor-local) | `apps/extension-vscode/src/features/instructions/customInstructions.ts` | Host and workspace instructions in editor state. |
 | table | user_settings | `apps/web/lib/server/user-identity.ts` | settings JSON holding the general and personalization groups (lines 47-60). |
 | table | user_projects | `apps/web/lib/server/user-identity.ts` | Project opt-out columns (line 217-221). |

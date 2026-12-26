@@ -5905,7 +5905,7 @@ async fn handle_session_action(action: SessionAction) -> Result<()> {
                 println!("  {line}");
             }
             for (i, msg) in messages.iter().enumerate() {
-                let preview: String = msg.text_content().chars().take(120).collect();
+                let preview: String = agent::shown_text(msg).chars().take(120).collect();
                 println!(
                     "  [{:>3}] {:<10}  {}",
                     i,
@@ -5988,7 +5988,7 @@ async fn handle_session_action(action: SessionAction) -> Result<()> {
             forked.messages = messages.clone();
             forked.reconcile_transcript(&messages);
             let store = runtime::session_control::ManagedSessionStore::user_config()?;
-            store.save(&forked)?;
+            store.save_fork(&forked)?;
             let saved_id = forked.session_id;
             println!(
                 "{} Forked '{}' → '{}' ({} messages{}).",
@@ -8089,7 +8089,7 @@ async fn run_cli(mut cli: Cli) -> Result<()> {
                     let query_lower = query.to_lowercase();
                     let mut shown = 0;
                     for msg in &messages {
-                        let text = msg.text_content();
+                        let text = agent::shown_text(msg);
                         let text_lower = text.to_lowercase();
                         if text_lower.contains(&query_lower) {
                             // Find the match position and show surrounding context
@@ -8962,6 +8962,20 @@ async fn first_response_deadline(
     }
 }
 
+/// Set when a one-shot turn was cut off at its step limit. The answer so far
+/// is printed, and the process still exits with a failure so that a script
+/// does not read half the work as all of it.
+static STOPPED_AT_STEP_LIMIT: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+fn one_shot_exit_code(change_refused: bool, stopped_at_step_limit: bool) -> std::process::ExitCode {
+    if change_refused || stopped_at_step_limit {
+        std::process::ExitCode::FAILURE
+    } else {
+        std::process::ExitCode::SUCCESS
+    }
+}
+
 async fn send_until_interrupted(
     session: &mut agent::AgentSession,
     config: &config::CliConfig,
@@ -9015,7 +9029,15 @@ async fn send_until_interrupted(
             .unwrap_or_default()
     };
     match outcome {
-        Outcome::Finished(result) => OneShotTurn::Finished(result),
+        Outcome::Finished(result) => {
+            if matches!(
+                &result,
+                Ok(turn) if turn.incomplete == Some(errors::IncompleteTurnCause::StepLimitReached)
+            ) {
+                STOPPED_AT_STEP_LIMIT.store(true, Ordering::SeqCst);
+            }
+            OneShotTurn::Finished(result)
+        }
         Outcome::Interrupted => OneShotTurn::Interrupted(partial()),
         Outcome::NoResponse => {
             session.cancel_turn(&partial()).await;
@@ -9228,8 +9250,10 @@ pub fn run_to_exit_code() -> std::process::ExitCode {
         .and_then(|runtime| runtime.block_on(run_main()));
     end_process_cleanly();
     match result {
-        Ok(()) if crate::tools::headless_change_was_refused() => std::process::ExitCode::FAILURE,
-        Ok(()) => std::process::ExitCode::SUCCESS,
+        Ok(()) => one_shot_exit_code(
+            crate::tools::headless_change_was_refused(),
+            STOPPED_AT_STEP_LIMIT.load(std::sync::atomic::Ordering::SeqCst),
+        ),
         Err(error) if broken_pipe::is_broken_pipe_error(&error) => {
             std::process::ExitCode::from(broken_pipe::BROKEN_PIPE_EXIT_CODE)
         }

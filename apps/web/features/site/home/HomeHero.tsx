@@ -40,9 +40,7 @@ export function HomeHero({
           {lead}
         </p>
         <div className="s-actions s-arrive" style={order(4)}>
-          <Action href={start.href} arrow>
-            {start.label}
-          </Action>
+          <Action href={start.href}>{start.label}</Action>
           <Action href={plans.href} kind="line">
             {plans.label}
           </Action>

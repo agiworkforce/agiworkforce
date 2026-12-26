@@ -1,3 +1,13 @@
+import {
+  AppWindow,
+  CloudUpload,
+  Cookie,
+  GraduationCap,
+  Hourglass,
+  MousePointerClick,
+  ShieldCheck,
+  renderIcon,
+} from '../../assets/icons';
 import { t } from '../../i18n';
 import { el } from './dom';
 import { DATA_HANDLING_DISCLOSURES } from '../privacy/dataHandling';
@@ -37,6 +47,15 @@ function browserDependencies(): OnboardingPromptDependencies {
   };
 }
 
+const DISCLOSURE_ICONS: Readonly<Record<string, string>> = {
+  'page-injection': AppWindow,
+  debugger: MousePointerClick,
+  cookies: Cookie,
+  'cloud-mirroring': CloudUpload,
+  training: GraduationCap,
+  retention: Hourglass,
+};
+
 export function mountOnboardingPrompt(
   parent: HTMLElement,
   dependencies: OnboardingPromptDependencies = browserDependencies(),
@@ -50,7 +69,14 @@ export function mountOnboardingPrompt(
   const disclosures = el(
     'ul',
     { class: 'sp-onboarding-disclosures' },
-    ...DATA_HANDLING_DISCLOSURES.map(({ label }) => el('li', {}, label)),
+    ...DATA_HANDLING_DISCLOSURES.map(({ id, label }) =>
+      el(
+        'li',
+        {},
+        el('span', { class: 'sp-tile' }, renderIcon(DISCLOSURE_ICONS[id] ?? ShieldCheck, 17)),
+        el('span', {}, label),
+      ),
+    ),
   );
   disclosures.hidden = true;
   const action = el('button', { class: 'sp-composer-notice-action', type: 'button' });

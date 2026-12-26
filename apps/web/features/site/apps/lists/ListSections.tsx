@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { Arrow } from '@/features/site/components/Action';
 import styles from './lists.module.css';
 
 export function ContractList({
@@ -76,7 +75,6 @@ export function OpenWays({
                 <Link href={way.href}>{way.title}</Link>
                 {way.meta ? <small>{way.meta}</small> : null}
               </h3>
-              <Arrow />
               <p>{way.body}</p>
             </li>
           ))}

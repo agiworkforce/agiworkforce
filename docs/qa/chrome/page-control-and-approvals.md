@@ -293,7 +293,7 @@ First run: to confirm
 | --- | --- | --- | --- |
 | 1 | Double-click the word "page" in the heading | It is selected | 2 s |
 | 2 | Right-click the selected word | "Ask AGI about "…"" with the word "page" in it, "Send selected text to a local app…", "Explain this", "Translate this" | 3 s |
-| 3 | Choose the line that starts "Ask AGI about" | The panel shows a chip "Selected text · localhost" and an empty box | 10 s |
+| 3 | Choose the line that starts "Ask AGI about" | The panel shows a chip "Selected text from localhost" and an empty box | 10 s |
 | 4 | Click the x of the chip | The chip is gone | 2 s |
 | 5 | Right-click the selected word | The menu | 2 s |
 | 6 | Choose "Explain this" | The chip and "Explain the selected text." in the box, not sent | 10 s |
@@ -306,7 +306,7 @@ First run: to confirm
 | 13 | Choose "Add Tab to AGI Group" | The tab is in a blue group named "AGI" | 3 s |
 | 14 | Triple-click the words in the "Message" box of the page | They are selected | 2 s |
 | 15 | Right-click the selection | The menu with "Rewrite selection" | 2 s |
-| 16 | Choose "Rewrite selection" | A line "Writing to Message · localhost" with an x ("Stop writing to this field"), your request "Rewrite selected text", an answer and "Draft for Message" with "Insert" and "Edit draft" | 30 s |
+| 16 | Choose "Rewrite selection" | A line "Writing to Message on localhost" with an x ("Stop writing to this field"), your request "Rewrite selected text", an answer and "Draft for Message" with "Insert" and "Edit draft" | 30 s |
 | 17 | Click "Edit draft" | A box "Review replacement" with "Original selection", "Replacement", "Cancel" and "Insert" | 3 s |
 | 18 | Click "Insert" | "Inserted and verified." and the page's box holds the draft | 15 s |
 | 19 | Click "Undo insertion" | "Original text restored." and the page's box holds the old words | 15 s |

@@ -3,8 +3,6 @@
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 
-import { useAuthSceneBridge } from '@agiworkforce/ui/auth-scene';
-
 import { classifyAuthError } from '@/lib/auth/error-taxonomy';
 import { usePrimaryEmailConfirmation } from '@/lib/identity/client';
 import { AuthCodeStep } from './AuthCodeStep';
@@ -18,7 +16,6 @@ export function ConfirmEmailStep({ footer }: { footer: ReactNode }) {
   const confirmation = usePrimaryEmailConfirmation();
   const router = useRouter();
   const copy = useAuthCopy();
-  const scene = useAuthSceneBridge();
   const [phase, setPhase] = useState<AuthPhase>('idle');
   const [error, setError] = useState<string | null>(null);
   const [fieldError, setFieldError] = useState<string | null>(null);
@@ -27,12 +24,6 @@ export function ConfirmEmailStep({ footer }: { footer: ReactNode }) {
   const inFlight = useRef(false);
   const codeRequested = useRef(false);
   const heading = copy.text('flow.code.confirmHeading', 'Confirm your email address');
-
-  useEffect(() => {
-    if (error !== null || fieldError !== null || sessionsFailed) scene.setMood('error');
-    else if (phase !== 'idle') scene.setMood('pending');
-    else scene.setMood('neutral');
-  }, [error, fieldError, phase, scene, sessionsFailed]);
 
   const run = useCallback(
     async (action: () => Promise<void>, nextPhase: AuthPhase): Promise<boolean> => {

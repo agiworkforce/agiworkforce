@@ -293,7 +293,7 @@ export class ContextPanelProvider
       items.push(
         new InstructionContextItem(
           'Custom instructions',
-          `${scopeLabel} · ${snapshot.effective.length} chars`,
+          `${scopeLabel}, ${snapshot.effective.length} chars`,
           snapshot.turnPrelude,
           {
             command: 'agi-workforce.openSettings',
@@ -309,7 +309,7 @@ export class ContextPanelProvider
       items.push(
         new InstructionContextItem(
           source.fileName,
-          source.truncated ? 'Runtime source · preview truncated' : 'Runtime source',
+          source.truncated ? 'Runtime source, preview truncated' : 'Runtime source',
           source.content,
           {
             command: 'vscode.open',

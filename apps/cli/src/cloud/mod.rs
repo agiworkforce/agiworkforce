@@ -186,6 +186,9 @@ pub(crate) struct TurnProject {
     /// The project's instructions, for a request that names no conversation.
     /// Its files the server alone can add.
     pub instructions: Option<String>,
+    /// Whether the client would show an answer without the project as one with
+    /// it, so a project that cannot be used fails the turn.
+    pub is_required: bool,
 }
 
 /// Why the server did not take the conversation a request named.
@@ -237,6 +240,14 @@ pub(crate) fn bound_conversation() -> Option<String> {
         .flatten()
 }
 
+/// Whether a request that named the conversation can be sent again without it.
+/// A project can be restored; a chat the account no longer shows would fail for good.
+pub(crate) fn can_leave_conversation_out(refusal: ConversationRefusal) -> bool {
+    let is_required = BOUND_TURN.try_with(|bound| bound.project.is_required);
+    bound_conversation().is_some()
+        && (refusal == ConversationRefusal::NotShown || is_required == Ok(false))
+}
+
 pub(crate) fn refuse_bound_conversation(refusal: ConversationRefusal) {
     let _ = BOUND_TURN.try_with(|bound| bound.refused.set(refusal));
 }
@@ -248,7 +259,9 @@ pub(crate) fn with_project_instructions(messages: &[Message]) -> Cow<'_, [Messag
         .try_with(|bound| bound.project.instructions.clone())
         .ok()
         .flatten();
-    let instructions = instructions.filter(|_| bound_conversation().is_none());
+    let instructions = instructions
+        .filter(|text| !text.trim().is_empty())
+        .filter(|_| bound_conversation().is_none());
     let Some(instructions) = instructions else {
         return Cow::Borrowed(messages);
     };
@@ -256,13 +269,6 @@ pub(crate) fn with_project_instructions(messages: &[Message]) -> Cow<'_, [Messag
         .iter()
         .take_while(|message| message.role == "system")
         .count();
-    // A directory linked to the project has them in its system prompt.
-    if messages[..after_prompt]
-        .iter()
-        .any(|message| message.text_content().contains(instructions.trim()))
-    {
-        return Cow::Borrowed(messages);
-    }
     let block = project_instructions_block(None, &instructions);
     let mut with = messages.to_vec();
     with.insert(after_prompt, Message::text("system", block));
@@ -542,7 +548,7 @@ async fn read_first(
 }
 
 /// The account answered whether it shows the conversation, and where. Returns
-/// its row if it keeps the conversation under no project.
+/// its row if it is not as it was pushed.
 fn learn_answer(
     snapshot: &mut chat::SessionSnapshot,
     owner: &str,
@@ -550,9 +556,8 @@ fn learn_answer(
 ) -> Option<chat::ConversationDelta> {
     match answer {
         chat::ConversationAnswer::Taken { project } => snapshot.copy.was_taken_by(owner, project),
-        chat::ConversationAnswer::Shown { project } => snapshot.copy.is_shown_to(owner, project),
-        chat::ConversationAnswer::Unfiled(row) => {
-            snapshot.copy.is_shown_to(owner, None);
+        chat::ConversationAnswer::Shown(row) => {
+            snapshot.copy.is_shown_to(owner, row.project_id.clone());
             return Some(row);
         }
         chat::ConversationAnswer::NotShown => snapshot.copy.is_not_shown_to(owner),
@@ -573,7 +578,8 @@ async fn push_turns(
     let wanted = snapshot.project_id.take();
     let mut offered = wanted.clone();
     let mut differs = false;
-    let mut unfiled = None;
+    let mut shown = None;
+    let mut refused = None;
     loop {
         snapshot.project_id = offered
             .clone()
@@ -587,7 +593,7 @@ async fn push_turns(
             // A project this account cannot use makes the server refuse the whole
             // batch. The history is what matters, so it goes without the project.
             (Err(CloudError::Api { status: 400, .. }), Some(project)) => {
-                snapshot.copy.has_no_project(owner, &project);
+                refused = Some(project);
                 offered = None;
                 continue;
             }
@@ -596,7 +602,7 @@ async fn push_turns(
         let answer = chat::apply_push_response(&request, &response, state, &mut snapshot.turns);
         differs |= answer.differs;
         if let Some(answer) = answer.conversation {
-            unfiled = learn_answer(snapshot, owner, answer);
+            shown = learn_answer(snapshot, owner, answer);
         }
         if !answer.moved || snapshot.turns.iter().all(AccountTurn::is_held) {
             break;
@@ -605,22 +611,41 @@ async fn push_turns(
         // arrives, and shows them by date, so the next push waits its turn.
         tokio::time::sleep(Duration::from_millis(request.messages.len() as u64)).await;
     }
-    // The account has the chat under another title, which stays, and under no
-    // project, so filing it undoes nothing. The version is not kept: the next
-    // push would put this device's title over the account's. The first try is
-    // refused when the messages pushed with that answer moved the version on.
+    // Said only now: an account that did not answer for the chat may not be the
+    // one it belongs to.
+    if let Some(project) = refused {
+        snapshot.copy.has_no_project(owner, &project);
+    }
+    // The account has the chat as another row, whose title stays, and in no
+    // project or the one this device put it in, so filing it undoes nothing. The
+    // version is not kept: the next push would put this device's title over the
+    // account's. The first try is refused when the messages pushed with that
+    // answer moved the version on.
     for _ in 0..2 {
         let project = offered
             .clone()
             .filter(|project| snapshot.copy.may_be_put_in(owner, project));
-        let Some((row, project)) = unfiled.take().zip(project) else {
+        let Some((row, project)) = shown
+            .take()
+            .zip(project)
+            .filter(|(row, project)| row.project_id.as_ref() != Some(project))
+        else {
             break;
         };
         let request = chat::file_under(row, project);
         let response = sync.push(&request).await?;
         let answer = chat::apply_push_response(&request, &response, &mut state.clone(), &mut []);
         if let Some(answer) = answer.conversation {
-            unfiled = learn_answer(snapshot, owner, answer);
+            shown = learn_answer(snapshot, owner, answer);
+        }
+    }
+    if let Some(project) = wanted.filter(|project| snapshot.copy.is_no_longer_in(owner, project)) {
+        match projects::ProjectsSync::new(client)
+            .was_deleted(&project)
+            .await
+        {
+            Ok(deleted) => snapshot.copy.left_because(owner, deleted),
+            Err(error) => tracing::debug!("could not read what became of the project: {error}"),
         }
     }
     let first_told = differs

@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F059-06 What the approval shows, and stronger checks for risky actions
 
@@ -63,7 +64,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web, Desktop (hosted web app): on the tool card, a stakes grid (labels such as 'To', 'Amount'), a 'Request' block with command, diff or JSON, and 'No parameters' when empty (ToolCallCard.tsx:446, :461-466, :506). The connector card ToolApprovalCard shows a risk badge ('Low risk' to 'Critical risk'), the destructive notice and 'Raw JSON' (ToolApprovalCard.tsx:43-120, tool-approval-presentation.ts:16-23).
 - Mobile: risk label, destructive notice, stakes lines, diff block, parameter rows, 'Raw JSON' (CloudToolApprovalControls.tsx:109-285).
 - CLI: overlay with question, targets, scrollable detail and lines 'Who receives it', 'Subject', 'Amount', 'What is bought' (apps/cli/src/approval_details.rs:89-103, apps/cli/src/tui/widgets/approval_overlay.rs:5-21).
-- VS Code: card with summary, highlights (label: value), a detail block, and 'Review change' that opens the proposed file in a diff (webviewContent.ts:7101, :7161-7188; apps/extension-vscode/src/features/permissions/proposedChangeReview.ts).
+- VS Code: a question above the message box that shows the change itself, with old lines in red and new lines in green, or the command; 'Sends to', 'Amount' and 'For' lines where they apply; a line that says why AGI asks when there is a special reason; and a button that opens the proposed file in the editor (webviewContent.ts, renderApprovalCard; apps/extension-vscode/src/features/permissions/proposedChangeReview.ts).
 - Chrome side panel: summary 'Your approval is required before this tool can run.' (with risk when known) and a stakes list (bubbles.ts:962-971).
 - Desktop (Electron) device prompt: 'Allow <app> to <what> in <folder>?' with the reason in the detail (permissionManager.ts:373-382).
 
@@ -172,7 +173,7 @@ From reading the code. Not a test result.
 | service | approval_details | `apps/cli/src/approval_details.rs` | CLI key details and argument preview (lines 78-103). |
 | component | approval overlay detail | `apps/cli/src/tui/widgets/approval_overlay.rs` | Scrollable detail and scroll gate. |
 | service | ApprovalRisk | `apps/cli/src/tui/approval_broker.rs` | CLI risk level and reversibility (line 99). |
-| component | VS Code approval card | `apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts` | Highlights, detail, Review change (lines 7101-7188). |
+| component | VS Code permission question | `apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts` | The change, the lines about recipients and amounts, the reason, and the button that opens the comparison. |
 | service | proposedChangeReview | `apps/extension-vscode/src/features/permissions/proposedChangeReview.ts` | Opens the proposed file in a diff in a virtual file system. |
 | component | Chrome approval stakes | `apps/extension/src/features/side-panel/bubbles.ts` | buildApprovalStakes (line 971). |
 | service | approvalReview | `apps/desktop/electron/runtime/approvalReview.ts` | Reserved-category read of a coding-session approval (outside folder, protected path, unknown remote, named host). |

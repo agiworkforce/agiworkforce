@@ -47,7 +47,7 @@ export const metadata = buildMetadata({
   path: '/press',
 });
 
-const NESTED_SEPARATOR = ' · ';
+const NESTED_SEPARATOR = '; ';
 
 const CONNECTORS_RELEASED = connectorsReleased();
 const TOOLS_FACT = CONNECTORS_RELEASED ? 'tools and connectors' : 'tools';

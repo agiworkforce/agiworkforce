@@ -878,6 +878,10 @@ pub struct AppServerCapabilities {
     /// through `editor/requested`, and takes the answer by `editor/respond`.
     #[serde(default, skip_serializing_if = "is_false")]
     pub editor_context: bool,
+    /// A managed turn honours `cloudProjectInstructions` wherever the server
+    /// does not add the project itself. A host without it ignores the field.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub cloud_project_instructions: bool,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, JsonSchema, TS)]
@@ -2386,8 +2390,10 @@ pub struct TurnStartParams {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub cloud_project_id: Option<String>,
-    /// That project's instructions. A managed turn carries them only when the
-    /// server does not add the project itself.
+    /// That project's instructions, empty if it has none. A managed turn carries
+    /// them only when the server does not add the project itself. Without this
+    /// field the client does not know of such turns, so a project the server
+    /// refuses fails the turn.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub cloud_project_instructions: Option<String>,

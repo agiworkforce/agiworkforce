@@ -12,11 +12,11 @@ import {
 } from '@/features/site/apps/chrome/ChromeSections';
 import { ShotShelf } from '@/features/site/apps/chrome/ShotShelf';
 import { SURFACE_STATUS, isReleased, surfaceCta } from '@/lib/surface-status';
-import approvalShot from './assets/approval.png';
-import chatAnswerShot from './assets/chat-answer.png';
-import pageSummaryShot from './assets/page-summary.png';
-import sitePermissionsShot from './assets/site-permissions.png';
-import tasksShot from './assets/tasks.png';
+import approvalShot from './assets/approval.jpg';
+import chatAnswerShot from './assets/chat-answer.jpg';
+import pageSummaryShot from './assets/page-summary.jpg';
+import sitePermissionsShot from './assets/site-permissions.jpg';
+import tasksShot from './assets/tasks.jpg';
 
 const chromeCta = surfaceCta('chrome');
 const extensionName = PRODUCT_NAMES.extension;
@@ -97,7 +97,7 @@ const CAPABILITIES = [
     body: 'AGI opens beside the tab you are reading and summarizes it when you ask, so you do not have to copy and paste. It reads a page when you send a message or ask for a summary, not in the background.',
     image: {
       src: pageSummaryShot,
-      alt: 'A travel and expense policy page on the left, and the AGI side panel on the right summarizing its booking, hotel, meal and claim rules.',
+      alt: 'A travel site with four places to stay in Lisbon on the left, and the AGI side panel on the right summing up each one with its price.',
     },
   },
   {
@@ -106,7 +106,7 @@ const CAPABILITIES = [
     body: 'Ask a follow-up or check a detail with the model you choose, or leave it on Auto. Press send and the conversation goes to Cloud under your account. The panel holds no provider key and offers no second chat route.',
     image: {
       src: chatAnswerShot,
-      alt: 'The AGI side panel answering a question about the page open beside it.',
+      alt: 'The AGI side panel answering which of the four stays suits two people with breakfast under $180, with a small table of prices.',
     },
   },
   {
@@ -115,7 +115,7 @@ const CAPABILITIES = [
     body: 'Ask AGI to fill in a form or work through a page. It names the task in plain words and waits for Start task. Driving a tab needs Cloud sign-in. Each step sends the conversation and the screenshots of your tab to the Cloud gateway, so a secret shown on the page travels with its picture.',
     image: {
       src: approvalShot,
-      alt: 'An expense claim form on the left. In the side panel, AGI names the task, fill in the expense claim for the March customer visit, with Start task and Decline buttons.',
+      alt: 'An empty booking form on the left. In the side panel, AGI names the task, type the names, email, arrival time and wishes into the booking form, with Start task and Decline buttons.',
     },
   },
   {
@@ -159,7 +159,7 @@ const ALSO = CAPABILITIES.filter((item) => !item.image);
 const BOUNDARY_LEDGER = [
   {
     k: 'Site access',
-    v: 'Every website, granted when you add it · AGI reads a page when you send a message, unless you take it off',
+    v: 'Every website, granted when you add it. AGI reads a page when you send a message, unless you take it off',
   },
   {
     k: 'Inference in Chrome',
@@ -183,7 +183,7 @@ const BOUNDARY_LEDGER = [
   },
   {
     k: 'Status',
-    v: 'Chat and computer use go through Cloud · handing a page to Desktop is optional',
+    v: 'Chat and computer use go through Cloud. Handing a page to Desktop is optional',
   },
 ];
 
@@ -192,14 +192,14 @@ export default function ChromeExtensionPage() {
     <SitePage>
       <ChromeHero
         id="agi-fl-chrome-hero-title"
-        eyebrow={`${extensionName} · ${SURFACE_STATUS.chrome}`}
+        status={`${extensionName} is ${SURFACE_STATUS.chrome.toLowerCase()}`}
         title={`${PRODUCT_COPYRIGHT_NAME} for Chrome`}
         lede="Ask about the tab you’re on from Chrome’s side panel, with the model you choose. The page goes with your message, you can take it off, and you can block any site."
         ctas={[
           { href: chromeCta.href, label: chromeCta.label },
           { href: '#agi-fl-chrome-boundary-title', label: 'Where your data goes' },
         ]}
-        windowLabel={`Chrome with a travel policy open and the ${extensionName} side panel beside it`}
+        windowLabel={`Chrome with a travel site open and the ${extensionName} side panel beside it`}
         slate="An example page. Ask the panel about it, or close it from the toolbar."
       />
 

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { buildMetadata } from '@/lib/seo/metadata';
 import { modelsCatalog } from '@agiworkforce/types';
-import { Action, Arrow } from '@/features/site/components/Action';
+import { Action } from '@/features/site/components/Action';
 import { CompanyMark } from '@/features/site/components/CompanyMark';
 import { SitePage } from '@/features/site/components/SitePage';
 import { CodeDeck } from '@/features/site/models/CodeDeck';
@@ -244,9 +244,7 @@ export default function ProvidersPage() {
                       {way.body} {way.cta.label}.
                     </p>
                   </div>
-                  <span className="s-box-go" aria-hidden="true">
-                    <Arrow />
-                  </span>
+                  <span className="s-box-go" aria-hidden="true"></span>
                 </div>
               </div>
             ))}

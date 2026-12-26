@@ -143,7 +143,6 @@ export function AuthCodeStep({
           inputMode="numeric"
           pattern={NUMERIC_PATTERN}
           autoComplete="one-time-code"
-          sensitive="readable"
           autoCorrect="off"
           autoCapitalize="off"
           spellCheck={false}

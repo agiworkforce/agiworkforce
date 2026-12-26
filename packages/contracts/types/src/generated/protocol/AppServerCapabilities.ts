@@ -154,4 +154,9 @@ export type AppServerCapabilities = {
    * through `editor/requested`, and takes the answer by `editor/respond`.
    */
   editorContext?: boolean;
+  /**
+   * A managed turn honours `cloudProjectInstructions` wherever the server
+   * does not add the project itself. A host without it ignores the field.
+   */
+  cloudProjectInstructions?: boolean;
 };

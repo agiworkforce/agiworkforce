@@ -40,7 +40,7 @@ export async function AuthEntryScreen({ params }: { params: AuthEntryParams }) {
   }
 
   return (
-    <AuthLayout embedded={context.desktopSurface} scene>
+    <AuthLayout embedded={context.desktopSurface}>
       <AuthFlow
         providers={configuredAuthProviders()}
         passkeySignIn={configuredPasskeySignIn()}

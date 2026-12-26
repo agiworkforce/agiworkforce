@@ -626,6 +626,7 @@ fn capabilities() -> AppServerCapabilities {
         mcp_set_enabled: false,
         editor_context: false,
         agents: false,
+        cloud_project_instructions: false,
     }
 }
 

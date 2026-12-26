@@ -130,6 +130,17 @@
   --art-photo-sun: #f59e0b;
   --art-photo-hill: var(--c-blue);
   --art-photo-hill-far: #1e3a8a;
+  --art-stay-page: #ffffff;
+  --art-stay-ink: #16202e;
+  --art-stay-soft: #56606f;
+  --art-stay-line: #e1e5eb;
+  --art-stay-deep: #0b4f5c;
+  --art-stay-warm: #d8492f;
+  --art-stay-sun: #f8a66a;
+  --art-stay-clay: #e4573d;
+  --art-stay-free: #0b6b5c;
+  --art-stay-veil: rgb(255 255 255 / 0.92);
+  --art-stay-shade: rgb(16 32 48 / 0.4);
 
   /* The three window lights, in the colours a Mac gives them. */
   --s-light-close: #ff5f57;

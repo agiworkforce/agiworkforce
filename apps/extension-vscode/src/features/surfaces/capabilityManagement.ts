@@ -315,7 +315,7 @@ export async function manageSkills(adapter: CliCapabilityAdapter): Promise<void>
           items.push({
             label: toggleLabel(skill.name, skill.enabled && skill.consented),
             description: `${skill.scope}${skill.consented ? '' : ', not allowed yet'}`,
-            detail: [skill.description, ...skillRequirements(skill)].join(' · '),
+            detail: [skill.description, ...skillRequirements(skill)].join(', '),
             ...(actions.length > 0
               ? {
                   actions,
@@ -1078,7 +1078,7 @@ export async function manageMcpServers(
             description: `${server.disabled === true ? 'Off' : MCP_STATUS_LABELS[server.status]}, ${server.transport}, ${server.scope}`,
             ...([server.policyRefusal, server.url].filter(Boolean).length === 0
               ? {}
-              : { detail: [server.policyRefusal, server.url].filter(Boolean).join(' · ') }),
+              : { detail: [server.policyRefusal, server.url].filter(Boolean).join(', ') }),
             ...(awaitsApproval
               ? {
                   detail: 'From this repository. Review and approve before it can run',
@@ -1293,7 +1293,7 @@ export async function manageHooks(adapter: CliCapabilityAdapter): Promise<void> 
             );
           }
           items.push({
-            label: hook.trusted ? hook.command : `Blocked · ${hook.command}`,
+            label: hook.trusted ? hook.command : `Blocked, ${hook.command}`,
             description:
               hook.scope === 'user' ? 'Personal' : hook.trusted ? 'Plugin' : 'Workspace plugin',
             ...(source === undefined ? {} : { detail: source }),

@@ -39,42 +39,42 @@ export const COMMAND_PALETTE_CSS = `
     width: min(480px, 100%);
     max-height: min(420px, calc(100vh - 80px));
     overflow: hidden;
-    border: 1px solid var(--agi-ext-border-strong);
-    border-radius: var(--corner-surface);
+    border: 1px solid var(--agi-ext-border);
+    border-radius: var(--corner-panel);
     background: var(--agi-ext-surface);
     box-shadow: var(--agi-ext-elevation-4);
   }
   .sp-palette-input {
     box-sizing: border-box;
     width: 100%;
-    min-height: var(--control-lg);
-    padding: 10px 14px;
+    min-height: 48px;
+    padding: 12px 16px;
     border: 0;
     border-bottom: 1px solid var(--agi-ext-border);
     background: transparent;
     color: var(--agi-ext-text);
     font: inherit;
-    font-size: var(--type-body-size);
+    font-size: 15px;
     line-height: var(--type-body-height);
   }
   .sp-palette-input::placeholder { color: var(--agi-ext-text-placeholder); }
-  .sp-palette-input:focus-visible { outline: 2px solid var(--agi-ext-focus); outline-offset: -2px; }
+  .sp-palette-input:focus-visible { outline: none; border-color: var(--agi-ext-border); }
   .sp-palette-list { flex: 1; min-height: 0; overflow-y: auto; padding: 6px; }
   .sp-palette-heading {
-    padding: 8px 8px 4px;
-    color: var(--agi-ext-text-muted);
+    padding: 10px 10px 4px;
+    color: var(--agi-ext-text-placeholder);
     font-size: var(--type-caption-size);
-    font-weight: 600;
+    font-weight: 500;
     line-height: var(--type-caption-height);
   }
   .sp-palette-option {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
     gap: 10px;
-    min-height: var(--control-md);
-    padding: 6px 8px;
-    border-radius: var(--corner-control);
+    min-height: 36px;
+    padding: 6px 10px;
+    border-radius: var(--corner-field);
     color: var(--agi-ext-text);
     cursor: pointer;
     font-size: var(--type-body-size);
@@ -84,7 +84,7 @@ export const COMMAND_PALETTE_CSS = `
   .sp-palette-option-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .sp-palette-option-detail {
     flex-shrink: 0;
-    color: var(--agi-ext-text-muted);
+    color: var(--agi-ext-text-placeholder);
     font-size: var(--type-caption-size);
     line-height: var(--type-caption-height);
   }

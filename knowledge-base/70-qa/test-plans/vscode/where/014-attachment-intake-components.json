@@ -48,7 +48,7 @@
  "S14.11": {
   "labels": [],
   "needs": "a code repository",
-  "note": "No repository attachment was found: the + menu (Attach workspace files, Selection, Open editors, Problems, Git changes, Terminal output, Web page, Browse the web) has no repository item, and the file picker is files-only. Searched apps/extension-vscode for repositor, repo and folder near attach.",
+  "note": "No repository attachment was found: the + menu (Attach workspace files, Picture, Selection, Open editors, Problems, Git changes, Terminal output, Web page, Commands, Browse the web) has no repository item, and the file picker is files-only. Searched apps/extension-vscode for repositor, repo and folder near attach.",
   "reachable": "unsure",
   "where": ""
  },

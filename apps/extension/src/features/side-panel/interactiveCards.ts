@@ -187,7 +187,7 @@ export function buildItineraryCard(body: ItineraryCardBody): HTMLElement {
         : attribution.providerLabel;
     const line = el('div', { class: 'sp-interactive-card__meta', translate: 'no' }, label);
     if (attribution.providerUrl?.startsWith('https://')) {
-      line.appendChild(document.createTextNode(' · '));
+      line.appendChild(document.createTextNode(', '));
       const terms = externalLink(attribution.providerUrl, 'sp-interactive-card__link');
       terms.appendChild(document.createTextNode(t('spItineraryTerms')));
       terms.appendChild(newTabHint());

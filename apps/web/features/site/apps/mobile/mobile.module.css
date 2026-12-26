@@ -2,14 +2,6 @@
   padding-block: clamp(2.5rem, 1.5rem + 2vw, 3.5rem) var(--s-chapter);
 }
 
-.status {
-  margin-block-end: 1rem;
-  color: var(--s-ink);
-  font-size: var(--s-t-3);
-  font-weight: 580;
-  letter-spacing: -0.014em;
-}
-
 [data-site] .title {
   font-size: var(--s-t-to-52);
   text-wrap: pretty;

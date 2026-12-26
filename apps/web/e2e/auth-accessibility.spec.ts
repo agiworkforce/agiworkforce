@@ -13,10 +13,17 @@ const TARGET_VIEWPORTS = [
   { width: 390, height: 844 },
 ] as const;
 
+// A step fades in too, and is measured once it is fully up, like the cookie banner.
+async function openAddressStep(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Log In', exact: true }).click();
+  await expect(page.getByLabel('Email address')).toBeFocused();
+  await expect(page.locator('.auth-step')).toHaveCSS('opacity', '1');
+}
+
 async function openAuth(page: Page, route: string): Promise<void> {
   await mockAuthProvider(page);
   await page.goto(route, { waitUntil: 'load' });
-  await expect(page.getByRole('button', { name: 'Continue', exact: true })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Log In', exact: true })).toBeEnabled();
   await expect(page.getByTestId('auth-layout')).toHaveCount(1);
   await expect(page.getByTestId('auth-layout')).toBeVisible();
 }
@@ -191,6 +198,9 @@ test.describe('auth accessibility', () => {
       await openAuth(page, route);
 
       await expectSeriousViolations(page, `${route} accessibility`);
+
+      await openAddressStep(page);
+      await expectSeriousViolations(page, `${route} address step accessibility`);
     });
 
     test(`${route} ties every field error to the field it is about`, async ({ page }) => {
@@ -198,6 +208,7 @@ test.describe('auth accessibility', () => {
 
       // The scripted provider refuses the sign-up of an address it does not
       // list with an error about the address, which is what this proves.
+      await openAddressStep(page);
       await page.getByLabel('Email address').fill(`unknown-${Date.now()}@example.invalid`);
       await page.getByRole('button', { name: 'Continue', exact: true }).click();
       await expect(page.getByTestId('auth-layout').getByRole('alert')).toBeVisible();
@@ -218,7 +229,7 @@ test.describe('auth accessibility', () => {
       );
       expect(overflow, 'large text must not push the column sideways').toBeLessThanOrEqual(0);
 
-      for (const name of ['Continue']) {
+      for (const name of ['Log In', 'Sign Up']) {
         const box = await page.getByRole('button', { name, exact: true }).boundingBox();
         expect(box?.height ?? 0, name).toBeGreaterThanOrEqual(MIN_TARGET_PX);
       }
@@ -257,7 +268,8 @@ test.describe('auth accessibility', () => {
   test('fast provider readiness enables sign-in after hydration', async ({ page }) => {
     await mockAuthProvider(page, { loadDelayMs: 0 });
     await page.goto('/login', { waitUntil: 'load' });
-    await expect(page.getByRole('button', { name: 'Continue', exact: true })).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'Log In', exact: true })).toBeEnabled();
+    await openAddressStep(page);
     await page.getByLabel('Email address').fill(MOCK_PASSWORD_ACCOUNT);
     await page.getByRole('button', { name: 'Continue', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Enter your password' })).toBeVisible();
@@ -268,6 +280,7 @@ test.describe('auth accessibility', () => {
     await openAuth(page, '/login');
     await expect(page.getByRole('button', { name: 'Show password' })).toHaveCount(0);
 
+    await openAddressStep(page);
     await page.getByLabel('Email address').fill(MOCK_PASSWORD_ACCOUNT);
     await page.getByRole('button', { name: 'Continue', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Enter your password' })).toBeVisible();

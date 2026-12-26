@@ -56,7 +56,7 @@ impl AgentSession {
         let turns = self
             .messages
             .iter()
-            .filter(|message| message.role == "user")
+            .filter(|message| super::is_prompt(message))
             .count();
         lines.push(format!(
             "  Conversation       {} messages over {turns} of your turns",
@@ -164,7 +164,7 @@ impl AgentSession {
         let Some(checkpoint) = self.checkpoint_log.checkpoints().get(index) else {
             anyhow::bail!("there is no checkpoint at that point");
         };
-        let prompt = checkpoint.prompt.clone();
+        let prompt = super::user_words(&checkpoint.prompt).to_string();
         let message_count = checkpoint.message_count;
         if mode.restores_conversation()
             && (!checkpoints::prompt_position_matches(&self.messages, checkpoint)
@@ -223,7 +223,7 @@ impl AgentSession {
             .ok_or_else(|| {
                 anyhow::anyhow!("this thread has no message at index {message_index}")
             })?;
-        let prompt = self.messages[position].text_content();
+        let prompt = super::shown_text(&self.messages[position]);
         anyhow::ensure!(
             super::is_prompt(&self.messages[position]) && !prompt.trim().is_empty(),
             "message {message_index} is not a prompt the user sent"

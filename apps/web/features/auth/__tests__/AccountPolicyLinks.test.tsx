@@ -5,35 +5,55 @@ import { TermsGate } from '@/app/signup/TermsGate';
 import { CANONICAL_POLICY_ROUTES } from '@/lib/legal-constants';
 import { AccountPolicyLinks } from '../AccountPolicyLinks';
 import { AuthEmailStep } from '../AuthEmailStep';
+import { AuthEntryStep } from '../AuthEntryStep';
 import { AuthLegalFooter } from '../AuthLegalFooter';
 
 const TRAINING_COPY = /train/i;
 
-function renderSignupScreen() {
-  render(
-    <AuthEmailStep
+const nothing = () => undefined;
+
+const SCREENS = [
+  [
+    'first',
+    <AuthEntryStep
+      key="first"
       providers={[{ id: 'google', label: 'Google' }]}
       ready
       phase="idle"
       error={null}
-      fieldError={null}
       providerPending={null}
-      onSubmit={() => undefined}
-      onStartProvider={() => undefined}
+      onChoose={nothing}
+      onStartProvider={nothing}
     />,
-  );
-}
+  ],
+  [
+    'address',
+    <AuthEmailStep
+      key="address"
+      entry="sign_up"
+      ready
+      phase="idle"
+      error={null}
+      fieldError={null}
+      onSubmit={nothing}
+      onBack={nothing}
+    />,
+  ],
+] as const;
 
 describe('account policy disclosure', () => {
-  it('keeps the log-in or sign-up screen to its agreement line, with no training notice or expander', () => {
-    renderSignupScreen();
+  it.each(SCREENS)(
+    'keeps the %s screen to its agreement line, with no training notice or expander',
+    (_name, step) => {
+      render(step);
 
-    expect(screen.getByTestId('auth-signup-agreement')).toBeInTheDocument();
-    expect(screen.queryByText(TRAINING_COPY)).toBeNull();
-    expect(document.querySelector('details')).toBeNull();
-    expect(screen.queryByRole('link', { name: 'Data Use Guidelines' })).toBeNull();
-    expect(screen.queryByRole('link', { name: 'Acceptable Use Policy' })).toBeNull();
-  });
+      expect(screen.getByTestId('auth-signup-agreement')).toBeInTheDocument();
+      expect(screen.queryByText(TRAINING_COPY)).toBeNull();
+      expect(document.querySelector('details')).toBeNull();
+      expect(screen.queryByRole('link', { name: 'Data Use Guidelines' })).toBeNull();
+      expect(screen.queryByRole('link', { name: 'Acceptable Use Policy' })).toBeNull();
+    },
+  );
 
   it('keeps the terms review to the agreement itself, without a training card, and still gated', () => {
     render(

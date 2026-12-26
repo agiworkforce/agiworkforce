@@ -113,9 +113,7 @@ export function MembersBody() {
             <div key={invitation.email} className={`agi-scene-member ${styles['arrives']}`}>
               <span className="agi-scene-member-id">
                 <span className="agi-scene-member-name">{invitation.email}</span>
-                <span className="agi-scene-member-email">
-                  {invitation.role} · expires in 7 days
-                </span>
+                <span className="agi-scene-member-email">{invitation.role}, expires in 7 days</span>
               </span>
               <button
                 type="button"

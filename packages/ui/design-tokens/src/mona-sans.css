@@ -1,0 +1,18 @@
+/* The website's typeface for surfaces that ship their own files. The two files are the upstream
+ * variable fonts byte for byte: the licence reserves the name Mona, so they are never subset or
+ * converted. */
+@font-face {
+  font-family: 'Mona Sans';
+  src: url('../assets/mona-sans/MonaSans.woff2') format('woff2');
+  font-weight: 200 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Mona Sans Mono';
+  src: url('../assets/mona-sans/MonaSansMono.woff2') format('woff2');
+  font-weight: 200 900;
+  font-style: normal;
+  font-display: swap;
+}

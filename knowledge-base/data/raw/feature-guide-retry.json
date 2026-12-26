@@ -2018,7 +2018,7 @@
                 "Click a result to open it.",
                 "Mobile: type in the chats list search; searching also covers projects, files, library images and artifacts shown in groups.",
                 "CLI: '/sessions search <query>' in the line chat, or 'agi --search <query>' (add --output-format json for all matches).",
-                "VS Code: open session history and type in the pick list (2+ characters) or use the sessions sheet search box.",
+                "VS Code: open session history and type in the pick list (2+ characters) or use the search box of the Chats sheet.",
                 "Chrome extension: type in the history drawer search of the side panel."
               ],
               "how_it_should_work": [

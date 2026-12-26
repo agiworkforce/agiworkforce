@@ -33,8 +33,10 @@ export type TurnStartParams = {
   routingProfile?: DeveloperRoutingProfile;
   cloudProjectId?: string;
   /**
-   * That project's instructions. A managed turn carries them only when the
-   * server does not add the project itself.
+   * That project's instructions, empty if it has none. A managed turn carries
+   * them only when the server does not add the project itself. Without this
+   * field the client does not know of such turns, so a project the server
+   * refuses fails the turn.
    */
   cloudProjectInstructions?: string;
   /**

@@ -2,7 +2,6 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { ApprovalScenePreview } from '@/features/marketing/components/app-preview/ScenePreviews';
 import { CONNECTED_APPS } from '@/features/site/components/AppMark';
-import { Reveal } from '@/features/site/components/Reveal';
 import { SitePage } from '@/features/site/components/SitePage';
 import { Slate } from '@/features/site/components/Slate';
 import { Window } from '@/features/site/components/Window';
@@ -80,16 +79,17 @@ export function ConnectorsOverview({
               </li>
             ))}
           </ol>
-          <Reveal>
+          <div>
             <Window shared className={thread['window']}>
               <ApprovalScenePreview>
                 <ConnectorThread />
               </ApprovalScenePreview>
             </Window>
             <Slate>
-              An example chat. The buttons are the real ones; nothing is sent to any app.
+              An example chat. The buttons look the same in the product; here, nothing is sent to
+              any app.
             </Slate>
-          </Reveal>
+          </div>
         </div>
       </section>
 

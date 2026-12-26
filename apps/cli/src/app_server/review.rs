@@ -213,6 +213,7 @@ fn without_tool_output(message: &Message) -> std::borrow::Cow<'_, Message> {
                 })
                 .collect(),
         ),
+        host_note: message.host_note,
     })
 }
 

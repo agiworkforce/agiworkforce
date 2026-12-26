@@ -47,6 +47,7 @@ const REVIEW = new Set([
   'LGPL-2.1',
   'LGPL-3.0',
   'MPL-2.0',
+  'LicenseRef-Pexels',
   'EPL-2.0',
   'CC-BY-NC-4.0',
   'PolyForm-Free-Trial-1.0.0',

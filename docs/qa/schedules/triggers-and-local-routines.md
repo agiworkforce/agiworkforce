@@ -151,49 +151,50 @@ First run: to confirm
 | --- | --- | --- | --- |
 | 1 | Open the copied link in the private window | "Shared schedule", the title "QA shared", "QA about", "Runs" with "Every day at 09:00", "Instructions" with "QA short", and "Adding it makes your own copy to review first. It runs on your account." | 10 s |
 | 2 | Click "Add to my schedules" | The sign-in page | 10 s |
-| 3 | Type the address of `premium` on the sign-in page | The words stand in the field | 3 s |
-| 4 | Press Return | A field for the code, or for a password with "Email me a code" | 10 s |
-| 5 | Click "Email me a code", if a password is asked | The field for the code | 10 s |
-| 6 | Type `424242` | The "Scheduled" page with the dialog "Create schedule" filled with "QA shared" | 20 s |
-| 7 | Look at the dialog | "Task instructions" holds `QA short` and "Frequency" says "Daily"; nothing is saved yet | 2 s |
-| 8 | Click "Cancel" | The dialog closes without a question and the list holds one "QA shared" | 3 s |
+| 3 | Click "Log In" | The heading "Log In", the field "Email address" with the cursor in it, "Continue" and "Back" | 2 s |
+| 4 | Type the address of `premium` on the sign-in page | The words stand in the field | 3 s |
+| 5 | Press Return | A field for the code, or for a password with "Email me a code" | 10 s |
+| 6 | Click "Email me a code", if a password is asked | The field for the code | 10 s |
+| 7 | Type `424242` | The "Scheduled" page with the dialog "Create schedule" filled with "QA shared" | 20 s |
+| 8 | Look at the dialog | "Task instructions" holds `QA short` and "Frequency" says "Daily"; nothing is saved yet | 2 s |
+| 9 | Click "Cancel" | The dialog closes without a question and the list holds one "QA shared" | 3 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 9 | Refresh | Reload | The dialog opens again filled in, because the address still names the shared link | 15 s |
-| 10 | Repeated press | Rapid-click "Create schedule" | The list holds two cards "QA shared", the first one and one new, not more | 15 s |
-| 11 | Refresh | Reload | The "Scheduled" page with no dialog: the shared link left the address when the schedule was saved | 15 s |
-| 12 | Input limits | Open the link with its last letter removed | "Shared schedule unavailable", "This link may have been revoked or entered incorrectly. Ask the sender for a new link." and the button "Open chat" | 10 s |
-| 13 | Input limits | Click "Open chat" | The chat page | 10 s |
-| 14 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
-| 15 | Loading | Open the copied link | The old page or a blank one with the browser loading, then the shared page; never "Shared schedule unavailable" first | 30 s |
-| 16 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 17 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
-| 18 | Error | Reload | The shared page still shows, because the gate lets pages load | 15 s |
-| 19 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 20 | Offline | Set up BROWSER-OFFLINE | The page stays | 2 s |
-| 21 | Offline | Click "Add to my schedules" | The browser's own page that says there is no internet | 15 s |
-| 22 | Offline | Set up BROWSER-ONLINE | The page or window is in front | 2 s |
-| 23 | Offline | Open the copied link | The shared page | 15 s |
-| 24 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the shared page | 5 s |
-| 25 | Session ends while idle | Click "Add to my schedules" | The sign-in page | 10 s |
-| 26 | Session ends mid-action | Set up SIGN-IN premium | A signed-in chat page | 20 s |
-| 27 | Session ends mid-action | Open the copied link | The shared page | 10 s |
-| 28 | Session ends mid-action | Set up SESSION-END | The first tab still shows the shared page | 5 s |
-| 29 | Session ends mid-action | Click "Add to my schedules" | The sign-in page; no card is made | 10 s |
-| 30 | Empty | Open `http://localhost:3000/share/schedules/nothing` | "Shared schedule unavailable" with "Open chat" | 10 s |
-| 31 | Empty | Set up SIGN-IN free | A signed-in chat page | 20 s |
-| 32 | Empty | Open the copied link | The shared page | 10 s |
-| 33 | Empty | Click "Add to my schedules" | The "Scheduled" page with "The shared schedule was not added. Scheduled tasks are available on Premium and higher plans." and no dialog | 15 s |
-| 34 | Repeated press | Set up SIGN-IN premium | The chat page | 20 s |
-| 35 | Repeated press | Open `http://localhost:3000/chat/schedules` | The list | 10 s |
-| 36 | Repeated press | Click the three dots on "QA shared" | The menu | 2 s |
-| 37 | Repeated press | Click "Share" | After a short turning ring the field "Share link" with the same address as the one you copied, "Copy link", "Stop sharing" and "Update link" | 5 s |
-| 38 | Repeated press | Click "Stop sharing" | The question "Stop sharing this schedule?" | 2 s |
-| 39 | Repeated press | Click "Stop sharing" in the question | "Sharing stopped" | 5 s |
-| 40 | Refresh | Open the copied link | "Shared schedule unavailable" | 10 s |
+| 10 | Refresh | Reload | The dialog opens again filled in, because the address still names the shared link | 15 s |
+| 11 | Repeated press | Rapid-click "Create schedule" | The list holds two cards "QA shared", the first one and one new, not more | 15 s |
+| 12 | Refresh | Reload | The "Scheduled" page with no dialog: the shared link left the address when the schedule was saved | 15 s |
+| 13 | Input limits | Open the link with its last letter removed | "Shared schedule unavailable", "This link may have been revoked or entered incorrectly. Ask the sender for a new link." and the button "Open chat" | 10 s |
+| 14 | Input limits | Click "Open chat" | The chat page | 10 s |
+| 15 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
+| 16 | Loading | Open the copied link | The old page or a blank one with the browser loading, then the shared page; never "Shared schedule unavailable" first | 30 s |
+| 17 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 18 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
+| 19 | Error | Reload | The shared page still shows, because the gate lets pages load | 15 s |
+| 20 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 21 | Offline | Set up BROWSER-OFFLINE | The page stays | 2 s |
+| 22 | Offline | Click "Add to my schedules" | The browser's own page that says there is no internet | 15 s |
+| 23 | Offline | Set up BROWSER-ONLINE | The page or window is in front | 2 s |
+| 24 | Offline | Open the copied link | The shared page | 15 s |
+| 25 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the shared page | 5 s |
+| 26 | Session ends while idle | Click "Add to my schedules" | The sign-in page | 10 s |
+| 27 | Session ends mid-action | Set up SIGN-IN premium | A signed-in chat page | 20 s |
+| 28 | Session ends mid-action | Open the copied link | The shared page | 10 s |
+| 29 | Session ends mid-action | Set up SESSION-END | The first tab still shows the shared page | 5 s |
+| 30 | Session ends mid-action | Click "Add to my schedules" | The sign-in page; no card is made | 10 s |
+| 31 | Empty | Open `http://localhost:3000/share/schedules/nothing` | "Shared schedule unavailable" with "Open chat" | 10 s |
+| 32 | Empty | Set up SIGN-IN free | A signed-in chat page | 20 s |
+| 33 | Empty | Open the copied link | The shared page | 10 s |
+| 34 | Empty | Click "Add to my schedules" | The "Scheduled" page with "The shared schedule was not added. Scheduled tasks are available on Premium and higher plans." and no dialog | 15 s |
+| 35 | Repeated press | Set up SIGN-IN premium | The chat page | 20 s |
+| 36 | Repeated press | Open `http://localhost:3000/chat/schedules` | The list | 10 s |
+| 37 | Repeated press | Click the three dots on "QA shared" | The menu | 2 s |
+| 38 | Repeated press | Click "Share" | After a short turning ring the field "Share link" with the same address as the one you copied, "Copy link", "Stop sharing" and "Update link" | 5 s |
+| 39 | Repeated press | Click "Stop sharing" | The question "Stop sharing this schedule?" | 2 s |
+| 40 | Repeated press | Click "Stop sharing" in the question | "Sharing stopped" | 5 s |
+| 41 | Refresh | Open the copied link | "Shared schedule unavailable" | 10 s |
 
 ### Pass
 

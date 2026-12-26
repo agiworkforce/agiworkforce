@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import { useReducedMotionFlag } from '@agiworkforce/ui/auth-scene';
+import { useReducedMotionFlag } from '@shared/hooks/useReducedMotionFlag';
 import { agiRibbonMotion } from '@agiworkforce/design-tokens';
 import { PRODUCT_BRAND } from '@agiworkforce/types';
 import { AgiMark } from '@shared/components/agi/AgiMark';

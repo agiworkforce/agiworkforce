@@ -47,7 +47,7 @@ export function projectDescription(project: ManagedCloudProject): string {
       t('project.lastUsed', { date: formatPast(project.lastUsedAt, Date.now(), currentLocale()) }),
     );
   }
-  return parts.join(' · ');
+  return parts.join(', ');
 }
 
 export function projectTooltipLines(project: ManagedCloudProject): string[] {
@@ -75,9 +75,7 @@ export function knowledgeFileLabel(file: ManagedCloudProjectKnowledgeFile): stri
 }
 
 export function knowledgeFileDetail(file: ManagedCloudProjectKnowledgeFile): string {
-  return [byteLabel(file.byteCount), file.mimeType, `added ${formatPast(file.addedAt)}`].join(
-    ' · ',
-  );
+  return [byteLabel(file.byteCount), file.mimeType, `added ${formatPast(file.addedAt)}`].join(', ');
 }
 
 export function projectDeleteConsequence(project: ManagedCloudProject): string {

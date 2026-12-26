@@ -4,7 +4,7 @@ title: Find your files and artifacts in the Library
 path: /chat/library
 category: files
 tags: library, files, my files, artifacts, generated files, documents, uploads, recently deleted, restore file, download, grid view, list view, search files
-updated: 2026-12-13
+updated: 2026-12-26
 description: How to find, open, delete and restore your uploads, generated files and artifacts in the Library.
 scope: public
 ---
@@ -58,6 +58,6 @@ available **Save to Library** action lets you explicitly keep an item.
 ## The Library on other surfaces
 
 The CLI has no Library browser: a terminal session reaches generated files
-through the filesystem it already runs in. The VS Code extension shows
-artifacts in its own tree, and the Chrome extension's side panel shows the
+through the filesystem it already runs in. The VS Code extension lists
+artifacts under **Artifacts** in its More menu, and the Chrome extension's side panel shows the
 artifacts of the open conversation; neither opens the Library.

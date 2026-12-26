@@ -49,11 +49,10 @@ const RELEASE_STATUS_LABELS: Readonly<Record<PluginVersionRecord['status'], stri
 };
 
 function releaseRowValue(release: PluginVersionRecord, currentVersion: string): string {
-  const parts = [RELEASE_STATUS_LABELS[release.status]];
-  if (release.version === currentVersion) parts.push('current');
-  if (release.lifecycleReason) parts.push(release.lifecycleReason);
-  else if (release.changelog) parts.push(release.changelog);
-  return parts.join(' · ');
+  const label = RELEASE_STATUS_LABELS[release.status];
+  const state = release.version === currentVersion ? `${label}, current` : label;
+  const note = release.lifecycleReason || release.changelog;
+  return note ? `${state}. ${note}` : state;
 }
 
 function Facts({
@@ -278,8 +277,8 @@ export default async function PluginDetailPage({ params }: Props) {
                 {
                   label: 'Integrity',
                   value: entry.integrity.sha256
-                    ? `sha256:${entry.integrity.sha256.slice(0, 16)}… · unsigned`
-                    : 'No published checksum · unsigned',
+                    ? `sha256:${entry.integrity.sha256.slice(0, 16)}…, unsigned`
+                    : 'No published checksum, unsigned',
                 },
               ]}
             />

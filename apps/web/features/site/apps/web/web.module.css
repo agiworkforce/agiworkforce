@@ -14,23 +14,6 @@
   max-inline-size: 10em;
 }
 
-.now {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-block-end: 1.25rem;
-  color: var(--s-ink);
-  font-size: var(--s-t-small);
-  font-weight: 540;
-}
-
-.now i {
-  inline-size: 0.5rem;
-  block-size: 0.5rem;
-  border-radius: 50%;
-  background: var(--s-light-zoom);
-}
-
 .beside {
   display: grid;
   gap: 1.5rem;

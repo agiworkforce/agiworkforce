@@ -29,14 +29,14 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The registry records image input per model; the product shows it and refuses or reroutes image turns to models that cannot read images.
 - **Code:** done. Evidence moved: apps/extension-vscode/src/features/model-picker/modelConstants.ts:286; apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:5108; packages/ai/routing/src/auto.ts:1406; apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:2212; apps/cli/src/app_server/developer_host.rs:1672; apps/cli/src/models/streaming.rs:226 (quoted code not found in the file now)
-- **Where to find it:** Command Palette > Code: Select Model > pick a model that cannot read images while the current model can (labels found in the code)
+- **Where to find it:** Command Palette > AGI Code: Select Model > pick a model that cannot read images while the current model can (labels found in the code)
 - **Needs:** a model that reads images and one that does not (the app does not label this)
 
 ## S76.21 Function/tool calling.
 
 - **Expected:** The registry records tool calling per model; tool-dependent turns are refused or routed only to tool-capable models.
 - **Code:** done. Evidence moved: apps/extension-vscode/src/features/model-picker/modelConstants.ts:286; apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:5406; packages/ai/routing/src/auto.ts:1406; apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:5386; apps/cli/src/models/streaming.rs:226 (quoted code not found in the file now)
-- **Where to find it:** Command Palette > Code: Select Model > pick a model without tools while the current model has tools (labels found in the code)
+- **Where to find it:** Command Palette > AGI Code: Select Model > pick a model without tools while the current model has tools (labels found in the code)
 - **Needs:** a model with tools and one without (the app does not label this)
 
 ## S76.22 Parallel tool calls.
@@ -55,19 +55,19 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The registry records per-model reasoning-effort levels and each surface offers and sends only those levels.
 - **Code:** done. Evidence moved: apps/extension-vscode/src/features/model-picker/modelConstants.ts:329 (quoted code not found in the file now); apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:5235
-- **Where to find it:** Chat composer > Mode and reasoning effort button > Reasoning effort group (labels found in the code)
+- **Where to find it:** Message box > model button > Reasoning effort at the bottom of the menu (labels found in the code)
 
 ## S76.28 Context-window limit.
 
 - **Expected:** The registry records each model context window; the product shows it and trims or refuses over-long requests accordingly.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/model-picker/modelConstants.ts:291
-- **Where to find it:** Command Palette > Code: Select Model (the N context figure), and the context figure in the chat composer after a reply (labels found in the code)
+- **Where to find it:** Command Palette > AGI Code: Select Model (the N context figure), and the small ring under the message box after a reply (labels found in the code)
 
 ## S76.29 Output-token limit.
 
 - **Expected:** The registry records each model output-token limit; requests are capped by it and it is shown.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/model-picker/modelConstants.ts:294
-- **Where to find it:** Command Palette > Code: Select Model (the N output figure on each model's detail line) (labels found in the code)
+- **Where to find it:** Command Palette > AGI Code: Select Model (the N output figure on each model's detail line) (labels found in the code)
 
 ## S76.31 Streaming capabilities.
 
@@ -98,11 +98,11 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The registry records lifecycle stage, deprecation and retirement, and pickers/routing exclude or label models accordingly.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/model-picker/modelConstants.ts:286; apps/extension-vscode/src/utils/api.ts:1115; packages/ai/routing/src/auto.ts:1353
-- **Where to find it:** Command Palette > Code: Select Model (labels found in the code)
+- **Where to find it:** Command Palette > AGI Code: Select Model (labels found in the code)
 
 ## S76.38 Route-specific differences.
 
 - **Expected:** The registry records route-dependent capabilities, cache class, retention and price per provider route, and routing ranks routes by them.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/model-picker/modelConstants.ts:286; apps/extension-vscode/src/utils/api.ts:1115; packages/ai/routing/src/auto.ts:1099; packages/ai/routing/src/auto.ts:1169
-- **Where to find it:** Command Palette > Code: Select Model (locked group headings at the bottom of the list) (labels found in the code)
+- **Where to find it:** Command Palette > AGI Code: Select Model (locked group headings at the bottom of the list) (labels found in the code)
 - **Needs:** a session whose route locks some models (for example a signed-out or Free session)

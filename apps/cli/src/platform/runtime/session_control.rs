@@ -170,6 +170,11 @@ impl ManagedSessionStore {
         save_session_in(&self.base_dir, session)
     }
 
+    /// Saves a session branched from another, with that one's to-do list.
+    pub fn save_fork(&self, fork: &ManagedSession) -> Result<PathBuf> {
+        save_fork_in(&self.base_dir, fork)
+    }
+
     pub fn contains(&self, session_id: &str) -> Result<bool> {
         let session_id = validate_managed_session_id(session_id)?;
         Ok(find_session_path_in(&self.base_dir, session_id).is_some())
@@ -370,6 +375,14 @@ fn save_session_in(base_dir: &Path, session: &ManagedSession) -> Result<PathBuf>
     Ok(path)
 }
 
+fn save_fork_in(base_dir: &Path, fork: &ManagedSession) -> Result<PathBuf> {
+    let path = save_session_in(base_dir, fork)?;
+    if let Some(ancestry) = &fork.fork {
+        crate::plan_mode::copy_todos(base_dir, &ancestry.source_session_id, &fork.session_id)?;
+    }
+    Ok(path)
+}
+
 fn reference_from_summary(summary: ManagedSessionSummary) -> ResolvedManagedSessionReference {
     ResolvedManagedSessionReference {
         reference: ManagedSessionReference::Path(summary.path.clone()),
@@ -553,7 +566,7 @@ fn fork_managed_session_in(
         forked_at,
         Some(resolved.path.clone()),
     );
-    let path = save_session_in(base_dir, &forked)?;
+    let path = save_fork_in(base_dir, &forked)?;
     Ok(reference_from_summary(ManagedSessionSummary::from_session(
         &forked, path,
     )))
@@ -990,11 +1003,24 @@ mod tests {
             serde_json::to_value(&second).unwrap()
         );
 
+        let todos = |id: &str| base.join("plans").join(format!("{id}.todos.json"));
+        std::fs::create_dir_all(base.join("plans")).unwrap();
+        std::fs::write(todos("session-b"), "five to-dos").unwrap();
         let forked = fork_managed_session_in(
             base,
             ManagedSessionReference::SessionId("session-b".to_string()),
         )
         .unwrap();
+        assert_eq!(
+            std::fs::read_to_string(todos(&forked.summary.session_id)).unwrap(),
+            "five to-dos"
+        );
+        let redacted = super::fork_redacted_managed_session_in(
+            base,
+            ManagedSessionReference::SessionId("session-b".to_string()),
+        )
+        .unwrap();
+        assert!(!todos(&redacted.summary.session_id).exists());
         let forked_loaded = load_managed_session_in(base, forked.reference.clone()).unwrap();
         assert_eq!(forked_loaded.messages.len(), 2);
         assert_eq!(

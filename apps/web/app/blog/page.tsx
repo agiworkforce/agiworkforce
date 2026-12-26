@@ -1,6 +1,6 @@
 import { buildMetadata } from '@/lib/seo/metadata';
 import Link from 'next/link';
-import { Action, Arrow } from '@/features/site/components/Action';
+import { Action } from '@/features/site/components/Action';
 import { SitePage } from '@/features/site/components/SitePage';
 import styles from '@/features/site/company/blog.module.css';
 import { SUBSCRIPTION_APPROACHES } from '@/features/site/company/subscription-approaches';
@@ -59,9 +59,7 @@ export default function BlogPage() {
               <span>
                 Facts checked <RelativeDate date={SUBSCRIPTION_GUIDE.updated} inline />
               </span>
-              <span className="s-box-go" aria-hidden="true">
-                <Arrow />
-              </span>
+              <span className="s-box-go" aria-hidden="true"></span>
             </p>
           </div>
           <div className={styles['page']} aria-hidden="true">
