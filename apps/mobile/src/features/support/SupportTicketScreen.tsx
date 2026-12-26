@@ -194,7 +194,7 @@ function SupportTicketThread({ ticketId }: { ticketId: string }) {
           ]}
         />
         <View style={styles.actions}>
-          {ticket.status === 'closed' ? null : (
+          {ticket.status === 'closed' || ticket.status === 'resolved' ? null : (
             <Button
               title="Close ticket"
               variant="ghost"

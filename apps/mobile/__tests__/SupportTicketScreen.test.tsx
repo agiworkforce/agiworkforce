@@ -125,6 +125,19 @@ describe('SupportTicketScreen account custody', () => {
     expect(screen.queryByText('Close ticket')).toBeNull();
   });
 
+  it('offers no Close on a resolved ticket, which closing would leave as it is', async () => {
+    const answered = thread('t1', 'Billing question', 'Private text');
+    mockReadSupportTicket.mockResolvedValueOnce({
+      ...answered,
+      ticket: { ...answered.ticket, status: 'resolved' as const },
+    });
+    const screen = render(<SupportTicketScreen ticketId="t1" />);
+
+    expect(await screen.findByText(/^Resolved · Answered\./)).toBeTruthy();
+    expect(screen.getByLabelText('Reply')).toBeTruthy();
+    expect(screen.queryByText('Close ticket')).toBeNull();
+  });
+
   it('says closing keeps the ticket readable and open to a reply', async () => {
     const asked = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     mockReadSupportTicket.mockResolvedValueOnce(thread('t1', 'Billing question', 'Private text'));
