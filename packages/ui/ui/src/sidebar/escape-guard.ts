@@ -11,11 +11,22 @@
 export const MENU_PANEL_ATTRIBUTE = 'data-ui-menu-panel';
 export const INLINE_EDIT_ATTRIBUTE = 'data-ui-inline-edit';
 
+export const MODAL_LAYER_SELECTOR =
+  '[role="dialog"][aria-modal="true"], [role="alertdialog"][aria-modal="true"]';
+
 const TRANSIENT_LAYER_SELECTOR = `[${MENU_PANEL_ATTRIBUTE}], [${INLINE_EDIT_ATTRIBUTE}]`;
 
 export function isMenuPanelOpen(): boolean {
   if (typeof document === 'undefined') return false;
   return document.querySelector(`[${MENU_PANEL_ATTRIBUTE}]`) !== null;
+}
+
+/** A list inside the open layer itself, as in a phone drawer, is not behind it. */
+export function isBehindModalLayer(element: Element | null): boolean {
+  if (typeof document === 'undefined') return false;
+  return [...document.querySelectorAll(MODAL_LAYER_SELECTOR)].some(
+    (layer) => !layer.contains(element),
+  );
 }
 
 export function isInlineEditActive(): boolean {

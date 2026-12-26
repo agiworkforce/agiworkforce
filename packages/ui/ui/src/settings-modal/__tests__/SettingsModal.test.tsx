@@ -225,6 +225,14 @@ describe('SettingsModal nav (web IA)', () => {
     expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
   });
 
+  it('keeps hidden labels and other placed content of a section inside its own scrolling', () => {
+    renderModal();
+    const pane = document.getElementById('settings-pane')!;
+    expect(pane.className.split(/\s+/)).toEqual(
+      expect.arrayContaining(['relative', 'overflow-y-auto']),
+    );
+  });
+
   it('keeps the title and search pinned outside the scrolling entry list', () => {
     renderModal();
 

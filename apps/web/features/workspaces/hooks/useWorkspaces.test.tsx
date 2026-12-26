@@ -231,7 +231,7 @@ describe('owned workspace selection', () => {
     });
     vi.stubGlobal('fetch', fetcher);
     const { result, client } = setup();
-    await waitFor(() => expect(result.current.read.canRetry).toBe(true));
+    await waitFor(() => expect(result.current.read.readFailed).toBe(true));
     expect(result.current.read.data).toBeUndefined();
 
     offline = false;
@@ -244,7 +244,7 @@ describe('owned workspace selection', () => {
     act(() => {
       window.dispatchEvent(new Event('online'));
     });
-    expect(result.current.read.canRetry).toBe(false);
+    expect(result.current.read.readFailed).toBe(false);
     expect(result.current.read.data?.scope).toBe('personal');
     expect(fetcher).toHaveBeenCalledTimes(2);
     client.clear();
@@ -265,7 +265,7 @@ describe('owned workspace selection', () => {
       window.dispatchEvent(new Event('online'));
     });
     expect(result.current.read.requiresReload).toBe(true);
-    expect(result.current.read.canRetry).toBe(false);
+    expect(result.current.read.readFailed).toBe(false);
     expect(result.current.read.data).toBeUndefined();
     client.clear();
   });

@@ -16,6 +16,14 @@ import { SETTINGS_SELECT_CLASS, SettingsPreferenceRow } from './SettingsPreferen
 
 const AUTOMATIC = '';
 
+// The settings window draws a list box taller on a touch screen, and so must what stands in for it.
+const LIST_HEIGHT_CLASS = 'flex h-8 shrink-0 items-center pointer-coarse:min-h-11';
+
+// One share of the row whatever it holds: the hint beside it then wraps the same before and after
+// the list comes, and the rows below stay where they are.
+const CONTROL_COLUMN_CLASS =
+  'flex min-w-0 max-w-full flex-col items-stretch gap-1 sm:w-1/2 sm:shrink-0 sm:items-end';
+
 type MediaKind = 'image' | 'video';
 
 const COPY: Readonly<
@@ -141,20 +149,22 @@ export function MediaModelPreferenceRow({ media }: { media: MediaKind }) {
 
   if (state.kind !== 'ready') {
     return (
-      <SettingsPreferenceRow label={copy.label}>
-        {state.kind === 'loading' ? (
-          <span role="status" className="text-xs text-muted-foreground">
-            Loading {media} models…
-          </span>
-        ) : (
-          <button
-            type="button"
-            onClick={() => void load()}
-            className="text-sm underline underline-offset-4"
-          >
-            Retry loading
-          </button>
-        )}
+      <SettingsPreferenceRow label={copy.label} hint={copy.hint} hintId={hintId}>
+        <div className={CONTROL_COLUMN_CLASS}>
+          {state.kind === 'loading' ? (
+            <span role="status" className={`${LIST_HEIGHT_CLASS} text-xs text-muted-foreground`}>
+              Loading {media} models…
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={() => void load()}
+              className={`${LIST_HEIGHT_CLASS} text-sm underline underline-offset-4`}
+            >
+              Retry loading
+            </button>
+          )}
+        </div>
       </SettingsPreferenceRow>
     );
   }
@@ -169,7 +179,7 @@ export function MediaModelPreferenceRow({ media }: { media: MediaKind }) {
 
   return (
     <SettingsPreferenceRow label={copy.label} hint={copy.hint} hintId={hintId}>
-      <div className="flex min-w-0 max-w-full flex-col items-stretch gap-1 sm:items-end">
+      <div className={CONTROL_COLUMN_CLASS}>
         <select
           value={value}
           disabled={saving}

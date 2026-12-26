@@ -29,6 +29,7 @@ import { useUiTranslation, type UiTranslate, type UiTranslatePlural } from '../i
 import { isApplePlatform, useApplePlatform } from '../platformKeys';
 import { Spinner } from '../primitives/Spinner';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../primitives/Tooltip';
+import { isBehindModalLayer } from './escape-guard';
 import { isMenuPanelOpen, Menu, MenuItem, MenuSeparator } from './Menu';
 import { SessionItem, type SessionItemHandlers } from './SessionItem';
 import { getTemporalGroup, TEMPORAL_LABELS, toSafeDate } from './temporal';
@@ -182,6 +183,7 @@ const DEFAULT_EXPANDED: SidebarTemporalGroup[] = ['today', 'yesterday', 'thisWee
 export const SIDEBAR_EXPANDED_WIDTH = 260;
 export const SIDEBAR_RAIL_WIDTH = 52;
 const ROW_FOCUSABLE_SELECTOR = 'a, button';
+const LIST_KEY_OWNERS: ReadonlySet<string> = new Set(['INPUT', 'TEXTAREA', 'SELECT']);
 
 // Long enough not to flash on a sweep across the rail, short enough to read.
 export const SIDEBAR_TOOLTIP_DELAY_MS = 200;
@@ -459,11 +461,10 @@ export function Sidebar(props: SidebarProps) {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return;
       const target = e.target as HTMLElement;
-      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable) {
-        return;
-      }
-      if (visible.length === 0) return;
+      if (LIST_KEY_OWNERS.has(target.tagName) || target.isContentEditable) return;
+      if (visible.length === 0 || isBehindModalLayer(listRef.current)) return;
       // A row's own "..." menu owns arrow/home/end navigation while it is
       // open (see Menu.tsx) - without this guard, this bubble-phase list
       // handler can still act on the same keystroke, moving list focus out

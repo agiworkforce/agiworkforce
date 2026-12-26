@@ -82,7 +82,7 @@ export function useAccountWorkspaces() {
         admitWorkspace(owner, epoch, workspaceScopeKey(data));
         return data;
       } catch (error) {
-        if (!signal.aborted) failWorkspaceRead(owner, epoch);
+        if (!signal.aborted) failWorkspaceRead(owner, epoch, error);
         throw error;
       } finally {
         authority.retire();
@@ -107,7 +107,9 @@ export function useAccountWorkspaces() {
     data: admitted ? query.data : undefined,
     isLoading: canRead && query.isLoading,
     isUnavailable: !admitted && !query.isLoading,
-    canRetry,
+    /** The last read failed, and no later one has answered yet. */
+    readFailed:
+      owner?.phase === 'unavailable' || (owner?.phase === 'resolving' && owner.failedReads > 0),
     isSwitching: owner?.phase === 'switching',
     requiresReload: owner?.phase === 'uncertain',
   };
