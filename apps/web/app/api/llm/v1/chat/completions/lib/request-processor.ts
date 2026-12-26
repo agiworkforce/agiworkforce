@@ -4659,12 +4659,13 @@ export function withoutWorkspaceDisabledDeviceCapabilities(
   const withheld = new Set<DeviceStepCapability>([
     ...(controls.featureAccess.computer_use ? [] : ['computer.use' as const]),
     ...(controls.featureAccess.browser ? [] : ['browser.site' as const, 'browser.cdp' as const]),
+    ...(controls.featureAccess.filesystem
+      ? []
+      : ['filesystem.read' as const, 'filesystem.write' as const, 'shell.execute' as const]),
   ]);
   if (withheld.size === 0) return deviceHost;
-  return {
-    ...deviceHost,
-    capabilities: deviceHost.capabilities.filter((capability) => !withheld.has(capability)),
-  };
+  const capabilities = deviceHost.capabilities.filter((capability) => !withheld.has(capability));
+  return capabilities.length > 0 ? { ...deviceHost, capabilities } : null;
 }
 
 /**

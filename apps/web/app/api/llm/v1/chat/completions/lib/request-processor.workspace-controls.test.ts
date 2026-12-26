@@ -75,6 +75,23 @@ describe('withoutWorkspaceDisabledDeviceCapabilities', () => {
     expect(host?.capabilities).toEqual(['filesystem.read']);
   });
 
+  it('withdraws files and commands when the workspace turned them off, and nothing else', () => {
+    const off = controls({
+      featureAccess: { ...DEFAULT_WORKSPACE_CONTROLS.featureAccess, filesystem: false },
+    });
+    const files = ['filesystem.read', 'filesystem.write', 'shell.execute'] as const;
+
+    expect(
+      withoutWorkspaceDisabledDeviceCapabilities(
+        { ...DEVICE_HOST, capabilities: [...files, 'computer.use'] },
+        off,
+      )?.capabilities,
+    ).toEqual(['computer.use']);
+    expect(
+      withoutWorkspaceDisabledDeviceCapabilities({ ...DEVICE_HOST, capabilities: [...files] }, off),
+    ).toBeNull();
+  });
+
   it('keeps the declaration untouched when computer use is allowed', () => {
     const declared = { ...DEVICE_HOST, capabilities: [...DEVICE_HOST.capabilities] };
     expect(withoutWorkspaceDisabledDeviceCapabilities(declared, controls())).toBe(declared);

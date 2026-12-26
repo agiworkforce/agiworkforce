@@ -47,6 +47,7 @@ export const GOVERNED_FEATURES: readonly WorkspaceFeature[] = [
   'hooks',
   'browser',
   'computer_use',
+  'filesystem',
   'remote_control',
   'schedules',
   'event_triggers',
@@ -69,6 +70,8 @@ const FEATURE_HINTS: Readonly<Partial<Record<WorkspaceFeature, string>>> = {
   hooks: 'Plugin and settings hooks running on the desktop app and the CLI.',
   browser: 'The Chrome extension acting on web pages.',
   computer_use: 'The desktop app controlling the screen, mouse and keyboard.',
+  filesystem:
+    'Chats in the desktop app reading and changing files, and running commands, in folders a member chose.',
   remote_control: 'Pairing a phone to a desktop, and driving a session from it.',
   schedules: 'Creating schedules, and scheduled runs.',
   event_triggers: 'Triggers that start a task when a connected account fires an event.',
