@@ -6,6 +6,27 @@ Last updated: 2026-12-25
 
 All notable changes to AGI Workforce. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased, browser tasks in Chrome], 2026-12-26
+
+### Added
+
+- A browser task in Chrome can carry long work through: after 100 steps it pauses, keeps what it did and goes on when you choose Continue. Before, it stopped with an error after 20 steps.
+- It reads and finds things anywhere on a long page, follows a link that opens in a new tab, and waits for a slow result or a slow save.
+
+### Changed
+
+- A site you allow for one task belongs to that chat's task only, until the answer is finished, you stop it or you close the panel, also when the task takes longer than 30 minutes. Other chats, the in-page assistant, shortcuts and the paired desktop app cannot use it, and switching between chats no longer ends it. The card says so.
+- The question about working on a sensitive or private site says that AGI will not ask again for that site.
+- If one step fails, a browser task stops there and looks at the page again before it goes on. When AGI Cloud is busy or your connection drops, it waits and tries again without repeating anything it did on the page.
+- Browser tasks tick through checkboxes and other choices more than twice as fast on a page that keeps still.
+
+### Fixed
+
+- A browser task ends with a clear sentence when a page stops responding, and one that did nothing for 15 minutes says so instead of saying that you stopped it. A task that waits for a free slot keeps waiting.
+- Fields that format what is typed, such as phone numbers, no longer interrupt a browser task.
+- A browser task that reads a page's console or requests says when nothing was recorded, and records errors that happen while a page reloads.
+- Pressing Stop twice quickly no longer sends the draft you were writing.
+
 ## [Unreleased, VS Code and coding chats], 2026-12-25
 
 ### Fixed
