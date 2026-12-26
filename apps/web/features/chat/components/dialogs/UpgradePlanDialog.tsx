@@ -34,12 +34,13 @@ import {
   CHECKOUT_AVAILABILITY_ERROR_NOTICE,
   CHECKOUT_AVAILABILITY_LOADING_NOTICE,
   CHECKOUT_DISABLED_NOTICE,
-  CHECKOUT_ENABLED,
+  checkoutState,
   checkoutUnavailableNotice,
   localizedFreePrice,
   localizedPricePerMonth,
   planCheckoutReady,
   teamBillingInterval,
+  type CheckoutState,
   type LocalizedPlanPrices,
   type LocalizedPricingStatus,
 } from '@features/billing/lib/localized-pricing';
@@ -168,9 +169,10 @@ function buildPlanCard(
 function checkoutNotices(
   hasPaidPlan: boolean,
   pricingStatus: LocalizedPricingStatus,
+  checkout: CheckoutState,
   plans: LocalizedPlanPrices | undefined,
 ): string[] {
-  if (!CHECKOUT_ENABLED) return [CHECKOUT_DISABLED_NOTICE];
+  if (checkout === 'closed') return [CHECKOUT_DISABLED_NOTICE];
   if (hasPaidPlan) return [];
   if (pricingStatus === 'loading') return [CHECKOUT_AVAILABILITY_LOADING_NOTICE];
   if (pricingStatus === 'error') return [CHECKOUT_AVAILABILITY_ERROR_NOTICE];
@@ -372,6 +374,7 @@ export function UpgradePlanDialog({
   const [audienceChoice, setAudienceChoice] = useState<Audience | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const { localizedPricing, pricingStatus } = useLocalizedPricing(open);
+  const checkout = checkoutState(localizedPricing);
   const plans = localizedPricing?.plans;
 
   const currentTier = isFreeOfChargePlanTier(reportedTier)
@@ -428,14 +431,16 @@ export function UpgradePlanDialog({
     tierKnown || targetTier ? (offerCards[0]?.id ?? null) : null;
 
   const checkoutBlocked = (plan: PlanCard) =>
-    !CHECKOUT_ENABLED ||
+    checkout === 'closed' ||
     (!hasPaidPlan &&
       (pricingStatus !== 'ready' ||
         !PAID_INDIVIDUAL_PLANS.some(
           (paidPlan) => paidPlan === plan && planCheckoutReady(plans, paidPlan, 'monthly'),
         )));
   const notices =
-    upgradeAccess === 'checkout' ? checkoutNotices(hasPaidPlan, pricingStatus, plans) : [];
+    upgradeAccess === 'checkout'
+      ? checkoutNotices(hasPaidPlan, pricingStatus, checkout, plans)
+      : [];
   const focusedPlanLabel = targetTier ? BILLING_PLAN_PRICING[targetTier].label : null;
   const title = focusedPlanLabel ? `Upgrade to ${focusedPlanLabel}` : 'Upgrade your plan';
 

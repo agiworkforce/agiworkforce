@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import { NextRequest, NextResponse } from 'next/server';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { SecurityMonitoringService } from '@/lib/services/security-monitoring-service';
@@ -20,6 +22,7 @@ import {
   recordAdminAccountAction,
   settleAccountProviderStep,
 } from '@/lib/server/admin-account-actions';
+import { settlePlanRenewalForAccountStatus } from '@/lib/server/account-status-plan-renewal';
 import {
   liftTenantLockdown,
   listLockedDownTenants,
@@ -322,6 +325,16 @@ async function changeAccountStatus(
     }
   }
 
+  const plan = await settlePlanRenewalForAccountStatus(
+    db,
+    targetUserId,
+    change.status,
+    actionId ?? randomUUID(),
+  );
+  const withPlan = (message: string): string =>
+    plan.message ? `${message}${message.endsWith('.') ? '' : '.'} ${plan.message}` : message;
+  const planOutcome = { plan_status: plan.status, plan_message: plan.message };
+
   if (providerStatus === 'failed') {
     const retryQueued = step ? await queueAccountProviderStepRetry(db, step) : false;
     await logSecurityEvent({
@@ -334,6 +347,7 @@ async function changeAccountStatus(
         targetUserId,
         accountStatus: change.status,
         providerStatus,
+        planStatus: plan.status,
         actionId,
         retryQueued,
       },
@@ -349,23 +363,31 @@ async function changeAccountStatus(
       provider_status: providerStatus,
       retry_queued: retryQueued,
       action_id: actionId,
-      message: change.providerSuspended
-        ? `User ${targetUserId} is banned here, but the sign-in provider ban failed. ${retry}`
-        : `User ${targetUserId} is active here, but the sign-in provider still blocks them. ${retry}`,
+      message: withPlan(
+        change.providerSuspended
+          ? `User ${targetUserId} is banned here, but the sign-in provider ban failed. ${retry}`
+          : `User ${targetUserId} is active here, but the sign-in provider still blocks them. ${retry}`,
+      ),
       account_status: change.status,
+      ...planOutcome,
     });
   }
 
-  logger.info({ adminUserId, targetUserId, reason }, `User account ${change.outcome} by admin`);
+  logger.info(
+    { adminUserId, targetUserId, reason, planStatus: plan.status },
+    `User account ${change.outcome} by admin`,
+  );
 
+  const planDone = plan.status !== 'failed';
   return NextResponse.json({
-    success: true,
-    complete: true,
+    success: planDone,
+    complete: planDone,
     provider_status: providerStatus,
     retry_queued: false,
     action_id: actionId,
-    message: `User ${targetUserId} has been ${change.outcome}`,
+    message: withPlan(`User ${targetUserId} has been ${change.outcome}`),
     account_status: change.status,
+    ...planOutcome,
   });
 }
 

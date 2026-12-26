@@ -246,7 +246,7 @@ First run: to confirm
 | 15 | Open `http://localhost:3000/login` | The sign-in page does not stay: you land on the chat page | 20 s |
 | 16 | Open `http://localhost:3000/login/complete?review=terms` | "Finishing signing in" for a moment, then the chat page, because `free` has accepted the current terms. If "Continue to your workspace" with "Open chat" shows instead, click "Open chat" | 30 s |
 | 17 | Look | Three screens need an account no seed makes, so they are BLOCKED: "Confirm your email address" (unconfirmed address), "Finish signing in" with "Review the details below to continue.", "Sign out", "Acceptable Use Policy" and "Data Use Guidelines" (terms not accepted), and the notice for a suspended account | 3 s |
-| 18 | Look | The words "Authentication Error" with "Try again" and "Go to sign in", and "Something went wrong" with "Try Again" and "Go Home", show only when a sign-in page crashes. They cannot be forced here: BLOCKED. If you ever see one, press "Try again" and write what follows | 3 s |
+| 18 | Look | The words "Authentication Error" with "Try again" and "Go to sign in", and "Something went wrong" with "Try Again", "Go Home" and the "contact@agiworkforce.com" link, show only when a sign-in page crashes. During an outage the second one reads "We are having a problem right now" and links the "status page". They cannot be forced here: BLOCKED. If you ever see one, press "Try again" and write what follows | 3 s |
 
 ### Edge cases
 

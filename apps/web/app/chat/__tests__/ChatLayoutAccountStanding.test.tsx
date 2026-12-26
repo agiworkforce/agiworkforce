@@ -25,6 +25,7 @@ vi.mock('@/lib/server/require-current-terms', () => ({
 }));
 vi.mock('@/lib/server/require-adult-eligibility', () => ({
   requireAdultEligibility: (...args: unknown[]) => mocks.adult(...args),
+  openAccountPages: vi.fn(),
 }));
 vi.mock('@/features/auth/AccountUnavailableScreen', () => ({
   AccountUnavailableScreen: ({ refusal }: { refusal: { message: string } }) => (

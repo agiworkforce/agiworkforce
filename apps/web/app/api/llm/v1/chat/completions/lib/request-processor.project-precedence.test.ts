@@ -105,6 +105,7 @@ vi.mock('@/lib/services/project-context-service', async (importOriginal) => {
   return { ...actual, loadProjectContext: mocks.loadProject };
 });
 
+import { CONTINUE_GENERATION_INSTRUCTION } from '@agiworkforce/unified-chat/continue-generation';
 import { CreditService } from '@/lib/services/credit-service';
 import { processRequest } from './request-processor';
 import {
@@ -486,5 +487,56 @@ describe('edited assistant continuation admission', () => {
     expect(result.chatRequest).not.toHaveProperty('assistantContinuationSeed');
     expect(result.chatRequest).not.toHaveProperty('assistantContentEditRevision');
     expect(mocks.continuationSeed).toHaveBeenCalledWith(expect.objectContaining({ seed: source }));
+  });
+});
+
+describe('continuing an answer nobody edited', () => {
+  const assistantId = '00000000-0000-4000-8000-000000000098';
+  const saved = 'The first half of a long answer';
+  const continueKey = (purpose: 'continue' | 'send') =>
+    `agi.chat.web.${purpose}.00000000-0000-4000-8000-000000000097`;
+
+  beforeEach(() => {
+    const conversationRead = mocks.scopedQuery.getMockImplementation()!;
+    mocks.scopedQuery.mockImplementation(async (sql: string, params?: unknown[]) =>
+      sql.includes('from web_messages as message') && params?.[0] === assistantId
+        ? [{ content: saved }]
+        : conversationRead(sql, params),
+    );
+  });
+
+  async function admitted(key: string, lastUserText: string) {
+    const result = await processRequest(
+      chatRequestFor(key, {
+        assistant_message_id: assistantId,
+        messages: [
+          { role: 'user', content: 'Write a long answer' },
+          { role: 'assistant', content: 'Text the browser holds' },
+          { role: 'user', content: lastUserText },
+        ],
+      }),
+      auth(),
+    );
+    if (!result.ok) throw new Error('the turn was refused');
+    return result;
+  }
+
+  it('carries the saved text, so the reply is stored whole when the page is gone', async () => {
+    const result = await admitted(continueKey('continue'), 'Go on');
+
+    expect(result.assistantContinuationSeed).toBe(saved);
+    expect(result.assistantContentEditRevision).toBeUndefined();
+  });
+
+  it('knows a Continue by its instruction when the request has no Continue key', async () => {
+    const result = await admitted('plain-continue-key', CONTINUE_GENERATION_INSTRUCTION);
+
+    expect(result.assistantContinuationSeed).toBe(saved);
+  });
+
+  it('does not join a new answer to the text it replaces', async () => {
+    const result = await admitted(continueKey('send'), 'Ask something else');
+
+    expect(result.assistantContinuationSeed).toBeUndefined();
   });
 });

@@ -146,7 +146,9 @@ describe('WorkspacePostureOverview', () => {
     });
     render(<WorkspacePostureOverview />);
 
-    expect(screen.getByRole('heading', { name: /do not administer/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: /does not include the security overview/ }),
+    ).toBeInTheDocument();
   });
 
   it('offers a retry on failure rather than an empty page', () => {

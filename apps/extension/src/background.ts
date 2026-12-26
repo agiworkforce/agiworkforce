@@ -427,7 +427,11 @@ import {
   CONVERSATION_SYNC_RETRY_ALARM,
   SYNC_SWEEP_ALARM,
 } from './features/cloud-bridge/conversationSync';
-import { watchCloudMirroringEnabled } from './features/privacy/cloudMirroring';
+import {
+  readCloudMirroringEnabled,
+  watchCloudMirroringEnabled,
+} from './features/privacy/cloudMirroring';
+import { settleAccountLocalData } from './features/background/account-local-data';
 import { installBackgroundErrorReporting } from './features/observability/errorReporting';
 import {
   browserModelFallback,
@@ -1936,6 +1940,9 @@ async function reconcileAccountOwnedTools(
 ): Promise<void> {
   const signedInAccountId = await definitiveSignedInAccount(clerkRead);
   if (signedInAccountId === undefined) return;
+  await settleAccountLocalData(signedInAccountId).catch((error) =>
+    logger.warn('The approval and profile of the previous account could not be cleared', error),
+  );
   await releaseDesktopPairingOfOtherAccount(signedInAccountId);
   if (signedInAccountId !== null) await claimUnownedRecordings(signedInAccountId);
 }
@@ -8041,6 +8048,7 @@ async function handleMessageAsync(
         fallbackAfterProviderRejection,
         ...(cuMsg.pageContext ? { pageContext: cuMsg.pageContext } : {}),
         runId: lease.runId,
+        accountId: lease.authOwner.accountId,
         signal: lease.controller.signal,
         assertOwnership: async () => {
           await callerTask?.assertAuthority();
@@ -9135,6 +9143,9 @@ chrome.runtime.onInstalled.addListener((details) => {
   void rebuildContextMenus();
   releaseUnapprovedSiteAccess();
   if (details.reason === 'install') void offerSidePanelOnInstall();
+  // An update can bring a version that notes whose the data on this device is: note it at once, while
+  // the account that saved it is still the one signed in.
+  void reconcileAccountOwnedTools();
 });
 
 function sendNativeMessage(message: Record<string, unknown>): Promise<void> {
@@ -9289,7 +9300,7 @@ async function captureCurrentPage(): Promise<void> {
 }
 
 async function handleChatMessage(
-  message: Omit<ChatMessageMessage, 'owner'> & {
+  requested: Omit<ChatMessageMessage, 'owner'> & {
     owner?: ManagedCloudOwner;
   },
   _sender: chrome.runtime.MessageSender,
@@ -9300,6 +9311,12 @@ async function handleChatMessage(
   if (admissionSignal?.aborted) {
     return scheduledTaskError('cancelled', 'The scheduled task was disabled or deleted.');
   }
+  // Naming the account chat makes the server save the reply there. A temporary chat, which has no
+  // local history, is not saved to the account and keeps its server chat id for context.
+  const message =
+    requested.historyConversationId && !(await readCloudMirroringEnabled())
+      ? { ...requested, conversationId: undefined, assistantMessageId: undefined }
+      : requested;
   const { clientInstanceId, id } = message;
   let streamKey: string;
   try {

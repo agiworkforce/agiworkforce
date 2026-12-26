@@ -131,76 +131,14 @@ export async function GET(request: NextRequest) {
 
   // A legal hold beats the temporary-chat promise: a held chat survives its
   // window and goes on the first run after the hold is released.
+  // Ending one makes it due at once: it is never listed again, so nothing waits
+  // for the rest of the window.
   const chatDue = `candidate.is_temporary = true
-          and candidate.created_at < now() - make_interval(days => $1)`;
+          and (candidate.created_at < now() - make_interval(days => $1)
+               or candidate.deleted_at is not null)`;
 
   try {
-    const heldChats = await countHeldRows(db, 'conversation', {
-      table: 'web_conversations',
-      alias: 'candidate',
-      where: chatDue,
-      params: [RETENTION_DAYS],
-    });
-    const chatExclusion = legalHoldExclusion('conversation', {
-      alias: 'candidate',
-      nextParamIndex: 3,
-    });
-    for (let batch = 0; batch < MAX_BATCHES; batch++) {
-      if (Date.now() - startedAtMs > PURGE_BUDGET_MS) {
-        remaining = true;
-        break;
-      }
-      const deleted = await db.query<{ count: number }>(
-        `with due as (
-           select candidate.id from web_conversations candidate
-            where ${chatDue}
-              and ${chatExclusion.sql}
-            limit $2
-         ), image_jobs as (
-           delete from public.image_generation_jobs job
-            where job.conversation_id in (select id from due)
-              and ${SETTLED_IMAGE_JOB}
-         ), video_jobs as (
-           delete from public.video_generation_jobs job
-            where job.conversation_id in (select id from due)
-              and ${SETTLED_VIDEO_JOB}
-         ), expired as (
-           delete from web_conversations
-            where id in (select id from due)
-            returning id
-         )
-         select count(*)::int as count from expired`,
-        [RETENTION_DAYS, PURGE_BATCH, ...chatExclusion.params],
-      );
-      const count = deleted[0]?.count ?? 0;
-      purged += count;
-      if (count < PURGE_BATCH) break;
-      remaining = batch === MAX_BATCHES - 1;
-    }
-
-    // A job still settling when its chat went loses the conversation link, so
-    // it is found by its own mark and clock once it has settled.
-    const orphanedJobs = await db.query<{ count: number }>(
-      `with image_jobs as (
-         delete from public.image_generation_jobs job
-          where job.conversation_id is null
-            and job.temporary_chat
-            and job.created_at < now() - make_interval(days => $1)
-            and ${SETTLED_IMAGE_JOB}
-          returning 1
-       ), video_jobs as (
-         delete from public.video_generation_jobs job
-          where job.conversation_id is null
-            and job.temporary_chat
-            and job.created_at < now() - make_interval(days => $1)
-            and ${SETTLED_VIDEO_JOB}
-          returning 1
-       )
-       select ((select count(*) from image_jobs) + (select count(*) from video_jobs))::int as count`,
-      [RETENTION_DAYS],
-    );
-    const jobsPurged = orphanedJobs[0]?.count ?? 0;
-
+    // The files go first: one finds its ended chat by the link that goes with the chat.
     let attachmentsRetired = 0;
     let heldAttachments = 0;
     for (let batch = 0; batch < MAX_BATCHES; batch++) {
@@ -225,6 +163,84 @@ export async function GET(request: NextRequest) {
       }
       if (batch === MAX_BATCHES - 1) remaining = true;
     }
+
+    const heldChats = await countHeldRows(db, 'conversation', {
+      table: 'web_conversations',
+      alias: 'candidate',
+      where: chatDue,
+      params: [RETENTION_DAYS],
+    });
+    const chatExclusion = legalHoldExclusion('conversation', {
+      alias: 'candidate',
+      nextParamIndex: 3,
+    });
+    const fileExclusion = legalHoldExclusion('file', {
+      alias: 'file',
+      nextParamIndex: 3 + chatExclusion.params.length,
+    });
+    // Deleting the chat clears the link its files are found by, so an ended chat stays while one
+    // is left to delete. The 30 days still win, and a file only a hold keeps is not waited for.
+    const filesLeft = `candidate.created_at >= now() - make_interval(days => $1)
+              and exists (select 1 from public.media_assets file
+                           where file.conversation_id = candidate.id
+                             and file.temporary_chat
+                             and ${fileExclusion.sql})`;
+    for (let batch = 0; batch < MAX_BATCHES; batch++) {
+      if (Date.now() - startedAtMs > PURGE_BUDGET_MS) {
+        remaining = true;
+        break;
+      }
+      const deleted = await db.query<{ count: number }>(
+        `with due as (
+           select candidate.id from web_conversations candidate
+            where ${chatDue}
+              and ${chatExclusion.sql}
+              and not (${filesLeft})
+            limit $2
+         ), image_jobs as (
+           delete from public.image_generation_jobs job
+            where job.conversation_id in (select id from due)
+              and ${SETTLED_IMAGE_JOB}
+         ), video_jobs as (
+           delete from public.video_generation_jobs job
+            where job.conversation_id in (select id from due)
+              and ${SETTLED_VIDEO_JOB}
+         ), expired as (
+           delete from web_conversations
+            where id in (select id from due)
+            returning id
+         )
+         select count(*)::int as count from expired`,
+        [RETENTION_DAYS, PURGE_BATCH, ...chatExclusion.params, ...fileExclusion.params],
+      );
+      const count = deleted[0]?.count ?? 0;
+      purged += count;
+      if (count < PURGE_BATCH) break;
+      if (batch === MAX_BATCHES - 1) remaining = true;
+    }
+
+    // A job still settling when its chat went loses the conversation link, so
+    // it is found by its own mark and clock once it has settled.
+    const orphanedJobs = await db.query<{ count: number }>(
+      `with image_jobs as (
+         delete from public.image_generation_jobs job
+          where job.conversation_id is null
+            and job.temporary_chat
+            and job.created_at < now() - make_interval(days => $1)
+            and ${SETTLED_IMAGE_JOB}
+          returning 1
+       ), video_jobs as (
+         delete from public.video_generation_jobs job
+          where job.conversation_id is null
+            and job.temporary_chat
+            and job.created_at < now() - make_interval(days => $1)
+            and ${SETTLED_VIDEO_JOB}
+          returning 1
+       )
+       select ((select count(*) from image_jobs) + (select count(*) from video_jobs))::int as count`,
+      [RETENTION_DAYS],
+    );
+    const jobsPurged = orphanedJobs[0]?.count ?? 0;
 
     if (remaining) {
       logger.warn(

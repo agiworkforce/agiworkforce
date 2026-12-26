@@ -1,11 +1,13 @@
 import type { ReactNode } from 'react';
 import { redirect } from 'next/navigation';
+import type { OrganizationPermission } from '@agiworkforce/types';
 
 import { assertAccountActive } from '@/lib/api-auth';
 import { logger } from '@/lib/logger';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { requireAdultEligibility } from '@/lib/server/require-adult-eligibility';
 import { requireCurrentTermsAcceptance } from '@/lib/server/require-current-terms';
+import { resolveOrganizationPermissions } from '@/lib/services/organization-permission-service';
 import { resolveOrgMembership, type OrgRole } from '@/lib/services/org-sharing-service';
 import { WorkspaceConsoleShell } from '@/features/workspace-console/components/WorkspaceConsoleShell';
 import { getRequestIdentity } from '@/lib/server/identity';
@@ -42,12 +44,16 @@ export default async function WorkspaceConsoleLayout({ children }: { children: R
 
   let role: OrgRole | null = null;
   let organizationId: string | null = null;
+  let permissions: OrganizationPermission[] = [];
   let membershipUnavailable = false;
 
   try {
     const membership = await resolveOrgMembership(getNeonDb(), userId);
     role = membership?.role ?? null;
     organizationId = membership?.organizationId ?? null;
+    if (membership) {
+      permissions = [...(await resolveOrganizationPermissions(membership.organizationId, userId))];
+    }
   } catch (error) {
     // A database fault must read as a database fault. Rendering the
     // "you have no workspace" empty state here would tell an administrator
@@ -60,6 +66,7 @@ export default async function WorkspaceConsoleLayout({ children }: { children: R
     <ProductRuntimeProviders>
       <WorkspaceConsoleShell
         role={role}
+        permissions={permissions}
         organizationId={organizationId}
         membershipUnavailable={membershipUnavailable}
       >

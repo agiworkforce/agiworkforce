@@ -66,7 +66,12 @@ import {
   useResponsiveLayout,
 } from '@/src/shared/hooks/useResponsiveLayout';
 import { contentColumn } from '@/src/shared/layout/contentColumn';
-import { isLibraryManagedAsset, type LibraryAsset, type LibraryScope } from './libraryClient';
+import {
+  holdLibraryFileForChat,
+  isLibraryManagedAsset,
+  type LibraryAsset,
+  type LibraryScope,
+} from './libraryClient';
 import { useLibraryThumbnail } from './useLibraryThumbnail';
 import { useLargeTextRows } from '@/src/shared/hooks/useLargeTextRows';
 import { useLibraryAssets } from './useLibraryAssets';
@@ -615,6 +620,7 @@ export function LibraryScreen({
         void addProjectSourceToChat(asset);
         return;
       }
+      holdLibraryFileForChat(asset.id);
       stageComposerAttachments('new-chat', [
         {
           id: `library-${asset.id}`,

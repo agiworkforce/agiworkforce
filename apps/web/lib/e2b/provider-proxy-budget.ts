@@ -1,7 +1,7 @@
 import 'server-only';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
-import { getPlanCodeHarnessDailyCeilingCents } from '@agiworkforce/types';
+import { MICROUSD_PER_USD, getPlanCodeHarnessDailyCeilingCents } from '@agiworkforce/types';
 import { logger } from '@/lib/logger';
 
 export const CODE_HARNESS_QUOTA_FEATURE = 'code_harness';
@@ -9,6 +9,7 @@ export const CODE_HARNESS_IDEMPOTENCY_PREFIX = 'code-proxy:';
 export const CODE_HARNESS_DAILY_CEILING_CODE = 'code_harness_daily_ceiling_reached';
 
 const CEILING_WINDOW = '24 hours';
+const MICROUSD_PER_CENT = MICROUSD_PER_USD / 100;
 
 /**
  * Spend the coding harness has already committed in the rolling window.
@@ -16,14 +17,20 @@ const CEILING_WINDOW = '24 hours';
  * Finalized rows carry the settled amount; a row still holding a lease carries
  * only its estimate, and counting that estimate is what stops a burst of
  * concurrent sessions from each passing a ceiling check that none of them has
- * yet been charged against. A declined row never reached the provider.
+ * yet been charged against. A declined row never reached the provider. A call the
+ * proxy cut off costs the customer nothing, but the provider may bill it, so what
+ * the company absorbed for it counts here: repeating it must reach the ceiling.
  */
 export async function getCodeHarnessDailySpendCents(
   db: DatabaseAdapter,
   userId: string,
 ): Promise<number> {
   const rows = await db.query<{ spent_cents: number | string | null }>(
-    `select coalesce(sum(coalesce(actual_cost_cents, estimated_cost_cents)), 0)::bigint as spent_cents
+    `select coalesce(
+              sum(coalesce(actual_cost_cents, estimated_cost_cents))
+                + ceil(sum(absorbed_cost_microusd) / ${MICROUSD_PER_CENT}),
+              0
+            )::bigint as spent_cents
        from public.managed_usage_requests
       where user_id = $1
         and created_at >= now() - interval '${CEILING_WINDOW}'

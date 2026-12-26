@@ -422,6 +422,68 @@ describe('runCloudCodeAgentTurn', () => {
     expect(runner.runSharedExecutionTool).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['read_file', { path: '.env' }],
+    ['read_file', { path: './config/.aws/credentials' }],
+    ['read_file', { path: 'keys/id_rsa' }],
+    ['read_file', { path: 'config/credentials.json' }],
+    ['list_files', { path: '.ssh' }],
+    ['write_file', { path: 'app/.env.local', content: 'A=1' }],
+    ['edit_file', { path: ' .npmrc ', old_string: 'a', new_string: 'b' }],
+  ])('refuses %s on a credential file whatever the approval mode', async (toolName, args) => {
+    for (const approvalPolicy of [
+      'ask_every_time',
+      'auto_approve_read_only',
+      'autonomous',
+    ] as const) {
+      const runner = runnerStub();
+      const result = await runCloudCodeAgentTurn({
+        ...baseInput,
+        approvalPolicy,
+        adapter: adapterFor([toolTurn('t1', toolName, args), textTurn('ok')]),
+        runner,
+      });
+      const blocks = result.messages.flatMap((m) =>
+        Array.isArray(m.content) ? m.content : [],
+      ) as ToolResultBlock[];
+      const refused = blocks.find((b) => b.type === 'tool_result' && b.isError);
+      expect(result.stopReason).toBe('done');
+      expect(String(refused?.content)).toContain('Refused: Reads or writes credential material.');
+      expect(runner.readFile).not.toHaveBeenCalled();
+      expect(runner.listFiles).not.toHaveBeenCalled();
+      expect(runner.runSharedExecutionTool).not.toHaveBeenCalled();
+    }
+  });
+
+  it.each([
+    '.env.example',
+    '.env.local.example',
+    'src/auth/credentials.ts',
+    'src/credentials/index.ts',
+    'src/env.ts',
+  ])('still reads %s, which holds no credentials', async (path) => {
+    const runner = runnerStub();
+    await runCloudCodeAgentTurn({
+      ...baseInput,
+      approvalPolicy: 'autonomous',
+      adapter: adapterFor([toolTurn('t1', 'read_file', { path }), textTurn('ok')]),
+      runner,
+    });
+    expect(runner.readFile).toHaveBeenCalledWith(path);
+  });
+
+  it('still lists a source folder named credentials', async () => {
+    const runner = runnerStub();
+    const path = 'src/app/settings/credentials';
+    await runCloudCodeAgentTurn({
+      ...baseInput,
+      approvalPolicy: 'autonomous',
+      adapter: adapterFor([toolTurn('t1', 'list_files', { path }), textTurn('ok')]),
+      runner,
+    });
+    expect(runner.listFiles).toHaveBeenCalled();
+  });
+
   it('reports a missing required argument back to the model as a tool error', async () => {
     const runner = runnerStub();
     const result = await runCloudCodeAgentTurn({

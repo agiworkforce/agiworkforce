@@ -3,12 +3,14 @@ type ModuleLibServerCronAuth = typeof import('@/lib/server/cron-auth');
 type ModuleLibServerNeonDb = typeof import('@/lib/server/neon-db');
 type ModuleLibSupportNotificationsDispatch = typeof import('@/lib/support/notifications/dispatch');
 type ModuleLibLogger = typeof import('@/lib/logger');
+type ModuleLibServerContentReportAlerts = typeof import('@/lib/server/content-report-alerts');
 
 const mocks = vi.hoisted(() => ({
   verifyCronRequest: vi.fn(),
   recordMissedDeadlines: vi.fn(),
   dispatchSupportNotifications: vi.fn(),
   purgeExpiredConversations: vi.fn(),
+  alertOverdueContentReports: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -27,6 +29,10 @@ vi.mock('@/lib/support/notifications/dispatch', async (importOriginal) => ({
 }));
 vi.mock('@/lib/support/conversation/retention', () => ({
   purgeExpiredConversations: mocks.purgeExpiredConversations,
+}));
+vi.mock('@/lib/server/content-report-alerts', async (importOriginal) => ({
+  ...(await importOriginal<ModuleLibServerContentReportAlerts>()),
+  alertOverdueContentReports: mocks.alertOverdueContentReports,
 }));
 vi.mock('@/lib/logger', async (importOriginal) => ({
   ...(await importOriginal<ModuleLibLogger>()),
@@ -49,6 +55,7 @@ beforeEach(() => {
     suppressed: 1,
     failed: 0,
   });
+  mocks.alertOverdueContentReports.mockResolvedValue(1);
   mocks.purgeExpiredConversations.mockResolvedValue({ conversations: 4, cases: 1, skipped: [] });
 });
 
@@ -74,6 +81,7 @@ describe('GET /api/cron/expire-support-handoffs', () => {
       suppressed: 1,
       failed: 0,
       purged: { conversations: 4, cases: 1, skipped: [] },
+      overdueContentReports: 1,
     });
     expect(mocks.recordMissedDeadlines.mock.invocationCallOrder[0]).toBeLessThan(
       mocks.dispatchSupportNotifications.mock.invocationCallOrder[0] as number,
@@ -87,5 +95,13 @@ describe('GET /api/cron/expire-support-handoffs', () => {
 
     expect(response.status).toBe(500);
     expect(await response.json()).toEqual({ error: 'Internal server error' });
+  });
+
+  it('still alerts about overdue content reports when a support step fails', async () => {
+    mocks.dispatchSupportNotifications.mockRejectedValue(new Error('outbox down'));
+
+    expect((await GET(req())).status).toBe(500);
+
+    expect(mocks.alertOverdueContentReports).toHaveBeenCalledTimes(1);
   });
 });

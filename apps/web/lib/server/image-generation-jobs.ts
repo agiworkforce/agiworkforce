@@ -658,13 +658,123 @@ export async function closeExhaustedImageGenerationJob(input: {
   return job;
 }
 
-/** True while another attempt can still run, which is what "Try again" needs. */
+/**
+ * An open job no attempt can still finish: its claim has lapsed, or nothing
+ * claimed it for as long as a claim lasts.
+ */
+export const ABANDONED_IMAGE_JOB = `status in ('queued', 'processing')
+        and terminal_at is null
+        and coalesce(
+              claim_expires_at,
+              updated_at + make_interval(secs => ${IMAGE_JOB_CLAIM_SECONDS})
+            ) <= now()`;
+
+/**
+ * Close a job whose attempt was interrupted and which nothing here can run
+ * again, because the images it was given were never stored.
+ */
+export async function closeAbandonedImageGenerationJob(input: {
+  db: DatabaseAdapter;
+  jobId: string;
+  userId: string;
+  publicError: string;
+  billingOutcome: 'released' | null;
+  billingSettlementStatus: 'succeeded' | 'pending' | 'terminal' | null;
+}): Promise<ImageGenerationJob | null> {
+  const job = await queryJob(
+    input.db,
+    `update public.image_generation_jobs
+        set status = 'failed',
+            retryable = false,
+            public_error = left($3, 500),
+            billing_outcome = $4,
+            billing_settlement_status = $5,
+            claim_token = null,
+            claim_expires_at = null,
+            terminal_at = now(),
+            updated_at = now()
+      where id = $1
+        and user_id = $2
+        and cancel_requested_at is null
+        and ${ABANDONED_IMAGE_JOB}
+      returning ${JOB_COLUMNS}`,
+    [
+      input.jobId,
+      input.userId,
+      input.publicError,
+      input.billingOutcome,
+      input.billingSettlementStatus,
+    ],
+  );
+  if (job) reportImageGeneration(job, 'failed');
+  return job;
+}
+
+/**
+ * Failed jobs left waiting for "Try again" whose reservation can no longer
+ * cover another attempt. Reads across accounts, so it is for the sweeps only.
+ */
+export async function listUnresumedImageFailures(
+  db: DatabaseAdapter,
+  limit: number,
+): Promise<ImageGenerationJob[]> {
+  const rows = await db.query<ImageGenerationJobRow>(
+    `select ${JOB_COLUMNS}
+       from public.image_generation_jobs
+      where status = 'failed'
+        and terminal_at is null
+        and (user_id, idempotency_key) in (
+          select request.user_id, request.idempotency_key
+            from public.managed_usage_requests request
+           where request.status in ('reserving', 'reserved', 'provider_started')
+             and request.lease_expires_at <= now() + make_interval(secs => $1)
+        )
+      order by created_at
+      limit $2`,
+    [IMAGE_JOB_CLAIM_SECONDS, limit],
+  );
+  return rows.map(mapImageGenerationJob);
+}
+
+/** Close a reported failure the person never resumed, keeping the reason they were given. */
+export async function closeUnresumedImageFailure(input: {
+  db: DatabaseAdapter;
+  jobId: string;
+  userId: string;
+  billingOutcome: 'released' | null;
+  billingSettlementStatus: 'succeeded' | 'pending' | 'terminal' | null;
+}): Promise<ImageGenerationJob | null> {
+  const job = await queryJob(
+    input.db,
+    `update public.image_generation_jobs
+        set retryable = false,
+            billing_outcome = $3,
+            billing_settlement_status = $4,
+            terminal_at = now(),
+            updated_at = now()
+      where id = $1
+        and user_id = $2
+        and status = 'failed'
+        and terminal_at is null
+      returning ${JOB_COLUMNS}`,
+    [input.jobId, input.userId, input.billingOutcome, input.billingSettlementStatus],
+  );
+  if (job) reportImageGeneration(job, 'failed');
+  return job;
+}
+
+/**
+ * True while another attempt can still run, which is what "Try again" needs.
+ * Every attempt runs on the first one's reservation, so none can start once
+ * that reservation's lease is over.
+ */
 export function isImageGenerationJobRetryable(job: ImageGenerationJob): boolean {
   return (
     job.status === 'failed' &&
     job.retryable &&
     job.terminalAt === null &&
     job.cancelRequestedAt === null &&
-    job.attempts < job.maxAttempts
+    job.attempts < job.maxAttempts &&
+    Date.parse(job.createdAt) + IMAGE_JOB_LEASE_SECONDS * 1_000 > Date.now()
   );
 }

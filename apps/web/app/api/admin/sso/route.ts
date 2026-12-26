@@ -19,6 +19,7 @@ import {
   rawAttributeMapping,
 } from '@/lib/server/sso/idp-metadata';
 import {
+  authorizeSSORead,
   authorizeSSORequest,
   requireOrgRole,
   ssoErrorResponse,
@@ -110,23 +111,14 @@ export async function GET(request: NextRequest): Promise<Response> {
   const rateLimitResponse = await withRateLimit(request, 'default');
   if (rateLimitResponse) return rateLimitResponse;
 
-  const { principal, response } = await authorizeSSORequest(request, ENDPOINT);
+  const orgId = new URL(request.url).searchParams.get('orgId');
+  const { principal, response } = orgId
+    ? await authorizeSSORead(request, ENDPOINT, orgId)
+    : await authorizeSSORequest(request, ENDPOINT);
   if (!principal) return response;
-
-  const { searchParams } = new URL(request.url);
-  const orgId = searchParams.get('orgId');
 
   try {
     if (orgId) {
-      const forbidden = await requireOrgRole(
-        principal,
-        orgId,
-        ['owner', 'admin'],
-        ENDPOINT,
-        'list-sso-connections',
-      );
-      if (forbidden) return forbidden;
-
       const rows = await principal.db.query<SSOConnectionRow>(
         `select ${SSO_CONNECTION_SELECT_COLUMNS} from sso_connections where organization_id = $1 order by created_at desc`,
         [orgId],

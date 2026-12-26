@@ -60,7 +60,7 @@ export function GuestAgeStep({ focusOnMount, onChecked }: GuestAgeStepProps) {
           id={fieldId}
           type="text"
           inputMode="numeric"
-          pattern="[0-9]*"
+          pattern="\p{Nd}*"
           maxLength={3}
           autoComplete="off"
           aria-required

@@ -61,10 +61,11 @@ A 429 does not always mean "try again in a moment". Read `error.code` first.
 | `flagship_weekly_limit_reached`                                   | You used this week's share for proprietary models.                        | Use the model in `alternative_model` when it is present, or stop until `resets_at`.      |
 | `platform_daily_limit_reached`                                    | New work on your plan is paused for the rest of the day, in UTC.          | Stop until the next day.                                                                 |
 | `project_spend_limit_reached`                                     | The project your key belongs to reached the monthly limit you set for it. | Stop. Raise the limit in the [developer console](/developers), or wait until `reset_at`. |
+| `project_spend_limit_held`                                        | Requests still running could use the rest of that project's limit.        | Wait for `Retry-After`, then send it again.                                              |
 
 `project_spend_limit_reached` is the one that surprises people: it has the same status as a rate limit, and no short wait clears it. Chat completions, route previews and transcriptions with a key from that project are refused until the limit is raised or the month ends.
 
-OpenAI's libraries retry a 429 on their own a few times. That is right for a rate limit and wasted on the others, so check the code before you add retries of your own.
+OpenAI's libraries retry a 429 on their own a few times. That is right for a limit that clears in a moment and wasted on the others, so check the code before you add retries of your own.
 
 ## Codes you can act on
 
@@ -94,13 +95,13 @@ New codes are added over time. When you meet one you do not know, follow its sta
 
 If you reuse a key, one of these 409 codes tells you what became of the first request:
 
-| Code                      | What it means                                       | What to do                                                            |
-| ------------------------- | --------------------------------------------------- | --------------------------------------------------------------------- |
-| `idempotency_in_progress` | The first request is still running.                 | Wait for it. Do not send another.                                     |
-| `idempotency_replay`      | The first request has already ended, well or badly. | The answer is not sent twice. Use a new key if you want to ask again. |
-| `idempotency_conflict`    | The key was used before with a different body.      | Use a new key.                                                        |
+| Code                      | What it means                                                     | What to do                                                      |
+| ------------------------- | ----------------------------------------------------------------- | --------------------------------------------------------------- |
+| `idempotency_in_progress` | The first request is still running.                               | Wait for it. Do not send another.                               |
+| `idempotency_replay`      | The first request already finished, or how it ended is not known. | The answer cannot be fetched again. Use a new key to ask again. |
+| `idempotency_conflict`    | The key was used before with a different body.                    | Use a new key.                                                  |
 
-So a request refused by a rate limit can go out again with the same key, while one that reached a model and then failed may need a new one. You can look up what the request cost by its key: see [Retries and cost](/docs/api/openai-sdks#retries-and-cost).
+So after a rate limit or a 5xx, send the same key and the same body again: a request that failed runs as a new attempt, and the model's work on it is not charged. Web searches and sandbox time that ran before the failure are charged. You can look up what the model's work cost by its key: see [Retries and cost](/docs/api/openai-sdks#retries-and-cost).
 
 ## Errors in the middle of a stream
 

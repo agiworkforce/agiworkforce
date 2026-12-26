@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 type ScanModule0 = typeof import('@/lib/logger');
 type ScanModule1 = typeof import('@/lib/cors');
 type ScanModule2 = typeof import('@/lib/services/managed-usage-request-service');
@@ -61,6 +61,7 @@ vi.mock('../lib/assistant-turn-persistence', async (importOriginal) => ({
 
 import { buildAdapterStreamResponse } from '../lib/stream-transform';
 import { persistAssistantTurn } from '../lib/assistant-turn-persistence';
+import { finalizeManagedUsageRequest } from '@/lib/services/managed-usage-request-service';
 import type { ProcessedRequest } from '../lib/request-processor';
 import { SAFETY_DECLINED_ANSWER, type StreamChunk } from '@agiworkforce/types';
 import { parseInteractiveCardDelta } from '@agiworkforce/cloud-contracts';
@@ -467,5 +468,68 @@ describe('buildAdapterStreamResponse, the finish reason stored with the turn', (
     expect(stored).not.toHaveProperty('finishReason');
     // A Stop and a dropped connection look the same here, so neither is a failure.
     expect(stored).not.toHaveProperty('streamError');
+  });
+});
+
+describe('buildAdapterStreamResponse, a paid turn whose settlement write fails', () => {
+  const paid = (): ProcessedRequest => ({
+    ...makeProcessed(),
+    managedUsage: {
+      db: {} as never,
+      userId: 'user-1',
+      idempotencyKey: 'settlement-write-fails',
+      requestHash: 'a'.repeat(64),
+      leaseToken: 'lease-settlement-write-fails',
+      estimatedCostCents: 5,
+    },
+  });
+
+  beforeEach(() => {
+    vi.mocked(finalizeManagedUsageRequest).mockRejectedValue(new Error('the ledger is down'));
+  });
+
+  afterEach(() => {
+    vi.mocked(finalizeManagedUsageRequest).mockReset();
+  });
+
+  it('still stores the whole answer and ends the stream', async () => {
+    const { body, persisted } = await run(
+      [
+        { type: 'text-delta', delta: 'The complete answer.' },
+        { type: 'usage', inputTokens: 10, outputTokens: 20 },
+        { type: 'stop', reason: 'end_turn' },
+      ],
+      paid(),
+    );
+
+    expect(finalizeManagedUsageRequest).toHaveBeenCalled();
+    expect(body.trimEnd().endsWith('data: [DONE]')).toBe(true);
+    expect(persisted).toEqual([
+      expect.objectContaining({ content: 'The complete answer.', truncated: false }),
+    ]);
+  });
+
+  it('still stores what arrived before the reader left', async () => {
+    async function* stalled(): AsyncIterable<StreamChunk> {
+      yield { type: 'text-delta', delta: 'The first half' };
+      await new Promise(() => undefined);
+    }
+    const response = await buildAdapterStreamResponse(
+      makeRequest() as never,
+      stalled(),
+      paid(),
+      'user-1',
+      Date.now(),
+      'legacy-web',
+    );
+    const reader = response.body!.getReader();
+    await reader.read();
+    await reader.cancel().catch(() => undefined);
+
+    expect(mockPersistAssistantTurn).toHaveBeenCalledTimes(1);
+    expect(mockPersistAssistantTurn.mock.calls[0]?.[0].snapshot).toMatchObject({
+      content: 'The first half',
+      truncated: true,
+    });
   });
 });

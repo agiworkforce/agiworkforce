@@ -39,6 +39,16 @@ private business archive.
 ## Plan allowances
 
 The 5-hour and weekly figures are rolling sums over the trailing 5 and 168 hours, not fixed periods.
+A window is said to reset when half of what counts against it has left (`halfUsedAt` in
+`apps/web/lib/server/rolling-usage.ts`): the first small message of the week leaving frees almost
+nothing, and waiting until all of it has left would keep people away from usage they already have.
+
+A seat keeps its allowance when it changes hands. A new member starts with a full one until everyone
+the Team subscription funds in the period, people who left included, has used twice what its seats
+include; from then on people who joined in that period wait for the next one or use credits of their
+own (`managed_usage_organization_admission_microusd`, 0500). A plan that ends early, by a refund, a
+lost dispute or a cancellation, closes its usage period at once, and bought and given credits move to
+the period open next (`end_plan_credit_period`, 0500).
 
 The numbers are `MANAGED_USAGE_LIMITS` in `packages/contracts/types/src/managed-usage-limits.ts`, one row
 for each plan, and are not copied here. The rules behind them:

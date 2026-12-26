@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
 
 import { Spinner } from '@agiworkforce/ui';
 
@@ -11,6 +11,8 @@ import {
   TICKET_STATUS_LABEL,
   type SupportTicketThread,
 } from '@agiworkforce/cloud-contracts/support';
+import { readProductIncidentOpen } from '@/lib/client/product-incident';
+import { CONTACT_EMAIL, contactMailto } from '@/lib/legal-constants';
 import { toUserMessage } from '@/lib/user-error-message';
 
 import {
@@ -18,6 +20,7 @@ import {
   AUTH_HINT_CLASS,
   AUTH_INPUT_CLASS,
   AUTH_LABEL_CLASS,
+  AUTH_LINK_CLASS,
   AUTH_PRIMARY_BUTTON_CLASS,
   AUTH_QUIET_BUTTON_CLASS,
   AUTH_TEXTAREA_CLASS,
@@ -61,7 +64,18 @@ function AppealThread({ appeal }: { appeal: SupportTicketThread }) {
   );
 }
 
-export function SuspensionAppeal({ signedIn }: { signedIn: boolean }) {
+function ContactLink() {
+  return (
+    <a href={contactMailto()} className={AUTH_LINK_CLASS}>
+      {CONTACT_EMAIL}
+    </a>
+  );
+}
+
+type SuspensionAppealProps =
+  { signedIn: true; emailDeliverable?: never } | { signedIn: false; emailDeliverable: boolean };
+
+export function SuspensionAppeal({ signedIn, emailDeliverable }: SuspensionAppealProps) {
   const emailId = useId();
   const messageId = useId();
   const [load, setLoad] = useState<LoadState>(
@@ -70,7 +84,7 @@ export function SuspensionAppeal({ signedIn }: { signedIn: boolean }) {
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
   const [sending, setSending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ReactNode>(null);
   const [received, setReceived] = useState(false);
   const [sessionEnded, setSessionEnded] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
@@ -111,8 +125,16 @@ export function SuspensionAppeal({ signedIn }: { signedIn: boolean }) {
   if (received) {
     return (
       <p role="status" className={AUTH_HINT_CLASS}>
-        If that address belongs to a suspended account, your appeal is recorded and a receipt with
-        its reference is on its way there. Replies come to the same address.
+        {signedIn ? (
+          'If that address belongs to a suspended account, your appeal is recorded. Sign in again to read replies.'
+        ) : emailDeliverable ? (
+          'If that address belongs to a suspended account, your appeal is recorded and a receipt with its reference is on its way there. Replies come to the same address.'
+        ) : (
+          <>
+            If that address belongs to a suspended account, your appeal is recorded. We cannot send
+            email right now, so please also write to <ContactLink /> from the same address.
+          </>
+        )}
       </p>
     );
   }
@@ -134,9 +156,24 @@ export function SuspensionAppeal({ signedIn }: { signedIn: boolean }) {
       const next = await submitSuspensionAppeal(
         asksForEmail ? { message: trimmed, email: email.trim() } : { message: trimmed },
       );
+      if (next) {
+        setMessage('');
+        setLoad({ kind: 'ready', appeal: next });
+        return;
+      }
+      // A signed-out appeal is accepted before it is written, so during an incident
+      // the answer does not show that it was kept.
+      if (await readProductIncidentOpen()) {
+        setError(
+          <>
+            We are having a problem right now, so your appeal may not have been recorded. Write to{' '}
+            <ContactLink /> from the same address, or send this again later.
+          </>,
+        );
+        return;
+      }
       setMessage('');
-      if (next) setLoad({ kind: 'ready', appeal: next });
-      else setReceived(true);
+      setReceived(true);
     } catch (cause) {
       if (!asksForEmail && needsAccountEmail(cause)) {
         setSessionEnded(true);

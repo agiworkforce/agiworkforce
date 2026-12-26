@@ -32,10 +32,15 @@ jest.mock('../src/features/schedules/components/ScheduleRunHistory', () => {
   return { ScheduleRunHistory: () => <Text>Run on Nov 14</Text> };
 });
 
-import { SCHEDULE_PAUSED_CHAT_REMOVED_NOTICE } from '@agiworkforce/cloud-contracts';
+import {
+  SCHEDULE_APPROVAL_WITH_TRIGGERS_NOTE,
+  SCHEDULE_PAUSED_CHAT_REMOVED_NOTICE,
+  SCHEDULE_PAUSED_EVENT_APPROVAL_NOTICE,
+  SCHEDULE_RUN_REPLAYED_NOTICE,
+} from '@agiworkforce/cloud-contracts';
 import * as service from '../src/features/schedules/service';
 import { ScheduleCard } from '../src/features/schedules/components/ScheduleCard';
-import type { Schedule } from '../src/features/schedules/store';
+import type { Schedule, ScheduleRun } from '../src/features/schedules/store';
 import { DEFAULT_AUTO_MODE_ID } from '../lib/models';
 import { getManagedDisplayName } from '../src/features/model-picker/service';
 
@@ -187,6 +192,18 @@ describe('Schedule card controls', () => {
     expect(screen.queryByText('Resume this schedule to run it now.')).toBeNull();
   });
 
+  it('says what happens to new events while a run started by one waits for approval', () => {
+    renderCard({ ...PAUSED, recurrence: 'event', pausedReason: 'approval_required' });
+
+    expect(screen.getByText(SCHEDULE_PAUSED_EVENT_APPROVAL_NOTICE)).toBeTruthy();
+  });
+
+  it('says the same for the triggers of a timed schedule', () => {
+    renderCard({ ...PAUSED, pausedReason: 'approval_required' });
+
+    expect(screen.getByText(SCHEDULE_APPROVAL_WITH_TRIGGERS_NOTE, { exact: false })).toBeTruthy();
+  });
+
   it('says in one line that the schedule paused because its chat was removed', () => {
     renderCard({ ...PAUSED, pausedReason: 'chat_removed' });
 
@@ -261,6 +278,20 @@ describe('Schedule card controls', () => {
     flushTimers();
 
     expect(onDelete).toHaveBeenCalledWith('schedule-1');
+  });
+
+  it('says no new run started when the server answers with the earlier one', async () => {
+    const start = jest.spyOn(service, 'triggerScheduleNow').mockResolvedValue({
+      run: { id: 'run-1' } as ScheduleRun,
+      replay: true,
+    });
+    renderCard(ACTIVE);
+    openMenu();
+    fireEvent.press(screen.getByLabelText('Run now'));
+    flushTimers();
+
+    expect(await screen.findByText(SCHEDULE_RUN_REPLAYED_NOTICE)).toBeTruthy();
+    expect(start).toHaveBeenCalledTimes(1);
   });
 
   it('starts a run from Run now in the menu and shows the failure under the card', async () => {

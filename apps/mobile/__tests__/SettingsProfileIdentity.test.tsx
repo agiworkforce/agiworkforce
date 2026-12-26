@@ -142,6 +142,9 @@ function signInWithPhoto(imageUrl: string | null) {
   mockClerkState.isLoaded = true;
 }
 
+const ONE_PIXEL_PNG =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+
 describe('PAR-M43, profile photo', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -205,7 +208,7 @@ describe('PAR-M43, profile photo', () => {
     signInWithPhoto(null);
     mockLaunchImageLibraryAsync.mockResolvedValue({
       canceled: false,
-      assets: [{ uri: 'file:///tmp/pick.jpg', base64: 'QUJD', mimeType: 'image/png' }],
+      assets: [{ uri: 'file:///tmp/pick.jpg', base64: ONE_PIXEL_PNG, mimeType: 'image/png' }],
     });
 
     const { getByLabelText } = render(<AccountScreen />);
@@ -216,7 +219,7 @@ describe('PAR-M43, profile photo', () => {
 
     await waitFor(() => expect(mockSetProfileImage).toHaveBeenCalledTimes(1));
     expect(mockSetProfileImage).toHaveBeenCalledWith({
-      file: 'data:image/png;base64,QUJD',
+      file: `data:image/png;base64,${ONE_PIXEL_PNG}`,
     });
     expect(api.patch).toHaveBeenCalledWith('/api/me', {
       avatar_url: 'https://img.clerk.example/updated.jpg',
@@ -230,7 +233,7 @@ describe('PAR-M43, profile photo', () => {
     signInWithPhoto(null);
     mockLaunchImageLibraryAsync.mockResolvedValue({
       canceled: false,
-      assets: [{ uri: 'file:///tmp/pick.jpg', base64: 'QUJD', mimeType: 'image/jpeg' }],
+      assets: [{ uri: 'file:///tmp/pick.jpg', base64: ONE_PIXEL_PNG, mimeType: 'image/png' }],
     });
     jest.spyOn(api, 'patch').mockRejectedValueOnce(new Error('unavailable'));
     const alert = jest.spyOn(Alert, 'alert').mockImplementation();
@@ -249,7 +252,7 @@ describe('PAR-M43, profile photo', () => {
     signInWithPhoto(null);
     mockLaunchImageLibraryAsync.mockResolvedValue({
       canceled: false,
-      assets: [{ uri: 'file:///tmp/pick.jpg', base64: 'QUJD', mimeType: 'image/jpeg' }],
+      assets: [{ uri: 'file:///tmp/pick.jpg', base64: ONE_PIXEL_PNG, mimeType: 'image/png' }],
     });
     mockSetProfileImage.mockImplementationOnce(async () => {
       invalidateCloudAccount();
@@ -261,6 +264,59 @@ describe('PAR-M43, profile photo', () => {
     await act(async () => fireEvent.press(getByLabelText('Change profile photo')));
 
     expect(api.patch).not.toHaveBeenCalled();
+  });
+
+  it('uploads the photo without the place and camera written in it', async () => {
+    signInWithPhoto(null);
+    const ascii = (text: string) => Array.from(text, (character) => character.charCodeAt(0));
+    const segment = (marker: number, payload: number[]) => [
+      0xff,
+      marker,
+      0,
+      payload.length + 2,
+      ...payload,
+    ];
+    const photo = String.fromCharCode(
+      0xff,
+      0xd8,
+      ...segment(0xe1, [...ascii('Exif'), 0, 0, ...ascii('MM GPS 37.46N Pixel')]),
+      ...segment(0xc0, [8, 0, 1, 0, 1, 1, 0x11, 0]),
+      ...segment(0xda, [1, 1, 0, 0, 0x3f, 0]),
+      ...ascii('pixels'),
+      0xff,
+      0xd9,
+    );
+    mockLaunchImageLibraryAsync.mockResolvedValue({
+      canceled: false,
+      assets: [{ uri: 'file:///tmp/pick.jpg', base64: btoa(photo), mimeType: 'image/jpeg' }],
+    });
+
+    const { getByLabelText } = render(<AccountScreen />);
+    await act(async () => fireEvent.press(getByLabelText('Change profile photo')));
+
+    const sent = String(mockSetProfileImage.mock.calls[0]?.[0].file);
+    expect(sent).toMatch(/^data:image\/jpeg;base64,/);
+    const bytes = atob(sent.slice(sent.indexOf(',') + 1));
+    expect(bytes).toContain('pixels');
+    expect(bytes).not.toMatch(/Exif|GPS|Pixel/);
+  });
+
+  it('uploads nothing when the place and camera cannot be removed', async () => {
+    signInWithPhoto(null);
+    mockLaunchImageLibraryAsync.mockResolvedValue({
+      canceled: false,
+      assets: [{ uri: 'file:///tmp/pick.jpg', base64: 'QUJD', mimeType: 'image/jpeg' }],
+    });
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation();
+
+    const { getByLabelText } = render(<AccountScreen />);
+    await act(async () => fireEvent.press(getByLabelText('Change profile photo')));
+
+    expect(mockSetProfileImage).not.toHaveBeenCalled();
+    expect(alert).toHaveBeenCalledWith(
+      'Photo unavailable',
+      expect.stringContaining('location data'),
+    );
   });
 
   it('writes nothing when the picker is cancelled', async () => {

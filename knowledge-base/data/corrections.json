@@ -2004,6 +2004,292 @@
      "to": [
       "Voice, images and video are managed-cloud features served by the web app's API routes. Live voice, dictation and read-aloud use the voice routes. Images use durable jobs polled by id. Video uses a durable workflow polled by id. Free gets a monthly pool of voice minutes and a capped daily offer of images and videos from a separate free-quota route. Paid image generation starts at Premium. Video belongs to Ultra and Enterprise, and is off since 2026-12-22 because no video model is served. Mobile dictation runs on the device. No run is recorded."
      ]
+    },
+    {
+     "from": [
+      "**Billing in one-minute blocks.** `LIVE_VOICE_BLOCK_SECONDS` is 60. Paid plans reserve one block at start and extend block by block through `POST /api/voice/live/sessions/{sessionId}/extend`. The session settles on close at what it used, capped at what was reserved. A session with no check-in for `LIVE_VOICE_LEASE_SECONDS` (600) counts as abandoned and a sweep closes and settles it. [code] (apps/web/lib/voice/live-voice-billing.ts:20, :28; apps/web/app/api/voice/live/sessions/lib/voice-session-settlement.ts)"
+     ],
+     "to": [
+      "**Billing in one-minute blocks.** `LIVE_VOICE_BLOCK_SECONDS` is 60. Paid plans reserve one block at start and extend block by block through `POST /api/voice/live/sessions/{sessionId}/extend`. That route refuses a block asked for long before it is needed, so the server is always listening while a call is funded. While a call runs, the server listens to it over the provider's sideband and stores what the backend spends, reply by reply, with the model that ran it (`voice_sessions.backend_usage`). Spend above the per-minute allowance raises the hold under the same usage limits as chat, and the call ends when that is refused. A Free call ends when its backend has cost more than the month's voice minutes would. The session settles once the provider has ended it and reported what a reply still being written used. It is charged for the minutes and the backend use that the server counted, each reply at its own model's rates. The browser's own report adds only what the server did not hear, and never charges past what was reserved. A session with no check-in for `LIVE_VOICE_LEASE_SECONDS` (600) counts as abandoned and a sweep closes and settles it. [code] (apps/web/lib/voice/live-voice-billing.ts; apps/web/app/api/voice/live/sessions/lib/{voice-session-meter,voice-session-schedule,voice-session-reconcile,voice-session-settlement}.ts)"
+     ]
+    },
+    {
+     "from": [
+      "Other session routes: `GET /api/voice/live/sessions/active` (resume a session, optional history), `POST .../{sessionId}/settings` (voice, language, pace), `POST .../{sessionId}/tools` (run a tool call the voice model asked for, with approval handling and an audit event), `POST .../{sessionId}/close`. [code] (apps/web/app/api/voice/live/sessions/**/route.ts)"
+     ],
+     "to": [
+      "Other session routes: `GET /api/voice/live/sessions/active` (resume a session, optional history), `POST .../{sessionId}/settings` (voice, language, pace), `POST .../{sessionId}/backend` (move a running call to another backend model), `POST .../{sessionId}/tools` (run a tool call the voice model asked for, with approval handling and an audit event), `POST .../{sessionId}/close`. [code] (apps/web/app/api/voice/live/sessions/**/route.ts)"
+     ]
+    },
+    {
+     "from": [
+      "The job runs up to 3 attempts (`IMAGE_JOB_MAX_ATTEMPTS`). One reservation covers all attempts, so a retry costs nothing extra. [code] (apps/web/lib/server/image-generation-jobs.ts:84-86)"
+     ],
+     "to": [
+      "The job runs up to 3 attempts (`IMAGE_JOB_MAX_ATTEMPTS`). One reservation covers all attempts, so a retry costs nothing extra. A failed job nobody tries again keeps its reservation for the hour a retry is offered, then `recover-reservations` releases it at zero and closes the job. [code] (apps/web/lib/server/image-generation-jobs.ts; `releaseUnresumedImageFailures` in apps/web/app/api/media/image/lib/image-job-executor.ts)"
+     ]
+    },
+    {
+     "from": [
+      "| `/api/media/image/status?job_id=` | GET | Snapshot of a durable image job | Owner only. A due job is re-driven after the response. Rate bucket `image-generation`. |"
+     ],
+     "to": [
+      "| `/api/media/image/status?job_id=` or `?idempotency_key=` | GET | Snapshot of a durable image job | Owner only. A job whose attempt was interrupted is re-driven after the response, or closed when its images were not stored; a failed one waits for the person. Rate bucket `image-status`. |"
+     ]
+    },
+    {
+     "from": [
+      "| `/api/media/image/retry` | POST | Retry a failed retryable job | 409 `image_job_not_retryable` when attempts are used up. |"
+     ],
+     "to": [
+      "| `/api/media/image/retry` | POST | Retry a failed retryable job | 409 `image_job_not_retryable` when the attempts are used up or the hour a retry is offered is over. |"
+     ]
+    },
+    {
+     "from": [
+      "Client polling cadence: web video every 5 s for up to 5 min; mobile image every 2 s for up to 170 s; mobile and Chrome video constants 5 s and 5 min. [code] (apps/web/lib/hooks/useMediaGeneration.ts:94-95; apps/mobile/src/features/image/services/imagegen.ts:36-37; apps/mobile/src/features/video/services/videogen.ts:49-50; apps/extension/src/features/cloud-bridge/videoGenerationClient.ts:11-12)"
+     ],
+     "to": [
+      "Client polling cadence: web image every 3 s for up to 5 min, only when its own request ended without an answer; web video every 5 s for up to 5 min; mobile image every 2 s for up to 85 checks; mobile video every 5 s for up to 60 checks; Chrome video every 5 s for up to 5 min. The phone counts checks and not time, because a locked phone makes none. [code] (apps/web/lib/hooks/useMediaGeneration.ts; apps/mobile/src/features/image/services/imagegen.ts; apps/mobile/src/features/video/services/videogen.ts; apps/mobile/src/features/media/watchMediaJob.ts; apps/extension/src/features/cloud-bridge/videoGenerationClient.ts:11-12)"
+     ]
+    },
+    {
+     "from": [
+      "| Live voice extend, close, settings, tools, active | `apps/web/app/api/voice/live/sessions/[sessionId]/{extend,close,settings,tools}/route.ts`, `.../active/route.ts` | [code] |",
+      "| Live voice store, budget, settlement, context | `apps/web/app/api/voice/live/sessions/lib/{voice-session-store,voice-session-budget,voice-session-settlement,live-voice-context}.ts` | [code] |"
+     ],
+     "to": [
+      "| Live voice extend, close, settings, backend, tools, active | `apps/web/app/api/voice/live/sessions/[sessionId]/{extend,close,settings,backend,tools}/route.ts`, `.../active/route.ts` | [code] |",
+      "| Live voice store, budget, backend meter, ending, settlement, context | `apps/web/app/api/voice/live/sessions/lib/{voice-session-store,voice-session-budget,voice-session-meter,voice-session-schedule,voice-session-reconcile,voice-session-settlement,live-voice-context}.ts` | [code] |"
+     ]
+    },
+    {
+     "from": [
+      "| Rate limits | `apps/web/lib/rate-limit.ts:384-412` | [code] |"
+     ],
+     "to": [
+      "| Rate limits | `apps/web/lib/rate-limit.ts` | [code] |"
+     ]
+    },
+    {
+     "from": [
+      "Tests that exist (not run for this page): `apps/web/app/api/voice/live/sessions/route.test.ts`, `.../lib/__tests__/voice-session-budget.test.ts`, `.../voice-session-settlement.test.ts`, `.../voice-session-store.test.ts`, `apps/web/app/api/voice/speech/__tests__/route.test.ts`, `apps/web/app/api/voice/transcribe/__tests__/route.kill-switch.test.ts`, `apps/web/app/api/media/route.test.ts`, `apps/web/app/api/media/availability/route.test.ts`, `apps/web/app/api/media/jobs/__tests__/route.test.ts`, `apps/web/__tests__/api/media-video-generate.test.ts`, `apps/web/lib/services/tier-unit-quota-service.test.ts`, `apps/web/app/api/models/free-quota/completions/route.test.ts`, `apps/web/lib/server/free-pools.test.ts`, `apps/mobile/__tests__/live-voice-session.test.ts`, `apps/mobile/__tests__/live-voice-authority.test.ts`, `apps/mobile/__tests__/imagegen-idempotency.test.ts`, `apps/mobile/__tests__/video-generation-cancel.test.ts`, `apps/extension-vscode/src/__tests__/dictationClient.test.ts`, `apps/extension/__tests__/voice-input.test.ts`, `apps/extension/__tests__/side-panel-media.test.ts`, e2e `apps/web/e2e/voice-live-probe.spec.ts`."
+     ],
+     "to": [
+      "Tests that exist (not run for this page): `apps/web/app/api/voice/live/sessions/route.test.ts`, `.../lib/__tests__/voice-session-budget.test.ts`, `.../voice-session-meter.live.test.ts`, `.../voice-session-settlement.test.ts`, `.../voice-session-store.test.ts`, `apps/web/app/api/voice/speech/__tests__/route.test.ts`, `apps/web/app/api/voice/transcribe/__tests__/route.kill-switch.test.ts`, `apps/web/app/api/media/route.test.ts`, `apps/web/app/api/media/availability/route.test.ts`, `apps/web/app/api/media/jobs/__tests__/route.test.ts`, `apps/web/__tests__/api/media-video-generate.test.ts`, `apps/web/lib/services/tier-unit-quota-service.test.ts`, `apps/web/app/api/models/free-quota/completions/route.test.ts`, `apps/web/lib/server/free-pools.test.ts`, `apps/mobile/__tests__/live-voice-session.test.ts`, `apps/mobile/__tests__/live-voice-authority.test.ts`, `apps/mobile/__tests__/imagegen-idempotency.test.ts`, `apps/mobile/__tests__/video-generation-cancel.test.ts`, `apps/extension-vscode/src/__tests__/dictationClient.test.ts`, `apps/extension/__tests__/voice-input.test.ts`, `apps/extension/__tests__/side-panel-media.test.ts`, e2e `apps/web/e2e/voice-live-probe.spec.ts`."
+     ]
+    },
+    {
+     "from": [
+      "| table:voice_sessions | One row per live session: provider session id, conversation, surface (web, mobile, desktop), voice, language, pace, active tools, last turn id, status (active or closed), close reason, timestamps | [code] (apps/web/app/api/voice/live/sessions/lib/voice-session-store.ts; migration apps/web/db/neon/0260_voice_sessions.sql) |"
+     ],
+     "to": [
+      "| table:voice_sessions | One row per live session: provider session id, conversation, surface (web, mobile, desktop), voice, language, pace, active tools, last turn id, status (active or closed), close reason, timestamps, and what the server counted of the backend for each reply (`backend_usage`) | [code] (apps/web/app/api/voice/live/sessions/lib/voice-session-store.ts; migrations apps/web/db/neon/0260_voice_sessions.sql, 0496_voice_sessions_backend_usage.sql) |"
+     ]
+    },
+    {
+     "from": [
+      "| table:image_generation_jobs | Durable image jobs: status, attempts (max 3), claim, lease, public error, cancel request, billing outcome, `temporary_chat` flag | [code] (apps/web/lib/server/image-generation-jobs.ts; migrations 0226, 0339) |"
+     ],
+     "to": [
+      "| table:image_generation_jobs | Durable image jobs: status, attempts (max 3), claim, lease, public error, cancel request, billing outcome, `temporary_chat` flag | [code] (apps/web/lib/server/image-generation-jobs.ts; migrations 0226, 0339, 0501) |"
+     ]
+    },
+    {
+     "from": [
+      "| table:video_generation_jobs | Durable video jobs: provider task, duration, status, cancellation, settlement and incident-alert state | [code] (apps/web/lib/server/video-generation-jobs.ts; migrations 0339, 0392) |"
+     ],
+     "to": [
+      "| table:video_generation_jobs | Durable video jobs: provider task, duration, status, cancellation, settlement and incident-alert state | [code] (apps/web/lib/server/video-generation-jobs.ts; migrations 0339, 0392, 0501) |"
+     ]
+    },
+    {
+     "from": [
+      "A background job kind `media-generation.image-attempt` is queued per image attempt, keyed by job id and attempt count, so a killed request still finishes. [code] (apps/web/app/api/media/image/lib/image-job-drive-queue.ts)"
+     ],
+     "to": [
+      "A background job kind `media-generation.image-attempt` is queued per image attempt, keyed by job id and attempt count, so a killed request still finishes, or its job is closed when nothing was stored to replay. It never retries an attempt that failed: the person was told it was not made or charged. [code] (apps/web/app/api/media/image/lib/image-job-drive-queue.ts, image-job-drain.ts)",
+      "",
+      "A job goes with its chat. When the chat is deleted for good, the job is marked `temporary_chat`, a finished one loses its prompt at once, and the temporary-chat purge deletes the row 30 days after it was made. A finished image job also loses its prompt when its last image is deleted. [code] (apps/web/db/neon/0501_media_prompts_follow_their_chat.sql; apps/web/app/api/cron/purge-temporary-chats/route.ts)"
+     ]
+    },
+    {
+     "from": [
+      "| Live voice block | 60 s; lease 600 s | apps/web/lib/voice/live-voice-billing.ts:20, :28 |"
+     ],
+     "to": [
+      "| Live voice block | 60 s; lease 600 s | apps/web/lib/voice/live-voice-billing.ts |"
+     ]
+    },
+    {
+     "from": [
+      "| Image job | 3 attempts; claim 180 s; lease 3600 s | image-generation-jobs.ts:84-86 |"
+     ],
+     "to": [
+      "| Image job | 3 attempts, or 1 when a chat model asked for the image; claim 180 s; lease 3600 s | image-generation-jobs.ts; image-chat-tools.ts |"
+     ]
+    },
+    {
+     "from": [
+      "| Rate limits per minute (base, tier scaled) | image 10, video 5, video status 30, transcription 20, read-aloud 30, live session 10 | apps/web/lib/rate-limit.ts:384-412, :940-949 |"
+     ],
+     "to": [
+      "| Rate limits per minute (base, tier scaled) | image 10, image status 120, video 5, video status 30, transcription 20, read-aloud 30, live session 10 | apps/web/lib/rate-limit.ts |"
+     ]
+    },
+    {
+     "from": [
+      "| surface:web | WebRTC to `/api/voice/live/sessions` (`features/chat/lib/live-voice-session.ts`) | Server transcription (`voice-input-store.ts`) | Server speech (`useTTS.ts`) | Generate and edit through the hook; sync request with 60 s deadline, then status and retry to resume | Start, then poll every 5 s for up to 5 min |"
+     ],
+     "to": [
+      "| surface:web | WebRTC to `/api/voice/live/sessions` (`features/chat/lib/live-voice-session.ts`) | Server transcription (`voice-input-store.ts`) | Server speech (`useTTS.ts`) | Generate and edit through the hook; sync request with a 60 s deadline, then the page follows the job through status | Start, then poll every 5 s for up to 5 min |"
+     ]
+    },
+    {
+     "from": [
+      "| surface:mobile | Native WebRTC (`react-native-webrtc`), needs a native build, an https server and Cloud mode | On device through `expo-speech-recognition`, on-device only | Server voice in Cloud conversations, device voice otherwise | Async job with 2 s polling for up to 170 s; flag `imageGen` is true | Code exists but flag `videoGen` is false |"
+     ],
+     "to": [
+      "| surface:mobile | Native WebRTC (`react-native-webrtc`), needs a native build, an https server and Cloud mode | On device through `expo-speech-recognition`, on-device only | Server voice in Cloud conversations, device voice otherwise | Async job with 2 s polling for up to 85 checks; flag `imageGen` is true | Code exists but flag `videoGen` is false |"
+     ]
+    },
+    {
+     "from": [
+      "| Tab closed or phone suspended | Session stays open until the lease (600 s) lapses; the next create, the active route or a sweep settles it at its last check-in | [code] (voice-session-settlement.ts; active/route.ts) |"
+     ],
+     "to": [
+      "| Tab closed or phone suspended | The server ends the call when the block it holds runs out. If that is missed, the lease (600 s) lapses and the next create, the active route or a sweep settles it at its last check-in | [code] (voice-session-schedule.ts; voice-session-reconcile.ts; active/route.ts) |"
+     ]
+    },
+    {
+     "from": [
+      "| Image provider fails | Job retried up to 3 attempts on one reservation; failure returns 422, or 429 with `Retry-After` when a retry time is known, or 502 when storing the result failed | [code] (managed-image-generation.ts) |",
+      "| Image request killed mid-attempt | Queued drive or a status poll re-drives it. An edit started from uploaded bytes cannot be replayed, so only the sender can retry it | [code] (image-job-drive-queue.ts) |"
+     ],
+     "to": [
+      "| Image provider fails | The person can try again, up to 3 attempts on one reservation and for the hour it lasts; an image a chat model asked for gets one attempt; failure returns 422, or 429 with `Retry-After` when a retry time is known, or 502 when storing the result failed | [code] (managed-image-generation.ts) |",
+      "| Image request killed mid-attempt | Queued drive or a status poll re-drives it. An edit started from uploaded bytes cannot be replayed, so its job is closed and nothing is charged | [code] (image-job-drain.ts) |"
+     ]
+    },
+    {
+     "from": [
+      "| Web image request exceeds the client deadline | Aborts with `image_generation_timeout`; the user can resume by job id through status and retry | [code] (useMediaGeneration.ts) |"
+     ],
+     "to": [
+      "| Web image request ends without an answer (deadline, lost network) | The page follows the job through status and shows the image when it is ready. After 5 min it says that the image is still being made and will be in the Library (`image_job_in_progress`), and Try again resumes it by job id. If the server cannot be reached it ends with `image_generation_timeout` | [code] (useMediaGeneration.ts) |"
+     ]
+    },
+    {
+     "from": [
+      "| Rate limit | 429 `RATE_LIMIT_EXCEEDED` with `retry_after_seconds`; media, transcription, speech and live session buckets fail closed when the limiter is down | [code] (rate-limit.ts:384-412) |"
+     ],
+     "to": [
+      "| Rate limit | 429 `RATE_LIMIT_EXCEEDED` with `retry_after_seconds`; media, transcription, speech and live session buckets fail closed when the limiter is down, and the image and video status buckets stay open | [code] (rate-limit.ts) |"
+     ]
+    },
+    {
+     "from": [
+      "- [proposed] Give image status polling its own rate bucket or exempt it from the 10 per minute image bucket, so a 2 second poll cannot trip the limit it shares with submission (see Gaps)."
+     ],
+     "to": []
+    },
+    {
+     "from": [
+      "1. **Image status polling shares the submission rate bucket.** `/api/media/image/status` calls `withRateLimit(request, 'image-generation')` with no plan tier, so the base limit is 10 per minute (times a global scale), and the mobile client polls every 2 s, up to 85 polls. [inferred] (apps/web/app/api/media/image/status/route.ts; apps/web/lib/rate-limit.ts:384-388, :962-965; apps/mobile/src/features/image/services/imagegen.ts:36). Whether the identifier is per user or per address, and whether `rateLimitScale` is above 1 in production, were not checked. [unknown]",
+      "2. **Plan table and tier policy disagree on video** (see How it should work). [code]",
+      "3. **Free media offer depends on a promotional pool that mostly expired.** In `free-pools.json`, 244 of 279 inventory entries carry `expiresOn` 2026-10-21, and today is after that date. The terms-review and console-check gates decide whether anything still serves, and those records were not read. [code] (apps/web/config/free-pools.json) [unknown] for what serves today.",
+      "4. **Mobile video is shipped but switched off** (`videoGen: false`). The runbook says mobile video UI is paid-only; the flag hides it entirely. [code] (apps/mobile/lib/v1FeatureFlags.ts:28)",
+      "5. **Mobile has no consent notice for the named-provider Free quota models**, so those turns are refused until the account agrees on web. [requirement] (docs/runbooks/free-quota-models.md)",
+      "6. **Read-aloud is not counted against voice minutes.** It reserves usage money but never calls the voice-minutes allowance. A Free user's read-aloud is not capped by the 10-minute pool; what does cap it is the managed-compute access check and the reservation. [code] (apps/web/app/api/voice/speech/route.ts) Whether this is intended is [unknown].",
+      "7. **Surface matrix is stale** (see outdated_documents).",
+      "8. **Stability image provider** is in the wire contract but its adapter throws 'not supported'. [code] (image-generation-provider.ts `getApiKey`, `isProviderAvailable`)",
+      "9. **No recorded run** of live voice, image, video or the free media path. [requirement] (docs/runbooks/free-quota-models.md says no tests, probes or deployment validation were performed for the reconstructed free media changes)."
+     ],
+     "to": [
+      "1. **Plan table and tier policy disagree on video** (see How it should work). [code]",
+      "2. **Free media offer depends on a promotional pool that mostly expired.** In `free-pools.json`, 244 of 279 inventory entries carry `expiresOn` 2026-10-21, and today is after that date. The terms-review and console-check gates decide whether anything still serves, and those records were not read. [code] (apps/web/config/free-pools.json) [unknown] for what serves today.",
+      "3. **Mobile video is shipped but switched off** (`videoGen: false`). The runbook says mobile video UI is paid-only; the flag hides it entirely. [code] (apps/mobile/lib/v1FeatureFlags.ts:28)",
+      "4. **Mobile has no consent notice for the named-provider Free quota models**, so those turns are refused until the account agrees on web. [requirement] (docs/runbooks/free-quota-models.md)",
+      "5. **Read-aloud is not counted against voice minutes.** It reserves usage money but never calls the voice-minutes allowance. A Free user's read-aloud is not capped by the 10-minute pool; what does cap it is the managed-compute access check and the reservation. [code] (apps/web/app/api/voice/speech/route.ts) Whether this is intended is [unknown].",
+      "6. **Stability image provider** is in the wire contract but its adapter throws 'not supported'. [code] (image-generation-provider.ts `getApiKey`, `isProviderAvailable`)",
+      "7. **No recorded run** of live voice, image, video or the free media path. [requirement] (docs/runbooks/free-quota-models.md says no tests, probes or deployment validation were performed for the reconstructed free media changes)."
+     ]
+    },
+    {
+     "from": [
+      "5. Watch the image status poll from the phone for HTTP 429 (Gap 1)."
+     ],
+     "to": [
+      "5. Watch the image status poll from the phone: it must not get HTTP 429, because `image-status` allows 120 a minute."
+     ]
+    },
+    {
+     "from": [
+      "| Live voice billing block is 60 seconds; a session with no check-in for 600 seconds is treated as abandoned and settled at its last check-in. | read in the code | `apps/web/lib/voice/live-voice-billing.ts:20`; `apps/web/lib/voice/live-voice-billing.ts:28`; `apps/web/app/api/voice/live/sessions/lib/voice-session-settlement.ts` |"
+     ],
+     "to": [
+      "| Live voice billing block is 60 seconds; the server itself counts what the backend spends on each reply, and settles after the provider has ended the call; a session with no check-in for 600 seconds is treated as abandoned and settled at its last check-in. | read in the code | `apps/web/lib/voice/live-voice-billing.ts`; `apps/web/app/api/voice/live/sessions/lib/voice-session-meter.ts`; `apps/web/app/api/voice/live/sessions/lib/voice-session-settlement.ts` |"
+     ]
+    },
+    {
+     "from": [
+      "| Dictation endpoint /api/voice/transcribe wraps /api/llm/v1/audio/transcriptions behind the dictation kill switch; max 25 MiB, MIME allow-list, 20 requests per minute base. | read in the code | `apps/web/app/api/voice/transcribe/route.ts`; `apps/web/app/api/llm/v1/audio/transcriptions/route.ts:398`; `apps/web/lib/rate-limit.ts:399-403` |"
+     ],
+     "to": [
+      "| Dictation endpoint /api/voice/transcribe wraps /api/llm/v1/audio/transcriptions behind the dictation kill switch; max 25 MiB, MIME allow-list, 20 requests per minute base. | read in the code | `apps/web/app/api/voice/transcribe/route.ts`; `apps/web/app/api/llm/v1/audio/transcriptions/route.ts:398`; `apps/web/lib/rate-limit.ts` |"
+     ]
+    },
+    {
+     "from": [
+      "| Image jobs are durable: up to 3 attempts on one reservation, claim 180 s, lease 3600 s; with async true the route returns 202 and the client polls /api/media/image/status; the status call also re-drives a due job. | read in the code | `apps/web/lib/server/image-generation-jobs.ts:84-86`; `apps/web/app/api/media/image/lib/managed-image-generation.ts`; `apps/web/app/api/media/image/status/route.ts` |"
+     ],
+     "to": [
+      "| Image jobs are durable: up to 3 attempts on one reservation, claim 180 s, lease 3600 s; with async true the route returns 202 and the client polls /api/media/image/status; the status call also re-drives a job whose attempt was interrupted, and never one that failed. | read in the code | `apps/web/lib/server/image-generation-jobs.ts`; `apps/web/app/api/media/image/lib/managed-image-generation.ts`; `apps/web/app/api/media/image/status/route.ts` |"
+     ]
+    },
+    {
+     "from": [
+      "| Base rate limits per minute: image 10, video 5, video status 30, transcription 20, read-aloud 30, live session create 10; all but video status fail closed. | read in the code | `apps/web/lib/rate-limit.ts:384-412` |"
+     ],
+     "to": [
+      "| Base rate limits per minute: image 10, image status 120, video 5, video status 30, transcription 20, read-aloud 30, live session 10; all but the two status limits fail closed. | read in the code | `apps/web/lib/rate-limit.ts` |"
+     ]
+    },
+    {
+     "from": [
+      "| Mobile image generation is enabled (imageGen true) and uses async jobs polled every 2 s for up to 170 s; mobile video generation code exists but the videoGen flag is false. | read in the code | `apps/mobile/lib/v1FeatureFlags.ts:28`; `apps/mobile/src/features/image/services/imagegen.ts:36-37`; `apps/mobile/src/features/video/services/videogen.ts` |"
+     ],
+     "to": [
+      "| Mobile image generation is enabled (imageGen true) and uses async jobs polled every 2 s for up to 85 checks; mobile video generation code exists but the videoGen flag is false. | read in the code | `apps/mobile/lib/v1FeatureFlags.ts:28`; `apps/mobile/src/features/image/services/imagegen.ts`; `apps/mobile/src/features/video/services/videogen.ts` |"
+     ]
+    },
+    {
+     "from": [
+      "| Image status polling uses the same rate bucket as submission (base 10 per minute) while mobile polls every 2 seconds, so mobile could hit 429 during a long job; not confirmed. | inferred | `apps/web/app/api/media/image/status/route.ts`; `apps/web/lib/rate-limit.ts:384-388`; `apps/mobile/src/features/image/services/imagegen.ts:36` |"
+     ],
+     "to": [
+      "| Image status polling has its own rate bucket, `image-status`, so a phone that polls every 2 seconds does not use up the submission limit. | read in the code | `apps/web/app/api/media/image/status/route.ts`; `apps/web/lib/rate-limit.ts` |"
+     ]
+    },
+    {
+     "from": [
+      "| Voice and media data lives in voice_sessions, image_generation_jobs, image_generation_job_assets, video_generation_jobs, media_assets, managed_usage_requests and usage_events; jobs started in temporary chats carry a temporary_chat flag purged with the chat. | read in the code | `apps/web/db/neon/0260_voice_sessions.sql`; `apps/web/db/neon/0226_durable_image_generation_jobs.sql`; `apps/web/db/neon/0339_temporary_chat_media_jobs.sql` |"
+     ],
+     "to": [
+      "| Voice and media data lives in voice_sessions, image_generation_jobs, image_generation_job_assets, video_generation_jobs, media_assets, managed_usage_requests and usage_events; jobs started in temporary chats carry a temporary_chat flag and are purged with the chat, and a job whose chat is deleted for good is treated the same way. | read in the code | `apps/web/db/neon/0260_voice_sessions.sql`; `apps/web/db/neon/0226_durable_image_generation_jobs.sql`; `apps/web/db/neon/0339_temporary_chat_media_jobs.sql`; `apps/web/db/neon/0501_media_prompts_follow_their_chat.sql` |"
+     ]
+    },
+    {
+     "from": [
+      "- Does the mobile image status poll (every 2 s) hit the 10 per minute image rate bucket in production? The identifier used by the limiter and the production rate-limit scale were not checked."
+     ],
+     "to": []
+    },
+    {
+     "from": [
+      "- `docs/product/surface-feature-matrix.md`: Marks Image generation on mobile as Unverified ('Nothing under apps/mobile was found naming the image work mode') and Video generation on Chrome as Absent ('Nothing under apps/extension/src requests a video'). Last updated 2026-09-20. The code says: Mobile has image generation (async job with polling) and the imageGen flag is true. The Chrome side panel imports and calls startChromeVideo against /api/media/video/generate and polls /api/media/video/status. (apps/mobile/src/features/image/services/imagegen.ts:70-100; apps/mobile/lib/v1FeatureFlags.ts:27; apps/extension/src/side_panel.ts:395-401 and :6253; apps/extension/src/features/cloud-bridge/videoGenerationClient.ts:9-12)"
+     ],
+     "to": []
     }
    ]
   },
@@ -2036,6 +2322,15 @@
       "- How do plan tiers max and team_premium limit projects and knowledge storage? Only free, pro, max_15x and team were read."
      ],
      "to": []
+    },
+    {
+     "from": [
+      "- **Project file search tool:** `applyFileSearchToolCapability` (line 1154) offers a file-search tool when the project has knowledge files, except in temporary chats."
+     ],
+     "to": [
+      "- **Project file search tool:** `applyFileSearchToolCapability` (line 1154) offers a file-search tool when the project has knowledge files, except in temporary chats.",
+      "- **Which files a chat may search:** the scope is the chat's project, found from the conversation on the server, and sits inside the search query (`fileScopeDocuments` in retrieval-search-service.ts). A file sent in a project's chat stays with that project, also after the chat is purged (`media_assets.removed_chat_project_ids`, migration 0494), unless a live chat outside any project uses it too. Deep Research uses the same scope."
+     ]
     }
    ]
   },
@@ -2798,6 +3093,247 @@
      ],
      "to": [
       "- Checkout is closed until the founder console's switch or STRIPE_CHECKOUT_ENABLED opens it on the server (apps/web/lib/billing/checkout-switch.ts). NEXT_PUBLIC_CHECKOUT_ENABLED can only hold the page closed (apps/web/features/billing/lib/localized-pricing.ts, checkoutState)"
+     ]
+    }
+   ]
+  },
+  "10-requirements/open-product-choices.md": {
+   "why": "statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Who is allowed to run a production apply, and how is the production connection string supplied? Not stated in the repo."
+     ],
+     "to": [
+      "- Who is allowed to run a production apply? Not stated in the repo."
+     ]
+    },
+    {
+     "from": [
+      "- Which Neon history retention window does production use? The runbook says the repo does not record it."
+     ],
+     "to": []
+    },
+    {
+     "from": [
+      "- What is the Neon history_retention_seconds of the production project today? (One drill saw 21,600 seconds on 2026-09-19.)"
+     ],
+     "to": []
+    }
+   ]
+  },
+  "20-features/010-modal-and-dialog-inventory/F010-06-sources-uploads-and-screen-share.md": {
+   "why": "statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Mobile: research plan options 'Sources' with a switch for 'My files, chats and reports', fields 'Only these sites', 'Never these sites', and 'Connected apps' (apps/mobile/src/features/chat/components/research/ResearchPlanOptions.tsx:258-340)."
+     ],
+     "to": [
+      "- Mobile: research plan options 'Sources' with a switch for 'My files', fields 'Only these sites', 'Never these sites', and 'Connected apps' (apps/mobile/src/features/chat/components/research/ResearchPlanOptions.tsx:258-340)."
+     ]
+    }
+   ]
+  },
+  "20-features/017-assistant-message-components/F017-05-copy-read-aloud-share-export-and-save.md": {
+   "why": "statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "| Project knowledge file named Answer from <title>.md | Project knowledge via uploadProjectKnowledgeFile | Server | Project rules |"
+     ],
+     "to": [
+      "| Project knowledge file named Answer from <title> (<message id end>).md | Project knowledge via uploadProjectKnowledgeFile | Server | Project rules |"
+     ]
+    },
+    {
+     "from": [
+      "  - Expected: Toast Saved to <project>; file Answer from <title>.md is in knowledge."
+     ],
+     "to": [
+      "  - Expected: Toast Saved to <project>; file Answer from <title> (<message id end>).md is in knowledge."
+     ]
+    }
+   ]
+  },
+  "20-features/037-notebook-and-knowledge-workspace-product/F037-09-notebook-notes.md": {
+   "why": "statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Save a briefing answer to the notebook as 'Answer from <chat title>.md'."
+     ],
+     "to": [
+      "- Save a briefing answer to the notebook as 'Answer from <chat title> (<message id end>).md'."
+     ]
+    },
+    {
+     "from": [
+      "- A source file named Notes.md, or 'Answer from <title>.md', or 'Saved answer.md' (project-answer-save.ts:21-29)."
+     ],
+     "to": [
+      "- A source file named Notes.md, or 'Answer from <title> (<message id end>).md', or 'Saved answer (<message id end>).md' (project-answer-save.ts:21-29)."
+     ]
+    },
+    {
+     "from": [
+      "  - Expected: Toast 'Saved to <name>'; file 'Answer from <title>.md' in Sources."
+     ],
+     "to": [
+      "  - Expected: Toast 'Saved to <name>'; file 'Answer from <title> (<message id end>).md' in Sources."
+     ]
+    }
+   ]
+  },
+  "20-features/046-video-generation-studio/F046-03-progress-and-stop.md": {
+   "why": "statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Cancel messages from the server: 'Cancelled. This provider cannot stop a video it has started, so the result will not be delivered and you will not be charged for it.' (cancel/route.ts:57); for Runway acknowledgements: 'Runway acknowledged the task-management request...' (cancel route:59-60); for a terminal job: 'This video job is already terminal and cannot be cancelled.' (cancel route:62)."
+     ],
+     "to": [
+      "- Cancel messages from the server: 'Cancelled. You are not charged and the video will not be delivered. The provider had already started it, so its seconds still count toward your monthly video limit.' for a video its provider had started (without the sentence about seconds on a plan that has no monthly video limit, or when the plan cannot be read), and 'Cancelled before the video was started. You are not charged and no video seconds were used.' for one it had not (cancel/route.ts); for Runway acknowledgements: 'Runway acknowledged the task-management request...' (cancel route:59-60); for a terminal job: 'This video job is already terminal and cannot be cancelled.' (cancel route:62)."
+     ]
+    },
+    {
+     "from": [
+      "  - Expected: Message says the provider cannot stop it and it will not be delivered or charged; the job ends failed with the cancelled text; no charge in the ledger."
+     ],
+     "to": [
+      "  - Expected: Message says it will not be delivered or charged and that its seconds still count toward the month; the job ends failed with the cancelled text; no charge in the ledger; the monthly video seconds in Settings, Usage keep the clip's length."
+     ]
+    }
+   ]
+  },
+  "20-features/063-routines-schedules-and-triggers/F063-05-event-triggers-and-webhooks.md": {
+   "why": "statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Job queue: up to 4 concurrent, lease 60 s so a triggered run is limited to 45 s, up to 10 attempts (job-queues.ts:73-80; trigger-fire.ts:23)."
+     ],
+     "to": [
+      "- Job queue: up to 4 concurrent, lease 240 s so a triggered run gets up to 225 s. One event starts one run; the attempts are only for errors before the run starts (job-queues.ts; trigger-fire.ts)."
+     ]
+    },
+    {
+     "from": [
+      "| Triggered run fails | Job retried; last attempt marked dead | trigger-fire.ts:171-181; trigger-fire.test.ts:226 |"
+     ],
+     "to": [
+      "| Triggered run fails | Delivery marked dead with the reason. The run is not repeated, because it may already have acted | trigger-fire.ts; trigger-fire.test.ts |",
+      "| A run waits for approval | New events still start runs until the request expires. They stop when its triggers are turned off, its chat is deleted or archived, or its plan or credit cap refuses it | schedule-service.ts (pausedOnlyForRunApproval); migration 0504 |"
+     ]
+    }
+   ]
+  },
+  "20-features/063-routines-schedules-and-triggers/F063-07-pause-resume-edit-delete-share.md": {
+   "why": "statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "| Local routine suspended (sleep) | Section says 'Local runs are suspended until this computer wakes.' | LocalRoutinesSection.tsx:218-222 |"
+     ],
+     "to": [
+      "| Local routine suspended (sleep) | Section says 'Local runs are suspended until this computer wakes.' | LocalRoutinesSection.tsx:218-222 |",
+      "| Local routine after the app restarts | The folder's permission ended with the app, so the routine stays on, says 'Waiting for permission' and offers 'Allow agent'. One notification asks for the folder, and one more when a run is due. Resume asks for the folder first | LocalRoutinesSection.tsx; localRoutineEngine.ts (askForGrant) |"
+     ]
+    }
+   ]
+  },
+  "20-features/066-coding-workspace-frontend/F066-03-files-search-editor-diagnostics-and-selected-code.md": {
+   "why": "statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- [inferred] The Delete file button removes the file permanently via file_delete; whether it goes to Trash first, as AGENTS.md section 9 requires, was not verified (deleteRegularFile in the desktop host not read)."
+     ],
+     "to": [
+      "- The Delete file button moves the file to the Trash (deleteRegularFile, apps/desktop/electron/runtime/filesystemService.ts). When the Trash refuses it, the file stays and the app says so."
+     ]
+    },
+    {
+     "from": [
+      "- **File delete may not use the Trash as AGENTS.md section 9 requires.** Affects: Desktop. Evidence: LocalFilesPanel.tsx:147-160; deleteRegularFile not read. Work needed: Read host implementation and route through Trash."
+     ],
+     "to": []
+    },
+    {
+     "from": [
+      "- Whether file delete uses Trash."
+     ],
+     "to": []
+    }
+   ]
+  },
+  "20-features/066-coding-workspace-frontend/F066-12-continue-share-and-move-sessions.md": {
+   "why": "statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- 'This session works on <repo>. Connect a GitHub account that can open <repo> to view it.' (cloud-code-session-sharing.ts:38-40)."
+     ],
+     "to": [
+      "- 'This session works on <repo>. ' and then why the teammate cannot open it: 'Connect a GitHub account that can open <repo>.', or that their GitHub account can no longer open it, or that GitHub must be reconnected (cloud-code-session-sharing.ts, CloudCodeSharedRepositoryError). GitHub is asked at each opening; while it does not answer, the page says to try again."
+     ]
+    }
+   ]
+  },
+  "20-features/082-usage-dashboard-and-limit-ui/F082-02-usage-meters-and-reset-times.md": {
+   "why": "statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "| Server reads rolling session and weekly usage, applies uplifts, computes percentages and reset times from the oldest usage in each window. | our servers | apps/web/lib/services/managed-usage-summary-service.ts:118-156 |"
+     ],
+     "to": [
+      "| Server reads rolling session and weekly usage, applies uplifts, computes percentages and reset times as the moment half of each window's usage has left it. | our servers | apps/web/lib/services/managed-usage-summary-service.ts:118-156 |"
+     ]
+    }
+   ]
+  },
+  "20-features/110-cross-product-experiences-to-include-in-the-product-map/F110-06-projects-saved-sources-and-answers.md": {
+   "why": "statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "**What it does.** Attach a chat to a Project; the server loads the Project's instructions, knowledge files and sibling chat excerpts into each turn (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:3853-3892; apps/web/lib/services/project-context-service.ts:188-366). 'Save to project' uploads one answer as a file called 'Answer from <chat title>.md' (apps/web/features/projects/components/project-answer-save.ts:21-28; WebChatPage.tsx:6156-6172)."
+     ],
+     "to": [
+      "**What it does.** Attach a chat to a Project; the server loads the Project's instructions, knowledge files and sibling chat excerpts into each turn (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:3853-3892; apps/web/lib/services/project-context-service.ts:188-366). 'Save to project' uploads one answer as a file called 'Answer from <chat title> (<message id end>).md' (apps/web/features/projects/components/project-answer-save.ts:21-28; WebChatPage.tsx:6156-6172)."
+     ]
+    },
+    {
+     "from": [
+      "5. 'Save to project' appears only in a Project chat and adds 'Answer from <title>.md' to the knowledge list."
+     ],
+     "to": [
+      "5. 'Save to project' appears only in a Project chat and adds 'Answer from <title> (<message id end>).md' to the knowledge list."
+     ]
+    },
+    {
+     "from": [
+      "| service | project-answer-save | `apps/web/features/projects/components/project-answer-save.ts` | Context and file name 'Answer from <title>.md' |"
+     ],
+     "to": [
+      "| service | project-answer-save | `apps/web/features/projects/components/project-answer-save.ts` | Context and file name 'Answer from <title> (<message id end>).md' |"
+     ]
+    },
+    {
+     "from": [
+      "| Saved answer file | Same as a knowledge file; name 'Answer from <title>.md', type text/markdown | Server data | Removable from the knowledge panel |"
+     ],
+     "to": [
+      "| Saved answer file | Same as a knowledge file; name 'Answer from <title> (<message id end>).md', type text/markdown | Server data | Removable from the knowledge panel |"
+     ]
+    },
+    {
+     "from": [
+      "  - Expected: File 'Answer from <title>.md' listed; new chat uses it."
+     ],
+     "to": [
+      "  - Expected: File 'Answer from <title> (<message id end>).md' listed; new chat uses it."
      ]
     }
    ]

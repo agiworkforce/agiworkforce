@@ -121,6 +121,10 @@ export interface LocalRoutineDependencies {
   now(): Date;
   save(routines: readonly LocalRoutine[]): void;
   authority(rootId: string): RoutineAuthority | null;
+  /** The folder is still approved, and the agent is only missing this run's permission to use it. */
+  awaitsGrant(rootId: string): boolean;
+  /** Whether an identity saved before a restart names the folder that is there now. */
+  sameFolder(saved: string, current: string): boolean;
   createSession(rootId: string, model: string, title: string): Promise<string>;
   start(
     rootId: string,
@@ -131,7 +135,8 @@ export interface LocalRoutineDependencies {
   ): Promise<string>;
   cancel(rootId: string, threadId: string, turnId: string): Promise<void>;
   keepAwake(): () => void;
-  deliverNotice?(rootId: string, event: DeveloperSessionEvent): void;
+  /** Answers false when the notice was held back, so it is offered again. */
+  deliverNotice?(rootId: string, event: DeveloperSessionEvent): boolean;
 }
 
 const TERMINAL = new Set<LocalRoutineRun['state']>([
@@ -144,6 +149,8 @@ const TERMINAL = new Set<LocalRoutineRun['state']>([
 const HISTORY_LIMIT = 20;
 const MISSED_GRACE_MS = 120_000;
 const PENDING_START_EVENT_LIMIT = 100;
+const AWAITING_GRANT =
+  'Allow the agent in this folder again to run this routine. The permission ends when the app quits.';
 
 interface RoutineStopRequest {
   state: 'interrupted' | 'cancelled';
@@ -200,6 +207,15 @@ export class LocalRoutineEngine {
   private startRequests = new Set<string>();
   private startEvents = new Map<string, BufferedStartEvent[]>();
   private stopRequests = new Map<string, RoutineStopRequest>();
+  /**
+   * Routines held to a grant given in this run of the app. A folder's grant and
+   * its revision end with the app, so a routine read back from disk has none
+   * until the folder is allowed again, and that is not a withdrawal.
+   */
+  private bound = new Set<string>();
+  private asked = new Map<string, Set<string>>();
+  /** The failure of each switched-off routine that no notification has told of yet. */
+  private untold = new Map<string, { rootId: string; event: DeveloperSessionEvent }>();
 
   constructor(
     private readonly dependencies: LocalRoutineDependencies,
@@ -242,6 +258,7 @@ export class LocalRoutineEngine {
             'The app stopped before this run settled. Its effects are unknown; it was not replayed.';
           routine.schedule.enabled = false;
           routine.pausedReason = run.error;
+          this.noteFailure(routine, run, run.error);
         }
       }
     }
@@ -253,7 +270,11 @@ export class LocalRoutineEngine {
       deviceId: this.dependencies.deviceId,
       suspended: this.suspended,
       error: this.fault,
-      routines: this.routines,
+      routines: this.routines.map((routine) =>
+        routine.schedule.enabled && !this.active(routine) && this.grant(routine) === 'awaited'
+          ? { ...routine, pausedReason: this.awaitingReason(routine) }
+          : routine,
+      ),
     });
   }
 
@@ -294,6 +315,67 @@ export class LocalRoutineEngine {
     );
   }
 
+  private due(routine: LocalRoutine, now: Date): boolean {
+    return routine.nextExecutionAt !== null && Date.parse(routine.nextExecutionAt) <= now.getTime();
+  }
+
+  private missed(routine: LocalRoutine, now: Date): boolean {
+    return (
+      routine.missedExecutionPolicy === 'skip' &&
+      routine.nextExecutionAt !== null &&
+      now.getTime() - Date.parse(routine.nextExecutionAt) > MISSED_GRACE_MS
+    );
+  }
+
+  private awaitingReason(routine: LocalRoutine): string {
+    const now = this.dependencies.now();
+    return this.due(routine, now) && !this.missed(routine, now)
+      ? `${AWAITING_GRANT} The run that was due starts as soon as you allow it.`
+      : AWAITING_GRANT;
+  }
+
+  private grant(routine: LocalRoutine): RoutineAuthority | 'awaited' | 'changed' {
+    const authority = this.dependencies.authority(routine.rootId);
+    if (this.bound.has(routine.id))
+      return authority && this.authorized(routine) ? authority : 'changed';
+    if (!authority) return this.dependencies.awaitsGrant(routine.rootId) ? 'awaited' : 'changed';
+    return this.dependencies.sameFolder(routine.rootIdentity, authority.rootIdentity)
+      ? authority
+      : 'changed';
+  }
+
+  private bind(routine: LocalRoutine, authority: RoutineAuthority): void {
+    Object.assign(routine, authority);
+    this.bound.add(routine.id);
+    for (const requestId of this.asked.get(routine.rootId) ?? [])
+      this.dependencies.deliverNotice?.(routine.rootId, {
+        type: 'user-input-answered',
+        threadId: '',
+        turnId: '',
+        requestId,
+        cancelled: false,
+      });
+    this.asked.delete(routine.rootId);
+  }
+
+  /** Asks once per folder after a restart, and once more when a run is due and cannot start. */
+  private askForGrant(routine: LocalRoutine, due: boolean): void {
+    if (!routine.notificationSettings.push || !routine.notificationSettings.onApproval) return;
+    const asked = this.asked.get(routine.rootId) ?? new Set<string>();
+    const requestId = due ? 'local-routine-due' : 'local-routine-restart';
+    if (asked.has(requestId)) return;
+    const delivered = this.dependencies.deliverNotice?.(routine.rootId, {
+      type: 'user-input-requested',
+      threadId: '',
+      turnId: '',
+      requestId,
+      question: due
+        ? `“${routine.name}” is due. Allow the agent in this folder again to run it?`
+        : `Allow the agent in this folder again? “${routine.name}” waits for it.`,
+    });
+    if (delivered !== false) this.asked.set(routine.rootId, asked.add(requestId));
+  }
+
   create(value: unknown, id: string = randomUUID()): LocalRoutine {
     if (this.stopped)
       throw new Error('The local routine store is unavailable. Restart after repairing it.');
@@ -325,6 +407,7 @@ export class LocalRoutineEngine {
     const candidate = [...this.routines, routine];
     this.persist(candidate);
     this.routines = candidate;
+    this.bound.add(id);
     return structuredClone(routine);
   }
 
@@ -340,7 +423,8 @@ export class LocalRoutineEngine {
         throw new Error('The run outcome is unknown. Open the run before resuming.');
       const authority = this.dependencies.authority(routine.rootId);
       if (!authority) throw new Error('Allow the coding agent in this folder before resuming.');
-      Object.assign(routine, authority);
+      this.bind(routine, authority);
+      this.untold.delete(id);
       routine.nextExecutionAt = next(routine, this.dependencies.now());
       routine.pausedReason = null;
     }
@@ -360,6 +444,8 @@ export class LocalRoutineEngine {
     if (this.active(routine))
       throw new Error('The run could not be stopped. Its ownership record was retained.');
     this.routines = this.routines.filter((entry) => entry.id !== id);
+    this.bound.delete(id);
+    this.untold.delete(id);
     this.persist();
   }
 
@@ -457,16 +543,10 @@ export class LocalRoutineEngine {
     this.finishStop(routine, run, stop);
   }
 
-  async suspend(): Promise<void> {
+  async suspend(reason = 'The computer suspended. This run was not replayed.'): Promise<void> {
     this.suspended = true;
     await Promise.all(
-      this.routines.map((routine) =>
-        this.cancelActive(
-          routine,
-          'interrupted',
-          'The computer suspended. This run was not replayed.',
-        ),
-      ),
+      this.routines.map((routine) => this.cancelActive(routine, 'interrupted', reason)),
     );
   }
   resume(): void {
@@ -474,16 +554,18 @@ export class LocalRoutineEngine {
   }
   async stop(): Promise<void> {
     this.stopped = true;
-    await this.suspend();
+    await this.suspend('The app quit. This run was not replayed.');
   }
 
   async tick(): Promise<void> {
     if (this.stopped || this.suspended || this.busy) return;
     this.busy = true;
     try {
+      this.tellFailures();
       for (const routine of this.routines) {
         if (!routine.schedule.enabled && !this.active(routine)) continue;
-        if (!this.authorized(routine)) {
+        const grant = this.grant(routine);
+        if (grant === 'changed') {
           routine.schedule.enabled = false;
           routine.pausedReason =
             'The device, folder or command grant changed. Review and resume this routine.';
@@ -491,6 +573,7 @@ export class LocalRoutineEngine {
           await this.cancelActive(routine, 'cancelled', routine.pausedReason);
           continue;
         }
+        if (grant !== 'awaited' && !this.bound.has(routine.id)) this.bind(routine, grant);
         if (this.active(routine)) continue;
         const now = this.dependencies.now();
         if (
@@ -503,18 +586,15 @@ export class LocalRoutineEngine {
           this.persist();
           continue;
         }
-        if (!routine.nextExecutionAt || Date.parse(routine.nextExecutionAt) > now.getTime())
-          continue;
+        const due = this.due(routine, now);
+        if (grant === 'awaited') this.askForGrant(routine, due);
+        if (grant === 'awaited' || !due || !routine.nextExecutionAt) continue;
         const dueAt = routine.nextExecutionAt;
         const run: LocalRoutineRun = {
           id: randomUUID(),
           dueAt,
           startedAt: now.toISOString(),
-          state:
-            routine.missedExecutionPolicy === 'skip' &&
-            now.getTime() - Date.parse(dueAt) > MISSED_GRACE_MS
-              ? 'skipped'
-              : 'starting',
+          state: this.missed(routine, now) ? 'skipped' : 'starting',
         };
         routine.runs = [...routine.runs.slice(-(HISTORY_LIMIT - 1)), run];
         routine.nextExecutionAt = routine.schedule.type === 'once' ? null : next(routine, now);
@@ -585,6 +665,7 @@ export class LocalRoutineEngine {
         if (stop) await this.cancelRun(routine, run, stop);
       }
     } catch (error) {
+      let failure: string | null = null;
       if (!TERMINAL.has(run.state)) {
         if (this.startRequests.has(run.id)) {
           run.error = run.turnId
@@ -599,10 +680,43 @@ export class LocalRoutineEngine {
         routine.pausedReason = run.error;
         const stop = this.stopRequests.get(run.id);
         if (stop && run.threadId && run.turnId) await this.cancelRun(routine, run, stop);
+        if (!stop && !this.stopped) failure = run.error;
       }
       this.release(run);
       this.persist();
+      if (failure) {
+        this.noteFailure(routine, run, failure);
+        this.tellFailures();
+      }
     }
+  }
+
+  private noteFailure(routine: LocalRoutine, run: LocalRoutineRun, reason: string): void {
+    if (!routine.notificationSettings.push || !routine.notificationSettings.onFailure) return;
+    this.untold.set(routine.id, {
+      rootId: routine.rootId,
+      event: {
+        type: 'turn-finished',
+        threadId: run.threadId ?? '',
+        turnId: run.turnId ?? run.id,
+        outcome: 'failed',
+        response: '',
+        failure: {
+          code: 'unknown',
+          message: `“${routine.name}” stopped. ${reason}`,
+          provider: null,
+          action: 'none',
+          retryable: false,
+        },
+        inputTokens: 0,
+        outputTokens: 0,
+      },
+    });
+  }
+
+  private tellFailures(): void {
+    for (const [id, { rootId, event }] of this.untold)
+      if (this.dependencies.deliverNotice?.(rootId, event) !== false) this.untold.delete(id);
   }
 
   note(rootId: string, event: DeveloperSessionEvent): { notify: boolean } {
@@ -614,6 +728,8 @@ export class LocalRoutineEngine {
       const run = this.active(routine);
       if (!run) continue;
       if (event.type === 'runtime-stopped') {
+        // The app is quitting: `stop` has asked for this run to end and records it.
+        if (this.stopped) continue;
         this.clearOwnership(routine, run);
         run.state = 'interrupted';
         run.error = 'The local runtime stopped; this run was not replayed.';

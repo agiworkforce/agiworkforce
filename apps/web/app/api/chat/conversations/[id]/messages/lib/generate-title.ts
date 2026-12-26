@@ -149,9 +149,8 @@ export async function generateTitle(input: TitleGenerationInput): Promise<string
   try {
     assertNoLeaks('conversation-title-generation', { content: source });
   } catch {
-    // The same content already reached the provider as the real chat turn;
-    // a leak-detector hit here just means skipping this nicety, not the
-    // message itself.
+    // The message itself was already sent; a leak-detector hit here only skips
+    // the title, whose call may go to another provider than the chat's.
     return null;
   }
 

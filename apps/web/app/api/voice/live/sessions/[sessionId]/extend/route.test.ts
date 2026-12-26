@@ -32,6 +32,7 @@ const mocks = vi.hoisted(() => ({
   grantFree: vi.fn(),
   fund: vi.fn(),
   scheduleCheck: vi.fn(),
+  readClock: vi.fn(),
   keepsOutOfTraining: vi.fn<(modelId: string) => boolean | null>(() => null),
 }));
 
@@ -103,6 +104,7 @@ vi.mock('../../lib/voice-session-store', async (importOriginal) => ({
   getVoiceSessionByProviderId: (...args: unknown[]) => mocks.getSession(...args),
   touchVoiceSession: (...args: unknown[]) => mocks.touchSession(...args),
   fundVoiceSessionThrough: (...args: unknown[]) => mocks.fund(...args),
+  readVoiceSessionFundingClock: (...args: unknown[]) => mocks.readClock(...args),
 }));
 vi.mock('../../lib/voice-session-schedule', async (importOriginal) => ({
   ...(await importOriginal<VoiceSessionScheduleModule>()),
@@ -132,6 +134,7 @@ function activeSession(status: 'active' | 'closed' = 'active') {
     modelId: LIVE_MODEL,
     conversationId: 'conv-1',
     status,
+    meteredBackendUsage: [],
     startedAt: new Date(Date.now() - 50_000).toISOString(),
   };
 }
@@ -147,6 +150,13 @@ function extend(body: unknown): Promise<Response> {
 
 async function errorBody(response: Response): Promise<Record<string, unknown>> {
   return ((await response.json()) as { error: Record<string, unknown> }).error;
+}
+
+/** A tab asks fifteen seconds before its minute ends: the next minute and the grace are still ahead. */
+const HONEST_REMAINING_MS = 85_000;
+
+function clockWith(remainingMs: number) {
+  return { status: 'active', fundedSeconds: 60, deadlineMs: Date.now() + remainingMs, remainingMs };
 }
 
 function stepCalls(): Array<Record<string, unknown>> {
@@ -173,6 +183,7 @@ beforeEach(() => {
   mocks.assertTierUnitAllowance.mockResolvedValue({});
   mocks.fund.mockResolvedValue(null);
   mocks.scheduleCheck.mockResolvedValue(undefined);
+  mocks.readClock.mockResolvedValue(clockWith(HONEST_REMAINING_MS));
 });
 
 describe('POST /api/voice/live/sessions/[sessionId]/extend', () => {
@@ -212,6 +223,41 @@ describe('POST /api/voice/live/sessions/[sessionId]/extend', () => {
     expect(mocks.fund.mock.invocationCallOrder[0]!).toBeGreaterThan(
       mocks.reserveStep.mock.invocationCallOrder.at(-1)!,
     );
+  });
+
+  it('tells the usage windows what the backend spent above its allowance before the next block', async () => {
+    const backendModel = getRoutingSlotModel('voice_live_backend');
+    const metered = [
+      {
+        backendModelId: backendModel,
+        inputTokens: 60_000,
+        outputTokens: 2_000,
+        cachedTokens: 0,
+        webSearchCalls: 0,
+      },
+    ];
+    mocks.getSession.mockResolvedValue({ ...activeSession(), meteredBackendUsage: metered });
+
+    await extend({ block: 2 });
+
+    const block = liveVoiceBlockChargeMicrousd(LIVE_MODEL, backendModel)!;
+    const step = stepCalls().at(-1)!;
+    expect(step['estimatedCostMicrousd']).toBe(block);
+    expect(step['observedCostMicrousd']).toBeGreaterThan(block);
+  });
+
+  it('refuses the next block while the server could not listen to the call until it ends', async () => {
+    mocks.readClock.mockResolvedValue(clockWith(130_000));
+
+    const response = await extend({ block: 2 });
+
+    expect(response.status).toBe(409);
+    expect(await errorBody(response)).toMatchObject({ code: 'voice_block_out_of_order' });
+    expect(mocks.readClock).toHaveBeenCalledWith(
+      expect.objectContaining({ fundedSeconds: 2 * LIVE_VOICE_BLOCK_SECONDS }),
+    );
+    expect(mocks.reserveStep).not.toHaveBeenCalled();
+    expect(mocks.fund).not.toHaveBeenCalled();
   });
 
   it('refuses a paid block past the next one before reserving anything (S-F29)', async () => {
@@ -461,6 +507,17 @@ describe('a session running on the Free monthly voice allowance', () => {
     });
     expect(mocks.reserveStep).not.toHaveBeenCalled();
     expect(mocks.touchSession).toHaveBeenCalled();
+  });
+
+  it('refuses the next minute while the server could not listen to the call until it ends', async () => {
+    mocks.readClock.mockResolvedValue(clockWith(130_000));
+
+    const response = await extend({ block: 2 });
+
+    expect(response.status).toBe(409);
+    expect((await errorBody(response))['code']).toBe('voice_block_out_of_order');
+    expect(mocks.grantFree).not.toHaveBeenCalled();
+    expect(mocks.fund).not.toHaveBeenCalled();
   });
 
   it('answers a block already granted without granting it again', async () => {

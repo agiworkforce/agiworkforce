@@ -4,4 +4,5 @@ export {
   TEMPORARY_FILE_RETENTION_CLAIM,
   temporaryFileCutoff,
 } from './retention';
+export { linkTemporaryChatFiles } from './link';
 export { purgeTemporaryChatFiles, type TemporaryChatFilePurge } from './purge';

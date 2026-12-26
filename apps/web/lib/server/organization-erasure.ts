@@ -9,6 +9,7 @@ import { deleteStoredMediaObjects } from '@/lib/server/media-storage';
 import { eraseBackupCopies } from '@/lib/server/object-backup-erasure';
 import { chatFileTableOutcome, eraseChatFiles } from '@/lib/server/chat-file-intake/erasure';
 import { invalidateActiveOrganizationCache } from '@/lib/server/request-context-cache';
+import { hasLiveBillingRelationship } from '@/lib/services/subscription-access-policy';
 import { countActiveLegalHolds } from '@/lib/services/legal-hold-gate';
 import { clearWorkspaceMemorySwitchesForOrganization } from '@/lib/services/workspace-memory-switch-clears';
 import {
@@ -200,6 +201,8 @@ export interface OrganizationErasureReport {
   blockedByBilling: boolean;
   /** Set when the stored deletion schedule no longer matches the one the caller acted on. */
   scheduleChanged?: true;
+  /** Set when a plan bought after the deletion was asked for is still live. Nothing was erased. */
+  blockedByLivePlan?: true;
 }
 
 export interface EraseOrganizationDataOptions {
@@ -367,6 +370,30 @@ function billingRetainedReport(organizationId: string, error: string): Organizat
   };
 }
 
+function livePlanReport(organizationId: string): OrganizationErasureReport {
+  return {
+    organizationId,
+    mediaObjectsDeleted: 0,
+    mediaObjectsFailed: 0,
+    mediaRowsDeleted: 0,
+    backupObjectsDeleted: 0,
+    backupObjectsFailed: 0,
+    tables: {
+      organizations: {
+        deleted: false,
+        error:
+          'The workspace plan was bought after its deletion was requested, so nothing was erased and the schedule was removed.',
+      },
+    },
+    anonymized: {},
+    complete: false,
+    organizationRetained: true,
+    blockedByLegalHold: false,
+    blockedByBilling: false,
+    blockedByLivePlan: true,
+  };
+}
+
 /**
  * The workspace row is the only record of which subscription bills its seats,
  * so the subscription ends before anything is erased and a refusal keeps the
@@ -374,12 +401,33 @@ function billingRetainedReport(organizationId: string, error: string): Organizat
  */
 async function endSeatBilling(
   organizationId: string,
-): Promise<{ ok: true } | { ok: false; error: string }> {
+): Promise<{ ok: true } | { ok: false; livePlan: true } | { ok: false; error: string }> {
   try {
-    const [organization] = await getNeonDb().query<{ stripe_subscription_id: string | null }>(
-      `select stripe_subscription_id from public.organizations where id = $1`,
+    const [organization] = await getNeonDb().query<{
+      stripe_subscription_id: string | null;
+      subscription_status: string | null;
+    }>(
+      `select organization.stripe_subscription_id, subscription.status as subscription_status
+         from public.organizations organization
+         left join public.subscriptions subscription
+           on subscription.stripe_subscription_id = organization.stripe_subscription_id
+        where organization.id = $1
+        limit 1`,
       [organizationId],
     );
+    // Deletion can be scheduled only with no plan attached, so a live one was bought since then.
+    // The schedule goes with it, or the workspace would be erased the day that plan ends.
+    if (hasLiveBillingRelationship(organization?.subscription_status)) {
+      await getNeonDb().execute(
+        `update public.organizations
+            set deletion_requested_at = null,
+                deletion_scheduled_for = null,
+                deletion_requested_by = null
+          where id = $1`,
+        [organizationId],
+      );
+      return { ok: false, livePlan: true };
+    }
     const subscriptionReference = organization?.stripe_subscription_id ?? null;
     if (!subscriptionReference) return { ok: true };
     const canceled = await cancelLiveStripeSubscriptionsNow({
@@ -485,6 +533,7 @@ export async function eraseOrganizationData(
   }
 
   const billing = await endSeatBilling(organizationId);
+  if ('livePlan' in billing) return livePlanReport(organizationId);
   if (!billing.ok) {
     logger.error(
       { organizationId, error: billing.error },

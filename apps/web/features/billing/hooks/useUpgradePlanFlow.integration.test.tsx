@@ -94,6 +94,7 @@ function readyPrice(plan: SelfServePaidPlanTier) {
 const LOCALIZED_PRICING = {
   country: 'US',
   requestedCurrency: 'usd',
+  checkoutOpen: true,
   plans: Object.fromEntries(PAID_PLANS.map((plan) => [plan, { monthly: readyPrice(plan) }])),
 };
 

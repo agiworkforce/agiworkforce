@@ -12,10 +12,24 @@ const { mockDeprovisionMember, mockInvalidateActiveOrganizationCache } = vi.hois
 vi.mock('@/lib/logger', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
+type SharedContentHandoverModule = typeof import('@/lib/server/shared-content-handover');
 const service = vi.hoisted(() => ({
   cleared: [] as Array<{ sql: string; params: unknown[] }>,
   failFor: null as string | null,
   order: [] as string[],
+  handedOver: [] as string[],
+  handoverFails: false,
+}));
+vi.mock('@/lib/server/shared-content-handover', async (importOriginal) => ({
+  ...(await importOriginal<SharedContentHandoverModule>()),
+  handOverSharedAgentsOfMembers: async (
+    _db: unknown,
+    userIds: readonly string[],
+    organizationId: string,
+  ) => {
+    service.handedOver.push(...userIds.map((userId) => `${organizationId}:${userId}`));
+    return !service.handoverFails;
+  },
 }));
 type NeonDbModule = typeof import('@/lib/server/neon-db');
 vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
@@ -99,6 +113,8 @@ describe('revokeDirectorySyncGrants', () => {
     service.cleared.length = 0;
     service.failFor = null;
     service.order.length = 0;
+    service.handedOver.length = 0;
+    service.handoverFails = false;
     mockDeprovisionMember.mockImplementation(async () => {
       service.order.push('credentials');
       return deprovisionResult();
@@ -224,6 +240,33 @@ describe('revokeDirectorySyncGrants', () => {
     );
     expect(result.credentialsNotRevoked).toBe(3);
     expect(result.errors.some((message) => message.includes('3'))).toBe(true);
+  });
+
+  it('hands over the shared agents of the members past the credential ceiling, and reports a failure', async () => {
+    const revoked = Array.from(
+      { length: DIRECTORY_SYNC_CREDENTIAL_REVOCATION_CEILING + 2 },
+      (_, index) => `user-${index}`,
+    );
+    const { db } = fakeDb({ revoked });
+    const revoke = () =>
+      revokeDirectorySyncGrants(db, {} as never, {
+        organizationId: ORGANIZATION_ID,
+        connectionId: CONNECTION_ID,
+      });
+
+    const result = await revoke();
+
+    expect(service.handedOver).toEqual(
+      revoked
+        .slice(DIRECTORY_SYNC_CREDENTIAL_REVOCATION_CEILING)
+        .map((userId) => `${ORGANIZATION_ID}:${userId}`),
+    );
+    expect(result.errors.join(' ')).not.toContain('Agents shared with the workspace');
+
+    service.handoverFails = true;
+    expect((await revoke()).errors.join(' ')).toContain(
+      'Agents shared with the workspace were not all moved to its owner.',
+    );
   });
 
   it('clears the stored memory switches of every revoked member, past the credential ceiling too', async () => {

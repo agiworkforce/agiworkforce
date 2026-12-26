@@ -526,6 +526,7 @@ export async function sendConversationMail(
           { ...draft, ...(gmailDraftId ? { draft_id: gmailDraftId } : {}) },
           { refuseRedactedContent: true },
         );
+        if (outcome.outcomeUnknown) throw new Error('The mail provider did not answer the send.');
         return { content: outcome.content, isError: outcome.isError || !outcome.handled };
       },
     });

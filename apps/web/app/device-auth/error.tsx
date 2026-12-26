@@ -4,10 +4,10 @@ import { Trouble } from '@/features/site/entry/Trouble';
 
 export default function Error({
   error,
-  reset,
+  retry,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
+  retry: () => void;
 }) {
   return (
     <Trouble
@@ -16,7 +16,7 @@ export default function Error({
       reference={error.digest ? `Error ID: ${error.digest}` : undefined}
       actions={
         <>
-          <button type="button" onClick={reset} className="s-btn">
+          <button type="button" onClick={retry} className="s-btn">
             Try Again
           </button>
           <a href="/" className="s-btn" data-kind="line">

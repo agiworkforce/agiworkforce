@@ -77,7 +77,7 @@ function errorStatus(error: unknown): number | null {
 
 // Only the adapter's typed finding counts: a numeric 400 or 404 on its own, or a message that says
 // "not found", does not prove the provider dropped the session, so those stay in `failed`.
-function isAlreadyGone(error: unknown): boolean {
+export function isAlreadyGone(error: unknown): boolean {
   return isIdentityRequestRejected(error) && error.absent;
 }
 
@@ -180,6 +180,23 @@ export async function revokeEveryOtherSession(
     throw error;
   }
   return (await revokeIntentTokensAfterSweep(userId)) ? sweep : { ...sweep, incomplete: true };
+}
+
+/**
+ * For a change that has already happened: device credentials, the notice and the
+ * record still have to follow, so a sweep that threw counts as unfinished rather
+ * than ending the request. Use as `revokeEveryOtherSession(...).catch(...)`.
+ */
+export function unfinishedSweep(error: unknown, userId: string): RevokeSweep {
+  logger.error({ error, userId }, 'The other sessions could not be read or ended');
+  return {
+    ended: [],
+    alreadyGone: [],
+    failed: [],
+    currentSession: undefined,
+    incomplete: true,
+    targetCount: 0,
+  };
 }
 
 async function sweepOtherSessions(

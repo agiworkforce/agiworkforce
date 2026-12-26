@@ -36,6 +36,8 @@ import {
 } from '@/lib/billing/team-seat-items';
 import { resolvePlanTier } from '@/lib/price-tier-mapping';
 import { getPriceSelectionForCurrency } from '@/lib/server/localized-pricing-service';
+import { ACCOUNT_SUSPENSION_RENEWAL_METADATA_KEY } from '@/lib/server/payments/stripe-provider';
+import { upcomingPhaseOf } from '@/lib/server/stripe-subscription-schedule';
 import type { ManagedStripeSubscription } from '@/lib/server/stripe-upgrade-subscription';
 import { getSubscriptionPeriod } from '@/lib/stripe-types';
 
@@ -246,6 +248,19 @@ export function upgradeQuoteDriftCents(input: {
   return Math.ceil((2 * periodCents * elapsedSeconds) / periodSeconds) + ROUNDING_CENTS;
 }
 
+const PERSONAL_TO_ORGANIZATION_REFUSAL =
+  'Team starts as a new plan, so a personal plan cannot be upgraded to it here. Nothing was charged. Contact sales to move, or buy Team on the pricing page after your current plan ends.';
+
+/** Why no upgrade leads from one plan to the other, or null when one does. */
+export function upgradeRefusal(from: string, to: string): string | null {
+  const perSeatTarget = isPerSeatBillingPlan(to);
+  if (perSeatTarget && currentPlanKey(from) === currentPlanKey(to)) return null;
+  if (perSeatTarget && !isPerSeatBillingPlan(from)) return PERSONAL_TO_ORGANIZATION_REFUSAL;
+  return isUpgrade(from, to)
+    ? null
+    : `Cannot upgrade from ${from} to ${to}. Use the billing portal to change or downgrade your plan.`;
+}
+
 export type PlanChangeDecision =
   { allowed: true; kind: PlanChangeKind } | { allowed: false; reason: string };
 
@@ -257,13 +272,7 @@ export function classifyPlanChange(input: {
 }): PlanChangeDecision {
   const { currentTier, targetPlan, requestedSeats, currentSeats } = input;
 
-  if (currentTier === targetPlan) {
-    if (!isPerSeatBillingPlan(targetPlan)) {
-      return {
-        allowed: false,
-        reason: `Cannot upgrade from ${currentTier} to ${targetPlan}. Use the billing portal to change or downgrade your plan.`,
-      };
-    }
+  if (currentTier === targetPlan && isPerSeatBillingPlan(targetPlan)) {
     if (requestedSeats > currentSeats) return { allowed: true, kind: 'seat_increase' };
     if (requestedSeats === currentSeats) {
       return {
@@ -285,20 +294,8 @@ export function classifyPlanChange(input: {
         'Changing an organization plan is handled in billing management so seats and member access stay in step.',
     };
   }
-  if (isPerSeatBillingPlan(targetPlan)) {
-    return {
-      allowed: false,
-      reason:
-        'Moving to an organization plan is handled in billing management so the organization and its seats are created together.',
-    };
-  }
-
-  if (!isUpgrade(currentTier, targetPlan)) {
-    return {
-      allowed: false,
-      reason: `Cannot upgrade from ${currentTier} to ${targetPlan}. Use the billing portal to change or downgrade your plan.`,
-    };
-  }
+  const refusal = upgradeRefusal(currentTier, targetPlan);
+  if (refusal) return { allowed: false, reason: refusal };
 
   return { allowed: true, kind: 'tier_upgrade' };
 }
@@ -425,6 +422,13 @@ function cancelAtOf(subscription: Stripe.Subscription): string | null {
   );
 }
 
+/** Stripe's portal cancels with `cancel_at` and leaves the boolean false. */
+export function isSetToEnd(
+  subscription: Pick<Stripe.Subscription, 'cancel_at_period_end' | 'cancel_at'>,
+): boolean {
+  return subscription.cancel_at_period_end === true || Boolean(subscription.cancel_at);
+}
+
 export function currentPlanOf(managed: ManagedStripeSubscription): BillingPlanTier {
   const priceId = currentItemOf(managed.subscription)?.price.id;
   return normalizeBillingPlanTier(
@@ -490,24 +494,12 @@ async function downgradeTargetsOf(
   return resolved.filter((target): target is DowngradeTarget => target !== null);
 }
 
-function isLiveSchedule(schedule: Stripe.SubscriptionSchedule): boolean {
-  return schedule.status === 'active' || schedule.status === 'not_started';
-}
-
 function currentPhaseOf(
   schedule: Stripe.SubscriptionSchedule,
 ): Stripe.SubscriptionSchedule.Phase | null {
   const current = schedule.current_phase;
   if (!current) return null;
   return schedule.phases.find((phase) => phase.start_date === current.start_date) ?? null;
-}
-
-function upcomingPhaseOf(
-  schedule: Stripe.SubscriptionSchedule,
-): Stripe.SubscriptionSchedule.Phase | null {
-  const current = schedule.current_phase;
-  if (!isLiveSchedule(schedule) || !current) return null;
-  return schedule.phases.find((phase) => phase.start_date >= current.end_date) ?? null;
 }
 
 async function readScheduledChange(
@@ -720,7 +712,14 @@ async function resumeSubscription(
   if (subscription.cancel_at_period_end) {
     return stripe.subscriptions.update(
       subscription.id,
-      { cancel_at_period_end: false, expand },
+      {
+        cancel_at_period_end: false,
+        // A cancellation after this one is the customer's, so no suspension may claim it.
+        ...(subscription.metadata?.[ACCOUNT_SUSPENSION_RENEWAL_METADATA_KEY]
+          ? { metadata: { [ACCOUNT_SUSPENSION_RENEWAL_METADATA_KEY]: '' } }
+          : {}),
+        expand,
+      },
       { idempotencyKey: `${idempotencyKey}:resume` },
     );
   }
@@ -775,7 +774,7 @@ function requireChangeableSubscription(subscription: Stripe.Subscription): void 
       'Resolve the current billing status in Manage billing before changing seat types. Nothing was changed.',
     );
   }
-  if (subscription.cancel_at_period_end || subscription.cancel_at) {
+  if (isSetToEnd(subscription)) {
     throw createError.conflict(
       'This plan is scheduled to end, so seat types cannot be changed. Resume the subscription from billing first. Nothing was charged.',
     );
@@ -906,8 +905,8 @@ function isProrationInvoiceLine(line: Stripe.InvoiceLineItem): boolean {
 /**
  * Seat reduction removes Standard seats only: Premium seats are bought and assigned on purpose,
  * so a reduction never silently takes one away. The credit is Stripe's own proration for the
- * unused part of the period, applied to the next invoice (Claude Team's rule); the preview and
- * the change share `prorationDate` so the number quoted is the number credited.
+ * unused part of the period, applied to the next invoice, because the removed seats stop at once;
+ * the preview and the change share `prorationDate` so the number quoted is the number credited.
  */
 async function reducedSeatItems(
   subscription: Stripe.Subscription,

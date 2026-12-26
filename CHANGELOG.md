@@ -6,6 +6,71 @@ Last updated: 2026-12-26
 
 All notable changes to AGI Workforce. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased, API keys and privacy], 2026-12-26
+
+### Changed
+
+- A request made with an API key no longer sees the apps connected to your account. Send `connector_tools_enabled: true` with a request that should use them. Keys that relied on the old behavior need that field.
+
+### Fixed
+
+- Ending a temporary chat on the website now deletes it from AGI Cloud too. Its reply log and files go with the next daily cleanup instead of after 30 days. In the browser extension, a chat that could not be deleted now stays open and says so.
+- The working record of an answer that belongs to no saved chat, such as an API request or an extension chat kept in the browser, is deleted after three days.
+- The coding agent refuses to open or change a credential file such as `.env` with its file tools, as it already did with commands.
+- The transcription endpoint accepts a recording sent as a file stream from OpenAI's Node library.
+- Signing in from the command line or a code editor is recorded as a sign-in in the audit log. Before, only the approval was.
+- Turning product analytics off for a whole workspace now also stops Google Analytics in members' browsers, and turning it off anywhere deletes its cookies.
+- Chat titles, follow-up suggestions and saved memories are made by the provider of the model you chose, where that provider has a small model for it.
+
+## [Unreleased, connected accounts], 2026-12-26
+
+### Changed
+
+- If you connected GitHub for an organization before this version, connect it again. If you connected it for your own account before December 8, 2026, connect it again too. Until you do, AGI cannot read the private repositories of that connection or write to any of its repositories, automatic pull request reviews stop, and schedules that start on a GitHub event in a private repository do not run.
+
+### Fixed
+
+- AGI asks GitHub what your account may do before it reads a private repository or pushes for you. If you left the organization or lost the repository, it stops, also for Code sessions a colleague shared with you.
+- Signing in to a connected app with another account disconnects the first account and clears the approvals you saved for it. Some apps, such as Linear and Notion, do not tell AGI which account signed in. For those, every new sign-in clears your saved approvals, and AGI does not remove the first account's access at the app. Tools you blocked stay blocked.
+- When an email was sent but no answer came back, AGI no longer sends it again. It asks you to check your sent mail.
+- Browser notifications stay on when their server cannot be found for a moment.
+
+## [Unreleased, messages and the message box], 2026-12-26
+
+### Changed
+
+- A message that edits a picture, or makes a video from one, shows that picture. The work starts at once, with its progress and Stop, while the picture is still being stored.
+- The model list on the new chat page shows several models instead of one line.
+- After you click Send with the mouse, you can go on typing at once.
+
+### Fixed
+
+- Pressing Send several times quickly sends one message and no longer stops the answer or starts live voice or dictation. On the phone, quick taps on Stop no longer send what you were typing or open live voice.
+- If a new chat cannot be started for a picture or video, or the request is refused, your words and all your files come back to the message box.
+- A text file attached before Create image is no longer dropped: the message box says that it is not used and lets you remove it.
+- Create image and Create video work when you press them while the page is still loading.
+- Words you sent or deleted no longer come back after you are signed out for inactivity.
+- "Stopping…" goes away when a waiting message is sent next, and opening another saved chat tells you when a message is still waiting in the one you left.
+- The editor for a page or document says whether your draft is kept, also in a narrow panel.
+- When your session is ended on another device, the sign-in page says so.
+- An answer from a Google model with web search no longer shrinks to its last few letters.
+- Regenerating after you edit the first message of a chat no longer brings the old version back into the chat or sends it to the model, and deleting an edited first message shows the remaining version with its arrows.
+- A chat open in a second tab keeps its earlier messages after an answer is regenerated or a message is edited in another tab or on another device. Deleting an answer or a version no longer jumps to the version open in another tab.
+- You can pin and unpin a message again. When a message cannot be deleted, pinned or rated, the chat says so and no longer offers to resend your question.
+- The question before you delete a custom style is no longer hidden behind the style menu, and pressing Copy several times shows one notice.
+
+## [Unreleased, files in the message box], 2026-12-26
+
+### Changed
+
+- A chat file you add from your Library is attached as it is instead of being uploaded again.
+
+### Fixed
+
+- Taking a file off the message box, opening another chat or closing the page no longer moves your own file to Recently deleted, and a message already sent with that file keeps its picture.
+- A file you pick from your Library on your phone stays there when you take the same file off a message you were writing on the web.
+- If an upload had to be retried and you then remove the file without sending it, it no longer stays in your Library or counts toward your storage.
+
 ## [Unreleased, new look in VS Code], 2026-12-26
 
 ### Added
@@ -51,9 +116,20 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - A message you delete on the website stays deleted when you go on with the chat in VS Code or a terminal, and going on in both at once keeps the messages of both.
 - Messages you take back leave your account even if you close the app right after, or are offline: the next time it starts, it goes on.
 - A terminal no longer rewinds, or sends to your account, an older copy of a chat that went on in VS Code. It shows the saved version and asks you to choose the point again.
+- A coding chat that your account does not show, could not save, or keeps in another project, now says so, and so does a project that is archived or deleted. VS Code marks the project as "Instructions only", keeps following its instructions and offers a copy where that helps; the terminal points to `/fork`. Before, the project's instructions and files were left out without a word, or the chat stopped answering.
+- A coding chat you move to another project, or take out of one, on the website stays where you put it.
+- A coding chat you began in one account is not saved to another account you sign in to later, unless you continue in a copy.
+- Opening a terminal in a folder with a project and closing it again no longer adds an empty chat to your account.
 - In VS Code you can choose any reasoning effort for the first message of a new chat, not only from the second one.
 - VS Code no longer says that a chat continued in another app after you summarize it, and the line that says what was summarized stays.
 - VS Code says in plain words when a plan limit is reached, and no longer asks for an OpenAI key above models of other providers.
+- A coding chat stays with its project when you switch to another workspace on the website and back, and one you took out of a project stays out.
+- A coding chat follows the project of its folder also after you rename it or reply to it on the website.
+- When a project is deleted, its coding chats say so instead of saying that they were moved.
+- After you restore an archived project, coding chats use its files again when you open the chat again, or within a minute.
+- VS Code follows an account project's instructions as they are now on the website, up to the full length the website allows. If your account cannot be reached, it goes on with the copy it has.
+- With an older AGI CLI, a cloud coding chat in VS Code still gets the instructions of the project you applied.
+- The offer to continue in a copy comes back after the next reply if the copy could not be made.
 
 ## [Unreleased, attaching tabs in Chrome], 2026-12-25
 

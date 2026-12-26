@@ -61,10 +61,14 @@ describe('pullArtifactCloudChanges', () => {
     expect(cursor).toBe('9');
     expect(fetchImpl).toHaveBeenNthCalledWith(
       1,
-      '/api/chat/sync?since=0',
+      '/api/chat/sync?since=0&scope=artifacts',
       expect.objectContaining({ headers: { Authorization: 'Bearer test-token' } }),
     );
-    expect(fetchImpl).toHaveBeenNthCalledWith(2, '/api/chat/sync?since=4', expect.any(Object));
+    expect(fetchImpl).toHaveBeenNthCalledWith(
+      2,
+      '/api/chat/sync?since=4&scope=artifacts',
+      expect.any(Object),
+    );
     expect(applyDeltas).toHaveBeenNthCalledWith(1, [artifact('3')]);
     expect(applyDeltas).toHaveBeenNthCalledWith(2, [artifact('8')]);
   });

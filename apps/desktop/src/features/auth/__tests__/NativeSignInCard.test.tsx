@@ -330,6 +330,29 @@ describe('NativeSignInCard', () => {
     await waitFor(() => expect(completeNativeSignIn).toHaveBeenCalled());
   });
 
+  it('sends an emailed code typed in Arabic digits as 0 to 9', async () => {
+    clerk.createIdentifierSignIn.mockResolvedValue(
+      signIn({
+        status: 'needs_first_factor',
+        createdSessionId: null,
+        supportedFirstFactors: [
+          { strategy: 'email_code', emailAddressId: 'idn_1', safeIdentifier: 'd***@e.com' },
+        ],
+      }),
+    );
+    clerk.prepareEmailCode.mockResolvedValue(
+      signIn({ status: 'needs_first_factor', createdSessionId: null }),
+    );
+    clerk.attemptEmailCode.mockResolvedValue(signIn());
+
+    render(<NativeSignInCard />);
+    submitEmail();
+    fireEvent.change(await screen.findByLabelText('Code'), { target: { value: '٤٢٤٢٤٢' } });
+    fireEvent.click(screen.getByRole('button', { name: CONTINUE }));
+
+    await waitFor(() => expect(clerk.attemptEmailCode).toHaveBeenCalledWith('sia_1', '424242'));
+  });
+
   it('reports a wrong email code without leaving the code step', async () => {
     clerk.createIdentifierSignIn.mockResolvedValue(
       signIn({
@@ -401,6 +424,30 @@ describe('NativeSignInCard', () => {
       expect(clerk.attemptSecondFactor).toHaveBeenCalledWith('sia_1', 'totp', '123456'),
     );
     await waitFor(() => expect(completeNativeSignIn).toHaveBeenCalled());
+  });
+
+  it('sends a second-factor code typed in full-width digits as 0 to 9', async () => {
+    clerk.createIdentifierSignIn.mockResolvedValue(passwordAccount());
+    clerk.attemptPassword.mockResolvedValue(
+      signIn({
+        status: 'needs_second_factor',
+        createdSessionId: null,
+        supportedSecondFactors: [{ strategy: 'totp' }],
+      }),
+    );
+    clerk.attemptSecondFactor.mockResolvedValue(signIn());
+
+    render(<NativeSignInCard />);
+    submitEmail();
+    await submitPassword();
+    fireEvent.change(await screen.findByLabelText('Authenticator code'), {
+      target: { value: '１２３４５６' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: CONTINUE }));
+
+    await waitFor(() =>
+      expect(clerk.attemptSecondFactor).toHaveBeenCalledWith('sia_1', 'totp', '123456'),
+    );
   });
 
   it('sends the SMS code automatically when phone_code is the only second factor', async () => {

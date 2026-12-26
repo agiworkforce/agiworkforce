@@ -1907,6 +1907,18 @@
             "uniqueItems": true
           }
         },
+        "tierFallbackSlots": {
+          "type": "object",
+          "description": "Slots that end one tier's Auto ladder and no other tier's: Auto reaches them only when nothing before them can serve the turn. The TypeScript resolver, which routes managed turns, also skips one whose model would bill the prompt at a dearer input-length price; the Rust resolver does not compare prompt length. A model a person picked never moves to one.",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "uniqueItems": true
+          }
+        },
         "residencyAdmission": {
           "type": "object",
           "additionalProperties": false,

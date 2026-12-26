@@ -133,12 +133,12 @@ First run: to confirm
 | 73 | Refresh | Tap the arrow ("Create image") | A card "Generating Image…" | 8 s |
 | 74 | Refresh | Set up PHONE-KILL | AGI Mobile is gone from the list of open apps | 30 s |
 | 75 | Refresh | Tap the AGI icon | AGI Mobile opens | 20 s |
-| 76 | Refresh | Tap the chat "interrupted square" in the drawer | A failed card with "Image generation stopped when the app closed. Retry to generate it again." and "Retry" | 15 s |
+| 76 | Refresh | Tap the chat "interrupted square" in the drawer | "Generating Image…" for a moment, then one blue square: the server went on while the app was closed. If the app closed before the server got the request, a failed card with "This image was not started. Retry to generate it." and "Retry" instead | 60 s |
 | 77 | Refresh | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 5 s |
 
 ### Pass
 
-One request makes one picture, every action works on that picture, and delete asks first.
+One request makes one picture, also when the app was closed or the phone was locked while it was made; "Retry" on a picture the server already made shows that picture and does not make a second one. Every action works on that picture, and delete asks first.
 
 ### Fail
 
@@ -362,7 +362,7 @@ First run: to confirm
 
 ### Pass
 
-A video job runs once, can be stopped, plays, saves and reports.
+A video job runs once, can be stopped, plays, saves and reports. A job that takes longer than 5 minutes keeps its "Generating video…" card and the video appears by itself, within about 30 s of being ready, while the chat stays open.
 
 ### Fail
 

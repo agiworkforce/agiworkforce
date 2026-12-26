@@ -73,6 +73,7 @@ import { ScheduleApiError, scheduleApi, type ScheduleApi } from '../services/sch
 import {
   MANAGED_CLOUD_SCHEDULES_DEFAULT_PAGE_SIZE,
   MANAGED_CLOUD_SCHEDULE_RUNS_DEFAULT_PAGE_SIZE,
+  SCHEDULE_RUN_REPLAYED_NOTICE,
   managedCloudScheduleShareUrlPath,
   type ManagedCloudScheduleShare,
 } from '@agiworkforce/cloud-contracts';
@@ -697,9 +698,11 @@ export function SchedulesPage({
         );
       }
       setActionMessage(
-        result.run.status === 'success'
-          ? 'Schedule finished successfully.'
-          : `Schedule finished with status ${result.run.status}.`,
+        result.replay
+          ? SCHEDULE_RUN_REPLAYED_NOTICE
+          : result.run.status === 'success'
+            ? 'Schedule finished successfully.'
+            : `Schedule finished with status ${result.run.status}.`,
       );
     } catch (error) {
       setRowError(schedule.id, errorMessage(error, 'Schedule could not be run.'));

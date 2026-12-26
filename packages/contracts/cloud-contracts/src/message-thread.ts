@@ -298,29 +298,38 @@ export function sameVariantInfoMap(
 }
 
 /**
+ * Whether a conversation has never been given a tree: no leaf is recorded and no
+ * row names a parent. The first version of an edited opening message and its
+ * replacement are both parentless on purpose, so neither half answers alone.
+ */
+export function isUnbranchedThread(
+  rows: readonly ThreadedMessage[],
+  activeLeafId: string | null | undefined,
+): boolean {
+  return !activeLeafId && rows.every((row) => parentOf(row) === null);
+}
+
+/**
  * Gives a conversation that has only ever been linear the parent pointers its
  * history implies, so the row about to be added has something to branch from.
  *
  * The client mirror of the server's `stampLinearParents`, down to the ordering
- * key: it chains by `(created_at, id)` over ALL rows and writes only where no
- * parent is set, so a bucket that already carries server-assigned parents comes
- * back by identity and the two sides cannot disagree about lineage.
+ * key and the precondition: it chains by `(created_at, id)` over all rows, and
+ * only while {@link isUnbranchedThread}. On a tree the rows come back by
+ * identity, because chaining a parentless version onto whichever row precedes
+ * it would put the version it replaced back into the transcript and the prompt.
  */
 export function stampLinearParents<TMessage extends ThreadedMessage>(
   rows: readonly TMessage[],
+  activeLeafId: string | null | undefined,
 ): TMessage[] {
-  if (rows.length === 0) return rows as TMessage[];
+  if (rows.length < 2 || !isUnbranchedThread(rows, activeLeafId)) return rows as TMessage[];
   const ordered = [...rows].sort(compareThreadOrder);
-  const assigned = new Map<string, string>();
-  for (let index = 1; index < ordered.length; index += 1) {
-    const row = ordered[index];
-    const previous = ordered[index - 1];
-    if (!row || !previous || parentOf(row) !== null) continue;
-    assigned.set(row.id, previous.id);
-  }
-  if (assigned.size === 0) return rows as TMessage[];
+  const previousOf = new Map(
+    ordered.slice(1).map((row, index) => [row.id, ordered[index]?.id ?? null]),
+  );
   return rows.map((row) => {
-    const parentId = assigned.get(row.id);
+    const parentId = previousOf.get(row.id);
     return parentId ? { ...row, parentId } : row;
   });
 }

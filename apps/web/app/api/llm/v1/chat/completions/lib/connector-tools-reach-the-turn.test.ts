@@ -340,6 +340,13 @@ function makeRequest(
   });
 }
 
+function makeApiKeyRequest(connectorToolsEnabled?: boolean): NextRequest {
+  const request = makeRequest(undefined, connectorToolsEnabled);
+  request.headers.set('Authorization', 'Bearer sk_live_connector_reach');
+  request.headers.delete('x-agi-surface');
+  return request;
+}
+
 function arrangePaidTurn(): void {
   mockGetClerkAuthUser.mockResolvedValue({
     userId: USER_ID,
@@ -442,6 +449,24 @@ describe('WEB-CONNECTORS-NO-RUNTIME-EFFECT-01 · connectors reach the turn', () 
       expect(call[2]).toMatchObject({ connectorPermissionsRequired: false });
     }
     expect(offeredConnectorTools()).toEqual([]);
+  });
+
+  it('offers an API key no connector tools unless its request turns them on', async () => {
+    connectorData.githubInstallations = [{ installation_id: 42, account_login: 'acme' }];
+
+    await POST(makeApiKeyRequest());
+
+    expect(toolLoopMocks.classify).toHaveBeenCalled();
+    expect(connectorCatalogMocks.load).not.toHaveBeenCalled();
+    expect(offeredConnectorTools()).toEqual([]);
+  });
+
+  it('offers an API key the connected apps when its request turns them on', async () => {
+    connectorData.githubInstallations = [{ installation_id: 42, account_login: 'acme' }];
+
+    await POST(makeApiKeyRequest(true));
+
+    expect(offeredConnectorTools().map((tool) => tool.toolName)).toContain('get_pull_request_diff');
   });
 
   it('still loads approval policy when a no-connector turn offers a platform tool', async () => {

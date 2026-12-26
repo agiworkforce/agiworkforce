@@ -43,6 +43,7 @@ import {
   TOP_UP_UNITS_PER_USD,
   creditsFromMicrousd,
   isFreeBillingPlanTier,
+  isEntitledSubscriptionStatus,
   isPerSeatBillingPlan,
   parseBillingPlanTier,
   purchasedCreditMetadata,
@@ -68,12 +69,13 @@ import {
   toStoredSubscriptionStatus,
 } from './subscription-status';
 import { hasOpenDisputeHold } from './dispute-events';
-import { reconcileTopUpRefund } from './refund-events';
+import { handleChargeRefunded, reconcileTopUpRefund } from './refund-events';
 import { retireDisputedPurchase } from './disputed-purchase';
 import { assertBuyerNotErased } from './erased-buyer';
 import { lockStripeCustomer } from './stripe-customer-lock';
 import { alertRemovedPlanCharge } from '@/lib/services/billing-removed-plan-alert';
 import { stripeIdOf } from './stripe-ref';
+import { assertPaymentStillEntitles } from './payment-standing';
 import { UnprocessableStripeEventError } from './unprocessable-event';
 import { subscriptionAccessRank } from '@/lib/services/subscription-access-policy';
 import {
@@ -542,6 +544,29 @@ export async function grantCreditTopUp(
   }
 }
 
+/**
+ * Whether an ended subscription the account does not track has nothing to record,
+ * because the account already has a plan row: its own, from a store or given by
+ * hand, which a purchase that is over must not replace.
+ */
+async function endedPurchaseIsSuperseded(
+  db: DatabaseAdapter,
+  userId: string,
+  subscription: Stripe.Subscription,
+): Promise<boolean> {
+  if (!ENDED_STRIPE_SUBSCRIPTION_STATUSES.has(subscription.status)) return false;
+  const [row] = await db.query<{ id: string }>(
+    'select id from subscriptions where user_id = $1 limit 1',
+    [userId],
+  );
+  if (!row) return false;
+  logger.info(
+    { userId, subscriptionId: subscription.id },
+    'An ended subscription the account does not track left its plan as it is',
+  );
+  return true;
+}
+
 export async function upsertSubscriptionFromSession(
   db: DatabaseAdapter,
   stripe: Stripe,
@@ -629,6 +654,7 @@ export async function upsertSubscriptionFromSession(
   let billedSeats: number | null = resolveCheckoutSessionSeats(session);
   let billedPremiumSeats = 0;
   let checkoutPaymentMethodId: string | null = null;
+  let live: Stripe.Subscription;
 
   if (!stripeSubId) {
     logger.error(
@@ -640,6 +666,7 @@ export async function upsertSubscriptionFromSession(
 
   try {
     const subscription = await stripe.subscriptions.retrieve(stripeSubId);
+    live = subscription;
     status = toStoredSubscriptionStatus(subscription.status);
 
     const period = getSubscriptionPeriod(subscription);
@@ -654,14 +681,8 @@ export async function upsertSubscriptionFromSession(
     billedPremiumSeats = resolveSubscriptionPremiumSeats(subscription);
     checkoutPaymentMethodId = stripeIdOf(subscription.default_payment_method);
 
-    const firstItem = primarySeatLineItem(subscription.items?.data);
-    if (!stripePriceId && firstItem) {
-      stripePriceId = firstItem.price.id;
-      logger.info(
-        { priceId: stripePriceId, subscriptionId: stripeSubId },
-        'Retrieved price_id from subscription',
-      );
-    }
+    // The session lists what was sold; the plan can have been changed since.
+    stripePriceId = primarySeatLineItem(subscription.items?.data)?.price?.id ?? stripePriceId;
     stripeCouponId = getSubscriptionCouponId(subscription);
   } catch (error) {
     logger.error(
@@ -694,6 +715,31 @@ export async function upsertSubscriptionFromSession(
       'TAX NOT COLLECTED: Stripe did not calculate tax for a completed checkout session; provisioning the paid entitlement anyway and flagging the sale for manual tax reconciliation',
     );
   }
+
+  const [held] = await db.query<{ id: string }>(
+    'select id from subscriptions where stripe_subscription_id = $1 limit 1',
+    [stripeSubId],
+  );
+  if (held) {
+    // The purchase is already recorded, and what happened to it since outranks what was sold.
+    await updateSubscriptionFromStripeSubscription(db, stripe, live);
+    if (!ENDED_STRIPE_SUBSCRIPTION_STATUSES.has(live.status)) {
+      await moveCheckoutPaymentMethodToCustomer(
+        stripe,
+        stripeSubId,
+        stripeCustomerId,
+        checkoutPaymentMethodId,
+      );
+    }
+    return;
+  }
+  if (await endedPurchaseIsSuperseded(db, resolvedUserId, live)) return;
+  const partlyRefunded = isEntitledSubscriptionStatus(status)
+    ? await assertPaymentStillEntitles(db, stripe, {
+        userId: resolvedUserId,
+        subscriptionId: stripeSubId,
+      })
+    : [];
 
   if (!stripePriceId && stripeSubId) {
     try {
@@ -832,10 +878,11 @@ export async function upsertSubscriptionFromSession(
     'Session details',
   );
 
+  const ended = ENDED_STRIPE_SUBSCRIPTION_STATUSES.has(live.status);
   const purchasedSeats = buildPurchasedSeatRecord(planTier, {
     items: { data: [{ quantity: billedSeats }] },
   });
-  if (purchasedSeats.perSeat) {
+  if (purchasedSeats.perSeat && !ended) {
     const requestedSeats = session.metadata?.['requested_seats'];
     if (requestedSeats && Number(requestedSeats) !== purchasedSeats.seats) {
       logger.warn(
@@ -883,7 +930,8 @@ export async function upsertSubscriptionFromSession(
   const subData = {
     user_id: resolvedUserId,
     status,
-    plan_tier: planTier,
+    // An ended subscription entitles nothing, as for every later event about it.
+    plan_tier: ended ? 'free' : planTier,
     stripe_customer_id: stripeCustomerId,
     stripe_subscription_id: stripeSubId,
     stripe_price_id: stripePriceId,
@@ -941,6 +989,7 @@ export async function upsertSubscriptionFromSession(
       throw error;
     });
 
+  if (ended) return;
   const data = upserted[0];
 
   // Before the credits, whose lock every turn of the account waits for.
@@ -1001,6 +1050,7 @@ export async function upsertSubscriptionFromSession(
       );
       throw creditError;
     }
+    for (const charge of partlyRefunded) await handleChargeRefunded(db, stripe, charge);
   }
 }
 
@@ -1176,6 +1226,7 @@ export async function updateSubscriptionFromStripeSubscription(
   const stripeCouponId = getSubscriptionCouponId(subscription);
 
   const purchasedSeats = buildPurchasedSeatRecord(planTier, subscription);
+  const ended = ENDED_STRIPE_SUBSCRIPTION_STATUSES.has(subscription.status);
 
   const updateData = {
     status: toStoredSubscriptionStatus(subscription.status),
@@ -1190,7 +1241,7 @@ export async function updateSubscriptionFromStripeSubscription(
     // An ended subscription entitles nothing, whatever its last price was; the
     // deleted handler and refund cancellation store free, and a later update
     // of the ended subscription must not write the paid tier back.
-    plan_tier: ENDED_STRIPE_SUBSCRIPTION_STATUSES.has(subscription.status) ? 'free' : planTier,
+    plan_tier: ended ? 'free' : planTier,
   };
 
   logger.info({ stripeSubId, stripeCustomerId, updateData }, 'Updating subscription');
@@ -1294,6 +1345,7 @@ export async function updateSubscriptionFromStripeSubscription(
       });
 
       const carriesUsageIntoUpgrade =
+        !ended &&
         isNewPeriod &&
         !!existingSub.plan_tier &&
         isUsageCarryingUpgrade(existingSub.plan_tier, planTier, {
@@ -1359,7 +1411,7 @@ export async function updateSubscriptionFromStripeSubscription(
 
       const updatedRow = updated[0];
 
-      if (updatedRow && purchasedSeats.perSeat) {
+      if (updatedRow && purchasedSeats.perSeat && !ended) {
         await persistPurchasedSeatsOnOrganization(db, {
           ownerUserId: resolvedUserId,
           seats: purchasedSeats.seats,
@@ -1371,6 +1423,7 @@ export async function updateSubscriptionFromStripeSubscription(
       }
 
       if (
+        !ended &&
         updatedRow &&
         updateData.current_period_start &&
         updateData.current_period_end &&
@@ -1449,9 +1502,26 @@ export async function updateSubscriptionFromStripeSubscription(
       }
 
       if (resolvedUserId) {
+        // No row orders this event against what came after it, and a late one can
+        // describe a subscription that has ended since.
+        if (!options.liveSnapshot) {
+          return updateSubscriptionFromStripeSubscription(
+            db,
+            stripe,
+            await stripe.subscriptions.retrieve(stripeSubId),
+            { eventSequence, liveSnapshot: true },
+          );
+        }
         if (await settleDuplicateStripeSubscription(db, stripe, resolvedUserId, stripeSubId)) {
           return;
         }
+        if (await endedPurchaseIsSuperseded(db, resolvedUserId, subscription)) return;
+        const partlyRefunded = isEntitledSubscriptionStatus(updateData.status)
+          ? await assertPaymentStillEntitles(db, stripe, {
+              userId: resolvedUserId,
+              subscriptionId: stripeSubId,
+            })
+          : [];
 
         let replacedUnlinkedEntitlement: { id: string; planTier: string } | null = null;
         if (subscription.metadata?.['replace_unlinked_entitlement'] === 'true') {
@@ -1571,7 +1641,7 @@ export async function updateSubscriptionFromStripeSubscription(
           );
         }
 
-        if (upsertedRow && purchasedSeats.perSeat) {
+        if (upsertedRow && purchasedSeats.perSeat && !ended) {
           await persistPurchasedSeatsOnOrganization(db, {
             ownerUserId: resolvedUserId,
             seats: purchasedSeats.seats,
@@ -1583,6 +1653,7 @@ export async function updateSubscriptionFromStripeSubscription(
         }
 
         if (
+          !ended &&
           upsertedRow &&
           updateData.current_period_start &&
           updateData.current_period_end &&
@@ -1630,6 +1701,7 @@ export async function updateSubscriptionFromStripeSubscription(
             );
             throw creditError;
           }
+          for (const charge of partlyRefunded) await handleChargeRefunded(db, stripe, charge);
         }
       } else {
         logger.error(
@@ -1643,10 +1715,7 @@ export async function updateSubscriptionFromStripeSubscription(
     }
 
     // Only a price of a plan removed from the product resolves to Free.
-    if (
-      isFreeBillingPlanTier(planTier) &&
-      !ENDED_STRIPE_SUBSCRIPTION_STATUSES.has(subscription.status)
-    ) {
+    if (isFreeBillingPlanTier(planTier) && !ended) {
       await alertRemovedPlanCharge({
         stripeSubscriptionId: stripeSubId,
         stripePriceId,

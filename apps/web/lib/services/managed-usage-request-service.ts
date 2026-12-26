@@ -26,6 +26,8 @@ import {
   legitimateDailySpendMicrousd,
   withPlanBreakerAllowance,
 } from '@/lib/server/plan-spend-breaker';
+import { withDeveloperKey } from '@/lib/server/developer-key-admission';
+import { withSeatAllowances } from '@/lib/server/seat-allowance-admission';
 import { SubscriptionService } from '@/lib/services/subscription-service';
 import { logger } from '@/lib/logger';
 import { secureRandomFloat } from '@/lib/secure-random';
@@ -63,14 +65,23 @@ import {
 } from '@/lib/server/plan-limit-alternative';
 import { currentScheduleRun } from '@/lib/schedules/schedule-run-scope';
 import { attemptErrorClass, type GenerationAttempt } from '@/lib/services/generation-attempt';
-import { resolvePromotionalCaps } from '@/lib/services/usage-limit-promotion-service';
-import { isManagedUsageIdempotencyKey } from '@/lib/services/managed-usage-key-format';
+import {
+  resolvePromotionalCaps,
+  type LimitCaps,
+} from '@/lib/services/usage-limit-promotion-service';
+import { readManagedUsageAttempts } from '@/lib/services/managed-usage-attempts';
+import {
+  isManagedUsageIdempotencyKey,
+  managedUsageAttemptKeys,
+} from '@/lib/services/managed-usage-key-format';
 
 export const MANAGED_CHAT_CONTRACT_VERSION = '2026-07-15' as const;
 
 export const TOP_UP_HREF = '/settings/billing';
 export const UPGRADE_HREF = '/pricing';
 export const USAGE_HREF = '/settings/usage';
+
+export const PROJECT_SPEND_HELD_CODE = 'project_spend_limit_held';
 
 const PROVIDER_OPERATION_KEY_PATTERN = /^provider:[1-9]\d{0,8}$/;
 
@@ -585,6 +596,29 @@ export function parseManagedUsageIdempotencyKey(header: string | null): string {
   return key;
 }
 
+/**
+ * The key to book this attempt under when an API client sends its key again.
+ * An attempt that was released cost nothing and answered nothing, so the same
+ * key and body start the next one. Any other state keeps its row, and the
+ * reservation refuses the repeat from it: still running, already charged, or
+ * sent with a different body. Two retries at once get the same key, so the
+ * reservation admits one of them.
+ */
+export async function managedUsageAttemptKey(
+  userId: string,
+  idempotencyKey: string,
+  requestHash: string,
+): Promise<string> {
+  const keys = managedUsageAttemptKeys(idempotencyKey);
+  const rows = await readManagedUsageAttempts(userId, idempotencyKey);
+  const attempts = new Map(rows.map((row) => [row.idempotency_key, row]));
+  const open = keys.find((key) => {
+    const attempt = attempts.get(key);
+    return attempt?.status !== 'released' || attempt.request_hash !== requestHash;
+  });
+  return open ?? idempotencyKey;
+}
+
 export function fingerprintManagedUsageRequest(value: unknown): string {
   return createHash('sha256')
     .update(JSON.stringify(canonicalize(value)))
@@ -828,6 +862,12 @@ function reservationError(decision: string): ManagedUsageRequestError {
         402,
         'organization_spend_cap_reached',
       );
+    case SEAT_ALLOWANCE_DECISION:
+      return new ManagedUsageRequestError(
+        'People who left your workspace have used the usage its seats include for this billing period. It resets when the next period starts, or a workspace owner can add a seat.',
+        402,
+        'organization_seat_allowance_reached',
+      );
     case 'organization_activation_limit':
       return new ManagedUsageRequestError(
         "Your workspace has used the usage available before its first invoice is paid. Usage opens up to the contract's allowance once that invoice is paid.",
@@ -839,6 +879,12 @@ function reservationError(decision: string): ManagedUsageRequestError {
         "Your workspace's managed usage is paused because of its billing status. Chats, files and settings stay available; a workspace owner can contact support to restore it.",
         402,
         'organization_billing_restricted',
+      );
+    case 'developer_project_limit':
+      return new ManagedUsageRequestError(
+        "This API key's project has no room left under its monthly credit limit while other requests are running. Try again in a moment, or raise the limit in the developer console.",
+        429,
+        PROJECT_SPEND_HELD_CODE,
       );
     // The per-plan daily spend breaker (0441) in the platform admission hook.
     case 'platform_daily_limit':
@@ -856,8 +902,17 @@ function reservationError(decision: string): ManagedUsageRequestError {
   }
 }
 
+/** A new member's seat has no plan usage left, because of who held it before (0500). */
+const SEAT_ALLOWANCE_DECISION = 'organization_seat_allowance';
+
 type PlanLimitWindow =
-  | { kind: 'rolling'; hours: number; flagshipOnly: boolean; alternative: PlanLimitAlternativeKind }
+  | {
+      kind: 'rolling';
+      hours: number;
+      flagshipOnly: boolean;
+      cap: keyof LimitCaps;
+      alternative: PlanLimitAlternativeKind;
+    }
   | { kind: 'billing_period'; alternative: PlanLimitAlternativeKind };
 
 const PLAN_LIMIT_WINDOWS: ReadonlyMap<string, PlanLimitWindow> = new Map<string, PlanLimitWindow>([
@@ -867,6 +922,7 @@ const PLAN_LIMIT_WINDOWS: ReadonlyMap<string, PlanLimitWindow> = new Map<string,
       kind: 'rolling',
       hours: ROLLING_SESSION_WINDOW_HOURS,
       flagshipOnly: false,
+      cap: 'session',
       alternative: 'free_pool',
     },
   ],
@@ -876,6 +932,7 @@ const PLAN_LIMIT_WINDOWS: ReadonlyMap<string, PlanLimitWindow> = new Map<string,
       kind: 'rolling',
       hours: ROLLING_WEEKLY_WINDOW_HOURS,
       flagshipOnly: false,
+      cap: 'weekly',
       alternative: 'free_pool',
     },
   ],
@@ -885,22 +942,31 @@ const PLAN_LIMIT_WINDOWS: ReadonlyMap<string, PlanLimitWindow> = new Map<string,
       kind: 'rolling',
       hours: ROLLING_WEEKLY_WINDOW_HOURS,
       flagshipOnly: true,
+      cap: 'flagshipWeekly',
       alternative: 'open_weight',
     },
   ],
   ['declined', { kind: 'billing_period', alternative: 'free_pool' }],
+  [SEAT_ALLOWANCE_DECISION, { kind: 'billing_period', alternative: 'free_pool' }],
 ]);
 
 async function readPlanLimitResetAt(
   db: DatabaseAdapter,
   userId: string,
   window: PlanLimitWindow,
+  caps: LimitCaps | null,
 ): Promise<string | null> {
   if (window.kind === 'billing_period') {
     return toIsoTimestamp((await CreditService.getBalance(db, userId))?.period_end ?? null);
   }
-  const usage = await getRollingUsage(db, userId, window.hours, window.flagshipOnly);
-  return rollingResetAt(usage.oldestAt, window.hours);
+  const usage = await getRollingUsage(
+    db,
+    userId,
+    window.hours,
+    window.flagshipOnly,
+    caps?.[window.cap] ?? null,
+  );
+  return rollingResetAt(usage.halfUsedAt, window.hours);
 }
 
 /** The plan-limit decisions whose refusal depends on the account's usage credits. */
@@ -961,8 +1027,9 @@ async function withUsageCreditsState(
   return refined;
 }
 
-/** The refusals the organization admission hook (0436) makes, each one audited. */
+/** The refusals the organization admission hook (0436, 0500) makes, each one audited. */
 const ORGANIZATION_REFUSALS: ReadonlySet<string> = new Set([
+  SEAT_ALLOWANCE_DECISION,
   'organization_spend_cap',
   'organization_activation_limit',
   'organization_billing_restricted',
@@ -1004,7 +1071,13 @@ async function auditOrganizationRefusal(
 
 async function planLimitRefusal(
   decision: string,
-  input: { db: DatabaseAdapter; userId: string; planTier: string; model: string | undefined },
+  input: {
+    db: DatabaseAdapter;
+    userId: string;
+    planTier: string;
+    model: string | undefined;
+    caps: LimitCaps | null;
+  },
 ): Promise<ManagedUsageRequestError> {
   if (ORGANIZATION_REFUSALS.has(decision)) {
     await auditOrganizationRefusal(input.db, input.userId, decision);
@@ -1019,7 +1092,7 @@ async function planLimitRefusal(
   if (!window) return error;
   try {
     const [resetsAt, alternativeModel] = await Promise.all([
-      readPlanLimitResetAt(input.db, input.userId, window),
+      readPlanLimitResetAt(input.db, input.userId, window, input.caps),
       input.model
         ? resolvePlanLimitAlternativeModel({
             planTier: input.planTier,
@@ -1211,6 +1284,7 @@ async function recordAttemptOutcome(
   }
 }
 
+/** Covers a database without 0497, where a row does not take its key as it is written. */
 async function attributeToApiKey(
   db: DatabaseAdapter,
   userId: string,
@@ -1319,15 +1393,19 @@ export async function reserveManagedUsageRequest(
   const windowCaps = input.continuesAdmittedRun && parentIdempotencyKey ? null : caps;
   const breakerDailyMax =
     caps === null ? 'unbounded' : legitimateDailySpendMicrousd(allowance, caps);
-  const bound = (sql: string, params: unknown[]) =>
-    withPlanBreakerAllowance(sql, params, breakerDailyMax);
   const queryBound = (sql: string, params: unknown[]) => {
-    const wrapped = bound(sql, params);
+    const keyed = withDeveloperKey(sql, params, input);
+    const seated = parentIdempotencyKey ? keyed.sql : withSeatAllowances(keyed.sql, allowance);
+    const wrapped = withPlanBreakerAllowance(seated, keyed.params, breakerDailyMax);
     return queryOne(input.db, wrapped.sql, wrapped.params, { retryLockConflict: true });
   };
-  const row =
+  const queryOnCredits = (sql: string, params: unknown[]) => {
+    const keyed = withDeveloperKey(sql, params, input);
+    return queryOne(input.db, keyed.sql, keyed.params, { retryLockConflict: true });
+  };
+  const reserve = (sessionCap: number | null) =>
     artifactSubjectKey && artifactLimits
-      ? await queryBound(
+      ? queryBound(
           `select * from public.reserve_artifact_runtime_usage_microusd(
             $1::text, $2::text, $3::text, $4::text, $5::text, $6::bigint,
             $7::text, $8::integer, $9::bigint, $10::bigint, $11::bigint, $12::boolean,
@@ -1342,7 +1420,7 @@ export async function reserveManagedUsageRequest(
             resolveEstimatedMicrousd(input),
             leaseToken,
             input.leaseSeconds ?? 900,
-            caps?.session ?? null,
+            sessionCap,
             caps?.weekly ?? null,
             caps?.flagshipWeekly ?? null,
             input.isFlagship,
@@ -1353,8 +1431,7 @@ export async function reserveManagedUsageRequest(
           ],
         )
       : input.funding === 'extra_usage'
-        ? await queryOne(
-            input.db,
+        ? queryOnCredits(
             input.countsAsCreditTurn
               ? `select * from public.reserve_managed_usage_request_on_credits_microusd(
             $1::text, $2::text, $3::text, $4::text, $5::text, $6::bigint,
@@ -1378,9 +1455,8 @@ export async function reserveManagedUsageRequest(
                 ? [CREDIT_CALLS_AT_ONCE, CREDIT_CALL_ALIVE_SECONDS, creditCallServer()]
                 : []),
             ],
-            { retryLockConflict: true },
           )
-        : await queryBound(
+        : queryBound(
             `select * from public.reserve_managed_usage_request_with_limits_microusd(
       $1::text, $2::text, $3::text, $4::text, $5::text, $6::bigint,
       $7::text, $8::integer, $9::bigint, $10::bigint, $11::bigint, $12::boolean${
@@ -1396,7 +1472,7 @@ export async function reserveManagedUsageRequest(
               resolveEstimatedMicrousd(input),
               leaseToken,
               input.leaseSeconds ?? 900,
-              windowCaps?.session ?? null,
+              sessionCap,
               windowCaps?.weekly ?? null,
               windowCaps?.flagshipWeekly ?? null,
               input.isFlagship,
@@ -1404,14 +1480,24 @@ export async function reserveManagedUsageRequest(
             ],
           );
 
-  const decision =
-    typeof row['reservation_decision'] === 'string' ? row['reservation_decision'] : '';
+  const decisionOf = (reserved: Record<string, unknown>) =>
+    typeof reserved['reservation_decision'] === 'string' ? reserved['reservation_decision'] : '';
+  let row = await reserve((artifactSubjectKey ? caps : windowCaps)?.session ?? null);
+  let decision = decisionOf(row);
+  if (decision === SEAT_ALLOWANCE_DECISION) {
+    // A seat with no plan usage left is a plan whose window is full from the start. The
+    // reservation then books bought or given credits as it does at any other limit.
+    row = await reserve(0);
+    decision = decisionOf(row);
+    if (decision === 'session_limit') decision = SEAT_ALLOWANCE_DECISION;
+  }
   if (decision !== 'acquired') {
     const refusal = await planLimitRefusal(decision, {
       db: input.db,
       userId: input.userId,
       planTier: input.planTier,
       model: input.model,
+      caps,
     });
     // The request row an unbooked hold leaves stays under this key, so it is
     // not retried here (BILLING-UNBOOKED-RESERVATION-LEFT-RESERVING-01).
@@ -1653,6 +1739,7 @@ async function bookProviderStep(
       userId: reservation.userId,
       planTier: input.planTier,
       model: reservation.model,
+      caps,
     });
     if (refusal.code === 'billing_unavailable') {
       logUnbookedHold('provider_step', reservation.userId, row);

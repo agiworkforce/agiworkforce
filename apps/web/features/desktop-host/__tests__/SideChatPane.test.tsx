@@ -200,6 +200,27 @@ describe('asking in the side chat', () => {
     expect(sendMessage).not.toHaveBeenCalled();
   });
 
+  it('says why the server refused the chat, and gives the words back', async () => {
+    createConversation.mockImplementation(() =>
+      Response.json(
+        {
+          error: {
+            code: 'workspace_changed',
+            message: 'Your workspace changed. Reload this page.',
+          },
+        },
+        { status: 409 },
+      ),
+    );
+    render(pane());
+    await openAndAsk('Keep me');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Your workspace changed. Reload this page.',
+    );
+    expect(field()).toHaveValue('Keep me');
+  });
+
   it('stops an answer, and sends nothing else while one is coming', async () => {
     let finish: (sent: boolean) => void = () => undefined;
     sendMessage.mockImplementation(

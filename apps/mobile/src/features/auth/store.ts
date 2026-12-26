@@ -12,6 +12,15 @@ import {
   recordedCloudAccountOwnerId,
 } from '@/src/features/auth/services/cloudAccountSession';
 import {
+  clearSignOutPending,
+  forgetClerkCredential,
+  markSignOutPending,
+} from '@/src/features/auth/services/clerkCredential';
+import {
+  markClerkSessionsLoggedOut,
+  markEveryClerkSessionLoggedOut,
+} from '@/src/features/auth/services/clerkSessionRecord';
+import {
   CLOUD_CHAT_POST_AUTH_INTENT,
   clearPostAuthIntent,
   stagePostAuthIntent,
@@ -46,6 +55,11 @@ interface SignOutOptions {
   keepUnsentWork?: boolean;
 }
 
+export interface SignOutResult {
+  /** False when the phone is logged out but the server may still list its session. */
+  serverConfirmed: boolean;
+}
+
 interface AuthState {
   isLoading: boolean;
   isInitialized: boolean;
@@ -57,8 +71,8 @@ interface AuthState {
   setClerkLoaded: (value: boolean) => void;
 
   initialize: () => Promise<void>;
-  signOut: (options?: SignOutOptions) => Promise<void>;
-  signOutAllAccounts: () => Promise<void>;
+  signOut: (options?: SignOutOptions) => Promise<SignOutResult>;
+  signOutAllAccounts: () => Promise<SignOutResult>;
   switchAccount: (sessionId: string) => Promise<void>;
 }
 
@@ -141,27 +155,56 @@ async function endEveryDeviceSession(
   pushEnding: PushSessionEnding,
   siriTarget: AskIntentSignOutTarget,
   unsentWork: ClearCloudAccountOptions = {},
-) {
+): Promise<SignOutResult> {
+  markSignOutPending();
+  const refused = markEveryClerkSessionLoggedOut(scope.sessionIds);
   retireActiveCloudAccount(set, unsentWork);
+  await refused;
 
   await retireCloudCredentials(capturedAuthTokenPromise, pushEnding, siriTarget);
 
-  await endCapturedDeviceSessions(scope);
+  return endCapturedDeviceSessions(scope);
 }
 
-async function endCapturedDeviceSessions(scope: SignOutScope): Promise<void> {
+/**
+ * Clerk reports a log-out as done when it could not reach the server, so what
+ * its client still lists is the only sign that a session did not end.
+ */
+async function endCapturedDeviceSessions(scope: SignOutScope): Promise<SignOutResult> {
   const { clerk, sessionIds } = scope;
-  if (!clerk) return;
-  for (const sessionId of sessionIds) {
-    const activeId = activeDeviceSessionId(clerk);
-    if (activeId && !sessionIds.includes(activeId)) return;
-    if (!hasCapturedDeviceSession(clerk, sessionId)) continue;
-    try {
-      await endDeviceSession(clerk, sessionId);
-    } catch (error) {
-      console.warn('[auth] a captured session could not be ended:', error);
+  const replaced = () => {
+    const activeId = clerk ? activeDeviceSessionId(clerk) : null;
+    return activeId !== null && !sessionIds.includes(activeId);
+  };
+  markSignOutPending();
+  await markClerkSessionsLoggedOut(sessionIds);
+  if (clerk) {
+    for (const sessionId of sessionIds) {
+      if (replaced()) break;
+      if (!hasCapturedDeviceSession(clerk, sessionId)) continue;
+      try {
+        await endDeviceSession(clerk, sessionId);
+      } catch (error) {
+        console.warn('[auth] a captured session could not be ended:', error);
+      }
     }
   }
+  if (replaced()) {
+    clearSignOutPending();
+    return { serverConfirmed: true };
+  }
+  const serverConfirmed =
+    Boolean(clerk?.client) && !sessionIds.some((id) => hasCapturedDeviceSession(clerk!, id));
+  if (!serverConfirmed || sessionIds.length === 0) {
+    try {
+      await forgetClerkCredential();
+    } catch (error) {
+      console.warn('[auth] the stored credential could not be cleared yet:', error);
+      return { serverConfirmed };
+    }
+  }
+  clearSignOutPending();
+  return { serverConfirmed };
 }
 
 function wasInCloudMode(): boolean {
@@ -253,7 +296,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     const scope = captureSignOutScope(clerk);
     const handover = planSignOutHandover(readDeviceAccounts(clerk));
     if (!clerk || !handover) {
-      await endEveryDeviceSession(
+      return endEveryDeviceSession(
         set,
         capturedAuthTokenPromise,
         scope,
@@ -261,7 +304,6 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
         siriTarget,
         unsentWork,
       );
-      return;
     }
 
     const continueInCloud = wasInCloudMode();
@@ -272,32 +314,33 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     } catch (err) {
       console.warn('[auth] could not release the push registration for the hand-over:', err);
       await retireCloudCredentials(Promise.resolve(capturedAuthToken), pushEnding, siriTarget);
-      await endCapturedDeviceSessions(scope);
-      return;
+      return endCapturedDeviceSessions(scope);
     }
     await revokeAskIntentForAccount(Promise.resolve(capturedAuthToken), siriTarget);
 
-    if (!stillOnEndingSession(scope)) return;
+    if (!stillOnEndingSession(scope)) return { serverConfirmed: true };
     if (continueInCloud) stagePostAuthIntent(CLOUD_CHAT_POST_AUTH_INTENT);
     try {
       await activateDeviceSession(clerk, handover.next.sessionId);
     } catch (err) {
       if (activeDeviceSessionId(clerk) !== handover.next.sessionId) {
-        if (!stillOnEndingSession(scope)) return;
+        if (!stillOnEndingSession(scope)) return { serverConfirmed: true };
         console.warn('[auth] could not continue on the remaining account:', err);
         clearPostAuthIntent();
-        await endCapturedDeviceSessions(scope);
-        return;
+        return endCapturedDeviceSessions(scope);
       }
     }
     if (
       activeDeviceSessionId(clerk) !== handover.next.sessionId ||
       !hasCapturedDeviceSession(clerk, handover.ending.sessionId)
     ) {
-      return;
+      return { serverConfirmed: true };
     }
     try {
       await endDeviceSession(clerk, handover.ending.sessionId);
+      const serverConfirmed = !hasCapturedDeviceSession(clerk, handover.ending.sessionId);
+      if (!serverConfirmed) await markClerkSessionsLoggedOut([handover.ending.sessionId]);
+      return { serverConfirmed };
     } catch (err) {
       throw new DeviceAccountError(deviceAccountErrorMessage(err, 'sign-out'));
     }
@@ -307,7 +350,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     const pushEnding = markPushSessionEnding();
     const siriTarget = captureAskIntentForSignOut();
     const scope = captureSignOutScope(getDeviceAccountsClerk());
-    await endEveryDeviceSession(set, getAuthToken(), scope, pushEnding, siriTarget);
+    return endEveryDeviceSession(set, getAuthToken(), scope, pushEnding, siriTarget);
   },
 
   switchAccount: async (sessionId: string) => {

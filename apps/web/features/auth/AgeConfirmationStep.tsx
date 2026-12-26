@@ -8,7 +8,7 @@ import {
   type AdultEligibilityRequest,
   type AdultEligibilitySurface,
 } from '@agiworkforce/cloud-contracts';
-import { ACCOUNT_AGE_REQUIREMENT_NOTICE } from '@agiworkforce/types';
+import { ACCOUNT_AGE_REQUIREMENT_NOTICE, toAsciiDigits } from '@agiworkforce/types';
 import { PageLink } from '@shared/components/layout/EmbeddedPage';
 
 import { addCsrfHeaders } from '@/lib/client/csrf';
@@ -59,7 +59,7 @@ export function AgeConfirmationStep({
     setFailed(false);
     const payload: AdultEligibilityRequest = {
       surface,
-      evidence: { kind: 'declared_age', age: Number(gate.age) },
+      evidence: { kind: 'declared_age', age: Number(toAsciiDigits(gate.age)) },
     };
     try {
       const response = await fetch(ADULT_ELIGIBILITY_PATH, {

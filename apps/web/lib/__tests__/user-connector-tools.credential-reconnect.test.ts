@@ -26,6 +26,7 @@ vi.mock('@/lib/logger', () => ({
 }));
 
 vi.mock('@/lib/github-app', () => ({
+  assertLinkedAccountHolds: vi.fn(async () => undefined),
   GitHubWriteOutcomeUnknownError: class GitHubWriteOutcomeUnknownError extends Error {},
   describeGitHubTokenFailure: vi.fn(() => null),
   issueCommentPostedSince: vi.fn(() => false),
@@ -43,6 +44,7 @@ vi.mock('@/lib/egress-policy', () => {
   return {
     assertResolvedPublicHostname: vi.fn(async () => undefined),
     EgressPolicyError: MockEgressError,
+    UnresolvedHostError: class UnresolvedHostError extends MockEgressError {},
     pinnedPublicFetch: (...a: Parameters<typeof fetch>) => fetch(...a),
   };
 });

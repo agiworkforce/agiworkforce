@@ -55,14 +55,23 @@ vi.mock('@/lib/feature-flags/mandatory-restrictions', async (importOriginal) => 
   liftMandatoryRestriction: (...args: unknown[]) => mocks.lift(...args),
 }));
 
+import { modelRegistry } from '@agiworkforce/model-registry';
+import { getModelMetadataById, normalizeModelId } from '@agiworkforce/types';
 import { createError } from '@/lib/errors';
+import { restrictableSubjects } from '@/lib/feature-flags/mandatory-restrictions';
 import { CEO_VIEWER } from '@/lib/server/audit-last-change';
 import { restrictionLiftConfirmation } from '@/features/admin/lib/operator-actions';
 import { DELETE, GET, POST } from './route';
 
+interface RouteReach {
+  operator?: string;
+  gateway?: string;
+  downstream?: { mode: string; operators?: string[] };
+}
+
 const CHANGE = {
   kind: 'route',
-  id: 'open_router/some-route',
+  id: Object.keys(modelRegistry.routes)[0]!,
   reason: 'Counsel asked us to hold it.',
 };
 
@@ -91,6 +100,7 @@ describe('the mandatory inference restrictions admin route', () => {
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
+      choices: restrictableSubjects(),
       revision: 7,
       subjects: [{ kind: 'route', id: 'a/b', reason: 'held', lastChange: null }],
     });
@@ -194,6 +204,83 @@ describe('the mandatory inference restrictions admin route', () => {
       expect(response.status).toBe(400);
     }
     expect(mocks.impose).not.toHaveBeenCalled();
+  });
+});
+
+describe('the subject a hold names', () => {
+  beforeEach(() => {
+    mocks.impose.mockResolvedValue({ imposed: true, revision: 8 });
+  });
+
+  it.each([
+    ['gateway', 'openrouter'],
+    ['developer', 'moonshotai'],
+    ['operator', 'nobody'],
+    ['operator', 'perplexity'],
+    ['operator', 'deepseek_anthropic'],
+    ['route', 'open_router/no-such-route'],
+    ['model', 'no-such-model'],
+  ])('refuses a %s the catalog does not hold, before asking for a proof', async (kind, id) => {
+    const response = await POST(request('POST', { ...CHANGE, kind, id }));
+
+    expect(response.status).toBe(400);
+    expect(mocks.requireStepUp).not.toHaveBeenCalled();
+    expect(mocks.impose).not.toHaveBeenCalled();
+  });
+
+  it('says where web search is switched off when a hold on an operator would not stop it', async () => {
+    const response = await POST(request('POST', { ...CHANGE, kind: 'operator', id: 'perplexity' }));
+
+    expect(JSON.stringify(await response.json())).toContain('canUseWebSearch');
+  });
+
+  it('offers only operators that a model route reaches', () => {
+    const reached = Object.values(
+      modelRegistry.routes as unknown as Record<string, RouteReach>,
+    ).flatMap((route) =>
+      route.gateway
+        ? route.downstream?.mode === 'pinned'
+          ? (route.downstream.operators ?? [])
+          : []
+        : [route.operator],
+    );
+
+    expect(restrictableSubjects().operator.filter((id) => !reached.includes(id))).toEqual([]);
+  });
+
+  it('refuses the id a provider uses for a model and names the catalog id', async () => {
+    const catalog = Object.keys(modelRegistry.models);
+    const [alias, key] = catalog
+      .map((id) => [getModelMetadataById(id)?.apiModelId ?? id, id] as const)
+      .find(
+        ([apiModelId, id]) => !catalog.includes(apiModelId) && normalizeModelId(apiModelId) === id,
+      )!;
+
+    const response = await POST(request('POST', { ...CHANGE, kind: 'model', id: alias }));
+
+    expect(response.status).toBe(400);
+    expect(JSON.stringify(await response.json())).toContain(key);
+    expect(mocks.impose).not.toHaveBeenCalled();
+  });
+
+  it('holds every subject the console offers', async () => {
+    for (const [kind, ids] of Object.entries(restrictableSubjects())) {
+      expect(ids.length).toBeGreaterThan(0);
+      for (const id of ids) {
+        expect((await POST(request('POST', { ...CHANGE, kind, id }))).status).toBe(200);
+      }
+    }
+  });
+
+  it('lifts a hold on a subject the catalog no longer has', async () => {
+    mocks.lift.mockResolvedValue({ lifted: true, revision: 9 });
+    const id = 'open_router/no-such-route';
+
+    const response = await DELETE(
+      request('DELETE', { ...CHANGE, id, confirm: restrictionLiftConfirmation(CHANGE.kind, id) }),
+    );
+
+    expect(response.status).toBe(200);
   });
 });
 

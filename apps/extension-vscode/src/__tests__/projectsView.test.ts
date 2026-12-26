@@ -8,7 +8,10 @@ import {
 } from '../features/projects/projectActions';
 import { PROJECT_ROW_ACTIONS } from '../features/surfaces';
 import { SYNTHETIC_LOCAL_MODEL_ID } from './catalogModelFixtures';
-import type { ManagedCloudProject } from '@agiworkforce/cloud-contracts';
+import {
+  PROJECT_INSTRUCTIONS_MAX_LENGTH,
+  type ManagedCloudProject,
+} from '@agiworkforce/cloud-contracts';
 import {
   OPEN_PROJECT_COMMAND,
   ProjectTreeItem,
@@ -244,6 +247,19 @@ describe('active project prelude', () => {
     expect(prelude).toContain('Payments service');
     expect(prelude).toContain('Prefer TypeScript.');
     expect(prelude).toContain('knowledge files are not attached here');
+  });
+
+  it('keeps instructions as long as the account takes, and never half a character', async () => {
+    const state = memento();
+    const longest = 'x'.repeat(PROJECT_INSTRUCTIONS_MAX_LENGTH);
+    const store = async (instructions: string) =>
+      (await setActiveCloudProject(state, { id: 'proj_1', name: 'Payments', instructions }))
+        .instructions;
+
+    expect(await store(longest)).toBe(longest);
+    expect(await store(`${longest}y`)).toBe(longest);
+    expect(await store(`${longest.slice(2)}\u{1F680}`)).toBe(`${longest.slice(2)}\u{1F680}`);
+    expect(await store(`${longest.slice(1)}\u{1F680}`)).toBe(longest.slice(1));
   });
 
   it('is empty when no project is applied to this workspace', () => {

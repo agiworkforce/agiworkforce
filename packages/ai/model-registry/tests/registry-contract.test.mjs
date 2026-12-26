@@ -205,7 +205,12 @@ test('emits separated registry records and cross-language artifacts', () => {
       Object.values(registry.policies.auto.tasks).map((task) => task.preferredSlots),
     ).includes('"fast_anthropic"'),
     false,
-    'Auto must never route a turn to the fast Anthropic slot; it serves explicit picks only',
+    'no task may prefer the fast Anthropic slot; Auto reaches it only as the Free plan fallback',
+  );
+  assert.deepEqual(
+    registry.policies.auto.tierFallbackSlots,
+    { free: ['fast_anthropic'] },
+    'only Free ends its Auto ladder on the fast Anthropic slot (D-2026-12-01-04, settled 2026-12-02)',
   );
   // Owner decisions of 2026-12-01: Free may pick Qwen Flash and Premium Qwen Plus
   // through slots declared pick-only, so no Auto path may name them and the
@@ -215,6 +220,7 @@ test('emits separated registry records and cross-language artifacts', () => {
     Object.values(registry.policies.auto.tasks).map((task) => task.preferredSlots),
     registry.policies.auto.slotBackups,
     registry.policies.auto.jurisdictionFallbackSlots,
+    registry.policies.auto.tierFallbackSlots,
     registry.policies.auto.fallbackSlot,
   ]);
   for (const slotId of registry.policies.auto.pickOnlySlots) {
@@ -448,6 +454,9 @@ test('the compiler refuses a pick-only slot that an automatic route names', asyn
   const backedUp = JSON.parse(JSON.stringify(auto));
   backedUp.slotBackups = { ...backedUp.slotBackups, [backedUp.fallbackSlot]: [pickOnly] };
   assert.throws(() => validatePickOnlySlots(backedUp), /is named by slotBackups/);
+  const lastResort = JSON.parse(JSON.stringify(auto));
+  lastResort.tierFallbackSlots = { free: [pickOnly] };
+  assert.throws(() => validatePickOnlySlots(lastResort), /is named by tierFallbackSlots\.free/);
   const unlisted = JSON.parse(JSON.stringify(auto));
   for (const tier of Object.keys(unlisted.tierAllowedSlots)) {
     unlisted.tierAllowedSlots[tier] = unlisted.tierAllowedSlots[tier].filter(

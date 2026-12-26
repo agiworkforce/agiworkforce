@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -79,6 +79,42 @@ describe('the Memory tab of an agent thread panel', () => {
 });
 
 describe('the Activity tab of an agent thread panel', () => {
+  it('does not re-read a run in progress while the page is hidden', async () => {
+    vi.useFakeTimers();
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+    const runs = vi.fn(async () => [
+      {
+        id: '0190a000-0000-7000-8000-0000000000e3',
+        userId: 'user_1',
+        requestId: 'req_live',
+        conversationId: null,
+        agentId: AGENT.id,
+        originSurface: 'web' as const,
+        workMode: 'chat' as const,
+        state: 'running' as const,
+        provider: 'openai',
+        model: 'fixture',
+        lastEventSequence: 1,
+        cancellationRequestedAt: null,
+        completedAt: null,
+        createdAt: '2026-11-30T09:00:00.000Z',
+        updatedAt: '2026-11-30T09:00:00.000Z',
+      },
+    ]);
+    render(<AgentThreadPanel agentId={AGENT.id} onClose={vi.fn()} api={fakeApi({ runs })} />);
+    await act(async () => void (await vi.advanceTimersByTimeAsync(0)));
+    await act(async () => void (await vi.advanceTimersByTimeAsync(20_000)));
+    const watched = runs.mock.calls.length;
+    expect(watched).toBeGreaterThan(1);
+
+    visibility.mockReturnValue('hidden');
+    await act(async () => void (await vi.advanceTimersByTimeAsync(10 * 60_000)));
+    expect(runs).toHaveBeenCalledTimes(watched);
+
+    visibility.mockRestore();
+    vi.useRealTimers();
+  });
+
   it('names each run by its own prompt', async () => {
     const runOf = (id: string, preview: string) => ({
       id,

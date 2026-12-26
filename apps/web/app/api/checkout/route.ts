@@ -58,7 +58,10 @@ import {
   adultEligibilityRefusalResponse,
   refuseWithoutAdultEligibility,
 } from '@/lib/server/adult-eligibility-gate';
-import { assertPlanChangeAllowed } from '@/lib/services/billing-plan-change-gate';
+import {
+  assertPlanChangeAllowed,
+  assertWorkspacePurchaseAllowed,
+} from '@/lib/services/billing-plan-change-gate';
 import { TRIAL_REMINDER_DAYS, formatChargeAmount } from '@/lib/services/trial-reminder-service';
 
 const CHECKOUT_SCOPE = { resolveOrganization: false } as const;
@@ -237,6 +240,7 @@ async function handleCheckout(request: NextRequest): Promise<NextResponse> {
     );
   }
   const plan = purchasable.data;
+  await assertWorkspacePurchaseAllowed(db, user.id, plan);
   const seatQuantities = resolveCheckoutSeatQuantities({ ...validationResult.data, plan });
   const quantity = totalTeamSeats(seatQuantities);
   const requestIdempotencyKey = request.headers.get(IDEMPOTENCY_KEY_HEADER)?.trim() || null;

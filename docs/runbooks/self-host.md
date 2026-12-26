@@ -35,37 +35,43 @@ Every command is `bash infrastructure/self-host/live.sh <word>`, typed on the Ma
 
 ## Living with it
 
-| When                                        | What                                                                                                                                                                                       |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| A new version                               | `live.sh update <commit>`. Visitors wait up to a minute; answers being written at that moment stop. If the new version is not well, the old one returns by itself                          |
-| It says the database is not ready           | `live.sh migrate <commit>`: a backup, the list, your yes, then the migrations. They are never taken back, so the old version must still run on the new database, as today                  |
-| Each night, 02:35 UTC                       | a backup is restored on the machine to prove it, encrypted, sent to R2 and read back. Seven days and four weeks are kept                                                                   |
-| Once a month                                | `live.sh test-backup` opens the newest one with your key. `live.sh status` shows the last backup's age                                                                                     |
-| The backup alarm rings                      | `live.sh check`. A backup less than half as big as an earlier one stops the clearing of old copies until you say `live.sh accept-small-backup`: `docs/runbooks/database-backup-restore.md` |
-| Something is wrong                          | `live.sh status`, then `live.sh logs web`. Also `gateway`, `scheduler`, `relay`, `scanner`, `postgres`, `redis`, `tunnel`, `backup`                                                        |
-| The machine is lost, or the data is damaged | `docs/runbooks/database-backup-restore.md`, "On the Mac Studio". The product stays shut until everybody who deleted their account since the copy is deleted again                          |
-| You must look into the database             | `live.sh open-database`: it asks why, writes it down and only reads. `live.sh access-log` shows who did what                                                                               |
+| When                                        | What                                                                                                                                                                                                                                                                                           |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A new version                               | `live.sh update <commit>`. Visitors wait up to a minute; answers being written at that moment stop. If the new version is not well, the old one returns by itself                                                                                                                              |
+| It says the database is not ready           | `live.sh migrate <commit>`: a backup, the list, your yes, then the migrations. They are never taken back, so the old version must still run on the new database, as today                                                                                                                      |
+| A setting or key of the app changes         | `live.sh setting <NAME>`: it asks for the value and starts the app again with it. If the app is not well then, the value before returns by itself. One whose name begins with `NEXT_PUBLIC_` is built in, so `live.sh update` with the same commit follows. `live.sh settings` lists the names |
+| Each night, 02:35 UTC                       | a backup is restored on the machine to prove it, encrypted, sent to R2 and read back. Seven days and four weeks are kept                                                                                                                                                                       |
+| Once a month                                | `live.sh test-backup` opens the newest one with your key. `live.sh status` shows the last backup's age                                                                                                                                                                                         |
+| The backup alarm rings                      | `live.sh check`. A backup less than half as big as an earlier one stops the clearing of old copies until you say `live.sh accept-small-backup`: `docs/runbooks/database-backup-restore.md`                                                                                                     |
+| The disk or the memory is too small         | `live.sh enlarge 200` gives the virtual machine a disk of 200 GB; the product is away for about five minutes. After switching on `AGI_SCANNER` in `~/.agi-live/live.env`, `live.sh enlarge` gives it the memory the scanner needs, then `prepare` and `update`                                 |
+| Something is wrong                          | `live.sh status`, then `live.sh logs web`. Also `gateway`, `scheduler`, `relay`, `scanner`, `postgres`, `redis`, `tunnel`, `backup`, `watch`                                                                                                                                                   |
+| The machine is lost, or the data is damaged | `docs/runbooks/database-backup-restore.md`, "On the Mac Studio". The product stays shut until everybody who deleted their account since the copy is deleted again and what was paid since is applied                                                                                           |
+| You must look into the database             | `live.sh open-database`: it asks why, writes it down and only reads. `live.sh access-log` shows who did what                                                                                                                                                                                   |
 
 ## Going back to Vercel
 
 Works at any time while the Vercel project and the Neon project exist.
 
-1. **You**, in the AGI Server account: `live.sh move-back`. The product stops, and its data goes to Neon under a new name.
-   Claude reads what you paste.
-2. Change what names our home first: the policy pages (`docs/compliance/policy-versions.json`). A production build on Vercel
-   stops while they describe our own server (`apps/web/scripts/check-hosting-disclosure.mjs`).
-   **You:** in Vercel, Production, set `AGI_DATABASE_URL` to the address with that name. Deploy that commit:
-   `docs/architecture/release-architecture.md`, section 12.
+1. **You**, in the AGI Server account: `live.sh move-back`. The product and its scheduled jobs stop, and its data goes to
+   Neon under a new name. If Neon refuses it, for example because a second copy does not fit its plan, the product here opens
+   again by itself. Claude reads what you paste.
+2. Change what names our home first: the policy pages (`docs/compliance/policy-versions.json`). A production build on
+   Vercel stops while they describe our own server (`apps/web/scripts/check-hosting-disclosure.mjs`).
+   **You:** in Vercel, Production, set `AGI_DATABASE_URL` to the address with that name. **Resume Project** if it is paused,
+   and deploy that commit: `docs/architecture/release-architecture.md`, section 12.
 3. **You:** in Cloudflare delete the routes of the tunnel, and put the DNS records back as written down.
 4. **You:** Vercel, **Cron Jobs**, enable them again.
 5. The same day, change the other pages that name our home: the first table of
    `docs/architecture/infrastructure.md`, the table in `docs/runbooks/break-glass-production-access.md`, and the period of
    the `health-probe` heartbeat (`docs/runbooks/incident-response.md`, "Setup (founder)").
 
-If the machine is dead, there is nothing to run `move-back` on. Prepare another Mac (steps 1 to 7 of
-`docs/MAC_STUDIO_SETUP.md`) or a rented server (below), run `recover` and `update` there, then `move-back` if you still want
-Vercel. `recover` needs the old machine's backup key from the password manager in this Mac's keychain, and `prepare`
-replaces what is there: follow `docs/runbooks/database-backup-restore.md`, "On the Mac Studio", step 2. Putting a stored backup straight into Neon is not built.
+If the machine is dead, there is nothing to run `move-back` on. Put the newest backup on another Mac or on a rented server
+(below) first: `docs/runbooks/database-backup-restore.md`, "On the Mac Studio". Then `move-back` there, if you still want Vercel.
+If there is no other machine, put the backup into Neon from any computer with Docker: the same page, "When the Mac is gone and
+there is no other machine".
+
+**Never just move the address back to Vercel.** It still reads the Neon database of moving day: people would see weeks-old chats
+and balances, and those who deleted their account since would be back.
 
 ## Moving to a rented server
 
@@ -92,17 +98,23 @@ more. `share_memory` in `infrastructure/self-host/host.sh` divides what is there
 
 1. **You:** rent it with your SSH key on it, and nothing else.
 2. In `~/.agi-live/live.env` set `AGI_HOME=server` and `AGI_SSH=root@<its address>`. Make a second tunnel in Cloudflare.
-3. `prepare`, then `update <commit>`. It stops with "the database is empty".
-4. The day itself. **You** delete the names in the old tunnel, so nobody writes any more. Then with `AGI_HOME=mac` run `backup` and
-   `stop`, with `AGI_HOME=server` run `recover` and `update <commit>`, and **you** add the names to the new tunnel.
+3. `prepare`, with nothing for the settings file, then `fetch-settings`: they come out of the newest backup. Then
+   `update <commit>`. It stops with "the database is empty".
+4. The day itself. **You** delete the names in the old tunnel, so nobody writes any more. Then with `AGI_HOME=mac` run `quiet`, `backup` and
+   `stop`: quiet ends visitors and scheduled jobs, so nothing is written after that backup. With `AGI_HOME=server` run `recover`,
+   `migrate <commit>`, `update <commit>` and `start-jobs`, and **you** add the names to the new tunnel.
 5. **You:** in the new tunnel add a route: subdomain `ssh`, service SSH, `localhost:22`; then Zero Trust, Access, Applications, a
-   self-hosted one for that name that lets in only your email. `brew install cloudflared`, then `live.sh lock` proves the new way in
+   self-hosted one for that name that lets in only your email. Install `cloudflared-arm64.pkg` from
+   <https://github.com/cloudflare/cloudflared/releases>, not from Homebrew, then `live.sh lock` proves the new way in
    works and closes the last open port.
 
 ## What is weaker than today
 
 - **One machine, at home.** No second one takes over. A power cut, a home internet fault, an update or a restart stops everything,
   and after a power cut it stays down until somebody types the password.
+- **A sudden power cut can lose more than the last second.** The virtual machine's disk confirms a write before it is on permanent
+  storage, so the newest payments and messages can be missing or the database can be damaged. The battery that shuts the Mac
+  down in time is what prevents it. After any hard power cut: `live.sh check-data`, as described below.
 - **Up to a day of data** can be lost; Neon can go back 6 hours to the second. Backups are once a night.
 - **No bot check**, and Cloudflare's free firewall instead of Vercel's.
 - **The passwords of the product lie on the machine's disk**, readable by its administrator only. If the provider does
@@ -113,11 +125,25 @@ more. `share_memory` in `infrastructure/self-host/host.sh` divides what is there
   unfinished work again, but it has no second machine and nobody else runs it at size.
 - **You are the operator.** `status` and the monitors tell you; nobody at a company does.
 
+## What check-data says
+
+It reads every table and every ordinary index, and makes the search indexes anew, because nothing can read those for damage. The
+product keeps running, a little slower.
+
+- **Every table is whole:** nothing to do.
+- **The look did not finish:** nothing is known. Run it again.
+- **The database is damaged**, and a line above begins with `heap table`: rows are lost. Restore an earlier backup:
+  `docs/runbooks/database-backup-restore.md`, "On the Mac Studio".
+- **The database is damaged**, and every line above speaks only of a `btree index`: do not restore, because that would lose up to a
+  day of payments and messages. Only the index is wrong. `live.sh open-database write`, then
+  `REINDEX INDEX CONCURRENTLY "name";` for each one named, then `check-data` again. If that stops with an error, ask Claude before you do anything else.
+
 ## How the machine is protected
 
 SSH by key only, then only through Cloudflare's login. A firewall that lets nothing in. Containers without privileges,
-memory limits for each, a database and cache without internet, and no path from the app to private networks or
-the provider's metadata address. Secrets in `/etc/agi-host`, one file for each reader, never in a command line or a log.
+memory limits for each, a database and cache without internet, and no path from the app, the relay, the scanner or the tunnel to
+private networks or the provider's metadata address. Each group that talks has its own network, so the relay, which strangers reach,
+finds neither the app nor the cache, and its database login opens one table. Secrets in `/etc/agi-host`, one file for each reader, never in a command line or a log.
 Images are pinned by checksum. The tunnel's password only lets a machine serve this tunnel; if it leaks, make a new one
 in Cloudflare.
 

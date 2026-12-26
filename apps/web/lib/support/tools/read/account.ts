@@ -145,7 +145,7 @@ export const usageLimitsTool: SupportToolDefinition<NoInput> = {
     return {
       status: 'succeeded',
       summary: summary.has_usage_remaining
-        ? 'Read the usage meters: usage remains on the plan.'
+        ? 'Read the usage meters: usage remains, on the plan or in credits.'
         : 'Read the usage meters: a plan limit is reached.',
       findings: { has_usage_remaining: summary.has_usage_remaining, meters },
     };

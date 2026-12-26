@@ -1039,7 +1039,7 @@ const CONSOLE_NAV: ReadonlyArray<{
     links: [
       ['Members', 'Roles, invitations, seats', Users],
       ['Roles', 'Permissions, custom roles, groups', UserCog],
-      ['Identity', 'SSO, domains, SCIM provisioning', KeyRound],
+      ['Identity', 'Domains, SCIM provisioning', KeyRound],
     ],
   },
   {

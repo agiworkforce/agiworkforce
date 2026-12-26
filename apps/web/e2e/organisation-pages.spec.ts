@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import {
   BILLING_PLAN_PRICING,
-  ENTERPRISE_SSO_COMING_SOON_LABEL,
+  enterpriseSsoAvailabilityNote,
   MIN_PURCHASABLE_SEATS,
 } from '@agiworkforce/types';
 import { CONTACT_EMAIL } from '../lib/legal-constants';
@@ -190,9 +190,7 @@ test('/contact-sales: the answers become a message, and an email alone is enough
     .getAttribute('href');
   expect(mail).toContain(`mailto:${CONTACT_EMAIL}?`);
   expect(decodeURIComponent(mail ?? '')).toContain('Team size: 40\nSurfaces: CLI\n');
-  await expect(page.getByRole('main')).toContainText(
-    `single sign-on is ${ENTERPRISE_SSO_COMING_SOON_LABEL}`,
-  );
+  await expect(page.getByRole('main')).toContainText(enterpriseSsoAvailabilityNote());
 });
 
 test('/integrations: each connection has its command', async ({ page }) => {

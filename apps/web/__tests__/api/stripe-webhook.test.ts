@@ -72,6 +72,8 @@ vi.mock('@/lib/price-tier-mapping', () => ({
   isValidPlanTier: vi.fn(() => true),
   getTierMapping: vi.fn(() => ({})),
   isPriceIdRegistered: vi.fn(() => true),
+  getEnterpriseProductId: vi.fn(() => null),
+  isEnterpriseProductId: vi.fn(() => false),
 }));
 
 function generateStripeSignature(
@@ -137,6 +139,7 @@ class MockStripe {
       }),
     },
   };
+  invoices = { list: async () => ({ has_more: false, data: [] }) };
   subscriptions = {
     retrieve: vi.fn().mockResolvedValue({
       id: 'sub_test_123',

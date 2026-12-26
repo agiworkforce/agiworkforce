@@ -451,7 +451,7 @@ describe('managed usage request service', () => {
   ] as const)(
     'refuses a %s-billed pick past the proprietary share in one line (credits on: %s)',
     async (billing, overageEnabled, availableMicrousd, message) => {
-      const oldestAt = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+      const halfUsedAt = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
       const db = {
         query: vi.fn(async (sql: string) =>
           sql.includes('usage_credits_enabled as overage_enabled')
@@ -462,8 +462,8 @@ describe('managed usage request service', () => {
                   available_microusd: availableMicrousd,
                 },
               ]
-            : sql.includes('min(created_at)')
-              ? [{ used_microusd: 1, oldest_at: oldestAt }]
+            : sql.includes('as half_used_at')
+              ? [{ used_microusd: 1, half_used_at: halfUsedAt }]
               : [
                   {
                     reservation_decision: 'flagship_weekly_limit',

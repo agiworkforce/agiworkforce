@@ -27,6 +27,7 @@ vi.mock('@/lib/api-auth', () => ({
   isAccountUnavailableError: vi.fn(),
   getClerkAuthUser: vi.fn(async () => ({ userId: who.id })),
   assertAccountActive: vi.fn(async () => {}),
+  getSessionHolder: vi.fn(),
 }));
 vi.mock('@/lib/server/account-security/gate', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),

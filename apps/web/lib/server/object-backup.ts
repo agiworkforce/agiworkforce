@@ -16,6 +16,7 @@ import {
 
 import { logger } from '@/lib/logger';
 import { getNeonDb } from '@/lib/server/neon-db';
+import { legalHoldPredicate } from '@/lib/services/legal-hold-gate';
 
 import { getObjectStore, objectStorageConfig } from './object-storage-runtime';
 import {
@@ -332,46 +333,127 @@ export async function backupReplicaSummary(): Promise<BackupReplicaSummary> {
 }
 
 /**
+ * Which of these keys the product still lists. A media row outlives its object only when a delete
+ * is about to be tried again, so every one counts. A deleted project file loses its object at once
+ * and its row weeks later, so there only rows nobody deleted count, unless a legal hold keeps an
+ * object whose cleanup has not finished. The oldest hold a full address.
+ */
+async function keysStillListed(keys: ReadonlyArray<string>): Promise<Set<string>> {
+  if (keys.length === 0) return new Set();
+  const held = legalHoldPredicate('project_file', {
+    alias: 'object',
+    owner: 'object.user_id',
+    organization: 'object.organization_id',
+    nextParamIndex: 3,
+  });
+  const rows = await getNeonDb().query<{ object_key: string }>(
+    `select storage_pathname as object_key
+       from public.media_assets
+      where storage_pathname = any($1::text[])
+      union
+     select storage_uri
+       from public.project_knowledge_files
+      where deleted_at is null
+        and (storage_uri = any($1::text[]) or storage_uri like any($2::text[]))
+      union
+     select object.object_key
+       from public.project_knowledge_objects object
+      where object.state in ('queued', 'deleting')
+        and (object.object_key = any($1::text[]) or object.object_key like any($2::text[]))
+        and ${held.sql}`,
+    [keys, keys.map((key) => `%/${key}`), ...held.params],
+  );
+  const listed = rows.map((row) => row.object_key);
+  return new Set(
+    keys.filter((key) => listed.some((stored) => stored === key || stored.endsWith(`/${key}`))),
+  );
+}
+
+export interface BackupReconciliation {
+  checked: number;
+  deleted: number;
+  retained: number;
+  /** Files the product still lists whose only copy is now the backup: data loss to repair. */
+  missingPrimary: number;
+  failed: number;
+}
+
+/**
  * The backup is a copy of what exists, so a deletion the primary has already
  * made has to reach it or an erased object survives in the second bucket. The
  * sweep asks the primary about each tracked key rather than trusting a delete
- * notification that no path guarantees.
+ * notification that no path guarantees. An object that is gone while the product
+ * still lists its file was lost, not deleted, and its copy is what a repair needs.
  */
 export async function reconcileBackupDeletions(
   limit: number,
   options: { source?: ObjectStore; target?: BackupTarget | null; sourceBucket?: string } = {},
-): Promise<{ checked: number; deleted: number; retained: number; failed: number }> {
+): Promise<BackupReconciliation> {
+  const result: BackupReconciliation = {
+    checked: 0,
+    deleted: 0,
+    retained: 0,
+    missingPrimary: 0,
+    failed: 0,
+  };
   const target = options.target === undefined ? resolveObjectBackupTarget() : options.target;
-  if (!target) return { checked: 0, deleted: 0, retained: 0, failed: 0 };
+  if (!target) return result;
 
   const source = options.source ?? getObjectStore();
-  const sourceBucket = options.sourceBucket ?? objectStorageConfig().privateBucket;
-  if (!sourceBucket) return { checked: 0, deleted: 0, retained: 0, failed: 0 };
+  const { privateBucket, publicBucket } = objectStorageConfig();
+  const sourceBucket = options.sourceBucket ?? privateBucket;
+  if (!sourceBucket) return result;
 
   const keys = await replicasDueForReconciliation(limit);
-  const orphaned: string[] = [];
-  let retained = 0;
-  let failed = 0;
-
-  for (const key of keys) {
+  result.checked = keys.length;
+  const attempt = async (key: string, check: () => Promise<void>): Promise<void> => {
     try {
-      const head = await source.head(sourceBucket, key);
-      if (head) {
-        retained += 1;
-        await markReplicaVerified(key);
-        continue;
-      }
-      await deleteBackupObject(key, { target });
-      orphaned.push(key);
+      await check();
     } catch (error) {
-      failed += 1;
+      result.failed += 1;
       logger.error(
         { key, error: error instanceof Error ? error.message : String(error) },
         'Backup deletion reconciliation failed for one key; it stays tracked for the next run',
       );
     }
+  };
+
+  const gone: string[] = [];
+  for (const key of keys) {
+    await attempt(key, async () => {
+      if (!(await source.head(sourceBucket, key))) {
+        gone.push(key);
+        return;
+      }
+      await markReplicaVerified(key);
+      result.retained += 1;
+    });
+  }
+
+  const listed = await keysStillListed(gone);
+  const orphaned: string[] = [];
+  for (const key of gone) {
+    await attempt(key, async () => {
+      if (!listed.has(key)) {
+        await deleteBackupObject(key, { target });
+        orphaned.push(key);
+        return;
+      }
+      const inPublicBucket = publicBucket ? await source.head(publicBucket, key) : null;
+      await markReplicaVerified(key);
+      if (inPublicBucket) {
+        result.retained += 1;
+        return;
+      }
+      result.missingPrimary += 1;
+      logger.error(
+        { key },
+        'A stored file is gone from the main bucket while the product still lists it; its backup copy is kept. After a database restore its owner may have deleted it, so check that before copying it back',
+      );
+    });
   }
 
   await forgetBackupReplicas(orphaned);
-  return { checked: keys.length, deleted: orphaned.length, retained, failed };
+  result.deleted = orphaned.length;
+  return result;
 }

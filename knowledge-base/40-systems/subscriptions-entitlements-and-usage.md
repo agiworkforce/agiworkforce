@@ -139,7 +139,7 @@ Free: 5 projects, 1 concurrent turn, 2 sandboxes, 1 custom MCP server, 25 connec
 | table:mobile_iap_transactions, table:mobile_app_transactions | store purchase records [code] (mobile-iap-ledger-service.ts:158-203) |
 
 ### Periods and windows
-- 5-hour and weekly windows are **rolling**: spend in the last 5 hours or 168 hours. They refill as old spend leaves, not at a fixed clock time. [code] (rolling-usage.ts; quota text in billing-catalog.ts:922-941)
+- 5-hour and weekly windows are **rolling**: spend in the last 5 hours or 168 hours. They refill as old spend leaves, not at a fixed clock time. The reset time shown is when half of the usage has left. [code] (rolling-usage.ts `halfUsedAt`; quota text in billing-catalog.ts:922-941)
 - The monthly total follows the subscription billing period, not a calendar month. [code] (managed-usage-period.ts:46-75)
 - Allowance does not roll over; purchased credits carry across renewals; bonus credits expire after 90 days; credits bought on the web expire 12 months after purchase, 6 in Japan; store packs do not expire. [code] (billing-topups.ts) [requirement] (credits.md)
 

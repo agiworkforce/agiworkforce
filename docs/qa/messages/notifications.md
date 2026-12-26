@@ -41,6 +41,7 @@ The bell and its list, the browser's permission, and every notice the product ra
 - `notification:web/account-activity-notifications-notify-new-device-registered`
 - `notification:web/account-activity-notifications-notify-device-credential-compromised`
 - `notification:web/account-activity-notifications-notify-device-disconnected`
+- `notification:web/workspace-deletion-notice-deliver-workspace-deletion-notice`
 - `notification:web/auto-reload-fail-reload`
 - `notification:web/billing-notice-billing-notice`
 - `notification:web/referral-settle-due-referral`
@@ -261,7 +262,7 @@ Take a screenshot of the whole window, and write the step number, what you saw w
 
 ## Flow MSG-NOTIFY-04: Notices about the account and money
 
-Covers: `notification:web/account-activity-notifications-notify-identity-security-event`, `notification:web/account-activity-notifications-notify-account-compromise-contained`, `notification:web/account-activity-notifications-notify-device-sign-in-approved`, `notification:web/account-activity-notifications-notify-new-device-registered`, `notification:web/account-activity-notifications-notify-device-credential-compromised`, `notification:web/account-activity-notifications-notify-device-disconnected`, `notification:web/auto-reload-fail-reload`, `notification:web/billing-notice-billing-notice`, `notification:web/referral-settle-due-referral`, `notification:web/spend-alert-deliver-spend-alert`, `notification:web/spend-alert-announce-spend-ceiling-crossings`, `notification:web/cron-enforce-billing-collection-deliver-owner-notice`, `notification:web/db-settle-duplicate-stripe-subscription`, `notification:web/dispute-events-restore-won-dispute`, `notification:web/handlers-notify-invoice-payment-failed`, `notification:web/referral-events-handle-referral-invoice-paid`
+Covers: `notification:web/account-activity-notifications-notify-identity-security-event`, `notification:web/account-activity-notifications-notify-account-compromise-contained`, `notification:web/account-activity-notifications-notify-device-sign-in-approved`, `notification:web/account-activity-notifications-notify-new-device-registered`, `notification:web/account-activity-notifications-notify-device-credential-compromised`, `notification:web/account-activity-notifications-notify-device-disconnected`, `notification:web/workspace-deletion-notice-deliver-workspace-deletion-notice`, `notification:web/auto-reload-fail-reload`, `notification:web/billing-notice-billing-notice`, `notification:web/referral-settle-due-referral`, `notification:web/spend-alert-deliver-spend-alert`, `notification:web/spend-alert-announce-spend-ceiling-crossings`, `notification:web/cron-enforce-billing-collection-deliver-owner-notice`, `notification:web/db-settle-duplicate-stripe-subscription`, `notification:web/dispute-events-restore-won-dispute`, `notification:web/handlers-notify-invoice-payment-failed`, `notification:web/referral-events-handle-referral-invoice-paid`
 
 First run: to confirm
 
@@ -278,7 +279,7 @@ First run: to confirm
 | 1 | Click "Approve device" for a new code (flow ACCOUNT-DEVICE-01) | "Device connected." | 2 s |
 | 2 | Open the bell | "A new device signed in to your account", and "AGI CLI started using your account" or the device's name | 60 s |
 | 3 | Click to remove that device in Settings, Account | The name followed by "was disconnected" | 30 s |
-| 4 | Look | The name followed by "was signed out to protect your account", "Account security response" or "Account security response needs attention", and security events from sign-in (password or second factor changed). BLOCKED unless one happens | 3 s |
+| 4 | Look | The name followed by "was signed out to protect your account", "Account security response" or "Account security response needs attention", security events from sign-in (password or second factor changed), "An API key was created" with the key's name after making one, and, for a member of a workspace its owner scheduled for deletion, the workspace's name with "is scheduled for deletion". BLOCKED unless one happens | 3 s |
 | 5 | Wait for an auto-reload or invoice to fail with card `4000 0000 0000 0002` | A notice that the payment did not go through ("Your payment did not go through" for an invoice) | 120 s |
 | 6 | Look | "We canceled a duplicate subscription", "Your plan and credits are back" (a dispute won), and a notice to the owner when an unpaid bill restricts a plan. BLOCKED without those events | 3 s |
 | 7 | Type a small workspace spend limit as `team` and use it up | a title with your workspace's name: "Acme reached its monthly spend limit" or "Acme passed" 80 "% of its monthly spend limit"; a ceiling reads "Acme reached its spending limit for the month" or "Acme used" 80 "% of its spending limit for the month" | 300 s |

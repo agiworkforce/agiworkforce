@@ -11,6 +11,9 @@ export const MIGRATION_RUNNER_VERSION = 1;
 const ADVISORY_LOCK_NAMESPACE = 924_818;
 const ADVISORY_LOCK_ID = 20_260_730;
 const MIGRATION_NAME = /^(\d{4})_([a-z0-9][a-z0-9_]*)\.sql$/;
+const NON_TRANSACTIONAL = /^--\s*non-transactional:\s*\S/m;
+const DROP_INDEX = /^drop index concurrently if exists (?:public\.)?([a-z0-9_]+)$/;
+const CREATE_INDEX = /^create (?:unique )?index concurrently ([a-z0-9_]+) on /;
 const COMMIT_SHA = /^[0-9a-f]{7,40}$/;
 
 export const MIGRATION_TARGETS = ['local', 'ci', 'branch', 'staging', 'production'];
@@ -18,12 +21,59 @@ export const DEPLOYMENT_SURFACES = ['web', 'gateway'];
 export const DEPLOYMENT_HISTORY_LIMIT = 20;
 export const MIGRATION_LEDGER_TABLE = 'public.schema_migrations';
 
+/**
+ * Migrations that commit in stages. Each is checksummed in every ledger that
+ * applied it, so its body cannot change; the set may shrink, never grow.
+ */
+export const STAGED_COMMIT_BASELINE = new Map([
+  [
+    '0182_managed_usage_microusd_ledger.sql',
+    'moves the credit ledger to microUSD in six blocks, each committed before the next begins',
+  ],
+  [
+    '0243_billing_contract_term_ordering.sql',
+    'adds the term ordering constraint NOT VALID and validates it in a second commit',
+  ],
+  [
+    '0281_managed_usage_overage_classification.sql',
+    'classifies overage requests, then backfills requests and ledger rows, in three commits',
+  ],
+]);
+
 export class MigrationContractError extends Error {
   constructor(message, details = []) {
     super(message);
     this.name = 'MigrationContractError';
     this.details = details;
   }
+}
+
+/**
+ * The statements of a file that builds indexes while its tables take writes, or null for every
+ * other file. Postgres refuses such a build inside a transaction, so nothing undoes a file that
+ * stops half way: it may only drop an index and build that index again, which can be repeated.
+ */
+function concurrentStatements(filename, sql) {
+  if (!NON_TRANSACTIONAL.test(sql)) return null;
+  const dropped = new Set();
+  for (const statement of topLevelStatements(sql)) {
+    const drop = DROP_INDEX.exec(statement);
+    const create = CREATE_INDEX.exec(statement);
+    if (!drop && !create) {
+      throw new MigrationContractError(
+        `${filename} is marked non-transactional, so it may only hold DROP INDEX CONCURRENTLY ` +
+          `IF EXISTS and CREATE INDEX CONCURRENTLY: ${statement}`,
+      );
+    }
+    if (drop) dropped.add(drop[1]);
+    else if (!dropped.has(create[1])) {
+      throw new MigrationContractError(
+        `${filename} builds ${create[1]} without DROP INDEX CONCURRENTLY IF EXISTS before it. A ` +
+          `build that failed leaves an index behind that is never used and blocks the next try`,
+      );
+    }
+  }
+  return topLevelStatements(sql, { preserveLiterals: true, preserveQuotedIdentifiers: true });
 }
 
 export function loadMigrationInventory(migrationsDir = DEFAULT_MIGRATIONS_DIR) {
@@ -56,6 +106,7 @@ export function loadMigrationInventory(migrationsDir = DEFAULT_MIGRATIONS_DIR) {
       name: match[2],
       checksum: createHash('sha256').update(sql, 'utf8').digest('hex'),
       sql,
+      concurrentStatements: concurrentStatements(filename, sql),
     };
   });
 
@@ -169,6 +220,61 @@ export async function inspectMigrationState(client, migrations) {
   return { ledgerRows, plan };
 }
 
+async function recordApplied(client, migration, target) {
+  await client.query(
+    `INSERT INTO public.schema_migrations
+       (sequence, filename, checksum, execution_mode, runner_version, metadata)
+     VALUES ($1, $2, $3, 'apply', $4, $5::jsonb)`,
+    [
+      migration.sequence,
+      migration.filename,
+      migration.checksum,
+      MIGRATION_RUNNER_VERSION,
+      JSON.stringify({ target: target ?? 'unspecified' }),
+    ],
+  );
+}
+
+/**
+ * A file's own COMMIT ends the runner's transaction, so the ledger row goes in before the file and
+ * is committed by whichever COMMIT comes first. A file that commits in stages is recorded after its
+ * last one instead: an earlier row would call a half applied file done.
+ */
+async function applyInTransaction(client, migration, record) {
+  const staged = STAGED_COMMIT_BASELINE.has(migration.filename);
+  await client.query('BEGIN');
+  try {
+    await client.query("SET LOCAL lock_timeout = '10s'");
+    await client.query("SET LOCAL statement_timeout = '120s'");
+    if (!staged) await record();
+    await client.query(migration.sql);
+    if (staged) await record();
+    await client.query('COMMIT');
+  } catch (error) {
+    try {
+      await client.query('ROLLBACK');
+    } catch {
+      // Preserve the migration error.
+    }
+    throw error;
+  }
+}
+
+/** Waiting holds nobody up here, so the build may take as long as a large table needs. */
+async function applyConcurrently(client, migration, record) {
+  try {
+    await client.query("SET lock_timeout = '10min'");
+    await client.query("SET statement_timeout = '60min'");
+    for (const statement of migration.concurrentStatements) await client.query(statement);
+    await record();
+  } finally {
+    for (const setting of ['lock_timeout', 'statement_timeout']) {
+      // A connection that is gone must not hide why the build failed.
+      await client.query(`RESET ${setting}`).catch(() => undefined);
+    }
+  }
+}
+
 export async function applyMigrations(client, migrations, options = {}) {
   return withMigrationLock(client, async () => {
     await ensureMigrationLedger(client);
@@ -178,33 +284,20 @@ export async function applyMigrations(client, migrations, options = {}) {
     const appliedNow = [];
     for (const migration of plan.pending) {
       const startedAt = performance.now();
-      await client.query('BEGIN');
+      const record = () => recordApplied(client, migration, options.target);
       try {
-        await client.query("SET LOCAL lock_timeout = '10s'");
-        await client.query("SET LOCAL statement_timeout = '120s'");
-        await client.query(migration.sql);
+        if (migration.concurrentStatements) await applyConcurrently(client, migration, record);
+        else await applyInTransaction(client, migration, record);
         const durationMs = Math.max(0, Math.round(performance.now() - startedAt));
-        await client.query(
-          `INSERT INTO public.schema_migrations
-             (sequence, filename, checksum, duration_ms, execution_mode, runner_version, metadata)
-           VALUES ($1, $2, $3, $4, 'apply', $5, $6::jsonb)`,
-          [
-            migration.sequence,
-            migration.filename,
-            migration.checksum,
-            durationMs,
-            MIGRATION_RUNNER_VERSION,
-            JSON.stringify({ target: options.target ?? 'unspecified' }),
-          ],
-        );
-        await client.query('COMMIT');
         appliedNow.push({ ...migration, durationMs });
+        // The migration is applied and recorded; how long it took is worth no failure.
+        await client
+          .query('UPDATE public.schema_migrations SET duration_ms = $2 WHERE sequence = $1', [
+            migration.sequence,
+            durationMs,
+          ])
+          .catch(() => undefined);
       } catch (error) {
-        try {
-          await client.query('ROLLBACK');
-        } catch {
-          // Preserve the migration error.
-        }
         throw new MigrationContractError(
           `Migration ${migration.filename} failed: ${error instanceof Error ? error.message : String(error)}`,
         );

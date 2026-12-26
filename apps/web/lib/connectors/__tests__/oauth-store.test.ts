@@ -464,9 +464,9 @@ describe('a callback that was replaced or cancelled before it saved', () => {
   it('saves nothing once the consumed authorization row is gone', async () => {
     mockTxQuery.mockResolvedValue([]);
 
-    await expect(upsertConnectorOAuthGrant('user-1', 'linear', tokens, {}, 'auth-1')).resolves.toBe(
-      false,
-    );
+    await expect(
+      upsertConnectorOAuthGrant('user-1', 'linear', tokens, {}, 'auth-1'),
+    ).resolves.toEqual({ stored: false });
 
     expect(mockTxQuery.mock.calls[0]?.[0]).toMatch(/consumed_at is not null\s+for update/);
     expect(mockTxQuery.mock.calls[0]?.[1]).toEqual(['auth-1', 'user-1', 'linear']);
@@ -475,16 +475,123 @@ describe('a callback that was replaced or cancelled before it saved', () => {
   });
 
   it('saves under the lock on its own authorization row while that row is still there', async () => {
-    mockTxQuery.mockResolvedValue([{ id: 'auth-1' }]);
+    mockTxQuery.mockResolvedValueOnce([{ id: 'auth-1' }]);
 
-    await expect(upsertConnectorOAuthGrant('user-1', 'linear', tokens, {}, 'auth-1')).resolves.toBe(
-      true,
-    );
+    await expect(
+      upsertConnectorOAuthGrant('user-1', 'linear', tokens, {}, 'auth-1'),
+    ).resolves.toEqual({ stored: true, replaced: null });
 
     expect(String(mockTxExecute.mock.calls[0]?.[0])).toContain(
       'insert into public.connector_oauth_grants',
     );
     expect(mockExecute).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['a different account', 'work@example.com', 'personal@example.com', 'credentials'],
+    ['the same account in another case', 'Work@example.com', 'work@example.com', null],
+    ['an account the provider did not name', 'work@example.com', null, 'unknown'],
+    ['a stored account nobody named', null, 'personal@example.com', 'unknown'],
+    ['two accounts nobody named', null, null, 'unknown'],
+  ])('hands back the overwritten credential only for %s', async (_label, held, next, expected) => {
+    mockTxQuery.mockImplementation(async (sql: string) =>
+      sql.includes('connector_oauth_grants')
+        ? [
+            {
+              access_token_enc: encryptConnectorToken('first-access', 'oauth-access-token'),
+              refresh_token_enc: encryptConnectorToken('first-refresh', 'oauth-refresh-token'),
+              issuer: null,
+              mcp_url: null,
+              account_key: 'default',
+              account_label: held,
+            },
+          ]
+        : [{ id: 'auth-1' }],
+    );
+
+    const result = await upsertConnectorOAuthGrant(
+      'user-1',
+      'linear',
+      tokens,
+      { accountLabel: next },
+      'auth-1',
+    );
+
+    const read = mockTxQuery.mock.calls.find(([sql]) =>
+      String(sql).includes('from public.connector_oauth_grants'),
+    );
+    expect(String(read?.[0])).toMatch(/revoked_at is null\s+for update/);
+    expect(read?.[1]).toEqual(['user-1', 'linear', 'default']);
+    expect(result).toEqual({
+      stored: true,
+      replaced:
+        expected === 'credentials'
+          ? {
+              tokens: [expect.objectContaining({ token: 'first-refresh', accountLabel: held })],
+              incomplete: false,
+            }
+          : expected,
+    });
+  });
+
+  it.each([
+    ['work@example.com', 'personal@example.com', 1],
+    ['work@example.com', 'work@example.com', 0],
+    ['work@example.com', null, 1],
+    [null, 'work@example.com', 1],
+    [null, null, 1],
+  ])(
+    'clears unless the account is shown to be the same, inside the write: %s then %s',
+    async (held, next, calls) => {
+      mockTxQuery.mockImplementation(async (sql: string) =>
+        sql.includes('connector_oauth_grants')
+          ? [
+              {
+                access_token_enc: encryptConnectorToken('first', 'oauth-access-token'),
+                account_label: held,
+              },
+            ]
+          : [{ id: 'auth-1' }],
+      );
+      const clear = vi.fn(async (_tx: unknown) => {
+        expect(mockTxExecute).toHaveBeenCalledTimes(1);
+      });
+
+      await upsertConnectorOAuthGrant(
+        'user-1',
+        'linear',
+        tokens,
+        { accountLabel: next },
+        'auth-1',
+        clear,
+      );
+
+      expect(clear).toHaveBeenCalledTimes(calls);
+    },
+  );
+
+  it('stores nothing when clearing for the replaced account fails', async () => {
+    mockTxQuery.mockImplementation(async (sql: string) =>
+      sql.includes('connector_oauth_grants')
+        ? [
+            {
+              access_token_enc: encryptConnectorToken('first', 'oauth-access-token'),
+              account_label: 'work',
+            },
+          ]
+        : [{ id: 'auth-1' }],
+    );
+
+    await expect(
+      upsertConnectorOAuthGrant(
+        'user-1',
+        'linear',
+        tokens,
+        { accountLabel: 'home' },
+        'auth-1',
+        () => Promise.reject(new Error('lock timeout')),
+      ),
+    ).rejects.toThrow('lock timeout');
   });
 
   it('deletes the in-flight authorizations of a connector, or of one account', async () => {

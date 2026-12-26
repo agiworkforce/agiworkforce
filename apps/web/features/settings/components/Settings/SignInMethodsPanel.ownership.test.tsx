@@ -32,8 +32,8 @@ vi.mock('@agiworkforce/ui', async (original) => {
   const actual = await original<MockedModule1>();
   return {
     ...actual,
-    useConfirmAction: () => {
-      const native = actual.useConfirmAction();
+    useConfirmAction: (options?: Parameters<typeof actual.useConfirmAction>[0]) => {
+      const native = actual.useConfirmAction(options);
       return {
         ...native,
         confirm: (request: ConfirmActionRequest) => {
@@ -227,6 +227,7 @@ describe('SignInMethodsPanel application lifetime', () => {
     render(<SignInMethodsPanel />);
     await ready();
     await userEvent.click(remove());
+    expect(screen.getByRole('alertdialog')).toHaveAttribute('lang', 'en');
     await userEvent.click(
       within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cancel' }),
     );

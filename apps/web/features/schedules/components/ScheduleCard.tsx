@@ -26,7 +26,9 @@ import {
 } from 'lucide-react';
 import { formatCredits } from '@agiworkforce/types';
 import {
+  SCHEDULE_APPROVAL_WITH_TRIGGERS_NOTE,
   SCHEDULE_PAUSED_CHAT_REMOVED_NOTICE,
+  SCHEDULE_PAUSED_EVENT_APPROVAL_NOTICE,
   getScheduleActionAvailability,
 } from '@agiworkforce/cloud-contracts';
 import { describeCronCadence } from '@agiworkforce/utils/cron';
@@ -370,8 +372,9 @@ export function ScheduleCard({
                 className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted px-3 py-2 text-xs"
               >
                 <span className="min-w-0 break-words">
-                  Paused: a run needed your approval. Approve or deny it in Run History; if the
-                  request expired, resume the schedule to run it again.
+                  {schedule.scheduleType === 'event'
+                    ? SCHEDULE_PAUSED_EVENT_APPROVAL_NOTICE
+                    : `Paused: a run needed your approval. Approve or deny it in Run History; if the request expired, resume the schedule to run it again. ${SCHEDULE_APPROVAL_WITH_TRIGGERS_NOTE}`}
                 </span>
                 {historyExpanded ? null : (
                   <Button

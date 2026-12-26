@@ -84,6 +84,8 @@ export function StyleMenu({ open, anchorRef, onClose }: StyleMenuProps) {
   const [showCreateForm, setShowCreateForm] = React.useState(false);
   const [editingId, setEditingId] = React.useState<string | null>(null);
   const [form, setForm] = React.useState<CreateFormState>(EMPTY_FORM);
+  // The menu stacks above a dialog, so it steps aside while its own question is up.
+  const menuShown = open && !confirmDialog;
   const panelRef = React.useRef<HTMLDivElement>(null);
   const formRef = React.useRef<HTMLDivElement>(null);
   const fieldId = React.useId();
@@ -97,7 +99,7 @@ export function StyleMenu({ open, anchorRef, onClose }: StyleMenuProps) {
   }, [onClose]);
 
   React.useEffect(() => {
-    if (!open) return undefined;
+    if (!menuShown) return undefined;
     function handleClickOutside(e: MouseEvent) {
       const target = e.target as Node;
       if (panelRef.current?.contains(target)) return;
@@ -105,7 +107,7 @@ export function StyleMenu({ open, anchorRef, onClose }: StyleMenuProps) {
     }
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [closeMenu, open]);
+  }, [closeMenu, menuShown]);
 
   // The menu is height-clamped to the space above the composer and scrolls, so
   // opening the form at the bottom of a full list leaves its fields out of
@@ -196,7 +198,7 @@ export function StyleMenu({ open, anchorRef, onClose }: StyleMenuProps) {
           unclickable. See AnchoredComposerMenu. */}
       <AnchoredComposerMenu
         anchorRef={anchorRef}
-        open={open}
+        open={menuShown}
         align="start"
         contentRef={panelRef}
         label="Response style"

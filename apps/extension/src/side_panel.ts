@@ -37,6 +37,7 @@ import {
 import {
   createManagedCloudAgentRunClient,
   createManagedCloudChatAttachmentsClient,
+  ManagedCloudChatHttpError,
   MAX_CHAT_ATTACHMENT_BYTES,
   MAX_CHAT_ATTACHMENT_MESSAGE_BYTES,
   resolveChatAttachmentMimeType,
@@ -1203,6 +1204,7 @@ export interface SharedSidePanelContext {
   pendingProjectBinding?: string | null;
   temporaryChat: boolean;
   temporaryConversationId: string | null;
+  temporaryOrganizationId?: string | null;
 }
 
 function createSharedSidePanelContext(): SharedSidePanelContext {
@@ -1382,7 +1384,8 @@ function managedOutboundRoutingPayload(quickMode = managedQuickModeActive()): {
  * `conversationId`. Sending both lets the server persist the turn under the
  * same id the extension would sync, so they converge on ONE row. When the
  * conversation is not yet bound the conversation id is omitted and the
- * extension's own sync stays authoritative.
+ * extension's own sync stays authoritative. With saving to the account turned
+ * off neither is sent, because naming them is what makes the server save the reply.
  */
 function managedTurnPersistencePayload(streamId: string): {
   assistantMessageId?: string;
@@ -1392,6 +1395,7 @@ function managedTurnPersistencePayload(streamId: string): {
     const temporaryId = _ctx.temporaryConversationId;
     return temporaryId && UUID_PATTERN.test(temporaryId) ? { conversationId: temporaryId } : {};
   }
+  if (!cloudMirroringEnabledSnapshot()) return {};
   const assistantMessageId = assistantCloudIdByStreamId.get(streamId);
   // The mirror mints the cloud id before its create reaches the server (`createAcknowledged:
   // false`), so a create that failed offline leaves an id the server has never seen. Naming it
@@ -6624,6 +6628,7 @@ function resolveManagedToolApproval(
   expectedConversationId: string,
   expectedGeneration: number,
 ): void {
+  if (temporaryChatIsEnding()) return;
   if (
     expectedConversationId !== _ctx.conversationId ||
     expectedGeneration !== _ctx.conversationGeneration ||
@@ -6758,6 +6763,7 @@ function resolveManagedToolInput(
   toolCallId: string,
   responses: Record<string, ConnectorInputResponse>,
 ): void {
+  if (temporaryChatIsEnding()) return;
   const assistant = _ctx.messages.find(
     (message) => message.id === assistantMessageId && message.role === 'assistant',
   );
@@ -9312,6 +9318,8 @@ interface DetachedChatStream {
   turn: ChatMessage;
   /** The model the reply's chat used, for a browser task the reply starts while off screen. */
   modelSelection: string;
+  /** The person's message the reply answers. */
+  userRequest: string | undefined;
 }
 
 const detachedChatStreams = new Map<string, DetachedChatStream>();
@@ -9327,6 +9335,20 @@ function chatStreamIsLive(streamId: string, owner: ManagedCloudOwner | null): bo
   if (_ctx.currentStreamId === streamId) return true;
   const detached = detachedChatStreams.get(streamId);
   return detached !== undefined && sameManagedCloudOwner(detached.owner, owner);
+}
+
+/**
+ * The person's own message a reply answers, whichever chat is on screen. Undefined when it is not
+ * known, and then it authorizes nothing.
+ */
+function requestOfReply(streamId: string): string | undefined {
+  const detached = detachedChatStreams.get(streamId);
+  if (detached) return detached.userRequest;
+  const turn = _ctx.messages.findIndex((message) => message.id === streamId);
+  return _ctx.messages
+    .slice(0, Math.max(0, turn))
+    .reverse()
+    .find((message) => message.role === 'user')?.content;
 }
 
 /** The turn a reply or task writes to: on screen, or kept for a reply whose chat is off screen. */
@@ -9362,6 +9384,7 @@ function detachOpenChatStream(): void {
     conversationId: _ctx.conversationId,
     turn,
     modelSelection: _ctx.selectedModel,
+    userRequest: requestOfReply(streamId),
   });
   const nested = composerBrowserRunForMessage(streamId);
   if (nested) nested.offScreen = true;
@@ -10782,7 +10805,7 @@ async function captureBrowserToolPage(
  * not asked a second time with the same button when the task goes on to act.
  */
 async function readCardScope(streamId: string): Promise<SiteGrantScope> {
-  const request = [..._ctx.messages].reverse().find((message) => message.role === 'user')?.content;
+  const request = requestOfReply(streamId);
   if (typeof request !== 'string' || !requestsPageAction(request)) return 'read';
   return (await activeBrowserToolTier(streamId)) === 'act' ? 'act' : 'read';
 }
@@ -11122,10 +11145,7 @@ async function runBrowserTaskTool(
       throw new Error('The browser task stopped or changed accounts.');
   };
   assertCurrent();
-  const userRequest = _ctx.messages
-    .slice()
-    .reverse()
-    .find((message) => message.role === 'user')?.content;
+  const userRequest = requestOfReply(streamId);
   actedTurnIds.add(streamId);
   const taskGoal = browserTaskGoalWithUserRequest(goal, userRequest);
   if ((await currentPermissionMode()) === 'ask' && !(await confirmBrowserTaskStart(streamId, goal)))
@@ -11758,6 +11778,7 @@ function canQueueFollowUp(text: string): boolean {
     managedCloudChatState === 'ready' &&
     _ctx.managedCloudOwner !== null &&
     (_ctx.isStreaming || stoppingStreamId !== null) &&
+    !temporaryChatIsEnding() &&
     !historyRestoreInProgress &&
     text.trim().length > 0
   );
@@ -12003,25 +12024,30 @@ function sendMessage(text: string, displayText?: string, explicitBrowserTask = f
 }
 
 let temporaryEndPending = false;
+let temporaryEndState: 'idle' | 'ending' | 'failed' = 'idle';
+const TEMPORARY_END_TIMEOUT_MS = 20_000;
 
 function renderTemporaryChatState(): void {
   const notice = document.getElementById('sp-temporary-notice');
   const text = document.getElementById('sp-temporary-notice-text');
-  const end = document.getElementById('sp-temporary-notice-end');
-  const keep = document.getElementById('sp-temporary-notice-keep');
+  const end = document.getElementById('sp-temporary-notice-end') as HTMLButtonElement | null;
+  const keep = document.getElementById('sp-temporary-notice-keep') as HTMLButtonElement | null;
   const item = document.getElementById('sp-temporary-item');
   if (notice && text && end && keep) {
     notice.classList.toggle('visible', _ctx.temporaryChat);
     const started = _ctx.messages.length > 0;
-    text.textContent = temporaryEndPending
-      ? t('spTemporaryChatEndPrompt')
-      : t('spTemporaryChatActive');
+    text.textContent = !temporaryEndPending
+      ? t('spTemporaryChatActive')
+      : temporaryEndState === 'failed'
+        ? t('spTemporaryChatEndFailed')
+        : t('spTemporaryChatEndPrompt');
     end.textContent = temporaryEndPending
       ? t('spTemporaryChatEndConfirm')
       : started
         ? t('spTemporaryChatEnd')
         : t('spTemporaryChatTurnOff');
     keep.hidden = !temporaryEndPending;
+    end.disabled = keep.disabled = temporaryChatIsEnding();
   }
   if (item) {
     item.setAttribute('aria-checked', String(_ctx.temporaryChat));
@@ -12034,11 +12060,24 @@ function renderTemporaryChatState(): void {
   }
 }
 
+function temporaryChatIsEnding(): boolean {
+  return temporaryEndState === 'ending';
+}
+
+function setTemporaryEndState(state: typeof temporaryEndState): void {
+  temporaryEndState = state;
+  const newChat = document.getElementById('sp-new-chat-btn') as HTMLButtonElement | null;
+  if (newChat) newChat.disabled = temporaryChatIsEnding();
+  renderTemporaryChatState();
+  updateSendButton();
+}
+
 function leaveTemporaryChat(): void {
   _ctx.temporaryChat = false;
   _ctx.temporaryConversationId = null;
+  _ctx.temporaryOrganizationId = undefined;
   temporaryEndPending = false;
-  renderTemporaryChatState();
+  setTemporaryEndState('idle');
 }
 
 function startTemporaryChat(): void {
@@ -12046,8 +12085,9 @@ function startTemporaryChat(): void {
   _ctx.temporaryChat = true;
   bindComposerDraft();
   _ctx.temporaryConversationId = null;
+  _ctx.temporaryOrganizationId = undefined;
   temporaryEndPending = false;
-  renderTemporaryChatState();
+  setTemporaryEndState('idle');
 }
 
 function leaveEmptyTemporaryChat(): void {
@@ -12061,13 +12101,46 @@ function leaveEmptyTemporaryChat(): void {
   bindComposerDraft();
 }
 
-function endTemporaryChat(): void {
+async function deleteTemporaryConversation(
+  owner: ManagedCloudOwner,
+  conversationId: string,
+  organizationId: string | null | undefined,
+): Promise<boolean> {
+  try {
+    await createExtensionCloudChatClient(owner).deleteConversation(conversationId, {
+      signal: AbortSignal.timeout(TEMPORARY_END_TIMEOUT_MS),
+      ...(organizationId === undefined ? {} : { organizationId }),
+    });
+    return true;
+  } catch (error) {
+    // Without a named workspace the server may have looked in another one.
+    return (
+      organizationId !== undefined &&
+      error instanceof ManagedCloudChatHttpError &&
+      error.status === 404
+    );
+  }
+}
+
+async function endTemporaryChat(): Promise<void> {
   const owner = _ctx.managedCloudOwner;
   const conversationId = _ctx.temporaryConversationId;
   if (owner && conversationId) {
-    void createExtensionCloudChatClient(owner)
-      .deleteConversation(conversationId)
-      .catch(() => undefined);
+    // Set before the reply is stopped, so stopping it never sends the next queued message.
+    setTemporaryEndState('ending');
+    dismissAllPendingApprovals();
+    cancelCurrentManagedStream(true);
+    const deleted = await deleteTemporaryConversation(
+      owner,
+      conversationId,
+      _ctx.temporaryOrganizationId,
+    );
+    if (_ctx.temporaryConversationId !== conversationId) return;
+    if (!deleted) {
+      returnFollowUpsToComposer();
+      setTemporaryEndState('failed');
+      return;
+    }
   }
   cancelCurrentManagedStream(false);
   resetConversationView();
@@ -12187,11 +12260,22 @@ async function ensureTemporaryConversation(owner: ManagedCloudOwner): Promise<st
   });
   if (!_ctx.temporaryChat) return null;
   _ctx.temporaryConversationId = conversation.id;
+  _ctx.temporaryOrganizationId = conversation.organizationId;
   return conversation.id;
 }
 
 function projectChatAwaitsAccountCopy(): boolean {
   return conversationAwaitsProjectBinding(activePersistenceEntry, _ctx.pendingProjectBinding);
+}
+
+/** A project's instructions and files reach a turn through its account chat, which saving off rules out. */
+function projectChatNeedsAccount(): boolean {
+  if (_ctx.temporaryChat || cloudMirroringEnabledSnapshot()) return false;
+  const projectId =
+    _ctx.pendingProjectBinding === undefined
+      ? activePersistenceEntry?.projectId
+      : _ctx.pendingProjectBinding;
+  return Boolean(projectId);
 }
 
 async function ensureChatInAccount(owner: ManagedCloudOwner): Promise<boolean> {
@@ -12238,7 +12322,11 @@ function dispatchTurn(userMsg: ChatMessage, payload: TurnPayload, quickMode: boo
     sameManagedCloudOwner(owner, _ctx.managedCloudOwner);
   if (payload.editableTarget) editableRewrites.bind(streamId, payload.editableTarget);
   renderMemoryNotice(null);
-  const projectBindingPending = projectChatAwaitsAccountCopy();
+  if (projectChatNeedsAccount()) {
+    handleStreamError(streamId, t('spProjectChatNeedsAccount'));
+    return;
+  }
+  const projectBindingPending = cloudMirroringEnabledSnapshot() && projectChatAwaitsAccountCopy();
   const saved = activePersistenceEntry;
   const workBindingPending =
     cloudMirroringEnabledSnapshot() &&
@@ -12876,6 +12964,7 @@ function canReplayTurn(): boolean {
     stoppingStreamId === null &&
     openComposerBrowserRun() === null &&
     !hasUnconfirmedStreamCancellation() &&
+    !temporaryChatIsEnding() &&
     !historyRestoreInProgress
   );
 }
@@ -13323,7 +13412,7 @@ function updateSendButton(): void {
 }
 
 function updateHistoryRestoreControls(): void {
-  const disabled = _ctx.isStreaming || historyRestoreInProgress;
+  const disabled = _ctx.isStreaming || historyRestoreInProgress || temporaryChatIsEnding();
   for (const control of document.querySelectorAll<HTMLButtonElement>(
     '[data-conversation-restore="true"]',
   )) {
@@ -13341,6 +13430,7 @@ function canAdmitComposerMessage(text: string): boolean {
     stoppingStreamId === null &&
     openComposerBrowserRun() === null &&
     !hasUnconfirmedStreamCancellation() &&
+    !temporaryChatIsEnding() &&
     !historyRestoreInProgress &&
     composerAttachmentIntakes.size === 0 &&
     composerDocumentsSettled() &&
@@ -13355,6 +13445,7 @@ function updateComposerAdmissionControls(): void {
     !_ctx.isStreaming &&
     openComposerBrowserRun() === null &&
     !hasUnconfirmedStreamCancellation() &&
+    !temporaryChatIsEnding() &&
     !historyRestoreInProgress &&
     composerAttachmentIntakes.size === 0;
   for (const control of document.querySelectorAll<HTMLButtonElement | HTMLInputElement>(
@@ -15610,6 +15701,7 @@ function buildUI(): void {
       !ownerAtStart ||
       (_ctx.isStreaming &&
         !(switchingChats && (browserTaskCanMoveOffScreen() || chatStreamCanDetach()))) ||
+      temporaryChatIsEnding() ||
       historyRestoreInProgress ||
       (background && openChatRefreshAbort)
     )
@@ -16839,6 +16931,7 @@ function buildUI(): void {
       // A composer task in the open chat keeps running when another chat opens, so it does not lock Recents.
       openButton.disabled =
         (_ctx.isStreaming && !browserTaskCanMoveOffScreen() && !chatStreamCanDetach()) ||
+        temporaryChatIsEnding() ||
         historyRestoreInProgress;
 
       const persistence = conversationPersistencePresentation(entry);
@@ -17269,9 +17362,11 @@ function buildUI(): void {
       return;
     }
 
-    const coveredByPurchased = usage.has_usage_remaining === false;
-    const warning = coveredByPurchased ? null : usageWarning(views, managedPlanTier(access));
-    const banner: UsageBanner | null = coveredByPurchased
+    const coveredByCredits =
+      purchased?.spendable === true &&
+      (usage.has_usage_remaining === false || blockingUsageWindow(views) !== null);
+    const warning = coveredByCredits ? null : usageWarning(views, managedPlanTier(access));
+    const banner: UsageBanner | null = coveredByCredits
       ? { text: t('spQuotaUsingPurchased'), severity: 'warning', recovery }
       : warning
         ? {
@@ -20178,7 +20273,7 @@ function buildUI(): void {
       renderTemporaryChatState();
       return;
     }
-    endTemporaryChat();
+    void endTemporaryChat();
   });
   const temporaryKeep = el(
     'button',
@@ -20192,7 +20287,7 @@ function buildUI(): void {
   );
   temporaryKeep.addEventListener('click', () => {
     temporaryEndPending = false;
-    renderTemporaryChatState();
+    setTemporaryEndState('idle');
   });
   temporaryNotice.append(
     temporaryEnd,

@@ -300,12 +300,15 @@ async function assembleParts(
   return 'assembled';
 }
 
-function knowledgeFileCompletion(file: unknown): ManagedCloudResumableUploadCompleteResponse {
+function knowledgeFileCompletion(
+  file: unknown,
+  notice?: string,
+): ManagedCloudResumableUploadCompleteResponse {
   const parsed = ManagedCloudProjectKnowledgeFileSchema.safeParse(file);
   if (!parsed.success) {
     throw createError.internal('The project source was stored but could not be described.');
   }
-  return { kind: 'knowledge-file', file: parsed.data };
+  return { kind: 'knowledge-file', file: parsed.data, ...(notice ? { notice } : {}) };
 }
 
 async function finishedUpload(
@@ -355,8 +358,9 @@ async function finishKnowledgeFile(
     checksumSha256: session.checksumSha256,
     sourceSurface: session.sourceSurface,
     storageUri: session.key,
+    ...(session.replacesFileId === undefined ? {} : { replacesFileId: session.replacesFileId }),
   });
-  return knowledgeFileCompletion(registration.file);
+  return knowledgeFileCompletion(registration.file, registration.notice);
 }
 
 async function discardStagingObject(target: ResumableUploadTarget, key: string): Promise<void> {
@@ -471,6 +475,7 @@ async function handleComplete(request: NextRequest, context: RouteContext): Prom
     byteCount: session.byteCount,
     conversationId: parsed.data.conversationId,
     temporary: parsed.data.temporary,
+    draftId: parsed.data.draftId,
     checksumSha256: session.checksumSha256,
   });
   const response: ManagedCloudResumableUploadCompleteResponse = {

@@ -1,5 +1,7 @@
 type OriginalObjectStorageModule = typeof import('@/lib/server/object-storage');
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type * as InfrastructureCostModule from '@/lib/services/infrastructure-cost';
+import type * as TierUnitQuotaModule from '@/lib/services/tier-unit-quota-service';
 import { NextRequest } from 'next/server';
 
 const mocks = vi.hoisted(() => ({
@@ -10,6 +12,8 @@ const mocks = vi.hoisted(() => ({
   deletePrivateObject: vi.fn(),
   deleteObject: vi.fn(),
   resolveActiveOrganizationId: vi.fn(),
+  assertDownloadAllowance: vi.fn(),
+  recordEgressBytes: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -17,6 +21,14 @@ vi.mock('@/lib/rate-limit', () => ({ withRateLimit: vi.fn(async () => null) }));
 vi.mock('@/lib/csrf', () => ({ requireCsrfToken: vi.fn(async () => null) }));
 vi.mock('@/lib/logger', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
+}));
+vi.mock('@/lib/services/tier-unit-quota-service', async (importOriginal) => ({
+  ...(await importOriginal<typeof TierUnitQuotaModule>()),
+  assertDownloadAllowance: mocks.assertDownloadAllowance,
+}));
+vi.mock('@/lib/services/infrastructure-cost', async (importOriginal) => ({
+  ...(await importOriginal<typeof InfrastructureCostModule>()),
+  recordEgressBytes: mocks.recordEgressBytes,
 }));
 vi.mock('@/lib/server/rls-db', () => ({
   getUserScopedDb: async () => ({
@@ -77,6 +89,7 @@ vi.mock('@/lib/server/project-write-access', () => ({
   }),
 }));
 
+import { createError } from '@/lib/errors';
 import { DELETE, GET } from '@/app/api/projects/[id]/knowledge-files/[fileId]/route';
 
 const context = {
@@ -92,6 +105,7 @@ describe('project knowledge file bytes and deletion', () => {
         mime_type: 'text/plain',
         file_name: 'notes.txt',
         storage_uri: 'knowledge-files/projects/project-1/notes.txt',
+        byte_count: 5,
       },
     ]);
     mocks.execute.mockResolvedValue(1);
@@ -122,6 +136,53 @@ describe('project knowledge file bytes and deletion', () => {
       'p.organization_id is not distinct from $3::uuid',
     );
     expect(mocks.query.mock.calls[0]?.[1]).toEqual(['project-1', 'user-1', null, 'file-1']);
+  });
+
+  it('counts the download against the plan before the bytes are read, and records it', async () => {
+    const request = () =>
+      new NextRequest('https://agiworkforce.com/api/projects/project-1/knowledge-files/file-1');
+    await GET(request(), context);
+    expect(mocks.assertDownloadAllowance).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: 'user-1', bytes: 5 }),
+    );
+    expect(mocks.recordEgressBytes).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ userId: 'user-1', bytes: 5, provider: 'object_storage' }),
+    );
+
+    mocks.getBoundedPrivateObject.mockClear();
+    mocks.recordEgressBytes.mockClear();
+    mocks.assertDownloadAllowance.mockRejectedValueOnce(
+      createError.rateLimit('This month’s downloads are used up.'),
+    );
+    const refused = await GET(request(), context);
+    expect(refused.status).toBe(429);
+    expect(mocks.getBoundedPrivateObject).not.toHaveBeenCalled();
+    expect(mocks.recordEgressBytes).not.toHaveBeenCalled();
+  });
+
+  it('opens the project notes whatever downloads are left, and only while they are notes', async () => {
+    const row = {
+      mime_type: 'text/markdown',
+      file_name: 'Notes.md',
+      storage_uri: 'knowledge-files/projects/project-1/Notes.md',
+      byte_count: 5,
+    };
+    const request = () =>
+      new NextRequest('https://agiworkforce.com/api/projects/project-1/knowledge-files/file-1');
+    const usedUp = createError.rateLimit('This month’s downloads are used up.');
+    mocks.query.mockResolvedValue([row]);
+    mocks.assertDownloadAllowance.mockRejectedValueOnce(usedUp);
+    const notes = await GET(request(), context);
+    expect(notes.status).toBe(200);
+    expect(await notes.text()).toBe('hello');
+    expect(mocks.recordEgressBytes).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ bytes: 5, downloadAllowanceExempt: true }),
+    );
+
+    mocks.assertDownloadAllowance.mockReset();
+    mocks.assertDownloadAllowance.mockRejectedValueOnce(usedUp);
+    mocks.query.mockResolvedValue([{ ...row, byte_count: 50_000_000 }]);
+    expect((await GET(request(), context)).status).toBe(429);
   });
 
   it('denies a knowledge file whose parent project belongs to another workspace', async () => {

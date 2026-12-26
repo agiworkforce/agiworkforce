@@ -6,6 +6,7 @@ const mockAssertResolvedPublicHostname = vi.fn();
 vi.mock('@/lib/egress-policy', () => ({
   assertResolvedPublicHostname: (...a: unknown[]) => mockAssertResolvedPublicHostname(...a),
   EgressPolicyError: class EgressPolicyError extends Error {},
+  UnresolvedHostError: class UnresolvedHostError extends Error {},
   pinnedPublicFetch: (input: unknown, init?: unknown) =>
     (globalThis.fetch as unknown as (i: unknown, n?: unknown) => Promise<Response>)(input, init),
 }));

@@ -93,9 +93,13 @@ export async function register() {
       throw error;
     }
 
-    // Not waited for: the first request does not depend on it.
-    const { reportMissingMigrations } = await import('./lib/server/schema-version');
-    void reportMissingMigrations();
+    // Not waited for: the first request does not depend on it. In low power the health probe asks
+    // instead, because a visit that starts a server must not wake the database.
+    const { dbLowPowerEnabled } = await import('./lib/server/cron-low-power');
+    if (!dbLowPowerEnabled()) {
+      const { reportMissingMigrations } = await import('./lib/server/schema-version');
+      void reportMissingMigrations();
+    }
 
     void (async () => {
       const { freeCreditCallsOfThisServer } = await import('./lib/services/credit-call-life');

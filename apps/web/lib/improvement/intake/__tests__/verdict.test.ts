@@ -270,6 +270,8 @@ describe('every combination', () => {
 
   it('has one answer, with a reason, that the issue can follow', () => {
     let cases = 0;
+    // Asserted once at the end: an assertion for each of the cases takes longer than the rule.
+    const wrong: unknown[] = [];
     for (const status of IMPROVEMENT_ISSUE_STATUSES) {
       for (const releases of releaseSets) {
         for (const surface of IMPROVEMENT_SURFACES) {
@@ -283,13 +285,14 @@ describe('every combination', () => {
                     threshold: 0.8,
                   });
                   cases += 1;
-                  expect(IMPROVEMENT_VERDICTS).toContain(verdict);
-                  expect(reason.length).toBeGreaterThan(10);
+                  const answered = IMPROVEMENT_VERDICTS.includes(verdict) && reason.length > 10;
                   // Only something finished comes back, and it must be able to.
-                  if (verdict === 'regression') {
-                    expect(mayTransitionIssue(status, 'reopened')).toBe(true);
-                    expect(kind).not.toBe('feature_request');
-                    expect(sameCause).toBe(true);
+                  const mayComeBack =
+                    mayTransitionIssue(status, 'reopened') &&
+                    kind !== 'feature_request' &&
+                    sameCause;
+                  if (!answered || (verdict === 'regression' && !mayComeBack)) {
+                    wrong.push({ status, releases, surface, kind, writtenAt, appVersion, verdict });
                   }
                 }
               }
@@ -299,5 +302,6 @@ describe('every combination', () => {
       }
     }
     expect(cases).toBeGreaterThan(20_000);
+    expect(wrong.slice(0, 5)).toEqual([]);
   });
 });

@@ -2,7 +2,9 @@ import { useCallback, useState } from 'react';
 import { Alert } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { IMAGE_ATTACHMENT_MIME_TYPES, MAX_AVATAR_BYTES } from '@agiworkforce/types';
+import { stripImageMetadata } from '@agiworkforce/utils';
 import { api } from '@/services/api';
+import { base64ToBytes, bytesToBase64 } from '@/src/features/image/services/imageMask';
 import {
   captureCloudAccountEpoch,
   isCloudAccountEpochCurrent,
@@ -58,9 +60,18 @@ export function useCloudProfilePhoto(clerkUser: CloudPhotoUser | null | undefine
         );
         return;
       }
+      // Android writes the camera's location back into the copy it compresses, and this photo is public.
+      const cleaned = stripImageMetadata(base64ToBytes(asset.base64));
+      if (cleaned.status !== 'stripped') {
+        Alert.alert(
+          'Photo unavailable',
+          'The location data in this photo could not be removed. Save a copy from Photos and pick that.',
+        );
+        return;
+      }
       if (!isCloudAccountEpochCurrent(account)) return;
       const image = await clerkUser.setProfileImage({
-        file: `data:${mimeType};base64,${asset.base64}`,
+        file: `data:image/${cleaned.format};base64,${bytesToBase64(cleaned.bytes)}`,
       });
       imageUploaded = true;
       if (!isCloudAccountEpochCurrent(account)) {

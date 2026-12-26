@@ -101,6 +101,11 @@ import {
   isGraphAdapterConnector,
   isGraphAdapterTool,
 } from '@/lib/connectors/microsoft-graph';
+import {
+  UNANSWERED_CALL_NOTICE,
+  UnansweredConnectorCallError,
+  withUnansweredCallMarked,
+} from '@/lib/connectors/call-outcome';
 import { detectConnectorAuthChallenge } from '@/lib/connectors/oauth-challenge';
 import {
   ConnectorNeedsUpdateError,
@@ -246,6 +251,8 @@ export interface ConnectorExecResult {
    * task until the result can reach the conversation.
    */
   task?: McpCreateTaskResult;
+  /** The call was sent and never answered, so it may have taken effect. */
+  outcomeUnknown?: true;
 }
 
 export interface ConnectorExecOptions {
@@ -277,17 +284,19 @@ function callConnectorTool(
   args: Record<string, unknown>,
   options?: ConnectorExecOptions,
 ): Promise<McpCallToolResult> {
-  return callWithLazySearchCacheWarmup({
-    connectorId,
-    toolName,
-    args,
-    signal: options?.signal,
-    call: (callArgs) => dialConnectorTool(handle, toolName, callArgs, options),
-    followUp: (callArgs, signal) =>
-      signal
-        ? handle.callTool(toolName, callArgs, { signal })
-        : handle.callTool(toolName, callArgs),
-  });
+  return withUnansweredCallMarked(
+    callWithLazySearchCacheWarmup({
+      connectorId,
+      toolName,
+      args,
+      signal: options?.signal,
+      call: (callArgs) => dialConnectorTool(handle, toolName, callArgs, options),
+      followUp: (callArgs, signal) =>
+        signal
+          ? handle.callTool(toolName, callArgs, { signal })
+          : handle.callTool(toolName, callArgs),
+    }),
+  );
 }
 
 function dialConnectorTool(
@@ -355,6 +364,16 @@ function isSealedMcpEnvelope(text: string): boolean {
 // survive it as a real closing tag; escaping `<` first is what makes the fence unbreakable, and it is
 // a no-op on an already-escaped MCP envelope, which is passed through rather than fenced twice.
 function connectorToolErrorResult(err: unknown): ConnectorExecResult {
+  const failure = fencedConnectorError(err);
+  if (!(err instanceof UnansweredConnectorCallError)) return failure;
+  return {
+    ...failure,
+    content: `${failure.content}\n${UNANSWERED_CALL_NOTICE}`,
+    outcomeUnknown: true,
+  };
+}
+
+function fencedConnectorError(err: unknown): ConnectorExecResult {
   const message = err instanceof Error ? err.message : String(err);
   if (isSealedMcpEnvelope(message)) {
     return { handled: true, content: `Connector tool error:\n${message}`, isError: true };
@@ -1837,7 +1856,7 @@ export type ConnectorServerToolOutcome =
   | { kind: 'result'; result: McpCallToolResult }
   | { kind: 'authorization'; reason: ConnectorAuthorizationReason }
   | { kind: 'unreachable' }
-  | { kind: 'refused'; content: string };
+  | { kind: 'refused'; content: string; outcomeUnknown?: true };
 
 export type ConnectorServerToolCall = (
   toolName: string,
@@ -1861,7 +1880,11 @@ export async function callConnectorServerTool(
     case 'done':
       return { kind: 'result', result: outcome.value };
     case 'refused':
-      return { kind: 'refused', content: outcome.result.content };
+      return {
+        kind: 'refused',
+        content: outcome.result.content,
+        ...(outcome.result.outcomeUnknown ? { outcomeUnknown: true } : {}),
+      };
     case 'unreachable':
     case 'authorization':
       return outcome;

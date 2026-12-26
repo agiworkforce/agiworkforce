@@ -22,6 +22,7 @@ vi.mock('@/lib/services/subscription-service', () => ({
 
 import {
   clearConnectorToolPermissions,
+  clearReplacedAccountApprovals,
   customConnectorId,
   McpProbeError,
   probeMcpServer,
@@ -186,5 +187,39 @@ describe('clearConnectorToolPermissions', () => {
     const { db } = transactionalDb(new Error('connection lost'));
 
     await expect(clearConnectorToolPermissions(db, 'user-1', 'linear')).resolves.toBe(false);
+  });
+});
+
+describe('clearReplacedAccountApprovals', () => {
+  it('runs as the user inside the given transaction and keeps the tools they blocked', async () => {
+    const statements: string[] = [];
+    const tx = {
+      query: vi.fn(async (sql: string) => {
+        statements.push(sql);
+        return sql.includes('revoke_connector') ? [{ removed: 0 }] : [{ generation: '3' }];
+      }),
+      execute: vi.fn(async (sql: string) => {
+        statements.push(sql);
+        return 1;
+      }),
+    } as unknown as Parameters<typeof clearReplacedAccountApprovals>[0];
+
+    await clearReplacedAccountApprovals(tx, 'user-1', 'linear');
+
+    expect(statements[0]).toBe('set local role app_rls');
+    expect(statements.at(-1)).toMatch(
+      /delete from public\.connector_tool_permissions[\s\S]*level <> 'blocked'/,
+    );
+  });
+
+  it('fails the transaction it runs in when the approvals cannot be cleared', async () => {
+    const tx = {
+      query: vi.fn().mockRejectedValue(new Error('lock timeout')),
+      execute: vi.fn(async () => 0),
+    } as unknown as Parameters<typeof clearReplacedAccountApprovals>[0];
+
+    await expect(clearReplacedAccountApprovals(tx, 'user-1', 'linear')).rejects.toThrow(
+      'lock timeout',
+    );
   });
 });

@@ -6,6 +6,7 @@ import {
   ACCOUNT_MINIMUM_AGE,
   accountAgeRefusalMessage,
   evaluateAccountAge,
+  toAsciiDigits,
 } from '@agiworkforce/types';
 import { PressableBox as Pressable } from '@/components/ui/PressableBox';
 import { Text } from '@/components/ui/Text';
@@ -80,7 +81,7 @@ export function AccountAgeCheck({ userId, onContinueLocal, onSignOut }: AccountA
                 testID="mobile-age-check-input"
                 value={ageText}
                 onChangeText={(text) => {
-                  setAgeText(text.replace(/[^0-9]/g, ''));
+                  setAgeText(toAsciiDigits(text).replace(/[^0-9]/g, ''));
                   setEntryError(null);
                 }}
                 keyboardType="number-pad"

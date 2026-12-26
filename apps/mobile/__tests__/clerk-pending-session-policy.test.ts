@@ -156,21 +156,21 @@ describe('Clerk native pending-session policy', () => {
       -1,
     );
     expect(endEverySession.indexOf('retireActiveCloudAccount(set, unsentWork);')).toBeLessThan(
-      endEverySession.indexOf('await endCapturedDeviceSessions(scope);'),
+      endEverySession.indexOf('return endCapturedDeviceSessions(scope);'),
     );
 
     const signOut = store.slice(
       store.indexOf('signOut: async (options) => {'),
       store.indexOf('signOutAllAccounts: async () => {'),
     );
-    expect(signOut.indexOf('await endEveryDeviceSession(')).toBeGreaterThan(-1);
+    expect(signOut.indexOf('return endEveryDeviceSession(')).toBeGreaterThan(-1);
     expect(signOut.indexOf('retireActiveCloudAccount(set, unsentWork);')).toBeGreaterThan(-1);
     expect(signOut.indexOf('retireActiveCloudAccount(set, unsentWork);')).toBeLessThan(
-      signOut.indexOf('await endCapturedDeviceSessions(scope);'),
+      signOut.indexOf('return endCapturedDeviceSessions(scope);'),
     );
 
     const signOutAllAccounts = store.slice(store.indexOf('signOutAllAccounts: async () => {'));
-    expect(signOutAllAccounts.indexOf('await endEveryDeviceSession(set,')).toBeGreaterThan(-1);
+    expect(signOutAllAccounts.indexOf('return endEveryDeviceSession(set,')).toBeGreaterThan(-1);
   });
 
   it('binds caches to Clerk userId and clears on a direct account A-to-B switch', () => {
@@ -270,6 +270,6 @@ describe('Clerk native pending-session policy', () => {
     const routing = accountScoped.find((deps) => deps.includes('segments'));
     expect(routing).toBeDefined();
     expect(routing).toContain('clerkUserId');
-    expect(accountScoped.filter((deps) => deps.includes('clerkUserId'))).toHaveLength(6);
+    expect(accountScoped.filter((deps) => deps.includes('clerkUserId'))).toHaveLength(7);
   });
 });

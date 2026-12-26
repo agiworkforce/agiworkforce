@@ -25,7 +25,7 @@ move to our own machine is decided and prepared, not done; a release there is `l
 | Question                              | Answer                                                                                                                                                                                                                                    |
 | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | What does production serve?           | The merge of pull request 732 (2026-12-21). Pull request 735 and every later one are on `main` only                                                                                                                                       |
-| Its database                          | Migrated through 0486, recorded 2026-12-21 in `scripts/config/production-migrations-applied.json`, which owns that number. 0487 to 0490 are not applied. The database is recorded as paused until about 2027-01-01, so they cannot be now |
+| Its database                          | Migrated through 0486, recorded 2026-12-21 in `scripts/config/production-migrations-applied.json`, which owns that number. 0487 to 0506 are not applied. The database is recorded as paused until about 2027-01-01, so they cannot be now |
 | Workflows disabled by hand            | `deploy-production.yml`, `deploy-staging.yml`, `deploy-signaling-server.yml`, `release-desktop.yml` (the retained Tauri build) and `build-windows-release.yml`                                                                            |
 | Workflows that are active             | Every other one this file names, `release-cli.yml`, `release-desktop-cloud.yml` and `rollback-drill.yml` among them. Active does not mean it ever produced a release                                                                      |
 | Does a merge deploy?                  | No. `vercel.json` sets `git.deploymentEnabled` to false, and the deploy workflows are off. Web is deployed by hand (section 12)                                                                                                           |
@@ -63,7 +63,8 @@ A capability that passed all four is still not "seen working" until a run is rec
 ### On main and not on for people
 
 Read in the code on 2026-12-26. "Default" is what a deployment without the setting or flag does; what production has
-set was not read. Everything merged after pull request 732 also waits for a deployment.
+set was not read. Everything merged after pull request 732 also waits for a deployment, and that deployment for
+migrations 0487 to 0506.
 
 | Capability                                                                                                     | Status                                                                                                         | The switch, and its owner file                                                                                                                                                                                                      | Default                                                                                                         | What opens it                                                                                                                                       |
 | -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -114,8 +115,9 @@ The order follows from the gates. Dates, and whether the Free launch comes befor
 founder's: `docs/runbooks/public-launch.md`, "Dates and what they mean".
 
 1. **The database answers again.** Nothing below it can start.
-2. **Migrations 0487 to 0490,** in one run, after the candidate was built (R-03) and at a quiet time: 0490 builds an
-   index on the table that model calls write their cost to. If the move comes first, they run on the Mac's copy with
+2. **Migrations 0487 to 0506,** in one run, after the candidate was built (R-03) and at a quiet time: 0490 builds an
+   index on the table that model calls write their cost to, and 0495 one on the table with a row for every turn, and
+   writes to those tables wait meanwhile. If the move comes first, they run on the Mac's copy with
    `live.sh migrate`, not on Neon.
 3. **The web application** from a green commit on `main`, at the home that is chosen. The policy pages on `main`
    describe our own machine as the home, so they go live together with the move or must be changed first.
@@ -208,10 +210,9 @@ hand (section 12), and the hand path differs from it in these ways:
   status gates the promotion.
 - The workflow never applies a migration to production; the hand path applies
   them, after the candidate is uploaded and before it is promoted (R-03).
-- No `release-gate` job, `production-web` environment approval, automatic
-  rollback on a failed step or `pnpm db:migrate -- record` run takes part; the
-  operator reads the gate list and records the migration number in the watermark
-  file.
+- No `release-gate` job, `production-web` environment approval or automatic
+  rollback on a failed step takes part; the operator reads the gate list, records
+  the migration number in the watermark file and runs `pnpm db:migrate -- record`.
 - The workflow verifies the ledger before it builds; the hand path verifies it
   after the apply and before the promote.
 
@@ -405,15 +406,18 @@ fallback and not the rule. The migration steps are owned by
    Add `--env AGI_RELEASE_SHA=<the commit>`: the hand deploys of 2026-12-21 (CLI 69,
    from a git worktree) sent no git metadata, so without it `/api/version` reports
    commit "unknown" and `scripts/verify-deployment.mjs <url> <commit>` fails.
-4. Apply pending migrations. Read the production address with `neonctl connection-string` into
-   `AGI_DATABASE_URL` without printing it (D-2026-12-03-02). The runner takes `AGI_DATABASE_URL`, then
-   `DATABASE_URL`, then `NEON_DATABASE_URL`, and `--target production` does not check that the address is
-   production's. So run `pnpm db:migrate -- status` first: the newest applied migration must be the one in
-   `scripts/config/production-migrations-applied.json`, and the pending ones exactly the files you expect.
+4. Apply pending migrations. `vercel pull` exports nothing, so read the production address with
+   `neonctl connection-string` into `AGI_DATABASE_URL` without printing it (D-2026-12-03-02). The runner takes
+   `AGI_DATABASE_URL`, then `DATABASE_URL`, then `NEON_DATABASE_URL`. Run `pnpm db:migrate -- status` first. Its first
+   line names the host and the database it reached, without the login: go on only when that is production's, and when
+   the pending files are exactly the ones you expect.
    Then `pnpm db:migrate -- apply --target production --confirm-production`, then
-   `pnpm db:migrate -- verify`. Code that reads a migration's schema must not serve before this step (today
-   0488, 0489 and 0490: without 0488, tool, task and Deep Research turns fail; without 0489 no feedback is stored;
-   without 0490 no account deletion finishes; `docs/runbooks/release-rollback.md`). D-2026-12-03-02
+   `pnpm db:migrate -- verify`. `apply` refuses an address on this computer, and a database whose newest applied
+   migration is not the one in `scripts/config/production-migrations-applied.json`; the runbook says when to add
+   `--record-differs`. Code that reads a migration's schema must not serve before this step. Today 0487 to 0506 are
+   waiting: without 0488, tool, task and Deep Research turns fail; without 0489 no feedback is stored; without 0490 no
+   account deletion finishes; without 0494 a search of files fails; without 0496 live voice does not start. The whole
+   list is in `docs/runbooks/release-rollback.md`. D-2026-12-03-02
    replaced the backup-branch step of R-03 and D-2026-12-02-17: no backup or
    rehearsal branch is created unless the founder asks for one.
    Record the new number in `scripts/config/production-migrations-applied.json`
@@ -426,10 +430,19 @@ fallback and not the rule. The migration steps are owned by
    curl -sS -H "x-vercel-protection-bypass: $VERCEL_AUTOMATION_BYPASS_SECRET" <url>/api/version
    ```
 
-   Both must answer 200, and the commit must be the one you deploy.
+   Both must answer 200. At `/api/version` the commit must be the one you deploy, and `migration.sequence`
+   the number of the newest migration.
 
 6. `vercel promote <url> --yes`. Then run `node scripts/verify-deployment.mjs https://agiworkforce.com <commit>`
    and read `/api/version`. If either is wrong: `docs/runbooks/release-rollback.md`, "From a laptop".
+
+7. Record what production now serves, or `/admin/releases` shows a mismatch:
+
+   ```sh
+   pnpm db:migrate -- record --surface web --commit <the full commit> \
+     --target production --confirm-production --deployment-ref <the deployment's address>
+   unset AGI_DATABASE_URL
+   ```
 
 Evidence level of this section: the commands are read from the workflow and the
 runbook. The repository records what each hand deploy applied to the database, not
@@ -497,7 +510,7 @@ objective. The open gaps are recorded, not covered here:
 - `audit/blockers/33-release-rollback-open-gaps.md`: the rollback target is
   Vercel's, and the audit write is best effort when the database is the outage.
   `scripts/config/rollback-floor.json` is `{"web": null}`, so no floor is
-  enforced yet.
+  enforced until the step in `docs/runbooks/release-rollback.md`, "The rollback floor", is done.
 - `audit/blockers/34-business-continuity-open-gaps.md`: no declared RPO or RTO,
   Neon point-in-time recovery drilled once and never timed as a full recovery, no
   second region or provider, no 24/7 on-call.

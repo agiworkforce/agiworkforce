@@ -16,6 +16,7 @@ import { handleCorsPreflightRequest, getCorsHeaders, getSecurityHeaders } from '
 import { getUserScopedDb } from '@/lib/server/rls-db';
 import {
   getImageGenerationJob,
+  IMAGE_JOB_CLAIM_SECONDS,
   isImageGenerationJobRetryable,
   requeueImageGenerationJob,
 } from '@/lib/server/image-generation-jobs';
@@ -28,6 +29,7 @@ import {
   runImageGenerationJobAttempt,
   type ImageJobInlineEdit,
 } from '../lib/image-job-executor';
+import { scheduleImageGenerationJobDrive } from '../lib/image-job-drive-queue';
 
 // A retry runs on the reservation the first attempt already charged; a job out of
 // attempts is refused rather than re-charged.
@@ -150,6 +152,12 @@ async function handleImageRetry(request: NextRequest): Promise<NextResponse> {
   if (!requeued) {
     throw createError.conflict('This image job is already running.');
   }
+
+  await scheduleImageGenerationJobDrive({
+    db: scoped.db,
+    job: requeued,
+    delaySeconds: IMAGE_JOB_CLAIM_SECONDS,
+  });
 
   const outcome = await runImageGenerationJobAttempt({
     db: scoped.db,

@@ -10,6 +10,11 @@ import {
   type SupportResponseCommitment,
 } from '@agiworkforce/cloud-contracts/support';
 import {
+  isBrowserUserActive,
+  isBrowserUserWatching,
+  subscribeBrowserActivity,
+} from '@agiworkforce/client-runtime';
+import {
   closeSupportConversation,
   createSupportConversation,
   escalateSupportConversation,
@@ -246,18 +251,27 @@ export function useSupportThread({
   );
 
   // Cursor polling (D-2026-12-13-09): only while the messenger is open and the
-  // tab is visible, at the server's interval, backing off after failures.
+  // tab is visible, at the server's interval, backing off after failures. A
+  // quiet thread nobody is looking at is read again on the next touch.
   useEffect(() => {
     if (!conversationId || !active) return;
     const id = conversationId;
     const controller = new AbortController();
     let timer: number | null = null;
+    let reading = false;
     let stopped = false;
 
+    const leftOpen = () =>
+      !assistantPendingRef.current &&
+      Date.now() - lastActivityRef.current >= QUIET_FOR_LONG_MS &&
+      !isBrowserUserWatching();
+
     const schedule = () => {
+      reading = false;
       if (stopped) return;
       if (timer !== null) window.clearTimeout(timer);
-      if (document.visibilityState === 'hidden') return;
+      timer = null;
+      if (document.visibilityState === 'hidden' || leftOpen()) return;
       const delay = nextPollDelay({
         hintMs: intervalRef.current,
         assistantPending: assistantPendingRef.current,
@@ -269,6 +283,7 @@ export function useSupportThread({
 
     const tick = () => {
       timer = null;
+      reading = true;
       void fetchNew(id, controller.signal)
         .catch(() => undefined)
         .finally(schedule);
@@ -276,6 +291,7 @@ export function useSupportThread({
 
     const onVisibility = () => {
       if (document.visibilityState === 'visible') {
+        if (reading) return;
         if (timer !== null) window.clearTimeout(timer);
         tick();
       } else if (timer !== null) {
@@ -285,12 +301,16 @@ export function useSupportThread({
     };
 
     tick();
+    const stopActivity = subscribeBrowserActivity(() => {
+      if (isBrowserUserActive() && timer === null && !reading) tick();
+    });
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('online', onVisibility);
     return () => {
       stopped = true;
       controller.abort();
       if (timer !== null) window.clearTimeout(timer);
+      stopActivity();
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('online', onVisibility);
     };

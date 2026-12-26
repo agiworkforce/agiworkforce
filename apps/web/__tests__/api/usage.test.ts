@@ -150,7 +150,7 @@ describe('GET /api/usage', () => {
 
     mockGetBalance.mockResolvedValue(MOCK_BALANCE);
     mockGetSubscription.mockResolvedValue(MOCK_SUBSCRIPTION);
-    mockGetRollingUsage.mockResolvedValue({ usedCents: 0, oldestAt: null });
+    mockGetRollingUsage.mockResolvedValue({ usedCents: 0, halfUsedAt: null });
     mockGetFreeTrialPublicUsage.mockResolvedValue({
       usagePercentage: 0,
       resetAt: null,

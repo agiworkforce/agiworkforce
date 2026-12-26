@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CloudAgentRun, ManagedCloudAgentRunClient } from '@agiworkforce/cloud-contracts';
 import type { AgentEventEnvelope } from '@agiworkforce/types/protocol';
@@ -55,6 +55,18 @@ function client(overrides: Partial<ManagedCloudAgentRunClient>): ManagedCloudAge
     followRun: vi.fn(),
     ...overrides,
   } as ManagedCloudAgentRunClient;
+}
+
+type JournalAnswer = Awaited<ReturnType<ManagedCloudAgentRunClient['getRun']>>;
+
+function heldAnswer() {
+  let answer!: (value: JournalAnswer) => void;
+  let fail!: (cause: Error) => void;
+  const pending = new Promise<JournalAnswer>((resolve, reject) => {
+    answer = resolve;
+    fail = reject;
+  });
+  return { pending, answer, fail };
 }
 
 async function openDetails() {
@@ -258,6 +270,244 @@ describe('Tasks, in-flight journal auto-refresh', () => {
   });
 });
 
+describe('Tasks, a message sent while a re-read is on its way', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  async function sendDuringReread() {
+    const { pending: older, answer, fail } = heldAnswer();
+    const getRun = vi.fn<ManagedCloudAgentRunClient['getRun']>(async () => ({
+      run: makeRun(),
+      events: [],
+      nextAfterSequence: 0,
+    }));
+    const steered = makeRun({
+      pendingSteers: [
+        { id: 'steer-1', text: 'Also check prices', queuedAt: '2026-08-01T12:01:00.000Z' },
+      ],
+    });
+    render(
+      <TasksPage
+        transport={{
+          client: client({
+            getRun,
+            steerRun: vi.fn(async () => ({ run: steered, steer: steered.pendingSteers![0]! })),
+          }),
+          openConversation: vi.fn(),
+          notifyError: vi.fn(),
+        }}
+      />,
+    );
+    await openDetails();
+    const box = await screen.findByTestId('task-steer-input');
+    await waitFor(() => expect(getRun).toHaveBeenCalledTimes(1));
+
+    getRun.mockImplementationOnce(() => older);
+    await advanceUntilCalled(getRun, 2);
+    getRun.mockResolvedValue({ run: steered, events: [], nextAfterSequence: 0 });
+    fireEvent.change(box, { target: { value: 'Also check prices' } });
+    await act(async () => void fireEvent.submit(box.closest('form')!));
+    expect(await screen.findByText('Also check prices', { selector: 'p' })).toBeTruthy();
+    return { answer, fail, getRun };
+  }
+
+  it('keeps the message when the older answer arrives', async () => {
+    const { answer, getRun } = await sendDuringReread();
+
+    await act(async () => answer({ run: makeRun(), events: [], nextAfterSequence: 0 }));
+
+    expect(screen.queryByText('Also check prices', { selector: 'p' })).toBeTruthy();
+    await advanceUntilCalled(getRun, 3);
+  });
+
+  it('keeps following the task when the older read fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { fail, getRun } = await sendDuringReread();
+
+    await act(async () => fail(new Error('network down')));
+
+    expect(screen.queryByText(/Live updates stopped/)).toBeNull();
+    await advanceUntilCalled(getRun, 3);
+    vi.mocked(console.error).mockRestore();
+  });
+});
+
+describe('Tasks, a read asked for by hand that answers late', () => {
+  const OTHER_RUN_ID = '0190a000-0000-7000-8000-0000000000bb';
+  const first = (overrides: Partial<CloudAgentRun> = {}) =>
+    makeRun({ conversationTitle: 'First task', state: 'completed', ...overrides });
+  const second = makeRun({
+    id: OTHER_RUN_ID,
+    conversationId: 'conversation-2',
+    conversationTitle: 'Second task',
+    state: 'completed',
+  });
+  const journalOf = (run: CloudAgentRun): JournalAnswer => ({
+    run,
+    events: [progress(0, run.id === OTHER_RUN_ID ? 'Second journal' : 'First journal')],
+    nextAfterSequence: 0,
+  });
+  const open = async (title: string) =>
+    void fireEvent.click(
+      await screen.findByRole('button', { name: new RegExp(`^View details for ${title},`) }),
+    );
+
+  function renderTasks(run: CloudAgentRun, overrides: Partial<ManagedCloudAgentRunClient> = {}) {
+    const getRun = vi.fn<ManagedCloudAgentRunClient['getRun']>(async (id) =>
+      journalOf(id === OTHER_RUN_ID ? second : run),
+    );
+    const setRunArchived = vi.fn(async (_runId: string, _archived: boolean) => run);
+    render(
+      <TasksPage
+        transport={{
+          client: client({
+            listRuns: vi.fn(async () => ({ runs: [run, second], nextCursor: null })),
+            getRun,
+            ...overrides,
+          }),
+          openConversation: vi.fn(),
+          notifyError: vi.fn(),
+          setRunArchived,
+        }}
+      />,
+    );
+    return { getRun, setRunArchived };
+  }
+
+  async function refreshFirstThenOpenSecond() {
+    const { getRun } = renderTasks(first());
+    await open('First task');
+    expect(await screen.findByText('First journal')).toBeTruthy();
+    const late = heldAnswer();
+    getRun.mockImplementationOnce(() => late.pending);
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh task details' }));
+    await open('Second task');
+    expect(await screen.findByText('Second journal')).toBeTruthy();
+    return late;
+  }
+
+  it('keeps the task opened since a refresh of another one', async () => {
+    const late = await refreshFirstThenOpenSecond();
+
+    await act(async () => late.answer(journalOf(first())));
+
+    expect(screen.getByText('Second journal')).toBeTruthy();
+    expect(screen.queryByText('First journal')).toBeNull();
+  });
+
+  it('does not report the failure of a refresh of another task', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const late = await refreshFirstThenOpenSecond();
+
+    await act(async () => late.fail(new Error('network down')));
+
+    expect(screen.getByText('Second journal')).toBeTruthy();
+    expect(screen.queryByText(/Could not load this task journal/)).toBeNull();
+    logged.mockRestore();
+  });
+
+  it('keeps the task opened while another one was being resumed', async () => {
+    let resumed!: () => void;
+    const { getRun } = renderTasks(first({ state: 'paused' }), {
+      resumePausedRun: vi.fn(
+        () => new Promise((resolve) => (resumed = () => resolve(undefined as never))),
+      ) as ManagedCloudAgentRunClient['resumePausedRun'],
+    });
+    await open('First task');
+    expect(await screen.findByText('First journal')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Resume' }));
+    await open('Second task');
+    expect(await screen.findByText('Second journal')).toBeTruthy();
+    const reads = getRun.mock.calls.length;
+
+    await act(async () => resumed());
+
+    expect(await screen.findByText('Second journal')).toBeTruthy();
+    expect(screen.queryByText('First journal')).toBeNull();
+    expect(getRun).toHaveBeenCalledTimes(reads);
+  });
+
+  it('keeps the task opened while another one was being archived', async () => {
+    const { setRunArchived } = renderTasks(first());
+    let archived!: () => void;
+    setRunArchived.mockImplementationOnce(
+      () => new Promise((resolve) => (archived = () => resolve(first({ state: 'archived' })))),
+    );
+    await open('First task');
+    expect(await screen.findByText('First journal')).toBeTruthy();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Archive' })[0]!);
+    await open('Second task');
+    expect(await screen.findByText('Second journal')).toBeTruthy();
+
+    await act(async () => archived());
+
+    expect(screen.getByText('Second journal')).toBeTruthy();
+  });
+
+  it.each(['opening', 'refreshing'] as const)(
+    'keeps a message sent while %s the task, and reads the task again',
+    async (moment) => {
+      const running = first({ state: 'running' });
+      const steered = first({
+        state: 'running',
+        pendingSteers: [
+          { id: 'steer-1', text: 'Also check prices', queuedAt: '2026-08-01T12:01:00.000Z' },
+        ],
+      });
+      const { getRun } = renderTasks(running, {
+        steerRun: vi.fn(async () => ({ run: steered, steer: steered.pendingSteers![0]! })),
+      });
+      const late = heldAnswer();
+      if (moment === 'opening') getRun.mockImplementationOnce(() => late.pending);
+      await open('First task');
+      const box = await screen.findByTestId('task-steer-input');
+      if (moment === 'refreshing') {
+        expect(await screen.findByText('First journal')).toBeTruthy();
+        getRun.mockImplementationOnce(() => late.pending);
+        fireEvent.click(screen.getByRole('button', { name: 'Refresh task details' }));
+      }
+      const reads = getRun.mock.calls.length;
+      const again = heldAnswer();
+      getRun.mockImplementationOnce(() => again.pending);
+      fireEvent.change(box, { target: { value: 'Also check prices' } });
+      await act(async () => void fireEvent.submit(box.closest('form')!));
+      expect(await screen.findByText('Also check prices', { selector: 'p' })).toBeTruthy();
+
+      await act(async () => late.answer(journalOf(running)));
+      expect(screen.queryByText('Also check prices', { selector: 'p' })).toBeTruthy();
+      expect(getRun).toHaveBeenCalledTimes(reads + 1);
+
+      await act(async () => again.answer(journalOf(steered)));
+      expect(screen.getByText('First journal')).toBeTruthy();
+      expect(screen.queryByText('Also check prices', { selector: 'p' })).toBeTruthy();
+    },
+  );
+
+  it('keeps a stop pressed during a refresh', async () => {
+    const running = first({ state: 'running' });
+    const stopped = first({ state: 'cancelled' });
+    const { getRun } = renderTasks(running, { cancelRun: vi.fn(async () => stopped) });
+    await open('First task');
+    expect(await screen.findByText('First journal')).toBeTruthy();
+    const late = heldAnswer();
+    getRun.mockImplementationOnce(() => late.pending);
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh task details' }));
+    const again = heldAnswer();
+    getRun.mockImplementationOnce(() => again.pending);
+    await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Stop' })));
+
+    await act(async () => late.answer(journalOf(running)));
+
+    expect(screen.queryByRole('button', { name: 'Stop' })).toBeNull();
+    await act(async () => again.answer(journalOf(stopped)));
+    expect(screen.queryByRole('button', { name: 'Stop' })).toBeNull();
+  });
+});
+
 describe('Tasks, failure reason', () => {
   it('renders the engine error message recorded on a failed run', async () => {
     const failed = makeRun({ state: 'failed', lastEventSequence: 1, completedAt: null });
@@ -348,5 +598,57 @@ describe('Tasks, failure reason', () => {
     await openDetails();
     expect(await screen.findByText('Finished the deliverable')).toBeTruthy();
     expect(screen.queryByTestId('task-failure-reason')).toBeNull();
+  });
+});
+
+describe('Tasks, a run that waits on a person', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('stops re-reading on a page nobody touches, and re-reads at once on the next touch', async () => {
+    const waiting = makeRun({ state: 'awaiting_input' });
+    const getRun = vi.fn(async () => ({
+      run: waiting,
+      events: [progress(0, 'Asked to send the mail')],
+      nextAfterSequence: 0,
+    }));
+    render(
+      <TasksPage
+        transport={{
+          client: client({
+            listRuns: vi.fn(async () => ({ runs: [waiting], nextCursor: null })),
+            getRun,
+          }),
+          openConversation: vi.fn(),
+          notifyError: vi.fn(),
+        }}
+      />,
+    );
+    await openDetails();
+    expect(await screen.findByText('Asked to send the mail')).toBeTruthy();
+    const leave = async (minutes: number) => {
+      for (let polls = 0; polls < (minutes * 60_000) / TASK_JOURNAL_POLL_INTERVAL_MS; polls += 1) {
+        await act(
+          async () => void (await vi.advanceTimersByTimeAsync(TASK_JOURNAL_POLL_INTERVAL_MS)),
+        );
+      }
+    };
+    await leave(1);
+    expect(getRun.mock.calls.length).toBeGreaterThan(5);
+
+    await leave(11);
+    const untouched = getRun.mock.calls.length;
+    await leave(5);
+    expect(getRun).toHaveBeenCalledTimes(untouched);
+
+    await act(async () => {
+      fireEvent.keyDown(document.body, { key: 'Shift' });
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(getRun).toHaveBeenCalledTimes(untouched + 1);
   });
 });

@@ -602,7 +602,7 @@ export function WorkspaceConnectorPolicy() {
           Connector governance is not available for this workspace
         </p>
         <p className="mt-1.5 text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
-          It needs a Team or Enterprise workspace, and an owner or admin role to change.
+          It needs a Team or Enterprise workspace, and a role that includes the workspace policy.
         </p>
       </div>
     );

@@ -73,12 +73,13 @@ describe('the purposes people have already agreed to', () => {
     ]);
   });
 
+  // The first dropped "SSO,", which was never live, with the India notice of 2026-12-25.
   it('keeps the wording of the three waitlist purposes exactly as it was published', () => {
     expect(findConsentPurpose('enterprise_waitlist')).toEqual({
       id: 'enterprise_waitlist',
       label: 'Store my email address so AGI can discuss contract-scoped Enterprise access with me.',
       description:
-        'Your address is stored so a person can discuss contract-scoped Enterprise access and contact you as additional Enterprise capabilities become available. Organisation, SSO, SCIM, audit export, and retention controls are already live for entitled workspaces. It is used for this Enterprise conversation and nothing else; nothing in the product mails this list automatically.',
+        'Your address is stored so a person can discuss contract-scoped Enterprise access and contact you as additional Enterprise capabilities become available. Organisation, SCIM, audit export, and retention controls are already live for entitled workspaces. It is used for this Enterprise conversation and nothing else; nothing in the product mails this list automatically.',
       necessaryForRequest: true,
     });
     expect(findConsentPurpose('platform_availability_waitlist')).toEqual({

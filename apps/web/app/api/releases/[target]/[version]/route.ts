@@ -77,4 +77,4 @@ async function handleReleaseCheck(
   });
 }
 
-export const GET = withErrorHandler(handleReleaseCheck);
+export const GET = withErrorHandler(handleReleaseCheck, { answersOutdatedClients: true });

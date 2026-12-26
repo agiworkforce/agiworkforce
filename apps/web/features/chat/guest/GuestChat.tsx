@@ -13,6 +13,7 @@ import {
 import { CircleAlert, RefreshCw } from '@agiworkforce/icons';
 import { AgiMark, Spinner, translateUi, useUiTranslation } from '@agiworkforce/ui';
 import { BrandedGreeting } from '@agiworkforce/unified-chat';
+import { SessionEndedNotice } from '@/features/auth/SessionEndedNotice';
 import { GUEST_CHAT_ERROR_CODES } from '@/lib/guest-chat/contract';
 import { CANONICAL_POLICY_ROUTES } from '@/lib/legal-constants';
 import { toUserMessage } from '@/lib/user-error-message';
@@ -331,6 +332,7 @@ export function GuestChat({ dailyLimit, signInHref, signUpHref }: GuestChatProps
         >
           <BrandedGreeting />
           <div className="w-full max-w-3xl">
+            <SessionEndedNotice className="mb-2 text-center text-sm text-muted-foreground" />
             {noticeRow}
             {input}
             {footer}

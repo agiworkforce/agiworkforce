@@ -68,7 +68,10 @@ without a question. Perplexity offers one setting, "Let Computer use your local 
   explicit word); a payment, a purchase and a protected field never. Negations, questions and
   explanations answer nothing, a negation of a step anywhere in the message wins over "fully
   autonomous", and conditional or quoted wording ("if it looks fine, submit", an email that says
-  "please submit") is not an answer. A send on a banking site is a payment, so words never answer it.
+  "please submit") is not an answer. Nor is a step the person says they will take themselves ("I'll
+  read it and send it", "leave it for me to submit"); it wins over "fully autonomous" as a negation
+  does. A verb after "and" or "then" belongs to the subject of the clause it continues, so "I want to
+  read it and submit it" is the person's step; a sentence that could mean either asks. A send on a banking site is a payment, so words never answer it.
   An independent review on 2026-12-12 found these gaps before release; each input is a regression test
   in `job-application-approvals.test.ts`. This replaces the final-send part of D-2026-12-12-02.
 

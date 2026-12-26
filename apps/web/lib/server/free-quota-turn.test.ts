@@ -61,6 +61,8 @@ type ScanModule11 = typeof import('@/lib/server/free-quota-catalogue-cache');
 type ScanModule12 =
   typeof import('@/app/api/llm/v1/chat/completions/lib/assistant-turn-persistence');
 
+type RequestClassifierModule = typeof import('@/lib/moderation/image-request-classifier');
+
 const mocks = vi.hoisted(() => ({
   store: null as unknown as MemoryKeyValueStore,
   query: vi.fn(),
@@ -72,6 +74,7 @@ const mocks = vi.hoisted(() => ({
   persist: vi.fn(),
   persistTurn: vi.fn(),
   moderateMedia: vi.fn(),
+  screenRequest: vi.fn(),
   expireCatalogue: vi.fn(),
   after: vi.fn(),
   consent: vi.fn(),
@@ -140,6 +143,10 @@ vi.mock('@/lib/services/managed-content-safety-service', async (importOriginal) 
 vi.mock('@/lib/moderation', async (importOriginal) => ({
   ...(await importOriginal<ScanModule6>()),
   moderateGeneratedMedia: mocks.moderateMedia,
+}));
+vi.mock('@/lib/moderation/image-request-classifier', async (importOriginal) => ({
+  ...(await importOriginal<RequestClassifierModule>()),
+  screenImageRequest: mocks.screenRequest,
 }));
 vi.mock('@/lib/server/media-storage', async (importOriginal) => ({
   ...(await importOriginal<ScanModule7>()),
@@ -360,6 +367,9 @@ beforeEach(async () => {
       acceptedProviderConsent(providerId, Date.now()),
     );
   mocks.moderateMedia.mockResolvedValue({ allowed: true, contentSha256: 'a'.repeat(64) });
+  mocks.screenRequest
+    .mockReset()
+    .mockResolvedValue({ allowed: true, classifierModel: 'fixture-classifier' });
   mocks.persist.mockResolvedValue({
     ok: true,
     version: 1,
@@ -1307,6 +1317,26 @@ describe('limited media admission and uncertain consumption', () => {
       expect(
         (await send(syncImage, `surface-${surface}`, 'free', { ...scoped, surface })).status,
       ).toBe(403);
+      expect(mocks.media).not.toHaveBeenCalled();
+      expect(await meterReads(syncImage)).toBe(0);
+    },
+  );
+
+  it.each([
+    ['policy', 422, { reason: 'policy', refusal: 'Not this person.', categories: ['likeness'] }],
+    ['unavailable', 503, { reason: 'unavailable', refusal: 'The check could not run.' }],
+  ] as const)(
+    'refuses an image request the safety check answers with %s before any provider sees it',
+    async (_reason, status, verdict) => {
+      mocks.screenRequest.mockResolvedValue({ allowed: false, ...verdict });
+
+      const response = await send(syncImage, `screen-${verdict.reason}`, 'free');
+
+      expect(response.status).toBe(status);
+      expect(JSON.stringify(await response.json())).toContain(verdict.refusal);
+      expect(mocks.screenRequest).toHaveBeenCalledWith(
+        expect.objectContaining({ media: 'image', prompt: expect.stringMatching(/\S/) }),
+      );
       expect(mocks.media).not.toHaveBeenCalled();
       expect(await meterReads(syncImage)).toBe(0);
     },

@@ -192,7 +192,7 @@ First run: to confirm
 | 17 | Type `25` in "Team size" | The line "Team size:" ends with 25 | 3 s |
 | 18 | Click each of the five surface boxes in turn | "Desktop", "Mobile", "Web", "CLI", "Extensions" join the line "Surfaces:", in that order | 10 s |
 | 19 | Type `EU only` in "Data residency requirements" | "Data residency requirements: EU only" | 3 s |
-| 20 | Click each of the five control boxes in turn | "Directory provisioning", "Single sign-on", "Audit export", "Retention and legal holds", "No cloud compute" join "Controls that matter first:" | 10 s |
+| 20 | Click each of the five control boxes in turn | "Directory provisioning", "Single sign-on (coming soon)", "Audit export", "Retention and legal holds", "No cloud compute" join "Controls that matter first:" | 10 s |
 | 21 | Type `March` in "Live by" | "When we want to be live: March" | 3 s |
 | 22 | Type `None` in "Blockers from procurement or compliance" | "Blockers we expect from procurement or compliance: None" | 3 s |
 | 23 | Click "Desktop" | It is unticked and leaves the "Surfaces:" line | 2 s |
