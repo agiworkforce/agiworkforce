@@ -20,6 +20,7 @@ import {
   type LayoutChangeEvent,
   type LayoutRectangle,
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { create } from 'zustand';
 import {
   cacheDirectory,
@@ -47,6 +48,7 @@ import { MANAGED_CLOUD_CHAT_MAX_MESSAGE_LENGTH } from '@agiworkforce/cloud-contr
 import {
   canUseBillingPlanCapability,
   getModelMetadataById,
+  interactionMode,
   isAutoModeModelId,
   resolveWorkUsageRecovery,
   summarizeSendPreview,
@@ -76,6 +78,14 @@ import { FileMentionPalette } from './FileMentionPalette';
 import { SkillMentionPalette } from '@/src/features/skills/SkillMentionPalette';
 import { enableSkillCodeExecution } from '@/src/features/skills/skillRequirements';
 import { useMobileSkillSelectionStore } from '@/src/features/skills/selectionStore';
+import { CouncilChip } from '@/src/features/council/components/CouncilChip';
+import {
+  noteCouncilDraftLength,
+  useCouncilComposerStore,
+  type ArmedCouncil,
+} from '@/src/features/council/composerStore';
+import { useCouncilOffer } from '@/src/features/council/useCouncilOffer';
+import { useOutputFormatStore } from '@/src/features/chat/store/outputFormatStore';
 import { trailingMention, withoutTrailingMention } from '@/src/features/chat/utils/fileMention';
 import { MediaModeChip } from './MediaModeChip';
 import { NEW_CHAT_STYLE_KEY, useChatViewStore } from '@/stores/chat/chatViewStore';
@@ -410,6 +420,8 @@ interface ChatInputProps {
   onSend: (
     text: string,
     attachments?: Attachment[],
+    /** Set when a council answers this message. */
+    council?: ArmedCouncil,
   ) => ComposerSendOutcome | Promise<ComposerSendOutcome>;
   isStreaming?: boolean;
   onStop?: () => void;
@@ -465,6 +477,7 @@ export function ChatInput({
   onRefusedSendChange,
   onHasTextChange,
 }: ChatInputProps) {
+  const { t } = useTranslation('chat');
   const voiceAllowed = useCapability('canUseVoice');
   const [text, setText] = useState(() =>
     draftKey && !draftProvenance ? '' : getDraft(draftKey, draftProvenance) || (initialText ?? ''),
@@ -593,6 +606,27 @@ export function ChatInput({
     selectedModelMetadata?.capabilities.codeExecution === true &&
     codeExecutionAvailable &&
     grantedCapabilities.includes('canUseCloudExecution');
+  const councilKey = draftKey ?? conversationId ?? NEW_CHAT_STYLE_KEY;
+  const councilOffer = useCouncilOffer(councilKey);
+  const councilUsable = councilOffer.offered && councilOffer.blockedReason === null;
+  const armedCouncil = useCouncilComposerStore((s) => s.armed[councilKey]);
+  const council = councilUsable ? armedCouncil : undefined;
+  const outputFormat = useOutputFormatStore((s) => s.format);
+  // A council answers with its own team, so a later choice for one model's turn takes its place.
+  const chosenForOneModel =
+    researchActive ||
+    mediaMode === 'image' ||
+    mediaMode === 'video' ||
+    outputFormat !== null ||
+    selectedSkillName !== undefined;
+  useEffect(() => {
+    if (armedCouncil && (!councilUsable || chosenForOneModel)) {
+      useCouncilComposerStore.getState().disarm(councilKey);
+    }
+  }, [armedCouncil, chosenForOneModel, councilKey, councilUsable]);
+  useEffect(() => {
+    noteCouncilDraftLength(councilKey, text.length);
+  }, [councilKey, text]);
   const activeToolStatuses = [
     ...(researchActive
       ? [
@@ -882,6 +916,20 @@ export function ChatInput({
         );
         return;
       }
+      if (council && (isStreaming || attachments.some((a) => a.pastedText === undefined))) {
+        const label = interactionMode('council').label;
+        if (isStreaming) Alert.alert(label, t('council.composer.busy'));
+        else {
+          Alert.alert(label, t('council.composer.files'), [
+            { text: t('council.cancel'), style: 'cancel' },
+            {
+              text: t('council.setup.turnOff'),
+              onPress: () => useCouncilComposerStore.getState().disarm(councilKey),
+            },
+          ]);
+        }
+        return;
+      }
       if (attachmentUploadPhase === 'uploading') {
         heldSendRef.current = sourceText;
         setSendHeld(true);
@@ -889,7 +937,7 @@ export function ChatInput({
       }
       const pastedChips = attachments.filter((a) => a.pastedText);
       const attachedChipIndexes =
-        appMode === 'cloud'
+        appMode === 'cloud' && !council
           ? pastedBlocksToAttach(
               pastedChips.map((chip) => chip.pastedText ?? ''),
               trimmed,
@@ -1046,7 +1094,11 @@ export function ChatInput({
       }
       let pendingSend: Promise<ComposerSendOutcome>;
       try {
-        pendingSend = Promise.resolve(onSend(outgoing, outgoingAttachments));
+        pendingSend = Promise.resolve(
+          council
+            ? onSend(outgoing, outgoingAttachments, council)
+            : onSend(outgoing, outgoingAttachments),
+        );
       } catch (error) {
         pendingSend = Promise.reject(error);
       }
@@ -1121,6 +1173,9 @@ export function ChatInput({
       attachments,
       attachmentUploadPhase,
       cloudLatestMessageMaxChars,
+      council,
+      councilKey,
+      t,
       subscriptionTier,
       onSend,
       hapticsEnabled,
@@ -1998,7 +2053,7 @@ ${current}`
       {/* Connectors live in the "+" sheet (AddToChatSheet) and the model on the
           composer's controls row, not in a secondary chip row above the
           composer -- founder decisions 2026-07-29 and 2026-11-12. */}
-      {activeToolStatuses.length > 0 && !isRecording && !isTranscribing ? (
+      {(activeToolStatuses.length > 0 || council) && !isRecording && !isTranscribing ? (
         <View
           style={{
             flexDirection: 'row',
@@ -2009,6 +2064,7 @@ ${current}`
           }}
           accessibilityLabel="Active chat tools"
         >
+          {council ? <CouncilChip draftKey={councilKey} council={council} /> : null}
           {activeToolStatuses.map(({ key, label, accessibilityLabel, Icon }) => (
             <View
               key={key}

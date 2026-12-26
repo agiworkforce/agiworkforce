@@ -24,6 +24,8 @@ import { useShowModelName } from '@/src/features/chat/hooks/useShowModelName';
 import { MessageListRow } from './MessageListRow';
 import { ChatScrollIntoView } from './cards/ChatScrollIntoView';
 import type { ResearchPlanDecision } from './research/ResearchRunCard';
+import { CouncilWorkingCard } from '@/src/features/council/components/CouncilWorkingCard';
+import { councilReferenceOf, isOpenCouncil } from '@/src/features/council/presentation';
 import { ChatEmptyState } from './ChatEmptyState';
 import { SwipeReplyRow } from './SwipeReplyRow';
 import { radii, useThemeColors } from '@/src/ui/theme';
@@ -357,68 +359,75 @@ export function MessageList({
   );
 
   const renderItem = useCallback(
-    ({ item, index }: { item: ChatMessage; index: number }) => (
-      // The column is on the row, not on the list, so a swipe anywhere in the
-      // pane still scrolls the thread on a tablet. FlashList hands a cell to
-      // whichever message takes its slot, such as the other version of an
-      // answer; the key gives each message a row that never laid out another.
-      <MessageListRow
-        key={item.id}
-        messageId={item.id}
-        streaming={item.isStreaming === true}
-        style={
-          item.id === highlightedId
-            ? [
-                contentColumn('reading'),
-                { backgroundColor: colors.accentSurface, borderRadius: radii.md },
-              ]
-            : contentColumn('reading')
-        }
-      >
-        {shouldShowTimeDivider(messages[index - 1]?.createdAt, item.createdAt) ? (
-          <TimeDivider createdAt={item.createdAt} />
-        ) : null}
-        <SwipeReplyRow message={item} onSwipeReply={onQuoteReply} colors={colors}>
-          <MessageBubble
-            message={item}
-            speechOwner={speechOwner}
-            onDeleteMessage={onDeleteMessage}
-            onRetryMessage={canRetry(item) ? onRetryMessage : undefined}
-            onRetryWithModel={canRetry(item) ? onRetryWithModel : undefined}
-            onContinueMessage={item.id === continuableMessageId ? onContinueMessage : undefined}
-            onBranch={onBranch}
-            onScheduleMessage={onScheduleMessage}
-            onEditImageArea={onEditImageArea}
-            onEditImage={onEditImage}
-            imageEditModelIds={imageEditModelIds}
-            inTemporaryChat={inTemporaryChat}
-            onDeleteImageConversation={onDeleteImageConversation}
-            variant={variantInfoByMessageId?.[item.id]}
-            onSelectVariant={onSelectVariant}
-            onSwitchModel={onSwitchModel}
-            onEditMessage={onEditMessage}
-            editAttachmentsSupported={editAttachmentsSupported}
-            showModelName={showModelName}
-            onReaction={onReaction}
-            onSubmitRatingDetails={onSubmitRatingDetails}
-            onResolveToolApproval={onResolveToolApproval}
-            onResearchPlanDecision={onResearchPlanDecision}
-            onRetryResearch={onRetryResearch}
-            onStopResearch={onStopResearch}
-            onPauseResearch={onPauseResearch}
-            isResumingResearch={resumingResearchMessageId === item.id}
-            onQuoteSelection={onQuoteReply ? handleQuoteSelection : undefined}
-            onFollowUp={item.role === 'assistant' ? onFollowUp : undefined}
-            nextAnswerId={
-              item.role === 'user' && messages[index + 1]?.role === 'assistant'
-                ? messages[index + 1]!.id
-                : undefined
-            }
-            liveRun={liveRunOf(item, index, messages.length, lastAnswerLiveRun)}
-          />
-        </SwipeReplyRow>
-      </MessageListRow>
-    ),
+    ({ item, index }: { item: ChatMessage; index: number }) => {
+      const council = councilReferenceOf(item);
+      return (
+        // The column is on the row, not on the list, so a swipe anywhere in the
+        // pane still scrolls the thread on a tablet. FlashList hands a cell to
+        // whichever message takes its slot, such as the other version of an
+        // answer; the key gives each message a row that never laid out another.
+        <MessageListRow
+          key={item.id}
+          messageId={item.id}
+          streaming={item.isStreaming === true}
+          style={
+            item.id === highlightedId
+              ? [
+                  contentColumn('reading'),
+                  { backgroundColor: colors.accentSurface, borderRadius: radii.md },
+                ]
+              : contentColumn('reading')
+          }
+        >
+          {shouldShowTimeDivider(messages[index - 1]?.createdAt, item.createdAt) ? (
+            <TimeDivider createdAt={item.createdAt} />
+          ) : null}
+          {council && isOpenCouncil(council) ? (
+            <CouncilWorkingCard reference={council} conversationId={item.conversationId} />
+          ) : (
+            <SwipeReplyRow message={item} onSwipeReply={onQuoteReply} colors={colors}>
+              <MessageBubble
+                message={item}
+                speechOwner={speechOwner}
+                onDeleteMessage={onDeleteMessage}
+                onRetryMessage={canRetry(item) ? onRetryMessage : undefined}
+                onRetryWithModel={canRetry(item) ? onRetryWithModel : undefined}
+                onContinueMessage={item.id === continuableMessageId ? onContinueMessage : undefined}
+                onBranch={onBranch}
+                onScheduleMessage={onScheduleMessage}
+                onEditImageArea={onEditImageArea}
+                onEditImage={onEditImage}
+                imageEditModelIds={imageEditModelIds}
+                inTemporaryChat={inTemporaryChat}
+                onDeleteImageConversation={onDeleteImageConversation}
+                variant={variantInfoByMessageId?.[item.id]}
+                onSelectVariant={onSelectVariant}
+                onSwitchModel={onSwitchModel}
+                onEditMessage={onEditMessage}
+                editAttachmentsSupported={editAttachmentsSupported}
+                showModelName={showModelName}
+                onReaction={onReaction}
+                onSubmitRatingDetails={onSubmitRatingDetails}
+                onResolveToolApproval={onResolveToolApproval}
+                onResearchPlanDecision={onResearchPlanDecision}
+                onRetryResearch={onRetryResearch}
+                onStopResearch={onStopResearch}
+                onPauseResearch={onPauseResearch}
+                isResumingResearch={resumingResearchMessageId === item.id}
+                onQuoteSelection={onQuoteReply ? handleQuoteSelection : undefined}
+                onFollowUp={item.role === 'assistant' ? onFollowUp : undefined}
+                nextAnswerId={
+                  item.role === 'user' && messages[index + 1]?.role === 'assistant'
+                    ? messages[index + 1]!.id
+                    : undefined
+                }
+                liveRun={liveRunOf(item, index, messages.length, lastAnswerLiveRun)}
+              />
+            </SwipeReplyRow>
+          )}
+        </MessageListRow>
+      );
+    },
     [
       colors,
       messages,

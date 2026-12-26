@@ -363,6 +363,10 @@ import { useUploadLifecycleStore } from '../src/features/chat/upload/uploadLifec
 import { runComposerAttachmentPick } from '../src/features/chat/utils/runComposerAttachmentPick';
 import { confirmCloudUpload } from '../src/features/chat/utils/cloudUploadConsent';
 import type { Attachment } from '../src/features/chat/components/AttachmentPreview';
+import {
+  clearCouncilComposers,
+  useCouncilComposerStore,
+} from '../src/features/council/composerStore';
 import { useComposerPrefillStore } from '../src/features/chat/store/composerPrefillStore';
 import {
   applyServerMessageLimits,
@@ -4219,6 +4223,88 @@ describe('ChatInput', () => {
       });
 
       expect(onSend).toHaveBeenCalledWith('by button only', undefined);
+    });
+  });
+
+  describe('an armed Council', () => {
+    const council = { choice: 'default', name: null, config: null };
+    let alertSpy: jest.SpyInstance;
+
+    beforeEach(() => {
+      alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+      mockAppMode = 'cloud';
+      mockIsClerkSignedIn = true;
+      mockTierState = { ...mockTierState, grantedCapabilities: ['canUseCouncil'] };
+      useCouncilComposerStore.setState({ armed: { 'thread-1': council }, settingUp: null });
+    });
+
+    afterEach(() => {
+      alertSpy.mockRestore();
+      clearCouncilComposers();
+    });
+
+    async function send(view: ReturnType<typeof renderInput>, text: string) {
+      fireEvent.changeText(view.getByLabelText('Message input'), text);
+      await act(async () => {
+        fireEvent.press(view.queryByLabelText('Queue message') ?? view.getByTestId('send-button'));
+      });
+    }
+
+    it('shows on the composer it was chosen for and goes with its next message', async () => {
+      const onSend = jest.fn().mockResolvedValue(true);
+      const view = renderInput({ onSend, draftKey: 'thread-1', conversationId: 'thread-1' });
+      expect(view.getByTestId('chat.composer.council')).toBeTruthy();
+      await send(view, 'Rewrite it?');
+      expect(onSend).toHaveBeenCalledWith('Rewrite it?', undefined, council);
+
+      view.unmount();
+      const other = renderInput({ draftKey: 'thread-2', conversationId: 'thread-2' });
+      expect(other.queryByTestId('chat.composer.council')).toBeNull();
+    });
+
+    it('waits for the reply that is still being written instead of joining its queue', async () => {
+      const onSend = jest.fn().mockResolvedValue(true);
+      const view = renderInput({ onSend, isStreaming: true, draftKey: 'thread-1' });
+      await send(view, 'Rewrite it?');
+      expect(alertSpy).toHaveBeenCalledTimes(1);
+      expect(onSend).not.toHaveBeenCalled();
+      expect(view.getByLabelText('Message input').props.value).toBe('Rewrite it?');
+      expect(view.queryByTestId('chat.composer.queued-followup')).toBeNull();
+    });
+
+    it('does not send files a council cannot read', async () => {
+      const onSend = jest.fn().mockResolvedValue(true);
+      const attachRef: React.RefObject<ChatInputHandle | null> = { current: null };
+      const view = renderInput({ onSend, attachRef, draftKey: 'thread-1' });
+      act(() =>
+        attachRef.current!.addAttachments([
+          {
+            id: 'file-1',
+            uri: 'file:///plan.pdf',
+            mimeType: 'application/pdf',
+            fileName: 'plan.pdf',
+            assetId: 'asset-1',
+          },
+        ]),
+      );
+      await send(view, 'Read this');
+      expect(onSend).not.toHaveBeenCalled();
+      const buttons = alertSpy.mock.lastCall![2] as Array<{ onPress?: () => void }>;
+      act(() => buttons[1]!.onPress?.());
+      expect(view.queryByTestId('chat.composer.council')).toBeNull();
+    });
+
+    it('makes way for a later choice for one model and for a chat on this phone', () => {
+      const view = renderInput({ draftKey: 'thread-1' });
+      view.rerender(
+        <ChatInput {...defaultProps} draftKey="thread-1" selectedSkillName="Spreadsheets" />,
+      );
+      expect(useCouncilComposerStore.getState().armed).toEqual({});
+
+      act(() => useCouncilComposerStore.setState({ armed: { 'thread-1': council } }));
+      mockAppMode = 'local';
+      view.rerender(<ChatInput {...defaultProps} draftKey="thread-1" />);
+      expect(useCouncilComposerStore.getState().armed).toEqual({});
     });
   });
 });

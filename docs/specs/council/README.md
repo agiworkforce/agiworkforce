@@ -79,6 +79,13 @@ finished results. A message from the person reaches every later turn word for wo
 - Semantic caching is not used. A council's work depends on fresh sources, the person's own context and
   independent answers, and each of those makes a similar question the wrong key.
 
+## On the phone
+
+The phone app asks, shows and controls; it runs nothing. Its plus sheet opens the setup, where the person
+picks the Default Council, a ready-made one or a saved one and sees who sits in it and what it may use.
+Seats, models and limits are changed on the web. The app reads a council only while its chat is on screen
+and the app is in front, reads it again on return, and never stops one by leaving.
+
 ## Where it lives
 
 | Layer         | Code                                                                                    |
@@ -93,6 +100,7 @@ finished results. A message from the person reaches every later turn word for wo
 | API           | `apps/web/app/api/council/**`                                                           |
 | Client        | `packages/client/client-runtime/src/council.ts`, shared by every app                    |
 | Interface     | `apps/web/features/council/**`                                                          |
+| Phone         | `apps/mobile/src/features/council/**`                                                   |
 
 A council is one `cloud_agent_runs` row, stored with work mode `agiwork`, so Tasks on every surface
 lists it, follows it, pauses it and stops it with the code that exists.

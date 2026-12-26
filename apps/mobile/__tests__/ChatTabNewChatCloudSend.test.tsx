@@ -26,10 +26,15 @@ let mockChatInputOnSend:
   | ((
       text: string,
       attachments?: Array<{ id: string; uri: string; mimeType: string; fileName: string }>,
+      council?: ArmedCouncil,
     ) => ComposerSendOutcome | Promise<ComposerSendOutcome>)
   | undefined;
 const mockCloudAccountStorage = new Map<string, string>();
 const mockEnsureCloudSendConsent = jest.fn<Promise<void>, []>();
+const mockStartCouncilTurn = jest.fn();
+jest.mock('@/src/features/council/startCouncilTurn', () => ({
+  startCouncilTurn: (...args: unknown[]) => mockStartCouncilTurn(...args),
+}));
 const mockFreeImageOfferFor = jest.fn();
 let mockChatInputOnOpenVoiceMode: (() => void) | undefined;
 const mockHandOverTypingTo = jest.fn();
@@ -241,6 +246,7 @@ jest.mock('@/lib/mmkv', () => ({
   },
 }));
 
+import { useCouncilComposerStore, type ArmedCouncil } from '../src/features/council/composerStore';
 import ChatTabScreen from '../app/(app)/(tabs)/chat';
 import { useChatViewStore } from '../stores/chat/chatViewStore';
 import { requireMobileCloudModel } from '../test-utils/modelFixtures';
@@ -1225,5 +1231,45 @@ describe('Chat tab new chat Cloud send', () => {
       'Could not start the chat',
       'Something went wrong. Please try again.',
     );
+  });
+
+  describe('a first message for a council', () => {
+    const council: ArmedCouncil = { choice: 'default', name: null, config: null };
+
+    beforeEach(() => useCouncilComposerStore.setState({ armed: { 'new-chat': council } }));
+    afterEach(() => useCouncilComposerStore.setState({ armed: {} }));
+
+    it('opens the new chat once the council has started in it', async () => {
+      mockStartCouncilTurn.mockImplementation(async () => {
+        expect(mockPush).not.toHaveBeenCalled();
+        return { started: true };
+      });
+      render(<ChatTabScreen />);
+      await act(async () => {
+        await expect(mockChatInputOnSend?.('Rewrite it?', undefined, council)).resolves.toEqual({
+          openedConversationId: 'conv-1',
+        });
+      });
+      expect(mockStartCouncilTurn).toHaveBeenCalledWith({
+        conversationId: 'conv-1',
+        objective: 'Rewrite it?',
+        config: null,
+      });
+      expect(mockSendMessage).not.toHaveBeenCalled();
+      expect(mockPush).toHaveBeenCalledTimes(1);
+      expect(useCouncilComposerStore.getState().armed).toEqual({});
+    });
+
+    it('leaves no empty chat behind when it is refused, and says why', async () => {
+      mockStartCouncilTurn.mockResolvedValue({ started: false, message: 'Not enough is left.' });
+      render(<ChatTabScreen />);
+      await act(async () => {
+        await expect(mockChatInputOnSend?.('Rewrite it?', undefined, council)).resolves.toBe(false);
+      });
+      expect(mockDiscardUnsentConversation).toHaveBeenCalledWith('conv-1');
+      expect(alertSpy).toHaveBeenCalledWith('Council', 'Not enough is left.');
+      expect(mockPush).not.toHaveBeenCalled();
+      expect(useCouncilComposerStore.getState().armed).toEqual({ 'new-chat': council });
+    });
   });
 });

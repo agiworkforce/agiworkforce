@@ -211,6 +211,10 @@ import {
 import { useChatAppModeStore } from '../src/features/chat/store/appModeStore';
 import { useModelStore } from '../src/features/model-picker/store';
 import { useTierStore } from '../src/features/billing/store';
+import {
+  clearCouncilComposers,
+  useCouncilComposerStore,
+} from '../src/features/council/composerStore';
 import { useCloudUsageStore } from '../src/features/settings/cloud-usage/store';
 import type { UsageSnapshot } from '../services/usage';
 import { useChatViewStore } from '../stores/chat/chatViewStore';
@@ -1322,6 +1326,27 @@ describe('AddToChatSheet', () => {
       const { queryByText } = renderSheet();
 
       expect(queryByText('Deep research')).toBeNull();
+    });
+
+    it('leaves Council out where the plan leaves it out, as the other plan features are', () => {
+      useChatAppModeStore.setState({ appMode: 'cloud' });
+      const { queryByTestId } = renderSheet();
+      expect(queryByTestId('add-to-chat-council')).toBeNull();
+    });
+
+    it('opens the Council setup of its own composer and arms nothing', () => {
+      useChatAppModeStore.setState({ appMode: 'cloud' });
+      useTierStore.setState({ grantedCapabilities: ['canUseCouncil'] } as never);
+      const { getByTestId } = renderSheet();
+
+      fireEvent.press(getByTestId('add-to-chat-council'));
+      expect(mockSheetMethods.close).toHaveBeenCalled();
+      expect(getByTestId('council-setup')).toBeTruthy();
+      expect(useCouncilComposerStore.getState()).toMatchObject({
+        settingUp: 'new-chat',
+        armed: {},
+      });
+      act(() => clearCouncilComposers());
     });
   });
 

@@ -110,6 +110,10 @@ import {
   useSystemScreenSheet,
 } from '@/src/shared/hooks/useHardwareBackDismiss';
 import { useMobileSkillSelectionStore } from '@/src/features/skills/selectionStore';
+import { CouncilMenuRow } from '@/src/features/council/components/CouncilMenuRow';
+import { CouncilSetupSheet } from '@/src/features/council/components/CouncilSetupSheet';
+import { useCouncilComposerStore } from '@/src/features/council/composerStore';
+import { useCouncilOffer } from '@/src/features/council/useCouncilOffer';
 import { useOutputFormatStore } from '@/src/features/chat/store/outputFormatStore';
 import { AuthorizedImage } from '@/src/features/image/components/AuthorizedImage';
 import type { Attachment } from './AttachmentPreview';
@@ -240,6 +244,7 @@ export const AddToChatSheet = forwardRef<BottomSheet, AddToChatSheetProps>(funct
     selectedModelMetadata?.capabilities?.research === true &&
     selectedModelMetadata?.capabilities?.search === true &&
     grantedCapabilities.includes('canUseDeepResearch');
+  const councilOffer = useCouncilOffer(destinationKey);
   const genericWebSearchAvailable = useTierStore((s) => s.genericWebSearchAvailable);
   const showWebSearchToggle =
     FEATURES.webSearch &&
@@ -578,6 +583,11 @@ export const AddToChatSheet = forwardRef<BottomSheet, AddToChatSheetProps>(funct
     },
     [haptic, setFeature],
   );
+
+  const handleCouncil = useCallback(() => {
+    haptic();
+    launchSystemScreen(() => useCouncilComposerStore.getState().openSetup(destinationKey));
+  }, [destinationKey, haptic, launchSystemScreen]);
 
   const handleSelectImageMode = useCallback(() => {
     haptic();
@@ -1241,6 +1251,13 @@ export const AddToChatSheet = forwardRef<BottomSheet, AddToChatSheetProps>(funct
               mutedColor={themeColors.textMuted}
             />
           ) : null}
+          {councilOffer.offered ? (
+            <CouncilMenuRow
+              draftKey={destinationKey}
+              blockedReason={councilOffer.blockedReason}
+              onPress={handleCouncil}
+            />
+          ) : null}
           {showRunCodeToggle ? (
             <CapabilityRow
               icon={<Terminal size={18} color={themeColors.textMuted} />}
@@ -1345,80 +1362,88 @@ export const AddToChatSheet = forwardRef<BottomSheet, AddToChatSheetProps>(funct
     </SheetScrollView>
   );
 
+  const councilSetup = <CouncilSetupSheet draftKey={destinationKey} />;
+
   if (presentation.kind === 'form') {
     return (
-      <Modal
-        visible={formSheet.visible}
-        transparent
-        animationType="fade"
-        statusBarTranslucent
-        supportedOrientations={FORM_SHEET_ORIENTATIONS}
-        onRequestClose={closeSheet}
-        onDismiss={formSheet.onDismiss}
-      >
-        <View style={[styles.formOverlay, { padding: presentation.margin }]}>
-          <PressableBox
-            testID="add-to-chat-scrim"
-            style={[StyleSheet.absoluteFill, { backgroundColor: themeColors.scrim }]}
-            onPress={closeSheet}
-            accessibilityLabel="Close Add to Chat"
-            accessibilityRole="button"
-            accessible={false}
-          />
-          <View
-            testID="add-to-chat-form-sheet"
-            accessibilityViewIsModal
-            style={{
-              width: presentation.width,
-              maxHeight: presentation.maxHeight,
-              borderRadius: presentation.borderRadius,
-              overflow: 'hidden',
-              paddingTop: 16,
-              backgroundColor: themeColors.surfaceElevated,
-            }}
-          >
-            {content}
+      <>
+        {councilSetup}
+        <Modal
+          visible={formSheet.visible}
+          transparent
+          animationType="fade"
+          statusBarTranslucent
+          supportedOrientations={FORM_SHEET_ORIENTATIONS}
+          onRequestClose={closeSheet}
+          onDismiss={formSheet.onDismiss}
+        >
+          <View style={[styles.formOverlay, { padding: presentation.margin }]}>
+            <PressableBox
+              testID="add-to-chat-scrim"
+              style={[StyleSheet.absoluteFill, { backgroundColor: themeColors.scrim }]}
+              onPress={closeSheet}
+              accessibilityLabel="Close Add to Chat"
+              accessibilityRole="button"
+              accessible={false}
+            />
+            <View
+              testID="add-to-chat-form-sheet"
+              accessibilityViewIsModal
+              style={{
+                width: presentation.width,
+                maxHeight: presentation.maxHeight,
+                borderRadius: presentation.borderRadius,
+                overflow: 'hidden',
+                paddingTop: 16,
+                backgroundColor: themeColors.surfaceElevated,
+              }}
+            >
+              {content}
+            </View>
           </View>
-        </View>
-      </Modal>
+        </Modal>
+      </>
     );
   }
 
-  if (!sheet.mounted) return null;
+  if (!sheet.mounted) return <>{councilSetup}</>;
   return (
-    <BottomSheet
-      key={sheet.generation}
-      ref={sheetRef}
-      index={sheet.index}
-      accessible={false}
-      style={{ marginHorizontal: contentColumnInset('reading', contentWidth) }}
-      onAnimate={sheetPresence.onAnimate}
-      onClose={sheetPresence.onClose}
-      onChange={(index) => {
-        sheetPresence.onChange(index);
-        setIsOpen(index >= 0);
-        if (index < 0) {
-          handleSheetClosed();
-          return;
-        }
-        if (onPasteImage) void clipboardHasImage().then(setClipboardImage);
-      }}
-      enablePanDownToClose
-      enableDynamicSizing
-      maxDynamicContentSize={Math.round(windowHeight * MAX_SHEET_HEIGHT_FRACTION)}
-      keyboardBehavior="interactive"
-      keyboardBlurBehavior="restore"
-      android_keyboardInputMode="adjustResize"
-      backdropComponent={renderBackdrop}
-      backgroundStyle={{
-        backgroundColor: themeColors.surfaceElevated,
-        borderTopLeftRadius: sheetRadius,
-        borderTopRightRadius: sheetRadius,
-      }}
-      handleIndicatorStyle={{ backgroundColor: themeColors.textMuted }}
-    >
-      {content}
-    </BottomSheet>
+    <>
+      {councilSetup}
+      <BottomSheet
+        key={sheet.generation}
+        ref={sheetRef}
+        index={sheet.index}
+        accessible={false}
+        style={{ marginHorizontal: contentColumnInset('reading', contentWidth) }}
+        onAnimate={sheetPresence.onAnimate}
+        onClose={sheetPresence.onClose}
+        onChange={(index) => {
+          sheetPresence.onChange(index);
+          setIsOpen(index >= 0);
+          if (index < 0) {
+            handleSheetClosed();
+            return;
+          }
+          if (onPasteImage) void clipboardHasImage().then(setClipboardImage);
+        }}
+        enablePanDownToClose
+        enableDynamicSizing
+        maxDynamicContentSize={Math.round(windowHeight * MAX_SHEET_HEIGHT_FRACTION)}
+        keyboardBehavior="interactive"
+        keyboardBlurBehavior="restore"
+        android_keyboardInputMode="adjustResize"
+        backdropComponent={renderBackdrop}
+        backgroundStyle={{
+          backgroundColor: themeColors.surfaceElevated,
+          borderTopLeftRadius: sheetRadius,
+          borderTopRightRadius: sheetRadius,
+        }}
+        handleIndicatorStyle={{ backgroundColor: themeColors.textMuted }}
+      >
+        {content}
+      </BottomSheet>
+    </>
   );
 });
 

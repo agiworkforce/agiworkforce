@@ -1,0 +1,215 @@
+const mockSyncNow = jest.fn();
+const mockConsent = jest.fn();
+const mockLoadMessages = jest.fn();
+
+jest.mock('@/services/cloudSyncEngine', () => ({ syncNow: () => mockSyncNow() }));
+jest.mock('@/src/features/chat/actions/mediaGenerationConsent', () => ({
+  sharingWithProvidersAllowed: (onDeclined?: () => void) => mockConsent(onDeclined),
+}));
+jest.mock('@/src/features/chat/utils/refuseFilteredSend', () => ({
+  refuseFilteredSend: () => false,
+}));
+jest.mock('@/stores/chat/chatMessageStore', () => ({
+  useChatMessageStore: { getState: () => ({ loadMessages: mockLoadMessages }) },
+}));
+
+import '@/src/i18n';
+import type { CouncilApi } from '@agiworkforce/client-runtime';
+import type { CouncilStartRequest } from '@agiworkforce/cloud-contracts';
+import { ApiHttpError, ApiPaywallError } from '@/services/apiErrors';
+import {
+  __resetCloudAccountSessionForTests,
+  activateCloudAccount,
+} from '@/src/features/auth/services/cloudAccountSession';
+import { useChatCloudMessageStore } from '@/stores/chat/chatCloudMessageStore';
+import { useCloudSyncStateStore } from '@/stores/chat/cloudSyncStateStore';
+import type { ChatMessage, ConversationSummary } from '@/types/chat';
+import { clearCouncilRuns, useCouncilRunStore } from '../runStore';
+import { startCouncilTurn } from '../startCouncilTurn';
+import { CONVERSATION_ID, councilRun, starterConfig } from '@/test-utils/councilFixtures';
+
+const EARLIER: ChatMessage = {
+  id: '66666666-6666-4666-8666-666666666666',
+  conversationId: CONVERSATION_ID,
+  role: 'assistant',
+  content: 'Earlier answer',
+  createdAt: '2026-12-26T09:00:00.000Z',
+};
+
+function seedChat(patch: Partial<ConversationSummary> = {}, rows: ChatMessage[] = [EARLIER]): void {
+  useChatCloudMessageStore.setState({
+    conversations: [
+      {
+        id: CONVERSATION_ID,
+        title: 'Importer',
+        createdAt: EARLIER.createdAt,
+        updatedAt: EARLIER.createdAt,
+        executionMode: 'cloud',
+        ...patch,
+      } as ConversationSummary,
+    ],
+    messages: { [CONVERSATION_ID]: rows },
+  });
+}
+
+const rows = () => useChatCloudMessageStore.getState().messages[CONVERSATION_ID] ?? [];
+
+function apiWith(start: jest.Mock): CouncilApi {
+  return { start } as unknown as CouncilApi;
+}
+
+function answering() {
+  return jest.fn(async (request: CouncilStartRequest) => ({
+    run: councilRun({ messageId: request.assistantMessageId }),
+    userMessageId: request.userMessageId,
+    assistantMessageId: request.assistantMessageId,
+  }));
+}
+
+const input = { conversationId: CONVERSATION_ID, objective: '  Rewrite it?  ', config: null };
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockConsent.mockResolvedValue(true);
+  mockSyncNow.mockResolvedValue(undefined);
+  __resetCloudAccountSessionForTests();
+  activateCloudAccount('council-owner');
+  useCloudSyncStateStore.getState().reset();
+  clearCouncilRuns();
+  seedChat();
+});
+
+describe('starting a council', () => {
+  it('sends the ids of the messages it shows and leaves saving them to the server', async () => {
+    const start = answering();
+    await expect(startCouncilTurn(input, apiWith(start))).resolves.toEqual({ started: true });
+
+    const request = start.mock.calls[0]![0];
+    const [, question, answer] = rows();
+    expect(request).toEqual({
+      requestId: answer!.id,
+      conversationId: CONVERSATION_ID,
+      userMessageId: question!.id,
+      assistantMessageId: answer!.id,
+      objective: 'Rewrite it?',
+      surface: 'mobile',
+    });
+    expect(question).toMatchObject({ role: 'user', content: 'Rewrite it?' });
+    expect(answer).toMatchObject({
+      role: 'assistant',
+      isStreaming: false,
+      metadata: { council: { runId: councilRun().id, status: 'running', agents: 3 } },
+    });
+    expect(useCloudSyncStateStore.getState().dirtyMessages).toEqual([]);
+    expect(useCouncilRunStore.getState().starting).toEqual({});
+  });
+
+  it('continues the branch on screen and sends the council the person picked', async () => {
+    seedChat({ activeLeafMessageId: EARLIER.id });
+    const start = answering();
+    const config = starterConfig();
+    await startCouncilTurn({ ...input, config }, apiWith(start));
+
+    expect(start.mock.calls[0]![0]).toMatchObject({ parentMessageId: EARLIER.id, config });
+    const [, question, answer] = rows();
+    expect(question!.parentId).toBe(EARLIER.id);
+    expect(answer!.parentId).toBe(question!.id);
+    expect(useChatCloudMessageStore.getState().conversations[0]!.activeLeafMessageId).toBe(
+      answer!.id,
+    );
+  });
+
+  it('shows the question and an answer in waiting while the server decides', async () => {
+    let finish: () => void = () => undefined;
+    const start = jest.fn(
+      (request: CouncilStartRequest) =>
+        new Promise((resolve) => {
+          finish = () =>
+            resolve({
+              run: councilRun({ messageId: request.assistantMessageId }),
+              userMessageId: request.userMessageId,
+              assistantMessageId: request.assistantMessageId,
+            });
+        }),
+    );
+    const turn = startCouncilTurn(input, apiWith(start));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(rows()).toHaveLength(3);
+    expect(rows()[2]).toMatchObject({ isStreaming: true, content: '' });
+    expect(useCouncilRunStore.getState().starting).toEqual({ [CONVERSATION_ID]: true });
+    finish();
+    await turn;
+  });
+
+  it('takes both messages back and gives the server’s reason when it refuses', async () => {
+    seedChat({ activeLeafMessageId: EARLIER.id });
+    const reason = 'A council is already working in this chat. Wait for it, or stop it first.';
+    const start = jest.fn().mockRejectedValue(new ApiHttpError(reason, 409, 'conflict'));
+
+    await expect(startCouncilTurn(input, apiWith(start))).resolves.toEqual({
+      started: false,
+      message: reason,
+    });
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(rows()).toEqual([EARLIER]);
+    expect(useChatCloudMessageStore.getState().conversations[0]!.activeLeafMessageId).toBe(
+      EARLIER.id,
+    );
+  });
+
+  it('says a plan refusal without naming the plans that sell it', async () => {
+    const start = jest
+      .fn()
+      .mockRejectedValue(
+        new ApiPaywallError('paid_capability', 'max', 'Council is included in Max.', 'x'),
+      );
+    await expect(startCouncilTurn(input, apiWith(start))).resolves.toEqual({
+      started: false,
+      message: 'Council is not available for your account.',
+    });
+  });
+
+  it('asks again under the same id when the reply was lost', async () => {
+    const start = answering();
+    start.mockRejectedValueOnce(new TypeError('Network request failed'));
+    await expect(startCouncilTurn(input, apiWith(start))).resolves.toEqual({ started: true });
+    expect(start).toHaveBeenCalledTimes(2);
+    expect(start.mock.calls[1]![0]).toEqual(start.mock.calls[0]![0]);
+  });
+
+  it('sends messages this phone still holds before the council reads the chat', async () => {
+    useCloudSyncStateStore.getState().markMessageDirty(CONVERSATION_ID, EARLIER.id);
+    const order: string[] = [];
+    mockSyncNow.mockImplementation(async () => {
+      order.push('sync');
+      useCloudSyncStateStore.getState().reset();
+    });
+    const start = answering();
+    await startCouncilTurn(
+      input,
+      apiWith(
+        jest.fn(async (request: CouncilStartRequest) => {
+          order.push('start');
+          return start(request);
+        }),
+      ),
+    );
+    expect(order).toEqual(['sync', 'start']);
+  });
+
+  it('sends nothing when the person does not agree to share with providers', async () => {
+    mockConsent.mockImplementation(async (onDeclined?: () => void) => {
+      onDeclined?.();
+      return false;
+    });
+    const onConsentDeclined = jest.fn();
+    const start = answering();
+    await expect(
+      startCouncilTurn({ ...input, onConsentDeclined }, apiWith(start)),
+    ).resolves.toEqual({ started: false, message: null });
+    expect(onConsentDeclined).toHaveBeenCalledTimes(1);
+    expect(start).not.toHaveBeenCalled();
+    expect(rows()).toEqual([EARLIER]);
+  });
+});

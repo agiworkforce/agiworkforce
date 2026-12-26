@@ -1,0 +1,161 @@
+import { useEffect, useRef } from 'react';
+import { AccessibilityInfo, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { Pause } from 'lucide-react-native';
+import { councilStageCount } from '@agiworkforce/client-runtime';
+import type { CouncilMessageReference, CouncilRun } from '@agiworkforce/cloud-contracts';
+import { AgiMark } from '@/components/ui/AgiMark';
+import { radii, useThemeColors } from '@/src/ui/theme';
+import { spacing } from '@/src/ui/theme/tokens';
+import { formatAmount, formatNumber, memberName } from '../presentation';
+import { openCouncilReport, useCouncilRunStore } from '../runStore';
+import { useCouncilActions, type CouncilActions } from '../useCouncilActions';
+import { Body, ButtonRow, Meter, SmallButton } from './parts';
+import { CouncilActionButton, CouncilHold } from './CouncilRunParts';
+
+const SHOWN_AGENTS = 4;
+const MARK_SIZE = 16;
+
+function Working({
+  run,
+  conversationId,
+  actions,
+}: {
+  run: CouncilRun;
+  conversationId: string;
+  actions: CouncilActions;
+}) {
+  const { t } = useTranslation('chat');
+  const { step, steps } = councilStageCount(run);
+  const working = run.agents.filter((agent) => agent.status === 'working');
+  const shown = working.slice(0, SHOWN_AGENTS);
+  const used = formatAmount(t, run.spent);
+  const stage = t('council.stage.count', {
+    finished: formatNumber(step),
+    total: formatNumber(steps),
+  });
+  return (
+    <>
+      <View style={{ gap: spacing.sm }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+          <AgiMark size={MARK_SIZE} spinning />
+          <View style={{ flex: 1 }}>
+            <Body strong>{t(`council.activity.${run.stage}`)}</Body>
+          </View>
+        </View>
+        <Meter percent={(step / steps) * 100} label={stage} />
+        <Body tone="secondary">
+          {[stage, used ? t('council.live.used', { amount: used }) : null]
+            .filter(Boolean)
+            .join(' · ')}
+        </Body>
+      </View>
+      {shown.length > 0 ? (
+        <View testID="council-agents-working" style={{ gap: spacing.xs }}>
+          <Body tone="muted">{t('council.live.agents')}</Body>
+          {shown.map((agent) => (
+            <Body key={agent.id} lines={1}>
+              {`${memberName(t, agent)} · ${agent.modelName}`}
+            </Body>
+          ))}
+          {working.length > shown.length ? (
+            <Body tone="secondary">
+              {t('council.live.more', { number: formatNumber(working.length - shown.length) })}
+            </Body>
+          ) : null}
+        </View>
+      ) : null}
+      <ButtonRow>
+        <SmallButton
+          title={t('council.live.open')}
+          onPress={() => openCouncilReport(conversationId, run.id, 'agents')}
+          testID="council-follow-along"
+        />
+        <SmallButton
+          title={t('council.actions.message')}
+          onPress={() => openCouncilReport(conversationId, run.id, 'agents', true)}
+          testID="council-write"
+        />
+        <CouncilActionButton action="pause" actions={actions} />
+        <CouncilActionButton action="cancel" actions={actions} variant="ghost" />
+      </ButtonRow>
+    </>
+  );
+}
+
+/** Says a new stage or a hold to a screen reader, but not the state the card opens with. */
+function useStageAnnouncement(text: string | null): void {
+  const said = useRef(text);
+  useEffect(() => {
+    if (text === null || said.current === text) return;
+    if (said.current !== null) AccessibilityInfo.announceForAccessibility(text);
+    said.current = text;
+  }, [text]);
+}
+
+/** The council in the place of its answer while it works or waits for the person. */
+export function CouncilWorkingCard({
+  reference,
+  conversationId,
+}: {
+  reference: CouncilMessageReference;
+  conversationId: string;
+}) {
+  const { t } = useTranslation('chat');
+  const colors = useThemeColors();
+  const run = useCouncilRunStore((state) => state.runs[reference.runId] ?? null);
+  const unreachable = useCouncilRunStore((state) => state.unreachable[reference.runId] === true);
+  const actions = useCouncilActions(reference.runId);
+  useStageAnnouncement(
+    run ? (run.hold ? t('council.held.title') : t(`council.activity.${run.stage}`)) : null,
+  );
+
+  return (
+    <View style={{ paddingHorizontal: spacing.lg, paddingVertical: spacing.lg }}>
+      <View
+        testID="council-card"
+        style={{
+          borderWidth: 1,
+          borderColor: colors.border,
+          borderRadius: radii.xl,
+          borderCurve: 'continuous',
+          backgroundColor: colors.surfaceBase,
+          padding: spacing.md,
+          gap: spacing.md,
+        }}
+      >
+        {!run ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+            {unreachable ? null : <AgiMark size={MARK_SIZE} spinning />}
+            <View style={{ flex: 1 }}>
+              <Body tone="secondary">
+                {unreachable ? t('council.live.unknown') : t('council.live.opening')}
+              </Body>
+            </View>
+          </View>
+        ) : run.hold ? (
+          <>
+            <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+              <Pause size={MARK_SIZE} color={colors.textSecondary} style={{ marginTop: 2 }} />
+              <View style={{ flex: 1 }}>
+                <CouncilHold run={run} actions={actions} />
+              </View>
+            </View>
+            <ButtonRow>
+              <SmallButton
+                title={t('council.held.open')}
+                variant="ghost"
+                onPress={() => openCouncilReport(conversationId, run.id, 'agents')}
+                testID="council-details"
+              />
+            </ButtonRow>
+          </>
+        ) : (
+          <Working run={run} conversationId={conversationId} actions={actions} />
+        )}
+        {actions.failure ? <Body tone="danger">{actions.failure}</Body> : null}
+        {run && unreachable ? <Body tone="muted">{t('council.live.reconnecting')}</Body> : null}
+      </View>
+    </View>
+  );
+}

@@ -99,6 +99,13 @@ function clearLocalCloudAccountStateNow({
     clearCloudExecutionState();
   });
 
+  runTeardownStep('councils', () => {
+    const { clearCouncilRuns } = require('@/src/features/council/runStore');
+    const { clearCouncilComposers } = require('@/src/features/council/composerStore');
+    clearCouncilRuns();
+    clearCouncilComposers();
+  });
+
   runTeardownStep('active Cloud image generation', () => {
     const {
       clearCloudImageGenerationState,

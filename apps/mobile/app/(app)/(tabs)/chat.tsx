@@ -32,6 +32,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import type BottomSheet from '@gorhom/bottom-sheet';
 import {
   getModelMetadataById,
+  interactionMode,
   summarizeSendPreview,
   type ProviderMode,
   type SendPreviewInput,
@@ -175,7 +176,13 @@ import { selectedSkillTools } from '@/stores/chat/skillTurnOptions';
 import { beginCloudPostAuthIntent } from '@/src/features/auth/services/postAuthIntent';
 import { sharingWithProvidersAllowed } from '@/src/features/chat/actions/mediaGenerationConsent';
 import { clientProvisionalTitle } from '@agiworkforce/cloud-contracts';
+import {
+  startCouncilTurn,
+  useCouncilComposerStore,
+  type ArmedCouncil,
+} from '@/src/features/council';
 
+const NEW_CHAT_COMPOSER_KEY = 'new-chat';
 const STYLE_SHEET_HANDOFF_DELAY_MS = 450;
 const OFFLINE_NEW_CLOUD_CHAT_ALERT = {
   title: "You're offline",
@@ -262,7 +269,7 @@ export default function ChatTabScreen() {
     }, [clearUnscopedError]),
   );
   useEffect(() => clearNewChatProjectScope, []);
-  useComposerAttachmentHandoff('new-chat', chatInputAttachRef);
+  useComposerAttachmentHandoff(NEW_CHAT_COMPOSER_KEY, chatInputAttachRef);
   const { isOnline } = useNetworkStatus();
   const selectedModel = useModelStore((s) => s.selectedModel);
   const setModel = useModelStore((s) => s.setModel);
@@ -306,7 +313,7 @@ export default function ChatTabScreen() {
         : undefined;
   const voiceAttachments = useVoiceAttachments({
     active: voiceInlineVisible,
-    scopeKey: draftIdentityKey('new-chat', composerDraftProvenance),
+    scopeKey: draftIdentityKey(NEW_CHAT_COMPOSER_KEY, composerDraftProvenance),
     composerRef: chatInputAttachRef,
     onRelease: (items) => chatInputAttachRef.current?.addAttachments(items),
   });
@@ -556,6 +563,7 @@ export default function ChatTabScreen() {
         onAccepted?: () => void;
         onOpenConversation?: (conversationId: string) => void;
         onConsentDeclined?: () => void;
+        council?: ArmedCouncil;
       },
     ): Promise<boolean> => {
       const openCreatedConversation = (conversationId: string) => {
@@ -575,6 +583,35 @@ export default function ChatTabScreen() {
         }
         const trimmed = text.trim();
         if (refuseFilteredSend(trimmed)) return false;
+        const council = activeMode === 'cloud' ? dispatchOptions?.council : undefined;
+        if (council) {
+          if (!isOnline) {
+            Alert.alert(OFFLINE_NEW_CLOUD_CHAT_ALERT.title, OFFLINE_NEW_CLOUD_CHAT_ALERT.message);
+            return false;
+          }
+          if (!(await sharingAllowedWhile(entryAccountCurrent, dispatchOptions?.onConsentDeclined)))
+            return false;
+          const conversationId = await createConversation(
+            clientProvisionalTitle(trimmed) || 'New chat',
+          );
+          discardAbandoned = () => void discardUnsentConversation(conversationId);
+          const result = await startCouncilTurn({
+            conversationId,
+            objective: trimmed,
+            config: council.config,
+          });
+          if (!entryAccountCurrent()) return false;
+          if (!result.started) {
+            discardAbandoned();
+            if (result.message) {
+              Alert.alert(interactionMode('council').label, result.message);
+            }
+            return false;
+          }
+          useCouncilComposerStore.getState().disarm(NEW_CHAT_COMPOSER_KEY);
+          openCreatedConversation(conversationId);
+          return true;
+        }
         const skillNameForTurn = activeMode === 'cloud' ? selectedSkillName : undefined;
 
         const videoRequest = skillNameForTurn
@@ -946,10 +983,15 @@ export default function ChatTabScreen() {
   );
 
   const handleComposerSend = useCallback(
-    async (text: string, attachments?: Attachment[]): Promise<ComposerSendOutcome> => {
+    async (
+      text: string,
+      attachments?: Attachment[],
+      council?: ArmedCouncil,
+    ): Promise<ComposerSendOutcome> => {
       const opened: { conversationId?: string } = {};
       let declined = false;
       const accepted = await handleSend(text, attachments, {
+        ...(council ? { council } : {}),
         onConsentDeclined: () => {
           declined = true;
         },
@@ -1489,7 +1531,7 @@ export default function ChatTabScreen() {
             attachRef={chatInputAttachRef}
             attachmentPrivacyShortLabel={sendPreviewPresentation.privacyShortLabel}
             sendPreview={sendPreviewInput}
-            draftKey="new-chat"
+            draftKey={NEW_CHAT_COMPOSER_KEY}
             draftProvenance={composerDraftProvenance}
             selectedSkillName={selectedSkillName}
             onClearSelectedSkill={clearSelectedSkill}
@@ -1500,7 +1542,7 @@ export default function ChatTabScreen() {
       </KeyboardAvoidingView>
 
       <AddToChatSheet
-        destinationKey="new-chat"
+        destinationKey={NEW_CHAT_COMPOSER_KEY}
         ref={addToChatRef}
         onCamera={handleSheetCamera}
         onPhotos={handleSheetPhotos}
