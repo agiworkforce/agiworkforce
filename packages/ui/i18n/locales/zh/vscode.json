@@ -611,6 +611,7 @@
   "webview.change.moreAdded_other": "还有 {count} 行新增内容",
   "webview.change.moreRemoved_other": "还有 {count} 行删除内容",
   "webview.activity.didFail_other": "{count} 个步骤失败",
+  "webview.activity.didDeny_other": "已拒绝 {count} 项",
   "webview.composer.queueHint": "添加消息。它会等到这项工作完成。",
   "webview.composer.steerHint": "添加消息。AGI 会立即读取。",
   "webview.composer.followUpHint": "继续提问",

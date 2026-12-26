@@ -611,6 +611,7 @@
   "webview.change.moreAdded_other": "ほかに追加された {count} 行",
   "webview.change.moreRemoved_other": "ほかに削除された {count} 行",
   "webview.activity.didFail_other": "{count} 件の手順が失敗",
+  "webview.activity.didDeny_other": "{count} 件を拒否",
   "webview.composer.queueHint": "メッセージを追加できます。この作業が終わるまで待ちます。",
   "webview.composer.steerHint": "メッセージを追加できます。AGI がすぐに読みます。",
   "webview.composer.followUpHint": "続けて質問",

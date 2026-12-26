@@ -684,6 +684,8 @@
   "webview.change.moreRemoved_other": "{count} weitere entfernte Zeilen",
   "webview.activity.didFail_one": "{count} Schritt fehlgeschlagen",
   "webview.activity.didFail_other": "{count} Schritte fehlgeschlagen",
+  "webview.activity.didDeny_one": "{count} abgelehnt",
+  "webview.activity.didDeny_other": "{count} abgelehnt",
   "webview.composer.queueHint": "Nachricht hinzufügen. Sie wartet, bis dies fertig ist.",
   "webview.composer.steerHint": "Nachricht hinzufügen. AGI liest sie sofort.",
   "webview.composer.followUpHint": "Weiter fragen",

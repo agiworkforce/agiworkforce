@@ -684,6 +684,8 @@
   "webview.change.moreRemoved_other": "{count} more removed lines",
   "webview.activity.didFail_one": "{count} step failed",
   "webview.activity.didFail_other": "{count} steps failed",
+  "webview.activity.didDeny_one": "{count} denied",
+  "webview.activity.didDeny_other": "{count} denied",
   "webview.composer.queueHint": "Add a message. It waits until this is done.",
   "webview.composer.steerHint": "Add a message. AGI reads it now.",
   "webview.composer.followUpHint": "Ask for a follow-up",

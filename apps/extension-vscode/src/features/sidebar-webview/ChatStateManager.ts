@@ -804,6 +804,7 @@ export type ExtToWebviewMessage =
         toolUseId: string;
         output: unknown;
         isError: boolean;
+        denied?: true;
         elapsedMs?: number;
       };
     }
@@ -1241,6 +1242,8 @@ export class ChatStateManager {
     string,
     { turnId: string; filePath: string }
   >();
+  private readonly _runningTools = new Map<string, { turnId: string; command?: string }>();
+  private readonly _deniedToolCalls = new Set<string>();
   private readonly _turnsWithTools = new Set<string>();
   private readonly _savedAt = new Map<string, number>();
   /** Files the person saved while a reply ran: that reply's part of them cannot be told from theirs. */
@@ -1302,6 +1305,7 @@ export class ChatStateManager {
       fileChanges?: readonly FileTextChange[];
       editedContent?: string;
       notebookFile?: string;
+      toolCallId?: string;
     }
   >();
   private readonly _editorContextListeners: vscode.Disposable[] = [];
@@ -4060,6 +4064,30 @@ export class ChatStateManager {
     });
   }
 
+  private _noteRunningTool(turnId: string, toolCallId: string, input: unknown): void {
+    const command =
+      typeof input === 'object' && input !== null && 'command' in input ? input.command : undefined;
+    this._runningTools.set(toolCallId, {
+      turnId,
+      ...(typeof command === 'string' ? { command } : {}),
+    });
+  }
+
+  /** The question does not name the call it is about, so the call is found by what it would do. */
+  private _askingToolCall(
+    turnId: string,
+    command: string | undefined,
+    files: readonly string[],
+  ): string | undefined {
+    const running = [...this._runningTools].filter(([, tool]) => tool.turnId === turnId);
+    const asking = running.filter(([id, tool]) =>
+      command !== undefined
+        ? tool.command === command
+        : files.includes(this._pendingWritesByToolCall.get(id)?.filePath ?? ''),
+    );
+    return (asking[0] ?? (running.length === 1 ? running[0] : undefined))?.[0];
+  }
+
   private _toolChanges(toolName: string, input: unknown): { changes?: ChangePreview[] } {
     const cwd = this._thread?.cwd;
     const changes = cwd === undefined ? undefined : toolChangePreviews(toolName, input, cwd);
@@ -4108,6 +4136,11 @@ export class ChatStateManager {
     this._writtenFilesByTurn.delete(turnId);
     for (const [toolCallId, attempt] of this._pendingWritesByToolCall) {
       if (attempt.turnId === turnId) this._pendingWritesByToolCall.delete(toolCallId);
+    }
+    for (const [toolCallId, tool] of this._runningTools) {
+      if (tool.turnId !== turnId) continue;
+      this._runningTools.delete(toolCallId);
+      this._deniedToolCalls.delete(toolCallId);
     }
   }
 
@@ -4252,6 +4285,8 @@ export class ChatStateManager {
         await this._interruptActiveTurn();
         return true;
       }
+      // The denied call can end before the runtime confirms the answer.
+      if (decision === 'deny') this._noteDeniedCall(pending);
       await pending.runtime.respondToApproval({
         threadId: pending.threadId,
         turnId: pending.turnId,
@@ -4297,6 +4332,7 @@ export class ChatStateManager {
       console.warn(`[${PRODUCT_NAMES.code}] an approval answer was not sent:`, error);
       stillAsking = true;
       pending.resolving = false;
+      if (pending.toolCallId !== undefined) this._deniedToolCalls.delete(pending.toolCallId);
       if (pending.settledWhileResolving !== undefined) {
         this._approvalResolvedByRuntime(requestId, pending.settledWhileResolving);
         return false;
@@ -4311,6 +4347,11 @@ export class ChatStateManager {
     }
   }
 
+  private _noteDeniedCall(pending: { toolCallId?: string; questionCard?: unknown }): void {
+    if (pending.toolCallId === undefined || pending.questionCard !== undefined) return;
+    this._deniedToolCalls.add(pending.toolCallId);
+  }
+
   private _approvalResolvedByRuntime(requestId: string, decision: RuntimeApprovalDecision): void {
     const pending = this._pendingApprovals.get(requestId);
     if (pending === undefined) return;
@@ -4319,6 +4360,7 @@ export class ChatStateManager {
       return;
     }
     this._pendingApprovals.delete(requestId);
+    if (decision === 'denied') this._noteDeniedCall(pending);
     if (pending.proposed !== undefined) void discardProposedChange(requestId);
     this._post({
       type: 'approvalResolved',
@@ -4340,6 +4382,7 @@ export class ChatStateManager {
     const pending = this._pendingApprovals.get(answer.requestId);
     if (pending === undefined || pending.threadId !== answer.threadId) return;
     this._pendingApprovals.delete(answer.requestId);
+    if (!answer.approved) this._noteDeniedCall(pending);
     if (pending.proposed !== undefined) void discardProposedChange(answer.requestId);
     this._post({
       type: 'approvalResolved',
@@ -7936,6 +7979,7 @@ export class ChatStateManager {
       this._textJoinerFor(event.turnId).noteActivity();
       this._turnsWithTools.add(event.turnId);
       this._noteWriteAttempt(event.turnId, event.toolCallId, event.name, event.input);
+      this._noteRunningTool(event.turnId, event.toolCallId, event.input);
       const plan = event.name === 'update_plan' ? parsePlanVisualization(event.input) : undefined;
       if (plan !== undefined) {
         this._latestPlan = { threadId: event.threadId, plan };
@@ -7961,12 +8005,15 @@ export class ChatStateManager {
       const elapsedMs = entry?.elapsedMs ?? event.elapsedMs;
       const failed = entry === undefined ? event.isError : entry.status === 'failed';
       this._confirmWrite(event.toolCallId, failed);
+      this._runningTools.delete(event.toolCallId);
+      const denied = this._deniedToolCalls.delete(event.toolCallId) && failed;
       this._post({
         type: 'toolCallEnd',
         payload: {
           toolUseId: event.toolCallId,
           output: entry?.output ?? event.output,
           isError: failed,
+          ...(denied ? { denied: true as const } : {}),
           ...(elapsedMs === undefined ? {} : { elapsedMs }),
         },
       });
@@ -8055,7 +8102,12 @@ export class ChatStateManager {
           ...(question === undefined ? {} : { question }),
         },
       };
+      const toolCallId = this._askingToolCall(event.turnId, event.command, [
+        ...(event.fileChanges ?? []).map((change) => path.resolve(change.path)),
+        ...(filePath === undefined ? [] : [path.resolve(approvalThread.cwd, filePath)]),
+      ]);
       this._pendingApprovals.set(event.requestId, {
+        ...(toolCallId === undefined ? {} : { toolCallId }),
         threadId: event.threadId,
         turnId: event.turnId,
         runtime,

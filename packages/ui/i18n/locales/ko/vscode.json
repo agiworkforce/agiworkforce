@@ -611,6 +611,7 @@
   "webview.change.moreAdded_other": "추가된 줄 {count}개 더 있음",
   "webview.change.moreRemoved_other": "삭제된 줄 {count}개 더 있음",
   "webview.activity.didFail_other": "단계 {count}개 실패",
+  "webview.activity.didDeny_other": "{count}개 거부됨",
   "webview.composer.queueHint": "메시지를 추가하세요. 이 작업이 끝날 때까지 기다립니다.",
   "webview.composer.steerHint": "메시지를 추가하세요. AGI가 바로 읽습니다.",
   "webview.composer.followUpHint": "이어서 질문",

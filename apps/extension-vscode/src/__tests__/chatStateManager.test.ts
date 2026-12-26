@@ -5565,6 +5565,87 @@ describe('ChatStateManager local turn lifecycle', () => {
     });
   }
 
+  it('tells a call the person denied from one that failed', async () => {
+    const harness = makeHarness();
+    const send = harness.manager.handleMessage({
+      type: 'sendMessage',
+      payload: { text: 'Change the discount and build' },
+    });
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+    const call = (toolCallId: string, name: string, input: unknown) =>
+      harness.emit({
+        type: 'tool_execution_start',
+        threadId: 'thread-1',
+        turnId: 'turn-1',
+        toolCallId,
+        name,
+        category: 'other',
+        summary: name,
+        input,
+      } as LocalRuntimeEvent);
+    const fail = (toolCallId: string) =>
+      harness.emit({
+        type: 'tool_execution_end',
+        threadId: 'thread-1',
+        turnId: 'turn-1',
+        toolCallId,
+        name: 'any',
+        output: { text: 'No' },
+        isError: true,
+      } as LocalRuntimeEvent);
+    const deny = async (requestId: string) => {
+      await vi.waitFor(() =>
+        expect(harness.posted).toContainEqual(
+          expect.objectContaining({
+            type: 'approvalRequested',
+            payload: expect.objectContaining({ requestId }),
+          }),
+        ),
+      );
+      await harness.manager.handleMessage({
+        type: 'respondToApproval',
+        payload: { requestId, decision: 'deny' },
+      });
+    };
+    const denied = (toolUseId: string) =>
+      harness.posted.flatMap((message) =>
+        message.type === 'toolCallEnd' && message.payload.toolUseId === toolUseId
+          ? [message.payload.denied]
+          : [],
+      );
+
+    call('read-1', 'read_file', { path: 'src/other.ts' });
+    call('edit-1', 'edit_file', { path: 'src/discount.ts' });
+    requestEdit(harness, 'ask-1');
+    await deny('ask-1');
+    fail('read-1');
+    fail('edit-1');
+    expect(denied('read-1')).toEqual([undefined]);
+    expect(denied('edit-1')).toEqual([true]);
+
+    call('run-1', 'run_command', { command: 'npm test' });
+    call('run-2', 'run_command', { command: 'npm run build' });
+    harness.emit({
+      type: 'approval_requested',
+      threadId: 'thread-1',
+      turnId: 'turn-1',
+      requestId: 'ask-2',
+      kind: 'ShellCommand { command: "npm run build" }',
+      summary: 'Allow this command?',
+      detail: 'npm run build',
+      command: 'npm run build',
+    });
+    harness.runtime.respondToApproval.mockImplementationOnce(async () => {
+      fail('run-1');
+      fail('run-2');
+    });
+    await deny('ask-2');
+    expect(denied('run-1')).toEqual([undefined]);
+    expect(denied('run-2')).toEqual([true]);
+    await completeTurnFor(harness);
+    await send;
+  });
+
   function requestEdit(harness: ReturnType<typeof makeHarness>, requestId: string): void {
     harness.emit({
       type: 'approval_requested',

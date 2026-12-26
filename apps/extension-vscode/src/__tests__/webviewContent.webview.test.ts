@@ -386,11 +386,9 @@ describe('getWebviewContent, structural smoke', () => {
 
     expect(scriptBody).toContain('requestLabel.textContent = L10N.toolRequest');
     expect(scriptBody).toContain('requestEl.textContent = formatToolPayload(input)');
+    expect(scriptBody).toContain('renderToolResponse(tcEnd, msg.payload.output, tcFailed)');
     expect(scriptBody).toContain(
-      'renderToolResponse(tcEnd, msg.payload.output, msg.payload.isError)',
-    );
-    expect(scriptBody).toContain(
-      "tcEnd.el.classList.add(msg.payload.isError ? 'tool-call--error' : 'tool-call--done')",
+      "tcDenied ? 'tool-call--denied' : tcFailed ? 'tool-call--error' : 'tool-call--done')",
     );
     expect(scriptBody).not.toContain('requestEl.innerHTML');
     expect(scriptBody).not.toContain('responseEl.innerHTML');

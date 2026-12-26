@@ -9730,9 +9730,13 @@ export function getWebviewContent(
         var tcEnd = toolCallMap[msg.payload.toolUseId];
         if (tcEnd) {
           tcEnd.el.classList.remove('tool-call--pending');
-          tcEnd.el.classList.add(msg.payload.isError ? 'tool-call--error' : 'tool-call--done');
-          if (msg.payload.isError) toolCallStackHasError = true;
-          renderToolResponse(tcEnd, msg.payload.output, msg.payload.isError);
+          var tcDenied = msg.payload.denied === true;
+          var tcFailed = msg.payload.isError && !tcDenied;
+          tcEnd.el.classList.add(
+            tcDenied ? 'tool-call--denied' : tcFailed ? 'tool-call--error' : 'tool-call--done');
+          if (tcFailed) toolCallStackHasError = true;
+          if (tcDenied) tcEnd.responseEl.textContent = toolOutputText(msg.payload.output);
+          else renderToolResponse(tcEnd, msg.payload.output, tcFailed);
           if (!tcEnd.showsChange || msg.payload.isError) tcEnd.responseSection.style.display = '';
           var elapsedMs =
             typeof tcEnd.startedAt === 'number'
@@ -9742,7 +9746,7 @@ export function getWebviewContent(
           if (typeof elapsedMs === 'number' && elapsedMs >= 1000) {
             tcEnd.timeEl.textContent = formatElapsedMs(elapsedMs);
           }
-          settleToolIcon(tcEnd, msg.payload.isError);
+          settleToolIcon(tcEnd, tcFailed);
           if (msg.payload.isError) tcEnd.countsEl.textContent = '';
           if (!msg.payload.isError && tcEnd.showsChange && !focusView) openToolRow(tcEnd, true);
           updateActivitySummary(tcEnd.summaryText, false);
@@ -11054,7 +11058,7 @@ export function getWebviewContent(
     function describeActivity() {
       var counts = { write: 0, command: 0, read: 0, search: 0 };
       var files = { write: {}, read: {} };
-      toolCallList.querySelectorAll('.tool-call[data-did]:not(.tool-call--error)').forEach(function(row) {
+      toolCallList.querySelectorAll('.tool-call[data-did]:not(.tool-call--error):not(.tool-call--denied)').forEach(function(row) {
         var did = row.dataset.did;
         if (files[did] && row.dataset.path) {
           if (files[did][row.dataset.path]) return;
@@ -11066,10 +11070,12 @@ export function getWebviewContent(
       Object.keys(counts).forEach(function(did) {
         if (counts[did] > 0) parts.push(pluralText(ACTIVITY_COUNTS[did], counts[did]));
       });
-      // Two facts read at a glance; a failure is always one of the things said.
+      // Two facts read at a glance; a failure or a no is always one of the things said.
       parts = parts.slice(0, 2);
       var failed = toolCallList.querySelectorAll('.tool-call--error').length;
       if (failed > 0) parts.push(pluralText(L10N.didFail, failed));
+      var denied = toolCallList.querySelectorAll('.tool-call--denied').length;
+      if (denied > 0) parts.push(pluralText(L10N.didDeny, denied));
       var text = parts.join(L10N.listSeparator);
       return text.charAt(0).toUpperCase() + text.slice(1);
     }
@@ -11087,7 +11093,8 @@ export function getWebviewContent(
       var total = toolCallList.querySelectorAll('.tool-call' + ACTION_ROW).length;
       var running = toolCallList.querySelectorAll('.tool-call--pending' + ACTION_ROW).length;
       var errors = toolCallList.querySelectorAll('.tool-call--error' + ACTION_ROW).length;
-      var completed = Math.max(0, total - running - errors);
+      var denied = toolCallList.querySelectorAll('.tool-call--denied').length;
+      var completed = Math.max(0, total - running - errors - denied);
       var parts = total > 0 || terminal ? [pluralText(L10N.actions, total)] : [];
       if (terminal) {
         parts.push(
@@ -11101,6 +11108,7 @@ export function getWebviewContent(
         if (running > 0) parts.push(pluralText(L10N.runningCount, running));
         if (completed > 0) parts.push(pluralText(L10N.completedCount, completed));
         if (errors > 0) parts.push(pluralText(L10N.errors, errors));
+        if (denied > 0) parts.push(pluralText(L10N.didDeny, denied));
       }
       // The counts are for a screen reader; what is seen while it works is the step itself.
       var countsText = parts.length ? parts.join(L10N.listSeparator) : L10N.starting;

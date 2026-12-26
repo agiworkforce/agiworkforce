@@ -684,6 +684,8 @@
   "webview.change.moreRemoved_other": "{count} और हटाई गई लाइनें",
   "webview.activity.didFail_one": "{count} चरण विफल",
   "webview.activity.didFail_other": "{count} चरण विफल",
+  "webview.activity.didDeny_one": "{count} को मना किया गया",
+  "webview.activity.didDeny_other": "{count} को मना किया गया",
   "webview.composer.queueHint": "संदेश जोड़ें। यह काम पूरा होने तक इंतज़ार करेगा।",
   "webview.composer.steerHint": "संदेश जोड़ें। AGI इसे अभी पढ़ेगा।",
   "webview.composer.followUpHint": "आगे पूछें",

@@ -690,6 +690,25 @@ describe('tool rows', () => {
     deliver({ type: 'toolCallEnd', payload: { toolUseId: 't1', output, isError } });
   }
 
+  it('counts a call the person denied apart from a failure', () => {
+    boot();
+    startTool('run_command', 'shell', { command: 'npm run build' });
+    deliver({
+      type: 'toolCallEnd',
+      payload: { toolUseId: 't1', output: { text: 'No' }, isError: true, denied: true },
+    });
+    const row = document.querySelector('.tool-call--denied')!;
+    expect(row.classList.contains('tool-call--error')).toBe(false);
+    expect(row.querySelector('.tool-call__exit')).toBeNull();
+
+    deliver({ type: 'done', payload: {} });
+    const group = document.querySelector<HTMLElement>('.activity-group')!;
+    expect(group.dataset.status).toBe('done');
+    expect(group.querySelector('.codicon-error')).toBeNull();
+    expect(group.querySelector('.activity-group__title')?.textContent).toBe('1 denied');
+    expect(group.querySelector('.activity-group__meta')?.textContent).toBe('1 action, Completed');
+  });
+
   it('shows a command and its output as text, not as escaped JSON', () => {
     boot();
     startTool('run_command', 'shell', { command: 'ls -la' });
