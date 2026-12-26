@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 The web pages that let AGI CLI, AGI Desktop, VS Code and the Chrome extension sign in to an account, and the pairing pages for a phone. The screens inside each app are in that app's own files.
 
@@ -50,7 +50,7 @@ First run: to confirm
 | 7 | Click "Approve device" | "Approving...", then "Device connected." with "Return to the app that opened this page. Sign-in finishes there automatically. You can close this tab." and "Manage linked devices" | 20 s |
 | 8 | Switch to Terminal | The CLI says it is signed in | 30 s |
 | 9 | Switch to the browser | "Manage linked devices" is on screen | 15 s |
-| 10 | Click "Manage linked devices" | The settings open on the account page | 15 s |
+| 10 | Click "Manage linked devices" | The settings open on "Account", where "Linked devices" is; "General" is FAIL | 15 s |
 | 11 | Run `agi login` again in the same folder | Terminal is ready for the next command | 30 s |
 | 12 | Open `http://localhost:3000/auth/device` | "Connect a device." with an empty "Device code" | 15 s |
 | 13 | Type the new code | "Verified requesting app" and "Decline" is dark | 15 s |
@@ -66,8 +66,8 @@ First run: to confirm
 | 18 | Loading | Type a fresh code | "Verifying the requesting app…" for at least 5 seconds, and the button reads "Verifying request…", greyed out | 30 s |
 | 19 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
 | 20 | Repeated press | Rapid-click "Approve device" on a page with a fresh verified code | "Device connected." once; the gate counts one approval; the CLI signs in once | 30 s |
-| 21 | Session ends while idle | Set up SESSION-REVOKED while the page is open with a verified code | The page still shows the verified code | 60 s |
-| 22 | Session ends while idle | Click "Approve device" | A red message under the panel, or "Sign in before approving this device request." with "Sign in" and "Create account"; the app is not signed in. Write the words | 30 s |
+| 21 | Session ends while idle | Set up SESSION-REVOKED while the page is open with a verified code | The code stays in the field, and the page has changed to "Sign in before approving this device request." with "Sign in required" greyed out | 75 s |
+| 22 | Session ends while idle | Switch to Terminal | The CLI is still waiting and is not signed in | 30 s |
 | 23 | Session ends mid-action | Set up SIGN-IN free | The chat page | 30 s |
 | 24 | Session ends mid-action | Open `http://localhost:3000/auth/device` | "Connect a device." with "Approving as" | 30 s |
 | 25 | Session ends mid-action | Type `AB` in "Device code" | "AB" stands in the field | 2 s |
@@ -75,30 +75,31 @@ First run: to confirm
 | 27 | Session ends mid-action | Switch to the first tab | The device page is in front | 10 s |
 | 28 | Session ends mid-action | Open `http://localhost:3000/auth/device?user_code=ABCD-1234` | "Sign in before approving this device request." with "Sign in" and "Create account", "ABCD-1234" in the field and the button "Sign in required", greyed out | 30 s |
 | 29 | Session ends mid-action | Click "Sign in" | The sign-in page "Log in or sign up" | 15 s |
-| 30 | Session ends mid-action | Type the address of `free` | The address is in the field | 2 s |
-| 31 | Session ends mid-action | Press Return | "Check your inbox" | 30 s |
-| 32 | Session ends mid-action | Type `424242` | The device page again with "ABCD-1234" filled in and "Approving as" | 60 s |
-| 33 | Input limits | Clear "Device code" | The field is empty | 2 s |
-| 34 | Input limits | Type `!!<b>سلام😀` | Only "B" stays in the field | 3 s |
-| 35 | Input limits | Clear | The field is empty | 2 s |
-| 36 | Input limits | Type `abc` | "Approve device" stays greyed out and nothing is looked up | 3 s |
-| 37 | Input limits | Clear | The field is empty | 2 s |
-| 38 | Input limits | Type `ZZZZZZZZ` | "ZZZZ-ZZZZ" and in red "Code not found or expired. Check the requesting app and try again." | 15 s |
-| 39 | Input limits | Clear the field | The field is empty | 2 s |
-| 40 | Input limits | Type the code you already approved in step 7 | In red "This device code has already been processed"; after 15 minutes "Code not found or expired. Check the requesting app and try again." | 15 s |
-| 41 | Empty | Clear the field | The requesting app box and the message are gone | 3 s |
-| 42 | Empty | Click "Use a different account" | "Switching…", then the sign-in page | 20 s |
-| 43 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 3 s |
-| 44 | Error | Clear the field | The field is empty | 2 s |
-| 45 | Error | Type a fresh code | In red "The network gate answered instead of the server."; "Approve device" greyed out | 30 s |
-| 46 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
-| 47 | Error | Clear the field | The field is empty | 2 s |
-| 48 | Error | Type the code again | "Verified requesting app" | 30 s |
-| 49 | Offline | Set up BROWSER-OFFLINE on a page with a verified code | Chrome's Network panel says "Offline" | 5 s |
-| 50 | Offline | Click "Approve device" | In red "You appear to be offline. Check your connection." The verified panel stays | 30 s |
-| 51 | Offline | Set up BROWSER-ONLINE | The panel says "No throttling" | 5 s |
-| 52 | Offline | Click "Approve device" | "Device connected." | 30 s |
-| 53 | Refresh | Reload | The form again with an empty "Device code", because the typed code was not in the address; nothing is approved twice | 15 s |
+| 30 | Session ends mid-action | Click "Log In" | The heading "Log In", the field "Email address" with the cursor in it, "Continue" and "Back" | 2 s |
+| 31 | Session ends mid-action | Type the address of `free` | The address is in the field | 2 s |
+| 32 | Session ends mid-action | Press Return | "Check your inbox" | 30 s |
+| 33 | Session ends mid-action | Type `424242` | The device page again with "ABCD-1234" filled in and "Approving as", and in red "Code not found or expired. Check the requesting app and try again.", because it is no real code | 60 s |
+| 34 | Input limits | Clear "Device code" | The field is empty | 2 s |
+| 35 | Input limits | Type `!!<b>سلام😀` | Only "B" stays in the field | 3 s |
+| 36 | Input limits | Clear | The field is empty | 2 s |
+| 37 | Input limits | Type `abc` | "Approve device" stays greyed out and nothing is looked up | 3 s |
+| 38 | Input limits | Clear | The field is empty | 2 s |
+| 39 | Input limits | Type `ZZZZZZZZ` | "ZZZZ-ZZZZ" and in red "Code not found or expired. Check the requesting app and try again." | 15 s |
+| 40 | Input limits | Clear the field | The field is empty | 2 s |
+| 41 | Input limits | Type the code you already approved in step 7 | In red "This device code has already been processed"; after 15 minutes "Code not found or expired. Check the requesting app and try again." | 15 s |
+| 42 | Empty | Clear the field | The requesting app box and the message are gone | 3 s |
+| 43 | Empty | Click "Use a different account" | "Switching…", then the sign-in page | 20 s |
+| 44 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 3 s |
+| 45 | Error | Clear the field | The field is empty | 2 s |
+| 46 | Error | Type a fresh code | In red "The network gate answered instead of the server."; "Approve device" greyed out | 30 s |
+| 47 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
+| 48 | Error | Clear the field | The field is empty | 2 s |
+| 49 | Error | Type the code again | "Verified requesting app" | 30 s |
+| 50 | Offline | Set up BROWSER-OFFLINE on a page with a verified code | Chrome's Network panel says "Offline" | 5 s |
+| 51 | Offline | Click "Approve device" | In red "You appear to be offline. Check your connection." The verified panel stays | 30 s |
+| 52 | Offline | Set up BROWSER-ONLINE | The panel says "No throttling" | 5 s |
+| 53 | Offline | Click "Approve device" | "Device connected." | 30 s |
+| 54 | Refresh | Reload | The form again with an empty "Device code", because the typed code was not in the address; nothing is approved twice | 15 s |
 
 ### Pass
 
@@ -148,17 +149,18 @@ First run: to confirm
 | 12 | Repeated press | Rapid-click "Open AGI Desktop" | The button turns into "Preparing your sign-in" at the first press, so one request goes. The app signs in once | 30 s |
 | 13 | Session ends while idle | Switch to AGI Desktop with the browser signed out, and start the sign-in there | The sign-in page first, then "Open AGI Desktop to finish signing in" | 90 s |
 | 14 | Session ends mid-action | Set up SESSION-END while the handover page is open | The second tab is signed out | 30 s |
-| 15 | Session ends mid-action | Click "Open AGI Desktop" | A red line under the button or the sign-in page; the app is not signed in. Write the words | 30 s |
+| 15 | Session ends mid-action | Click "Open AGI Desktop" | The sign-in page, or a red line that says to sign in again; the app is not signed in. "Invalid or missing CSRF token" is FAIL | 30 s |
 | 16 | Input limits | Open `http://localhost:3000/auth/desktop?challenge=<b>` | "Start from the desktop app"; nothing from the address is shown | 15 s |
 | 17 | Empty | Look | Without a challenge the page offers no button that could sign anything in | 3 s |
-| 18 | Error | Set up GATE-FAILING and start the sign-in again from the app | Under "Open AGI Desktop" in red "Something went wrong on our side. Try again shortly." | 40 s |
-| 19 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
-| 20 | Error | Click "Open AGI Desktop" | The browser asks to open the app | 30 s |
-| 21 | Offline | Set up BROWSER-OFFLINE | Chrome's Network panel says "Offline" | 5 s |
-| 22 | Offline | Click "Open AGI Desktop" | In red "You appear to be offline. Check your connection." Nothing opens | 20 s |
-| 23 | Offline | Set up BROWSER-ONLINE | The panel says "No throttling" | 5 s |
-| 24 | Offline | Click "Open AGI Desktop" | The browser asks to open AGI Desktop | 30 s |
-| 25 | Refresh | Reload `http://localhost:3000/auth/desktop/complete` | The same words again: the one-time code is never kept in the address | 20 s |
+| 18 | Error | Set up GATE-FAILING while the handover page is open | The gate's page says "Network gate: Server errors". A page under `/auth/` opened now shows the gate's answer instead of the page | 5 s |
+| 19 | Error | Click "Open AGI Desktop" | Under the button in red "The network gate answered instead of the server." | 40 s |
+| 20 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
+| 21 | Error | Click "Open AGI Desktop" | The browser asks to open the app | 30 s |
+| 22 | Offline | Set up BROWSER-OFFLINE | Chrome's Network panel says "Offline" | 5 s |
+| 23 | Offline | Click "Open AGI Desktop" | In red "You appear to be offline. Check your connection." Nothing opens | 20 s |
+| 24 | Offline | Set up BROWSER-ONLINE | The panel says "No throttling" | 5 s |
+| 25 | Offline | Click "Open AGI Desktop" | The browser asks to open AGI Desktop | 30 s |
+| 26 | Refresh | Reload `http://localhost:3000/auth/desktop/complete` | The same words again: the one-time code is never kept in the address | 20 s |
 
 ### Pass
 
@@ -176,7 +178,7 @@ Take a screenshot of the whole window, and write the step number, what you saw w
 
 Covers: `web:/auth/chrome-extension`, `web:/pair`, `web:/pair/[code]`, `panel:web/pair-body`
 
-First run: to confirm
+First run: confirmed 2026-12-26 (Mac, Chromium, test model)
 
 ### Preconditions and visual anchors
 
@@ -190,37 +192,38 @@ First run: to confirm
 | --- | --- | --- | --- |
 | 1 | Open `http://localhost:3000/auth/chrome-extension` | "Checking your account." with "Checking your Cloud session…", then "Sign in to continue.", "Sign in on the web so OAuth and your existing AGI session can be securely shared with the extension.", "Sign in to Cloud" and "Create an account" | 20 s |
 | 2 | Click "Sign in to Cloud" | The sign-in page | 15 s |
-| 3 | Type the address of `free` | The address is in the field | 2 s |
-| 4 | Press Return | "Check your inbox" | 30 s |
-| 5 | Type `424242` | The extension page again, "Signed in to AGI Cloud." and "Return to the AGI side panel in Chrome to continue with your account." | 60 s |
-| 6 | Open `http://localhost:3000/pair` | "Pairing is coming soon.", "Pairing a phone to follow and steer your computer is coming soon." and "See mobile availability" | 15 s |
-| 7 | Open `http://localhost:3000/pair/ABC123` | The same words; the code is not used | 15 s |
-| 8 | Click "See mobile availability" | The download page | 15 s |
+| 3 | Click "Log In" | The heading "Log In", the field "Email address" with the cursor in it, "Continue" and "Back" | 2 s |
+| 4 | Type the address of `free` | The address is in the field | 2 s |
+| 5 | Press Return | "Check your inbox" | 30 s |
+| 6 | Type `424242` | The extension page again, "Signed in to AGI Cloud." and "Return to the AGI side panel in Chrome to continue with your account." | 60 s |
+| 7 | Open `http://localhost:3000/pair` | "Pairing is coming soon.", "Pairing a phone to follow and steer your computer is coming soon." and "See mobile availability" | 15 s |
+| 8 | Open `http://localhost:3000/pair/ABC123` | The same words; the code is not used | 15 s |
+| 9 | Click "See mobile availability" | The download page | 15 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 9 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 3 s |
-| 10 | Loading | Open `http://localhost:3000/auth/chrome-extension` | "Checking your account." until the answer, never "Signed in" first | 30 s |
-| 11 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
-| 12 | Repeated press | Rapid-click "See mobile availability" on the pair page | One download page; Go back returns once | 15 s |
-| 13 | Session ends while idle | Set up SESSION-REVOKED while signed in on the extension page | The page still says "Signed in to AGI Cloud." | 60 s |
-| 14 | Session ends while idle | Wait 90 seconds | The page is on screen | 95 s |
-| 15 | Session ends while idle | Reload | "Sign in to continue." | 30 s |
-| 16 | Session ends mid-action | Set up SIGN-IN free | The chat page | 60 s |
-| 17 | Session ends mid-action | Open `http://localhost:3000/auth/chrome-extension` | "Signed in to AGI Cloud." | 30 s |
-| 18 | Session ends mid-action | Set up SESSION-END | After a reload "Sign in to continue." | 30 s |
-| 19 | Input limits | Open `http://localhost:3000/pair/<b>سلام😀` | "Pairing is coming soon." with nothing from the address on the page | 15 s |
-| 20 | Empty | Look | The pair page has no field to type a code into | 3 s |
-| 21 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 3 s |
-| 22 | Error | Reload | The page loads as before: with server errors the gate still lets pages load | 30 s |
-| 23 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
-| 24 | Offline | Set up BROWSER-OFFLINE | Chrome's Network panel says "Offline" | 5 s |
-| 25 | Offline | Reload | The browser's "no internet" page | 10 s |
-| 26 | Offline | Set up BROWSER-ONLINE | Chrome's Network panel says "No throttling" | 15 s |
-| 27 | Offline | Reload | The page again | 15 s |
-| 28 | Refresh | Reload | The same words as before | 15 s |
+| 10 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 3 s |
+| 11 | Loading | Open `http://localhost:3000/auth/chrome-extension` | "Checking your account." until the answer, never "Signed in" first | 30 s |
+| 12 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
+| 13 | Repeated press | Rapid-click "See mobile availability" on the pair page | One download page; Go back returns once | 15 s |
+| 14 | Session ends while idle | Set up SESSION-REVOKED while signed in on the extension page | The page changes by itself to "Sign in to continue." | 75 s |
+| 15 | Session ends while idle | Wait 90 seconds | "Sign in to continue." is still on screen | 95 s |
+| 16 | Session ends while idle | Reload | "Sign in to continue." | 30 s |
+| 17 | Session ends mid-action | Set up SIGN-IN free | The chat page | 60 s |
+| 18 | Session ends mid-action | Open `http://localhost:3000/auth/chrome-extension` | "Signed in to AGI Cloud." | 30 s |
+| 19 | Session ends mid-action | Set up SESSION-END | After a reload "Sign in to continue." | 30 s |
+| 20 | Input limits | Open `http://localhost:3000/pair/<b>سلام😀` | "Pairing is coming soon." with nothing from the address on the page | 15 s |
+| 21 | Empty | Look | The pair page has no field to type a code into | 3 s |
+| 22 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 3 s |
+| 23 | Error | Reload | The page loads as before: with server errors the gate still lets pages load | 30 s |
+| 24 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
+| 25 | Offline | Set up BROWSER-OFFLINE | Chrome's Network panel says "Offline" | 5 s |
+| 26 | Offline | Reload | The browser's "no internet" page | 10 s |
+| 27 | Offline | Set up BROWSER-ONLINE | Chrome's Network panel says "No throttling" | 15 s |
+| 28 | Offline | Reload | The page again | 15 s |
+| 29 | Refresh | Reload | The same words as before | 15 s |
 
 ### Pass
 
@@ -268,22 +271,23 @@ First run: to confirm
 | 11 | Loading | Set up GATE-SLOW and repeat step 1 | After at least 5 seconds the card; never the chat of someone else | 30 s |
 | 12 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
 | 13 | Repeated press | Rapid-click "Back to chats" | One chat page | 15 s |
-| 14 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows its page | 30 s |
-| 15 | Session ends while idle | Wait 90 seconds | The page is on screen | 95 s |
+| 14 | Session ends while idle | Set up SESSION-REVOKED | The page has gone to a sign-in page by itself, with "Your session ended. Sign in again to continue." | 75 s |
+| 15 | Session ends while idle | Wait 90 seconds | The sign-in page is still on screen | 95 s |
 | 16 | Session ends while idle | Open `http://localhost:3000/open/chat/00000000-0000-0000-0000-000000000000` | The sign-in page | 30 s |
-| 17 | Session ends mid-action | Type the address of `free` | The address is in the field | 2 s |
-| 18 | Session ends mid-action | Press Return | "Check your inbox" | 30 s |
-| 19 | Session ends mid-action | Type `424242` | "This chat isn’t available": the same link again after signing in | 60 s |
-| 20 | Input limits | Open `http://localhost:3000/open/chat/<b>` | "That page is not here."; nothing from the address is formatted | 20 s |
-| 21 | Empty | Look | The card never shows a name, a title or any content of the missing thing | 3 s |
-| 22 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 3 s |
-| 23 | Error | Open `http://localhost:3000/open/chat/00000000-0000-0000-0000-000000000000` | "This chat isn’t available" as before: the page is built on the server, which the gate still lets through | 30 s |
-| 24 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
-| 25 | Offline | Set up BROWSER-OFFLINE | Chrome's Network panel says "Offline" | 5 s |
-| 26 | Offline | Click "Back to chats" | The browser's "No internet" page | 15 s |
-| 27 | Offline | Set up BROWSER-ONLINE | The panel says "No throttling" | 5 s |
-| 28 | Offline | Reload | The page opens | 20 s |
-| 29 | Refresh | Reload | The same card | 20 s |
+| 17 | Session ends mid-action | Click "Log In" | The heading "Log In", the field "Email address" with the cursor in it, "Continue" and "Back" | 2 s |
+| 18 | Session ends mid-action | Type the address of `free` | The address is in the field | 2 s |
+| 19 | Session ends mid-action | Press Return | "Check your inbox" | 30 s |
+| 20 | Session ends mid-action | Type `424242` | "This chat isn’t available": the same link again after signing in | 60 s |
+| 21 | Input limits | Open `http://localhost:3000/open/chat/<b>` | "That page is not here."; nothing from the address is formatted | 20 s |
+| 22 | Empty | Look | The card never shows a name, a title or any content of the missing thing | 3 s |
+| 23 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 3 s |
+| 24 | Error | Open `http://localhost:3000/open/chat/00000000-0000-0000-0000-000000000000` | "This chat isn’t available" as before: the page is built on the server, which the gate still lets through | 30 s |
+| 25 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
+| 26 | Offline | Set up BROWSER-OFFLINE | Chrome's Network panel says "Offline" | 5 s |
+| 27 | Offline | Click "Back to chats" | The browser's "No internet" page | 15 s |
+| 28 | Offline | Set up BROWSER-ONLINE | The panel says "No throttling" | 5 s |
+| 29 | Offline | Reload | The page opens | 20 s |
+| 30 | Refresh | Reload | The same card | 20 s |
 
 ### Pass
 
