@@ -67,7 +67,7 @@
    },
    {
     "file": "apps/cli/src/onboarding.rs",
-    "text": "File edits and safe commands run, unknown and dangerous ones ask"
+    "text": "Edits and safe commands run, a second model checks other commands"
    }
   ],
   "needs": "a test folder; the first-run prompt appears only when no saved mode exists",

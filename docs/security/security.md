@@ -852,10 +852,11 @@ lowers the number of prompts; the sandbox and the rules still apply.
   request first. The check only answers a question that would have been asked, and its answer
   covers that one step.
 - **What it may allow.** Commands, network requests, tools of a connected server the person
-  approved, and ordinary git work, and only when the mode itself is why the person would be
-  asked. It may stop, and never allow, a high-risk step, a push, a step that always asks, a
+  added or approved, and ordinary git work, and only when the mode itself is why the person would
+  be asked. It may stop, and never allow, a high-risk step, a push, a step that always asks, a
   command whose real text it cannot see (an alias, a shell function, a PowerShell line, a git
-  hook bypass) and a request to this machine or its network. Everything else goes to the person
+  hook bypass) and a request to this machine or its network. A push is read from the text of the
+  step, so one inside a script the step runs is seen only by the model. Everything else goes to the person
   with no model call: a saved Ask rule, a protected or outside path, a credential file, an
   untrusted folder, a repeated action, computer use, questions and trust grants.
 - **It fails closed.** An error, no answer within 20 seconds, an answer that is not exactly the
@@ -863,12 +864,12 @@ lowers the number of prompts; the sandbox and the rules still apply.
   to ask, the step does not run.
 - **What it reads.** The person's own messages in this chat, the project's instruction file, the
   steps checked so far in the turn and the pending step, each bounded. It never reads a tool
-  result, a file or a web page, because that text is written by others and could claim an
+  result, any other file or a web page, because that text is written by others and could claim an
   approval. Text quoted into a message, such as an attached file, is removed, and text rebuilt
   from a saved chat can only add limits. A step longer than the bound goes to the person whole.
 - **Where it runs.** The session's own provider and trust boundary, with the configured fast
   model when that provider serves it. A Local session has no check and asks as before. The
-  request is counted in the turn's cost.
+  request is counted in the session's cost.
 - **It stops itself.** After 3 stops in a row or 20 in a session it pauses and the person is
   asked, until they allow a step. Subagents and teammates share the person's words and the
   counts of the session that started them, and what the agent writes to them is never taken as

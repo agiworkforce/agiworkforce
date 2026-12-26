@@ -123,6 +123,8 @@ fn reach(request: &ApprovalRequest) -> Reach {
     };
     let kind = match &request.kind {
         ApprovalRequestKind::Exec { command } => text_reach(command),
+        // Its own `push` saves work in the stash and reaches no remote.
+        ApprovalRequestKind::Git { tool_name, .. } if tool_name == "git_stash" => Reach::MayAllow,
         ApprovalRequestKind::Git { target, .. } => text_reach(target),
         ApprovalRequestKind::Network { tool_name, .. }
             if matches!(tool_name.as_str(), "run_command" | "web_fetch") =>
@@ -180,17 +182,18 @@ fn text_reach(line: &str) -> Reach {
     }
 }
 
-/// Whether a line could push, however its words are quoted. Reading too much
-/// into a line only means the person is asked.
+/// Whether a line could push, however its words are quoted, split or built by
+/// the shell. Reading too much into a line only means the person is asked.
 fn may_push(line: &str) -> bool {
     let bare: String = line
         .chars()
-        .filter(|ch| !matches!(ch, '\'' | '"' | '\\'))
+        .filter(|ch| !matches!(ch, '\'' | '"' | '\\') && !ch.is_whitespace())
         .collect::<String>()
         .to_lowercase();
-    let bare = bare.split_whitespace().collect::<Vec<_>>().join(" ");
-    let bare = bare.replace("stash push", "stash");
-    bare.contains("git") && bare.contains("push")
+    let built_by_the_shell = bare.contains(['$', '`', '{']);
+    let git = bare.contains("git");
+    let push = bare.contains("push");
+    (git && push) || (built_by_the_shell && (git || push))
 }
 
 fn arguments_name_a_credential_file(arguments: &str) -> bool {
@@ -1013,6 +1016,27 @@ mod tests {
             Vec::new(),
         )
         .because(ApprovalAskReason::PermissionMode)
+    }
+
+    #[test]
+    fn a_push_is_seen_however_its_words_are_written() {
+        for line in [
+            "git push",
+            "git -C stash push origin main",
+            "git -c x=stash push --force",
+            "git pu\\\nsh origin main",
+            "g\\it pu''sh",
+            "git $'\\x70ush' origin main",
+            "GIT PUSH",
+            "p=pu; git ${p}sh origin main",
+            "git `printf pus`h",
+            "git pu{sh,} origin main",
+            "g${x}it push",
+            "git stash push -m wip",
+        ] {
+            assert_eq!(reach(&exec(line)), Reach::MayOnlyBlock, "{line:?}");
+        }
+        assert_eq!(reach(&exec("git commit -m wip")), Reach::MayAllow);
     }
 
     fn every_reason() -> Vec<Option<ApprovalAskReason>> {

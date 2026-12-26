@@ -4231,13 +4231,18 @@
       "id": "automatic-check-may-allow-list",
       "section": "1.6c The automatic check in Edit and run",
       "kind": "prose",
-      "sentence": "**What it may allow.** Commands, network requests, tools of a connected server the person approved, and ordinary git work, and only when the mode itself is why the person would be asked.",
+      "sentence": "**What it may allow.** Commands, network requests, tools of a connected server the person added or approved, and ordinary git work, and only when the mode itself is why the person would be asked.",
       "implementation": ["apps/cli/src/safety/auto_review.rs#reach"],
       "proof": [
         {
           "kind": "test",
           "file": "apps/cli/src/safety/auto_review.rs",
           "name": "what_may_be_checked_is_settled_for_every_kind_and_every_reason"
+        },
+        {
+          "kind": "test",
+          "file": "apps/cli/src/mcp/consent.rs",
+          "name": "an_unapproved_project_server_is_withheld_and_an_approved_one_starts"
         }
       ]
     },
@@ -4255,6 +4260,11 @@
         },
         {
           "kind": "test",
+          "file": "apps/cli/src/safety/auto_review.rs",
+          "name": "a_push_is_seen_however_its_words_are_written"
+        },
+        {
+          "kind": "test",
           "file": "apps/cli/src/features/exec/tools/mod.rs",
           "name": "a_step_whose_text_hides_what_it_reaches_is_marked_for_the_person"
         },
@@ -4262,6 +4272,20 @@
           "kind": "test",
           "file": "apps/cli/src/features/exec/tools/bash/mod.rs",
           "name": "a_command_prompt_names_the_check_that_stopped_it"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-reads-a-push-from-the-text",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "A push is read from the text of the step, so one inside a script the step runs is seen only by the model.",
+      "implementation": ["apps/cli/src/safety/auto_review.rs#may_push"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/auto_review.rs",
+          "name": "a_push_is_seen_however_its_words_are_written"
         }
       ]
     },
@@ -4302,7 +4326,7 @@
       "id": "automatic-check-reads-no-tool-result",
       "section": "1.6c The automatic check in Edit and run",
       "kind": "prose",
-      "sentence": "It never reads a tool result, a file or a web page, because that text is written by others and could claim an approval.",
+      "sentence": "It never reads a tool result, any other file or a web page, because that text is written by others and could claim an approval.",
       "implementation": ["apps/cli/src/safety/auto_review.rs#said_in"],
       "proof": [
         {
