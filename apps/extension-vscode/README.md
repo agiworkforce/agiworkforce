@@ -83,7 +83,8 @@ commands, reads outside the workspace, files that may hold secrets, git hooks an
 MCP settings still ask first. **Plan** proposes a plan before editing, and
 **Bypass permissions** skips approval prompts only after you confirm the risk.
 Turn on `agiWorkforce.agent.requireShellApproval` to be asked before every
-command. Use the composer control or **AGI Code: Choose Agent Mode**; normal Tab
+command. A chat keeps its own mode; a new chat starts with the mode in your
+settings. Use the composer control or **AGI Code: Choose Agent Mode**; normal Tab
 and Shift+Tab focus traversal is never repurposed to change authority.
 
 **Model selection that reflects what you can actually use.**

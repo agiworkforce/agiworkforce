@@ -26,6 +26,19 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - An error in shared links, archived chats, recently deleted chats and published pages is shown in red, not in the blue of a link.
 - The workspace menu names single sign-on only once it is available.
 
+## [Unreleased, faults in VS Code], 2026-12-26
+
+### Fixed
+
+- Each chat keeps the mode it shows, and every message runs in it: one you type, one from the phone, a message you resend, a branch, a queued message and a follow-up to a running reply. Changing the mode in another chat, in another window or in the settings no longer lets an open chat edit without asking.
+- When you change the mode while a reply runs, the chat says in one line from when it counts.
+- In VS Code's own Chat view, Plan mode starts the work only when your whole answer is a go-ahead, such as "yes, go ahead" or "run the plan", and only right after a plan in that chat. "Run the tests and tell me what fails" and "Great start!" stay a plan.
+- After a chat set to "Edit automatically", the next chat has its own mode again. Choosing "Edit automatically" in one chat no longer lets new chats run commands.
+- Switching memory on or off no longer stops running replies. It takes effect when they have ended. A new CLI path, a new API endpoint and Restart Local Runtime ask first when a reply would stop, and the question says that commands running in the background stop too. A restart that waits no longer waits forever when the end of a reply gets lost.
+- Explain, Review and the other actions that send a message for you leave the message you are writing alone, with its files, mentions and pictures, also when you press Retry on them.
+- Stop gives a message back that had not started yet, with its files. Choosing a second starter on the start screen replaces the first.
+- "Bring the branch in" brings in the newer commits when the branch is already here, and says how many. A branch with commits of its own is left as it is. It also works in a clone that follows only one branch, and it says so when the cloud no longer has the branch.
+
 ## [Unreleased, new look in VS Code], 2026-12-26
 
 ### Added

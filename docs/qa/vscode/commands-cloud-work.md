@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 The commands of the Command Palette about work that runs in AGI Cloud: cloud tasks, schedules and AGI Code sessions. What only a real cloud service can show is in the last flow.
 
@@ -129,7 +129,7 @@ First run: to confirm
 | 11 | Click "Sessions" in the AGI Code view | The sheet "Sessions" | 15 s |
 | 12 | Click "Cloud" at the top of the sheet | The AGI Code session is listed with its branch | 30 s |
 | 13 | Click the row of the AGI Code session | A list titled with its name: "Transcript", and under "Actions" "Continue here", "Open on web" and "Bring the branch in" | 30 s |
-| 14 | Choose "Bring the branch in" | A note that the folder is now on that branch | 40 s |
+| 14 | Choose "Bring the branch in" | A note that the folder is now on that branch. Choosing it again later says how many new commits came from the cloud, or that the folder already has the newest one. After the branch was deleted in the cloud it says "Nothing was changed, because" the branch "was not found in the cloud." | 40 s |
 | 15 | Set up PALETTE `AGI Code: Continue in the Cloud` | A field "What should the cloud session do on" and the name of the branch | 20 s |
 | 16 | Type `QA short` | The words are in the field | 5 s |
 | 17 | Press Return | A question "Continue this work in the cloud on" the repository, with what moves and what stays, and "Continue in the cloud" | 10 s |
@@ -146,7 +146,7 @@ First run: to confirm
 | 23 | Input limits | Press Return | The field stays open and says "Describe the task to run." | 5 s |
 | 24 | Input limits | Press Escape | The field closes and nothing starts | 5 s |
 | 25 | Empty | Set up PALETTE `AGI Code: Open Cloud Task` | The command is not offered. The same holds for "AGI Code: Approve Cloud Task", "AGI Code: Reject Cloud Task", "AGI Code: Pull Cloud Task Into Workspace" and "AGI Code: Open AGI Code Session" | 5 s |
-| 26 | Error | Run `echo x \| tee -a README.md` | `x`, and the folder has a change no commit holds | 2 s |
+| 26 | Error | Run `git checkout -q - && echo x \| tee -a README.md` | `x`: the folder is back on the branch from before and has a change no commit holds | 2 s |
 | 27 | Error | Click the row of the AGI Code session in the sheet "Sessions" | The list with its actions | 30 s |
 | 28 | Error | Choose "Bring the branch in" | A question that names `README.md` and says the change can be lost, with "Switch anyway" | 20 s |
 | 29 | Error | Press Escape | The branch and the file are unchanged | 5 s |
