@@ -31,7 +31,7 @@ async function handleList(request: NextRequest) {
     // Items quote what the customer asked, so the list is a read of customer text,
     // recorded like the desk lists.
     const list = `review:${parsed.data.status}`;
-    if (shouldRecordListRead(auth.userId, list)) {
+    if (shouldRecordListRead(auth.userId, list, parsed.data)) {
       await recordAuditEvent({
         userId: auth.userId,
         eventType: 'data_accessed',

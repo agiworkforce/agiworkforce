@@ -53,8 +53,9 @@ async function handleList(request: NextRequest) {
       nextCursor: page.nextCursor,
       pollIntervalMs: POLL_MS,
     };
+    const polled = parsed.data.state === 'active' && !parsed.data.cursor;
     const list = parsed.data.state === 'active' ? 'live' : parsed.data.state;
-    if (shouldRecordListRead(auth.userId, `conversations:${list}`)) {
+    if (!polled || shouldRecordListRead(auth.userId, `conversations:${list}`, parsed.data)) {
       await recordAuditEvent({
         userId: auth.userId,
         eventType: 'data_accessed',

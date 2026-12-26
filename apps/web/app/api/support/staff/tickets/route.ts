@@ -29,7 +29,7 @@ async function handleInbox(request: NextRequest) {
 
   try {
     const page = await readDeskInbox(getNeonDb(), deskViewerOf(auth), parsed.data);
-    if (shouldRecordListRead(auth.userId, `inbox:${parsed.data.view}`)) {
+    if (shouldRecordListRead(auth.userId, `inbox:${parsed.data.view}`, parsed.data)) {
       await recordAuditEvent({
         userId: auth.userId,
         eventType: 'data_accessed',

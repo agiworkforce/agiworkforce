@@ -187,6 +187,16 @@ describe('support desk routes', () => {
     expect(mocks.recordAuditEvent).toHaveBeenCalledTimes(1);
   });
 
+  it('records each page and filter of the inbox once, however often it is polled', async () => {
+    const cursor = Buffer.from('page-two').toString('base64url');
+    for (const query of ['?view=closed', `?view=closed&cursor=${cursor}`, '?view=closed&q=ada']) {
+      mocks.recordAuditEvent.mockClear();
+      await inboxRoute(new NextRequest(`${BASE}${query}`));
+      await inboxRoute(new NextRequest(`${BASE}${query}`));
+      expect(mocks.recordAuditEvent, query).toHaveBeenCalledTimes(1);
+    }
+  });
+
   it('refuses an unknown view or filter', async () => {
     expect((await inboxRoute(new NextRequest(`${BASE}?view=everything`))).status).toBe(400);
     expect((await inboxRoute(new NextRequest(`${BASE}?sql=1`))).status).toBe(400);

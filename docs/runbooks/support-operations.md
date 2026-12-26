@@ -432,8 +432,9 @@ shows the live counts. `/operator/support` (the retired live-wait queue) redirec
   holds and re-reads the whole case only when its version or last change moved; the inbox and the
   live list poll every 15 seconds. Polling stops while the tab is in the background. Desk routes
   share the `support-desk` rate bucket (120 a minute per person, fail closed).
-- **Audit**: every full read of a case is recorded; a poll is recorded when it returns messages; a
-  list read is recorded the first time and then at most once every 5 minutes per list.
+- **Audit**: every full read of a case is recorded; a poll is recorded when it returns messages. A
+  polled list is recorded the first time each page, filter or search is read and then at most once
+  every 5 minutes; every page read under All or Finished conversations is recorded.
 
 ### Taking over and handing back
 
@@ -517,8 +518,8 @@ nobody to send to; `failed` after a provider refusal.
 **Reading a conversation without a case.** **All conversations** in the desk lists every support
 conversation, open or finished, whoever answered it, 25 at a time. Opening one shows the whole
 thread read only: nothing is taken over, and the customer sees no change. Each read writes a
-`data_accessed` row with the staff member, the conversation and its owner; the list itself is
-recorded at most once in five minutes. Read one to answer a question about it or to check the
+`data_accessed` row with the staff member, the conversation and its owner; each page of
+the list is recorded too. Read one to answer a question about it or to check the
 assistant, not to browse.
 
 ## 17. Retention

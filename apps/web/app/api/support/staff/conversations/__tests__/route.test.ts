@@ -36,6 +36,8 @@ vi.mock('@/lib/support/tickets/desk-store', async (importOriginal) => ({
   listStaffConversations: mocks.list,
 }));
 
+import { encodeDeskCursor } from '@/lib/support/tickets/desk-store';
+
 import { GET } from '../route';
 
 const URL = 'https://agiworkforce.com/api/support/staff/conversations';
@@ -92,6 +94,32 @@ describe('GET /api/support/staff/conversations', () => {
         detail: expect.objectContaining({ resourceId: state, status: 'listed' }),
       }),
     );
+  });
+
+  it('records every page of a list a specialist reads, and a polled first page once', async () => {
+    const reader = { userId: 'user_reader', staff: { kind: 'staff', role: 'support' } };
+    mocks.guard.mockResolvedValue(reader);
+    const cursor = encodeURIComponent(
+      encodeDeskCursor({
+        sortValue: '2026-12-13T10:02:00.000000Z',
+        id: '0b4a4c1e-6f3b-4c0a-9f36-6b3e1f2a7c52',
+      }),
+    );
+    for (const query of [
+      '?state=all',
+      '?state=all',
+      `?state=all&cursor=${cursor}`,
+      `?state=finished&cursor=${cursor}`,
+      `?state=active&cursor=${cursor}`,
+    ]) {
+      mocks.audit.mockClear();
+      expect((await GET(new NextRequest(`${URL}${query}`))).status).toBe(200);
+      expect(mocks.audit, query).toHaveBeenCalledTimes(1);
+    }
+    mocks.audit.mockClear();
+    await GET(new NextRequest(`${URL}?handler=ai`));
+    await GET(new NextRequest(`${URL}?handler=ai`));
+    expect(mocks.audit).toHaveBeenCalledTimes(1);
   });
 
   it('refuses an unknown filter', async () => {
