@@ -93,6 +93,7 @@ import {
   handleSaveShortcut,
   handleListShortcuts,
   claimUnownedRecordings,
+  recordingIdsHiddenFrom,
   isRecording,
   handleDeleteShortcut,
   handleUpdateShortcut,
@@ -3127,6 +3128,25 @@ async function ungroupLostComputerUseTab(tabId: number): Promise<void> {
   if (group.title === TAB_GROUP_NAME) await chrome.tabs.ungroup(tabId);
 }
 
+async function hiddenRecordingIds(): Promise<ReadonlySet<string>> {
+  return recordingIdsHiddenFrom(await shortcutAccount());
+}
+
+/** A schedule for a recording of another account carries that account's words in its name. */
+async function withoutHiddenSchedules(response: ExtensionResponse): Promise<ExtensionResponse> {
+  const { tasks } = response as { tasks?: ScheduledTask[] };
+  if (!tasks) return response;
+  const hidden = await hiddenRecordingIds();
+  return {
+    ...response,
+    tasks: tasks.filter(({ shortcutId }) => !shortcutId || !hidden.has(shortcutId)),
+  } as ExtensionResponse;
+}
+
+async function isHiddenSchedule(task: ScheduledTask | undefined): Promise<boolean> {
+  return Boolean(task?.shortcutId && (await hiddenRecordingIds()).has(task.shortcutId));
+}
+
 async function handleReplayShortcut(
   message: ReplayShortcutMessage,
   expectedOwner?: ManagedCloudOwner,
@@ -4530,6 +4550,8 @@ async function executeScheduledTask(
       return;
     }
 
+    // Its name can be private, so nobody but its account is told that it was due.
+    if (await isHiddenSchedule(task)) return;
     await notifyScheduledTaskRunning(task.name, lease.controller.signal);
     if (lease.controller.signal.aborted || !scheduledTaskExecutions.isCurrent(lease)) {
       throw new ScheduledTaskCancelledError();
@@ -7169,11 +7191,13 @@ async function handleMessageAsync(
           error: 'The Managed Cloud account changed before this schedule could be authorized.',
         } as ExtensionResponse;
       }
-      return handleCreateScheduledTask(
-        createMessage,
-        requestedOwner?.accountId,
-        requiresManagedCloud,
-        requestedOwner ? () => !isRetiredManagedCloudOwner(requestedOwner) : undefined,
+      return withoutHiddenSchedules(
+        await handleCreateScheduledTask(
+          createMessage,
+          requestedOwner?.accountId,
+          requiresManagedCloud,
+          requestedOwner ? () => !isRetiredManagedCloudOwner(requestedOwner) : undefined,
+        ),
       );
     }
 
@@ -7183,8 +7207,10 @@ async function handleMessageAsync(
       const credential = requestedOwner
         ? await getExactManagedMutationCredential(requestedOwner)
         : null;
-      return handleListScheduledTasks(
-        credential && requestedOwner ? requestedOwner.accountId : undefined,
+      return withoutHiddenSchedules(
+        await handleListScheduledTasks(
+          credential && requestedOwner ? requestedOwner.accountId : undefined,
+        ),
       );
     }
 
@@ -7200,6 +7226,8 @@ async function handleMessageAsync(
       const existing = (await loadScheduledTasks()).find(
         (task) => task.id === updateMessage.taskId,
       );
+      if (await isHiddenSchedule(existing))
+        return { success: false, error: 'Task not found for this account' } as ExtensionResponse;
       const requiresManagedCloud =
         changesExecution && existing
           ? await scheduledTaskUsesManagedCloud({ ...existing, ...updateMessage.updates })
@@ -7254,7 +7282,7 @@ async function handleMessageAsync(
           scheduledTaskExecutions.activate(updateMessage.taskId, mutationGeneration);
         }
       }
-      return response;
+      return withoutHiddenSchedules(response);
     }
 
     case 'DELETE_SCHEDULED_TASK': {
@@ -7262,6 +7290,8 @@ async function handleMessageAsync(
       const existing = (await loadScheduledTasks()).find(
         (task) => task.id === deleteMessage.taskId,
       );
+      if (await isHiddenSchedule(existing))
+        return { success: false, error: 'Task not found for this account' } as ExtensionResponse;
       const touchesManagedCloud = existing?.managedCloudAccountId !== undefined;
       const requestedOwner = touchesManagedCloud
         ? normalizeManagedCloudOwner(deleteMessage.owner)
@@ -7301,7 +7331,7 @@ async function handleMessageAsync(
           )
         : undefined;
       if (response.success && journal) await abandonScheduledTaskRun(journal, credential);
-      return response;
+      return withoutHiddenSchedules(response);
     }
 
     case 'IN_PAGE_PROMPT': {

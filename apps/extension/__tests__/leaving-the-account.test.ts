@@ -437,3 +437,66 @@ describe('the assistant on a page', () => {
     expect(harness.executeChat).toHaveBeenCalledTimes(asked);
   });
 });
+
+describe('a schedule for a recording of an account that is not signed in', () => {
+  const schedule = {
+    id: 'task_1',
+    name: 'Check my clinic results',
+    scheduleType: 'hourly',
+    enabled: true,
+    createdAt: 1,
+    shortcutId: 'sc_1',
+    createdByOrigin: '__extension_page__',
+  };
+  const recording = {
+    id: 'sc_1',
+    name: 'Clinic',
+    createdAt: 1,
+    ownerAccountId: FIRST.accountId,
+    createdByOrigin: '__extension_page__',
+    startUrl: 'https://clinic.example/',
+    actions: [{ id: '1', type: 'click', selector: '#a' }],
+  };
+  const listed = async (): Promise<unknown> =>
+    ((await dispatch({ type: 'LIST_SCHEDULED_TASKS' }))['tasks'] as unknown[]).length;
+  async function fireAlarm(): Promise<string[]> {
+    const { TASK_ALARM_PREFIX } = await import('../src/features/background/tasks');
+    for (const listener of harness.alarmListeners) listener({ name: `${TASK_ALARM_PREFIX}task_1` });
+    await pause(300);
+    return harness.notifications.create.mock.calls.map((call) =>
+      JSON.stringify((call as unknown[])[1]),
+    );
+  }
+
+  beforeEach(async () => {
+    Object.assign(harness.localStore, {
+      agi_scheduled_tasks: [schedule],
+      agi_saved_shortcuts: [recording],
+    });
+    harness.createClerkClient.mockResolvedValue(signedIn(NEXT));
+    await startWorker();
+  });
+
+  it('shows no notification, is not listed and cannot be changed or deleted', async () => {
+    expect(await fireAlarm()).toEqual([]);
+    expect(await listed()).toBe(0);
+    for (const message of [
+      { type: 'UPDATE_SCHEDULED_TASK', taskId: 'task_1', updates: { enabled: false } },
+      { type: 'DELETE_SCHEDULED_TASK', taskId: 'task_1' },
+    ])
+      expect(await dispatch(message)).toMatchObject({ success: false });
+    expect(harness.localStore['agi_scheduled_tasks']).toEqual([schedule]);
+  });
+
+  it('is back for its own account', async () => {
+    harness.createClerkClient.mockResolvedValue(signedIn(FIRST));
+    await startWorker();
+    expect(await listed()).toBe(1);
+  });
+
+  it('still reports a recording that was really deleted', async () => {
+    harness.localStore['agi_saved_shortcuts'] = [];
+    expect((await fireAlarm()).join()).toContain(schedule.name);
+    expect(await listed()).toBe(1);
+  });
+});

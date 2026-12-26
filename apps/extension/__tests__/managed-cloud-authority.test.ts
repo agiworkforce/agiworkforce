@@ -179,7 +179,7 @@ describe('Managed Cloud account/session authority', () => {
     const successfulCommit = sourceBetween(
       updateCase,
       'if (response.success && invalidatesExecution)',
-      'return response',
+      'return withoutHiddenSchedules(response)',
     );
     expect(
       successfulCommit.indexOf('await abandonScheduledTaskRun(journal, credential)'),

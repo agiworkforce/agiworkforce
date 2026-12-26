@@ -313,7 +313,8 @@ What the extension keeps for an account goes before the next one can use it.
 5. Kept on purpose, and said in the question before logging out: chats, shortcuts
    and schedules, which show again only to their own account (a saved prompt that
    is no recording belongs to the browser profile), and the choices for single
-   sites, which belong to the browser profile.
+   sites, which belong to the browser profile. A schedule for a recording of
+   another account does not run, is not listed and shows no notification.
 
 ### Automatic account-backed conversation mirroring
 
