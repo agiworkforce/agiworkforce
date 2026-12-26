@@ -368,3 +368,47 @@ export function appendToThread<TMessage extends ThreadedMessage>(
   });
   return { rows: [...rows, ...placed], activeLeafId: end };
 }
+
+/**
+ * Set on a question whose last answer a person deleted, so every reader can tell
+ * it from a question nobody ever answered. A save of the question writes its
+ * metadata whole and so drops it, which is what asking again does.
+ */
+export const ANSWER_DELETED_METADATA_KEY = 'answerDeleted';
+
+export function isAnswerDeleted(message: { metadata?: unknown } | null | undefined): boolean {
+  const metadata = message?.metadata;
+  return (
+    typeof metadata === 'object' &&
+    metadata !== null &&
+    (metadata as Record<string, unknown>)[ANSWER_DELETED_METADATA_KEY] === true
+  );
+}
+
+/**
+ * The question that has no answer left once `messageId` goes, or null when the
+ * row is no answer, its question still has another one, or there is no question.
+ *
+ * The client mirror of `markAnswerDeleted` in the messages route's thread lib. In
+ * a chat that has never branched a question is the row right before its answer.
+ */
+export function questionLeftUnanswered(
+  rows: readonly (ThreadedMessage & { role: string })[],
+  messageId: string,
+  activeLeafId: string | null | undefined,
+): string | null {
+  const thread = stampLinearParents(rows, activeLeafId);
+  const removed = thread.find((row) => row.id === messageId);
+  const parentId = removed ? parentOf(removed) : null;
+  if (removed?.role !== 'assistant' || parentId === null) return null;
+  if (thread.find((row) => row.id === parentId)?.role !== 'user') return null;
+  const stillAnswered = thread.some((row) => {
+    const heldBy = parentOf(row);
+    return (
+      row.role === 'assistant' &&
+      row.id !== messageId &&
+      (heldBy === parentId || heldBy === messageId)
+    );
+  });
+  return stillAnswered ? null : parentId;
+}

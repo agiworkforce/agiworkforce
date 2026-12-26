@@ -330,6 +330,32 @@ describe('useChatStream, variant-aware context assembly', () => {
       expect(useChatStore.getState().activeLeafByConversation[CONVERSATION.id] ?? null).toBeNull();
     });
 
+    it('asks a question again without the mark its deleted answer left', async () => {
+      seedBranchedConversation(USER_TWO);
+      useChatStore
+        .getState()
+        .updateMessage(USER_TWO, { metadata: { answerDeleted: true } }, CONVERSATION.id);
+      const captured = captureRequests();
+
+      const { result } = renderHook(() => useChatStream());
+      await act(async () => {
+        await result.current.sendMessage('and its population', {
+          conversationId: CONVERSATION.id,
+          regenerateParentMessageId: USER_TWO,
+          assistantMessageId: NEW_ASSISTANT,
+        });
+      });
+
+      const saved = messageWrites(captured).find((body) => body['id'] === USER_TWO);
+      expect(saved).toMatchObject({ role: 'user', content: 'and its population', metadata: {} });
+      expect(captured.findIndex((call) => call.body === saved)).toBeLessThan(
+        captured.findIndex((call) => isCompletionsTurn(call.url)),
+      );
+      const question = useChatStore.getState().messages.find((row) => row.id === USER_TWO);
+      expect(question?.metadata).not.toHaveProperty('answerDeleted');
+      expect(useChatStore.getState().messages.at(-1)?.id).toBe(NEW_ASSISTANT);
+    });
+
     it('takes the placeholder back out and restores the path when nothing streams', async () => {
       seedBranchedConversation(ANSWER_ONE);
       vi.mocked(fetch).mockImplementation(async (input) => {

@@ -5,6 +5,7 @@ import {
   compareThreadOrder,
   deepestDescendant,
   linearTail,
+  questionLeftUnanswered,
   resolveLeafForSibling,
   resolveSurvivingLeaf,
   resolveVisibleThread,
@@ -412,6 +413,39 @@ describe('appendToThread', () => {
 
     expect(next.rows.every((row) => row.parentId === undefined)).toBe(true);
     expect(next.activeLeafId).toBeNull();
+  });
+});
+
+describe('questionLeftUnanswered', () => {
+  const linear = () => [
+    message('u1'),
+    message('a1', { minute: 1, role: 'assistant' }),
+    message('u2', { minute: 2 }),
+    message('a2', { minute: 3, role: 'assistant' }),
+  ];
+
+  it('names the question right before the answer in a chat that never branched', () => {
+    expect(questionLeftUnanswered(linear(), 'a1', null)).toBe('u1');
+    expect(questionLeftUnanswered(linear(), 'a2', null)).toBe('u2');
+  });
+
+  it('names nothing while the question has another answer', () => {
+    expect(questionLeftUnanswered(threadedRows(), 'a2', 'a2')).toBeNull();
+    expect(
+      questionLeftUnanswered(
+        [...linear(), message('a2 again', { minute: 4, role: 'assistant' })],
+        'a2',
+        null,
+      ),
+    ).toBeNull();
+  });
+
+  it('names the question once its last answer goes, whatever hung under that answer', () => {
+    expect(questionLeftUnanswered(threadedRows(), 'a1', 'a2')).toBe('u1');
+  });
+
+  it('names nothing when a question is deleted', () => {
+    expect(questionLeftUnanswered(linear(), 'u2', null)).toBeNull();
   });
 });
 

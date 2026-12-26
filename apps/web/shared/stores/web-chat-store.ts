@@ -65,7 +65,9 @@ import type {
   AgiWorkPlanStep,
 } from '@/features/chat/utils/agiwork-plan';
 import {
+  ANSWER_DELETED_METADATA_KEY,
   appendToThread,
+  questionLeftUnanswered,
   resolveLeafForSibling,
   resolveSurvivingLeaf,
   resolveVisibleThread,
@@ -255,6 +257,8 @@ export interface GeneratedFileMetadataEntry {
 }
 
 export interface MessageMetadata {
+  /** On a question whose last answer was deleted, so it does not read as one never answered. */
+  answerDeleted?: boolean;
   contentSaveConflict?: boolean;
   assistantContentEdit?: string;
   /** The model id the composer asked for, so a reloaded turn still says Auto picked its answer. */
@@ -1257,6 +1261,22 @@ function writeThread(
   };
 }
 
+/** Says on the question a deleted answer leaves behind that the answer was deleted. */
+function withAnswerDeleted(
+  rows: Message[],
+  answerId: string,
+  readerLeafId: string | null,
+): Message[] {
+  const questionId = questionLeftUnanswered(rows, answerId, readerLeafId);
+  return questionId === null
+    ? rows
+    : rows.map((row) =>
+        row.id === questionId
+          ? { ...row, metadata: { ...row.metadata, [ANSWER_DELETED_METADATA_KEY]: true } }
+          : row,
+      );
+}
+
 /** Apply `mapper` to one conversation's transcript (active one when unscoped). */
 function updateConversationMessages(
   state: MessageStateSlice,
@@ -1738,20 +1758,25 @@ export const useChatStore = create<ChatState>()(
               const target = rows.find((m) => m.id === id);
               if (!target) return {};
               const parentId = target.parentId ?? null;
-              const spliced = rows.map((m) =>
+              let leafId = state.activeLeafByConversation[key] ?? null;
+              const spliced = withAnswerDeleted(rows, id, leafId).map((m) =>
                 (m.parentId ?? null) === id ? { ...m, parentId } : m,
               );
-              let leafId = state.activeLeafByConversation[key] ?? null;
               if (leafId === id) {
                 leafId =
                   serverLeafId === undefined ? resolveSurvivingLeaf(spliced, id) : serverLeafId;
               }
-              return writeThread(
-                state,
-                key,
-                spliced.filter((m) => m.id !== id),
-                leafId,
-              );
+              const shown = key === conversationKey(state.activeConversationId);
+              return {
+                ...writeThread(
+                  state,
+                  key,
+                  spliced.filter((m) => m.id !== id),
+                  leafId,
+                ),
+                // The failure this answer ended on leaves with it.
+                ...(target.error && shown ? { error: null } : {}),
+              };
             },
             undefined,
             'chat/deleteMessage',
@@ -1768,7 +1793,7 @@ export const useChatStore = create<ChatState>()(
               return writeThread(
                 state,
                 key,
-                rows.filter((m) => !doomed.has(m.id)),
+                withAnswerDeleted(rows, id, readerLeafId).filter((m) => !doomed.has(m.id)),
                 readerLeafId !== null && !doomed.has(readerLeafId) ? readerLeafId : leafId,
               );
             },

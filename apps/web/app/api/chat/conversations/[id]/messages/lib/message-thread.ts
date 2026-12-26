@@ -2,10 +2,12 @@ import 'server-only';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import {
+  ANSWER_DELETED_METADATA_KEY,
   MANAGED_CLOUD_MESSAGE_SUBTREE_PARAM,
   MANAGED_CLOUD_MESSAGE_SUBTREE_VALUE,
 } from '@agiworkforce/cloud-contracts';
 import { createError } from '@/lib/errors';
+import { mergeJsonbObjectSql } from '@/lib/server/jsonb-object-merge';
 import { withServerOwnedMetadataKeptSql } from '@/lib/server/server-owned-message-metadata';
 import { legalHoldExclusion, refuseHeldDeletion } from '@/lib/services/legal-hold-gate';
 import { ASSISTANT_CONTENT_EDIT_METADATA_KEY } from '@agiworkforce/cloud-contracts';
@@ -368,6 +370,92 @@ export async function resolveSurvivingLeaf(
   );
 
   return deepest?.id ?? sibling.id;
+}
+
+/**
+ * Says on a question that its last answer was deleted, so no reader takes it for
+ * one the model never answered. The server twin of `questionLeftUnanswered`: a
+ * question is its answer's parent, or in a chat that has never branched the live
+ * row right before it. Runs while the answer is still a row, after its children
+ * were handed on.
+ */
+const MARK_ANSWER_DELETED_SQL = `
+  with answer as (
+    select id, parent_id, created_at
+      from web_messages
+     where id = $2 and conversation_id = $1 and role = 'assistant'
+  ), question as (
+    select before.id, before.role, before.created_at, answer.parent_id is null as linear
+      from answer
+      join web_messages as before
+        on before.conversation_id = $1
+       and before.deleted_at is null
+       and case when answer.parent_id is not null then before.id = answer.parent_id
+             else (before.created_at, before.id) < (answer.created_at, answer.id)
+              and not exists (
+                select 1 from web_messages where conversation_id = $1 and parent_id is not null
+              ) end
+     order by before.created_at desc, before.id desc
+     limit 1
+  )
+  update web_messages as message
+     set metadata = ${mergeJsonbObjectSql(
+       'message.metadata',
+       `'{"${ANSWER_DELETED_METADATA_KEY}": true}'::jsonb`,
+     )}
+    from question
+   where message.id = question.id
+     and question.role = 'user'
+     and not exists (
+       select 1
+         from web_messages as other
+        where other.conversation_id = $1
+          and other.deleted_at is null
+          and other.role = 'assistant'
+          and other.id <> $2
+          and case when question.linear then other.id = (
+                select following.id
+                  from web_messages as following
+                 where following.conversation_id = $1
+                   and following.deleted_at is null
+                   and following.id <> $2
+                   and (following.created_at, following.id) > (question.created_at, question.id)
+                 order by following.created_at, following.id
+                 limit 1
+              ) else other.parent_id = question.id end
+     )`;
+
+export async function markAnswerDeleted(
+  tx: DatabaseAdapter,
+  conversationId: string,
+  answerId: string,
+): Promise<void> {
+  await tx.execute(MARK_ANSWER_DELETED_SQL, [conversationId, answerId]);
+}
+
+/**
+ * Takes one message out of its thread: its children close up around it, a reader
+ * standing on it moves to the newest version left beside it, and a question left
+ * without an answer says so. The row itself is still there for the caller to
+ * delete. Returns where the reader went, or undefined when they did not move.
+ */
+export async function detachMessage(
+  tx: DatabaseAdapter,
+  scope: ThreadScope,
+  target: { id: string; parent_id: string | null },
+  readerLeafId: string | null,
+): Promise<string | null | undefined> {
+  await spliceMessageChildren(tx, scope.conversationId, target.id, target.parent_id);
+  await markAnswerDeleted(tx, scope.conversationId, target.id);
+  if (readerLeafId !== target.id) return undefined;
+  const survivingLeafId = await resolveSurvivingLeaf(
+    tx,
+    scope.conversationId,
+    target.id,
+    target.parent_id,
+  );
+  await setActiveLeaf(tx, scope, survivingLeafId);
+  return survivingLeafId;
 }
 
 // A short count means the statement declined a row, which can only be a hold,

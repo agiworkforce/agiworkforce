@@ -26,10 +26,11 @@ import {
 import {
   collectSubtree,
   deleteMessages,
+  detachMessage,
   lockConversationThread,
+  markAnswerDeleted,
   resolveSurvivingLeaf,
   setActiveLeaf,
-  spliceMessageChildren,
   wantsSubtreeDelete,
 } from '../lib/message-thread';
 import { mergeJsonbObjectSql } from '@/lib/server/jsonb-object-merge';
@@ -285,16 +286,12 @@ async function handleDeleteMessage(request: NextRequest, context: RouteContext) 
         movedLeafId = await resolveSurvivingLeaf(tx, conversationId, messageId, target.parent_id);
         await setActiveLeaf(tx, threadScope, movedLeafId);
       }
+      await markAnswerDeleted(tx, conversationId, messageId);
       await deleteMessages(tx, conversationId, doomed, threadScope);
       return movedLeafId;
     }
 
-    await spliceMessageChildren(tx, conversationId, messageId, target.parent_id);
-    let movedLeafId: string | null | undefined;
-    if (readerLeafId === messageId) {
-      movedLeafId = await resolveSurvivingLeaf(tx, conversationId, messageId, target.parent_id);
-      await setActiveLeaf(tx, threadScope, movedLeafId);
-    }
+    const movedLeafId = await detachMessage(tx, threadScope, target, readerLeafId);
     await deleteMessages(tx, conversationId, [messageId], threadScope);
     return movedLeafId;
   });

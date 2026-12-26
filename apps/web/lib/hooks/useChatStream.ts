@@ -245,6 +245,7 @@ import { settingsSectionPath } from '@/features/settings/lib/web-settings-sectio
 import { surfaceUsageCreditsNotice } from '@/features/billing/lib/usage-credits-notice';
 import { deriveAgentActivityLabel, extractToolActivityArgument } from './agentActivityLabel';
 import {
+  isAnswerDeleted,
   isUnbranchedThread,
   linearTail,
   resolveVisibleThread,
@@ -1003,6 +1004,15 @@ function regenerateCreatesSibling(conversationId: string, parentMessageId: strin
   const rows = readConversationRows(conversationId);
   const stamped = stampLinearParents(rows, readActiveLeaf(conversationId));
   return stamped.some((row) => row.parentId === parentMessageId);
+}
+
+/** Drops the mark a deleted answer left on its question, and returns the row when it had one. */
+function takeAnswerDeletedMark(conversationId: string, questionId: string): Message | null {
+  const question = readConversationRows(conversationId).find((row) => row.id === questionId);
+  if (!question || !isAnswerDeleted(question)) return null;
+  const { answerDeleted: _asked, ...metadata } = question.metadata ?? {};
+  useChatStore.getState().updateMessage(questionId, { metadata }, conversationId);
+  return { ...question, metadata };
 }
 
 /** An answer always hangs off the question it answers, once there is a tree. */
@@ -4979,6 +4989,10 @@ export function useChatStream(
           useChatStore.getState().setActiveLeaf(conversationId, userMessageId);
         }
       }
+      // A question whose answer was deleted is asked again, so it can go unanswered again.
+      const reaskedQuestion = regenerateParentId
+        ? takeAnswerDeletedMark(conversationId, regenerateParentId)
+        : null;
 
       const assistantMessageId = resolveClientMessageId(options.assistantMessageId);
       const request = beginConversationRequest(conversationId, assistantMessageId);
@@ -5208,6 +5222,19 @@ export function useChatStream(
             [userMessageId, assistantMessageId],
             getAuthToken,
           );
+        }
+
+        if (reaskedQuestion && !isTemporaryConversation) {
+          await saveMessageToDb(
+            conversationId,
+            {
+              id: reaskedQuestion.id,
+              role: 'user',
+              content: reaskedQuestion.content,
+              metadata: reaskedQuestion.metadata,
+            },
+            getAuthToken,
+          ).catch((err) => notifyPersistenceFailure('user', err));
         }
 
         for (;;) {

@@ -126,6 +126,39 @@ describe('web chat store, message thread', () => {
     expect(selectActiveLeafId(CONVERSATION_ID)(useChatStore.getState())).toBeNull();
   });
 
+  it('says on a question that its last answer was deleted, and forgets how that answer failed', () => {
+    const store = useChatStore.getState();
+    store.setActiveConversationWithMessages(CONVERSATION_ID, [
+      ...linearRows().slice(0, 3),
+      { ...message('a2', { minute: 3, role: 'assistant' }), error: true },
+    ]);
+    store.setError('The model failed.', CONVERSATION_ID);
+    store.deleteMessage('a2', CONVERSATION_ID);
+
+    const [question, , last] = useChatStore.getState().messages;
+    expect(last).toMatchObject({ id: 'u2', metadata: { answerDeleted: true } });
+    expect(question?.metadata).toBeUndefined();
+    expect(useChatStore.getState().error).toBeNull();
+  });
+
+  it('says nothing on a question that still has another answer', () => {
+    const store = useChatStore.getState();
+    store.setActiveConversationWithMessages(
+      CONVERSATION_ID,
+      [
+        message('u1', { parentId: null, minute: 0 }),
+        message('a1', { parentId: 'u1', minute: 1, role: 'assistant' }),
+        message('a1b', { parentId: 'u1', minute: 2, role: 'assistant' }),
+      ],
+      'a1b',
+    );
+    store.deleteMessageSubtree('a1b', 'a1', CONVERSATION_ID);
+    expect(useChatStore.getState().messages[0]?.metadata).toBeUndefined();
+
+    store.deleteMessage('a1', CONVERSATION_ID, 'u1');
+    expect(useChatStore.getState().messages[0]?.metadata).toEqual({ answerDeleted: true });
+  });
+
   it('swaps the visible path when the leaf moves to the other variant', () => {
     const store = useChatStore.getState();
     store.setActiveConversationWithMessages(
