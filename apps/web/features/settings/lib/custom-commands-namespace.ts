@@ -5,7 +5,9 @@ export const CUSTOM_COMMANDS_NAMESPACE = 'custom_commands';
 
 // A save replaces whole keys of this namespace, so each command has its own: of two open pages the
 // later save must not undo the other. Null is a removed command. `commands` is the whole list that
-// accounts saved before; it is only read, and an entry is newer than its place on that list.
+// accounts saved before; pages only read it, and an entry is newer than its place on that list. The
+// server folds it into entries at the first save (`settledCustomCommands`) and leaves it empty, which
+// still tells an account that keeps no command from one that was never asked.
 const COMMAND = 'command.';
 
 export interface CustomCommandsNamespace {
@@ -49,6 +51,26 @@ export function readAccountCustomCommands(
   });
   const added = [...entries.values()].filter((command) => command !== null);
   return [...own, ...added.sort((a, b) => (a.id < b.id ? -1 : 1))];
+}
+
+/**
+ * What the server keeps after a save: every command as its own entry, and nothing of a removed one,
+ * neither its text on the old list nor a null in its place. A namespace with an entry this build
+ * cannot read is kept as it is.
+ */
+export function settledCustomCommands(stored: CustomCommandsNamespace): CustomCommandsNamespace {
+  const commands = readAccountCustomCommands(stored);
+  const unreadable = Object.entries(stored).some(
+    ([key, value]) =>
+      key.startsWith(COMMAND) &&
+      value !== null &&
+      !(isCustomCommand(value) && COMMAND + value.id === key),
+  );
+  if (commands === null || unreadable) return stored;
+  return {
+    commands: [],
+    ...Object.fromEntries(commands.map((command) => [COMMAND + command.id, command])),
+  };
 }
 
 /** What to save so the account holds `next`: only the commands that differ, null for a removed one. */

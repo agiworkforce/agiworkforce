@@ -28,6 +28,10 @@ import { hasInvalidModelImprovementConsent } from '@/lib/server/model-improvemen
 import { SKILL_SETTINGS_NAMESPACE } from '@/lib/services/skill-install-service';
 import { serializeUserSettings } from '@/lib/services/user-settings-payload';
 import { autonomousToolApprovalsAvailable } from '@/app/api/llm/v1/chat/completions/lib/tool-approval-policy';
+import {
+  CUSTOM_COMMANDS_NAMESPACE,
+  settledCustomCommands,
+} from '@/features/settings/lib/custom-commands-namespace';
 import { TOOL_APPROVAL_PREFERENCE_NAMESPACE } from '@shared/types/toolApprovalPolicy';
 
 const SettingsPatchSchema = z.object({
@@ -61,6 +65,15 @@ function namespaceObject(settings: Record<string, unknown>, namespace: string) {
   return value && typeof value === 'object' && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : {};
+}
+
+function patchedNamespace(
+  current: Record<string, unknown>,
+  namespace: string,
+  patch: Record<string, unknown>,
+): Record<string, unknown> {
+  const merged = { ...namespaceObject(current, namespace), ...patch };
+  return namespace === CUSTOM_COMMANDS_NAMESPACE ? { ...settledCustomCommands(merged) } : merged;
 }
 
 const CAPABILITIES_NAMESPACE = 'capabilities';
@@ -151,7 +164,7 @@ function validatedSettingsDelta(
   let delta: Record<string, unknown> = parsed.namespace
     ? {
         [parsed.namespace]: parsed.patch
-          ? { ...namespaceObject(current, parsed.namespace), ...parsed.patch }
+          ? patchedNamespace(current, parsed.namespace, parsed.patch)
           : (parsed.value ?? parsed.settings ?? {}),
       }
     : (parsed.settings ?? {});

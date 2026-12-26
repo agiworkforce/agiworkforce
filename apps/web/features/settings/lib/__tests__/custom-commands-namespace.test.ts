@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   customCommandsDelta,
   readAccountCustomCommands,
+  settledCustomCommands,
 } from '@/features/settings/lib/custom-commands-namespace';
 
 const command = (id: string, name = id) => ({ id, name, description: '', template: name });
@@ -35,6 +36,26 @@ describe('custom commands on the account', () => {
         'command.b': command('other'),
       }),
     ).toEqual([command('a')]);
+  });
+
+  it('keeps nothing of a removed command once the account settles a save', () => {
+    const settled = settledCustomCommands({
+      commands: [command('a', 'secret prompt'), command('b')],
+      'command.a': null,
+      'command.c': command('c'),
+    });
+
+    expect(settled).toEqual({ commands: [], 'command.b': command('b'), 'command.c': command('c') });
+    expect(readAccountCustomCommands(settled)).toEqual([command('b'), command('c')]);
+    expect(settledCustomCommands({ ...settled, 'command.b': null, 'command.c': null })).toEqual({
+      commands: [],
+    });
+  });
+
+  it('settles nothing it cannot read', () => {
+    const stored = { commands: [command('a')], 'command.a': { id: 'a' } };
+    expect(settledCustomCommands(stored)).toBe(stored);
+    expect(settledCustomCommands({})).toEqual({});
   });
 
   it('saves only what differs', () => {
