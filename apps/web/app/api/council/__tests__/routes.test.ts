@@ -46,11 +46,17 @@ type AdultEligibilityGateModule = typeof import('@/lib/server/adult-eligibility-
 type StartModule = typeof import('@/lib/council/start');
 type ViewModule = typeof import('@/lib/council/view');
 
+type RlsDbModule = typeof import('@/lib/server/rls-db');
+type AdvanceModule = typeof import('@/lib/council/advance');
+
 vi.mock('@/lib/rate-limit', async (importOriginal) => ({
   ...(await importOriginal<RateLimitModule>()),
   withRateLimit: mocks.limited,
 }));
-vi.mock('@/lib/server/rls-db', () => ({ getUserScopedDb: mocks.scoped }));
+vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
+  ...(await importOriginal<RlsDbModule>()),
+  getUserScopedDb: mocks.scoped,
+}));
 vi.mock('@/lib/csrf', async (importOriginal) => ({
   ...(await importOriginal<CsrfModule>()),
   requireCsrfToken: mocks.csrf,
@@ -85,7 +91,10 @@ vi.mock('@/lib/council/store', async (actual) => ({
   loadCouncil: mocks.load,
   readCouncilRevision: mocks.revision,
 }));
-vi.mock('@/lib/council/advance', () => ({ reconcileCouncil: mocks.reconcile }));
+vi.mock('@/lib/council/advance', async (importOriginal) => ({
+  ...(await importOriginal<AdvanceModule>()),
+  reconcileCouncil: mocks.reconcile,
+}));
 vi.mock('@/lib/council/view', async (importOriginal) => ({
   ...(await importOriginal<ViewModule>()),
   viewCouncil: mocks.view,

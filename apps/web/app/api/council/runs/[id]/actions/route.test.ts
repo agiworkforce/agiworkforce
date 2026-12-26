@@ -19,11 +19,16 @@ type CsrfModule = typeof import('@/lib/csrf');
 type AdultEligibilityGateModule = typeof import('@/lib/server/adult-eligibility-gate');
 type ViewModule = typeof import('@/lib/council/view');
 
+type RlsDbModule = typeof import('@/lib/server/rls-db');
+
 vi.mock('@/lib/rate-limit', async (importOriginal) => ({
   ...(await importOriginal<RateLimitModule>()),
   withRateLimit: vi.fn(async () => null),
 }));
-vi.mock('@/lib/server/rls-db', () => ({ getUserScopedDb: mocks.scoped }));
+vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
+  ...(await importOriginal<RlsDbModule>()),
+  getUserScopedDb: mocks.scoped,
+}));
 vi.mock('@/lib/csrf', async (importOriginal) => ({
   ...(await importOriginal<CsrfModule>()),
   requireCsrfToken: vi.fn(async () => null),

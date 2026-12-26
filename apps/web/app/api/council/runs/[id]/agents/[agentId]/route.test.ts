@@ -9,11 +9,14 @@ const db = vi.hoisted(() => ({ role: 'the caller’s own' }));
 type RateLimitModule = typeof import('@/lib/rate-limit');
 type ViewModule = typeof import('@/lib/council/view');
 
+type RlsDbModule = typeof import('@/lib/server/rls-db');
+
 vi.mock('@/lib/rate-limit', async (importOriginal) => ({
   ...(await importOriginal<RateLimitModule>()),
   withRateLimit: vi.fn(async () => null),
 }));
-vi.mock('@/lib/server/rls-db', () => ({
+vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
+  ...(await importOriginal<RlsDbModule>()),
   getUserScopedDb: vi.fn(async () => ({ db, userId: 'user_2', organizationId: 'org' })),
 }));
 vi.mock('@/lib/council/store', async (actual) => ({

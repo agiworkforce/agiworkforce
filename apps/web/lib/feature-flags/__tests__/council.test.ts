@@ -14,16 +14,25 @@ const store = vi.hoisted(() => ({
 const settings = vi.hoisted(() => ({ plans: [] as readonly string[] }));
 const neonQuery = vi.hoisted(() => vi.fn());
 
+type LoggerModule = typeof import('@/lib/logger');
+type NeonDbModule = typeof import('@/lib/server/neon-db');
+type SettingsRegistryModule = typeof import('@/lib/server/settings-registry');
+
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<LoggerModule>()),
   logger: { debug: vi.fn(), error: vi.fn(), info: vi.fn(), warn: vi.fn() },
 }));
-vi.mock('@/lib/server/neon-db', () => ({ getNeonDb: () => ({ query: neonQuery }) }));
+vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
+  ...(await importOriginal<NeonDbModule>()),
+  getNeonDb: () => ({ query: neonQuery }),
+}));
 vi.mock('../flag-store', async (importOriginal) => ({
   ...(await importOriginal<FlagStoreModule>()),
   ...store,
 }));
-vi.mock('@/lib/server/settings-registry', () => ({
+vi.mock('@/lib/server/settings-registry', async (importOriginal) => ({
+  ...(await importOriginal<SettingsRegistryModule>()),
   readSetting: vi.fn(async (key: string) => {
     if (key !== 'council_plans') throw new Error(`unexpected setting ${key}`);
     return settings.plans;

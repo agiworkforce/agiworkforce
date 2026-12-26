@@ -191,6 +191,7 @@ vi.mock('@/lib/services/entitlement-resolution', () => ({
 vi.mock('@/lib/services/managed-compute-access', () => ({
   evaluateManagedComputeSubscriptionAccess: vi.fn(),
   evaluateManagedComputeWorkspaceAccess: vi.fn(),
+  scopedRequestForOrganization: vi.fn(),
   evaluateManagedComputeAccess: mocks.evaluateManagedComputeAccess,
   buildManagedComputeAccessGateResponse: mocks.buildManagedComputeAccessGateResponse,
 }));
