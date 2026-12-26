@@ -91,8 +91,18 @@ export function noteIdleLimit(ownerId: string, sessionId: string | null, minutes
 }
 
 export function noteIdleLimitPassed(ownerId: string, sessionId: string | null): void {
-  const minutes = readIdleLimit(ownerId);
-  writeStoredLimit(ownerId, { sessionId, minutes, passed: true });
+  const stored = readStoredLimit(ownerId);
+  writeStoredLimit(ownerId, {
+    // Before the identity SDK has loaded, nobody can name the session.
+    sessionId: sessionId ?? stored?.sessionId ?? null,
+    minutes: stored?.minutes ?? SESSION_TIMEOUT_OFF,
+    passed: true,
+  });
+}
+
+/** The session that what is kept for this account belongs to, if anything is kept. */
+export function idleRecordSessionId(ownerId: string): string | null {
+  return readStoredLimit(ownerId)?.sessionId ?? null;
 }
 
 /** Whether nobody has used this account for its limit, from what is on this phone alone. */
@@ -114,6 +124,12 @@ function isOfEarlierSession(stored: StoredLimit, sessionId: string | null): bool
 export function dropIdleRecordOfEarlierSession(ownerId: string, sessionId: string | null): void {
   const stored = readStoredLimit(ownerId);
   if (stored && isOfEarlierSession(stored, sessionId)) forgetIdleRecord(ownerId);
+}
+
+/** These sessions are over, so nothing is left to hide or to measure for them. */
+export function forgetIdleRecordOfSessions(ownerId: string, sessionIds: readonly string[]): void {
+  const sessionId = idleRecordSessionId(ownerId);
+  if (sessionId === null || sessionIds.includes(sessionId)) forgetIdleRecord(ownerId);
 }
 
 export function forgetIdleRecord(ownerId: string): void {

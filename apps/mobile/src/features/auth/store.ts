@@ -44,6 +44,7 @@ import {
   type PushSessionEnding,
   type SignOutCredential,
 } from '@/src/features/auth/services/pushTokenAccountLifecycle';
+import { forgetIdleRecordOfSessions } from '@/src/features/auth/services/sessionIdleLimit';
 import {
   captureAskIntentForSignOut,
   restoreAskIntentAfterCapture,
@@ -194,6 +195,19 @@ function describeLeaving(
   };
 }
 
+/**
+ * No log out holds this phone off the account any more. It registers again if the account is on
+ * screen, and somebody else who is on screen by now keeps their own registration.
+ */
+async function letPushComeBack({ ownerId }: Leaving, held: Promise<void>): Promise<void> {
+  const heldFor = readPendingSignOut()?.ownerId ?? ownerId;
+  endPendingSignOut();
+  await resumePushAfterSignOut(
+    held,
+    () => heldFor !== null && useAuthStore.getState().clerkUserId === heldFor,
+  );
+}
+
 let running: { sessionIds: readonly string[]; end: Promise<void> } | null = null;
 let stopAsking: (() => void) | null = null;
 let unfinishedSignOut: (() => Promise<void>) | null = null;
@@ -250,8 +264,7 @@ async function attemptToLeave(set: SetAuthState, leaving: Leaving): Promise<void
     } else {
       unfinishedSignOut = () => leave(set, leaving);
       if (alive || !clerk) {
-        endPendingSignOut();
-        void resumePushAfterSignOut(push, held);
+        void letPushComeBack(leaving, held);
       } else {
         askUntilKnown(set, clerk, leaving, proof, held);
       }
@@ -272,11 +285,13 @@ async function finishLeaving(
 ): Promise<void> {
   const { sessionIds, everyAccount, unsentWork } = leaving;
   unfinishedSignOut = null;
+  if (leaving.ownerId !== null) forgetIdleRecordOfSessions(leaving.ownerId, sessionIds);
   const shown = clerk ? activeDeviceSessionId(clerk) : null;
   if (clerk && shown !== null && !sessionIds.includes(shown)) {
-    // Somebody else is on screen: only the list of accounts changes.
+    // Somebody else is on screen, or the same account signed in anew: only the list of accounts
+    // changes.
     await forgetClerkSessions(clerk, client, sessionIds);
-    endPendingSignOut();
+    await letPushComeBack(leaving, Promise.resolve());
     return;
   }
 
@@ -359,8 +374,7 @@ function askUntilKnown(
     }
     stop();
     if (state.is === 'alive') {
-      endPendingSignOut();
-      await resumePushAfterSignOut(proof.push, held);
+      await letPushComeBack(leaving, held);
       return;
     }
     await finishLeaving(set, clerk, leaving, state.client, proof);

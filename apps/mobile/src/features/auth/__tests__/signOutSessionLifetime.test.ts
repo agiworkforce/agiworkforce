@@ -3,6 +3,7 @@
  * what stays and what goes with no connection, without our own server, with a lost or a late answer,
  * with several accounts, and when the app was closed in the middle.
  */
+import { act, renderHook } from '@testing-library/react-native';
 import {
   fakeSignInService,
   loadInstalledClerk,
@@ -14,6 +15,7 @@ const mockStorage = new Map<string, string>();
 const mockSdk: { clerk: InstalledClerk | null } = { clerk: null };
 const mockOurServer = jest.fn();
 const mockStopPush = jest.fn(async () => undefined);
+const mockRegisterPush = jest.fn(async (_account: unknown) => 'expo-push-token');
 const mockClearAccount = jest.fn();
 const mockRevokeSiri = jest.fn(async (..._args: unknown[]) => undefined);
 
@@ -31,6 +33,8 @@ jest.mock('@/services/secureFetch', () => ({
 }));
 jest.mock('@/services/notifications', () => ({
   stopPushDeliveryToThisDevice: () => mockStopPush(),
+  registerForPushNotifications: (account: unknown) => mockRegisterPush(account),
+  setPushAccountContext: jest.fn(),
 }));
 jest.mock('@/src/features/auth/services/cloudAccountTeardown', () => ({
   clearLocalCloudAccountState: (...args: unknown[]) => mockClearAccount(...args),
@@ -63,6 +67,12 @@ import {
   readPendingSignOut,
   settlePendingSignOutOf,
 } from '@/src/features/auth/services/pendingSignOut';
+import {
+  idleLimitHasPassed,
+  noteIdleLimit,
+  noteIdleLimitPassed,
+} from '@/src/features/auth/services/sessionIdleLimit';
+import { usePushTokenAccountRegistration } from '@/src/features/auth/hooks/usePushTokenAccountRegistration';
 import { useAuthStore } from '@/src/features/auth/store';
 
 const A = { id: 'sess_a', userId: 'user_a' };
@@ -409,6 +419,126 @@ describe('an app closed in the middle of a log out', () => {
     useAuthStore.getState().settleInterruptedSignOut();
     await jest.advanceTimersByTimeAsync(1_000);
     expectGone(A);
+  });
+});
+
+describe('notifications of the account, with the registration the root layout runs', () => {
+  const PENDING_KEY = 'sign-out.pending:v1';
+  const pendingOf = ({ id, userId }: typeof A) =>
+    JSON.stringify({ sessionIds: [id], ownerId: userId, keepUnsentWork: false });
+
+  function rootLayoutRegistration() {
+    return renderHook(
+      ({ isCloud }: { isCloud: boolean }) => {
+        const isClerkSignedIn = useAuthStore((state) => state.isClerkSignedIn);
+        const clerkUserId = useAuthStore((state) => state.clerkUserId);
+        usePushTokenAccountRegistration({
+          isClerkSignedIn,
+          clerkUserId,
+          isCloud,
+          isInitialized: true,
+        });
+      },
+      { initialProps: { isCloud: true } },
+    );
+  }
+
+  const later = (ms: number) => act(async () => void (await jest.advanceTimersByTimeAsync(ms)));
+
+  it('stay off while nobody can say, also after a switch to Local and back', async () => {
+    await signedIn(A);
+    const layout = rootLayoutRegistration();
+    await later(1_000);
+    expect(mockRegisterPush).toHaveBeenCalledTimes(1);
+    mockRegisterPush.mockClear();
+
+    service.be('loses-answers');
+    const leaving = useAuthStore
+      .getState()
+      .signOut()
+      .catch((error: Error) => error);
+    await later(20_000);
+    expect(await leaving).toBeInstanceOf(Error);
+
+    layout.rerender({ isCloud: false });
+    await later(1_000);
+    layout.rerender({ isCloud: true });
+    usePushRegistrationRequestStore.setState(({ generation }) => ({ generation: generation + 1 }));
+    await later(1_000);
+    expect(mockRegisterPush).not.toHaveBeenCalled();
+    expect(pendingPushDeviceReleases()).toEqual([A.userId]);
+  });
+
+  it('come back by themselves after a switch to Local and back once the session is known to be alive', async () => {
+    await signedIn(A);
+    const layout = rootLayoutRegistration();
+    await later(1_000);
+    mockRegisterPush.mockClear();
+    service.be('offline');
+    void useAuthStore
+      .getState()
+      .signOut()
+      .catch(() => undefined);
+    await later(20_000);
+    layout.rerender({ isCloud: false });
+    await later(1_000);
+    layout.rerender({ isCloud: true });
+    await later(1_000);
+    expect(mockRegisterPush).not.toHaveBeenCalled();
+
+    service.be('answers');
+    await later(LONG_AFTER_EVERY_DEADLINE_MS);
+    expect(mockRegisterPush).toHaveBeenCalledTimes(1);
+    expect(pendingPushDeviceReleases()).toEqual([]);
+  });
+
+  it('come back when the app was closed during the log out and opened again offline for long', async () => {
+    await signedIn(A);
+    __resetPushTokenAccountLifecycleForTests();
+    mockStorage.set(PENDING_KEY, pendingOf(A));
+    service.be('offline');
+    rootLayoutRegistration();
+    useAuthStore.getState().settleInterruptedSignOut();
+    await later(10 * 60_000);
+    expect(mockRegisterPush).not.toHaveBeenCalled();
+
+    service.be('answers');
+    await later(2 * LONG_AFTER_EVERY_DEADLINE_MS);
+    expect(readPendingSignOut()).toBeNull();
+    expect(mockRegisterPush).toHaveBeenCalledTimes(1);
+  });
+
+  it('come back when the same account signed in anew before the old session was looked up', async () => {
+    const anew = { id: 'sess_a2', userId: A.userId };
+    await signedIn(anew);
+    __resetPushTokenAccountLifecycleForTests();
+    mockStorage.set(PENDING_KEY, pendingOf(A));
+    rootLayoutRegistration();
+    await later(1_000);
+    expect(mockRegisterPush).not.toHaveBeenCalled();
+
+    useAuthStore.getState().settleInterruptedSignOut();
+    await later(1_000);
+    expect(mockRegisterPush).toHaveBeenCalledTimes(1);
+    expectNothingChangedFor(anew);
+  });
+});
+
+describe('the inactivity limit of the account', () => {
+  const isUp = () => idleLimitHasPassed(A.userId, A.id, Date.now());
+
+  it('stays up while the session may be alive, and goes with the session', async () => {
+    await signedIn(A);
+    noteIdleLimit(A.userId, A.id, 15);
+    noteIdleLimitPassed(A.userId, A.id);
+    service.be('offline');
+
+    expect(await outcomeOf(useAuthStore.getState().signOut())).toBeInstanceOf(Error);
+    expect(isUp()).toBe(true);
+
+    service.be('answers');
+    expect(await outcomeOf(useAuthStore.getState().signOut())).toBe('done');
+    expect(isUp()).toBe(false);
   });
 });
 

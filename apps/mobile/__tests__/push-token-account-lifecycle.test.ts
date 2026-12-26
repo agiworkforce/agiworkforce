@@ -29,6 +29,10 @@ jest.mock('@/src/features/auth/services/signOutPushTokenCleanup', () => ({
 
 import { PushTokenCleanupCredentialRejectedError } from '@/src/features/auth/services/signOutPushTokenCleanup';
 import {
+  beginPendingSignOut,
+  endPendingSignOut,
+} from '@/src/features/auth/services/pendingSignOut';
+import {
   __resetPushTokenAccountLifecycleForTests,
   beginPushTokenAccountSession,
   clearPushTokenAccountSession,
@@ -360,15 +364,24 @@ describe('push-token account lifecycle', () => {
 
   it('registers again after a sign-out that did not happen, but never for a later account', async () => {
     await beginPushTokenAccountSession('account-a', async () => 'jwt-a');
-    const ending = markPushSessionEnding();
+    markPushSessionEnding();
     const before = usePushRegistrationRequestStore.getState().generation;
 
-    await resumePushAfterSignOut(ending, Promise.resolve());
+    await resumePushAfterSignOut(Promise.resolve(), () => true);
     expect(usePushRegistrationRequestStore.getState().generation).toBe(before + 1);
 
-    await beginPushTokenAccountSession('account-b', async () => 'jwt-b');
-    await resumePushAfterSignOut(ending, Promise.resolve());
+    await resumePushAfterSignOut(Promise.resolve(), () => false);
     expect(usePushRegistrationRequestStore.getState().generation).toBe(before + 1);
+  });
+
+  it('binds nothing to an account whose log out has no answer yet, and leaves others alone', async () => {
+    beginPendingSignOut({ sessionIds: ['sess_a'], ownerId: 'account-a', keepUnsentWork: false });
+
+    expect(await beginPushTokenAccountSession('account-a', async () => 'jwt-a')).toBeNull();
+    expect(await beginPushTokenAccountSession('account-b', async () => 'jwt-b')).not.toBeNull();
+
+    endPendingSignOut();
+    expect(await beginPushTokenAccountSession('account-a', async () => 'jwt-a')).not.toBeNull();
   });
 
   it('keeps an account switch a device release that owes nothing when it fails', async () => {

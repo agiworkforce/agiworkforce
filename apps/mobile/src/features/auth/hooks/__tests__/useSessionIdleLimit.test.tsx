@@ -20,8 +20,9 @@ let mockAuth: {
   signOut: typeof mockSignOut;
 } = { isClerkSignedIn: true, isClerkLoaded: true, clerkUserId: 'account-a', signOut: mockSignOut };
 let mockRecordedOwner: string | null = null;
+let mockClerk = { client: { id: 'client_1', signedInSessions: [] as { id: string }[] } };
 jest.mock('@/src/features/accounts/deviceAccounts', () => ({
-  getDeviceAccountsClerk: () => ({}),
+  getDeviceAccountsClerk: () => mockClerk,
   activeDeviceSessionId: () => mockSessionId,
 }));
 jest.mock('@/src/features/auth/store', () => ({
@@ -61,10 +62,30 @@ function Shell() {
   );
 }
 
+function shows(account: { userId: string; sessionId: string } | null) {
+  mockAuth = {
+    ...mockAuth,
+    isClerkSignedIn: account !== null,
+    clerkUserId: account?.userId ?? null,
+  };
+  mockSessionId = account?.sessionId ?? null;
+}
+
+/** The sessions the SDK lists, or its placeholder when it is offline and kept no copy. */
+function lists(sessionIds: string[] | 'nothing it knows') {
+  const known = sessionIds !== 'nothing it knows';
+  mockClerk = {
+    client: {
+      id: known ? 'client_1' : 'client_DUMMY_ID',
+      signedInSessions: known ? sessionIds.map((id) => ({ id })) : [],
+    },
+  };
+}
+
 /** What the store does once the session is over. */
 function loggedOut() {
-  mockAuth = { ...mockAuth, isClerkSignedIn: false, clerkUserId: null };
-  mockSessionId = null;
+  shows(null);
+  lists([]);
 }
 
 async function flush() {
@@ -81,6 +102,7 @@ beforeEach(() => {
   mockPost.mockClear();
   mockFetchSessionTimeout.mockResolvedValue(15);
   mockSessionId = 'sess_a';
+  lists(['sess_a']);
   mockRecordedOwner = null;
   mockAuth = {
     isClerkSignedIn: true,
@@ -205,6 +227,83 @@ describe('the session timeout on the phone', () => {
 
     expect(render(<Shell />).getByText(/^hidden/)).toBeOnTheScreen();
     await flush();
+  });
+
+  async function limitUpAndNoLogOut() {
+    mockSignOut.mockRejectedValue(new Error('offline') as never);
+    const screen = render(<Shell />);
+    await flush();
+    act(() => {
+      jest.advanceTimersByTime(16 * MINUTE);
+    });
+    await flush();
+    expect(screen.getByText('hidden: failed')).toBeOnTheScreen();
+    const now = async () => {
+      screen.rerender(<Shell />);
+      await flush();
+    };
+    return { screen, now };
+  }
+
+  it('hides the account again when the SDK showed nobody for a while and brings the session back', async () => {
+    const { screen, now } = await limitUpAndNoLogOut();
+    shows(null);
+    lists('nothing it knows');
+    await now();
+    expect(Alert.alert).not.toHaveBeenCalled();
+
+    shows({ userId: 'account-a', sessionId: 'sess_a' });
+    lists(['sess_a']);
+    await now();
+    expect(screen.getByText(/^hidden/)).toBeOnTheScreen();
+  });
+
+  it('is found up from the first frame after a restart also when the account comes back later', async () => {
+    const first = render(<Shell />);
+    await flush();
+    first.unmount();
+    jest.setSystemTime(Date.now() + 60 * MINUTE);
+    mockFetchSessionTimeout.mockRejectedValue(new Error('offline'));
+    mockSignOut.mockRejectedValue(new Error('offline') as never);
+    mockAuth = { ...mockAuth, isClerkLoaded: false };
+    shows(null);
+    mockRecordedOwner = 'account-a';
+    const screen = render(<Shell />);
+    await flush();
+    mockRecordedOwner = null;
+    lists('nothing it knows');
+    screen.rerender(<Shell />);
+    await flush();
+    jest.setSystemTime(1_000_000_000);
+
+    mockAuth = { ...mockAuth, isClerkLoaded: true };
+    shows({ userId: 'account-a', sessionId: 'sess_a' });
+    lists(['sess_a']);
+    screen.rerender(<Shell />);
+    await flush();
+    expect(screen.getByText(/^hidden/)).toBeOnTheScreen();
+  });
+
+  it('hides the account again after a switch to another one and back', async () => {
+    const { screen, now } = await limitUpAndNoLogOut();
+    lists(['sess_a', 'sess_b']);
+    shows({ userId: 'account-b', sessionId: 'sess_b' });
+    await now();
+    expect(screen.getByText('app')).toBeOnTheScreen();
+    expect(Alert.alert).not.toHaveBeenCalled();
+
+    shows({ userId: 'account-a', sessionId: 'sess_a' });
+    await now();
+    expect(screen.getByText(/^hidden/)).toBeOnTheScreen();
+  });
+
+  it('says so and forgets the limit when the session was ended elsewhere', async () => {
+    const { now } = await limitUpAndNoLogOut();
+    loggedOut();
+    await now();
+
+    expect(Alert.alert).toHaveBeenCalledWith('Logged out', expect.stringContaining('15 minutes'));
+    expect(mockStorage.size).toBe(0);
   });
 
   it('does not measure a new sign-in of the same account by what the last session left', async () => {

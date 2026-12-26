@@ -20,6 +20,7 @@ import {
   dropIdleRecordOfEarlierSession,
   forgetIdleRecord,
   idleLimitHasPassed,
+  idleRecordSessionId,
   isPastIdleLimit,
   noteIdleLimit,
   noteIdleLimitPassed,
@@ -28,6 +29,7 @@ import {
   readLastActive,
   writeLastActive,
 } from '@/src/features/auth/services/sessionIdleLimit';
+import { clerkSessionIds, isClerkLoaded } from '@/services/endClerkSession';
 import { fetchSessionTimeout } from '@/src/features/settings/account-security/service';
 
 const FOREGROUND_CHECK_INTERVAL_MS = 30_000;
@@ -43,6 +45,17 @@ export interface SessionIdleLimit {
 function sessionOnThisDevice(): string | null {
   const clerk = getDeviceAccountsClerk();
   return clerk ? activeDeviceSessionId(clerk) : null;
+}
+
+/**
+ * An account that is not on screen any more need not be logged out: offline and without its stored
+ * copy the SDK shows nobody, and a switch leaves the session alive. What a log out ends it forgets.
+ */
+function isSessionOver(accountId: string): boolean {
+  const sessionId = idleRecordSessionId(accountId);
+  if (sessionId === null) return true;
+  const clerk = getDeviceAccountsClerk();
+  return clerk !== null && isClerkLoaded(clerk) && !clerkSessionIds(clerk).includes(sessionId);
 }
 
 const hasPassed = (accountId: string | null) =>
@@ -181,27 +194,23 @@ export function useSessionIdleLimit(): SessionIdleLimit {
   }, [checkIdle, noteActivity, ownerId, passed, signedIn]);
 
   // Every way the account can go after its limit counts, a late answer to the log out included.
-  const hiddenRef = useRef<{ accountId: string; minutes: number } | null>(null);
+  // While its session may be alive the limit stays up for it, for when it comes back.
+  const shownRef = useRef<{ accountId: string; endedAfter: number | null } | null>(null);
   useEffect(() => {
-    if (passed && accountId !== null) {
-      hiddenRef.current = { accountId, minutes: readIdleLimit(accountId) };
-      return;
-    }
-    const left = hiddenRef.current;
-    hiddenRef.current = null;
-    if (!left || left.accountId === accountId) return;
+    const last = shownRef.current;
+    if (passed && accountId !== null) noteIdleLimitPassed(accountId, sessionOnThisDevice());
+    shownRef.current =
+      accountId === null
+        ? null
+        : { accountId, endedAfter: passed ? readIdleLimit(accountId) : null };
+    if (!last || last.accountId === accountId || !isSessionOver(last.accountId)) return;
+    forgetIdleRecord(last.accountId);
+    if (last.endedAfter === null) return;
     Alert.alert(
       'Logged out',
-      `You were logged out after ${formatSessionTimeout(left.minutes)} without use, as your security settings ask.`,
+      `You were logged out after ${formatSessionTimeout(last.endedAfter)} without use, as your security settings ask.`,
     );
   }, [accountId, passed]);
-
-  const lastAccountRef = useRef<string | null>(null);
-  useEffect(() => {
-    const last = lastAccountRef.current;
-    if (last !== null && last !== accountId) forgetIdleRecord(last);
-    lastAccountRef.current = accountId;
-  }, [accountId]);
 
   const noteTouch = useCallback(() => {
     noteActivity();

@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { TIMEOUTS } from '@/lib/constants';
 import { storage } from '@/lib/mmkv';
 import type { PushNotificationAccountContext } from '@/services/notifications';
+import { readPendingSignOut } from '@/src/features/auth/services/pendingSignOut';
 import { pushRegistrationPostsSettled } from '@/services/pushRegistrationPosts';
 import {
   PushTokenCleanupCredentialRejectedError,
@@ -202,6 +203,10 @@ function enqueueCleanup(binding: PushTokenOwnerBinding | null): Promise<void> {
   return drain;
 }
 
+/**
+ * Null while a log out of the account has no answer yet: this phone stays off its notifications,
+ * whatever asks for them, until the account is known to be signed in.
+ */
 export async function beginPushTokenAccountSession(
   ownerId: string,
   getToken: ClerkTokenResolver,
@@ -210,6 +215,8 @@ export async function beginPushTokenAccountSession(
   if (!normalizedOwnerId) {
     throw new Error('Push-token registration requires a non-empty Clerk user id');
   }
+
+  if (readPendingSignOut()?.ownerId === normalizedOwnerId) return null;
 
   const previousBinding = activeBinding;
   previousBinding?.controller.abort();
@@ -356,10 +363,13 @@ export async function holdPushForSignOut(
   ]);
 }
 
-/** The session is alive after all: this phone registers for its account again. */
+/**
+ * The session is alive after all: this phone registers for its account again, also when the log out
+ * was started before a restart and nothing here is bound to the account yet.
+ */
 export async function resumePushAfterSignOut(
-  ending: PushSessionEnding,
   held: Promise<void>,
+  isStillOnScreen: () => boolean,
 ): Promise<void> {
   let deadline: ReturnType<typeof setTimeout> | undefined;
   await Promise.race([
@@ -369,7 +379,7 @@ export async function resumePushAfterSignOut(
     }),
   ]);
   clearTimeout(deadline);
-  if (ending.binding && ending.binding === activeBinding) requestPushReregistration();
+  if (isStillOnScreen()) requestPushReregistration();
 }
 
 /** The release a sign-out makes: it also ends the session's registration on the server. */
