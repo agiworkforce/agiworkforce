@@ -32,6 +32,7 @@ import {
   classifyError,
   toStreamErrorClassification,
   resolveValidatedBaseUrl,
+  endableRequest,
   withStreamIdleWatchdog,
   PROVIDER_SDK_MAX_RETRIES,
   withReconnect,
@@ -123,14 +124,15 @@ export function createMoonshotAdapter(config: MoonshotAdapterConfig = {}): Provi
           provider: 'moonshot',
         });
 
+        const request = endableRequest(signal);
         const sdkStream = await sdk.chat.completions.create(
           params as unknown as Parameters<typeof sdk.chat.completions.create>[0],
-          { signal },
+          { signal: request.signal },
         );
         const normalized = withMoonshotCacheUsageNormalization(
           sdkStream as unknown as AsyncIterable<OpenAIChatCompletionChunk>,
         );
-        const watched = withStreamIdleWatchdog(translateOpenAIStream(normalized));
+        const watched = withStreamIdleWatchdog(translateOpenAIStream(normalized), { request });
         for await (const chunk of watched) {
           yield chunk;
         }

@@ -1,12 +1,14 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createProviderAdapter } from '@agiworkforce/providers-factory';
+import { DEFAULT_STREAM_IDLE_TIMEOUT_MS } from '@agiworkforce/provider-runtime';
 import type { ProviderAdapter, StreamChunk } from '@agiworkforce/types';
 import { PROVIDER_FIRST_TOKEN_DEADLINE_MS } from '@/lib/deadline-policy';
 import { toUpstreamError } from '../adapter-errors';
 import { startProviderStreamWithinTurnDeadlines } from '../provider-deadlines';
 import {
   callWithSameRouteRetry,
+  sameRouteRetryDelayMs,
   withSameRouteRetry,
   withShortCallRetry,
 } from '../same-route-retry';
@@ -43,6 +45,27 @@ async function sentThrough(
   return send.mock.calls.length;
 }
 
+/** Takes every request and never says anything until it is hung up on. */
+function quietProvider(silent: 'before the headers' | 'after them') {
+  const signals: AbortSignal[] = [];
+  const fetchImpl = (async (_url: unknown, init?: RequestInit) => {
+    const signal = init!.signal!;
+    signals.push(signal);
+    if (silent === 'after them') {
+      return new Response(
+        new ReadableStream({
+          start: (body) => signal.addEventListener('abort', () => body.error(signal.reason)),
+        }),
+        { headers: { 'content-type': 'text/event-stream' } },
+      );
+    }
+    return new Promise<Response>((_resolve, reject) =>
+      signal.addEventListener('abort', () => reject(signal.reason)),
+    );
+  }) as typeof fetch;
+  return { fetch: fetchImpl, signals };
+}
+
 const throughTheTurn = (adapter: ProviderAdapter) =>
   startProviderStreamWithinTurnDeadlines(
     adapter,
@@ -76,6 +99,52 @@ describe.each(PROVIDERS)('one layer owns a failed connection to %s', (providerId
         drain(withSameRouteRetry(adapter)),
       ),
     ).toBe(1);
+  });
+
+  it('sends a request that stays quiet once, and hangs up on the provider', async () => {
+    const quiet = quietProvider(providerId === 'anthropic' ? 'before the headers' : 'after them');
+    const adapter = createProviderAdapter(providerId, { apiKey: 'test-key', fetch: quiet.fetch });
+    const pending = drain(withSameRouteRetry(adapter));
+    await vi.advanceTimersByTimeAsync(DEFAULT_STREAM_IDLE_TIMEOUT_MS * 2);
+
+    expect((await pending)[0]).toMatchObject({
+      type: 'error',
+      classification: { category: 'api_timeout', sameRouteSpent: true },
+    });
+    expect(quiet.signals).toHaveLength(1);
+    expect(quiet.signals[0]?.aborted).toBe(true);
+  });
+
+  it('sends a request once more whose answer broke off before the first token', async () => {
+    const send = vi.fn(
+      async () =>
+        new Response(
+          new ReadableStream({ pull: (body) => body.error(new TypeError('terminated')) }),
+          { headers: { 'content-type': 'text/event-stream' } },
+        ),
+    );
+    const adapter = createProviderAdapter(providerId, { apiKey: 'test-key', fetch: send });
+    const pending = drain(withSameRouteRetry(adapter));
+    await vi.runAllTimersAsync();
+
+    expect((await pending)[0]).toMatchObject({ classification: { category: 'connection' } });
+    expect(send).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('a wait the provider names', () => {
+  const refused = (retryAfterSeconds: number) =>
+    Object.assign(new Error('busy'), { status: 429, retryAfterSeconds });
+
+  it.each([
+    [0, 2_000, true],
+    [19, 25_000, true],
+    [21, 25_000, false],
+    [4, 10_000, true],
+    [6, 10_000, false],
+  ])('of %s s with %s ms of room is taken: %s', (wait, roomMs, taken) => {
+    const delay = sameRouteRetryDelayMs(refused(wait), { attempt: 1, roomMs });
+    expect(delay !== null).toBe(taken);
   });
 });
 

@@ -30,6 +30,7 @@ import {
   LONG_REASONING_STREAM_IDLE_TIMEOUT_MS,
   toStreamErrorClassification,
   withReconnect,
+  endableRequest,
   withStreamIdleWatchdog,
 } from '@agiworkforce/provider-runtime';
 
@@ -80,7 +81,7 @@ function normalizeGoogleBaseUrl(url: string): string {
  */
 const GOOGLE_RETRY_DELAY = /"retryDelay"\s*:\s*"(\d{1,9}(?:\.\d{1,9})?)s"/;
 
-function googleRetryDelaySeconds(body: string): number | undefined {
+export function googleRetryDelaySeconds(body: string): number | undefined {
   const seconds = GOOGLE_RETRY_DELAY.exec(body)?.[1];
   return seconds === undefined ? undefined : Math.ceil(Number(seconds));
 }
@@ -160,8 +161,9 @@ export function createGoogleAdapter(config: GoogleAdapterConfig = {}): ProviderA
           ),
         headersTimeoutMs,
       );
+      const request = endableRequest(signal);
       try {
-        const combinedSignal = AbortSignal.any([signal, headersDeadline.signal]);
+        const combinedSignal = AbortSignal.any([request.signal, headersDeadline.signal]);
         res = await fetchFn(url, {
           method: 'POST',
           headers: {
@@ -223,7 +225,7 @@ export function createGoogleAdapter(config: GoogleAdapterConfig = {}): ProviderA
       try {
         const watched = withStreamIdleWatchdog(
           translateGeminiStream(parseGeminiStream(res.body)),
-          alwaysThinks ? { idleMs: LONG_REASONING_STREAM_IDLE_TIMEOUT_MS } : {},
+          alwaysThinks ? { request, idleMs: LONG_REASONING_STREAM_IDLE_TIMEOUT_MS } : { request },
         );
         for await (const chunk of watched) {
           yield chunk;

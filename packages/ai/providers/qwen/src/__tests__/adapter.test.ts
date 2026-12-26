@@ -109,6 +109,26 @@ describe('createQwenAdapter fallbackEndpoints (pre-first-byte fail-over)', () =>
     expect(chunks.at(-1)).toMatchObject({ type: 'stop', reason: 'error' });
   }, 20_000);
 
+  it('gives no other region a request that one region took and never answered', async () => {
+    const silent = Object.assign(new TypeError('fetch failed'), {
+      cause: Object.assign(new Error('no headers'), { code: 'UND_ERR_HEADERS_TIMEOUT' }),
+    });
+    const send = vi.fn(async () => {
+      throw silent;
+    });
+    const adapter = createQwenAdapter({
+      apiKey: 'primary-key',
+      fetch: send as never,
+      fallbackEndpoints: [
+        { baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1', apiKey: 'alt-key' },
+        { baseUrl: 'https://dashscope-intl.aliyuncs.com/compatible-mode/v1', apiKey: 'alt-key' },
+      ],
+    });
+
+    expect(await drain(adapter)).toMatchObject([{ type: 'error' }, { type: 'stop' }]);
+    expect(send).toHaveBeenCalledOnce();
+  });
+
   it('drops a fallback endpoint that resolves to the same host as the primary (no self-retry)', async () => {
     const hosts: string[] = [];
     const adapter = createQwenAdapter({

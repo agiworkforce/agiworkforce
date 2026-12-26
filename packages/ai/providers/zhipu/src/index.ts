@@ -43,6 +43,7 @@ import {
   classifyError,
   toStreamErrorClassification,
   resolveValidatedBaseUrl,
+  endableRequest,
   withStreamIdleWatchdog,
   PROVIDER_SDK_MAX_RETRIES,
   withReconnect,
@@ -142,12 +143,14 @@ export function createZhipuAdapter(config: ZhipuAdapterConfig = {}): ProviderAda
 
         applyZhipuThinkingMode(params as unknown as Record<string, unknown>, req.thinking);
 
+        const request = endableRequest(signal);
         const sdkStream = await sdk.chat.completions.create(
           params as unknown as Parameters<typeof sdk.chat.completions.create>[0],
-          { signal },
+          { signal: request.signal },
         );
         const watched = withStreamIdleWatchdog(
           translateOpenAIStream(sdkStream as unknown as AsyncIterable<OpenAIChatCompletionChunk>),
+          { request },
         );
         for await (const chunk of watched) {
           yield chunk;

@@ -26,6 +26,7 @@ import {
   classifyError,
   toStreamErrorClassification,
   resolveValidatedBaseUrl,
+  endableRequest,
   withStreamIdleWatchdog,
   PROVIDER_SDK_MAX_RETRIES,
   withReconnect,
@@ -195,10 +196,11 @@ export function createOpenRouterAdapter(config: OpenRouterAdapterConfig = {}): P
 
         params.stream_options = { include_usage: true };
 
+        const request = endableRequest(signal);
         const sdkStream = await createWithEndpointPoolRetry(() =>
           sdk.chat.completions.create(
             params as unknown as Parameters<typeof sdk.chat.completions.create>[0],
-            { signal },
+            { signal: request.signal },
           ),
         );
         const normalizedSource = normalizer.normalizeSource(
@@ -206,7 +208,7 @@ export function createOpenRouterAdapter(config: OpenRouterAdapterConfig = {}): P
         );
         const translated = translateOpenAIStream(normalizedSource);
         const enriched = normalizer.enrichOutput(translated);
-        const watched = withStreamIdleWatchdog(enriched);
+        const watched = withStreamIdleWatchdog(enriched, { request });
         for await (const chunk of watched) {
           yield chunk;
         }

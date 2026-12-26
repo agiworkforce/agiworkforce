@@ -35,6 +35,7 @@ import { detectOpenAICompletionsCompat } from '@agiworkforce/provider-protocol';
 import {
   classifyError,
   toStreamErrorClassification,
+  endableRequest,
   withStreamIdleWatchdog,
   LONG_REASONING_STREAM_IDLE_TIMEOUT_MS,
   parseRetryAfterFromError,
@@ -309,17 +310,18 @@ export function createOpenAIAdapter(config: OpenAIAdapterConfig = {}): ProviderA
             ...summarizeOpenAIResponsesRequest(responsesParams),
             ...(droppedParameters.length > 0 ? { droppedParameters } : {}),
           };
+          const request = endableRequest(signal);
           const responsePromise = sdk.responses.create(
             responsesParams as unknown as Parameters<typeof sdk.responses.create>[0],
-            { signal },
+            { signal: request.signal },
           );
           const { data: sdkStream, request_id: requestId } = await responsePromise.withResponse();
           const watched = translateOpenAIResponsesStream(
             withStreamIdleWatchdog(
               sdkStream as unknown as AsyncIterable<ResponsesStreamEvent>,
               getLongReasoningEffortStep(req.model, req.effort) === null
-                ? {}
-                : { idleMs: LONG_REASONING_STREAM_IDLE_TIMEOUT_MS },
+                ? { request }
+                : { request, idleMs: LONG_REASONING_STREAM_IDLE_TIMEOUT_MS },
             ),
             {
               onDiagnostics(stream) {
@@ -375,12 +377,14 @@ export function createOpenAIAdapter(config: OpenAIAdapterConfig = {}): ProviderA
           payload['service_tier'] = config.serviceTier;
         }
 
+        const request = endableRequest(signal);
         const sdkStream = await sdk.chat.completions.create(
           params as unknown as Parameters<typeof sdk.chat.completions.create>[0],
-          { signal },
+          { signal: request.signal },
         );
         const watched = withStreamIdleWatchdog(
           translateOpenAIStream(sdkStream as unknown as AsyncIterable<OpenAIChatCompletionChunk>),
+          { request },
         );
         for await (const chunk of watched) {
           yield chunk;

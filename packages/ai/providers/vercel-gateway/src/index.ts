@@ -25,6 +25,7 @@ import {
   classifyError,
   toStreamErrorClassification,
   resolveValidatedBaseUrl,
+  endableRequest,
   withStreamIdleWatchdog,
   PROVIDER_SDK_MAX_RETRIES,
   withReconnect,
@@ -144,16 +145,17 @@ export function createVercelGatewayAdapter(
 
         const normalizer = createVercelGatewayUsageNormalizer();
 
+        const request = endableRequest(signal);
         const sdkStream = await sdk.chat.completions.create(
           params as unknown as Parameters<typeof sdk.chat.completions.create>[0],
-          { signal },
+          { signal: request.signal },
         );
         const normalizedSource = normalizer.normalizeSource(
           sdkStream as unknown as Parameters<typeof normalizer.normalizeSource>[0],
         );
         const translated = translateOpenAIStream(normalizedSource);
         const enriched = normalizer.enrichOutput(translated);
-        const watched = withStreamIdleWatchdog(enriched);
+        const watched = withStreamIdleWatchdog(enriched, { request });
         for await (const chunk of watched) {
           yield chunk;
         }

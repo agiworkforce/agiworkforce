@@ -40,6 +40,8 @@ import {
 import {
   classifyError,
   toStreamErrorClassification,
+  endableRequest,
+  type EndableRequest,
   withStreamIdleWatchdog,
   parseRetryAfterFromError,
   PROVIDER_SDK_MAX_RETRIES,
@@ -212,7 +214,7 @@ export function createAnthropicAdapter(config: AnthropicAdapterConfig = {}): Pro
       );
 
       // Read per attempt: a retry may have taken the binding control off the payload.
-      const requestOptions = () => {
+      const requestOptions = (request: EndableRequest) => {
         const requestBetas = [
           ...(translated.speed === 'fast' ? [ANTHROPIC_FAST_MODE_BETA] : []),
           ...(translated.messages.some((message) => message.role === 'system')
@@ -222,23 +224,24 @@ export function createAnthropicAdapter(config: AnthropicAdapterConfig = {}): Pro
         ];
         return requestBetas.length > 0
           ? {
-              signal,
+              signal: request.signal,
               headers: {
                 'anthropic-beta': [...(config.betaFeatures ?? []), ...requestBetas].join(','),
               },
             }
-          : { signal };
+          : { signal: request.signal };
       };
 
       let mayRetryWithoutCache = payloadHasCacheBreakpoints(payload);
       for (;;) {
         let yielded = false;
         try {
+          const request = endableRequest(signal);
           const sdkStream = sdk.messages.stream(
             translated as unknown as Anthropic.MessageStreamParams,
-            requestOptions(),
+            requestOptions(request),
           );
-          const watched = withStreamIdleWatchdog(translateAnthropicStream(sdkStream));
+          const watched = withStreamIdleWatchdog(translateAnthropicStream(sdkStream), { request });
           for await (const chunk of watched) {
             yielded = true;
             yield chunk;

@@ -28,6 +28,13 @@ export const MAX_SAME_ROUTE_RETRY_ATTEMPTS = 2;
 const SHORT_CALL_RETRY_WINDOW_MS = 10_000;
 
 /**
+ * What must be left for the answer after a long wait the provider named; after a
+ * shorter one, as much as was waited. A request sent with a second to go is paid
+ * for and then cut off.
+ */
+const ANSWER_ROOM_AFTER_NAMED_WAIT_MS = 5_000;
+
+/**
  * Classes `classifyError` calls retryable that a SAME-ROUTE retry cannot fix.
  *
  * `retryable` answers a broader question than this seam asks. `withRetry` may
@@ -74,7 +81,10 @@ export function sameRouteRetryDelayMs(
 
   // A wait that leaves less than a child deadline behind buys the user nothing
   // but a slower failure, so it is not a retry worth taking.
-  const waitRoomMs = roomMs - MIN_CHILD_DEADLINE_MS;
+  const answerRoomMs = requestedByProvider
+    ? Math.max(MIN_CHILD_DEADLINE_MS, Math.min(delayMs, ANSWER_ROOM_AFTER_NAMED_WAIT_MS))
+    : MIN_CHILD_DEADLINE_MS;
+  const waitRoomMs = roomMs - answerRoomMs;
   if (waitRoomMs <= 0) return null;
   if (requestedByProvider && delayMs > waitRoomMs) return null;
   return Math.min(delayMs, waitRoomMs);

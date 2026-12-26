@@ -72,10 +72,12 @@ export { withReconnect } from './reconnect';
 
 export {
   withStreamIdleWatchdog,
+  endableRequest,
   StreamIdleTimeoutError,
   EmptyStreamError,
   DEFAULT_STREAM_IDLE_TIMEOUT_MS,
   LONG_REASONING_STREAM_IDLE_TIMEOUT_MS,
+  type EndableRequest,
   type WatchdogOptions,
   type WatchdogHooks,
 } from './watchdog';

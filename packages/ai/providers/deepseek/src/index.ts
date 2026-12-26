@@ -26,6 +26,7 @@ import { detectOpenAICompletionsCompat } from '@agiworkforce/provider-protocol';
 import {
   classifyError,
   toStreamErrorClassification,
+  endableRequest,
   withStreamIdleWatchdog,
   PROVIDER_SDK_MAX_RETRIES,
   withReconnect,
@@ -109,14 +110,15 @@ export function createDeepSeekAdapter(config: DeepSeekAdapterConfig = {}): Provi
           (params as unknown as Record<string, unknown>)['thinking'] = { type: 'disabled' };
         }
 
+        const request = endableRequest(signal);
         const sdkStream = await sdk.chat.completions.create(
           params as unknown as Parameters<typeof sdk.chat.completions.create>[0],
-          { signal },
+          { signal: request.signal },
         );
         const normalized = withDeepSeekCacheUsageNormalization(
           sdkStream as unknown as AsyncIterable<OpenAIChatCompletionChunk>,
         );
-        const watched = withStreamIdleWatchdog(translateOpenAIStream(normalized));
+        const watched = withStreamIdleWatchdog(translateOpenAIStream(normalized), { request });
         for await (const chunk of watched) {
           yield chunk;
         }

@@ -280,6 +280,7 @@ export class FallbackTriggeredError extends Error {
 }
 
 const SPENT_TRANSPORT_ERROR_NAME = 'SpentTransportError';
+const STREAM_IDLE_TIMEOUT_ERROR_NAME = 'StreamIdleTimeoutError';
 
 /**
  * A transport failure `withReconnect` will not repeat. The SDKs drop the cause
@@ -309,6 +310,8 @@ function spentTransportFailure(err: unknown): { timedOut: boolean } | null {
     if (current.name === SPENT_TRANSPORT_ERROR_NAME) {
       return { timedOut: (current as SpentTransportError).timedOut === true };
     }
+    // The provider had the whole request and the time to answer it: sending it again buys it twice.
+    if (current.name === STREAM_IDLE_TIMEOUT_ERROR_NAME) return { timedOut: true };
     current = current.cause;
   }
   return null;
@@ -846,11 +849,25 @@ const SDK_CONNECTION_MESSAGE = 'connection error.';
 const SDK_TIMEOUT_MESSAGE = 'request timed out.';
 const SDK_ABORT_MESSAGE = 'Request was aborted.';
 
+function isFetchTransportFailure(name: unknown, message: unknown): boolean {
+  return (
+    name === 'TypeError' &&
+    typeof message === 'string' &&
+    FETCH_TRANSPORT_FAILURE_MESSAGES.has(message.toLowerCase().trim())
+  );
+}
+
+/** The Anthropic SDK rethrows a body that broke off as its own nameless error, with this as cause. */
+function causedByFetchTransport(err: unknown): boolean {
+  const cause = err instanceof Error ? err.cause : undefined;
+  return cause instanceof Error && isFetchTransportFailure(cause.name, cause.message);
+}
+
 function matchesConnection(name: string | undefined, message: string): boolean {
   const lower = message.toLowerCase();
   return (
     lower.startsWith(SDK_CONNECTION_MESSAGE) ||
-    (name === 'TypeError' && FETCH_TRANSPORT_FAILURE_MESSAGES.has(lower.trim())) ||
+    isFetchTransportFailure(name, message) ||
     name === 'APIConnectionError' ||
     name === 'APIConnectionTimeoutError' ||
     name === 'EmptyStreamError' ||
@@ -975,7 +992,7 @@ function classifyWithExhaustionEvidence(
   const timedOut =
     (lower.includes('timeout') || lower === SDK_TIMEOUT_MESSAGE) &&
     !isRequestRejectedStatus(status);
-  if (matchesConnection(e.name, message) || timedOut) {
+  if (matchesConnection(e.name, message) || causedByFetchTransport(err) || timedOut) {
     return {
       category: timedOut ? 'api_timeout' : 'connection',
       code: timedOut ? 'api_timeout' : 'connection_error',

@@ -30,6 +30,7 @@ import {
   classifyModelStudioError,
   toStreamErrorClassification,
   resolveValidatedBaseUrl,
+  endableRequest,
   withStreamIdleWatchdog,
   PROVIDER_SDK_MAX_RETRIES,
   withReconnect,
@@ -160,12 +161,14 @@ export function createQwenAdapter(config: QwenAdapterConfig = {}): ProviderAdapt
           if (req.thinking?.type === 'disabled') {
             (params as unknown as Record<string, unknown>)['enable_thinking'] = false;
           }
+          const request = endableRequest(signal);
           const sdkStream = await client.chat.completions.create(
             params as unknown as Parameters<typeof client.chat.completions.create>[0],
-            { signal },
+            { signal: request.signal },
           );
           const watched = withStreamIdleWatchdog(
             translateOpenAIStream(sdkStream as unknown as AsyncIterable<OpenAIChatCompletionChunk>),
+            { request },
           );
           for await (const chunk of watched) {
             yielded = true;
@@ -174,7 +177,15 @@ export function createQwenAdapter(config: QwenAdapterConfig = {}): ProviderAdapt
           return;
         } catch (err) {
           const classified = classifyModelStudioError(err);
-          if (!yielded && classified.retryable && attempt < endpoints.length - 1) {
+          // A region that took the request and went quiet may still bill it, so no other one gets it.
+          const tookTheRequest =
+            classified.category === 'api_timeout' && classified.sameRouteSpent === true;
+          if (
+            !yielded &&
+            classified.retryable &&
+            !tookTheRequest &&
+            attempt < endpoints.length - 1
+          ) {
             continue;
           }
           yield {
