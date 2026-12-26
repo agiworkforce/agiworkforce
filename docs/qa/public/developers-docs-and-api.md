@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 The pages for developers, the documentation with its search and contents, and their working examples. The signed-in developer console is in `public/developer-console.md`.
 
@@ -279,42 +279,45 @@ First run: to confirm
 | 5 | Click "/docs" | "Generate documentation comments for the selected code." | 3 s |
 | 6 | Click "/model" | "Switch the active model." and a list of models over the editor | 3 s |
 | 7 | Click "/fix" | The first scene again | 3 s |
-| 8 | Scroll to "to review" | "greet.ts", "2 of 2 to review", "Accept" and "Reject" on each of two changes, "Accept All in File", "Reject All in File", and "Restore Discarded Changes" greyed | 5 s |
-| 9 | Click the first "Accept" | The first change becomes the new lines and "1 of 2 to review" | 3 s |
-| 10 | Click the remaining "Reject" | The second change goes back to the old line, "Nothing left to review", and "Restore Discarded Changes" is usable | 3 s |
-| 11 | Click "Restore Discarded Changes" | The rejected change is open again, "1 of 2 to review"; the accepted one stays accepted | 3 s |
-| 12 | Click "Accept All in File" | "Nothing left to review"; both "All in File" buttons grey | 3 s |
-| 13 | Reload | "2 of 2 to review" again | 15 s |
-| 14 | Click "Reject All in File" | Both changes show the old lines and "Nothing left to review" | 3 s |
-| 15 | Scroll to "Why does this return a trailing comma?" | Chips "greet.ts", "Lines 1-3", "1 problem" and "Attach again" greyed | 5 s |
-| 16 | Click the cross on "greet.ts" ("Remove greet.ts") | That chip goes and "Attach again" is usable | 2 s |
-| 17 | Click the cross on "Lines 1-3" | That chip goes | 2 s |
-| 18 | Click the cross on "1 problem" | "Only your words" stands where the chips were | 2 s |
-| 19 | Click "Attach again" | The three chips are back | 2 s |
-| 20 | Click the moon button ("Switch to dark mode") | The page turns dark; the drawn editor stays readable | 3 s |
-| 21 | Set up PHONE-WIDTH | At 390 wide the commands scroll or wrap and the page does not scroll sideways | 5 s |
+| 8 | Scroll to "to review" | "greet.ts", "2 of 2 to review"; "Accept", "Reject" and "+2 −1, show change" above the first old line, "Accept", "Reject" and "+1 −1, show change" above the second; "Accept all 2" and "Reject all 2" beside the first; below, "greet.ts, proposed change" with the new lines, a check mark ("Accept Diff") and a cross ("Reject Diff"); "Restore Discarded Changes" greyed | 5 s |
+| 9 | Click "+1 −1, show change" | The part below shows the new line of the second change | 3 s |
+| 10 | Click the check mark ("Accept Diff") | The second change becomes the new line, "1 of 2 to review", "Accept all 2" and "Reject all 2" are gone, and the part below shows the first change | 3 s |
+| 11 | Click the cross beside it ("Reject Diff") | The first change stays the old line, "Nothing left to review", the part below is gone, and "Restore Discarded Changes" is usable | 3 s |
+| 12 | Click "Restore Discarded Changes" | The rejected change is open again, "1 of 2 to review"; the accepted one stays accepted | 3 s |
+| 13 | Click "Accept" above it | The first change becomes the new lines and "Nothing left to review" | 3 s |
+| 14 | Reload | "2 of 2 to review" again | 15 s |
+| 15 | Click "Accept all 2" | Both changes show the new lines and "Nothing left to review" | 3 s |
+| 16 | Reload | "2 of 2 to review" again | 15 s |
+| 17 | Click "Reject all 2" | Both changes show the old lines and "Nothing left to review" | 3 s |
+| 18 | Scroll to "Why does this return a trailing comma?" | Chips "greet.ts", "Lines 1 to 3", "1 problem" and "Attach again" greyed | 5 s |
+| 19 | Click the cross on "greet.ts" ("Remove greet.ts") | That chip goes and "Attach again" is usable | 2 s |
+| 20 | Click the cross on "Lines 1 to 3" | That chip goes | 2 s |
+| 21 | Click the cross on "1 problem" | "Only your words" stands where the chips were | 2 s |
+| 22 | Click "Attach again" | The three chips are back | 2 s |
+| 23 | Click the moon button ("Switch to dark mode") | The page turns dark; the drawn editor stays readable | 3 s |
+| 24 | Set up PHONE-WIDTH | At 390 wide the commands scroll or wrap and the page does not scroll sideways | 5 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 22 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
-| 23 | Loading | Reload | Words first; the examples answer once the page has finished | 60 s |
-| 24 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 25 | Repeated press | Rapid-click "Reload" in the browser's toolbar | One page, both changes open | 30 s |
-| 26 | Session ends while idle | Look | The examples need no account | 2 s |
-| 27 | Session ends mid-action | Look | Nothing pressed here is stored | 2 s |
-| 28 | Input limits | Look | These examples have no text field | 2 s |
-| 29 | Empty | Click the cross on "greet.ts" | The chip goes | 2 s |
-| 30 | Empty | Click the cross on "Lines 1-3" | The chip goes | 2 s |
-| 31 | Empty | Click the cross on "1 problem" | "Only your words", not an empty row | 2 s |
-| 32 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
-| 33 | Error | Reload | The page loads as usual: the examples ask the server for nothing | 20 s |
-| 34 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 35 | Offline | Set up BROWSER-OFFLINE | The tab is offline | 3 s |
-| 36 | Offline | Click "/tests" | The scene changes offline too | 3 s |
-| 37 | Offline | Set up BROWSER-ONLINE | The tab is online | 3 s |
-| 38 | Refresh | Reload | "/fix" is picked, both changes are open and the three chips are there | 15 s |
+| 25 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
+| 26 | Loading | Reload | Words first; the examples answer once the page has finished | 60 s |
+| 27 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 28 | Repeated press | Rapid-click "Reload" in the browser's toolbar | One page, both changes open | 30 s |
+| 29 | Session ends while idle | Look | The examples need no account | 2 s |
+| 30 | Session ends mid-action | Look | Nothing pressed here is stored | 2 s |
+| 31 | Input limits | Look | These examples have no text field | 2 s |
+| 32 | Empty | Click the cross on "greet.ts" | The chip goes | 2 s |
+| 33 | Empty | Click the cross on "Lines 1 to 3" | The chip goes | 2 s |
+| 34 | Empty | Click the cross on "1 problem" | "Only your words", not an empty row | 2 s |
+| 35 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
+| 36 | Error | Reload | The page loads as usual: the examples ask the server for nothing | 20 s |
+| 37 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 38 | Offline | Set up BROWSER-OFFLINE | The tab is offline | 3 s |
+| 39 | Offline | Click "/tests" | The scene changes offline too | 3 s |
+| 40 | Offline | Set up BROWSER-ONLINE | The tab is online | 3 s |
+| 41 | Refresh | Reload | "/fix" is picked, both changes are open and the three chips are there | 15 s |
 
 ### Pass
 
