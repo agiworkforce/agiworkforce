@@ -1055,8 +1055,8 @@ export function getWebviewContent(
       align-items: center;
     }
     .error-retry {
-      height: var(--control-md);
-      padding: 0 12px;
+      min-height: var(--control-md);
+      padding: 4px 12px;
       border: 1px solid var(--control-border);
       border-radius: var(--corner-control);
       background: var(--bg-overlay);
@@ -2602,11 +2602,13 @@ export function getWebviewContent(
     }
     .turn-changes__head {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 8px;
       min-height: 38px;
       padding: 0 6px 0 12px;
     }
+    .turn-changes__head > :is(.turn-changes__undo, .turn-changes__undone, .turn-changes__review) { flex-shrink: 0; white-space: nowrap; }
     .turn-changes__summary { font-weight: 600; }
     .turn-changes__head .change-counts { margin-inline-start: 0; }
     .turn-changes__head > :nth-last-child(2):not(.turn-changes__undo, .turn-changes__undone) { margin-inline-end: auto; }
@@ -3317,6 +3319,8 @@ export function getWebviewContent(
     @media (max-width: 340px) {
       /* Effort is one click away in the mode chip's popover; the model name is not. */
       .model-pill-effort { display: none; }
+      .model-pill { padding: 0 4px; }
+      .model-pill::after, .controls-summary::after { display: none; }
     }
 
     @media (max-width: 400px) {

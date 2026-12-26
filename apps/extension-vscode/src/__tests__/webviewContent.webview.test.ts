@@ -323,6 +323,18 @@ describe('getWebviewContent, structural smoke', () => {
     expect(styles).toMatch(
       /@media \(max-width: 290px\) \{\s*\.controls-summary__label \{ display: none; \}/,
     );
+    // The arrows give way before the name of the model does.
+    expect(styles).toMatch(
+      /@media \(max-width: 340px\) \{[^@]*\.model-pill::after, \.controls-summary::after \{ display: none; \}/,
+    );
+    // The words on the buttons of a changed-files list never break.
+    expect(styles).toMatch(/\.turn-changes__head \{\s*display: flex;\s*flex-wrap: wrap;/);
+    expect(styles).toMatch(
+      /\.turn-changes__head > :is\(\.turn-changes__undo, \.turn-changes__undone, \.turn-changes__review\) \{ flex-shrink: 0; white-space: nowrap; \}/,
+    );
+    expect(styles).toMatch(
+      /\.error-retry \{\s*min-height: var\(--control-md\);\s*padding: 4px 12px;/,
+    );
     // The mode chip stays while a turn runs: Stop is one icon in the send slot.
     expect(styles).not.toContain(
       '.composer-card.is-streaming .controls-summary { display: none; }',
