@@ -1142,7 +1142,10 @@ describe('ChatStateManager local turn lifecycle', () => {
       expect(types.indexOf('turnResumed')).toBe(types.indexOf('addUserMessage') + 1);
       harness.emit(complete('cut-1'));
 
-      const refused = await reopen(record(), undefined, Promise.reject(new Error('went away')));
+      const lost = Promise.reject(new Error('went away'));
+      // The window asks for it only later; until then nothing else handles it.
+      lost.catch(() => undefined);
+      const refused = await reopen(record(), undefined, lost);
       await vi.waitFor(() =>
         expect(refused.posted.map(({ type }) => type)).toEqual(
           expect.arrayContaining(['turnResumed', 'error']),
