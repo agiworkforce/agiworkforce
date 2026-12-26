@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-12
+Last updated: 2026-12-26
 
 Until 2026-09-18 the only rollback in this repository was a step inside the job
 that deployed, and that step still exists. It fires on `failure()` of the same
@@ -11,6 +11,17 @@ so. A build that verified and broke an hour later, a job the runner killed, a
 cancelled run, and any regression found by a human all had no path at all.
 
 This runbook describes the path that does not depend on the deploying run.
+
+**Where production runs today:** on Vercel and Neon, read 2026-12-26 (`docs/architecture/infrastructure.md`,
+"Where production runs today"), and this page is about that home. Production is deployed by hand, because
+`Deploy Production Surfaces` is disabled, so in practice a rollback starts from a laptop ("From a laptop",
+below). After the move the way back is `live.sh update` with the commit that ran before: `docs/runbooks/self-host.md`,
+"Living with it".
+
+**First decide what is wrong.** A vendor that is down is not a release (`docs/runbooks/provider-outage.md`), one
+bad capability has a kill switch that needs no deployment, and damaged data needs a restore
+(`docs/runbooks/database-backup-restore.md`). Roll back when the failure began with a deployment and the version
+before it was well.
 
 ## What production is serving, and what it did last
 
@@ -50,7 +61,9 @@ onward, and confirm it with `pnpm db:migrate -- verify` before step 2.
 
 The production record in `scripts/config/production-migrations-applied.json` reads applied
 through 0486 on 2026-12-21, so production has 0453; the order matters again for any
-environment that has not applied it.
+environment that has not applied it. Migrations 0487 and 0488 are on `main` and not applied. The database is
+recorded as paused until about 2027-01-01, so they cannot be applied before it answers again, and no code that
+needs them may be promoted until then.
 
 Migration 0488 (`usage_credits_without_a_plan`) comes before the code that ships with it, even
 though the feature is switched off, and the order is as load-bearing as with 0453. Every step of a
@@ -98,9 +111,9 @@ when all six hold; turning it off again keeps every balance and stops it from pa
 
 Rollback is a **workflow dispatch**, not a step in the deploy run.
 
-**Deploy Production Surfaces** is disabled in GitHub Actions as of 2026-11-11, and
-production is deployed by hand with the Vercel CLI. Enable the workflow before
-using the dispatch below; until then use the laptop path under it.
+**Deploy Production Surfaces** is disabled by hand on GitHub (since 2026-11-11, read again
+2026-12-26), and production is deployed with the Vercel CLI. Until somebody enables the workflow,
+use the laptop path under these steps.
 
 1. Actions -> **Deploy Production Surfaces** -> **Run workflow**.
 2. Set `rollback` to true and give `rollback_reason` a sentence. The reason is
@@ -147,6 +160,11 @@ export AGI_DATABASE_URL=...   # omit and the act is not audited, only warned abo
 node scripts/release/rollback.mjs --reason "why production is being reverted"
 ```
 
+It is an outward action, so it needs the founder's word in that session. Then check the public
+address yourself: `scripts/verify-deployment.mjs`, and `/api/version`, which must name the earlier
+commit. While the database is paused the audit write fails and the script only warns; write the time and the
+reason into the incident record.
+
 Add `--dry-run` to resolve the target and print it without acting. Add
 `--to dpl_...` to name the deployment yourself.
 
@@ -171,8 +189,14 @@ and a deployment listing. It reads its credentials from the reviewer-free,
 `main`-only environment `production-web-readonly` and fails with a NOT RUN line
 until that holds them (`CI-ROLLBACK-DRILL-CONFIG-MISSING-01`); the setup is
 `docs/development/ci-and-deploys.md`, "Scheduled checks that need credentials".
+
+**It does not work today.** The scheduled runs of 2026-12-07, 2026-12-14 and 2026-12-21 failed (read through
+the GitHub API on 2026-12-26). One of the four secrets the workflow asks for,
+`AGI_RELEASE_AUDIT_DATABASE_URL`, cannot be created until the append-only release audit migration lands, so the
+drill stays red until then. Do not say that the rollback path was tested.
+
 The logical restore drill in `Recovery Drills` (`db-restore-drill.yml`) is a
-separate workflow.
+separate workflow. It passed on the same days, and it says nothing about rollback.
 
 `/admin/releases` flags the drill as stale after 35 days. A drill that has never
 succeeded reads "the rollback path is untested", which is the true statement
@@ -206,14 +230,14 @@ runs, and a fix to native code waits for a new binary and its review. Each kind
 of mobile incident therefore has its own lever, and the fastest one that reaches
 the fault is the one to pull.
 
-| The fault is in                         | Lever                                                                                                                                                                                                                        | Reaches the phone                  |
-| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
-| The server the app talks to             | The web rollback above; the app has no server of its own                                                                                                                                                                     | On its next request                |
-| One capability, on every build          | Its kill switch (`apps/web/lib/feature-flags/kill-switches.ts`), evaluated on the server for every surface                                                                                                                   | On its next request                |
-| One capability, on some builds          | A version disable (`apps/web/lib/feature-flags/version-disable.ts`): the same switch with a version range and a surface list, carrying the sentence the reader is shown and the incident reference support will be asked for | On its next request                |
-| The app's JavaScript                    | An over-the-air update through `expo-updates` (`apps/mobile/app.config.js`); the fingerprint runtime version keeps it off binaries whose native code differs                                                                 | On its next launch after the fetch |
-| The app's native code                   | A new binary through the store, and the store's staged rollout controls for the one already out                                                                                                                              | After store review                 |
-| A whole build that must stop being used | Raising the minimum supported contract version, which answers that build with `CLIENT_UPDATE_REQUIRED`                                                                                                                       | On its next request, see below     |
+| The fault is in                         | Lever                                                                                                                                                                                                                                                                                       | Reaches the phone              |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| The server the app talks to             | The web rollback above; the app has no server of its own                                                                                                                                                                                                                                    | On its next request            |
+| One capability, on every build          | Its kill switch (`apps/web/lib/feature-flags/kill-switches.ts`), evaluated on the server for every surface                                                                                                                                                                                  | On its next request            |
+| One capability, on some builds          | A version disable (`apps/web/lib/feature-flags/version-disable.ts`): the same switch with a version range and a surface list, carrying the sentence the reader is shown and the incident reference support will be asked for                                                                | On its next request            |
+| The app's JavaScript                    | None today. The build asks for over-the-air updates (`expo-updates` in `apps/mobile/app.config.js`), but no script or workflow publishes one, and none is published by hand (`docs/runbooks/mobile-store-first-release.md`, D8). The fix is a new binary; until then use the two rows above | After store review             |
+| The app's native code                   | A new binary through the store, and the store's staged rollout controls for the one already out                                                                                                                                                                                             | After store review             |
+| A whole build that must stop being used | Raising the minimum supported contract version, which answers that build with `CLIENT_UPDATE_REQUIRED`                                                                                                                                                                                      | On its next request, see below |
 
 The last row is weaker on mobile than anywhere else. The server refuses the
 build, but `apps/mobile/services/api.ts` does not recognise the refusal: the

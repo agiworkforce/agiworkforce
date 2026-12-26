@@ -2,11 +2,15 @@
 
 Status: Current
 Owner: Release owner
-Last updated: 2026-12-24
+Last updated: 2026-12-26
 
 How `agiworkforce/agiworkforce` goes private without breaking downloads, checks or deploys, and
-without a new bill. Decision: `docs/decisions/2026-12-24-private-repository-own-machines.md`. No
-date is set. Everything below is switched off until you do it, and the repository works as before.
+without a new bill. Decisions: `docs/decisions/2026-12-24-private-repository-own-machines.md` and, for the
+date, D-2026-12-25-02 in `docs/decisions/2026-12-25-zero-infrastructure-cost.md`: **by 2027-01-01**.
+
+**State on 2026-12-26: not done.** The repository is public. The `main-protection` ruleset is active, checks run
+on GitHub's machines, and downloads come from GitHub releases. Everything below is written and switched off until
+you do it.
 
 **You** means the founder. **Engineering** means an agent session you ask. Read "Know before you
 switch" first: one of its points needs your decision.
@@ -25,6 +29,8 @@ switch" first: one of its points needs your decision.
    Semgrep, the secret check, the dependency audits, `cargo deny` and `cargo audit` keep running.
 4. **Checks need your Mac to be on.** While it is off they wait, for up to 24 hours, then fail.
 5. **What was public stays copied.** Public forks stay public and are detached.
+6. **Whatever reads the repository without signing in stops.** `pnpm remote:verify` clones it that way
+   (`docs/development/remote-jobs.md`), and links from public pages to its files answer 404.
 
 ## Part 1: downloads, any time before the switch
 

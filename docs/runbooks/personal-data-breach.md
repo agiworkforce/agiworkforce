@@ -3,7 +3,7 @@
 Status: Draft, **not reviewed by counsel**
 Legal review: pending-counsel
 Owner: Founder (no incident commander is designated; see [Open gaps](#open-gaps))
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 Applies to: AGI Automation LLC, all surfaces (web, desktop, mobile, extensions, CLI, signaling server)
 
 This runbook exists because India's Digital Personal Data Protection Act, 2023
@@ -16,6 +16,12 @@ It is written against what this repository can actually do on the day. Where a
 step depends on something that does not exist yet, it says so instead of
 describing a capability we do not have. Read [Open gaps](#open-gaps) before you
 rely on any of it.
+
+**Where production runs today:** on Vercel and Neon, read 2026-12-26
+(`docs/architecture/infrastructure.md`, "Where production runs today"). The evidence
+of a breach today is therefore at Vercel, Neon, Upstash, Cloudflare and Clerk, not on
+the Mac Studio. The steps marked "After the move" are for the day the product runs
+there.
 
 `Legal review:` in the header is the one field that says whether the notification
 templates in §4 and §5 are settled wording. While it reads `pending-counsel`,
@@ -70,7 +76,7 @@ Two notes that matter operationally:
   drafting the regulator one.
 - Other regimes run their own clocks off the same event: **GDPR** is 72 hours to
   the supervisory authority where it applies, and contractual notice periods to
-  enterprise customers live in the [DPA](apps/web/app/dpa/page.tsx). Check the
+  enterprise customers live in the [DPA](../../apps/web/app/dpa/page.tsx). Check the
   DPA before assuming this runbook is the only obligation.
 
 ---
@@ -90,8 +96,18 @@ was.
 3. **Preserve evidence before remediating.**
    - Do **not** rotate credentials, delete rows, or redeploy until logs are
      captured, remediation destroys the timeline.
-   - Copy the logs off the Mac first. Each program keeps about 100 MB and then
-     loses the oldest part, so on a busy day they are gone within hours:
+   - **Today: save the Vercel logs first.** Export the runtime logs for the affected
+     window from the project's Logs page, and note the deployments that served in that
+     window. Vercel documents that it keeps them for one day on the Pro plan, longer only
+     with a paid extra ([Runtime logs](https://vercel.com/docs/logs/runtime), read
+     2026-12-26), and no log drain is configured. So this is the first thing to do, and
+     anything older than a day is probably gone already.
+     Then save what the other vendors keep on their own schedules: the activity log and
+     sign-in events in Clerk, the operations history in Neon, the audit logs in
+     Cloudflare and Vercel, and the request log of the storage bucket if one is on.
+     Which of these our plans include was not checked.
+   - **After the move: copy the logs off the Mac first.** Each program keeps about 100 MB
+     and then loses the oldest part, so on a busy day they are gone within hours:
 
      ```sh
      for name in web gateway scheduler relay postgres redis tunnel backup; do
@@ -102,8 +118,8 @@ was.
 
      Cloudflare keeps its own record of requests and sign-ins under Security,
      Events and under Zero Trust, Logs; take screenshots the same day, because
-     how long it keeps them depends on the plan. Vercel keeps logs from before the move, on its
-     own schedule.
+     how long it keeps them depends on the plan. For some time after the move Vercel still
+     holds the logs from before it.
 
    - Snapshot the security audit log:
      `select * from public.security_audit_logs where created_at >= $since order by created_at;`
@@ -114,23 +130,42 @@ was.
      surviving row, so what retention was actually applied is readable from the
      same table:
      `select created_at, details from public.security_audit_logs where event_type = 'retention_purge' order by created_at desc;`
-   - Keep the database as it is now, before any corrective UPDATE or DELETE:
-     `live.sh backup` makes an encrypted copy that the store's lock protects for
+   - Keep the database as it is now, before any corrective UPDATE or DELETE.
+     **Today:** create a branch at Neon from the current time, name it after the
+     incident, and do not let anything write to it; or take a `pg_dump` of the affected
+     tables to an encrypted disk. To see the data as it was before the event, make a
+     second branch at an earlier time inside the project's history window
+     (`docs/runbooks/database-backup-restore.md`, "What Neon actually retains"). That
+     window can be only hours, so do this in the first hour. While the database is paused
+     by its allowance, Neon may refuse both; write down that you tried, and when.
+     **After the move:** `live.sh backup` makes an encrypted copy that the store's lock protects for
      seven days. Write down its name. It is evidence, so download it from R2 within
      those seven days; after them the normal clearing may take it.
    - Note the deployment SHA and the migration head (`apps/web/db/neon/`).
-4. **Contain**, once evidence is captured. The fastest stop for everything is
-   `live.sh stop`, or deleting the tunnel's routes in Cloudflare. Revoke sessions and API keys, disable
+4. **Contain**, once evidence is captured. The fastest stop for everything is, today, to
+   pause the project in Vercel and disable its scheduled jobs; after the move, `live.sh stop`
+   or deleting the tunnel's routes in Cloudflare. Revoke sessions and API keys, disable
    the affected route or feature flag, or take the surface down. Containment
    beats uptime here.
 5. **Start the incident record.** One document, appended to, never rewritten:
    what was seen, when, by whom, what was done, and what is still unknown. The
    Board report in §4 is assembled from this.
 
+### When a vendor account or a key is the way in
+
+This is the likelier case while vendors run the product. Whoever holds the login or key of a vendor holds the data
+behind it.
+
+| What happened                                                     | Do at once, after the evidence is saved                                                                                                                                                                                                                  | What decides how bad it is                                                                         |
+| ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| **Somebody else used our login at Vercel, Neon, Clerk or Stripe** | Sign out all sessions there, change the password, renew the second factor, remove unknown members and tokens. Then treat every setting that account could show as known, and replace those keys in the order of section 3 of `docs/security/security.md` | That vendor's own activity log: what was opened, exported or changed                               |
+| **The database address got out**                                  | Reset the role's password in the Neon console, set the new address in Vercel and deploy the same commit                                                                                                                                                  | Connections and operations at Neon in that window. If they cannot be shown, treat all rows as read |
+| **A storage key got out**                                         | Delete the key at Cloudflare, make a new one, set it and deploy                                                                                                                                                                                          | Whether the bucket kept a request log. If not, treat the files as read                             |
+| **A vendor tells us that it was breached**                        | Write down when they told us; section 1 says what that means for the clock. Ask which of our data, which people and which dates                                                                                                                          | Their written answer. Do not wait for it before the first notice                                   |
+
 ### When it is the machine itself
 
-These did not exist while Vercel and Neon ran the product. Each is a personal data breach unless the
-answer in the last column holds.
+For after the move. Each is a personal data breach unless the answer in the last column holds.
 
 | What happened                                    | Do at once                                                                                                                                                                                                                                                                | What decides how bad it is                                                                                                                                      |
 | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -148,16 +183,16 @@ You cannot notify accurately without answers to these. Get approximate answers
 fast rather than exact answers slowly; both notifications say what is known so
 far and are updated.
 
-| Question                                | Where to look in this repository                                                                                                                                                                                                                                                                                                                                                                                   |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| What categories of personal data?       | The processing table in `apps/web/app/privacy/india/page.tsx` §02, and the schema under `apps/web/db/neon/`                                                                                                                                                                                                                                                                                                        |
-| Whose? Identify the affected principals | Query the affected tables by `user_id`; for anonymous rows, by `email` in `cloud_managed_waitlist` or `subject_email_sha256` in `consent_records`                                                                                                                                                                                                                                                                  |
-| How many?                               | `select count(distinct user_id) …` over the affected scope. Report a range if that is all you have                                                                                                                                                                                                                                                                                                                 |
-| Which surface / trust boundary?         | Local, BYOK and Managed Cloud are separate. **Local-mode data never reaches us**, so a server-side breach cannot expose it, say so explicitly, because it materially narrows scope                                                                                                                                                                                                                                 |
-| Was it encrypted or pseudonymised?      | Object storage split: new uploads (generated media, chat attachments, knowledge files) are in the private bucket; the public bucket holds profile pictures and objects stored before uploads moved to the private bucket (`lib/server/object-storage.ts`, `lib/server/media-storage.ts`). BYOK keys are encrypted on-device. `waitlist.email` is a SHA-256 digest; `cloud_managed_waitlist.email` is **plaintext** |
-| Third parties involved?                 | `apps/web/app/subprocessors/page.tsx`, **but that page is currently incomplete**, see [Open gaps](#open-gaps). Cross-check `resend-client.ts`, the video and geocoding providers, and the model providers in `lib/server/provider-endpoints.ts`                                                                                                                                                                    |
-| Did any of it leave India?              | The primary database (our own server) and the sign-in service (Clerk) are in the United States; every other recipient's region is the one `apps/web/app/subprocessors/page.tsx` gives, several of them Global edge. Do not name a region the page does not give. For an Indian data principal, storage is already a cross-border transfer under the Act and should be stated in the notice                         |
-| Root cause and remediation              | The incident record from §2                                                                                                                                                                                                                                                                                                                                                                                        |
+| Question                                | Where to look in this repository                                                                                                                                                                                                                                                                                                                                                                                      |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| What categories of personal data?       | The processing table in `apps/web/app/privacy/india/page.tsx` §02, and the schema under `apps/web/db/neon/`                                                                                                                                                                                                                                                                                                           |
+| Whose? Identify the affected principals | Query the affected tables by `user_id`; for anonymous rows, by `email` in `cloud_managed_waitlist` or `subject_email_sha256` in `consent_records`                                                                                                                                                                                                                                                                     |
+| How many?                               | `select count(distinct user_id) …` over the affected scope. Report a range if that is all you have                                                                                                                                                                                                                                                                                                                    |
+| Which surface / trust boundary?         | Local, BYOK and Managed Cloud are separate. **Local-mode data never reaches us**, so a server-side breach cannot expose it, say so explicitly, because it materially narrows scope                                                                                                                                                                                                                                    |
+| Was it encrypted or pseudonymised?      | Object storage split: new uploads (generated media, chat attachments, knowledge files) are in the private bucket; the public bucket holds profile pictures and objects stored before uploads moved to the private bucket (`lib/server/object-storage.ts`, `lib/server/media-storage.ts`). BYOK keys are encrypted on-device. `waitlist.email` is a SHA-256 digest; `cloud_managed_waitlist.email` is **plaintext**    |
+| Third parties involved?                 | `apps/web/app/subprocessors/page.tsx`, **but that page is currently incomplete**, see [Open gaps](#open-gaps). Cross-check `resend-client.ts`, the video and geocoding providers, and the model providers in `lib/server/provider-endpoints.ts`                                                                                                                                                                       |
+| Did any of it leave India?              | The primary database (Neon today, our own server after the move) and the sign-in service (Clerk) are in the United States; every other recipient's region is the one `apps/web/app/subprocessors/page.tsx` gives, several of them Global edge. Do not name a region the page does not give. For an Indian data principal, storage is already a cross-border transfer under the Act and should be stated in the notice |
+| Root cause and remediation              | The incident record from §2                                                                                                                                                                                                                                                                                                                                                                                           |
 
 ---
 

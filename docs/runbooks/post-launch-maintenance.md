@@ -2,11 +2,16 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-12
+Last updated: 2026-12-26
 
 The recurring work that keeps the product current after the public Free launch: what runs on its
 own, what a person or agent has to do on a calendar, and who owns each. It does not restate the
-procedures; each row points at the runbook, guard or workflow that already owns the work.
+procedures; each row points at the runbook, guard or workflow that already owns the work. The Free
+launch has not happened yet; the weekly rows are worth doing now.
+
+**Where production runs today:** on Vercel and Neon, read 2026-12-26
+(`docs/architecture/infrastructure.md`, "Where production runs today"). Rows marked "after the move" begin when
+the product runs on our own machine.
 
 Two rules from `AGENTS.md` hold for every row. An agent "never deploys, applies a production
 migration, mutates customer data, spends money, messages anyone or takes another irreversible
@@ -22,14 +27,12 @@ their numbers to the private business archive and record only that the review ha
   trust ledger review, which fails `check:trust-claims` in CI once a row is older than its cadence.
   Every other row is read only in the weekly triage. Whether any calendar review ran before launch
   is unknown.
-- Scheduled CI failures were unattended when this page was written. Read with
-  `gh run list --event schedule` on 2026-12-05: `Security scanning` and `Rust Security`
-  (`.github/workflows/codeql.yml`) failed on 2026-11-23 and 2026-11-30, `Model Probe` failed on
-  2026-11-16 and 2026-11-30, and `Environment Drift` scheduled runs were cancelled from at least
-  2026-11-21 through 2026-12-03 and failed on 2026-12-04 and 2026-12-05 (known-flaws
-  CI-ENV-DRIFT-UNREVIEWED-CREDENTIAL-MISSING-01). The causes were not investigated here.
-- `Rollback Drill` had no scheduled run on record that day (known-flaws
-  CI-ROLLBACK-DRILL-CONFIG-MISSING-01).
+- Four scheduled jobs fail, read with `gh run list --event schedule` on 2026-12-26: `Environment
+Drift` on every run since at least 2026-12-16 (known-flaws
+  CI-ENV-DRIFT-UNREVIEWED-CREDENTIAL-MISSING-01), and in the last Monday run, 2026-12-21,
+  `Rollback Drill` (CI-ROLLBACK-DRILL-CONFIG-MISSING-01), `Model Probe` and the AI output quality
+  evals. The causes of the last two were not investigated here. The restore drill, the Rust checks and
+  `Security scanning` passed that day.
 - `Deploy Production Surfaces` is disabled, so its daily check of which commit production serves
   does not run (`docs/development/ci-and-deploys.md`, Current state).
 - No external uptime monitor exists; every in-deployment detector fails with the deployment
@@ -49,7 +52,7 @@ Roles follow the `Owner:` lines of the runbooks and records each row points to.
 
 ## What runs on its own
 
-Times are UTC, read from each workflow's `schedule` on 2026-12-05.
+Times are UTC, read from each workflow's `schedule` on 2026-12-26.
 
 | Job                                                 | When          | What it checks                                                |
 | --------------------------------------------------- | ------------- | ------------------------------------------------------------- |
@@ -86,6 +89,8 @@ critical and high levels and Semgrep (`.github/workflows/ci.yml`), and
 | -------------------------------------- | ------------------------------------------ | --------------------------- |
 | Weekly, Monday                         | Scheduled-run triage, dependency updates   | Platform lead               |
 | Weekly, Monday                         | Model probe and catalog review             | Platform lead               |
+| Weekly; daily once people pay          | Provider accounts and routing health       | Platform lead; Founder pays |
+| Weekly                                 | Security panel in the staff console        | Platform lead               |
 | Every 30 days, while free quota serves | Free quota console check                   | Platform lead               |
 | Before each terms review expiry        | Free quota terms review renewal            | Founder                     |
 | Every 90 days per row                  | Trust ledger review                        | Owner named in the row      |
@@ -96,15 +101,19 @@ critical and high levels and Semgrep (`.github/workflows/ci.yml`), and
 | Quarterly                              | Legal pages, provider and store policies   | Legal/compliance            |
 | Every 12 months per key                | Encryption key rotation                    | Platform lead               |
 | On founder request, cadence undecided  | Neon point-in-time restore drill           | Platform lead               |
+| Monthly, after the move                | `live.sh test-backup`, macOS updates       | Founder                     |
 | Per release                            | Release train for the surface              | Runbook owner, founder asks |
 | Once, on launch day                    | Restore launch cron schedules              | Platform lead               |
 
-Upcoming due dates, read 2026-12-05: the free quota terms review in `apps/web/config/free-pools.json`
-(`termsReview.expiresAtMs`) ends on 2026-12-31, one day before launch, so its 14-day reminder fires
-around 2026-12-17; 28 trust ledger rows were last reviewed on 2026-09-21
-(`docs/compliance/trust-claims.json`) and fall due on 2026-12-20, after which
-`check:trust-claims` fails; the next key rotation is due 2027-08-17 (`docs/security/security.md`,
-"Rotation cadence").
+Upcoming due dates, read 2026-12-26:
+
+- **2026-12-31, 19:13 UTC:** the free quota terms review in `apps/web/config/free-pools.json`
+  (`termsReview.expiresAtMs`) ends. No free quota model serves today for another reason, a legal hold on
+  its provider, so renewing the review alone turns nothing on (`docs/runbooks/free-quota-models.md`).
+- **2027-01-05:** the first trust ledger rows reach 90 days: two rows last reviewed on 2026-10-07.
+  The next follows on 2027-01-16. Most of the others were reviewed on 2026-12-19 or 2026-12-25
+  (`docs/compliance/trust-claims.json`, `reviewedOn`). From the day after, `check:trust-claims` fails.
+- **2027-08-17:** the next key rotation (`docs/security/security.md`, "Rotation cadence").
 
 ### Weekly: scheduled-run triage
 
@@ -131,9 +140,18 @@ the gates in `AGENTS.md` section 4. `pnpm sync:models:refresh` pulls provider me
 eval run that calls a paid provider beyond the scheduled jobs needs the founder's approval. What a
 retirement means for callers: `docs/standards/deprecation-policy.md`, "Model lifecycle".
 
+### Weekly: provider accounts and security
+
+Two things happen without telling anybody, so somebody looks. First, an empty account at a model provider is a
+log line and the word "unfunded" in `/admin#models`, Routing health; open it, then read the balance or limit of
+each provider, gateway, sandbox and database account at the vendor (`docs/runbooks/provider-outage.md`, "An empty
+account"). Second, open the security panel on `/admin#safety`: its alerts leave only by a pager, and none is set
+up (`docs/runbooks/incident-response.md`, "Where the alert lands"). Balances go to the private archive, never here.
+
 ### Every 30 days and per expiry: free quota renewals
 
-A free quota model serves only while a terms review recorded in `apps/web/config/free-pools.json`
+Two gates have to be renewed; a third, the hold on the provider, is a decision and not a renewal. A free quota
+model serves only while a terms review recorded in `apps/web/config/free-pools.json`
 and a console check recorded in the operator console within the last 30 days both hold; either one
 lapsing turns every free quota model off at once (`docs/runbooks/free-quota-models.md`, "Console
 check" and "Terms review", "Renewing it"). Renewing the terms review is a reviewed code change plus
@@ -171,8 +189,8 @@ schedule keeps `pnpm check:vercel-cost-loops` and the cron contract green
 
 `check:doc-freshness` compares each registered document's `Last updated` with its last content
 commit and fails beyond 120 days (`scripts/check-doc-freshness.mjs`). It proves the date is honest,
-not that the text is true, so the monthly pass rereads the rows of `docs/README.md` whose code moved
-that month and updates the owner. Deprecations whose removal date falls in the coming month are
+not that the text is true, so the monthly pass rereads the rows of
+`docs/company/documentation-map.md` whose code moved that month and updates the owner. Deprecations whose removal date falls in the coming month are
 listed in the same pass.
 
 ### Quarterly: legal pages, provider and store policies
@@ -191,7 +209,8 @@ The logical drill runs weekly in CI. The Neon point-in-time drill (`scripts/db-r
 touches the production project, so it runs only when the founder asks; no cadence is recorded, and
 the drill log of `docs/runbooks/database-backup-restore.md` holds one run (2026-09-19). Record each
 new run there. Recovery objectives and what the drills do
-not prove: `docs/runbooks/business-continuity.md`.
+not prove: `docs/runbooks/business-continuity.md`. After the move the monthly drill is
+`live.sh test-backup` (`docs/runbooks/self-host.md`, "Living with it").
 
 ### Per release: release trains
 

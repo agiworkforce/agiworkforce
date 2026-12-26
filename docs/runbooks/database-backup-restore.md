@@ -2,79 +2,41 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
-The database runs on the Mac Studio (D-2026-12-25-02). **What recovers it is the nightly encrypted
-copy in Cloudflare R2**, and the first section below is the procedure. Everything from "Back on Neon"
-on describes the hosted database we can return to: its point-in-time branches, the two drills
-(`scripts/db-restore-drill.mjs` for Neon's own API, `scripts/db-restore-drill-logical.mjs` for any
-PostgreSQL), and moving between hosts. Section 3 of `docs/security/security.md` says what a restore
-needs from the encryption key ring.
+How the production database is brought back after a loss, how old the copy can be, and how each way is
+practised.
 
-## On the Mac Studio
+**Where production runs today:** on Neon, read 2026-12-26 (`docs/architecture/infrastructure.md`, "Where
+production runs today"). What recovers it is Neon's own point-in-time recovery: start at "Today, on Neon". The
+move to the Mac Studio (D-2026-12-25-02) is prepared and not done. After it, the nightly encrypted copy in
+Cloudflare R2 recovers the database: "On the Mac Studio". Nothing on that machine holds customer data yet, so its
+commands restore nothing today.
 
-**What is kept.** Each night at 02:35 UTC the machine copies the database at one moment, restores the copy
-beside the live one and compares every table, right and rule, encrypts it with a key it does not hold,
-sends it to the bucket `agi-backups` and reads it back. The copy also holds the app's settings, unfinished
-work and the access log. Seven days and four weeks are kept. Three things make old copies go: the script
-deletes what is not to be kept and tries again each night until it is gone, a rule in the bucket deletes
-everything after 30 days, and `live.sh check` says so when a copy is older than the 35 days the privacy
-page promises. The bucket itself says which copies there are; the script's own file, `index/backups.json`, only
-adds checksums, so losing it costs nothing. Nothing is deleted while the bucket's listing is incomplete, and a file
-the script did not make is only named.
-**When tonight's backup is less than half as big as an earlier one**, the database may be damaged. All copies stay,
-`live.sh check` says so, and the backup alarm rings because it is not told that all is well. Look within a few days,
-because the bucket's own rule still deletes at 30 days: if data is missing, restore an earlier copy (below); if
-the smaller size is right, `live.sh accept-small-backup`. **At most one day of data is lost. Files in R2 are not in the copy.**
+| You have                                                  | Go to                                                                                            |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Damaged or deleted data in production, today              | "Today, on Neon"                                                                                 |
+| A database that does not answer, but whose data is intact | Not here: `docs/runbooks/incident-response.md`, `database: unhealthy`. A restore would lose data |
+| A bad release                                             | Not here: `docs/runbooks/release-rollback.md`                                                    |
+| A lost machine or damaged data, after the move            | "On the Mac Studio"                                                                              |
+| A move to another host                                    | "One-day host-swap procedure"                                                                    |
 
-**When to restore.** The machine or its disk is gone, or the data is damaged and cannot be repaired by the
-app. Not for a bad release: that is `live.sh update` with the earlier commit.
+Section 3 of `docs/security/security.md` says what a restore needs from the encryption key ring.
 
-1. **Say that it is an incident** and note the time: `docs/runbooks/incident-response.md`. A loss of data is also a
-   personal data breach: `docs/runbooks/personal-data-breach.md`.
-2. On a new machine: steps 1 to 7 of `docs/MAC_STUDIO_SETUP.md`, with the backup key from the password manager in
-   the keychain first. On the same machine: `live.sh backup` if it still works, so today's state is kept too.
-3. ```sh
-   bash infrastructure/self-host/live.sh recover
-   ```
+## Today, on Neon
 
-   It fetches the newest copy, opens it with your key, restores it beside the live database, compares it, marks
-   everybody who deleted their account since, **shuts the tunnel**, and only then puts it in place. If it cannot
-   learn who was deleted, or the copy is older than the list of deleted accounts can answer for, it says so, stops and
-   changes nothing. To take an earlier copy than the newest, add its name, which `live.sh list-backups` shows. The replaced database is kept for seven days.
+**Before you start.** Say that it is an incident and note the time (`docs/runbooks/incident-response.md`). A loss
+of data is also a personal data breach (`docs/runbooks/personal-data-breach.md`), and its evidence is saved first.
+Then act quickly: the history window can be only hours, and every hour you wait moves its start forward.
 
-4. ```sh
-   bash infrastructure/self-host/live.sh update <the commit that ran>
-   ```
+**Two things can stop you today.** The project is recorded as paused until about 2027-01-01 because its allowance is
+used up; whether Neon creates a branch or restores in that state was not tested. And the replay of deleted accounts,
+which gates the promotion below, needs the object backup bucket. `audit/blockers/31-database-backup-restore-open-gaps.md`
+records that bucket as not configured. Set it up first, and fill the list from the database as it is now, before you
+restore anything: "Replaying erased accounts before the database serves traffic" says how.
 
-   It starts the app with the door still shut, lets the app delete those accounts again, and opens the door when none
-   of them has data left. If one will not go, the product stays shut and says so.
-
-5. Run the two billing checks of "After promotion: billing and entitlements" from the machine:
-   `live.sh scheduled reconcile-billed-plans` and `live.sh scheduled reconcile-credits`.
-6. Write the date, the copy used and how long it took into the drill log below.
-
-**How deleted people stay deleted.** Every ten minutes the machine writes the accounts and workspaces that were deleted, and those
-whose deletion is planned, to `erasures/list.json` in the bucket: outside the database, so no restore takes it back.
-The list holds keyed hashes and no account id; the key is on the machine and inside the encrypted copies
-(`infrastructure/self-host/erasures.mjs`). A line leaves the list 60 days after the deletion, if every stored copy was made
-after it; while the bucket does not answer, or an older copy is still there, it stays. The list remembers from when it can
-answer, so a file from before that, kept elsewhere, is refused. A lost list is made again within ten minutes, but it answers
-only for copies made after that: make one at once with `live.sh backup`. If the machine and the list are both lost, `recover`
-stops, and no way around that is built.
-The database keeps its own table of deleted account ids, `erasure_tombstones`, without an end date. After a restore each account in the copy is compared with it. A match gets an
-open entry in `erasure_tombstones` again, which is what makes the app's own job delete the account with its data, files
-and sign-in (`apps/web/app/api/cron/purge-deleted-accounts/route.ts`, `reEraseTombstonedAccount`). What it cannot cover: an
-account or workspace whose deletion was asked for in the last ten minutes before a machine died, and single chats, which come back.
-`live.sh status` warns when the list was not written for two hours.
-
-**Proven** on 2026-12-25 on Linux: the clearing of old copies and of the list over simulated months, the marking and the deletion on a database with all 486 migrations, the shut door and
-the order of steps with stand-ins for Docker, and that a store which refuses a deletion for seven days still ends empty.
-Not proven: a real R2 bucket, and a restore on the Mac. **Run `live.sh test-backup` once a month** and note it below.
-
-## Back on Neon
-
-What follows is for the hosted database, before the move or after a return to it.
+**Practising.** The drill for this home is `scripts/db-restore-drill.mjs`, against Neon's own API. The drill for any
+other PostgreSQL is `scripts/db-restore-drill-logical.mjs`.
 
 ## What Neon actually retains
 
@@ -146,10 +108,11 @@ below has passed against a branch made the first way.
    Scheduled jobs run only on the production deployment, so the preview
    drains no queue and sends nothing on a timer. A live payment credential
    on a preview is a configuration finding (`live_credential`) and refuses
-   the boot once `AGI_ENFORCE_PRODUCTION_CONFIG` is on. Outbound email has no
-   environment gate at all: remove `RESEND_API_KEY` from that one preview's
-   environment before the deploy, or an action taken on it, such as a
-   workspace invitation, mails a real recipient.
+   the boot once `AGI_ENFORCE_PRODUCTION_CONFIG` is on. A Vercel preview sends no
+   mail unless `AGI_ALLOW_NON_PRODUCTION_EMAIL=1` is set
+   (`emailBlockedOnThisDeployment` in `apps/web/lib/support/handoff/resend-client.ts`):
+   check that it is not set there. Leaving `RESEND_API_KEY` out of that preview as
+   well costs nothing.
 
 4. **Check the schema is current**, not just queryable:
 
@@ -174,8 +137,18 @@ back too and the account stays resurrected.
 
 The suppression list is therefore mirrored outside the Postgres timeline, into
 the object backup bucket at `erasure-ledger/tombstones.ndjson`. That copy is
-not part of the restore, so it still names every subject erased before the
-recovery point.
+not part of the restore, so it still names every subject erased up to its last
+write, the ones after the recovery point included.
+
+**The list has to exist before the restore.** The purge writes it from the tombstones
+of the database it runs against. If the bucket was never configured, or the object is
+gone, set the bucket up and call the purge once on production while production still
+holds its present state, then check that `erasure-ledger/tombstones.ndjson` is there.
+The purge writes no object when `erasure_tombstones` is empty; then nobody has to be
+deleted again.
+If you skip this, the first purge against the restored branch writes a new list from
+the restored, older tombstones, re-arms nothing and looks clean, although the accounts
+deleted since the recovery point are back.
 
 Nothing has to be written to run the replay: `/api/cron/purge-deleted-accounts`
 runs it on every call, through `syncErasureLedger`
@@ -209,12 +182,16 @@ What the purge does with the ledger, in order:
 
 **Do not promote until a purge run re-arms nothing and reports `resurrected`
 as 0.** That is the condition `isSafeToPromote` states: no subject re-armed and
-no erasure still open. A failed ledger read shows up as `failed` in the
-response and an `ErasureLedgerUnavailableError` in the log, meaning the object
-backup is unconfigured on that deployment or the ledger object is gone. It fails
-closed on purpose: an unreadable ledger and an empty one are indistinguishable,
-and promoting on the second reading of that ambiguity resurrects every erased
-account.
+no erasure still open. Two more things have to be true before you believe that
+answer:
+
+- `failed` is 0 and the log holds no `ErasureLedgerUnavailableError`. That error
+  means the object backup is not configured on that deployment, so nothing was
+  compared.
+- `erasureLedger.ledgerEntries` is at least the number of tombstones production held
+  before the restore. The purge treats a missing list as an empty one
+  (`syncErasureLedger`), so a low number means it compared against nothing. Only
+  `readErasureLedger` refuses a missing list.
 
 ## Promotion or rollback decision
 
@@ -225,7 +202,12 @@ decision after that point is one of:
 .../branches/{branch_id}/restore`) against the actual production branch,
   with `preserve_under_name` set so the pre-restore state is not discarded.
   Connection strings do not change, so no surface needs a redeploy. Traffic
-  reconnects once the restore completes.
+  reconnects once the restore completes. The restore takes production to the old
+  moment again, without the erasures you carried out on the disposable branch, so
+  call the purge and the drain on production at once and repeat the check above.
+  Keep people out until it passes. Pausing the project in Vercel also stops these two
+  routes, so before you pause it, point the preview of step 3 at the production branch and
+  call them there. This order was read from the code and has not been rehearsed.
 - **Roll back the decision, not the database**: if verification failed, or a
   later recovery point looks safer, delete the disposable branch (or, for a
   kept one, `node scripts/db-restore-drill.mjs`'s branch id via the Neon
@@ -259,6 +241,69 @@ Neither heals a divergence on its own. The restore is not finished until each
 account either reports clean or has been corrected against the provider, and
 the "Data integrity: reconcile before calling it resolved" section of
 `docs/runbooks/incident-response.md` lists the other reconcilers to run.
+
+## On the Mac Studio
+
+For after the move. None of this has run on a Mac or against a real bucket.
+
+**What is kept.** Each night at 02:35 UTC the machine copies the database at one moment, restores the copy
+beside the live one and compares every table, right and rule, encrypts it with a key it does not hold,
+sends it to the bucket `agi-backups` and reads it back. The copy also holds the app's settings, unfinished
+work and the access log. Seven days and four weeks are kept. Three things make old copies go: the script
+deletes what is not to be kept and tries again each night until it is gone, a rule in the bucket deletes
+everything after 30 days, and `live.sh check` says so when a copy is older than the 35 days the privacy
+page promises. The bucket itself says which copies there are; the script's own file, `index/backups.json`, only
+adds checksums, so losing it costs nothing. Nothing is deleted while the bucket's listing is incomplete, and a file
+the script did not make is only named.
+**When tonight's backup is less than half as big as an earlier one**, the database may be damaged. All copies stay,
+`live.sh check` says so, and the backup alarm rings because it is not told that all is well. Look within a few days,
+because the bucket's own rule still deletes at 30 days: if data is missing, restore an earlier copy (below); if
+the smaller size is right, `live.sh accept-small-backup`. **At most one day of data is lost. Files in R2 are not in the copy.**
+
+**When to restore.** The machine or its disk is gone, or the data is damaged and cannot be repaired by the
+app. Not for a bad release: that is `live.sh update` with the earlier commit.
+
+1. **Say that it is an incident** and note the time: `docs/runbooks/incident-response.md`. A loss of data is also a
+   personal data breach: `docs/runbooks/personal-data-breach.md`.
+2. On a new machine: steps 1 to 7 of `docs/MAC_STUDIO_SETUP.md`, with the backup key from the password manager in
+   the keychain first. On the same machine: `live.sh backup` if it still works, so today's state is kept too.
+3. ```sh
+   bash infrastructure/self-host/live.sh recover
+   ```
+
+   It fetches the newest copy, opens it with your key, restores it beside the live database, compares it, marks
+   everybody who deleted their account since, **shuts the tunnel**, and only then puts it in place. If it cannot
+   learn who was deleted, or the copy is older than the list of deleted accounts can answer for, it says so, stops and
+   changes nothing. To take an earlier copy than the newest, add its name, which `live.sh list-backups` shows. The replaced database is kept for seven days.
+
+4. ```sh
+   bash infrastructure/self-host/live.sh update <the commit that ran>
+   ```
+
+   It starts the app with the door still shut, lets the app delete those accounts again, and opens the door when none
+   of them has data left. If one will not go, the product stays shut and says so.
+
+5. Run the two billing checks of "After promotion: billing and entitlements" from the machine:
+   `live.sh scheduled reconcile-billed-plans` and `live.sh scheduled reconcile-credits`.
+6. Write the date, the copy used and how long it took into the drill log below.
+
+**How deleted people stay deleted.** Every ten minutes the machine writes the accounts and workspaces that were deleted, and those
+whose deletion is planned, to `erasures/list.json` in the bucket: outside the database, so no restore takes it back.
+The list holds keyed hashes and no account id; the key is on the machine and inside the encrypted copies
+(`infrastructure/self-host/erasures.mjs`). A line leaves the list 60 days after the deletion, if every stored copy was made
+after it; while the bucket does not answer, or an older copy is still there, it stays. The list remembers from when it can
+answer, so a file from before that, kept elsewhere, is refused. A lost list is made again within ten minutes, but it answers
+only for copies made after that: make one at once with `live.sh backup`. If the machine and the list are both lost, `recover`
+stops, and no way around that is built.
+The database keeps its own table of deleted account ids, `erasure_tombstones`, without an end date. After a restore each account in the copy is compared with it. A match gets an
+open entry in `erasure_tombstones` again, which is what makes the app's own job delete the account with its data, files
+and sign-in (`apps/web/app/api/cron/purge-deleted-accounts/route.ts`, `reEraseTombstonedAccount`). What it cannot cover: an
+account or workspace whose deletion was asked for in the last ten minutes before a machine died, and single chats, which come back.
+`live.sh status` warns when the list was not written for two hours.
+
+**Proven** on 2026-12-25 on Linux: the clearing of old copies and of the list over simulated months, the marking and the deletion on a database with all 486 migrations, the shut door and
+the order of steps with stand-ins for Docker, and that a store which refuses a deletion for seven days still ends empty.
+Not proven: a real R2 bucket, and a restore on the Mac. **Run `live.sh test-backup` once a month** and note it below.
 
 ## The encryption-key implication
 
@@ -397,7 +442,7 @@ scratch database. Record every real run here.
 | 2026-09-19 | Neon    | production at `2026-09-19T07:37:44.535Z` → disposable branch                | PASS, all five core tables readable with expected row counts; branch deleted | Codex release engineer |
 | 2026-09-05 | Logical | local Postgres 17, `agiworkforce_dev` → scratch database on the same server | PASS, 1457 ms, all `CORE_TABLES` and the migration ledger (168 rows) matched | Claude Code (Sonnet 5) |
 
-On the Mac Studio, `live.sh test-backup` each month is the drill; add a row with "Mac" as the drill.
+After the move, `live.sh test-backup` each month is the drill; add a row with "Mac" as the drill.
 
 The first Neon drill ran through an authenticated operator session on
 2026-09-19. The project reported a 21,600-second history-retention window at
@@ -429,9 +474,11 @@ backup counts as unconfigured. `AGI_STORAGE_BACKUP_FORCE_PATH_STYLE` is also rea
 **Cross-region is a configuration fact, not a claim.** The replication report
 carries `crossRegion`, which is true only when the backup endpoint or region
 differs from the primary's; a second bucket behind the same endpoint is a copy,
-not a disaster-recovery copy. With no backup configured the route answers
-`{"replicated":0,"reason":"unconfigured"}` and writes nothing, the same way the
-pager seam reports an unset webhook rather than pretending someone was paged.
+not a disaster-recovery copy. **It does not copy what is already there:** the first run
+looks back 48 hours, and nothing fills in older files
+(`WEB-OBJECT-BACKUP-SCAN-SKIPS-OBJECTS-01`). With no backup configured the route writes nothing, logs
+an error and answers HTTP 503 with the names of the missing settings, so the scheduled
+job shows as failed.
 
 One property this does **not** give you, and the reason it is open below:
 object versioning is a bucket setting on the storage provider, not something

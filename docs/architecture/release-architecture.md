@@ -2,74 +2,127 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-05
+Last updated: 2026-12-26
 
 What is deployable, in what order, from what artifact, with what credential, and
 what happens when a release is wrong. The policy behind the web gate is
 `docs/development/ci-and-deploys.md` and the rollback procedure is
 `docs/runbooks/release-rollback.md`; this file is the shape of the whole thing,
-so nobody has to reconstruct it from the workflow files.
+so nobody has to reconstruct it from the workflow files. It also owns the list of
+what is on `main` and not on for people ("Merged, migrated, deployed, switched on").
+Which home serves production, and which environments exist, is
+[`infrastructure.md`](infrastructure.md).
 
 Every fact here is read from `.github/workflows/` and the registries those
 workflows use. Where a surface has no path for something, the row says so.
 
 ## Current state
 
-Read on 2026-12-05 with `gh workflow list --all`: `Deploy Production Surfaces`
-(`deploy-production.yml`), `Deploy Staging Web` (`deploy-staging.yml`), `Release
-Desktop` (`release-desktop.yml`, the retained Tauri build) and `Build & Upload
-Windows Installer` are `disabled_manually`. Every other workflow this file names
-is active, including `Release Desktop Cloud Shell` (`release-desktop-cloud.yml`,
-which has not run), `Release CLI`, `Deploy Signaling Server` and `Rollback Drill`.
-`vercel.json` sets `git.deploymentEnabled` to false, so neither a merge nor a
-push deploys. Production web is deployed by hand with the pinned Vercel CLI from
-a clean worktree (section 12), and `/api/version` on the production origin
-reports the commit and the migration state it serves.
+Read on 2026-12-26 through the GitHub API, `/api/version` and the repository. This describes the hosted home. The
+move to our own machine is decided and prepared, not done; a release there is `live.sh migrate <commit>`, then
+`live.sh update <commit>` (`docs/runbooks/self-host.md`).
 
-Production's database is migrated through 0463. A read-only status on
-2026-12-05 showed 463 applied, 0 pending and 0 drift, and the record is
-`scripts/config/production-migrations-applied.json` (`appliedThrough` 463,
-`recordedAt` 2026-12-05, ledger commit `62483efb1b`; recorded by commit
-`9b3dd9d8b0`). Evidence level: applied to production and recorded; the check is
-not a CI job.
-
-`Deploy Signaling Server` is active but has deployed nothing recently. Its
-`deploy-railway` job also requires the repository variable `RAILWAY_PUBLIC_URL`
-to be non-empty (`.github/workflows/deploy-signaling-server.yml:236-241`). Read
-on 2026-12-05 with `gh variable list`, the repository has no such variable
-(only `FLY_PUBLIC_URL`), and the ten most recent successful runs, 2026-12-03 to 2026-12-05 (for example run
-47510305087), ran the test and build jobs and skipped `Deploy to Railway`,
-`Deploy to Fly.io` and the relay record. Railway is therefore configured in the
-workflow and skipped in practice; environment-level variables were not read, so
-the cause is the likely one, not a confirmed one. Evidence level: read from the
-live repository settings and one run.
-
-`main` merges through GitHub's merge queue, approved by the founder on
-2026-12-04 and present in the live `main-protection` ruleset since 2026-12-05
-(read with `gh api repos/.../rulesets`; `merge_method` `MERGE`, 180-minute check
-timeout). Section 11 below and `docs/development/ci-and-deploys.md` ("Merge
-queue") describe what that changes.
+| Question                    | Answer                                                                                                                                                                                                                                     |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| What does production serve? | The merge of pull request 732 (2026-12-21). Pull requests 735 to 740 and 742 are on `main` only                                                                                                                                            |
+| Its database                | Migrated through 0486, recorded 2026-12-21 in `scripts/config/production-migrations-applied.json`, which owns that number. 0487 and 0488 are not applied. The database is recorded as paused until about 2027-01-01, so they cannot be now |
+| Workflows disabled by hand  | `deploy-production.yml`, `deploy-staging.yml`, `deploy-signaling-server.yml`, `release-desktop.yml` (the retained Tauri build) and `build-windows-release.yml`                                                                             |
+| Workflows that are active   | Every other one this file names, `release-cli.yml`, `release-desktop-cloud.yml` and `rollback-drill.yml` among them. Active does not mean it ever produced a release                                                                       |
+| Does a merge deploy?        | No. `vercel.json` sets `git.deploymentEnabled` to false, and the deploy workflows are off. Web is deployed by hand (section 12)                                                                                                            |
+| What is published?          | One GitHub release, `v-cli-0.0.1` (2026-11-21)                                                                                                                                                                                             |
+| How does `main` move?       | Through the merge queue. The `main-protection` ruleset asks for a pull request with its threads resolved and the check `CI complete` (section 11)                                                                                          |
 
 Sections 1 to 4, 8 and 9 describe the contract the web workflows enforce when
 enabled, not the path production takes today; the `production-drift` alarm is a
 job in `deploy-production.yml` and does not run while that workflow is disabled.
 `docs/development/ci-and-deploys.md` carries the same statement.
 
+## Merged, migrated, deployed, switched on
+
+A change reaches a person only after four separate gates. "It is merged" says nothing about the other three, so say
+which one you mean.
+
+```mermaid
+flowchart LR
+  merged["1. Merged: the code is on main"] --> migrated["2. Migrated: the production database has its tables"]
+  migrated --> deployed["3. Deployed: production serves the code, or a client version is released"]
+  deployed --> on["4. Switched on: a flag, a setting or a release constant lets people reach it"]
+```
+
+| Gate        | How to check it                                                                                             | Who opens it                                                          |
+| ----------- | ----------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Merged      | `git log main`                                                                                              | A pull request through the queue                                      |
+| Migrated    | `appliedThrough` against the newest file in `apps/web/db/neon`                                              | The founder, before the code that needs it is promoted                |
+| Deployed    | `/api/version` for the web, the GitHub release or the store for a client                                    | The founder (R-01)                                                    |
+| Switched on | The owner file in the table below; flags and levers at `/admin#features`, model switches at `/admin#models` | See the table. A constant in code needs all three earlier gates again |
+
+A capability that passed all four is still not "seen working" until a run is recorded in
+`audit/ledger/verification-records.jsonl`.
+
+### On main and not on for people
+
+Read in the code on 2026-12-26. "Default" is what a deployment without the setting or flag does; what production has
+set was not read. Everything merged after pull request 732 also waits for a deployment.
+
+| Capability                                                      | Status                                                                            | The switch, and its owner file                                                                                        | Default                        | What opens it                                                                                                                                       |
+| --------------------------------------------------------------- | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Credits without a plan                                          | Implemented on main, switched off, awaiting migration 0488, not deployed          | `platform.pay_per_use`, `apps/web/lib/feature-flags/platform-levers.ts`                                               | Off                            | 0488 before the code, then the six conditions in `docs/runbooks/release-rollback.md`                                                                |
+| An invite code that names no plan gives Free                    | Implemented on main, awaiting migration 0487, not deployed                        | None                                                                                                                  | -                              | The next production migration                                                                                                                       |
+| Paid upgrades for everybody                                     | Implemented on main, switched off                                                 | `billing.upgrades_open`, `apps/web/lib/feature-flags/billing-upgrades.ts`                                             | Closed, except with a code     | The founder, not before 2027-01-01 (R-07), with a live price catalog                                                                                |
+| Usage promotions                                                | Implemented on main, switched off                                                 | `billing.usage_promotions`, `apps/web/lib/feature-flags/usage-promotions.ts`                                          | Off                            | The founder creates one                                                                                                                             |
+| Ads pilot                                                       | Implemented on main, switched off                                                 | `ads.serving`, `ads.surface`, `ads.region`, `ads.provider.house`, `apps/web/lib/ads/flags.ts`                         | Off                            | The founder (`docs/decisions/2026-12-08-ads-pilot-built-switched-off.md`)                                                                           |
+| An agent on its own cloud computer                              | Implemented on main, switched off                                                 | `computer.agent_home`, `apps/web/lib/feature-flags/cloud-computer.ts`. Only an override that names one account counts | Off                            | The founder's open answers (`docs/specs/cloud-computer-agent/README.md`)                                                                            |
+| Model calls from inside an artifact                             | Implemented on main, switched off                                                 | `AGI_ARTIFACT_AI_ENABLED`, `apps/web/lib/server/artifact-ai-switch.ts`                                                | Off                            | The founder, and the consent text                                                                                                                   |
+| Chat files above the size a message carries                     | Implemented on main, switched off                                                 | `CHAT_LARGE_FILES_ENABLED`, `apps/web/lib/server/chat-file-intake/readiness.ts`                                       | Off                            | A deployed malware scanner; the same file checks the rest                                                                                           |
+| Cloud coding turns that survive a restart                       | Implemented on main, switched off by default                                      | `AGI_DURABLE_CODE_TURNS`, `apps/web/lib/workflows/start-cloud-code-turn-workflow.ts`                                  | Off                            | One turn watched working                                                                                                                            |
+| Decisions made by a small model                                 | Implemented on main, switched off                                                 | `decision.*`, `apps/web/lib/feature-flags/decision-flags.ts`                                                          | Off                            | A passed evaluation, then shadow (`docs/specs/semantic-decisions/system-design.md`)                                                                 |
+| Remote Control and pairing                                      | Implemented on main, switched off; shown as "Coming soon", and the server refuses | `REMOTE_CONTROL_RELEASE_STATE`, `packages/contracts/types/src/remote-control-release.ts`                              | Coming soon                    | A deployed relay, and the founder (R-02)                                                                                                            |
+| Company sign-in (SSO)                                           | Implemented on main, switched off; "Coming soon", and the server refuses          | `ENTERPRISE_SSO_RELEASE_STATE`, `packages/contracts/types/src/sso-release.ts`                                         | Coming soon                    | The identity vendor's paid plan, and the founder                                                                                                    |
+| Connectors                                                      | Partially implemented: a named list is released, the rest is "Coming soon"        | `SELECTIVELY_RELEASED_CONNECTOR_IDS`, `packages/contracts/types/src/connector-release.ts`                             | Coming soon                    | For one more: one full run recorded. For any in production: `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` there (`docs/runbooks/connector-oauth-apps.md`) |
+| Final deletion of items in Recently deleted                     | Implemented on main, switched off                                                 | `platform.soft_deleted_purge`, `apps/web/lib/feature-flags/platform-levers.ts`                                        | Off: the job only reports      | The founder. It is a published promise (`WEB-RECENTLY-DELETED-PURGE-DISABLED-01`)                                                                   |
+| AGI Code view in Desktop                                        | Implemented on main, switched off and not packaged                                | The `agiCode` preference, `apps/desktop/electron/garnishCore.ts`                                                      | Off                            | Packaging and signing ([`agi-code.md`](agi-code.md))                                                                                                |
+| Purchases inside the phone apps                                 | Implemented on main, switched off                                                 | `nativePurchases` in `apps/mobile/src/features/billing/storePurchases.json`, and `MOBILE_IAP_ENABLED`                 | Off                            | Store agreements, a new build                                                                                                                       |
+| Phone features left out of the first version                    | Implemented on main in part, compiled off                                         | `FEATURES`, `apps/mobile/lib/v1FeatureFlags.ts`                                                                       | Off for each `false`           | A product decision, a new build                                                                                                                     |
+| Video chosen by Auto                                            | Switched off: the slot is empty. A person can still pick a video model            | `video_generation` in `packages/ai/model-registry/catalog/routing-policies.json`                                      | Unavailable                    | One paid probe and an evaluation (`docs/runbooks/model-lifecycle.md`)                                                                               |
+| The newer chat system prompt                                    | Implemented on main, not in use                                                   | `CHAT_SYSTEM_PROMPT_PINNED_VERSION`, `apps/web/lib/prompts/chat-system-prompt.ts`                                     | The pinned, older one          | Its evaluation gate                                                                                                                                 |
+| Premium models for Free during an event                         | Implemented on main, switched off                                                 | `AGI_EVENT_ENABLED`, `apps/web/lib/server/event-access.ts`                                                            | Off                            | The founder                                                                                                                                         |
+| Our own runners and download store                              | Implemented on main, switched off                                                 | The repository variable `AGI_RUNNERS`; `apps/web/lib/releases/downloads.json`                                         | GitHub's machines and releases | `docs/runbooks/private-repository.md`                                                                                                               |
+| Production on our own machine                                   | Implemented on main, not deployed                                                 | `infrastructure/self-host`                                                                                            | Vercel and Neon                | `docs/MAC_STUDIO_SETUP.md`                                                                                                                          |
+| Desktop and the phone apps                                      | Implemented on main, never released                                               | `SURFACE_STATUS`, `apps/web/lib/surface-status.ts` (a label; the release itself is a tag)                             | Coming soon                    | Section 1, and the blockers it names                                                                                                                |
+| Rewinding a CLI chat also removes the messages from the account | Implemented on branch (PR 741)                                                    | -                                                                                                                     | -                              | The merge, then a CLI release                                                                                                                       |
+
+When you switch one on, delete its row in the same change and add the user-facing line to `CHANGELOG.md`. When you
+merge something that is not on, add its row.
+
+### The next releases, in order
+
+The order follows from the gates. Dates, and whether the Free launch comes before or after the move, are the
+founder's: `docs/runbooks/public-launch.md`, "Dates and what they mean".
+
+1. **The database answers again.** Nothing below it can start.
+2. **Migrations 0487 and 0488,** in one run, after the candidate was built (R-03).
+3. **The web application** from a green commit on `main`, at the home that is chosen. The policy pages on `main`
+   describe our own machine as the home, so they go live together with the move or must be changed first.
+4. **The CLI.** `apps/cli/Cargo.toml` names the next version. VS Code and Desktop both use it, so they follow it.
+5. **VS Code and Desktop,** each by its own tag and runbook. **Chrome** and **Mobile** wait for no other client, only
+   for the web deployment and their stores.
+6. **Switches,** one at a time, each with its own conditions from the table above.
+
 ## 1. Deployable components
 
-| Component          | Released by                                                             | Trigger                                             | Artifact                                                                                                                                        |
-| ------------------ | ----------------------------------------------------------------------- | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| Web application    | `.github/workflows/deploy-production.yml` (disabled; deployed manually) | Green CI on `main` when enabled                     | A Vercel deployment of one commit                                                                                                               |
-| Artifact sandbox   | The same workflow, as a separate surface                                | Green CI on `main`                                  | A second Vercel deployment                                                                                                                      |
-| Staging web        | `.github/workflows/deploy-staging.yml` (disabled)                       | Green CI on `main`                                  | A preview-environment build of the same commit, not the production artifact                                                                     |
-| CLI                | `.github/workflows/release-cli.yml`                                     | Tag `v-cli-*`                                       | Signed release archives                                                                                                                         |
-| Public Desktop     | `.github/workflows/release-desktop-cloud.yml`                           | Tag `v-cloud-desktop-*` or manual dispatch          | Signed/notarized Electron macOS installers and update archives                                                                                  |
-| Retained Tauri     | `.github/workflows/release-desktop.yml` (disabled)                      | Tag `v-desktop-*`                                   | Signed Tauri bundles; retained internal scope                                                                                                   |
-| Mobile             | `.github/workflows/release-mobile.yml`                                  | Tag `v-mobile-*`                                    | Store builds through Expo                                                                                                                       |
-| VS Code extension  | `.github/workflows/release-vscode-extension.yml`                        | Tag `v-vscode-*`                                    | A vsix                                                                                                                                          |
-| Chrome extension   | `.github/workflows/release-chrome-extension.yml`                        | Tag `v-ext-*`                                       | A packaged extension                                                                                                                            |
-| Signaling server   | `.github/workflows/deploy-signaling-server.yml`                         | Green CI on `main` (Railway); manual dispatch (Fly) | A Railway deployment from the service Dockerfile (`railway up`), skipped while the `RAILWAY_PUBLIC_URL` variable is unset; Fly only by dispatch |
-| Background workers | Deployed with the web application                                       | Green CI on `main`                                  | Cron routes inside the one Next.js service                                                                                                      |
+| Component          | Released by                                                                                              | Trigger                                                           | Artifact                                                                                                                         |
+| ------------------ | -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Web application    | `.github/workflows/deploy-production.yml` (disabled; deployed manually)                                  | Green CI on `main` when enabled                                   | A Vercel deployment of one commit                                                                                                |
+| Artifact sandbox   | The same workflow, as a separate surface                                                                 | Green CI on `main`                                                | A second Vercel deployment                                                                                                       |
+| Staging web        | `.github/workflows/deploy-staging.yml` (disabled)                                                        | Green CI on `main`                                                | A preview-environment build of the same commit, not the production artifact                                                      |
+| CLI                | `.github/workflows/release-cli.yml`                                                                      | Tag `v-cli-*`                                                     | Signed release archives                                                                                                          |
+| Public Desktop     | `.github/workflows/release-desktop-cloud.yml`                                                            | Tag `v-cloud-desktop-*` or manual dispatch                        | Signed/notarized Electron macOS installers and update archives                                                                   |
+| Retained Tauri     | `.github/workflows/release-desktop.yml` (disabled)                                                       | Tag `v-desktop-*`                                                 | Signed Tauri bundles; retained internal scope                                                                                    |
+| Mobile             | `.github/workflows/release-mobile.yml`                                                                   | Tag `v-mobile-*`                                                  | Store builds through Expo                                                                                                        |
+| VS Code extension  | `.github/workflows/release-vscode-extension.yml`                                                         | Tag `v-vscode-*`                                                  | A vsix                                                                                                                           |
+| Chrome extension   | `.github/workflows/release-chrome-extension.yml`                                                         | Tag `v-ext-*`                                                     | A packaged extension                                                                                                             |
+| Signaling server   | `.github/workflows/deploy-signaling-server.yml` (disabled; not deployed until the founder says so, R-02) | When enabled: green CI on `main` (Railway); manual dispatch (Fly) | A Railway deployment from the service Dockerfile, skipped while the `RAILWAY_PUBLIC_URL` variable is unset; Fly only by dispatch |
+| Background workers | Deployed with the web application                                                                        | Green CI on `main`                                                | Cron routes inside the one Next.js service                                                                                       |
 
 The public Electron shell uses the hosted Web renderer by default. Its signed
 installers and its arm64 and x64 zip update archives have a separate tag and
@@ -84,11 +137,11 @@ candidate or applied GitHub environment protection. The retained Tauri workflow
 can publish release artifacts; that does not make it a second public Desktop
 product.
 
-### Where each surface stands on 2026-12-05
+### Where each surface stands on 2026-12-26
 
 | Surface        | State                                                                                                                                                       | Evidence level and source                                                                                                                  |
 | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Web            | Deployed by hand; migrations through 0463                                                                                                                   | Deployed; `scripts/config/production-migrations-applied.json`                                                                              |
+| Web            | Deployed by hand: the merge of pull request 732, migrations through 0486. Its database is recorded as paused                                                | Deployed; `scripts/config/production-migrations-applied.json`                                                                              |
 | CLI            | `v-cli-0.0.1` published 2026-11-21 (six archives, signed manifest). `apps/cli/Cargo.toml` is at 0.0.11 with no tag; 0.0.11 is the next release (section 13) | Published, seen as GitHub release "Latest"; `audit/blockers/14-desktop-and-vscode-need-unpublished-cli.md`; `docs/runbooks/cli-release.md` |
 | VS Code        | Recorded as public on the Marketplace as a 0.0.1 Preview; the clean-profile install check has no evidence record                                            | `audit/decisions/founder-actions.md` (checked 2026-12-04); not re-read from the Marketplace                                                |
 | Chrome         | `SURFACE_STATUS.chrome` says "Available now" while blocker 35 (the release evidence for the tagged ZIP) is open; the store's live state is unknown          | `apps/web/lib/surface-status.ts`; `audit/blockers/35-chrome-web-store-release-blockers.md`                                                 |
@@ -106,22 +159,18 @@ contract, or a version with no changelog entry.
 
 ## 2. Environments
 
-| Tier       | What it is                                    | Database                                      | Who reaches it                      |
-| ---------- | --------------------------------------------- | --------------------------------------------- | ----------------------------------- |
-| Preview    | One deployment per pull request               | Not migrated by the deploy workflows          | Behind Vercel Deployment Protection |
-| Staging    | A persistent tier production promotes through | A persistent staging database, migrated first | The staging origin                  |
-| Production | The apex, `https://agiworkforce.com`          | The production database                       | Everyone                            |
+[`infrastructure.md`](infrastructure.md), "The environments", lists every one with its status, its data and who
+reaches it. For a release three facts matter:
 
-Staging is not decorative. `deploy-staging.yml` takes the same commit under the
-same exact-SHA CI gate, applies the pending migrations to a persistent staging
-database, probes the staging origin, and publishes a `staging-web` commit
-status. `deploy-production.yml` waits for that status, so a commit reaches
-production only after the same commit served staging. The two builds are not
-one artifact: staging builds with Vercel's preview environment and production
-builds its own artifact from the same source commit
-(`docs/development/ci-and-deploys.md`, "Staging tier"). Staging has no
-affected-surface filter, because a staging deploy a scope filter skipped would
-be a commit production could never promote.
+- **Preview is made by hand.** Git deployments are off for every branch, so a pull request gets none.
+- **Staging is switched off.** When enabled it is not decorative: `deploy-staging.yml` takes the same commit under the
+  same exact-SHA CI gate, applies the pending migrations to a persistent staging database, probes the staging origin,
+  and publishes a `staging-web` commit status that `deploy-production.yml` waits for. The two builds are not one
+  artifact: staging builds with Vercel's preview environment, and production builds its own from the same source
+  commit (`docs/development/ci-and-deploys.md`, "Staging tier"). Staging has no affected-surface filter, because a
+  staging deploy a scope filter skipped would be a commit production could never promote.
+- **So today nothing stands between `main` and production** except the CI runs of section 12 and the person who
+  deploys.
 
 ## 3. Release ordering
 
@@ -316,7 +365,7 @@ check, produces no baseline and gates no release.
 Nothing here runs unless the founder asks for the deploy in that request
 (AGENTS.md section 6; R-01 in `docs/decisions/2026-11-28-recorded-founder-instructions.md`).
 The Vercel commands are the ones `deploy-production.yml` runs, with the CLI
-version pinned there (58.4.0 on 2026-12-05). The migration steps are owned by
+version pinned there (`npm install --global vercel@...` in that file). The migration steps are owned by
 `docs/runbooks/release-rollback.md`, "Deploying by hand: migrations first".
 
 1. Start from a clean worktree at a `main` commit whose `CI`, `CodeQL analysis`,
@@ -336,13 +385,13 @@ version pinned there (58.4.0 on 2026-12-05). The migration steps are owned by
    replaced the backup-branch step of R-03 and D-2026-12-02-17: no backup or
    rehearsal branch is created unless the founder asks for one.
    Record the new number in `scripts/config/production-migrations-applied.json`
-   at this step and commit it (commit `9b3dd9d8b0` is the example for 0463).
+   at this step and commit it (`git log` on that file shows how earlier deploys did it).
 5. Probe the candidate on its own URL, then `vercel promote <url> --yes`, then
    verify the serving path with `scripts/verify-deployment.mjs` and read
    `/api/version`.
    Evidence level of this section: the commands are read from the workflow and the
-   runbook; no run of the hand path is recorded in the repository beyond the
-   migration record above.
+   runbook. The repository records what each hand deploy applied to the database, not
+   a log of its steps.
 
 ## 13. CLI release pipeline
 
@@ -355,9 +404,9 @@ run builds and smokes only and never signs or publishes. The binaries carry no
 platform code signature; the signed manifest is the integrity check
 (`docs/runbooks/cli-release.md`).
 
-State on 2026-12-05: `v-cli-0.0.1` was published on 2026-11-21 by a green tag run,
-and is the only CLI release (`gh release list`). `apps/cli/Cargo.toml` has been
-at 0.0.11 since commit `e774a52809` (2026-12-04) with no tag, so 0.0.11 is the
+State on 2026-12-26: `v-cli-0.0.1` was published on 2026-11-21 by a green tag run,
+and is the only published release. `apps/cli/Cargo.toml` has been
+at 0.0.11 since 2026-12-04 with no tag, so 0.0.11 is the
 next release. 0.0.1 predates the fix tracked in
 `audit/blockers/14-desktop-and-vscode-need-unpublished-cli.md` and should not be
 announced; the Desktop installer compiles the CLI from its own tagged commit, so
@@ -379,8 +428,8 @@ objective. The open gaps are recorded, not covered here:
   `scripts/config/rollback-floor.json` is `{"web": null}`, so no floor is
   enforced yet.
 - `audit/blockers/34-business-continuity-open-gaps.md`: no declared RPO or RTO,
-  Neon point-in-time recovery untested, no second region or provider, no 24/7
-  on-call.
+  Neon point-in-time recovery drilled once and never timed as a full recovery, no
+  second region or provider, no 24/7 on-call.
 
 Two release-path alarms depend on these: `production-drift` does not run while
 `deploy-production.yml` is disabled, and the weekly `Rollback Drill` fails with a

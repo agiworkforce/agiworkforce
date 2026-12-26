@@ -2,17 +2,23 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
-The product runs in a Linux virtual machine on the Mac Studio, or in the same form on a rented server.
-**Setting it up, from a new Mac to the first day, is `docs/MAC_STUDIO_SETUP.md`**, which also lists every
+**This is the decided next home, not today's.** Production runs on Vercel and Neon, read 2026-12-26
+(`docs/architecture/infrastructure.md`, "Where production runs today"). Nothing on this page has run on a Mac, and
+no customer data is there. Until that page says the switch happened, use it to prepare and to practise. For
+today's releases use `docs/runbooks/release-rollback.md`, for today's restore
+`docs/runbooks/database-backup-restore.md`, "Today, on Neon".
+
+After the switch the product runs in a Linux virtual machine on the Mac Studio, or in the same form on a rented
+server. **Setting it up, from a new Mac to the first day, is `docs/MAC_STUDIO_SETUP.md`**, which also lists every
 program, port, company and setting. This page is what comes after: updates, backups, going back, moving
 to a server, and the limits. Decision: `docs/decisions/2026-12-25-zero-infrastructure-cost.md`.
 
 Every command is `bash infrastructure/self-host/live.sh <word>`, typed on the Mac; typed alone it lists them.
 **You** means the founder.
 
-## What Vercel did, and what does it here
+## What Vercel does today, and what does it here
 
 | Need                        | Here                                                                                                                                                                                                    |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -87,7 +93,7 @@ more. `share_memory` in `infrastructure/self-host/host.sh` divides what is there
 
 - **One machine, at home.** No second one takes over. A power cut, a home internet fault, an update or a restart stops everything,
   and after a power cut it stays down until somebody types the password.
-- **Up to a day of data** can be lost; Neon could go back 6 hours to the second. Backups are once a night.
+- **Up to a day of data** can be lost; Neon can go back 6 hours to the second. Backups are once a night.
 - **No bot check**, and Cloudflare's free firewall instead of Vercel's.
 - **The passwords of the product lie on the machine's disk**, readable by its administrator only. If the provider does
   not encrypt the disk, its staff could read them and the database. An encrypted disk we open ourselves would wait for a
