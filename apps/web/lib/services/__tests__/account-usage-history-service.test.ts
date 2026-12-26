@@ -2,11 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { MICROUSD_PER_CREDIT } from '@agiworkforce/types';
-import {
-  OWN_WORK_TYPES,
-  readAccountUsageHistory,
-  readAccountUsageRecords,
-} from '../account-usage-history-service';
+import { readAccountUsageHistory, readAccountUsageRecords } from '../account-usage-history-service';
+import { OWN_WORK_TYPES } from '../usage-aggregation';
 import { CONVERSATION_TITLE_QUOTA_FEATURE } from '@/app/api/chat/conversations/[id]/messages/lib/generate-title';
 import { FOLLOW_UP_QUOTA_FEATURE } from '@/app/api/chat/conversations/[id]/messages/lib/generate-follow-ups';
 import { MEMORY_EXTRACTION_QUOTA_FEATURE } from '../model-memory-extraction';

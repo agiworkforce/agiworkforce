@@ -7,6 +7,7 @@ import { createError } from '@/lib/errors';
 import {
   COST_MICROUSD,
   OUT_TOKENS,
+  REQUESTS,
   SETTLED,
   TOKENS,
   USAGE_MAX_WINDOW_DAYS,
@@ -112,7 +113,7 @@ export async function readWorkspaceUsageReport(
   const rows = await db.query<MemberDayRow>(
     `select to_char(created_at at time zone 'UTC', 'YYYY-MM-DD') as day,
             user_id,
-            count(*)::int as requests,
+            ${REQUESTS},
             sum(${TOKENS})::bigint as input_tokens,
             sum(${OUT_TOKENS})::bigint as output_tokens,
             ${COST_MICROUSD} as cost_microusd

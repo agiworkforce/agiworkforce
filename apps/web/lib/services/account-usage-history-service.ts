@@ -16,10 +16,14 @@ import {
 import { mergeRowsByLabel, usageSubjectLabel } from '@/lib/billing/usage-labels';
 import {
   BREAKDOWN_LIMIT,
+  IS_REQUEST,
   OUT_TOKENS,
+  OWN_WORK_LIST,
+  REQUESTS,
   SETTLED,
   TOKENS,
   UNSETTLED,
+  holdsUsage,
   num,
   toFreshness,
   toIsoOrNull,
@@ -118,21 +122,6 @@ const OWN_SETTLED_ROWS = `
     and created_at < $3`;
 
 /**
- * The `usage.type` of calls a chat makes on its own beside a message the person
- * sent. Their cost and tokens are in every sum; they are no request the person made.
- */
-export const OWN_WORK_TYPES = [
-  'conversation_title',
-  'follow_up_suggestions',
-  'memory_extraction',
-  'context_compaction',
-] as const;
-
-const OWN_WORK_LIST = `array[${OWN_WORK_TYPES.map((type) => `'${type}'`).join(', ')}]`;
-const IS_REQUEST = `coalesce(usage->>'type', '') <> all (${OWN_WORK_LIST})`;
-const REQUESTS = `count(*) filter (where ${IS_REQUEST})::int as requests`;
-
-/**
  * Credits are summed only where credits paid (see `creditFundedCostSql`): a
  * plan's spending in credits would state the plan's allowance.
  */
@@ -156,10 +145,6 @@ function toBreakdownRow(row: CreditAggregateRow): AccountUsageBreakdownRow {
     label: row.label ?? rateCardUsageLabel(row.key),
     ...toTotals(row),
   };
-}
-
-function holdsUsage(row: { requests: number; credits: number }): boolean {
-  return row.requests > 0 || row.credits > 0;
 }
 
 interface WorkloadScope {
