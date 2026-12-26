@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 import type { AgentMode } from '@agiworkforce/types';
 import type * as vscode from 'vscode';
 import { z } from 'zod';
@@ -7,6 +9,11 @@ import { Config } from '../../platform/config';
 const KEY_PREFIX = 'agiWorkforce.interruptedTurn.';
 const MAX_AGE_MS = 60 * 60_000;
 const REFRESH_MS = 60_000;
+/**
+ * A window that reloads is back within this of the last record. One that was closed and is opened
+ * again later is not: the person may have closed it to end the turn.
+ */
+const RELOAD_MS = 2 * REFRESH_MS;
 const SURFACE_CLOSE_GRACE_MS = 1_000;
 
 const interruptedTurnSchema = z.object({
@@ -18,6 +25,8 @@ const interruptedTurnSchema = z.object({
   ranInBypass: z.boolean(),
   approvalOpen: z.boolean(),
   continued: z.boolean(),
+  /** Which account a managed turn ran in, see `accountDigest`. */
+  account: z.string().optional(),
   disallowedTools: z.array(z.string()).optional(),
 });
 
@@ -43,14 +52,20 @@ function read(
   return saved.success ? saved.data : undefined;
 }
 
-function isRecent(turn: InterruptedTurn): boolean {
-  const age = Date.now() - turn.at;
-  return Config.continueAfterReload() && age >= 0 && age <= MAX_AGE_MS;
+/** Tells whether two windows saw the same account, and names nobody. */
+export function accountDigest(threadId: string, email: string): string {
+  return createHash('sha256').update(`${threadId}\n${email.trim().toLowerCase()}`).digest('hex');
 }
 
-export function mayContinue(turn: InterruptedTurn): boolean {
+function isWithin(turn: InterruptedTurn, limitMs: number, now: number): boolean {
+  const age = now - turn.at;
+  return Config.continueAfterReload() && age >= 0 && age <= limitMs;
+}
+
+/** `reopenedAt` is when the chat began to open again; a slow start is not the person's doing. */
+export function mayContinue(turn: InterruptedTurn, reopenedAt: number): boolean {
   return (
-    isRecent(turn) &&
+    isWithin(turn, RELOAD_MS, reopenedAt) &&
     !turn.approvalOpen &&
     !turn.continued &&
     !turn.ranInBypass &&
@@ -61,7 +76,7 @@ export function mayContinue(turn: InterruptedTurn): boolean {
 /** Also true for a turn that must not go on by itself: its chat is still shown, with Retry. */
 export function hasRecentCutOffTurn(storage: vscode.Memento, restoreKey: string): boolean {
   const turn = read(storage, restoreKey);
-  return turn !== undefined && isRecent(turn);
+  return turn !== undefined && isWithin(turn, MAX_AGE_MS, Date.now());
 }
 
 /**

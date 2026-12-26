@@ -302,7 +302,12 @@ import { clearActiveCloudProject } from '../projects/activeProject';
 import { OPEN_PROJECT_COMMAND } from '../projects/projectsTree';
 import { resolveStartSuggestions, type StartSuggestions } from './startSuggestions';
 import type { SessionReceipt } from './sessionReceipt';
-import { InterruptedTurnRecord, mayContinue, type InterruptedTurn } from './interruptedTurn';
+import {
+  InterruptedTurnRecord,
+  accountDigest,
+  mayContinue,
+  type InterruptedTurn,
+} from './interruptedTurn';
 import type {
   SlashCommandListResponse,
   SlashCommandRunResponse,
@@ -3389,31 +3394,44 @@ export class ChatStateManager {
     if (this._thread !== undefined || !vscode.workspace.isTrusted) return;
     const threadId = this._workspaceState.get<string>(key);
     if (threadId === undefined || threadId === '') return;
+    const reopenedAt = Date.now();
     const interrupted = await this._runningTurnRecord.take();
     if (!(await this._resumeConversation(threadId, ++this._resumeAttemptSeq))) {
       if (this._thread === undefined) await this._workspaceState.update(key, undefined);
       return;
     }
-    if (interrupted?.threadId === threadId) void this._continueInterruptedTurn(interrupted);
+    if (interrupted?.threadId === threadId) {
+      void this._continueInterruptedTurn(interrupted, reopenedAt);
+    }
   }
 
-  private async _continueInterruptedTurn(turn: InterruptedTurn): Promise<void> {
+  private async _continueInterruptedTurn(turn: InterruptedTurn, reopenedAt: number): Promise<void> {
     const thread = this._thread;
     const last = this._loadedConversation?.messages.at(-1);
     const answered =
       this._loadedConversation?.stoppedTurnNotice === undefined &&
       last?.role === 'assistant' &&
       last.stopped !== true;
-    if (thread?.id !== turn.threadId || answered || !mayContinue(turn)) return;
+    if (thread?.id !== turn.threadId || answered || !mayContinue(turn, reopenedAt)) return;
     const epoch = this._conversationEpoch;
     const attempt = this._resumeAttemptSeq;
-    let writer: ThreadReadResponse['thread']['writer'];
+    let current: ThreadSummary;
     try {
-      writer = (await thread.runtime.readThread(thread.id)).thread.writer;
+      current = (await thread.runtime.readThread(thread.id)).thread;
     } catch {
       return;
     }
+    const { writer } = current;
     if (writer !== undefined && !writer.heldByThisHost && !writer.stale) return;
+    // Another account is not to be given a chat nobody asked to send it.
+    if (
+      current.trustMode === 'managed' &&
+      (current.accountStanding?.kind === 'not_shown' ||
+        turn.account === undefined ||
+        turn.account !== (await this._runningAccount(thread)))
+    ) {
+      return;
+    }
     if (
       this._thread !== thread ||
       this._conversationEpoch !== epoch ||
@@ -3445,7 +3463,26 @@ export class ChatStateManager {
     );
   }
 
-  private _recordRunningTurn(threadId: string, continued: boolean, ranInBypass: boolean): void {
+  private async _runningAccount(thread: DeveloperThreadState): Promise<string | undefined> {
+    try {
+      const { signedIn, email } = await thread.runtime.accountStatus();
+      return signedIn && email !== undefined ? accountDigest(thread.id, email) : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  private _recordRunningTurn(
+    threadId: string,
+    continued: boolean,
+    ranInBypass: boolean,
+    runningAccount: Promise<string | undefined> | undefined,
+  ): void {
+    let account: string | undefined;
+    void runningAccount?.then((digest) => {
+      account = digest;
+      this._runningTurnRecord.refresh();
+    });
     this._runningTurnRecord.begin(() => {
       const disallowedTools = this._disallowedTools.get(threadId);
       return {
@@ -3455,6 +3492,7 @@ export class ChatStateManager {
         ranInBypass,
         approvalOpen: this._pendingApprovals.size > 0,
         continued,
+        ...(account === undefined ? {} : { account }),
         ...(disallowedTools === undefined ? {} : { disallowedTools: [...disallowedTools] }),
       };
     });
@@ -6333,6 +6371,8 @@ export class ChatStateManager {
           ...sentContextForInputs(references, attachments, browseWeb),
         ];
         const agentMode = this.sessionAgentMode();
+        const runningAccount =
+          thread.trustMode === 'managed' ? this._runningAccount(thread) : undefined;
         const startTurn = runtime.startTurn({
           threadId: thread.id,
           cwd,
@@ -6401,7 +6441,12 @@ export class ChatStateManager {
           await completion;
           return false;
         }
-        this._recordRunningTurn(thread.id, request.unattended, agentMode === 'bypass');
+        this._recordRunningTurn(
+          thread.id,
+          request.unattended,
+          agentMode === 'bypass',
+          runningAccount,
+        );
         if (queued) {
           this._post({
             type: 'turnStarted',

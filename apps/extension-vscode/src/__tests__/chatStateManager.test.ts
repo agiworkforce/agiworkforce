@@ -827,11 +827,15 @@ describe('ChatStateManager local turn lifecycle', () => {
       saved: Record<string, unknown>,
       conversation = cutOff(),
       startTurn?: Promise<{ id: string }>,
+      signedInAs?: string,
     ): Promise<ReturnType<typeof makeHarness>> => {
+      const { accountStanding: _onlyReadingSaysIt, ...resumedThread } = conversation.thread;
       const harness = makeHarness({
         resolvedConversation: conversation,
+        resumedThread,
         ...(startTurn === undefined ? {} : { startTurn }),
       });
+      signIn(harness, signedInAs);
       harness.runtime.offers.mockImplementation(
         async (capability: string) => capability === 'turnToolFilters',
       );
@@ -841,6 +845,13 @@ describe('ChatStateManager local turn lifecycle', () => {
       await harness.manager.handleMessage({ type: 'ready' });
       return harness;
     };
+    const signIn = (harness: ReturnType<typeof makeHarness>, email: string | undefined) =>
+      Object.assign(harness.runtime, {
+        accountStatus: vi.fn(async () => ({
+          signedIn: email !== undefined,
+          ...(email === undefined ? {} : { email }),
+        })),
+      });
     const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
     const complete = (threadId: string): LocalRuntimeEvent => ({
       type: 'turn_completed',
@@ -1129,7 +1140,53 @@ describe('ChatStateManager local turn lifecycle', () => {
       harness.emit(complete('cut-1'));
     });
 
+    const managed = (over: Partial<ThreadSummary> = {}) =>
+      cutOff({ thread: threadSummary({ id: 'cut-1', trustMode: 'managed', ...over }) });
+    const recordOfAccount = async (email: string | undefined) => {
+      const harness = makeHarness();
+      harness.manager.bindRestoreKey('sidebar', true);
+      signIn(harness, email);
+      harness.runtime.startThread.mockResolvedValue(
+        threadSummary({ id: 'cut-1', trustMode: 'managed' }),
+      );
+      const send = harness.manager.handleMessage({ type: 'sendMessage', payload: { text: 'Hi' } });
+      await vi.waitFor(() => expect(savedIn(harness)).toBeDefined());
+      await settle();
+      const saved = savedIn(harness)!;
+      expect(JSON.stringify(saved)).not.toContain('@');
+      harness.emit(complete('cut-1'));
+      await send;
+      return saved;
+    };
+
+    it('goes on in the account that ran it', async () => {
+      const saved = await recordOfAccount('Ada@example.com');
+      const harness = await reopen(saved, managed(), undefined, 'ada@example.com');
+      await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+      harness.emit(complete('cut-1'));
+    });
+
+    it.each<[string, string | undefined, string | undefined, ThreadReadResponse?]>([
+      ['another account is signed in', 'ada@example.com', 'grace@example.com'],
+      ['nobody is signed in', 'ada@example.com', undefined],
+      ['the record does not say which account ran it', undefined, 'ada@example.com'],
+      [
+        'the account does not show the chat',
+        'ada@example.com',
+        'ada@example.com',
+        managed({ accountStanding: { kind: 'not_shown' } }),
+      ],
+    ])('shows a chat of an account and waits when %s', async (_why, ranAs, now, conversation) => {
+      const saved = await recordOfAccount(ranAs);
+      const harness = await reopen(saved, conversation ?? managed(), undefined, now);
+      await settle();
+      expect(harness.manager.activeThreadId()).toBe('cut-1');
+      expect(harness.runtime.startTurn).not.toHaveBeenCalled();
+      expect(harness.posted.some((message) => message.type === 'addUserMessage')).toBe(false);
+    });
+
     it.each<[string, Record<string, unknown>, ThreadReadResponse?]>([
+      ['the window was closed and opened again later', { at: Date.now() - 3 * 60_000 }],
       ['it was over an hour ago', { at: Date.now() - 61 * 60_000 }],
       ['an approval was open', { approvalOpen: true }],
       ['Bypass mode is chosen', { agentMode: 'bypass' }],

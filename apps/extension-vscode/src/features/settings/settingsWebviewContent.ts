@@ -1489,7 +1489,7 @@ ${LOCAL_CAPABILITY_TABS.map(
             <div class="setting-row">
               <div>
                 <label class="setting-name" for="setting-continue-after-reload">Continue after a reload</label>
-                <span class="setting-description">Go on with a response that a window reload cut off, if it was less than an hour ago. It never goes on by itself after you stopped it, while it waited for your approval, or in Bypass mode.</span>
+                <span class="setting-description">Go on with a response that a window reload cut off. The chat waits with Retry instead if you stopped it, if it waited for your approval, in Bypass mode, if another account is signed in, or if the window was closed for more than two minutes.</span>
               </div>
               <label class="toggle">
                 <input id="setting-continue-after-reload" data-setting="continueAfterReload" data-kind="boolean" type="checkbox" />
