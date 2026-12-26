@@ -179,7 +179,7 @@ export function useCapabilitiesPreferences(): UseCapabilitiesPreferencesResult {
   const noteFailedRead = useCallback((error: unknown) => {
     failedReads.current += 1;
     const after = readAgainDelayMs(error, failedReads.current);
-    if (after !== null) setReadAgain({ after });
+    setReadAgain(after === null ? null : { after });
   }, []);
 
   useEffect(() => {
@@ -361,14 +361,14 @@ export function useCapabilitiesPreferences(): UseCapabilitiesPreferencesResult {
     [persist],
   );
 
+  const settingsUnread = stateOwner === owner && loadError !== null;
   const retry = useCallback(() => {
     if (workspaceOwner) retryWorkspaceRead(workspaceOwner);
     if (!capture()()) return;
-    setReloadKey((value) => value + 1);
+    if (settingsUnread) setReloadKey((value) => value + 1);
     setPolicyReloadKey((value) => value + 1);
-  }, [capture, workspaceOwner]);
+  }, [capture, settingsUnread, workspaceOwner]);
 
-  const settingsUnread = stateOwner === owner && loadError !== null;
   const policyUnread = policy?.current() === true && policy.allowed === null;
   const unread = settingsUnread || policyUnread;
   useEffect(() => {
