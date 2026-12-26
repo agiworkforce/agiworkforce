@@ -4984,11 +4984,10 @@ export function getWebviewContent(
       var hasContent = userInput.value.trim() !== '' || pendingAttachmentCount > 0;
       sendBtn.disabled = composerBlocked() || awaitingComposerThread || !hasContent;
       var waiting = frontApproval();
-      if (waiting && waiting.draftBefore && userInput.value.trim() === '') {
-        waiting.draftBefore = false;
-        syncFollowUpButton();
-        syncComposerPlaceholder();
-      }
+      if (!waiting) return;
+      if (waiting.draftBefore && userInput.value.trim() === '') waiting.draftBefore = false;
+      syncFollowUpButton();
+      syncComposerPlaceholder();
     }
 
     function syncComposerAvailability() {
@@ -7106,23 +7105,30 @@ export function getWebviewContent(
       });
     }
 
+    function openPlanDocument() {
+      userInput.value = '';
+      autoResize();
+      saveComposerDraft();
+      syncSendState();
+      closeSlashMenu();
+      vscode.postMessage({ type: 'openPlanDocument' });
+    }
+
+    // What the panel does itself with a typed command that is never part of the chat.
+    function asideCommand(text) {
+      var side = text.match(/^\\/(?:btw|side)\\s+([\\s\\S]+)$/);
+      if (side) return function() { askSideQuestion(side[1].trim()); };
+      return /^\\/plan\\s+open$/i.test(text) ? openPlanDocument : null;
+    }
+
     function sendMessage(oneTurnBehavior, generatedText) {
       if (composerBlocked() || awaitingComposerThread) return;
       const generated = typeof generatedText === 'string';
       var isFollowUp = streaming;
       const typedText = generated ? generatedText.trim() : userInput.value.trim();
-      var sideMatch = generated ? null : typedText.match(/^\\/(?:btw|side)\\s+([\\s\\S]+)$/);
-      if (sideMatch) {
-        askSideQuestion(sideMatch[1].trim());
-        return;
-      }
-      if (!generated && /^\\/plan\\s+open$/i.test(typedText)) {
-        userInput.value = '';
-        autoResize();
-        saveComposerDraft();
-        syncSendState();
-        closeSlashMenu();
-        vscode.postMessage({ type: 'openPlanDocument' });
+      const aside = generated ? null : asideCommand(typedText);
+      if (aside) {
+        aside();
         return;
       }
       const text = generated ? typedText : typedText || (pendingAttachmentCount === 1
@@ -8541,21 +8547,24 @@ export function getWebviewContent(
 
     // While AGI waits, what is typed in the message box answers it: an answer to
     // its question, or a no that says what to do instead. A message that was already
-    // being written when the question appeared stays a message.
+    // being written when the question appeared stays a message, and a command a command.
     function questionForComposer() {
       var entry = frontApproval();
-      return entry && !entry.draftBefore ? entry : null;
+      return entry && !entry.draftBefore && !isCommandText(userInput.value.trim()) ? entry : null;
     }
 
     function isCommandText(text) {
-      return text.charAt(0) === '/' && menuItemsOf(slashMenu).length > 0 &&
-        slashMenu.classList.contains('open');
+      if (text.charAt(0) !== '/') return false;
+      var name = text.split(/\\s/, 1)[0];
+      return asideCommand(text) !== null ||
+        slashCommands.some(function(entry) { return entry.name === name; });
     }
 
     function answerFromComposer() {
       var entry = questionForComposer();
       var text = userInput.value.trim();
-      if (!entry || text === '' || isCommandText(text)) return false;
+      if (!entry || text === '') return false;
+      if (text.charAt(0) === '/' && slashMenuIsOpen() && slashMenuItems().length > 0) return false;
       if (pendingAttachmentCount > 0) {
         showFollowUpStatus(L10N.answerWithoutFiles, 'error', true);
         return true;

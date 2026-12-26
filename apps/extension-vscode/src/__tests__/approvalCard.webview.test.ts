@@ -1088,6 +1088,50 @@ describe('answering from the message box', () => {
     expect(input.getAttribute('aria-label')).toBe(input.placeholder);
   });
 
+  it.each([
+    ['/btw why do you need this change?', 'sideQuestion'],
+    ['/side why do you need this change?', 'sideQuestion'],
+    ['/plan open', 'openPlanDocument'],
+    ['/compact keep the decisions', 'sendMessage'],
+  ])('runs %s and leaves the question open', (typed, message) => {
+    for (const payload of [
+      {
+        requestId: 'req-1',
+        toolLabel: 'shell commands',
+        summary: 'Allow this command?',
+        detail: '',
+      },
+      { requestId: 'req-1', question: { text: 'Which name?', options: [] } },
+    ]) {
+      document.body.innerHTML = '';
+      const postMessage = waitForTurn();
+      deliver({ type: 'approvalRequested', payload });
+      const input = document.getElementById('userInput') as HTMLTextAreaElement;
+      input.value = typed;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      expect(document.getElementById('sendBtn')!.getAttribute('aria-label')).toBe(
+        'Queue follow-up',
+      );
+      type(typed);
+      expect(answers(postMessage)).toEqual([]);
+      expect(postMessage.mock.calls.some(([sent]) => sent.type === message)).toBe(true);
+      expect(input.value).toBe('');
+      expect(card()).not.toBeNull();
+      expect(document.getElementById('sendBtn')!.getAttribute('aria-label')).not.toBe(
+        'Queue follow-up',
+      );
+    }
+  });
+
+  it('takes a path at the start of the words for words', () => {
+    const postMessage = waitForTurn();
+    requestApproval();
+    type('/tmp is the wrong folder');
+    expect(answers(postMessage)).toEqual([
+      { requestId: 'req-1', decision: 'deny', guidance: '/tmp is the wrong folder' },
+    ]);
+  });
+
   it('still queues a message sent with the other key', () => {
     const postMessage = waitForTurn();
     requestApproval();
