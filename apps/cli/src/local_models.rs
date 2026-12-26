@@ -7,6 +7,8 @@ use crate::config::CliConfig;
 const OLLAMA_DEFAULT_BASE_URL: &str = "http://localhost:11434";
 const LMSTUDIO_DEFAULT_BASE_URL: &str = "http://localhost:1234/v1";
 const LOCAL_MODEL_TIMEOUT: Duration = Duration::from_millis(2500);
+/// Asked before every turn, so a server too busy to say does not hold it up.
+const LOADED_CONTEXT_TIMEOUT: Duration = Duration::from_millis(1000);
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DiscoveredLocalModel {
@@ -143,6 +145,9 @@ struct OllamaShowResponse {
 struct OllamaModel {
     name: Option<String>,
     model: Option<String>,
+    /// Stated by `/api/ps` for a model in memory.
+    #[serde(default)]
+    context_length: Option<usize>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -241,23 +246,18 @@ async fn classify_lmstudio_models(client: &reqwest::Client, probe: &mut LocalPro
     if !probe.running || probe.models.is_empty() {
         return;
     }
-    let Some(details) = lmstudio_model_details(client, &probe.base_url).await else {
+    let Some(listing) = lmstudio_listing(client, &probe.base_url).await else {
         return;
     };
+    if listing.names_every_usable_model {
+        probe
+            .models
+            .retain(|model| listing.model(&model.id).is_some());
+    }
     apply_model_kinds(
         probe,
-        |id| {
-            details
-                .get(id)
-                .and_then(|model| model.kind.as_deref())
-                .map(|kind| !is_embedding_type(kind))
-        },
-        |id| {
-            details
-                .get(id)
-                .and_then(|model| model.state.as_deref())
-                .is_some_and(|state| state.eq_ignore_ascii_case("loaded"))
-        },
+        |id| listing.model(id).map(LmStudioModel::can_chat),
+        |id| listing.model(id).is_some_and(|model| model.loaded),
     );
 }
 
@@ -286,7 +286,7 @@ async fn classify_ollama_models(client: &reqwest::Client, probe: &mut LocalProvi
                 .get(id)
                 .and_then(|found| chat_capability(found))
         },
-        |id| running.contains(id),
+        |id| running.contains_key(id),
     );
 }
 
@@ -300,35 +300,84 @@ fn chat_capability(capabilities: &[String]) -> Option<bool> {
     })
 }
 
-/// The models Ollama holds in memory now, from `/api/ps`. Empty when the
-/// server does not answer it.
+/// The models Ollama holds in memory now and the context each was loaded with,
+/// from `/api/ps`. Empty when the server does not answer it.
 async fn ollama_running_models(
     client: &reqwest::Client,
     base_url: &str,
-) -> std::collections::HashSet<String> {
+) -> std::collections::HashMap<String, Option<usize>> {
+    ollama_running(client, base_url).await.unwrap_or_default()
+}
+
+async fn ollama_running(
+    client: &reqwest::Client,
+    base_url: &str,
+) -> Option<std::collections::HashMap<String, Option<usize>>> {
     let safe_base = normalize_ollama_host_root(base_url);
     if !is_safe_local_base_url(&safe_base) {
-        return std::collections::HashSet::new();
+        return None;
     }
-    let Some(response) = client
+    let response = client
         .get(format!("{}/api/ps", safe_base.trim_end_matches('/')))
         .send()
         .await
         .ok()
-        .filter(|response| response.status().is_success())
+        .filter(|response| response.status().is_success())?;
+    let body = response.json::<OllamaTagsResponse>().await.ok()?;
+    Some(
+        body.models
+            .into_iter()
+            .filter_map(|model| {
+                let name = model.name.or(model.model)?;
+                Some((name, model.context_length.filter(|tokens| *tokens > 0)))
+            })
+            .collect(),
+    )
+}
+
+/// How many tokens a local server holds for a model.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LoadedContext {
+    Tokens(usize),
+    /// The server answered, and the model is not in memory. What it will be
+    /// loaded with is known only once it is.
+    NotLoaded,
+    /// The server did not say.
+    Unknown,
+}
+
+/// The context `model` is loaded with on `provider`: what a chat can use,
+/// which is often far less than what the model could be loaded with.
+pub async fn loaded_context(config: &CliConfig, provider: &str, model: &str) -> LoadedContext {
+    let Ok(client) = local_client_builder()
+        .timeout(LOADED_CONTEXT_TIMEOUT)
+        .build()
     else {
-        return std::collections::HashSet::new();
+        return LoadedContext::Unknown;
     };
-    response
-        .json::<OllamaTagsResponse>()
-        .await
-        .map(|body| {
-            body.models
-                .into_iter()
-                .filter_map(|model| model.name.or(model.model))
-                .collect()
-        })
-        .unwrap_or_default()
+    let base_url = configured_local_base_url(config, provider);
+    match provider {
+        "lmstudio" => match lmstudio_listing(&client, &base_url).await {
+            None => LoadedContext::Unknown,
+            Some(listing) => match listing.model(model) {
+                Some(found) if found.loaded => found
+                    .loaded_context
+                    .map_or(LoadedContext::Unknown, LoadedContext::Tokens),
+                _ => LoadedContext::NotLoaded,
+            },
+        },
+        "ollama" => match ollama_running(&client, &base_url).await {
+            None => LoadedContext::Unknown,
+            Some(running) => match running
+                .get(model)
+                .or_else(|| running.get(&format!("{model}:latest")))
+            {
+                Some(tokens) => tokens.map_or(LoadedContext::Unknown, LoadedContext::Tokens),
+                None => LoadedContext::NotLoaded,
+            },
+        },
+        _ => LoadedContext::Unknown,
+    }
 }
 
 /// The models a person is offered first, in order: those the server holds in
@@ -577,44 +626,168 @@ async fn ollama_model_chats(client: &reqwest::Client, base_url: &str, model: &st
 }
 
 #[derive(Debug, Deserialize)]
-struct LmStudioModelsResponse {
+struct LmStudioV0Response {
     #[serde(default)]
-    data: Vec<LmStudioModel>,
+    data: Vec<LmStudioV0Model>,
 }
 
 #[derive(Debug, Deserialize)]
-struct LmStudioModel {
+struct LmStudioV0Model {
     id: String,
     #[serde(rename = "type")]
     kind: Option<String>,
     /// `loaded` or `not-loaded`.
     #[serde(default)]
     state: Option<String>,
+    #[serde(default)]
+    loaded_context_length: Option<usize>,
 }
 
-/// LM Studio's own model list, which states each model's type (`llm`, `vlm`,
-/// `embeddings`) and whether it is loaded; its OpenAI-compatible list states
-/// neither. `None` when the server does not answer it.
-async fn lmstudio_model_details(
-    client: &reqwest::Client,
-    base_url: &str,
-) -> Option<std::collections::HashMap<String, LmStudioModel>> {
+#[derive(Debug, Deserialize)]
+struct LmStudioV1Response {
+    models: Vec<LmStudioV1Model>,
+}
+
+#[derive(Debug, Deserialize)]
+struct LmStudioV1Model {
+    key: String,
+    #[serde(rename = "type")]
+    kind: Option<String>,
+    #[serde(default)]
+    loaded_instances: Vec<LmStudioInstance>,
+}
+
+#[derive(Debug, Deserialize)]
+struct LmStudioInstance {
+    id: String,
+    #[serde(default)]
+    config: LmStudioInstanceConfig,
+}
+
+#[derive(Debug, Default, Deserialize)]
+struct LmStudioInstanceConfig {
+    #[serde(default)]
+    context_length: Option<usize>,
+}
+
+/// What LM Studio says of one model.
+#[derive(Debug, Clone, Default)]
+struct LmStudioModel {
+    kind: Option<String>,
+    loaded: bool,
+    loaded_context: Option<usize>,
+}
+
+impl LmStudioModel {
+    fn can_chat(&self) -> bool {
+        !self.kind.as_deref().is_some_and(is_embedding_type)
+    }
+}
+
+#[derive(Debug, Default)]
+struct LmStudioListing {
+    models: std::collections::HashMap<String, LmStudioModel>,
+    /// The list leaves out only what a chat cannot run on its own, such as the
+    /// draft models of speculative decoding, which the older lists call `llm`.
+    names_every_usable_model: bool,
+}
+
+impl LmStudioListing {
+    fn model(&self, id: &str) -> Option<&LmStudioModel> {
+        self.models.get(id).or_else(|| {
+            let (key, _quantization) = id.split_once('@')?;
+            self.models.get(key)
+        })
+    }
+
+    fn from_v1(body: LmStudioV1Response) -> Option<Self> {
+        if body.models.is_empty() {
+            return None;
+        }
+        let mut models = std::collections::HashMap::new();
+        for model in body.models {
+            let context =
+                |instance: &LmStudioInstance| instance.config.context_length.filter(|n| *n > 0);
+            for instance in &model.loaded_instances {
+                models.insert(
+                    instance.id.clone(),
+                    LmStudioModel {
+                        kind: model.kind.clone(),
+                        loaded: true,
+                        loaded_context: context(instance),
+                    },
+                );
+            }
+            // A name that stands for several loaded copies may reach any of
+            // them, so the one that holds least decides.
+            let any_copy = LmStudioModel {
+                kind: model.kind.clone(),
+                loaded: !model.loaded_instances.is_empty(),
+                loaded_context: model.loaded_instances.iter().filter_map(context).min(),
+            };
+            models.entry(model.key).or_insert(any_copy);
+        }
+        Some(Self {
+            models,
+            names_every_usable_model: true,
+        })
+    }
+
+    fn from_v0(body: LmStudioV0Response) -> Self {
+        Self {
+            models: body
+                .data
+                .into_iter()
+                .map(|model| {
+                    let loaded = model
+                        .state
+                        .as_deref()
+                        .is_some_and(|state| state.eq_ignore_ascii_case("loaded"));
+                    let details = LmStudioModel {
+                        kind: model.kind,
+                        loaded,
+                        loaded_context: model.loaded_context_length.filter(|n| loaded && *n > 0),
+                    };
+                    (model.id, details)
+                })
+                .collect(),
+            names_every_usable_model: false,
+        }
+    }
+}
+
+/// LM Studio's own model list: each model's type, whether it is loaded and
+/// with how much context. Its OpenAI-compatible list states none of these.
+/// Servers before 0.4.0 have only the v0 list. `None` when neither answers.
+async fn lmstudio_listing(client: &reqwest::Client, base_url: &str) -> Option<LmStudioListing> {
     let safe_base = validated_openai_local_base_url(base_url).ok()?;
     let root = safe_base.trim_end_matches('/');
     let root = root.strip_suffix("/v1").unwrap_or(root);
-    let response = client
-        .get(format!("{root}/api/v0/models"))
+    if let Some(listing) = lmstudio_list::<LmStudioV1Response>(client, root, "v1")
+        .await
+        .and_then(LmStudioListing::from_v1)
+    {
+        return Some(listing);
+    }
+    lmstudio_list::<LmStudioV0Response>(client, root, "v0")
+        .await
+        .map(LmStudioListing::from_v0)
+}
+
+async fn lmstudio_list<T: serde::de::DeserializeOwned>(
+    client: &reqwest::Client,
+    root: &str,
+    version: &str,
+) -> Option<T> {
+    client
+        .get(format!("{root}/api/{version}/models"))
         .send()
         .await
         .ok()
-        .filter(|response| response.status().is_success())?;
-    let body = response.json::<LmStudioModelsResponse>().await.ok()?;
-    Some(
-        body.data
-            .into_iter()
-            .map(|model| (model.id.clone(), model))
-            .collect(),
-    )
+        .filter(|response| response.status().is_success())?
+        .json::<T>()
+        .await
+        .ok()
 }
 
 fn is_embedding_type(kind: &str) -> bool {
@@ -888,10 +1061,9 @@ async fn model_states_it_cannot_chat(
     model: &str,
 ) -> bool {
     match probe.provider.as_str() {
-        "lmstudio" => lmstudio_model_details(client, &probe.base_url)
+        "lmstudio" => lmstudio_listing(client, &probe.base_url)
             .await
-            .and_then(|details| details.get(model)?.kind.clone())
-            .is_some_and(|kind| is_embedding_type(&kind)),
+            .is_some_and(|listing| listing.model(model).is_some_and(|found| !found.can_chat())),
         "ollama" => {
             ollama_show(client, &probe.base_url, model)
                 .await
@@ -1650,6 +1822,170 @@ pub(crate) mod tests {
             .expect("lmstudio probe");
         assert_eq!(lmstudio.non_chat_models, ["text-embedding-fixture"]);
         assert!(format_probe_report(&probes).contains("text-embedding-fixture"));
+    }
+
+    /// [`lmstudio_fixture`] on a server that also answers the v1 list.
+    fn lmstudio_v1_fixture(
+        openai: &'static [(&'static str, &'static str, &'static str)],
+        v1: serde_json::Value,
+    ) -> axum::Router {
+        lmstudio_fixture(openai).route(
+            "/api/v1/models",
+            axum::routing::get(move || async move { axum::Json(v1) }),
+        )
+    }
+
+    const LMSTUDIO_WITH_HELPER: &[(&str, &str, &str)] = &[
+        ("maker/chat-fixture", "vlm", "loaded"),
+        ("maker/chat-fixture@q8", "llm", "not-loaded"),
+        ("chat-fixture-second-copy", "llm", "loaded"),
+        ("chat-fixture-draft", "llm", "not-loaded"),
+        ("text-embedding-fixture", "embeddings", "not-loaded"),
+    ];
+
+    fn v1_with_helper() -> serde_json::Value {
+        serde_json::json!({ "models": [
+            { "type": "llm", "key": "maker/chat-fixture", "max_context_length": 1_048_576,
+              "loaded_instances": [
+                { "id": "maker/chat-fixture", "config": { "context_length": 32_768 } },
+                { "id": "chat-fixture-second-copy", "config": { "context_length": 8_192 } }
+              ] },
+            { "type": "llm", "key": "maker/unloaded-fixture", "max_context_length": 262_144,
+              "loaded_instances": [] },
+            { "type": "embedding", "key": "text-embedding-fixture", "loaded_instances": [] }
+        ]})
+    }
+
+    #[tokio::test]
+    async fn a_draft_model_is_not_offered_and_every_name_of_a_chat_model_still_is() {
+        let (base, server) =
+            serve_local_fixture(lmstudio_v1_fixture(LMSTUDIO_WITH_HELPER, v1_with_helper())).await;
+        let config = local_config(CLOSED_PORT, &format!("{base}/v1"));
+
+        let probes = discover_all(&config).await;
+        server.abort();
+
+        let listed: Vec<(String, bool)> = discovered_models(&probes)
+            .into_iter()
+            .map(|model| (model.id, model.loaded))
+            .collect();
+        assert_eq!(
+            listed,
+            [
+                ("chat-fixture-second-copy".to_string(), true),
+                ("maker/chat-fixture".to_string(), true),
+                ("maker/chat-fixture@q8".to_string(), true),
+            ]
+        );
+        assert!(!format_probe_report(&probes).contains("chat-fixture-draft"));
+    }
+
+    #[tokio::test]
+    async fn an_older_server_keeps_a_model_its_own_list_does_not_name() {
+        use axum::{routing::get, Json, Router};
+        let router = Router::new()
+            .route(
+                "/v1/models",
+                get(|| async {
+                    Json(serde_json::json!({ "object": "list", "data": [
+                        { "id": "chat-fixture" }, { "id": "chat-fixture-alias" }
+                    ]}))
+                }),
+            )
+            .route(
+                "/api/v0/models",
+                get(|| async {
+                    Json(serde_json::json!({ "data": [
+                        { "id": "chat-fixture", "type": "llm", "state": "loaded" }
+                    ]}))
+                }),
+            );
+        let (base, server) = serve_local_fixture(router).await;
+        let probes = discover_all(&local_config(CLOSED_PORT, &format!("{base}/v1"))).await;
+        server.abort();
+        assert_eq!(discovered_models(&probes).len(), 2);
+    }
+
+    #[tokio::test]
+    async fn a_server_whose_v1_list_says_nothing_hides_nothing() {
+        for v1 in [
+            serde_json::json!({ "models": [] }),
+            serde_json::json!({ "error": "not here" }),
+        ] {
+            let (base, server) =
+                serve_local_fixture(lmstudio_v1_fixture(LMSTUDIO_WITH_HELPER, v1)).await;
+            let config = local_config(CLOSED_PORT, &format!("{base}/v1"));
+            let probes = discover_all(&config).await;
+            server.abort();
+            assert_eq!(discovered_models(&probes).len(), 4);
+            assert_eq!(probes[1].non_chat_models, ["text-embedding-fixture"]);
+        }
+    }
+
+    #[tokio::test]
+    async fn the_loaded_context_is_read_from_whichever_list_the_server_has() {
+        let (base, server) =
+            serve_local_fixture(lmstudio_v1_fixture(LMSTUDIO_WITH_HELPER, v1_with_helper())).await;
+        let config = local_config(CLOSED_PORT, &format!("{base}/v1"));
+        for (model, expected) in [
+            ("maker/chat-fixture", LoadedContext::Tokens(32_768)),
+            ("chat-fixture-second-copy", LoadedContext::Tokens(8_192)),
+            ("maker/unloaded-fixture", LoadedContext::NotLoaded),
+        ] {
+            assert_eq!(loaded_context(&config, "lmstudio", model).await, expected);
+        }
+        server.abort();
+        assert_eq!(
+            loaded_context(&config, "lmstudio", "maker/chat-fixture").await,
+            LoadedContext::Unknown,
+            "a server that does not answer says nothing about the model"
+        );
+
+        let older = axum::Router::new()
+            .route(
+                "/api/v0/models",
+                axum::routing::get(|| async {
+                    axum::Json(serde_json::json!({ "data": [
+                        { "id": "chat-fixture", "type": "llm", "state": "loaded",
+                          "max_context_length": 131_072, "loaded_context_length": 4_096 }
+                    ]}))
+                }),
+            )
+            .route(
+                "/api/ps",
+                axum::routing::get(|| async {
+                    axum::Json(serde_json::json!({ "models": [
+                        { "name": "chat-fixture:latest", "context_length": 4_096 },
+                        { "name": "older-server-fixture:latest" }
+                    ]}))
+                }),
+            );
+        let (base, server) = serve_local_fixture(older).await;
+        let config = local_config(&base, &format!("{base}/v1"));
+        for (provider, model, expected) in [
+            ("lmstudio", "chat-fixture", LoadedContext::Tokens(4_096)),
+            ("ollama", "chat-fixture", LoadedContext::Tokens(4_096)),
+            (
+                "ollama",
+                "older-server-fixture:latest",
+                LoadedContext::Unknown,
+            ),
+            ("ollama", "absent-fixture", LoadedContext::NotLoaded),
+        ] {
+            assert_eq!(loaded_context(&config, provider, model).await, expected);
+        }
+        server.abort();
+    }
+
+    #[tokio::test]
+    async fn the_loaded_context_is_never_asked_of_another_machine() {
+        let config = local_config("http://192.0.2.1:11434", "http://192.0.2.1:1234/v1");
+        for provider in ["ollama", "lmstudio"] {
+            assert_eq!(
+                loaded_context(&config, provider, "chat-fixture").await,
+                LoadedContext::Unknown
+            );
+        }
     }
 
     #[tokio::test]
