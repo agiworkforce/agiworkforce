@@ -155,6 +155,7 @@ export const HOSTED_SETTINGS_NAV_FIELDS: Partial<Record<SettingsNavKey, Settings
         'show words as you speak',
         'words to recognize',
         'custom words',
+        'writing model',
         'read the window for context',
         'recognize speech',
         'speech on this mac',

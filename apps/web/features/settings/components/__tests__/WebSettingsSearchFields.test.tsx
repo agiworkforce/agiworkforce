@@ -335,6 +335,7 @@ describe('web settings search reaches the chat font controls', () => {
       'quick write',
       'clean up dictation',
       'words to recognize',
+      'writing model',
       'read the window',
       'mute other audio',
       'never types into',

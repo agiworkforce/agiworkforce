@@ -13,6 +13,7 @@ const LABEL = 'Model';
 const HINT = 'Writes for you and cleans up dictation.';
 const DEFAULT_MODEL = '';
 const DEFAULT_LABEL = 'Default';
+const SAVED_MODEL = 'The saved model';
 const LOAD_FAILED = 'The model list could not be loaded.';
 const RETRY_LABEL = 'Try again';
 
@@ -35,7 +36,7 @@ export function QuickWriteModelRow({
   const name =
     catalogue.entries.find((entry) => entry.id === model)?.displayName ??
     getModelMetadataById(model)?.name ??
-    model;
+    SAVED_MODEL;
   const note = failed
     ? LOAD_FAILED
     : missing

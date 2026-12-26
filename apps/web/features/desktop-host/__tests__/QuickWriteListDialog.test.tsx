@@ -112,9 +112,10 @@ describe('the saved Quick Write list', () => {
   it('copies the result, and says when it could not', async () => {
     const dialog = await openList(bridge());
     const [copy] = (await within(dialog).findAllByRole('button', {
-      name: /^Copy the result from /u,
+      name: /^Copy the result: /u,
     })) as [HTMLElement];
 
+    expect(copy).toHaveAccessibleName(/^Copy the result: make it shorter, /u);
     await userEvent.click(copy);
     expect(writeText).toHaveBeenCalledWith(NEWER.text);
     expect(within(dialog).getByRole('status')).toHaveTextContent('Copied.');
@@ -128,7 +129,7 @@ describe('the saved Quick Write list', () => {
     const quickWrite = bridge();
     const dialog = await openList(quickWrite);
     const [remove] = (await within(dialog).findAllByRole('button', {
-      name: /^Delete the request from /u,
+      name: /^Delete: /u,
     })) as [HTMLElement];
 
     await userEvent.click(remove);
@@ -166,7 +167,7 @@ describe('the saved Quick Write list', () => {
       bridge({ deleteRecord: vi.fn(async () => Promise.reject(new Error(''))) }),
     );
     const [remove] = (await within(dialog).findAllByRole('button', {
-      name: /^Delete the request from /u,
+      name: /^Delete: /u,
     })) as [HTMLElement];
     await userEvent.click(remove);
     await userEvent.click(

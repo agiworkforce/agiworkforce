@@ -263,19 +263,23 @@ function KeyRow({
   );
 }
 
-function SpeechDownloadRow({
-  quickWrite,
-  language,
-  onDone,
-}: {
-  quickWrite: HostQuickWriteSettings;
-  language: string;
-  onDone: () => Promise<void>;
-}) {
+interface SpeechDownload {
+  busy: boolean;
+  failure: string | null;
+  start: () => Promise<void>;
+}
+
+/** Held above the disclosure, because hiding the row does not stop a download. */
+function useSpeechDownload(
+  quickWrite: HostQuickWriteSettings | undefined,
+  language: string,
+  onDone: () => Promise<void>,
+): SpeechDownload {
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
 
-  const download = async () => {
+  const start = async () => {
+    if (!quickWrite || busy) return;
     setBusy(true);
     setFailure(null);
     try {
@@ -288,6 +292,11 @@ function SpeechDownloadRow({
     }
   };
 
+  return { busy, failure, start };
+}
+
+function SpeechDownloadRow({ download }: { download: SpeechDownload }) {
+  const { busy, failure, start } = download;
   return (
     <Row
       label={DOWNLOAD_LABEL}
@@ -299,7 +308,7 @@ function SpeechDownloadRow({
         className={`${DESKTOP_SETTINGS_BUTTON_CLASS} inline-flex items-center gap-2`}
         disabled={busy}
         aria-busy={busy}
-        onClick={() => void download()}
+        onClick={() => void start()}
       >
         {busy && <Spinner size="sm" aria-hidden="true" />}
         {busy ? DOWNLOADING : DOWNLOAD_BUTTON}
@@ -389,6 +398,7 @@ export function QuickWriteSettings({
   const quickWrite = useDesktopHost()?.quickWrite;
   const enabled = preferences?.dictateIntoFocusedApp === true;
   const { reading, refresh, language } = useQuickWriteStatus(quickWrite, enabled);
+  const download = useSpeechDownload(quickWrite, language, refresh);
   const [failure, setFailure] = useState<string | null>(null);
   const [clash, setClash] = useState<{ mode: QuickWriteMode; message: string } | null>(null);
   const [more, setMore] = useState(false);
@@ -601,13 +611,7 @@ export function QuickWriteSettings({
                       ))}
                     </select>
                   </Row>
-                  {deviceSpeech === 'downloadable' && (
-                    <SpeechDownloadRow
-                      quickWrite={quickWrite}
-                      language={language}
-                      onDone={refresh}
-                    />
-                  )}
+                  {deviceSpeech === 'downloadable' && <SpeechDownloadRow download={download} />}
                   <Row label={VOICE_LABEL} hint={VOICE_HINT}>
                     <SettingsSectionLink
                       section="voice"

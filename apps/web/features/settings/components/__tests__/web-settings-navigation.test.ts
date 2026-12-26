@@ -322,6 +322,7 @@ describe('web settings rail order', () => {
         'clean up dictation',
         'show words as you speak',
         'words to recognize',
+        'writing model',
         'read the window for context',
         'recognize speech',
         'mute other audio while you speak',

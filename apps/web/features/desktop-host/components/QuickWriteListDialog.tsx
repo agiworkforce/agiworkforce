@@ -65,6 +65,15 @@ function when(at: string): string {
   return date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 }
 
+const NAMED_BY_CHARACTERS = 40;
+
+/** Several can share a minute, so a button is named by what was asked as well. */
+function nameOf(record: QuickWriteRecord): string {
+  const asked = record.asked.replace(/\s+/gu, ' ').trim();
+  const cut = asked.length > NAMED_BY_CHARACTERS;
+  return `${cut ? `${asked.slice(0, NAMED_BY_CHARACTERS).trimEnd()}…` : asked}, ${when(record.at)}`;
+}
+
 function newestFirst(records: readonly QuickWriteRecord[]): QuickWriteRecord[] {
   return records.toSorted((left, right) => Date.parse(right.at) - Date.parse(left.at));
 }
@@ -245,7 +254,7 @@ function SavedList({ quickWrite }: { quickWrite: HostQuickWriteSettings }) {
                   <button
                     type="button"
                     className={DESKTOP_SETTINGS_BUTTON_CLASS}
-                    aria-label={`Copy the result from ${when(record.at)}`}
+                    aria-label={`Copy the result: ${nameOf(record)}`}
                     onClick={() => void copy(record)}
                   >
                     Copy
@@ -253,7 +262,7 @@ function SavedList({ quickWrite }: { quickWrite: HostQuickWriteSettings }) {
                   <button
                     type="button"
                     className={DESKTOP_SETTINGS_BUTTON_CLASS}
-                    aria-label={`Delete the request from ${when(record.at)}`}
+                    aria-label={`Delete: ${nameOf(record)}`}
                     onClick={(event) => askToDelete(record, event.currentTarget)}
                   >
                     Delete

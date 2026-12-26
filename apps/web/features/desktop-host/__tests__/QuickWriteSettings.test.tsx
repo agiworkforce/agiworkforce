@@ -478,9 +478,11 @@ describe('the model', () => {
     render(<DesktopSettingsSection />);
     await openMore();
 
-    expect(await screen.findByText(/^fixture-gone is not available to you now\./u)).toBeVisible();
+    expect(
+      await screen.findByText(/^The saved model is not available to you now\./u),
+    ).toBeVisible();
     const select = screen.getByRole('combobox', { name: 'Model' });
-    expect(select).toHaveDisplayValue('fixture-gone (unavailable)');
+    expect(select).toHaveDisplayValue('The saved model (unavailable)');
     await userEvent.selectOptions(select, 'Default');
     expect(written()?.model).toBe('');
   });
@@ -620,6 +622,32 @@ describe('speech', () => {
     ).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Download' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('The download did not finish.');
+    expect(screen.getByRole('button', { name: 'Download' })).toBeEnabled();
+  });
+
+  it('keeps a download going, and its failure, while More is hidden', async () => {
+    let fail: (cause: Error) => void = () => undefined;
+    const { bridge } = installShell({
+      status: { state: 'listening', deviceSpeech: 'downloadable' },
+      settings: {
+        installDeviceSpeech: vi.fn(() => new Promise<void>((_resolve, reject) => (fail = reject))),
+      },
+    });
+    render(<DesktopSettingsSection />);
+    const hide = () =>
+      userEvent.click(screen.getByRole('button', { name: 'Hide more Quick Write settings' }));
+    await openMore();
+    await userEvent.click(await screen.findByRole('button', { name: 'Download' }));
+
+    await hide();
+    await openMore();
+    expect(screen.getByRole('button', { name: 'Downloading…' })).toBeDisabled();
+    expect(bridge.installDeviceSpeech).toHaveBeenCalledOnce();
+
+    await hide();
+    fail(new Error(''));
+    await openMore();
+    expect(await screen.findByText('The download did not finish.')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Download' })).toBeEnabled();
   });
 
