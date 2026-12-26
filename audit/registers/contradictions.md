@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Principal architect (register); each row names the owner who resolves it
-Last updated: 2026-12-12
+Last updated: 2026-12-26
 
 Every open place where two owners of the same question (AGENTS.md section 2) say different
 things: a decision record against code or a product document, two documents describing one
@@ -14,7 +14,8 @@ register of 2026-09-27 (CR rows, compared with the code at `21d4395`). Every car
 re-read on the documentation working tree of 2026-12-05: commit `1171ee1886` plus other
 documentation edits not yet committed. A `file:line` in a file those edits touch is a
 working-tree line and is re-pinned when they are committed. All paths are from the repository
-root.
+root. On 2026-12-26 only CX-010, CX-016, CX-017, CX-025 and the rows from CX-036 on were read; the other
+rows keep the dates they state.
 
 A row never picks a side. It records both statements, the evidence, the impact, the owner who
 resolves it and whether only the founder can. Product questions for the founder stay in
@@ -34,8 +35,8 @@ record whose header says `Owner: Founder` is the founder's.
 **Closing a row.** The owner fixes the side that is wrong, at its root, in its own commit, and
 deletes the row in that commit, naming the CX ID. A row that needs the founder closes when the
 answer is recorded under `docs/decisions/` and the losing side is corrected. New rows take the
-next free CX number; numbers are never reused. Retired: CX-018 (folded into CX-001). Closed 2026-12-12: CX-012, CX-014. Closed on
-re-check: see the last section.
+next free CX number; numbers are never reused. Retired: CX-018 (folded into CX-001). Closed 2026-12-12: CX-012, CX-014. Closed
+2026-12-26: CX-010, CX-017. Closed on re-check: see the last section.
 
 **CR numbers.** A row carried over from the older register names its CR number, so a citation
 of a CR ID elsewhere still leads here. `audit/doc-corrections/contradictions-register.md` keeps
@@ -51,12 +52,10 @@ only the map from each CR ID to its CX row or its closure.
 | CX-005 | Paid plan project limits                                          | Founder (open question 16)           | Yes                 |
 | CX-007 | Ultra's scheduled task count                                      | Backend                              | Conditional         |
 | CX-009 | One active surface at a time against six-surface parity (CR-056)  | Founder, product                     | Yes                 |
-| CX-010 | Security report acknowledgement time                              | Security                             | No                  |
 | CX-011 | How price changes are announced and when they apply               | Legal and policy, billing            | No                  |
 | CX-013 | Which plans get Remote Control                                    | Contracts, product                   | No                  |
 | CX-015 | Mobile's Free usage screen                                        | Founder (open question 14)           | Yes                 |
 | CX-016 | Plan usage on Chrome, and S4.39 cells citing removed code         | Chrome, QA; founder for an exception | Conditional         |
-| CX-017 | What a Desktop cell in the feature-surface map means (CR-029)     | Architecture, QA                     | No                  |
 | CX-020 | Upload malware scanning in the knowledge base against D-12-01-10  | Knowledge-base maintainers, security | No                  |
 | CX-022 | A failed tool turn is billed; a failed plain stream is not        | Founder (open question 2), billing   | Yes                 |
 | CX-023 | The Twilio connector card promises voice calls (CR-005)           | Web (connectors)                     | No                  |
@@ -72,6 +71,9 @@ only the map from each CR ID to its CX row or its closure.
 | CX-033 | Stale statements inside code and configuration (CR-057)           | Routing, documentation guards        | No                  |
 | CX-034 | The attachments help article lists six refusal reasons (CR-058)   | Support content                      | No                  |
 | CX-035 | Status and scope lines that disagree with use (CR-059)            | Audit and documentation owners       | No                  |
+| CX-036 | The API page promises notice, the two-month rule gives none       | Founder, then web API                | Yes                 |
+| CX-037 | Coding sessions on AGI Cloud are copied to account history        | Founder, then CLI or product         | Yes                 |
+| CX-038 | MiniMax offered on a person's own key against D-2026-11-30-09     | Founder, then models                 | Yes                 |
 
 ## Rows
 
@@ -174,15 +176,6 @@ only the map from each CR ID to its CX row or its closure.
 - **Resolution.** Founder confirms whether the 2026-09-21 serial order is retired; product then
   corrects `requirements.md`, `definition.md` and item 20 of `docs/decisions/README.md`.
 
-### CX-010 Security report acknowledgement time
-
-- **Statement A.** `SECURITY.md:18`: expect an acknowledgement within three business days.
-- **Statement B.** `docs/decisions/2026-12-02-founder-decisions.md:84` (D-2026-12-02-22): no
-  fixed acknowledgement time on any page; `apps/web/app/security/page.tsx:658` says so.
-- **Evidence.** _code_.
-- **Impact.** A public commitment the founder withdrew, on the repository's security policy.
-- **Resolution.** Security, with legal and policy for the wording, corrects `SECURITY.md`.
-
 ### CX-011 How price changes are announced and when they apply
 
 - **Statement A.** `docs/decisions/2026-12-02-founder-decisions.md:81` (D-2026-12-02-21): price
@@ -228,43 +221,25 @@ only the map from each CR ID to its CX row or its closure.
 
 - **Statement A.** `docs/decisions/2026-12-01-free-and-plan-limits.md:57` (D-2026-12-01-09): every
   surface shows a subscription's usage as the percentage used and when it resets.
-- **Statement B.** `docs/product/commercial.md:98` still says Chrome has no usage dashboard on any
-  plan. The code now has a usage row on a paid plan in the More menu: the highest window's percent
-  used as a meter, opening `/settings/usage` on the web (`apps/extension/src/side_panel.ts:13597`
-  to `:13616`, added by `eb7277f57e`). It shows no reset time itself.
+- **Statement B.** The Chrome row of `docs/product/commercial.md` still says Chrome has no usage
+  dashboard on any plan. The code now has a usage row on a paid plan in the More menu: the highest
+  window's percent used as a meter, opening `/settings/usage` on the web
+  (`apps/extension/src/side_panel.ts`). It shows no reset time itself.
 - **Evidence.** _code_ (read on origin/main 2026-12-12). The capability ledger marks S4.39 (usage
   dashboard) `done` on Chrome (`audit/ledger/ecosystem-capability-ledger.jsonl:116`), citing
-  `buildQuotaWindowRow` and `renderModelUsage` in `side_panel.ts`, and the feature-surface map's
-  `plan-status` Chrome cell (`audit/ledger/feature-surface-map.json:1213` onward) says nothing was
-  found rendering the plan. The same S4.39 row marks VS Code `done` citing `creditWindowRows` at
-  `apps/extension-vscode/src/core/commandSetup.ts:2144`. None of the three functions exists in
+  `buildQuotaWindowRow` and `renderModelUsage` in `side_panel.ts`. The same S4.39 row marks VS Code `done` citing
+  `creditWindowRows` at `apps/extension-vscode/src/core/commandSetup.ts:2144`. None of the three functions exists in
   `apps`, `packages` or `crates` (search, 2026-12-12). VS Code's view itself exists under other
   names (`usageWindowRows` and `summarizeUsageHistory` in `commandSetup.ts`), so only its evidence
   is stale; carried from CX-003.
-- **Impact.** `commercial.md` and the map deny Chrome a view it now has, and the ledger cites
-  functions that no longer exist. Whether a percent meter without a reset time meets D-2026-12-01-09
-  is not established.
+- **Impact.** `commercial.md` denies Chrome a view it now has, and the ledger cites functions that no
+  longer exist. Whether a percent meter without a reset time meets D-2026-12-01-09 is not
+  established. The map half is corrected: its `plan-status` Chrome cell names
+  `apps/extension/src/features/side-panel/usageWindows.ts` (read 2026-12-26).
 - **Resolution.** QA re-audits the S4.39 Chrome and VS Code cells against current code and Chrome
-  adds the reset time if the audit finds it missing; then `commercial.md:98` and the map cell are
+  adds the reset time if the audit finds it missing; then the Chrome row of `commercial.md` is
   corrected. No founder decision for that. Making Chrome an exception to D-2026-12-01-09 is the
   founder's, and is then recorded in the feature-surface map.
-
-### CX-017 What a Desktop cell in the feature-surface map means
-
-- **Statement A.** `.agents/skills/agent-workforce/SKILL.md:24`: the desktop cell means the public
-  Electron app; `AGENTS.md` section 5: a change to `apps/desktop/src` never reaches the Electron
-  window.
-- **Statement B.** `audit/ledger/feature-surface-map.json:15`: a present desktop cell may describe
-  internal Tauri reachability. 29 of the 38 reachable desktop cells name an entry the Electron
-  window never runs: 27 under `apps/desktop/src` and 2 under `apps/desktop/src-tauri`.
-- **Evidence.** _code_ (count by script over the map, 2026-12-05). The reverse also holds
-  (carried from CR-029): `video-generation` marks Desktop absent because nothing under
-  `apps/desktop` requests a video, while the Electron window loads the hosted web app, which has
-  video generation.
-- **Impact.** Parity reads and the generated surface matrix credit the public Desktop with code it
-  never runs, and deny it what the hosted web gives it.
-- **Resolution.** Architecture and QA re-point those cells at the hosted web entry the Electron
-  window loads, or mark them as internal; then align the skill and the map note.
 
 ### CX-020 Upload malware scanning in the knowledge base against D-2026-12-01-10
 
@@ -330,25 +305,18 @@ only the map from each CR ID to its CX row or its closure.
 
 ### CX-025 Feature-surface map cells the code contradicts
 
-- **Statement A.** `audit/ledger/feature-surface-map.json`: `video-generation` mobile is absent
-  ("Nothing under apps/mobile requests a video"); `remote-control` web is reachable through
-  `RemoteControlSection`; `help` mobile is unsettled ("A mobile screen that opens help"); `byok`
-  api is reachable through `apps/web/app/api/settings/api-keys/route.ts`.
-- **Statement B.** Mobile requests video through
-  `apps/mobile/src/features/chat/components/AddToChatSheet.tsx`,
-  `apps/mobile/src/features/chat/actions/runVideoGenerationTurn.ts` and
-  `apps/mobile/src/features/video/services/videogen.ts`. `RemoteControlSection` returns nothing
-  outside a desktop host (`apps/web/features/desktop-host/components/RemoteControlSection.tsx:71`,
-  `:175`), so a browser tab cannot use it. Mobile settings has a Help Center row that opens
-  `/help` (`apps/mobile/src/features/settings/index.tsx:890` to `:895`). The `api-keys` route
-  manages AGI API keys (`ApiKeyService`, `route.ts:13`), not provider keys.
-- **Evidence.** _code_. Carries CR-028, CR-031 and two of the eight `surface-matrix` claim rows
-  of the old register's §3.3 (re-read 2026-12-05; the other six are in the closed table). The
-  generated `docs/product/surface-feature-matrix.json` repeats the cells.
-- **Impact.** Parity work skips mobile video and mobile help, and credits web with Remote Control
-  and the API with provider keys.
-- **Resolution.** Architecture and QA correct the four cells in the map and regenerate the
-  matrix; no founder decision.
+- **Statement A.** `audit/ledger/feature-surface-map.json`: every cell of `analyze` waits for an
+  entry point that names an analyze mode.
+- **Statement B.** The interaction-mode registry has no analyze member, and the ledger
+  items the `analyze` row names (S29.01 to S29.06) describe a spreadsheet editor, partly declined by
+  D-2026-09-27-02.
+- **Evidence.** _code_, read 2026-12-26. Six earlier cells of this row are corrected in the map:
+  `event-triggers` mobile, `remote-control` web, `video-generation` mobile, `help` mobile and `byok` api, which carried CR-028 and CR-031, and the
+  Chrome `plan-status` cell of CX-016. The generated `docs/product/surface-feature-matrix.json`
+  repeats every cell.
+- **Impact.** The list keeps a feature nobody can trace.
+- **Resolution.** Whether `analyze` stays on the list is a founder question in
+  `audit/decisions/open-questions.md`.
 
 ### CX-026 The product gaps register lags the code and itself
 
@@ -499,6 +467,56 @@ only the map from each CR ID to its CX row or its closure.
 - **Resolution.** The audit owners decide whether the matrix is current or paused and align both
   places; security and the plan owner reword "shipping" to "product" surfaces.
 
+### CX-036 The API page promises notice of a leaving model, and the two-month rule gives none
+
+- **Statement A.** `apps/web/app/api-docs/page.tsx` (Deprecations): a model that is leaving is
+  announced before it goes, carries a `deprecation_date`, and stays listed until that date.
+- **Statement B.** `docs/decisions/2026-12-09-two-month-shutdown-window.md` (D-2026-12-09-01): a
+  model whose provider shuts it down within two calendar months leaves the app now, on every
+  surface.
+- **Evidence.** _code_ for A, _record_ for B. `listScheduledModelRetirements` in
+  `apps/web/lib/developer-api/model-retirements.ts` fills the page from models that still have a
+  managed route, so a model removed under the rule never appears there.
+- **Impact.** An API customer who pins a model can lose it up to two months before the provider's
+  date, or with no notice, against a public statement.
+- **Resolution.** The founder says whether the rule covers API customers
+  (`audit/decisions/open-questions.md`). Then either the page is corrected, or a model stays callable
+  by its ID after the apps stop offering it. Known flaw MODELS-LEAVING-NOTICE-UNREACHABLE-01 is the
+  same gap in the web picker.
+
+### CX-037 Coding sessions on AGI Cloud are copied to account history, and the requirements say none is
+
+- **Statement A.** `docs/product/requirements.md`, CLI-SYNC-001 and VS-SYNC-001: no CLI or VS Code
+  session appears in account history without a handoff that shows a preview and asks. DT-CODE-003
+  keeps developer sessions out of Cloud chat.
+- **Statement B.** `sync_to_account` in `apps/cli/src/agent/mod.rs`, called after each turn in
+  `apps/cli/src/agent/chat.rs`, copies a session that runs on AGI Cloud into the account's chat
+  history. VS Code and the Desktop's local coding sessions run the same CLI.
+- **Evidence.** _code_, read 2026-12-26. Sessions on a local model or on the person's own key are
+  refused inside the client. `apps/cli/README.md` and `apps/extension-vscode/README.md` state the
+  copying.
+- **Impact.** Workspace content of a coding session reaches the chat history on every signed-in app
+  without the consent step the requirements promise.
+- **Resolution.** The founder chooses (`audit/decisions/open-questions.md`): the code asks first or
+  stops, or the three requirements change. Known flaw CLI-REWIND-LEAVES-ACCOUNT-COPY-01 covers only
+  the rewind half.
+
+### CX-038 MiniMax is offered on a person's own key, and the decision says never
+
+- **Statement A.** `docs/decisions/2026-11-30-recorded-founder-instructions.md` (D-2026-11-30-09):
+  MiniMax's M3 model is approved for managed inference through an authorized commercial provider or
+  gateway, never through a customer's own key.
+- **Statement B.** `apps/web/lib/byok-providers.ts` (`CLI_KEY_PROVIDERS`) lists MiniMax for a
+  person's own key, `apps/cli/src/models/mod.rs` has the provider, and the compiled registry gives
+  its direct routes the trust mode `byok`. `/privacy` and `/subprocessors` say MiniMax models are
+  reachable only with your own key.
+- **Evidence.** _code_, read 2026-12-26. The gateway routes for MiniMax in
+  `packages/ai/model-registry/catalog/model-routes.json` are blocked, so the managed service serves
+  none of its models: the code does the reverse of the decision on both halves.
+- **Impact.** The product offers a path the founder ruled out and does not offer the one approved.
+- **Resolution.** The founder keeps or changes the decision (`audit/decisions/open-questions.md`);
+  then the key list, the route modes and the two public pages follow.
+
 ## Closed on re-check, 2026-12-05
 
 Each closed because the working tree of 2026-12-05 no longer makes the contradiction, or because
@@ -526,3 +544,5 @@ is `git show ad4140c127:audit/doc-corrections/contradictions-register.md`.
 | Old §3.1, §3.2, §3.4, §3.8 to §3.11 and §4 | Claim rows from local-only, external or dated sources (the checklist re-audits, the filled checklist, the superseded enterprise checklist, the paused mobile and developer-surface release audits) and 730 document-pair counts, computed in 2026-09 against `21d4395`. The sources are not current owners; the capability ledger owns item status. The old §3 held 1,148 claim rows in all.                                                                                                                                                                                      |
 | CX-012 (closed 2026-12-12)                 | `packages/contracts/types/src/sso-release.ts` holds the Coming soon release state (`e4d6aafc4a`), `apps/web/lib/server/sso/sso-route-guard.ts` refuses every SSO admin route while it is `coming_soon`, and `apps/web/app/enterprise/page.tsx` and `apps/web/app/business/page.tsx` carry the label. Statically checked, not run. The one leftover, SCIM user creation failing for a workspace with no verified domain because the blanket refusal also blocks domain verification, is the flaw row POLICY-SSO-COMING-SOON-01 in `registers/known-flaws.md`, not a contradiction. |
 | CX-014 (closed 2026-12-12)                 | The CLI shows a Free account only the plan and Upgrade (`apps/cli/src/usage_summary.rs:582` onward, `e44a776e84`); the flaw row CLI-FREE-ACCOUNT-CREDIT-METERS-01 is gone from `registers/known-flaws.md`.                                                                                                                                                                                                                                                                                                                                                                        |
+| CX-010 (closed 2026-12-26)                 | `SECURITY.md` no longer names a time: it says reports are reviewed on a best-effort basis and promises no fixed time to acknowledge or fix, as D-2026-12-02-22 and `apps/web/app/security/page.tsx` do.                                                                                                                                                                                                                                                                                                                                                                           |
+| CX-017 (closed 2026-12-26)                 | The map's `surfaceNotes` now define a desktop cell as the public Electron app and the hosted web app its window shows, and `internalRoots` marks a cell that sits only in the retained Tauri code. No desktop cell names such a file as its entry any more (counted by script over the map), and the agent-workforce skill says the same.                                                                                                                                                                                                                                         |

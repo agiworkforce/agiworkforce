@@ -310,3 +310,115 @@ Founder business decisions:
     behaviour, with `notion-fetch` already asking once outside content and a
     private source are in reach; (B) apply the Google user data handling to any
     connector result whose source the vendor labels as Gmail or Drive.
+
+## From the documentation program of 2026-12-26
+
+Each question came from a writer or checker of the program. Questions that items 1 to 42, the
+founder's queues or a contradictions row already hold are not repeated.
+
+Founder business decisions:
+
+43. **Order of the next steps.** In which order do the return of the paused database, migrations
+    0487 and 0488, the move to the Mac Studio, the private repository, the public Free launch and
+    the start of sales happen? Three of them share 2027-01-01 (LR-14 and LR-15 in
+    `audit/registers/launch-risks.md`; `docs/runbooks/public-launch.md` proposes an order).
+44. **Gaps that block the Free launch.** Do the open continuity and breach gaps
+    (`audit/blockers/31-database-backup-restore-open-gaps.md`,
+    `audit/blockers/34-business-continuity-open-gaps.md`,
+    `audit/blockers/37-personal-data-breach-open-gaps.md`) block it, or are they accepted?
+45. **Recovery targets.** How much data may be lost, and how long may a recovery take, for the
+    database, the files and the service? No target is stated.
+46. **When a service objective is missed.** What stops, and who may make an exception? Alerts exist,
+    a rule does not (`docs/product/non-functional-requirements.md`).
+47. **Second platform operator.** Is there, or will there be, one, and who? Some staff actions need
+    two people (`docs/runbooks/admin-surfaces.md`).
+48. **Substitute for the founder.** Who acts when the founder cannot be reached? None is named
+    (`docs/company/decisions-and-approvals.md`).
+49. **Appeals against a suspension.** Who reviews them (`docs/runbooks/admin-surfaces.md`)?
+50. **Proof of ownership in account recovery.** What proves that a person who lost every way to sign
+    in owns the account (`docs/runbooks/support-operations.md`, section 5)?
+51. **Retention of audit rows.** How long are staff money actions and suspensions kept
+    (`WEB-AUDIT-RETENTION-CLASS-IGNORED-01`), and how long are download records kept
+    (`WEB-DOWNLOAD-RECORDS-NO-EXPIRY-01`)?
+52. **Checkout switches.** Do Operations and Engineering keep the power to turn checkout and credits
+    without a plan on and off?
+53. **Spending without asking.** Is there an amount below which a role may buy something? Today
+    every purchase is the founder's (`docs/company/decisions-and-approvals.md`).
+54. **Finance duties.** Who besides the founder may answer a bank dispute; may a finance person
+    alone decide a reduced or declined 14-day withdrawal; who closes the books each month and
+    decides how prepaid terms and unspent credits are treated; and who handles bookkeeping, tax,
+    payroll and insurance?
+55. **Mission and objectives.** What is the company's mission in one sentence, and which company
+    objectives get a number and a date? Neither is recorded.
+56. **First hire.** For which department, and how are vendor consoles, store accounts, signing keys
+    and social accounts shared with that person? No hiring plan or rule is recorded.
+57. **Owners of the company and test documents.** May founder-chief-of-staff own `docs/company/` and
+    qa-lead own `docs/qa/`, with every decision right still the founder's?
+58. **Main measure and targets.** Which single measure is the company's main one, and what are the
+    targets for activation, retention, paid conversion and churn? A first month of real data could
+    set them.
+59. **Revenue per account.** Keep the present measure, which divides by all active accounts, rename
+    it, or change to the usual one over paying subscribers?
+60. **Smallest group in a report.** How many accounts must a group hold before a report may show it?
+61. **Merging in a private repository.** Once the repository is private on GitHub's Free plan, what
+    stops a merge that is not green, and who may create a release tag? Options: discipline only, the
+    current written rule; or a local check before each merge. A paid GitHub plan was declined on
+    2026-12-25.
+62. **Security scans before a merge.** Do the scans in `.github/workflows/security-scanning.yml`
+    become required for a merge, or stay a check before a deployment
+    (`CI-SECURITY-SCAN-NOT-REQUIRED-01`)?
+63. **Fixed weaknesses.** Is there an internal target time to fix each severity, and does a serious
+    fix get a published advisory with a CVE number? D-2026-12-02-22 settles only that no page
+    promises a time.
+64. **Fresh proof for workspace sign-in settings.** Must a change to a single sign-on connection or
+    a service principal ask for a fresh proof of identity, and with what window
+    (`WEB-SSO-SCIM-CONFIG-NO-STEP-UP-01`)?
+65. **API keys in a workspace client list.** May a workspace administrator allow them? A list
+    refuses every API key today (`WEB-SURFACE-ALLOWLIST-UNKNOWN-01`).
+66. **Domain verification before single sign-on.** May a workspace verify a domain while single
+    sign-on is coming soon, so that directory provisioning works (`POLICY-SSO-COMING-SOON-01`,
+    D-2026-12-01-12)?
+67. **Enterprise customers after go-live.** Who looks after one, and is the routine proposed in
+    `docs/compliance/enterprise-operations.md` acceptable?
+68. **Model removal for API customers.** Does the two-month rule apply to them, or do they get
+    notice, or keep a model by its ID longer than the apps offer it (CX-036 in
+    `audit/registers/contradictions.md`)?
+69. **API promises.** Do first-party routes outside the published description carry the same promise
+    as the public API, what would open a second version, does lowering a published rate limit need
+    notice, and may the API page state the notice period of `docs/standards/deprecation-policy.md`?
+70. **Removing a paid feature or plan.** What is the shortest notice? No record sets one.
+71. **Dictation.** Record a dated exception for its present model, or show dictation as unavailable
+    until a successor is tested (`MODELS-TRANSCRIBE-WINDOW-2026-12-26`)?
+72. **Free quota models.** Lift the hold on their provider, or retire them
+    (`POLICY-QWEN-LEGAL-PENDING-01`)? Renewing the terms review alone turns nothing on.
+73. **MiniMax on a person's own key.** Remove it, as D-2026-11-30-09 says, or change the decision
+    (CX-038)?
+74. **Rolling back a model.** Does the previous model of a family stay in the catalog for a set time
+    after a promotion (`MODELS-FAMILY-ROLLBACK-IMPOSSIBLE-01`)?
+75. **Coding sessions in account history.** May a CLI, VS Code or Desktop coding session on AGI
+    Cloud appear there without asking? The code does it and the requirements forbid it (CX-037).
+76. **Other agents in the AGI Code window.** Must a thread run by another company's agent count as
+    an AGI Code session that the CLI and VS Code can open (DT-CODE-002 in
+    `docs/product/requirements.md`)?
+77. **The `@agi` participant in VS Code.** Does it stay, now that VS Code calls its API deprecated
+    (`VSCODE-CHAT-PARTICIPANT-DEPRECATED-01`)?
+78. **Analyze.** Does it stay on the feature list, become spreadsheets, or go (CX-025)?
+    D-2026-09-27-02 declined parts of it.
+79. **Records in public Git history.** Is it enough to remove figures and personal paths from the
+    live tree, given that the history keeps them (`DOCS-ECONOMICS-FIGURES-TRACKED-01`,
+    `DOCS-PERSONAL-IDENTIFIERS-TRACKED-01`)?
+80. **Accessibility target.** WCAG 2.1 AA, as published in `docs/compliance/accessibility.md`, or
+    2.2 AA, as the accessibility role works to?
+
+Legal and compliance review:
+
+81. **Notice before the move.** Do business customers get 30 days' notice before their data moves to
+    our own server (`docs/compliance/server-operator-checklist.md`)? With it, the earliest day falls
+    after the planned 2027-01-01.
+82. **Rows on `/subprocessors`.** Which outside services that the product can reach need a row, and
+    from when (`COMPLIANCE-OUTSIDE-HOSTS-UNCHECKED-01`, `WEB-SUBPROCESSORS-ROWS-STALE-01`)?
+83. **Record of processing.** Who signs it, and do the activities marked "not stated" get a
+    published basis?
+84. **Copyright holder.** Which name belongs in `LICENSE`: the product name printed there, or the
+    registered company in `LEGAL_ENTITY`?
+85. **Known limitations.** Is the published list acceptable as written?

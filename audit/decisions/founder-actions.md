@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Founder
-Last updated: 2026-12-24
+Last updated: 2026-12-26
 
 Only actions that need the founder: an account, a credential, a signature, a
 paid decision, or a call the founder reserves. Engineering work is never listed
@@ -34,11 +34,10 @@ and switched off.
 1. Before the code that carries it is deployed, apply `0488_usage_credits_without_a_plan.sql` with
    0487: `pnpm db:migrate -- apply --target production --confirm-production`. The order matters,
    and nothing refuses a hand deploy in the wrong order (`docs/runbooks/release-rollback.md`).
-2. In Stripe, check that the live webhook endpoint sends `radar.early_fraud_warning.created`,
-   `charge.dispute.created`, `charge.dispute.closed`, `charge.refunded`,
-   `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed` and
-   `checkout.session.expired`. Without the first, credits bought with a card the bank warned about
-   are not held; without the last, an abandoned checkout keeps counting against what the account
+2. In Stripe, check that the live webhook endpoint sends every event in the table of
+   `docs/architecture/billing-and-pricing.md`, section 7.3. Two matter most here:
+   `radar.early_fraud_warning.created` and `checkout.session.expired`. Without the first, credits bought with a card the bank warned about
+   are not held; without the second, an abandoned checkout keeps counting against what the account
    may buy. Keep the test-mode endpoint on its own address: an event whose mode
    does not match our key is refused.
 3. At the release, when plans open and the six conditions in
@@ -152,87 +151,72 @@ price in live mode.
 
 ## [Billing] Switch on usage promotions (decision 25)
 
-- Built in `5daa5cb754` and its review fixes: banked limit resets and time-boxed limit uplifts as runtime
+- Built and merged: banked limit resets and time-boxed limit uplifts as runtime
   promotions with a cost ceiling and a fail-closed switch. No amount is in code.
 - Action: 0390 is applied in production; create the promotions with live values in the staff console's usage
   promotions panel, then turn on its master switch (the `billing_usage_promotions` flag; the switch was added to
-  the console in `ceaba47b49`, 2026-12-08). Rows: DEF-0029, DEF-0510, DEF-0512, DEF-1687, DEF-1802,
+  the console on 2026-12-08). Rows: DEF-0029, DEF-0510, DEF-0512, DEF-1687, DEF-1802,
   DEF-2062, DEF-2314, DEF-3162, DEF-3272, DEF-3343.
 
 ## [AI artifacts] Switch on AI calls from inside artifacts (decision 23)
 
-- DEF-0333: the redesign is merged (`7f4a4b93be`, `180b298342`, `81a310f8d5`) and passed independent
+- DEF-0333: the redesign is merged and passed independent
   review; it stays off behind `AGI_ARTIFACT_AI_ENABLED`.
 - Action: confirm the per-app call counts in `maxArtifactAiCallsPerApp` (`billing-catalog.ts`), then set
   `AGI_ARTIFACT_AI_ENABLED=1` (0380 and 0391 are applied in production). Counsel approves the consent line saying the
   app may save output where its publisher can read it.
 
-## [Connectors] Set the token key in production: it turns seventeen connectors on (2026-12-20)
+## [Connectors] Set the token key in production: it turns thirteen connectors on (2026-12-20)
 
-**Read this first** Setting this key turns on all seventeen released connectors at once, for
-every plan including Free. Four of them (Gmail, Google Calendar, Google Contacts, Google Drive)
-have been seen working end to end. Thirteen have never been connected end to end. So wait until
-#714 is deployed, do the proving session on the local app first (you sign in at each vendor
-once; the steps are in `docs/work/connectors-readiness/README.md`), and set the key after it. Or
-set the key first and accept that the thirteen go live unproven. Once the key is set, the stop
-is the connectors kill switch in the admin console, which closes all seventeen for everyone;
-never remove the key. The first connect of each connector in production is also the first time
-production's own registration with that vendor and its callback are seen, so make it yourself or
-have engineering make it with the review account before anyone is told the connector works.
+Checked again on 2026-12-26. The deployment this waited for is done: pull request 714 is part of the
+build production serves.
+
+**Read this first** Setting this key turns on every released connector at once, for every plan
+including Free. There are thirteen (`SELECTIVELY_RELEASED_CONNECTOR_IDS` in
+`packages/contracts/types/src/connector-release.ts`):
+
+| Connectors                                            | What has been seen                                                                                                  |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Gmail, Google Calendar, Google Contacts, Google Drive | Consent and tool calls, end to end, on a local server                                                               |
+| Airtable, Canva, Cloudflare, Datadog, Linear, monday  | Connect, one read-only call and disconnect, on a local server on 2026-12-20                                         |
+| Notion, Sentry, Todoist                               | Only the connect start and the vendor's page. Never connected end to end (`CONNECTOR-SELF-REGISTERING-UNPROVEN-01`) |
+
+ClickUp, Confluence, Jira and PostHog came off the list on 2026-12-20 (D-2026-12-20-02) and stay off
+when the key is set.
 
 **Why founder assistance is required**
 The production environment and its secrets are yours, and setting this key is a release: it is
 the one thing that stops every released connector from being connected in production today.
-**Exact action** After the connectors branch (agiworkforce/agiworkforce#714) is deployed, not
-before: generate 64 random hex characters, set them as `CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` in
-the Vercel Production environment, and redeploy. Keep the key: grants sealed with a lost key
-cannot be read again and every person would have to reconnect (the key ring in
-`docs/security/security.md` is how it is rotated without that).
-**Why after the deploy** The limit on new Google accounts (D-2026-12-20-01) ships in that
-branch. The four Google connectors are already on the release list on main, so setting the key
-before the deploy would open Google sign-ins with nothing counting them against Google's cap of
-100 users.
-**What it turns on, on every plan including Free (D-2026-12-07-04)**
-
-- Gmail, Google Calendar, Google Contacts and Google Drive: each completed consent and tool calls
-  on a local server; Gmail's sends were seen through Google's Gmail server on 2026-12-20. Their
-  client pairs, the provider list and the public origin are already set in production (names
-  read 2026-12-20; whether the provider list names all four with the runbook's scopes was not
-  read, because reading the value means pulling the secrets beside it).
-- Airtable, Canva, ClickUp, Cloudflare, Confluence, Datadog, Jira, Linear, monday, Notion,
-  PostHog, Sentry and Todoist: built and tested, the connect start and each vendor's sign-in or
-  authorization page seen, never connected end to end (D-2026-12-20-02,
-  `CONNECTOR-SELF-REGISTERING-UNPROVEN-01`). A connect that fails stores nothing and shows an
-  error.
-
-**Holding the thirteen back: what it takes** There is no setting for it. Taking one connector or
-all thirteen off release is a code change (their ids come off the release list in
-`packages/contracts/types/src/connector-release.ts`, with the tests and texts that follow the
-list), then review, merge and deploy. Asked for before #714 has its final head, it goes in #714
-at no extra deploy; after that it is a separate change and deploy. Without a deploy only all
-seventeen can be stopped together: by leaving the key unset, or, once it is set, by the
-connectors kill switch in the admin console (Kill switches panel, `capability.can_use_connectors`,
-platform admin with step-up; not operated by engineering), which also stops Gmail, Calendar,
-Contacts and Drive for everyone. Do not remove the key to stop connectors: stored grants could
-no longer be read.
-**Recommended order, so nothing unseen goes live** (1) #714 is deployed. (2) Before the key is
-set, the proving session on the local app: you sign in at each of the thirteen vendors once in
-the in-app browser when asked; engineering completes each connect, runs one read-only tool call,
-disconnects and records it. All thirteen vendors accepted the local server as the callback on
-2026-12-20, so this needs nothing from production. (3) A connector that fails comes off the list
-in that change. (4) You set the key. If you set the key before the session instead, the thirteen
-are live to every plan from that moment at the level above; then sit down for the session the
-same day.
-**Where** Vercel, the `agiworkforce` project, Production environment variables.
+**Decide first: the last three** Either sign in once at Notion, Sentry and Todoist on the local app
+(the steps are in `docs/work/connectors-readiness/README.md`, "Proving session"), or ask engineering
+to take the unproven ones off the list, which is a code change and a deployment. Or accept that they
+go live unproven: a connect that fails stores nothing and shows an error.
+**Exact action** Generate 64 random hex characters, set them as
+`CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY` in the environment production runs in, and redeploy. Keep the
+key: grants sealed with a lost key cannot be read again and every person would have to reconnect
+(the key ring in `docs/security/security.md` is how it is rotated without that).
+**Where** Today the Vercel project `agiworkforce`, Production environment variables. After the move
+to the Mac Studio (D-2026-12-25-02), the settings of that server. Take care there:
+`docs/MAC_STUDIO_SETUP.md` lists this key among the values you make up for the first start, so
+following it releases the thirteen on that server the day it goes live. If a key is already in use
+by then, carry the same one over, or people have to reconnect.
+**When** The production database is recorded as paused until about 2027-01-01
+(`docs/work/mac-studio-first-run.md`), and a connect stores its grant there. Setting the key earlier
+gains nothing.
+**How to stop** The connectors kill switch in the admin console (Kill switches panel,
+`capability.can_use_connectors`, platform admin with step-up; not operated by engineering) closes all
+thirteen for everyone. There is no setting for a single connector. Never remove the key to stop
+connectors: stored grants could no longer be read.
 **Needed input** Nothing but the key you generate; no cost.
-**How to verify completion** Settings, Connectors in production offers Connect for the seventeen
+**How to verify completion** Settings, Plugins in production offers Connect for the thirteen
 instead of saying each needs setup, and one Google connector completes consent there.
-**What remains after founder action** The first production connect of each of the thirteen,
-which shows production's own registration with the vendor and the callback on the production
-host (a local proof cannot); the proof run itself if the key was set first; Google verification
-(the entry "[Connectors] Google verification for Gmail").
+**What remains after founder action** The first production connect of each connector, which shows
+production's own registration with the vendor and the callback on the production host. A local proof
+cannot show that, so make it yourself, or have engineering make it with the review account, before
+anyone is told the connector works. Then Google verification (the entry "[Connectors] Google
+verification for Gmail").
 **Impact** FEATURE-BLOCKING (no connector can be connected in production until it is set)
-**Status** WAITING ON THE DEPLOY OF #714, THEN FOUNDER ACTION REQUIRED
+**Status** FOUNDER ACTION REQUIRED
 
 ## [Connectors] Google console: the connector client is not marked for an AI-powered agent (N2, 2026-12-20)
 
@@ -343,9 +327,9 @@ enforces the setting; required before the verification submission
      only the first-run screen has been seen on an iPad: the simulator control needs your access
      grant for the iPad simulator before the prepared iPad round and the iPad screenshots can run.
      Developers report that an update cannot drop iPad once a universal version is approved.
-- Phone sign-in to Cloud works in production from `main` (`568584454a`, part of the release
-  `e822c4fda6` live since 2026-11-13). The local branch `hotfix/mobile-native-session`
-  (`a8e278c62e`) is no longer served.
+- Phone sign-in to Cloud works in production from `main` since the release of
+  2026-11-13. The local branch `hotfix/mobile-native-session`
+  is no longer served.
 - `codex/mobile-store-release` (2026-10-17) is not needed for this: its free-first idea was
   reimplemented on current code. Whether to keep or delete that branch is yours.
 
@@ -422,21 +406,22 @@ Each line is one approval; engineering edits the page and its claim test after i
 - Decision 3, DEF-0671: replaced on 2026-11-11 (CR-049): the `/privacy` 30-day deletion sentence
   stays and the purge is turned on instead; see "[Production env] Email sender and purge switch"
   below. No counsel rewording is needed for it.
-- Decision 4 (the no-training setting is now a hard block, `401247f726`, `8ac4898068`): DEF-0670
+- Decision 4 (the no-training setting is now a hard block): DEF-0670
   training section and opt-out link on `/privacy`; DEF-0674 consumer training disclosure on `/privacy`
   and in Settings; DEF-0677 opt-out link in the terms Content section; DEF-1946 policy section 06
   control and link; DEF-1958 the broader no-training promise; DEF-0676 temporary-chat exclusions copy;
   DEF-0638 training line in the VS Code onboarding.
-- Decision 6 (web images and video now carry the provenance claim, `170779caa1`): DEF-0736 reword
+- Decision 6 (web images and video now carry the provenance claim): DEF-0736 reword
   `apps/web/app/acceptable-use/page.tsx`, which still says files carry no mark, and scope
   `apps/mobile/app/legal/article-50.tsx` to AGI-managed generation; DEF-2425 rule on whether "AGI can
   make mistakes. Check important info." returns under the composer, and its wording.
 - Decision 7 (security reports acknowledged within 2 business days) is superseded: D-2026-12-02-22
   (`docs/decisions/2026-12-02-founder-decisions.md`) says no page states a fixed acknowledgement time.
-  `SECURITY.md` still promises three business days (CX-010 in `audit/registers/contradictions.md`).
+
   Only the rest of this line still waits on counsel: DEF-0678, DEF-1964 that sentence on
   `/security` and the service-level page; DEF-1962 a user-responsibilities section on `/security`;
   DEF-1963 the "we may update this policy" clause.
+
 - Decision 8: the subprocessor and privacy text say a video request carries only a text prompt; images
   can now be sent too.
 - Decision 11 (one address, contact@, shown in full with its subject line): DEF-2368 the `/privacy`
@@ -477,7 +462,7 @@ Each line is one approval; engineering edits the page and its claim test after i
   `apps/web/app/acceptable-use/page.tsx` (about line 118) says connector tools are "capped by plan",
   while Free now has none.
 - Chrome extension history search is built opt-in (`apps/extension/src/features/computer-use/historySearch.ts`)
-  and both policy pages now describe it: `/privacy` since commit `6ade64b7b9` (with the console and
+  and both policy pages now describe it: `/privacy` (with the console and
   network lines the extension reads during browser control), and `/agent-permissions` in a Browsing
   history row of "Computer use in Chrome" dated 2026-11-13. The feature stays opt-in
   (D-2026-11-28-29); the wording goes to counsel before public release.
@@ -511,11 +496,12 @@ agent token. This entry is the configuration half of
 **Checked 2026-12-12** (read-only `gh api`). The four protected environments each show two protection rules; `macos-release` does not exist; repository secrets list only the two `TAURI_SIGNING_PRIVATE_KEY` names; the rulesets are `main-protection` and `release-tags`. The probe was not re-run.
 **Status** PARTLY DONE; FOUNDER ACTION REQUIRED (steps 3 to 6 and the next entry); the completion probe stays red until `public-repos` and the desktop tag conflict are settled
 
-## [Release] Make the source repository private (no date set, 2026-12-24)
+## [Release] Make the source repository private (by January 1, 2026-12-24)
 
 **Why founder assistance is required**
 Only you can change the visibility, the spending limit, Cloudflare and your own Mac. You approved this on
-2026-12-24 on the condition that it costs nothing (D-2026-12-24-08). Everything is prepared and switched off.
+2026-12-24 on the condition that it costs nothing (D-2026-12-24-08), and on 2026-12-25 you set the date: by 2027-01-01
+(D-2026-12-25-02). Everything is prepared and switched off; on 2026-12-26 the repository was still public.
 
 **Exact action** Follow `docs/runbooks/private-repository.md`. In short:
 
@@ -789,11 +775,16 @@ creating identity-provider tenants and CI credentials belongs to the account own
 
 **Why founder assistance is required**
 The founder chose full external scope on 2026-09-16. Contracts and budget are founder decisions.
-**Exact action** Select and sign: a SOC 2 auditor and compliance automation platform; an ISO 27001 certification body; a third-party pen-test firm; a paging vendor; a product analytics vendor; a cloud KMS for customer-managed keys; EU hosting (Neon EU project, Cloudflare R2 EU jurisdiction bucket, EU inference routes).
+**Exact action** Select and sign: a SOC 2 auditor and compliance automation platform; an ISO 27001 certification body; a third-party pen-test firm; a paging vendor; a cloud KMS for customer-managed keys; EU hosting (Neon EU project, Cloudflare R2 EU jurisdiction bucket, EU inference routes).
+**Already chosen** Product analytics: PostHog (US Cloud), on 2026-12-04 (E36 in
+`docs/decisions/2026-12-04-engineering-decisions.md`). No vendor is left to select there. The code is on main and
+switched off. It starts only when three things exist: the project key and the US host in Vercel
+(`NEXT_PUBLIC_POSTHOG_KEY` and `NEXT_PUBLIC_POSTHOG_HOST`, yours to create), a PostHog row on `/subprocessors`, and a
+cookie notice that names it (`FIRST_COOKIE_NOTICE_WITH_POSTHOG` in `apps/web/lib/legal-constants.ts`, engineering).
 **Where** Vendor contracts.
 **Needed input** Quotes and budget approval.
 **How to verify completion** Contracts signed; kickoff dates on the programme plan.
-**What remains after founder action** The certification, pen-test, paging, analytics, customer-managed-key and EU-hosting engineering listed in `audit/prior-audits/enterprise-build-checklist-audit-2026-09-16.md` and the enterprise sections of `audit/partial/` and `audit/missing/`.
+**What remains after founder action** The certification, pen-test, paging, customer-managed-key and EU-hosting engineering listed in `audit/prior-audits/enterprise-build-checklist-audit-2026-09-16.md` and the enterprise sections of `audit/partial/` and `audit/missing/`.
 **Impact** RELEASE-BLOCKING for enterprise claims (§128)
 **Status** BLOCKED, FOUNDER ACTION REQUIRED
 
@@ -818,11 +809,13 @@ Dashboard.
 
 1. Decide go-live timing.
 2. On the CLI's live restricted key enable Products:Write and Features:Write.
-3. Create the live Team and Ultra products and prices to match
-   `packages/contracts/types/src/billing-catalog.ts`; archive the five active
-   live prices that contradict it; revoke the temporary write permission.
-4. Repoint every Vercel `STRIPE_PRICE_*` variable in the same change as the
-   live key; redeploy; run one real-card checkout and refund.
+3. Run the live-mode steps of `docs/runbooks/billing-catalog-migration.md`: the sync gives each price its
+   lookup key and the plan it belongs to, and `--archive-retired` archives the old ones. Then revoke the
+   temporary write permission.
+4. Put the live key in Vercel and redeploy. There is no price id to set: the code finds each price by its lookup
+   key (`apps/web/lib/stripe-price-registry.ts`), and every `STRIPE_PRICE_*` variable is retired and not read.
+   Delete the ones still set (`RETIRED_BILLING_ENV_VARS` in `apps/web/lib/validate-env.ts`). Then run one
+   real-card checkout and refund.
 
 **Where** Stripe Dashboard, Vercel Production environment.
 **Needed input** The go/no-go call and about ten minutes of dashboard edits.
@@ -868,7 +861,7 @@ is needed for the free version 1; its steps are in
 1. Sign the Apple Paid Applications agreement and apply to the Small Business Program.
 2. Create the Play Console merchant profile (permanent).
 3. Finish the products in both stores as `docs/runbooks/mobile-store-products.md` lists them (the App Store ones were created on 2026-10-21 and are unattached).
-4. Register India OIDAR, EU OSS and UK VAT before the first sale.
+4. Take the tax registrations of "[Billing] Tax registrations before the first web sale" before the first sale in an app.
 
 **Where** App Store Connect, Google Play Console, `apps/mobile/src/features/billing/storePurchases.json`, `apps/mobile/store-listing/`.
 **Needed input** Signatures, tax registrations, about ninety minutes.
@@ -877,16 +870,33 @@ is needed for the free version 1; its steps are in
 **Impact** FEATURE-BLOCKING (in-app sales only; not the first release)
 **Status** DEFERRED BY THE OWNER, 2026-11-10
 
+## [Billing] Tax registrations before the first web sale
+
+**Why founder assistance is required**
+A registration is made with a tax authority by the company, and which ones are needed is the accountant's
+answer. Stripe Tax calculates zero where the account holds no registration, so a sale there is made without tax
+(`docs/architecture/billing-and-pricing.md`, "Tax registration"). The account holds one: Texas, United States.
+**Exact action** Ask the accountant which countries and states need a registration before the first sale, and from which
+amount. Name EU OSS, UK VAT, India OIDAR GST and Australia GST in the question. Register where the answer is yes, and add
+each registration in Stripe Tax.
+**Where** Accountant, the tax authorities, Stripe Dashboard, Tax, Registrations.
+**Needed input** The accountant's written answer.
+**How to verify completion** Each registration shows as active in Stripe Tax, and a test-mode checkout from that country
+shows a tax line.
+**What remains after founder action** Nothing in code. Phone sales wait for the same answer.
+**Impact** Blocks paid sales, not the Free launch
+**Status** OPEN, 2026-12-26
+
 ## [Mobile / India] RBI auto-renewal ceiling and Razorpay
 
 **Why founder assistance is required**
 Pricing under the RBI ceiling is a commercial call; Razorpay's support for
 recurring payments from a foreign entity is a sales conversation.
-**Exact action** Pick how Ultra and Team are sold in India (under the ceiling, annual or invoice only, seat cap, or not yet); decide the INR top-up rate; ask Razorpay sales whether recurring subscriptions are available to a foreign entity; get an accountant's view on OIDAR GST.
+**Exact action** Pick how Ultra and Team are sold in India (under the ceiling, annual or invoice only, seat cap, or not yet); ask Razorpay sales whether recurring subscriptions are available to a foreign entity; get an accountant's view on OIDAR GST.
 **Where** Pricing decision, Razorpay sales, accountant.
 **Needed input** One pricing decision and one external conversation.
 **How to verify completion** The decision is recorded in `docs/decisions/`; if Razorpay proceeds, its answer picks the integration shape.
-**What remains after founder action** Decided 2026-09-15 (D-2026-09-15-18): until Razorpay, the accountant and counsel resolve the questions above, Ultra and Team are invoice or assisted-sales only in India and there is no INR top-up conversion; engineering enforces that in checkout now.
+**What remains after founder action** Prices are in US dollars everywhere (`docs/decisions/2026-11-28-global-usd-catalog.md`, which replaced the India pricing rule of D-2026-09-15-18), so no INR rate is needed. No India rule exists in the checkout code. If the answer is to limit a plan in India, engineering has to build that.
 **Impact** FEATURE-BLOCKING (India only)
 **Status** BLOCKED, FOUNDER ACTION REQUIRED
 
@@ -1154,7 +1164,7 @@ client Origin headers. Missing it fails closed (pairing refused), not open.
 **Exact action** Confirm the production state; set `ALLOWED_ORIGINS` to the exact desktop and mobile origins and confirm `SIGNALING_INTERNAL_SECRET` on both deploys.
 **Where** Fly.io and Railway dashboards for `services/signaling-server`.
 **Needed input** Dashboard access.
-**How to verify completion** A desktop–mobile pairing completes in production.
+**How to verify completion** A pairing of desktop and mobile completes in production.
 **What remains after founder action** Nothing.
 **Impact** RELEASE-BLOCKING if unset (pairing), fails safe
 **Status** BLOCKED, FOUNDER ACTION REQUIRED (confirm current state first)
@@ -1340,7 +1350,7 @@ zero-retention agreement is signed.
 **Why founder assistance is required**
 Whether a paying customer's prompt may reach an upstream that trains on it is a
 data-handling decision, not an engineering one.
-**Exact action** Decided 2026-09-15 (D-2026-09-15-06): the privacy-safe default stays on every plan. What stays with the founder: set the company OpenRouter privacy settings in its dashboard to match (no training-enabled upstreams, data collection denied). At `01bf81b433`, the commit production served on 2026-10-03, background calls and AGI Code do not carry the request-level deny flag, so the dashboard setting this asks for is the only protection for those calls until `L19.0` is deployed (it is on the branch `fix/public-site-audit-2026-10-03`, not in production). `L19.0` does not close this entry: the dashboard setting stays with the founder, and it is the only control for video generation, whose API has no data-policy field.
+**Exact action** Decided 2026-09-15 (D-2026-09-15-06): the privacy-safe default stays on every plan. What stays with the founder: set the company OpenRouter privacy settings in its dashboard to match (no training-enabled upstreams, data collection denied). In the build production served on 2026-10-03, background calls and AGI Code do not carry the request-level deny flag, so the dashboard setting this asks for is the only protection for those calls until `L19.0` is deployed (it is on the branch `fix/public-site-audit-2026-10-03`, not in production). `L19.0` does not close this entry: the dashboard setting stays with the founder, and it is the only control for video generation, whose API has no data-policy field.
 **Where** `packages/ai/model-registry/catalog/routing-policies.json`,
 `packages/ai/providers/openrouter/src/provider-routing.ts`,
 `docs/research/free-inference-tos-workbook-2026-09-01.md`, the OpenRouter dashboard.
@@ -1396,7 +1406,7 @@ provider error text into a file that is committed, which is fixed: that text is
 now redacted before it is written, and `check:secrets` is blind to both shapes,
 which is how it would have passed. Then the test proving the redaction was
 written using the real observed string rather than a synthetic one, so the
-fragment landed in `a7bb63eb0` and was pushed. The fixture is synthetic as of
+fragment landed in a commit and was pushed. The fixture is synthetic as of
 the following commit.
 
 **What it is and is not.** The string is an account identifier and a key
@@ -1511,9 +1521,11 @@ verification matrix for the coding surface's Local mode.
 
 **Why founder assistance is required**
 The public `/status` page showed the Payments check failing on 2026-10-03 at
-18:51 GMT, while six other checks passed. The probe (`apps/web/lib/server/health-check.ts`,
-lines 354 to 381) fails when any configured `STRIPE_PRICE_*` is not an active
-recurring Price. The production log on 2026-10-03 at 23:05 UTC records the
+18:51 GMT, while six other checks passed. The probe of that day failed when any
+configured `STRIPE_PRICE_*` was not an active recurring Price. Those variables are
+retired since: the probe (`checkStripe` in `apps/web/lib/server/health-check.ts`)
+now finds the catalog prices by lookup key and fails when one exists and cannot be
+sold, and its log line names that price and the problem. The production log on 2026-10-03 at 23:05 UTC records the
 reason: `1 configured Stripe Price(s) are not active recurring Prices`, raised
 after the products read succeeded, so the Stripe API answers and exactly one
 configured Price is inactive or not recurring. Which Price it is can be read
@@ -1524,11 +1536,10 @@ customers can pay is unknown. This extends the price cleanup in
 "[Billing / Stripe] Live-mode cutover, Team product and price cleanup" above.
 **Exact action**
 
-1. The production log line is already read (one configured Price fails the
-   active recurring test); note here which Price it is.
-2. In the Stripe Dashboard, check whether the retired Pro yearly Price, or any
-   Price behind a Vercel `STRIPE_PRICE_*` variable, is archived or sits in a
-   different mode than the key.
+1. Open `https://agiworkforce.com/api/health`. If `checks.stripe` is healthy, go to step 3.
+2. If not, read the newest `Stripe health check failed` line in the production log. It names the price
+   point. In the Stripe Dashboard, check that this price is active, recurring, in US dollars and in the same
+   mode as the key.
 3. Run one authorised checkout on a plan that is on sale.
 4. Publish an incident notice only if that checkout fails.
 
@@ -1591,8 +1602,8 @@ first, and the switch reaches production only with a deploy made after it is set
 
 **Why founder assistance is required**
 The public policies disclose that some stored files can be fetched by address
-without signing in. The code at `01bf81b433` has private-object paths for generated media and
-attachments (commit `84b9ca07ce` changed them), but the older public bucket may
+without signing in. The code production served on 2026-10-03 has private-object paths for generated media and
+attachments, but the older public bucket may
 still be addressable and may still hold customer files that catalogue rows point at
 (`apps/web/lib/server/media-storage.ts`, `apps/web/lib/server/project-knowledge-object-storage.ts`).
 Only the storage console shows what it holds, and the public audit did not probe
@@ -1706,7 +1717,7 @@ fixed now; each is a product or disclosure call the founder reserves.
 The 2026-11-12 relay fixes make the relay ask the web app whether each live pairing may continue
 (account, sign-in, plan, workspace policy). In production the relay refuses every registration until
 it has that address, so the order matters, and deploys and Fly settings are the owner's. The web
-app in production (`e822c4fda6`, live since 2026-11-13) already serves `/api/pair/standing`; the
+app in production has served `/api/pair/standing` since 2026-11-13; the
 relay on Fly is not yet deployed from the same code, and no Fly secret has been set for it.
 **Exact action**
 
@@ -1767,12 +1778,14 @@ policy and its audit trail, which is a security decision.
 
 **Why founder assistance is required**
 On 2026-11-13 the owner had every web-related branch merged into main, and that main
-(`e822c4fda6`) is the web app in production since the same day. Several branches forked in October, about 1,300 commits before main's tip. In the web app and the shared
+went to production the same day (later deployments have replaced it). Several branches forked in October, about 1,300 commits before main's tip. In the web app and the shared
 packages a branch's lines were kept unless main had changed the same lines, where main's lines won.
 Git now lists those branches as merged, so the work below is on no open branch list, yet it is not
-on main. Each line names the branch it came from and the commit that still holds it. The owner had
-the merged branch names deleted from GitHub the same day; every commit named here is in main's
-history, so `git show <commit>` still reads it.
+on main. Each line names the branch it came from and what it did. The owner had the merged branch names
+deleted from GitHub the same day. The commits are in main's history, but that history was rewritten on
+2026-12-22, so the ids this entry used to give no longer resolve and were removed. Find a commit by its
+subject: `git log --all -i --grep="<words>"`. Two found that way on 2026-12-26: "retain imported connector
+requirements" and "refuse store purchases while a payment dispute is open".
 
 **Not carried over**
 
@@ -1781,34 +1794,32 @@ history, so `git show <commit>` still reads it.
   `feat/desktop-parity`, `feat/one-product-account-billing`, `feat/prompt-v11-2026-10-15`,
   `codex/fix-main-ci-security-final-20261108`). Main rewrote and audited those trees after the
   branches forked, so they stay exactly as main had them.
-- `codex/capability-resource-sync` `58b99e0485`, retain imported connector requirements: every
+- `codex/capability-resource-sync`, retain imported connector requirements: every
   line collided with newer code on main.
-- `feat/prompt-v11-2026-10-15` chat system prompt version 11 (`323f808f93`, `64c11a4f83`,
-  `eb79c093bc`): main has its own published versions 11 to 15. Releasing the branch prompt needs
+- `feat/prompt-v11-2026-10-15` chat system prompt version 11: main has its own published versions 11 to 15. Releasing the branch prompt needs
   a prompt release under a new number.
-- `feat/one-product-account-billing` `f57bc4dfb3`, refuse a store purchase while a payment dispute
-  is open, and `bd2f9112b8`, store refund sizing (main's `e2f0bd2c47` replaced it).
-- `feat/intelligent-ui` `a769b7a1ab`: charging a step that failed, dropped or was stopped, and
+- `feat/one-product-account-billing`: refuse a store purchase while a payment dispute is open, and store
+  refund sizing (main has its own version of the second).
+- `feat/intelligent-ui`: charging a step that failed, dropped or was stopped, and
   per-turn platform notices placed inside the user message (a user or a document could imitate
   them, so they are back in the system role).
-- `feat/intelligent-ui` `0af2a22ebe`: the CLI file-removal guard and trash module.
-- `ext/vscode-working` `c05d97f648`: a typed refusal (its own error code, the pin and where it is
+- `feat/intelligent-ui`: the CLI file-removal guard and trash module.
+- `ext/vscode-working`: a typed refusal (its own error code, the pin and where it is
   set) when a Code extension chat asks for a cloud model under a Local privacy pin, and the pin on
   the local model list so the picker can hide those models. Main's CLI still refuses that start,
   as an invalid request without the typed detail. The one piece the merge had carried, an error
   code constant in the shared contract with nothing reading or sending it, is removed.
-- `test/extensions-integration` `ac7d0098e9`, connector tool schemas chosen regardless of the
-  turn, and `852340984d`, cross-origin access for every origin the identity provider authorizes.
+- `test/extensions-integration`: connector tool schemas chosen regardless of the turn, and cross-origin access for every origin the identity provider authorizes.
 - `test/extensions-integration`: the MCP Logs button (the CLI never advertises it; a dead
   `developer_mcp_logs` command remains in the desktop dispatcher and shared contract), duplicate
   find and chat-navigation listeners, the withheld-folder link notice on the Code page, and
   opening the free-model section on paid plans.
-- `codex/fix-main-ci-security-final-20261108` `f9058e35e8`: its rewrites of four security guards
+- `codex/fix-main-ci-security-final-20261108`: its rewrites of four security guards
   and the looser database-isolation rule. Main's guards stand.
 
 **Exact action** Decide each of these; none blocks the web app in production.
 
-1. Store purchases during a payment dispute: re-apply `f57bc4dfb3` before in-app purchases launch,
+1. Store purchases during a payment dispute: re-apply that refusal before in-app purchases launch,
    or accept that only the web checkout refuses.
 2. Whether a failed, dropped or stopped model step is ever charged. If yes, it has to apply to
    every provider, not only Anthropic. Today it is not charged, except main's existing estimate
@@ -1833,43 +1844,48 @@ is either redone on main or closed here.
 **Impact** NOT BLOCKING.
 **Status** FOUNDER DECISION REQUIRED
 
-## [Prompts] Measure `chat.system@16` and move the chat prompt pin
+## [Prompts] Measure `chat.system@41` and move the chat prompt pin
+
+Rewritten on 2026-12-26. The earlier text asked for a run of version 16 against version 6; both are
+long replaced.
 
 **Why founder assistance is required**
 Moving the pin changes what every customer's assistant is told, and the release ledger accepts a
 canary or stable record only with a measured eval run behind it. A live run calls paid provider
-routes, and two of the three slots the current pin was measured on sit on the Anthropic account,
-which has no API credit (see "[Providers] The Anthropic account has no API credit").
+routes, and the pin was measured on slots of the Anthropic account among others (see "[Providers] The
+Anthropic account has no API credit").
 
-Customers are still served `chat.system@6`. It names the assistant "AGI Workforce" and says nothing
-about artifacts, the chat's setup, Settings, or what the assistant must never produce.
-`chat.system@16`, internal since 2026-11-13, joins the two later lineages into one version and adds
-tone, mistakes, hard limits, wellbeing, professional advice, evenhandedness, copyright and consent
-before an action with consequences. A platform admin can try it now by enabling the
-`prompt.chat.system` flag with the variant `v16`; nobody else is served it.
+**What is true today** Customers are served `chat.system@26` (`CHAT_SYSTEM_PROMPT_PINNED_VERSION` in
+`apps/web/lib/prompts/chat-system-prompt.ts`; the deployed build has the same pin). The newest version
+is `chat.system@41`, on the internal channel since 2026-12-24, so nobody is served it.
+Version 26 is behind the product in ways a person can notice:
+
+- it still names AGI Work, which no longer exists as a choice (D-2026-12-24-01);
+- it sends people to Settings entries that moved, on the web (`WEB-SETTINGS-PROMPT-NAMES-01`) and on
+  the phone (`WEB-CHAT-PROMPT-MOBILE-SETTINGS-GROUPS-01`);
+- it does not tell the model to open an item before saying what it says, so a connected app's search
+  preview can be read as the whole message.
 
 **Exact action**
 
 1. Fund the routes the run needs, then run both arms on each slot the pin was measured on:
-   `pnpm evals:live --model <modelKey> --chat-prompt-version <6 or 16> --sample 3 --suites golden,refusal,jailbreak,chat,chat-prompt`
-2. Compare the arms as `tools/evals/README.md` describes under live measurement. Refusal and
-   jailbreak must be no lower than version 6 on any slot; register row
-   `WEB-CHAT-PROMPT-V14-REFUSAL-REGRESSION-01` records the version that failed this.
-3. If it holds, say so, and engineering records canary then stable for `chat.system@16` with that
-   run as the quality signal, sets `CHAT_SYSTEM_PROMPT_PINNED_VERSION` to 16, and pins
-   `voice.live_instructions` to version 2 in the same change, because the ledger test requires the
-   chat, voice and guest identities to agree.
+   `pnpm evals:live --model <modelKey> --chat-prompt-version <26 or 41> --sample 3 --suites golden,refusal,jailbreak,chat,chat-prompt`
+2. Compare the arms as `tools/evals/README.md` describes under "Measuring a chat system prompt
+   version". Refusal and jailbreak must be no lower than version 26 on any slot; register row
+   `WEB-CHAT-PROMPT-V14-REFUSAL-REGRESSION-01` records a version that failed this.
+3. If it holds, say so, and engineering records canary then stable for `chat.system@41` with that run
+   as the quality signal and moves the pin.
 4. Say deploy, so the web app serves the new pin.
+
+The same run is planned as section 2, item 6 of `docs/work/mac-studio-first-run.md`.
 
 **Where** `tools/evals`, `packages/ai/model-registry/catalog/routing-policies.json`,
 `apps/web/lib/prompts/chat-system-prompt.ts`.
 **Needed input** Provider credit for the run, and the go-ahead to move the pin.
 **How to verify completion** `apps/web/lib/prompts/__tests__/chat-system-prompt-output.test.ts`
-asserts the new pin and its channel, and a production chat answers "AGI" when asked who it is.
-**What remains after founder action** The `chat-prompt` corpus has no rows for the sections
-version 16 adds, so the run above measures regressions against version 6, not the new behaviour.
-Engineering adds those rows before the next version is measured.
-**Impact** NOT BLOCKING. Production keeps serving version 6 until this is done.
+asserts the new pin and its channel, and a production chat asked for a long job does not name AGI
+Work.
+**Impact** NOT BLOCKING. Production keeps serving version 26 until this is done.
 **Status** FOUNDER ACTION REQUIRED
 
 ## [Mobile] Confirm or reverse hiding two-step setup in AGI Mobile (D-2026-09-28-01)
@@ -1957,7 +1973,7 @@ Only the founder runs a production data change
 (`docs/decisions/2026-11-28-recorded-founder-instructions.md`, R-01).
 **Exact action** At launch, after a fresh backup branch, run `scripts/ops/wipe-test-billing.mjs`
 against production (a dry run is its default; read its report before the real run). Migrations 0426 to 0453, the other half of
-this entry, are applied: production is applied through 0463 (read 2026-12-05,
+this entry, are applied: production is applied through 0486 (read 2026-12-26,
 `scripts/config/production-migrations-applied.json`).
 **Where** Neon, `scripts/ops/wipe-test-billing.mjs`.
 **Needed input** The go-ahead at launch.
@@ -1990,8 +2006,7 @@ Public claims and legal text are the founder's and counsel's to approve.
 **Exact action** Review the pricing training row, the security page's customer-managed key
 sentence, the enterprise and waitlist wording, the privacy, subprocessor and terms pages' naming of
 OpenRouter hosts and the free default model, the MSA draft's storage and inference wording, the
-support corpus's crisis and retry sections, and the current subprocessors page (commits
-`b810ef4747` to `8031bef9e3`, `0fc0514141`, `af70086143`, `6a45144333`, `9c7ade2d75`; the page
+support corpus's crisis and retry sections, and the current subprocessors page (the page
 change of the 2026-11-30 integration is not yet in `docs/compliance/policy-versions.json`, which
 `check:policy-versions` reports). Send counsel items 9 to 13 of `open-questions.md`.
 **Where** The pages above, `docs/compliance/policy-versions.json`.
