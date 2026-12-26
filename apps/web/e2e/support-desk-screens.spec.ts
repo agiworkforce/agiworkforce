@@ -10,8 +10,8 @@ import { revokeHarnessSessions } from './qa-capability-harness';
  * Read-only captures of every desk pane (inbox, an open case, reports and feedback, all
  * conversations and review with a conversation preview, metrics, live conversations) from
  * desktop to phone width, in light and dark, each in a fresh context whose colour scheme is
- * set before the page loads. No pane may be wider than the window. Clicks only navigation and the read-only conversation preview; writes
- * nothing and starts no assistant turn.
+ * set before the page loads. No pane may be wider than the window. Clicks only navigation and
+ * the read-only conversation preview; writes nothing and starts no assistant turn.
  */
 
 const BASE_URL = process.env['PLAYWRIGHT_BASE_URL'] ?? 'http://localhost:3200';

@@ -296,7 +296,8 @@ export async function signInAsPersona(page: Page, persona: SupportPersona): Prom
   // /settings mounts Clerk in the browser, so it keeps refreshing the short-lived
   // session token; /help and /support do not.
   await page.goto('/settings', { waitUntil: 'domcontentloaded' });
-  await page.waitForLoadState('networkidle').catch(() => undefined);
+  // The app polls, so it may never go idle: the wait only lets the first requests finish.
+  await page.waitForLoadState('networkidle', { timeout: 20_000 }).catch(() => undefined);
   return userId;
 }
 
