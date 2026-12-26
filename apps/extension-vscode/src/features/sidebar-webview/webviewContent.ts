@@ -4193,7 +4193,7 @@ export function getWebviewContent(
       }
       if (wasHidden && active) subagentsPanel.open = true;
       if (focusedTask && subagentsPanel.open) {
-        (restoredFocus || subagentsSummary).focus({ preventScroll: true });
+        focusUnasked(restoredFocus || subagentsSummary);
       }
     }
     const contextLimitNotice = document.getElementById('contextLimitNotice');
@@ -4351,11 +4351,11 @@ export function getWebviewContent(
     // ── Getting started checklist (E43) ──────────────────────────────────────
     function focusAfterOnboarding() {
       if (runtimeBlock === null) {
-        if (userInput && !userInput.disabled) userInput.focus();
+        if (userInput && !userInput.disabled) focusUnasked(userInput);
       } else if (runtimeSettingsBtn && !runtimeSettingsBtn.hidden && !runtimeSettingsBtn.disabled) {
-        runtimeSettingsBtn.focus();
+        focusUnasked(runtimeSettingsBtn);
       } else if (runtimeStatusTitleEl) {
-        runtimeStatusTitleEl.focus();
+        focusUnasked(runtimeStatusTitleEl);
       }
     }
     function paintChecklistItem(name) {
@@ -5024,7 +5024,7 @@ export function getWebviewContent(
           : L10N.accountNoticeSignOut;
         accountNoticeEl.hidden = false;
         if (inputArea) inputArea.classList.add('account-blocked');
-        if (focusWasInComposer) accountNoticeTitleEl.focus();
+        if (focusWasInComposer) focusUnasked(accountNoticeTitleEl);
       }
       syncComposerAvailability();
       if (lastUsageMeterPayload) renderUsageMeter(lastUsageMeterPayload);
@@ -5799,6 +5799,12 @@ export function getWebviewContent(
         control.removeAttribute('data-placed-focus');
       }, { once: true });
       control.focus({ preventScroll: true });
+    }
+
+    // For a change the person did not just make here: they may be writing in the code
+    // editor by now, and focus() from this page would take the keyboard from it.
+    function focusUnasked(control) {
+      if (control && document.hasFocus()) control.focus({ preventScroll: true });
     }
 
     function addMessage(role, text, deferScroll) {
@@ -6726,7 +6732,7 @@ export function getWebviewContent(
                   return level.dataset.effort === keepFocus.effort;
                 })
               : modelPopoverEl.querySelector('[data-focus-key="' + CSS.escape(keepFocus.focusKey) + '"]');
-          if (again) again.focus({ preventScroll: true });
+          if (again) focusUnasked(again);
         }
         return;
       }
@@ -8470,6 +8476,16 @@ export function getWebviewContent(
       return approvalOrder && approvalOrder.length > 0 ? approvalCards[approvalOrder[0]] : null;
     }
 
+    function describeWaiting() {
+      var waits = approvalOrder.length > 0;
+      if (waits) userInput.setAttribute('aria-describedby', approvalAnnouncer.id);
+      else {
+        approvalAnnouncer.textContent = '';
+        userInput.removeAttribute('aria-describedby');
+      }
+      document.body.classList.toggle('is-waiting', waits);
+    }
+
     function layOutApprovals() {
       approvalOrder.forEach(function(requestId, index) {
         var entry = approvalCards[requestId];
@@ -8484,8 +8500,7 @@ export function getWebviewContent(
           ? fillText(L10N.approvalPosition, { position: index + 1, count: approvalOrder.length })
           : '';
       });
-      if (approvalOrder.length === 0) approvalAnnouncer.textContent = '';
-      document.body.classList.toggle('is-waiting', approvalOrder.length > 0);
+      describeWaiting();
       nameActivity(null);
       syncComposerPlaceholder();
       syncFollowUpButton();
@@ -8582,14 +8597,26 @@ export function getWebviewContent(
       placeApprovalFocus(entry);
     }
 
-    // Only a keyboard that is nowhere, or already in the question, is moved: a person
-    // typing or reading elsewhere must not find Allow under the next key.
-    function placeApprovalFocus(entry) {
+    // The page keeps its active element while the keyboard is in the code editor, so
+    // only hasFocus says whether there is a keyboard here to move.
+    function keyboardIsFree() {
       var active = document.activeElement;
-      if (entry.el.hidden || (active && active !== document.body && !approvalDock.contains(active))) return;
-      if (document.querySelector('.sessions-sheet:not([hidden])')) return;
-      placeFocus(entry.firstChoice || entry.el);
+      return document.hasFocus() &&
+        (!active || active === document.body || approvalDock.contains(active));
     }
+
+    // Never onto an answer: the next key of a person who is typing would press it.
+    function placeApprovalFocus(entry) {
+      if (entry.el.hidden || !keyboardIsFree()) return;
+      if (document.querySelector('.sessions-sheet:not([hidden])')) return;
+      if (userInput.disabled || entry.el.hasAttribute('data-serious')) placeFocus(entry.el);
+      else focusComposer();
+    }
+
+    window.addEventListener('focus', function() {
+      var waiting = frontApproval();
+      if (waiting) placeApprovalFocus(waiting);
+    });
 
     function approvalButton(label, decision, primary) {
       var button = document.createElement('button');
@@ -8639,6 +8666,11 @@ export function getWebviewContent(
         if (event.repeat && (event.key === 'Enter' || event.key === ' ' || event.key === 'Escape')) {
           event.preventDefault();
           event.stopPropagation();
+          return;
+        }
+        if (event.key.length === 1 && !event.metaKey && !event.ctrlKey &&
+            (event.key !== ' ' || event.target === card)) {
+          focusComposer();
           return;
         }
         if (!isPlainEscape(event)) return;
@@ -8897,7 +8929,7 @@ export function getWebviewContent(
       var entry = mountApprovalEntry(payload, approvalIcon(payload), approvalTitle(payload));
       var card = entry.el;
       var changes = payload.changes || [];
-      // The host asks for a slower answer: no choice is filled or under the Enter key.
+      // The host asks for a slower answer: no choice is filled and the question takes the keyboard.
       if (payload.riskLevel === 'high') card.setAttribute('data-serious', '');
 
       var body = document.createElement('div');
@@ -8974,7 +9006,6 @@ export function getWebviewContent(
       deny.title = L10N.denyHint;
       deny.addEventListener('click', function() { sendApprovalAnswer(entry, { decision: 'deny' }); });
       entry.actions.append(allowGroup, deny);
-      entry.firstChoice = card.hasAttribute('data-serious') ? null : allow;
       showApprovalEntry(entry);
       return card;
     }
@@ -9001,7 +9032,6 @@ export function getWebviewContent(
         button.addEventListener('click', function() {
           sendApprovalAnswer(entry, { decision: 'once', answer: label });
         });
-        if (!entry.firstChoice) entry.firstChoice = button;
         option.appendChild(button);
         const detail = detailsByLabel.get(label);
         if (detail && detail.description) {
@@ -9032,8 +9062,6 @@ export function getWebviewContent(
       skip.addEventListener('click', function() { sendApprovalAnswer(entry, { decision: 'deny' }); });
       entry.actions.appendChild(skip);
       showApprovalEntry(entry);
-      // Without choices the answer is typed, so the message box is where the person starts.
-      if (options.length === 0 && !entry.el.hidden) focusComposer();
       return entry.el;
     }
 
@@ -9041,7 +9069,7 @@ export function getWebviewContent(
       approvalCards = {};
       approvalOrder = [];
       approvalDock.textContent = '';
-      document.body.classList.remove('is-waiting');
+      describeWaiting();
       syncComposerPlaceholder();
     }
 
@@ -9098,7 +9126,7 @@ export function getWebviewContent(
 
       layOutApprovals();
       followTranscriptEnd();
-      if (!heldFocus) return;
+      if (!heldFocus || !keyboardIsFree()) return;
       var next = frontApproval();
       if (next) placeApprovalFocus(next);
       else focusComposer();
@@ -9508,7 +9536,7 @@ export function getWebviewContent(
         }
         userInput.value = next;
         userInput.dispatchEvent(new Event('input', { bubbles: true }));
-        userInput.focus();
+        focusUnasked(userInput);
         resetDictation('');
         return;
       }
@@ -9921,8 +9949,7 @@ export function getWebviewContent(
           if (restorePinFocus) {
             var pinToFocus = Array.from(sessionsSheetList.querySelectorAll('[data-session-pin-id]'))
               .find(function (button) { return button.dataset.sessionPinId === sessionPinFocus; });
-            if (pinToFocus) pinToFocus.focus();
-            else if (sessionsTabLocal) sessionsTabLocal.focus();
+            focusUnasked(pinToFocus || sessionsTabLocal);
           }
           sessionPinFocus = null;
         }
@@ -9953,7 +9980,7 @@ export function getWebviewContent(
         if (focused) {
           var next = Array.from(sessionsSheetList.querySelectorAll('[data-session-unread-id]'))
             .find(function(button) { return button.dataset.sessionUnreadId === focused; });
-          (next || sessionsUnreadOnly).focus();
+          focusUnasked(next || sessionsUnreadOnly);
         }
       }
 
@@ -9977,11 +10004,11 @@ export function getWebviewContent(
         }
         updateSessionsGroupFilter();
         renderSessionsRows();
-        if (finishedSelection) selectSessions.focus();
+        if (finishedSelection) focusUnasked(selectSessions);
         if (groupFocus) {
           var nextGroup = Array.from(sessionsSheetList.querySelectorAll('[data-session-group-id]'))
             .find(function(button) { return button.dataset.sessionGroupId === groupFocus; });
-          (nextGroup || sessionsGroupFilter).focus();
+          focusUnasked(nextGroup || sessionsGroupFilter);
         }
       }
 
@@ -9996,7 +10023,7 @@ export function getWebviewContent(
         if (sessionsSheet.hidden || sessionsSource !== 'local') return;
         updateSessionsGroupFilter();
         renderSessionsRows();
-        (manageSessionGroups.hidden ? sessionsUnreadOnly : manageSessionGroups).focus();
+        focusUnasked(manageSessionGroups.hidden ? sessionsUnreadOnly : manageSessionGroups);
       }
 
       else if (msg.type === 'slashCommands') {
@@ -10006,7 +10033,7 @@ export function getWebviewContent(
           var focusedRow = slashMenu.contains(document.activeElement) ? document.activeElement : null;
           var focusedName = focusedRow && focusedRow.querySelector('.slash-menu-item-name');
           renderSlashMenu(slashRenderFilter());
-          if (focusedRow) {
+          if (focusedRow && document.hasFocus()) {
             focusMenuItem(slashMenu, Math.max(0, menuItemsOf(slashMenu).findIndex(function(row) {
               var rowName = row.querySelector('.slash-menu-item-name');
               return focusedName && rowName && rowName.textContent === focusedName.textContent;
@@ -10271,7 +10298,7 @@ export function getWebviewContent(
           var description = button.querySelector('.plus-menu-description');
           if (description) description.textContent = state.detail || '';
         }
-        if (activeContextItem && activeContextItem.disabled) focusMenuItem(plusMenu, 0);
+        if (activeContextItem && activeContextItem.disabled && document.hasFocus()) focusMenuItem(plusMenu, 0);
       }
 
       else if (msg.type === 'approvalRequested') {
@@ -10610,6 +10637,7 @@ export function getWebviewContent(
     function renderPlanDecision() {
       if (!activePlanCard) return;
       var panel = activePlanCard.decision;
+      var hadFocus = panel.contains(document.activeElement);
       var offered = !streaming && activeMode === 'plan' && activePlanCard.steps > 0 && !activePlanCard.decided;
       panel.hidden = !offered;
       panel.textContent = '';
@@ -10641,7 +10669,7 @@ export function getWebviewContent(
         revisionActions.appendChild(cancel);
         panel.appendChild(feedback);
         panel.appendChild(revisionActions);
-        feedback.focus();
+        if (hadFocus) focusUnasked(feedback);
         return;
       }
       var actions = document.createElement('div');
@@ -10654,6 +10682,7 @@ export function getWebviewContent(
       actions.appendChild(planDecisionButton(L10N.revisePlan, false, function() {
         planCard.revising = true;
         renderPlanDecision();
+        planCard.decision.querySelector('textarea').focus();
       }));
       panel.appendChild(actions);
     }

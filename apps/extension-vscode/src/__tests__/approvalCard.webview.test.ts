@@ -129,6 +129,7 @@ beforeEach(() => {
   clockAhead = 0;
   const now = Date.now.bind(Date);
   vi.spyOn(Date, 'now').mockImplementation(() => now() + clockAhead);
+  vi.spyOn(document, 'hasFocus').mockReturnValue(true);
 });
 
 afterEach(() => {
@@ -314,16 +315,109 @@ describe('approval card', () => {
     expect(document.activeElement).toBe(card());
   });
 
-  it('puts an ordinary yes under the Enter key, but never takes the message box away', () => {
+  it('gives a keyboard that is nowhere to the message box, never to an answer', () => {
     boot();
+    const input = document.getElementById('userInput') as HTMLTextAreaElement;
     requestApproval();
-    expect(document.activeElement).toBe(choice('once'));
+    expect(document.activeElement).toBe(input);
 
     deliver({ type: 'approvalResolved', payload: { requestId: 'req-1', outcome: 'once' } });
-    const input = document.getElementById('userInput') as HTMLTextAreaElement;
-    input.focus();
-    requestApproval('req-2');
+    input.blur();
+    deliver({
+      type: 'approvalRequested',
+      payload: {
+        requestId: 'question-1',
+        question: { text: 'When should we release?', options: ['Tuesday', 'Thursday'] },
+      },
+    });
     expect(document.activeElement).toBe(input);
+  });
+
+  it.each([
+    [
+      'command',
+      { requestId: 'req-1', toolLabel: 'shell commands', summary: 'Allow?', detail: 'ls' },
+    ],
+    [
+      'serious',
+      { requestId: 'req-1', toolLabel: 'shell commands', detail: 'ls', riskLevel: 'high' },
+    ],
+    ['choices', { requestId: 'req-1', question: { text: 'When?', options: ['Now', 'Later'] } }],
+    ['words', { requestId: 'req-1', question: { text: 'Which name?', options: [] } }],
+  ])('leaves the keyboard in the code editor when a %s question comes', (_kind, payload) => {
+    boot();
+    vi.mocked(document.hasFocus).mockReturnValue(false);
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+    deliver({ type: 'approvalRequested', payload });
+    deliver({ type: 'approvalNotSent', payload: { requestId: 'req-1' } });
+    deliver({ type: 'approvalResolved', payload: { requestId: 'req-1', outcome: 'expired' } });
+    expect(focus).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('leaves the keyboard in the code editor when an answer given with the mouse is confirmed', () => {
+    boot();
+    requestApproval('req-1');
+    requestApproval('req-2');
+    choice('once').focus();
+    choice('once').click();
+    vi.mocked(document.hasFocus).mockReturnValue(false);
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+    deliver({ type: 'approvalResolved', payload: { requestId: 'req-1', outcome: 'once' } });
+    deliver({ type: 'approvalResolved', payload: { requestId: 'req-2', outcome: 'expired' } });
+    expect(focus).not.toHaveBeenCalled();
+  });
+
+  it('gives the message box the keyboard when the panel gets it back at a question', () => {
+    boot();
+    requestApproval();
+    choice('once').focus();
+    window.dispatchEvent(new Event('focus'));
+    expect(document.activeElement?.id).toBe('userInput');
+
+    const search = document.createElement('input');
+    document.body.append(search);
+    search.focus();
+    window.dispatchEvent(new Event('focus'));
+    expect(document.activeElement).toBe(search);
+  });
+
+  it('keeps the keyboard in an open menu when a question comes', () => {
+    boot();
+    document.getElementById('plusBtn')!.click();
+    const held = document.activeElement;
+    expect(document.getElementById('plusMenu')!.contains(held)).toBe(true);
+    requestApproval();
+    expect(document.activeElement).toBe(held);
+  });
+
+  it('sends letters typed on a question to the message box and keeps Space for its buttons', () => {
+    const post = boot();
+    const press = (target: HTMLElement, key: string, init: KeyboardEventInit = {}) =>
+      target.dispatchEvent(
+        new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init }),
+      );
+    requestApproval('req-1', 'shell commands', { riskLevel: 'high' });
+    expect(document.activeElement).toBe(card());
+    press(card(), 'c', { metaKey: true });
+    press(card(), 'Tab');
+    expect(document.activeElement).toBe(card());
+    press(card(), ' ');
+    expect(document.activeElement?.id).toBe('userInput');
+
+    choice('once').focus();
+    press(choice('once'), ' ');
+    expect(document.activeElement).toBe(choice('once'));
+    press(choice('once'), 'n');
+    expect(document.activeElement?.id).toBe('userInput');
+    expect(post.mock.calls.some(([message]) => message.type === 'respondToApproval')).toBe(false);
+  });
+
+  it('puts the keyboard on the question when nothing can be typed', () => {
+    boot();
+    (document.getElementById('userInput') as HTMLTextAreaElement).disabled = true;
+    requestApproval();
+    expect(document.activeElement).toBe(card());
   });
 
   it('leaves the keyboard where a person is typing or reading elsewhere', () => {
@@ -383,8 +477,17 @@ describe('approval card', () => {
       choice('once').getAttribute('aria-describedby'),
     );
 
+    const input = document.getElementById('userInput')!;
+    expect(input.getAttribute('aria-describedby')).toBe('approvalAnnouncer');
+
     deliver({ type: 'approvalResolved', payload: { requestId: 'req-1', outcome: 'once' } });
     expect(announcer.textContent).toBe('');
+    expect(input.hasAttribute('aria-describedby')).toBe(false);
+
+    requestApproval('req-2');
+    deliver({ type: 'conversationCleared' });
+    expect(announcer.textContent).toBe('');
+    expect(input.hasAttribute('aria-describedby')).toBe(false);
   });
 
   it('asks a serious command in its own words and leaves an unknown question as it came', () => {
@@ -905,13 +1008,13 @@ describe('answering from the message box', () => {
     ]);
   });
 
-  it('gives the keyboard to the next question when one is answered elsewhere', () => {
+  it('never leaves the keyboard on the next question when one is answered elsewhere', () => {
     waitForTurn();
     requestApproval('req-1');
     requestApproval('req-2');
     choice('once').focus();
     deliver({ type: 'approvalResolved', payload: { requestId: 'req-1', outcome: 'expired' } });
-    expect(card('req-2').contains(document.activeElement)).toBe(true);
+    expect(document.activeElement?.id).toBe('userInput');
   });
 
   it('names the button after what it does to the waiting question', () => {
