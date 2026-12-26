@@ -930,8 +930,10 @@ lowers the number of prompts; the sandbox and the rules still apply.
   `typedMarkerCallers.test.ts` in the VS Code extension lists every place that marks text or starts
   a turn, and fails on a new one. When a client marks
   nothing, and in text rebuilt from a saved chat, attached files are removed and what is left can
-  only add limits. It is given what the person wrote with an answer to a step. A step longer than
-  the bound goes to the person whole.
+  only add limits. It is given what the person wrote with an answer to a step. An option of a
+  question is the agent's own text, so a chosen one can only add limits. It opens no address and
+  permits nothing. What the person adds to it or writes instead is theirs. A step longer than the
+  bound goes to the person whole.
 - **Where it runs.** The session's own provider and trust boundary, with the configured fast
   model when that provider serves it. A Local session has no check and asks as before. On
   Managed Cloud the request names no conversation and turns off memory, past chats and custom

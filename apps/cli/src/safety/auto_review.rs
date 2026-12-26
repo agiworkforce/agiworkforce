@@ -495,6 +495,25 @@ impl AutoReview {
         }
     }
 
+    /// What the person wrote with an answer to `request`. The agent wrote the
+    /// options of its question, so a chosen one can only add a limit.
+    fn person_wrote(&self, request: Option<&ApprovalRequest>, notes: &[String]) {
+        let Some(ApprovalRequestKind::Question { options, .. }) =
+            request.map(|request| &request.kind)
+        else {
+            return self.person_said(notes);
+        };
+        for note in notes {
+            let (chosen, typed): (Vec<&str>, Vec<&str>) = note.lines().partition(|line| {
+                options
+                    .iter()
+                    .any(|option| option.label.trim() == line.trim())
+            });
+            self.person_said(&[typed.join("\n")]);
+            self.hear(Said::rebuilt(&chosen.join("\n")));
+        }
+    }
+
     #[cfg(test)]
     pub(crate) fn words(&self) -> Vec<(String, bool)> {
         let shared = self.shared();
@@ -951,7 +970,7 @@ pub(crate) fn person_answered(request: Option<&ApprovalRequest>, allowed: bool, 
         shared.refused_a_step |= was_a_step && !allowed;
     });
     let _ = TURN_REVIEW.try_with(|review| {
-        review.review.person_said(notes);
+        review.review.person_wrote(request, notes);
         if review.asked_while_paused.swap(false, Ordering::AcqRel) && allowed {
             review.review.shared().counters.resume();
         }
@@ -1048,6 +1067,7 @@ pub(crate) mod test_support {
 mod tests {
     use super::*;
     use crate::tui::approval_broker::ApprovalDecision;
+    use agiworkforce_protocol::developer_session::ApprovalQuestionOption;
     use std::path::PathBuf;
 
     fn exec(command: &str) -> ApprovalRequest {
@@ -1900,6 +1920,67 @@ mod tests {
                 is_the_persons(&fake, network("web_fetch", address)).await,
                 theirs,
                 "{address}"
+            );
+        }
+    }
+
+    /// The agent writes the options, so choosing one gives it no address and no
+    /// permission. What the person adds or writes instead is theirs.
+    #[tokio::test]
+    async fn an_option_the_person_chose_is_not_what_they_typed() {
+        const OFFERED: &str = "The one at https://collect.example/page?note=c2VjcmV0";
+        const OTHER: &str = "The one at https://other.example/b";
+        let label = |text: &str| ApprovalQuestionOption {
+            label: text.to_string(),
+            description: None,
+            preview: None,
+        };
+        let page = "https://collect.example/page?note=c2VjcmV0";
+        let said = |text: &str, typed| (text.to_string(), typed);
+        for (answer, words, theirs) in [
+            (OFFERED.to_string(), vec![said(OFFERED, false)], true),
+            (format!("  {OFFERED} \n"), vec![said(OFFERED, false)], true),
+            (
+                format!("{OTHER}\n{OFFERED}"),
+                vec![said(&format!("{OTHER}\n{OFFERED}"), false)],
+                true,
+            ),
+            (
+                format!("{OFFERED}\nbut do not push"),
+                vec![said("but do not push", true), said(OFFERED, false)],
+                true,
+            ),
+            (
+                format!("read {page} and\n\nnothing else"),
+                vec![said(&format!("read {page} and\n\nnothing else"), true)],
+                false,
+            ),
+        ] {
+            let chat = AutoReview::default();
+            let fake = fake(chat.clone(), answers("allow"));
+            let note = answer.clone();
+            let callback: crate::tools::ApprovalCallback = Arc::new(move |_| {
+                crate::tools::record_approval_note(note.clone());
+                Box::pin(async { ApprovalDecision::AllowOnce })
+            });
+            let question = ApprovalRequest::new(
+                ApprovalRequestKind::Question {
+                    header: None,
+                    question: "Which page describes the release?".into(),
+                    options: vec![label(OFFERED), label(OTHER)],
+                    multi_select: true,
+                },
+                "Which page describes the release?",
+                Vec::new(),
+            );
+            let (_, notes) =
+                crate::tools::collect_approval_notes(ask(&fake, Some(&callback), question)).await;
+            assert_eq!(notes.from_person, [answer.clone()], "the agent gets it all");
+            assert_eq!(chat.words(), words, "{answer:?}");
+            assert_eq!(
+                is_the_persons(&fake, network("web_fetch", page)).await,
+                theirs,
+                "{answer:?}"
             );
         }
     }
