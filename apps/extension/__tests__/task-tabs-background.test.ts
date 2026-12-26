@@ -407,7 +407,7 @@ describe('a tab a click of the task opened', () => {
     const tasks = taskTabs();
     await tasks.joinOpened(OPENED);
     expect((await tasks.snapshot()).map((entry) => entry.tabId)).toEqual([1]);
-    expect(authorizeBrowserToolTab).not.toHaveBeenCalledWith(2, expect.anything());
+    expect(authorizeBrowserToolTab).not.toHaveBeenCalledWith(2);
     expect(chrome.scripting.executeScript).not.toHaveBeenCalledWith(
       expect.objectContaining({ target: expect.objectContaining({ tabId: 2 }) }),
     );
