@@ -160,24 +160,24 @@ From reading the code. Not a test result.
 |---|---|---|---|
 | service | toggleGlobalDictation / dictationTarget | `apps/desktop/electron/voiceDictation.ts` | Chooses the window and sends the toggle. |
 | service | dictateFromShortcut | `apps/desktop/electron/main.ts` | Tries dictate-elsewhere first when on or listening (lines 1921-1930). |
-| service | createDictationElsewhere | `apps/desktop/electron/dictationElsewhere.ts` | Guards and types text into the app in front. |
-| service | openDictationBar | `apps/desktop/electron/dictationBar.ts` | The small bar window. |
+| service | createDictationElsewhere | apps/desktop/electron/dictationElsewhere.ts (not found) (not found) | Guards and types text into the app in front. |
+| service | openDictationBar | apps/desktop/electron/dictationBar.ts (not found) (not found) | The small bar window. |
 | service | surfaceQuickAsk | `apps/desktop/electron/quickAsk.ts` | Raises the panel as a fallback target. |
 | other | voiceHotkey channel / onVoiceHotkey | `apps/desktop/electron/preload.ts` | Delivers the toggle to the page (lines 101-106). |
 | hook | useDesktopVoiceHotkey | `apps/web/features/desktop-host/hooks/use-desktop-voice-hotkey.ts` | Page hook receiving the toggle. |
-| component | DictationBar | `apps/web/features/desktop-host/components/DictationBar.tsx` | The bar's page UI. |
+| component | DictationBar | apps/web/features/desktop-host/components/DictationBar.tsx (not found) (not found) | The bar's page UI. |
 | hook | useDictation | `apps/web/features/chat/hooks/use-dictation.ts` | Recording state machine and allowance limits. |
 | store | voice-input-store | `apps/web/features/chat/stores/voice-input-store.ts` | Records audio and posts it to /api/voice/transcribe. |
 | endpoint | POST /api/voice/transcribe | `apps/web/app/api/voice/transcribe/route.ts` | Dictation kill switch, then the shared transcription handler. |
 | endpoint | transcriptions handler | `apps/web/app/api/llm/v1/audio/transcriptions/route.ts` | Rate limit, privacy check, plan and voice-minute allowance, provider call. |
 | component | ChatComposerNew dictation wiring | `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` | Calls the hook (lines 2103-2110). |
-| screen | /quick-ask/dictate | `apps/web/app/quick-ask/dictate/page.tsx` | Hosts the dictation bar. |
+| screen | /quick-ask/dictate | apps/web/app/quick-ask/dictate/page.tsx (not found) (not found) | Hosts the dictation bar. |
 | service | openIntentLink voice case | `apps/mobile/app/_layout.tsx` | Opens the voice screen from a widget link (lines 219-224). |
 | screen | mobile voice screen | `apps/mobile/app/(app)/voice.tsx` | On-device voice mode. |
 | service | onDeviceRecognizerGuaranteed | `apps/mobile/src/features/voice/services/voiceInput.ts` | Decides voice screen or chat tab (line 291). |
 | test | voiceDictation tests | `apps/desktop/electron/__tests__/voiceDictation.test.ts` | Routing rules. |
-| test | dictationElsewhere tests | `apps/desktop/electron/__tests__/dictationElsewhere.test.ts` | Typing guards. |
-| test | DictationBar tests | `apps/web/features/desktop-host/__tests__/DictationBar.test.tsx` | Bar page behaviour. |
+| test | dictationElsewhere tests | apps/desktop/electron/__tests__/dictationElsewhere.test.ts (not found) (not found) | Typing guards. |
+| test | DictationBar tests | apps/web/features/desktop-host/__tests__/DictationBar.test.tsx (not found) (not found) | Bar page behaviour. |
 
 ## 6. Execution and data flow
 
@@ -235,8 +235,8 @@ What has actually been seen by a person is in the Status table above. This secti
 **Existing tests**
 
 - `apps/desktop/electron/__tests__/voiceDictation.test.ts`: Routing to main window, Quick Ask, hidden or minimised window, destroyed windows.
-- `apps/desktop/electron/__tests__/dictationElsewhere.test.ts`: Typing guards and outcomes.
-- `apps/web/features/desktop-host/__tests__/DictationBar.test.tsx`: Dictation bar page.
+- apps/desktop/electron/__tests__/dictationElsewhere.test.ts (not found) (not found): Typing guards and outcomes.
+- apps/web/features/desktop-host/__tests__/DictationBar.test.tsx (not found) (not found): Dictation bar page.
 - `apps/web/features/desktop-host/__tests__/DesktopWindowHidden.test.tsx`: Interrupt when the window is hidden.
 - `apps/web/app/api/voice/transcribe/__tests__/route.kill-switch.test.ts`: Dictation kill switch.
 - `apps/web/app/api/llm/v1/audio/transcriptions/route.test.ts`: Transcription handler.

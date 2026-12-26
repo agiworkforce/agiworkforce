@@ -186,7 +186,7 @@ From reading the code. Not a test result.
 | service | mobile liveVoiceAvailability | `apps/mobile/src/features/voice/services/liveVoiceAvailability.ts` | Reasons live voice is unavailable (Local, sign-in, build, insecure server). |
 | command | CLI voice | `apps/cli/src/voice.rs` | Voice mode, dictate, backend detection, transcription calls. |
 | service | CLI speech constants | `crates/agiworkforce-llm/src/speech.rs` | TRANSCRIPTION_ROUTING_SLOT and managed URL (lines 13-24). |
-| component | desktop dictation bar | `apps/desktop/electron/dictationBar.ts` | Floating dictation window for typing into other apps. |
+| component | desktop dictation bar | apps/desktop/electron/dictationBar.ts (not found) (not found) | Floating dictation window for typing into other apps. |
 | endpoint | GET /api/llm/v1/models | `apps/web/app/api/llm/v1/models/route.ts` | Publishes audio_input flag per model. |
 
 ## 6. Execution and data flow

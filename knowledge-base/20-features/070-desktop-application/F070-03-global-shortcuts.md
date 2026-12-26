@@ -163,7 +163,7 @@ From reading the code. Not a test result.
 | screen | Quick Ask page | `apps/web/app/quick-ask/page.tsx` | Renders the compact chat root shown in the panel (page.tsx:6-8). |
 | service | main garnish wiring | `apps/desktop/electron/main.ts` | Handlers, applyGarnishShortcuts, writeHostPreferences (main.ts:1932-1966, :2159-2180). |
 | service | stopAgentsFromShortcut | `apps/desktop/electron/main.ts` | Stops running turns and shows the result notification (main.ts:1804-1820). |
-| service | dictation entry | `apps/desktop/electron/dictationElsewhere.ts` | Voice key behaviour over other apps (main.ts:1893-1930). |
+| service | dictation entry | apps/desktop/electron/dictationElsewhere.ts (not found) (not found) | Voice key behaviour over other apps (main.ts:1893-1930). |
 | component | DesktopSettingsSection | `apps/web/features/desktop-host/components/DesktopSettingsSection.tsx` | Shortcut select boxes and status notes (DesktopSettingsSection.tsx:150-166, :286-325). |
 | service | tray shortcut submenu | `apps/desktop/electron/tray.ts` | Shortcuts radio list and refusal notification (tray.ts:73-119). |
 | store | settingsStore | `apps/desktop/electron/settingsStore.ts` | Persists shortcut preferences durably (shortcuts.ts:156). |

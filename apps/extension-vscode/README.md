@@ -9,7 +9,7 @@
   Status: Current
   Owner: Extension lead
   Purpose: Marketplace listing copy for AGI Code.
-  Last updated: 2026-12-10
+  Last updated: 2026-12-26
 -->
 
 # AGI Code for VS Code
@@ -76,8 +76,9 @@ What a reply already wrote is coloured in the open file, with **Keep** and
 
 **Approval modes you choose.** **Ask first** asks before file edits and before
 commands that need approval; read-only actions and commands classified as safe,
-such as running your tests, can run without a prompt. **Edit automatically**
-applies ordinary edits and asks before every shell command. **Edit and run** (the
+such as listing files, searching, or `git status`, can run without a prompt.
+Running your tests asks the first time; you can allow that command from then on.
+**Edit automatically** applies ordinary edits and asks before every shell command. **Edit and run** (the
 default) applies ordinary edits and runs commands classified as safe, while other
 commands, reads outside the workspace, files that may hold secrets, git hooks and
 MCP settings still ask first. **Plan** proposes a plan before editing, and
@@ -184,8 +185,10 @@ explanations.
   names the boundary in use, Local, Your key, or Managed Cloud, before a request
   is sent, and switching a live session across a provider boundary starts a
   new thread instead of forwarding the earlier transcript.
-- VS Code sessions stay workspace scoped and are not synced into AGI Web,
-  Mobile, or Desktop chat history.
+- VS Code sessions stay scoped to the workspace folder. A session on a local
+  model or your own provider key stays on this machine. When a chat runs on
+  Managed Cloud, its messages are also saved to your AGI account's chat history,
+  where AGI on the web and your other signed-in AGI apps can show them.
 - Account, plan and device checks wait until you open the AGI view, run an
   AGI command, or reopen an AGI session, unless you turn on
   `agiWorkforce.activateOnStartup`.

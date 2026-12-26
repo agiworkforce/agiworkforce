@@ -3,7 +3,10 @@
 Status: Phase 1 built and merged to main (2026-11-30); Phases 2 to 4 not started
 Checked: 2026-12-12 against origin/main `241fadb64b`
 Owner: Web platform (agent runtime) with product and security review
-Last updated: 2026-12-13
+Last updated: 2026-12-26
+
+The R12 gap was added on 2026-12-26. The rest was last read on
+2026-12-13.
 
 Persistent personal and team agents. A person creates and names an agent, gives it a role and
 standing responsibilities, and chooses its instructions, tools, permissions and model (Auto by
@@ -45,6 +48,9 @@ and section 5.1) describe the baseline the design started from, not today's main
   no provider, on a local build); a full seen-working record of Phase 1 acceptance is not in
   `audit/ledger/verification-records.jsonl`, so Phase 1 is "tested", not "seen working", until one
   is recorded.
+  Not met: the connector half of R12. An agent's turn is offered no connector tools until connectors are
+  released to everyone (`allowSelective: !processed.agentTurn` in
+  `apps/web/app/api/llm/v1/chat/completions/route.ts`; read 2026-12-26).
 - **WP10, mobile thread, status and notifications: not built.** `apps/mobile/src/features/agents/`
   holds the older agent list and editor (last changed 2026-11-16 and 2026-12-03); it has no agent
   thread, status pill or notification target.

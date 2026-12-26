@@ -159,8 +159,8 @@ From reading the code. Not a test result.
 
 | Kind | Name | Path | Role |
 |---|---|---|---|
-| service | createDictationElsewhere | `apps/desktop/electron/dictationElsewhere.ts` | Decides when and where text may be typed; cleaning, limits, guards. |
-| service | openDictationBar | `apps/desktop/electron/dictationBar.ts` | Creates the floating non-focusable bar window loading /quick-ask/dictate. |
+| service | createDictationElsewhere | apps/desktop/electron/dictationElsewhere.ts (not found) (not found) | Decides when and where text may be typed; cleaning, limits, guards. |
+| service | openDictationBar | apps/desktop/electron/dictationBar.ts (not found) (not found) | Creates the floating non-focusable bar window loading /quick-ask/dictate. |
 | service | main wiring | `apps/desktop/electron/main.ts` | Creates the controller (1896), shortcut routing (1921), IPC handlers (586-594), confirmation (2078) and preference patch (2251). |
 | service | toggleGlobalDictation | `apps/desktop/electron/voiceDictation.ts` | Fallback: dictate into the desktop app composer. |
 | service | typeForUser, applicationTakingInput | `apps/desktop/electron/runtime/computerUseService.ts` | macOS helper calls that read the front app and type text (lines 340, 374). |
@@ -168,8 +168,8 @@ From reading the code. Not a test result.
 | config | host bridge contract | `packages/contracts/local-runtime/src/host-bridge.ts` | HostDictationOutcome, MAX_DICTATION_TEXT_LENGTH, finishDictation (441, 443, 660) and shortcut choices (166). |
 | config | bridge channels | `apps/desktop/src/lib/tauri-electron/bridgeContract.ts` | dictationFinish, dictationCancel and DICTATION_BAR_ARGUMENT (27, 45-46). |
 | service | preload bridge | `apps/desktop/electron/preload.ts` | Exposes finishDictation and cancelDictation only to the bar window (182-191). |
-| component | DictationBar | `apps/web/features/desktop-host/components/DictationBar.tsx` | Page in the bar: records, transcribes, hands text to the shell. |
-| screen | dictate page | `apps/web/app/quick-ask/dictate/page.tsx` | Route /quick-ask/dictate. |
+| component | DictationBar | apps/web/features/desktop-host/components/DictationBar.tsx (not found) (not found) | Page in the bar: records, transcribes, hands text to the shell. |
+| screen | dictate page | apps/web/app/quick-ask/dictate/page.tsx (not found) (not found) | Route /quick-ask/dictate. |
 | component | DesktopSettingsSection | `apps/web/features/desktop-host/components/DesktopSettingsSection.tsx` | The switch row. |
 | hook | useDictation | `apps/web/features/chat/hooks/use-dictation.ts` | Shared capture and transcription controller. |
 | store | voice-input-store | `apps/web/features/chat/stores/voice-input-store.ts` | Uploads recording to /api/voice/transcribe. |
@@ -232,8 +232,8 @@ What has actually been seen by a person is in the Status table above. This secti
 
 **Existing tests**
 
-- `apps/desktop/electron/__tests__/dictationElsewhere.test.ts`: Text cleaning, press handling, typing once, copy fallbacks, password guards, switch-off races.
-- `apps/web/features/desktop-host/__tests__/DictationBar.test.tsx`: Bar starts, stops on shortcut, hands text once, discard, no recording outside shell.
+- apps/desktop/electron/__tests__/dictationElsewhere.test.ts (not found) (not found): Text cleaning, press handling, typing once, copy fallbacks, password guards, switch-off races.
+- apps/web/features/desktop-host/__tests__/DictationBar.test.tsx (not found) (not found): Bar starts, stops on shortcut, hands text once, discard, no recording outside shell.
 - `apps/web/features/desktop-host/__tests__/DesktopSettingsSection.test.tsx`: The switch writes dictateIntoFocusedApp.
 - `apps/desktop/electron/__tests__/hostPreferences.test.ts`: Native confirmation before turning on.
 - `apps/desktop/electron/__tests__/voiceDictation.test.ts`: Fallback global dictation into the app.

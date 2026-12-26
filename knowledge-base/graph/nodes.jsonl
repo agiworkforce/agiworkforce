@@ -9385,7 +9385,6 @@
 {"id": "file:apps/web/features/chat/components/Composer/VoiceInputButton.tsx", "type": "file", "title": "apps/web/features/chat/components/Composer/VoiceInputButton.tsx", "path": "apps/web/features/chat/components/Composer/VoiceInputButton.tsx"}
 {"id": "file:apps/web/features/chat/lib/dictation-machine.ts", "type": "file", "title": "apps/web/features/chat/lib/dictation-machine.ts", "path": "apps/web/features/chat/lib/dictation-machine.ts"}
 {"id": "file:apps/desktop/electron/voiceDictation.ts", "type": "file", "title": "apps/desktop/electron/voiceDictation.ts", "path": "apps/desktop/electron/voiceDictation.ts"}
-{"id": "file:apps/desktop/electron/dictationElsewhere.ts", "type": "file", "title": "apps/desktop/electron/dictationElsewhere.ts", "path": "apps/desktop/electron/dictationElsewhere.ts"}
 {"id": "file:packages/platform/utils/src/voice.ts", "type": "file", "title": "packages/platform/utils/src/voice.ts", "path": "packages/platform/utils/src/voice.ts"}
 {"id": "api:POST /api/llm/v1/audio/transcriptions", "type": "endpoint", "title": "", "path": ""}
 {"id": "store:localStorage agi-web-voice-input", "type": "store", "title": "", "path": ""}
@@ -9429,16 +9428,14 @@
 {"id": "test:apps/extension-vscode/src/__tests__/dictationCapturePage.test.ts", "type": "test", "title": "apps/extension-vscode/src/__tests__/dictationCapturePage.test.ts", "path": "apps/extension-vscode/src/__tests__/dictationCapturePage.test.ts"}
 {"id": "test:apps/desktop/electron/__tests__/hostPreferences.test.ts", "type": "test", "title": "apps/desktop/electron/__tests__/hostPreferences.test.ts", "path": "apps/desktop/electron/__tests__/hostPreferences.test.ts"}
 {"id": "F049-10", "type": "feature", "title": "Desktop dictation into other apps", "path": "20-features/049-dictation-transcription-and-recording/F049-10-desktop-dictation-into-other-apps.md"}
-{"id": "file:apps/desktop/electron/dictationBar.ts", "type": "file", "title": "apps/desktop/electron/dictationBar.ts", "path": "apps/desktop/electron/dictationBar.ts"}
+{"id": "file:apps/desktop/electron/dictationElsewhere.ts", "type": "file", "title": "apps/desktop/electron/dictationElsewhere.ts", "path": "apps/desktop/electron/dictationElsewhere.ts"}
 {"id": "file:apps/desktop/electron/runtime/computerUseService.ts", "type": "file", "title": "apps/desktop/electron/runtime/computerUseService.ts", "path": "apps/desktop/electron/runtime/computerUseService.ts"}
 {"id": "file:apps/desktop/src/lib/tauri-electron/bridgeContract.ts", "type": "file", "title": "apps/desktop/src/lib/tauri-electron/bridgeContract.ts", "path": "apps/desktop/src/lib/tauri-electron/bridgeContract.ts"}
-{"id": "file:apps/web/features/desktop-host/components/DictationBar.tsx", "type": "file", "title": "apps/web/features/desktop-host/components/DictationBar.tsx", "path": "apps/web/features/desktop-host/components/DictationBar.tsx"}
-{"id": "file:apps/web/app/quick-ask/dictate/page.tsx", "type": "file", "title": "apps/web/app/quick-ask/dictate/page.tsx", "path": "apps/web/app/quick-ask/dictate/page.tsx"}
 {"id": "file:apps/desktop/src-tauri/src/features/speech/dictation/mod.rs", "type": "file", "title": "apps/desktop/src-tauri/src/features/speech/dictation/mod.rs", "path": "apps/desktop/src-tauri/src/features/speech/dictation/mod.rs"}
-{"id": "test:apps/desktop/electron/__tests__/dictationElsewhere.test.ts", "type": "test", "title": "apps/desktop/electron/__tests__/dictationElsewhere.test.ts", "path": "apps/desktop/electron/__tests__/dictationElsewhere.test.ts"}
-{"id": "test:apps/web/features/desktop-host/__tests__/DictationBar.test.tsx", "type": "test", "title": "apps/web/features/desktop-host/__tests__/DictationBar.test.tsx", "path": "apps/web/features/desktop-host/__tests__/DictationBar.test.tsx"}
 {"id": "test:apps/web/features/desktop-host/__tests__/DesktopSettingsSection.test.tsx", "type": "test", "title": "apps/web/features/desktop-host/__tests__/DesktopSettingsSection.test.tsx", "path": "apps/web/features/desktop-host/__tests__/DesktopSettingsSection.test.tsx"}
 {"id": "test:apps/desktop/electron/__tests__/voiceDictation.test.ts", "type": "test", "title": "apps/desktop/electron/__tests__/voiceDictation.test.ts", "path": "apps/desktop/electron/__tests__/voiceDictation.test.ts"}
+{"id": "file:apps/desktop/electron/dictationBar.ts", "type": "file", "title": "", "path": ""}
+{"id": "test:apps/desktop/electron/__tests__/dictationElsewhere.test.ts", "type": "test", "title": "", "path": ""}
 {"id": "F049-11", "type": "feature", "title": "Spoken rewrite of selected text", "path": "20-features/049-dictation-transcription-and-recording/F049-11-spoken-rewrite-of-selected-text.md"}
 {"id": "file:apps/desktop/src/stores/settings/voice.ts", "type": "file", "title": "apps/desktop/src/stores/settings/voice.ts", "path": "apps/desktop/src/stores/settings/voice.ts"}
 {"id": "test:apps/desktop/src/stores/__tests__/dictationCleanupRoute.test.ts", "type": "test", "title": "apps/desktop/src/stores/__tests__/dictationCleanupRoute.test.ts", "path": "apps/desktop/src/stores/__tests__/dictationCleanupRoute.test.ts"}
@@ -15015,8 +15012,6 @@
 {"id": "file:apps/extension/__tests__/in-page-panel-ui.test.ts", "type": "file", "title": "apps/extension/__tests__/in-page-panel-ui.test.ts", "path": "apps/extension/__tests__/in-page-panel-ui.test.ts"}
 {"id": "test:apps/web/app/quick-ask/[sessionId]/page.test.tsx", "type": "test", "title": "apps/web/app/quick-ask/[sessionId]/page.test.tsx", "path": "apps/web/app/quick-ask/[sessionId]/page.test.tsx"}
 {"id": "file:apps/desktop/electron/__tests__/voiceDictation.test.ts", "type": "file", "title": "apps/desktop/electron/__tests__/voiceDictation.test.ts", "path": "apps/desktop/electron/__tests__/voiceDictation.test.ts"}
-{"id": "file:apps/desktop/electron/__tests__/dictationElsewhere.test.ts", "type": "file", "title": "apps/desktop/electron/__tests__/dictationElsewhere.test.ts", "path": "apps/desktop/electron/__tests__/dictationElsewhere.test.ts"}
-{"id": "file:apps/web/features/desktop-host/__tests__/DictationBar.test.tsx", "type": "file", "title": "apps/web/features/desktop-host/__tests__/DictationBar.test.tsx", "path": "apps/web/features/desktop-host/__tests__/DictationBar.test.tsx"}
 {"id": "test:apps/web/features/desktop-host/__tests__/DesktopWindowHidden.test.tsx", "type": "test", "title": "apps/web/features/desktop-host/__tests__/DesktopWindowHidden.test.tsx", "path": "apps/web/features/desktop-host/__tests__/DesktopWindowHidden.test.tsx"}
 {"id": "F109-05", "type": "feature", "title": "", "path": ""}
 {"id": "file:apps/mobile/native/ios/AGIAppIntents/OpenAGIWorkforceIntent.swift", "type": "file", "title": "apps/mobile/native/ios/AGIAppIntents/OpenAGIWorkforceIntent.swift", "path": "apps/mobile/native/ios/AGIAppIntents/OpenAGIWorkforceIntent.swift"}

@@ -154,8 +154,8 @@ From reading the code. Not a test result.
 | command | developer_mcp_* commands | `apps/desktop/electron/runtime/dispatcher.ts` | List, add, remove, enable, test, tools, logs, config, approval review (lines 2862-2925). |
 | service | developerSessionService MCP calls | `apps/desktop/electron/runtime/developerSessionService.ts` | Calls the AGI CLI's MCP methods. |
 | service | mcpApprovalReview | `apps/desktop/electron/runtime/mcpApprovalReview.ts` | Native approval for project MCP servers. |
-| service | dictationElsewhere | `apps/desktop/electron/dictationElsewhere.ts` | Dictation into the front app with guards. |
-| component | dictationBar | `apps/desktop/electron/dictationBar.ts` | Small bar window. |
+| service | dictationElsewhere | apps/desktop/electron/dictationElsewhere.ts (not found) (not found) | Dictation into the front app with guards. |
+| component | dictationBar | apps/desktop/electron/dictationBar.ts (not found) (not found) | Small bar window. |
 | service | voiceDictation | `apps/desktop/electron/voiceDictation.ts` | Global dictation toggle inside the app. |
 | service | main dictation wiring | `apps/desktop/electron/main.ts` | dictateFromShortcut, confirmDictateIntoApps, preference handling. |
 | service | computerUseService front-app helper | `apps/desktop/electron/runtime/computerUseService.ts` | applicationTakingInput and readFrontWindow. |
@@ -222,9 +222,9 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/web/features/desktop-host/__tests__/LocalMcpSettings.test.tsx`: MCP pane
 - `apps/desktop/electron/__tests__/mcpApprovalReview.test.ts`: Project MCP approval dialog
 - `apps/desktop/electron/__tests__/approvalReview.test.ts`: Approval review dialogs
-- `apps/desktop/electron/__tests__/dictationElsewhere.test.ts`: Dictation into other apps
+- apps/desktop/electron/__tests__/dictationElsewhere.test.ts (not found) (not found): Dictation into other apps
 - `apps/desktop/electron/__tests__/voiceDictation.test.ts`: Global dictation toggle
-- `apps/web/features/desktop-host/__tests__/DictationBar.test.tsx`: Dictation bar page
+- apps/web/features/desktop-host/__tests__/DictationBar.test.tsx (not found) (not found): Dictation bar page
 - `apps/web/features/desktop-host/__tests__/LocalModelsPanel.test.tsx`: Local models panel (Tauri path)
 - `apps/desktop/electron/__tests__/computerUseSession.test.ts`: Computer-use session which uses the front app reader
 

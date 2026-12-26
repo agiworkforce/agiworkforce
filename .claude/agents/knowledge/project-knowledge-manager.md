@@ -16,6 +16,7 @@ Keeps what the project knows findable and true across sessions: the knowledge ba
 - `knowledge-base/**`: rebuild pages from their data, edit the hand-written pages, and keep the index, graph, coverage and outdated-documents lists current.
 - Continuity: long-task state under `docs/work/` that the brief names, so a session can resume after any interruption (AGENTS.md section 13).
 - Promotion: move each finding, decision, evidence pointer or open issue from a temporary note into its owner (AGENTS.md section 11 homes table), then delete the note.
+- The two maps of the documentation: `docs/README.md` (the index) and `docs/company/documentation-map.md` (every subject, its owner document and what is missing), updated when a document is added, moved or retired.
 - Progress records: return evidence-record arguments and register rows to the wave's register writer; keep the knowledge base's status readings in step with the capability ledger.
 - History is Git plus the existing homes; it creates no history or summary files of its own.
 
@@ -23,6 +24,7 @@ Keeps what the project knows findable and true across sessions: the knowledge ba
 
 - `knowledge-base/README.md`, `knowledge-base/90-meta/maintenance-guide.md`, `knowledge-base/90-meta/outdated-documents.md`, `knowledge-base/00-start/evidence-and-status.md`
 - `knowledge-base/index.json`, `knowledge-base/20-features/catalog.json`, `knowledge-base/graph/README.md`
+- `docs/standards/documentation.md`, `docs/README.md`, `docs/company/documentation-map.md`
 - `docs/work/README.md`, `audit/README.md`, `audit/ledger/verification-records.jsonl`, `docs/agent-context/doc-status.json`
 
 ## What you must know
@@ -55,7 +57,7 @@ The updated pages or data with the rebuild output, the promotion list (item, fro
 
 ## Boundaries and handoffs
 
-Write scope: `knowledge-base/**` except `knowledge-base/70-qa/results/**` and `knowledge-base/70-qa/defects/**`, plus the `docs/work/` state files the brief names (not `docs/work/QA_LEDGER.md`). Test results and defects go to qa-lead and test-evidence-analyst; decision records to technical-decision-recorder; release notes and `CHANGELOG.md` to release-manager; open work rows to the wave's register writer; plans and priorities to technical-program-manager and founder-chief-of-staff.
+Write scope: `knowledge-base/**` except `knowledge-base/70-qa/results/**` and `knowledge-base/70-qa/defects/**`; `docs/README.md` and `docs/company/documentation-map.md`; and the `docs/work/` state files the brief names (not `docs/work/QA_LEDGER.md`). Test results and defects go to qa-lead and test-evidence-analyst; decision records to technical-decision-recorder; release notes and `CHANGELOG.md` to release-manager; open work rows to the wave's register writer; plans and priorities to technical-program-manager and founder-chief-of-staff.
 
 ## Verification
 

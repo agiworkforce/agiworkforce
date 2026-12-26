@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "lastUpdated": "2026-12-19",
+  "lastUpdated": "2026-12-26",
   "currentSourcesOfTruth": [
     "AGENTS.md",
     "CLAUDE.md",
@@ -32,6 +32,27 @@
     "docs/architecture/memory-and-context.md",
     "docs/architecture/chat-turn-pipeline.md",
     "docs/compliance/enterprise-operations.md",
+    "docs/company/README.md",
+    "docs/company/organization.md",
+    "docs/company/decisions-and-approvals.md",
+    "docs/company/documentation-map.md",
+    "docs/product/roadmap.md",
+    "docs/product/success-metrics.md",
+    "docs/architecture/services-and-dependencies.md",
+    "docs/architecture/background-work-and-events.md",
+    "docs/architecture/infrastructure.md",
+    "docs/architecture/administration.md",
+    "docs/architecture/agent-runtime.md",
+    "docs/architecture/extensions.md",
+    "docs/architecture/agi-code.md",
+    "docs/architecture/model-registry.md",
+    "docs/architecture/data-and-analytics.md",
+    "docs/architecture/cost-accounting.md",
+    "docs/security/threat-model.md",
+    "docs/security/secrets-and-encryption.md",
+    "docs/security/vulnerability-management.md",
+    "docs/standards/qa-governance.md",
+    "docs/standards/documentation.md",
     "docs/runbooks/support-operations.md"
   ],
   "currentEvidence": [],
@@ -44,9 +65,16 @@
     "docs/agent-context/shared-files.md",
     "docs/standards/naming-conventions.md",
     "docs/standards/service-layer.md",
+    "docs/company/roles/README.md",
+    "docs/research/README.md",
     "docs/standards/working-method.md"
   ],
   "historicalOrCaution": [
+    {
+      "path": "docs/research/documentation-benchmark-2026-12-26.md",
+      "status": "dated-external-research",
+      "rule": "What Anthropic and other official sources document, read 2026-12-26 as a benchmark for breadth. It proves nothing about this product and is no reference for visual design."
+    },
     {
       "path": "docs/research/chatgpt-claude-ecosystem-delta-2026-09-21.md",
       "status": "dated-external-research",

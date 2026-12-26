@@ -35834,7 +35834,6 @@
 {"from": "F049-01", "rel": "implemented_by", "to": "file:apps/web/shared/stores/web-settings-store.ts", "evidence": ["apps/web/shared/stores/web-settings-store.ts"], "basis": "code", "source": "feature page"}
 {"from": "F049-01", "rel": "implemented_by", "to": "file:apps/desktop/electron/voiceDictation.ts", "evidence": ["apps/desktop/electron/voiceDictation.ts"], "basis": "code", "source": "feature page"}
 {"from": "F049-01", "rel": "implemented_by", "to": "file:apps/web/features/desktop-host/hooks/use-desktop-voice-hotkey.ts", "evidence": ["apps/web/features/desktop-host/hooks/use-desktop-voice-hotkey.ts"], "basis": "code", "source": "feature page"}
-{"from": "F049-01", "rel": "implemented_by", "to": "file:apps/desktop/electron/dictationElsewhere.ts", "evidence": ["apps/desktop/electron/dictationElsewhere.ts"], "basis": "code", "source": "feature page"}
 {"from": "F049-01", "rel": "implemented_by", "to": "file:apps/mobile/src/features/voice/components/VoiceInputButton.tsx", "evidence": ["apps/mobile/src/features/voice/components/VoiceInputButton.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F049-01", "rel": "implemented_by", "to": "file:apps/mobile/src/features/voice/services/voiceInput.ts", "evidence": ["apps/mobile/src/features/voice/services/voiceInput.ts"], "basis": "code", "source": "feature page"}
 {"from": "F049-01", "rel": "implemented_by", "to": "file:apps/mobile/src/features/chat/components/ChatInput.tsx", "evidence": ["apps/mobile/src/features/chat/components/ChatInput.tsx"], "basis": "code", "source": "feature page"}
@@ -36315,8 +36314,6 @@
 {"from": "F049-10", "rel": "implemented_by", "to": "file:apps/desktop/electron/main.ts", "evidence": ["apps/desktop/electron/main.ts"], "basis": "code", "source": "capability ledger"}
 {"from": "F049-10", "rel": "implemented_by", "to": "file:apps/desktop/electron/dictationElsewhere.ts", "evidence": ["apps/desktop/electron/dictationElsewhere.ts"], "basis": "code", "source": "capability ledger"}
 {"from": "F049-10", "rel": "implemented_by", "to": "file:apps/web/features/desktop-host/components/DesktopSettingsSection.tsx", "evidence": ["apps/web/features/desktop-host/components/DesktopSettingsSection.tsx"], "basis": "code", "source": "capability ledger"}
-{"from": "F049-10", "rel": "implemented_by", "to": "file:apps/desktop/electron/dictationElsewhere.ts", "evidence": ["apps/desktop/electron/dictationElsewhere.ts"], "basis": "code", "source": "feature page"}
-{"from": "F049-10", "rel": "implemented_by", "to": "file:apps/desktop/electron/dictationBar.ts", "evidence": ["apps/desktop/electron/dictationBar.ts"], "basis": "code", "source": "feature page"}
 {"from": "F049-10", "rel": "implemented_by", "to": "file:apps/desktop/electron/main.ts", "evidence": ["apps/desktop/electron/main.ts"], "basis": "code", "source": "feature page"}
 {"from": "F049-10", "rel": "implemented_by", "to": "file:apps/desktop/electron/voiceDictation.ts", "evidence": ["apps/desktop/electron/voiceDictation.ts"], "basis": "code", "source": "feature page"}
 {"from": "F049-10", "rel": "implemented_by", "to": "file:apps/desktop/electron/runtime/computerUseService.ts", "evidence": ["apps/desktop/electron/runtime/computerUseService.ts"], "basis": "code", "source": "feature page"}
@@ -36324,8 +36321,6 @@
 {"from": "F049-10", "rel": "implemented_by", "to": "file:packages/contracts/local-runtime/src/host-bridge.ts", "evidence": ["packages/contracts/local-runtime/src/host-bridge.ts"], "basis": "code", "source": "feature page"}
 {"from": "F049-10", "rel": "implemented_by", "to": "file:apps/desktop/src/lib/tauri-electron/bridgeContract.ts", "evidence": ["apps/desktop/src/lib/tauri-electron/bridgeContract.ts"], "basis": "code", "source": "feature page"}
 {"from": "F049-10", "rel": "implemented_by", "to": "file:apps/desktop/electron/preload.ts", "evidence": ["apps/desktop/electron/preload.ts"], "basis": "code", "source": "feature page"}
-{"from": "F049-10", "rel": "implemented_by", "to": "file:apps/web/features/desktop-host/components/DictationBar.tsx", "evidence": ["apps/web/features/desktop-host/components/DictationBar.tsx"], "basis": "code", "source": "feature page"}
-{"from": "F049-10", "rel": "implemented_by", "to": "file:apps/web/app/quick-ask/dictate/page.tsx", "evidence": ["apps/web/app/quick-ask/dictate/page.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F049-10", "rel": "implemented_by", "to": "file:apps/web/features/desktop-host/components/DesktopSettingsSection.tsx", "evidence": ["apps/web/features/desktop-host/components/DesktopSettingsSection.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F049-10", "rel": "implemented_by", "to": "file:apps/web/features/chat/hooks/use-dictation.ts", "evidence": ["apps/web/features/chat/hooks/use-dictation.ts"], "basis": "code", "source": "feature page"}
 {"from": "F049-10", "rel": "implemented_by", "to": "file:apps/web/features/chat/stores/voice-input-store.ts", "evidence": ["apps/web/features/chat/stores/voice-input-store.ts"], "basis": "code", "source": "feature page"}
@@ -36333,8 +36328,6 @@
 {"from": "F049-10", "rel": "implemented_by", "to": "file:apps/web/features/desktop-host/hooks/use-desktop-voice-hotkey.ts", "evidence": ["apps/web/features/desktop-host/hooks/use-desktop-voice-hotkey.ts"], "basis": "code", "source": "feature page"}
 {"from": "F049-10", "rel": "implemented_by", "to": "file:apps/desktop/electron/permissionPolicy.ts", "evidence": ["apps/desktop/electron/permissionPolicy.ts"], "basis": "code", "source": "feature page"}
 {"from": "F049-10", "rel": "implemented_by", "to": "file:apps/desktop/src-tauri/src/features/speech/dictation/mod.rs", "evidence": ["apps/desktop/src-tauri/src/features/speech/dictation/mod.rs"], "basis": "code", "source": "feature page"}
-{"from": "F049-10", "rel": "tested_by", "to": "test:apps/desktop/electron/__tests__/dictationElsewhere.test.ts", "evidence": ["apps/desktop/electron/__tests__/dictationElsewhere.test.ts"], "basis": "code", "source": "feature page"}
-{"from": "F049-10", "rel": "tested_by", "to": "test:apps/web/features/desktop-host/__tests__/DictationBar.test.tsx", "evidence": ["apps/web/features/desktop-host/__tests__/DictationBar.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F049-10", "rel": "tested_by", "to": "test:apps/web/features/desktop-host/__tests__/DesktopSettingsSection.test.tsx", "evidence": ["apps/web/features/desktop-host/__tests__/DesktopSettingsSection.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F049-10", "rel": "tested_by", "to": "test:apps/desktop/electron/__tests__/hostPreferences.test.ts", "evidence": ["apps/desktop/electron/__tests__/hostPreferences.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F049-10", "rel": "tested_by", "to": "test:apps/desktop/electron/__tests__/voiceDictation.test.ts", "evidence": ["apps/desktop/electron/__tests__/voiceDictation.test.ts"], "basis": "code", "source": "feature page"}
@@ -50328,7 +50321,6 @@
 {"from": "F070-03", "rel": "implemented_by", "to": "file:apps/web/app/quick-ask/page.tsx", "evidence": ["apps/web/app/quick-ask/page.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F070-03", "rel": "implemented_by", "to": "file:apps/desktop/electron/main.ts", "evidence": ["apps/desktop/electron/main.ts"], "basis": "code", "source": "feature page"}
 {"from": "F070-03", "rel": "implemented_by", "to": "file:apps/desktop/electron/main.ts", "evidence": ["apps/desktop/electron/main.ts"], "basis": "code", "source": "feature page"}
-{"from": "F070-03", "rel": "implemented_by", "to": "file:apps/desktop/electron/dictationElsewhere.ts", "evidence": ["apps/desktop/electron/dictationElsewhere.ts"], "basis": "code", "source": "feature page"}
 {"from": "F070-03", "rel": "implemented_by", "to": "file:apps/web/features/desktop-host/components/DesktopSettingsSection.tsx", "evidence": ["apps/web/features/desktop-host/components/DesktopSettingsSection.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F070-03", "rel": "implemented_by", "to": "file:apps/desktop/electron/tray.ts", "evidence": ["apps/desktop/electron/tray.ts"], "basis": "code", "source": "feature page"}
 {"from": "F070-03", "rel": "implemented_by", "to": "file:apps/desktop/electron/settingsStore.ts", "evidence": ["apps/desktop/electron/settingsStore.ts"], "basis": "code", "source": "feature page"}
@@ -50787,8 +50779,6 @@
 {"from": "F070-12", "rel": "implemented_by", "to": "file:apps/desktop/electron/runtime/dispatcher.ts", "evidence": ["apps/desktop/electron/runtime/dispatcher.ts"], "basis": "code", "source": "feature page"}
 {"from": "F070-12", "rel": "implemented_by", "to": "file:apps/desktop/electron/runtime/developerSessionService.ts", "evidence": ["apps/desktop/electron/runtime/developerSessionService.ts"], "basis": "code", "source": "feature page"}
 {"from": "F070-12", "rel": "implemented_by", "to": "file:apps/desktop/electron/runtime/mcpApprovalReview.ts", "evidence": ["apps/desktop/electron/runtime/mcpApprovalReview.ts"], "basis": "code", "source": "feature page"}
-{"from": "F070-12", "rel": "implemented_by", "to": "file:apps/desktop/electron/dictationElsewhere.ts", "evidence": ["apps/desktop/electron/dictationElsewhere.ts"], "basis": "code", "source": "feature page"}
-{"from": "F070-12", "rel": "implemented_by", "to": "file:apps/desktop/electron/dictationBar.ts", "evidence": ["apps/desktop/electron/dictationBar.ts"], "basis": "code", "source": "feature page"}
 {"from": "F070-12", "rel": "implemented_by", "to": "file:apps/desktop/electron/voiceDictation.ts", "evidence": ["apps/desktop/electron/voiceDictation.ts"], "basis": "code", "source": "feature page"}
 {"from": "F070-12", "rel": "implemented_by", "to": "file:apps/desktop/electron/main.ts", "evidence": ["apps/desktop/electron/main.ts"], "basis": "code", "source": "feature page"}
 {"from": "F070-12", "rel": "implemented_by", "to": "file:apps/desktop/electron/runtime/computerUseService.ts", "evidence": ["apps/desktop/electron/runtime/computerUseService.ts"], "basis": "code", "source": "feature page"}
@@ -50801,9 +50791,7 @@
 {"from": "F070-12", "rel": "tested_by", "to": "test:apps/web/features/desktop-host/__tests__/LocalMcpSettings.test.tsx", "evidence": ["apps/web/features/desktop-host/__tests__/LocalMcpSettings.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F070-12", "rel": "tested_by", "to": "test:apps/desktop/electron/__tests__/mcpApprovalReview.test.ts", "evidence": ["apps/desktop/electron/__tests__/mcpApprovalReview.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F070-12", "rel": "tested_by", "to": "test:apps/desktop/electron/__tests__/approvalReview.test.ts", "evidence": ["apps/desktop/electron/__tests__/approvalReview.test.ts"], "basis": "code", "source": "feature page"}
-{"from": "F070-12", "rel": "tested_by", "to": "test:apps/desktop/electron/__tests__/dictationElsewhere.test.ts", "evidence": ["apps/desktop/electron/__tests__/dictationElsewhere.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F070-12", "rel": "tested_by", "to": "test:apps/desktop/electron/__tests__/voiceDictation.test.ts", "evidence": ["apps/desktop/electron/__tests__/voiceDictation.test.ts"], "basis": "code", "source": "feature page"}
-{"from": "F070-12", "rel": "tested_by", "to": "test:apps/web/features/desktop-host/__tests__/DictationBar.test.tsx", "evidence": ["apps/web/features/desktop-host/__tests__/DictationBar.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F070-12", "rel": "tested_by", "to": "test:apps/web/features/desktop-host/__tests__/LocalModelsPanel.test.tsx", "evidence": ["apps/web/features/desktop-host/__tests__/LocalModelsPanel.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F070-12", "rel": "tested_by", "to": "test:apps/desktop/electron/__tests__/computerUseSession.test.ts", "evidence": ["apps/desktop/electron/__tests__/computerUseSession.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F070-12", "rel": "depends_on", "to": "surface:desktop", "evidence": [], "basis": "code", "source": "feature page"}
@@ -53559,7 +53547,6 @@
 {"from": "F076-03", "rel": "implemented_by", "to": "file:apps/mobile/src/features/voice/services/liveVoiceAvailability.ts", "evidence": ["apps/mobile/src/features/voice/services/liveVoiceAvailability.ts"], "basis": "code", "source": "feature page"}
 {"from": "F076-03", "rel": "implemented_by", "to": "file:apps/cli/src/voice.rs", "evidence": ["apps/cli/src/voice.rs"], "basis": "code", "source": "feature page"}
 {"from": "F076-03", "rel": "implemented_by", "to": "file:crates/agiworkforce-llm/src/speech.rs", "evidence": ["crates/agiworkforce-llm/src/speech.rs"], "basis": "code", "source": "feature page"}
-{"from": "F076-03", "rel": "implemented_by", "to": "file:apps/desktop/electron/dictationBar.ts", "evidence": ["apps/desktop/electron/dictationBar.ts"], "basis": "code", "source": "feature page"}
 {"from": "F076-03", "rel": "implemented_by", "to": "file:apps/web/app/api/llm/v1/models/route.ts", "evidence": ["apps/web/app/api/llm/v1/models/route.ts"], "basis": "code", "source": "feature page"}
 {"from": "F076-03", "rel": "tested_by", "to": "test:apps/web/app/api/llm/v1/audio/transcriptions/route.test.ts", "evidence": ["apps/web/app/api/llm/v1/audio/transcriptions/route.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F076-03", "rel": "tested_by", "to": "test:apps/web/__tests__/api/voice-transcribe.test.ts", "evidence": ["apps/web/__tests__/api/voice-transcribe.test.ts"], "basis": "code", "source": "feature page"}
@@ -74218,27 +74205,19 @@
 {"from": "F109-04", "rel": "implemented_by", "to": "file:apps/mobile/app/_layout.tsx", "evidence": ["apps/mobile/app/_layout.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F109-04", "rel": "implemented_by", "to": "file:apps/desktop/electron/voiceDictation.ts", "evidence": ["apps/desktop/electron/voiceDictation.ts"], "basis": "code", "source": "feature page"}
 {"from": "F109-04", "rel": "implemented_by", "to": "file:apps/desktop/electron/main.ts", "evidence": ["apps/desktop/electron/main.ts"], "basis": "code", "source": "feature page"}
-{"from": "F109-04", "rel": "implemented_by", "to": "file:apps/desktop/electron/dictationElsewhere.ts", "evidence": ["apps/desktop/electron/dictationElsewhere.ts"], "basis": "code", "source": "feature page"}
-{"from": "F109-04", "rel": "implemented_by", "to": "file:apps/desktop/electron/dictationBar.ts", "evidence": ["apps/desktop/electron/dictationBar.ts"], "basis": "code", "source": "feature page"}
 {"from": "F109-04", "rel": "implemented_by", "to": "file:apps/desktop/electron/quickAsk.ts", "evidence": ["apps/desktop/electron/quickAsk.ts"], "basis": "code", "source": "feature page"}
 {"from": "F109-04", "rel": "implemented_by", "to": "file:apps/desktop/electron/preload.ts", "evidence": ["apps/desktop/electron/preload.ts"], "basis": "code", "source": "feature page"}
 {"from": "F109-04", "rel": "implemented_by", "to": "file:apps/web/features/desktop-host/hooks/use-desktop-voice-hotkey.ts", "evidence": ["apps/web/features/desktop-host/hooks/use-desktop-voice-hotkey.ts"], "basis": "code", "source": "feature page"}
-{"from": "F109-04", "rel": "implemented_by", "to": "file:apps/web/features/desktop-host/components/DictationBar.tsx", "evidence": ["apps/web/features/desktop-host/components/DictationBar.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F109-04", "rel": "implemented_by", "to": "file:apps/web/features/chat/hooks/use-dictation.ts", "evidence": ["apps/web/features/chat/hooks/use-dictation.ts"], "basis": "code", "source": "feature page"}
 {"from": "F109-04", "rel": "implemented_by", "to": "file:apps/web/features/chat/stores/voice-input-store.ts", "evidence": ["apps/web/features/chat/stores/voice-input-store.ts"], "basis": "code", "source": "feature page"}
 {"from": "F109-04", "rel": "implemented_by", "to": "file:apps/web/app/api/voice/transcribe/route.ts", "evidence": ["apps/web/app/api/voice/transcribe/route.ts"], "basis": "code", "source": "feature page"}
 {"from": "F109-04", "rel": "implemented_by", "to": "file:apps/web/app/api/llm/v1/audio/transcriptions/route.ts", "evidence": ["apps/web/app/api/llm/v1/audio/transcriptions/route.ts"], "basis": "code", "source": "feature page"}
 {"from": "F109-04", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/Composer/ChatComposerNew.tsx", "evidence": ["apps/web/features/chat/components/Composer/ChatComposerNew.tsx"], "basis": "code", "source": "feature page"}
-{"from": "F109-04", "rel": "implemented_by", "to": "file:apps/web/app/quick-ask/dictate/page.tsx", "evidence": ["apps/web/app/quick-ask/dictate/page.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F109-04", "rel": "implemented_by", "to": "file:apps/mobile/app/_layout.tsx", "evidence": ["apps/mobile/app/_layout.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F109-04", "rel": "implemented_by", "to": "file:apps/mobile/app/(app)/voice.tsx", "evidence": ["apps/mobile/app/(app)/voice.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F109-04", "rel": "implemented_by", "to": "file:apps/mobile/src/features/voice/services/voiceInput.ts", "evidence": ["apps/mobile/src/features/voice/services/voiceInput.ts"], "basis": "code", "source": "feature page"}
 {"from": "F109-04", "rel": "implemented_by", "to": "file:apps/desktop/electron/__tests__/voiceDictation.test.ts", "evidence": ["apps/desktop/electron/__tests__/voiceDictation.test.ts"], "basis": "code", "source": "feature page"}
-{"from": "F109-04", "rel": "implemented_by", "to": "file:apps/desktop/electron/__tests__/dictationElsewhere.test.ts", "evidence": ["apps/desktop/electron/__tests__/dictationElsewhere.test.ts"], "basis": "code", "source": "feature page"}
-{"from": "F109-04", "rel": "implemented_by", "to": "file:apps/web/features/desktop-host/__tests__/DictationBar.test.tsx", "evidence": ["apps/web/features/desktop-host/__tests__/DictationBar.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F109-04", "rel": "tested_by", "to": "test:apps/desktop/electron/__tests__/voiceDictation.test.ts", "evidence": ["apps/desktop/electron/__tests__/voiceDictation.test.ts"], "basis": "code", "source": "feature page"}
-{"from": "F109-04", "rel": "tested_by", "to": "test:apps/desktop/electron/__tests__/dictationElsewhere.test.ts", "evidence": ["apps/desktop/electron/__tests__/dictationElsewhere.test.ts"], "basis": "code", "source": "feature page"}
-{"from": "F109-04", "rel": "tested_by", "to": "test:apps/web/features/desktop-host/__tests__/DictationBar.test.tsx", "evidence": ["apps/web/features/desktop-host/__tests__/DictationBar.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F109-04", "rel": "tested_by", "to": "test:apps/web/features/desktop-host/__tests__/DesktopWindowHidden.test.tsx", "evidence": ["apps/web/features/desktop-host/__tests__/DesktopWindowHidden.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F109-04", "rel": "tested_by", "to": "test:apps/web/app/api/voice/transcribe/__tests__/route.kill-switch.test.ts", "evidence": ["apps/web/app/api/voice/transcribe/__tests__/route.kill-switch.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F109-04", "rel": "tested_by", "to": "test:apps/web/app/api/llm/v1/audio/transcriptions/route.test.ts", "evidence": ["apps/web/app/api/llm/v1/audio/transcriptions/route.test.ts"], "basis": "code", "source": "feature page"}

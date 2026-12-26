@@ -65,6 +65,22 @@ today.
    state plainly that no representative is appointed. The purchase step is
    recorded as a founder action in `docs/runbooks/enterprise-billing.md`.
 
+## Superseded in part (noted 2026-12-26)
+
+Point 1 no longer holds for every managed-inference route. D-2026-12-22-02 in
+[`2026-12-22-closed-models-from-their-creator.md`](2026-12-22-closed-models-from-their-creator.md)
+admitted one route to Z.ai by name. Z.ai says it generally processes this data in Singapore, and
+`apps/web/app/subprocessors/page.tsx` says so in its "Qwen (Alibaba) and Zhipu" row. A workspace that
+allows only United States processing still refuses that route. The page also gives regions other than
+the United States for some other recipients, so it, and not this record, is the list of where data
+goes.
+
+The database part of point 1 stands: the production database is in the United States today, and
+D-2026-12-25-02 in
+[`2026-12-25-zero-infrastructure-cost.md`](2026-12-25-zero-infrastructure-cost.md) moves it to our own
+machine, also in the United States. That move has not happened yet. The rest of this decision,
+including the rule that no public page claims a residency option, is unchanged.
+
 ## Consequences
 
 - Public copy, contracts, and the order form template state US-only hosting

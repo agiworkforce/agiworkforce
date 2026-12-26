@@ -718,7 +718,7 @@ Words appear as the user speaks, with no short recording cap.
 
 - Capability ledger items: S49.04, S49.10
 - Comparison list ids: D159, MP17, WP49; rows without an id: mobile: Live transcript while dictating
-- Code: `apps/web/features/chat/hooks/use-dictation.ts:30-37,204`; `apps/desktop/electron/dictationElsewhere.ts:45`; `apps/mobile/src/features/voice/services/voiceInput.ts:68,436`
+- Code: `apps/web/features/chat/hooks/use-dictation.ts:30-37,204`; `apps/desktop/electron/dictationElsewhere.ts:45` (not found); `apps/mobile/src/features/voice/services/voiceInput.ts:68,436`
 
 **Gap.** Web and desktop show no text until the recording stops; mobile caps at 60 seconds.
 
@@ -855,7 +855,7 @@ A global shortcut that dictates into whichever app is focused.
 
 - Capability ledger items: S49.28
 - Comparison list ids: DP133; rows without an id: desktop: Dictation types into the app you are using
-- Code: `apps/desktop/electron/dictationElsewhere.ts:1-45`; `apps/desktop/electron/voiceDictation.ts:52-78`; `apps/desktop/electron/main.ts:1899-1910`
+- Code: `apps/desktop/electron/dictationElsewhere.ts:1-45` (not found); `apps/desktop/electron/voiceDictation.ts:52-78`; `apps/desktop/electron/main.ts:1899-1910`
 
 **Gap.** Built in the public desktop app on macOS, off by default; no person has run it. Caps Lock not offered; Windows not available.
 

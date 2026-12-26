@@ -136,9 +136,9 @@ What has been documented, read in the code, tested by a person, and what is stil
 ## Checks on this knowledge base
 
 - Pages: 2088 (0 without a metadata header).
-- Links checked: 28355; broken: 0.
-- References to project files checked: 37793; not found: 196 ({'00-start': 11, '20-features': 103, '30-surfaces': 12, '40-systems': 43, '50-competitors': 19, '60-engineering': 1, '70-qa': 7}).
+- Links checked: 28377; broken: 0.
+- References to project files checked: 37851; not found: 215 ({'00-start': 11, '20-features': 126, '30-surfaces': 7, '40-systems': 42, '50-competitors': 21, '60-engineering': 1, '70-qa': 7}).
 - Duplicate identifiers: 0.
-- Relationship map: 25176 nodes, 88198 edges.
+- Relationship map: 25171 nodes, 88177 edges.
 
 Details: [checks.json](checks.json).

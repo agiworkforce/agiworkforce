@@ -1,13 +1,17 @@
 # Memory and context
 
 Status: Current
-Owner: Repository maintainers
-Last updated: 2026-12-04
+Owner: Memory and context
+Last updated: 2026-12-26
 
 How a Managed Cloud turn decides what it knows beyond the user's message: account memory, past
 chats, project instructions and files, retrieval over indexed documents, and the compacted history
-of a long conversation. Where each piece sits in the request is in `chat-turn-pipeline.md`; what
-may be stored where under Local, BYOK and Managed Cloud is owned by `trust-boundaries.md`.
+of a long conversation. One section covers what the local engine does on a device. Where each piece
+sits in the request is in `chat-turn-pipeline.md`; what may be stored where under Local, BYOK and
+Managed Cloud is owned by `trust-boundaries.md`; how a task runs is in `agent-runtime.md`.
+
+The agent memory, tool result and device sections and the known gaps were read against the code on
+2026-12-26. The rest was read on 2026-12-04.
 
 ## What owns what
 
@@ -71,8 +75,17 @@ may be stored where under Local, BYOK and Managed Cloud is owned by `trust-bound
    (`compaction_summary`, added by `apps/web/db/neon/0164_memory_policy_and_context_compaction.sql`).
    The summary is presented as a record of what was said, never as instructions, and is marked
    untrusted when the summarized span held tool results from outside the trust boundary.
+7. Inside a tool turn, before each further model call, the loop shortens old tool results when
+   together they grow too large (`trimToolResultHistoryKeepingReferences` in
+   `apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts`). The newest results stay whole. An
+   older one is replaced by a short note, and where the full text could be stored the note names a
+   reference the model can use to read it again. No message is removed, because a tool call without
+   its result would make the request invalid.
 
 ## Memory
+
+Memory and Search past chats are off until the person turns them on, separately in each workspace
+(`readUserMemoryCapabilities` in `apps/web/lib/services/managed-memory-context-service.ts`).
 
 Memories live in `user_memories`, owned by an account, optionally scoped to a workspace, a project
 or an agent, with a source (`web`, `mobile`, `desktop`, or `auto` for learned ones), an optional
@@ -89,12 +102,31 @@ prohibits, for a context class that may not generate memory, and for a write mar
 Local or BYOK turn, whose content belongs outside managed storage. A writer that names no trust
 mode is treated as Managed Cloud. Writers are the memory API routes,
 the model's memory tools, explicit memory commands, and the post-turn learner
-(`recordManagedAutoMemoryTurn`). The learner matches a pattern list against the turn and, when
-model extraction is switched on, adds a model pass that runs after the response through the
+(`recordManagedAutoMemoryTurn`). The learner matches a pattern list against the turn and, unless
+`AGI_MODEL_MEMORY_EXTRACTION` turns it off (it is on by default, D-2026-09-15-02), adds a model pass that runs after the response through the
 framework's `after` hook so it adds no latency to the answer. The model pass never runs on a turn
 whose text was withheld (temporary chat, memory off, the API surface) or on a zero-data-retention
 turn. Sweeps
 expire rows past their expiry and merge duplicates (`sweepExpiredMemories`, `consolidateMemories`).
+
+### Agent memory
+
+A person's agent can have a memory of its own. It uses the same `user_memories` table with the
+agent's ID, so the same write rules apply. The choices below work only while the account's Memory switch is
+on. With it off, an agent reads no memory of either kind.
+
+- **Reading.** In a conversation the agent owns, the turn reads that agent's memory. It adds the
+  account's memory too, unless the person switched that off for the agent; both are on at the start
+  (`agentMemoryChoice` in `apps/web/lib/services/managed-memory-context-service.ts`). With the agent's
+  memory off, neither is read. A chat with no agent never reads an agent's memory, and one agent never
+  reads another's.
+- **Control.** `apps/web/lib/services/agent-memory-service.ts`, behind
+  `apps/web/app/api/custom-agents/[id]/memory/route.ts`, lets the person list the entries, delete one
+  and delete all. Editing, pinning and sharing between agents are Planned
+  (`docs/specs/agi-agents/README.md`).
+- **Tests.** `apps/web/lib/services/__tests__/agent-memory-readers.test.ts`.
+
+### Account context for a Local turn
 
 A Local turn on a device can fetch the account's instructions, memory and project context through
 `apps/web/app/api/memory/local-context/route.ts`, a read-only route.
@@ -108,6 +140,24 @@ attempts (`RETRIEVAL_MAX_ATTEMPTS`). Search combines full-text rank over each ch
 with vector distance when a query embedding is available, and falls back to full text alone when it
 is not. Chat attachments are searched by keyword only. Past-chat recall uses the same search
 provider over the account's conversations.
+
+## On the device: the local engine
+
+The CLI, and the VS Code and Desktop coding sessions that run it, assemble context on the computer.
+
+- **Long conversations.** `crates/agiworkforce-agent-core/src/context.rs` estimates the size of the
+  history, corrects the estimate with what the provider last reported, and compacts before the window
+  is full. The host supplies the model that writes the summary, inside the session's privacy mode. If
+  none is available, a fixed method shortens the history instead. The summary is wrapped in a marker
+  that says it is untrusted history, never instructions.
+- **Instructions.** `apps/cli/src/memory.rs` loads the instruction files for the person, the project
+  and the folder.
+- **Learned memory.** `apps/cli/src/memory_pipeline.rs` works in two phases. It writes a short summary
+  when a session ends, then later merges summaries into one file for each privacy mode. A BYOK or
+  Managed Cloud session reads only its own mode's file. A Local session reads all three, because
+  nothing leaves the device. What was learned in a project is read only in that project.
+
+Mobile keeps a separate Local memory (`apps/mobile/src/features/memory/services/localMemoryWriter.ts`).
 
 ## Invariants and their guards
 
@@ -126,22 +176,22 @@ provider over the account's conversations.
 - `MEMORY-SENSITIVE-OFF-KEEPS-SAVED-01`: turning sensitive topics off stops new learning but keeps
   saved sensitive memories and still reads them into chats.
 - `WEB-CHAT-MEMORY-SETTING-SYNC-01`: turning memory off for one chat is stored only in that browser.
-- `WEB-SHARED-PROJECT-MEMORY-AND-UPLOAD-01`: whether project memory accepts members of a shared
-  project, not just its owner, is unverified.
 - Unconfirmed, no register row yet: because no caller marks a turn as inside a shared project,
   account memory and past chats (both `sensitivity: 'personal'` in
   `packages/contracts/context/src/context-source.ts`) are not excluded from a member's turn in a
   shared project. Confirming it needs a turn in a project shared with a second member and a look
   at its manifest.
-- `MEMORY-COMMANDS-CLI-01`, `MEMORY-COMMANDS-VSCODE-01`: those clients send no memory command, so
-  "Remember that" is passive learning there.
+- `MEMORY-COMMANDS-CLI-01`: the CLI never treats "Remember that" as a command, so it is passive
+  learning there. `MEMORY-COMMANDS-VSCODE-01`: VS Code does run it as a command, but its turns reach
+  the server labelled as the CLI, so the server does not know the command was already handled.
+- `CONNECTOR-OUTLOOK-DATA-TRAINING-MEMORY-01`: memory can save from Microsoft mail, file and Teams
+  data, which the rule for Google data prevents.
 - `WEB-RETRIEVAL-INDEX-BACKLOG-SINCE-2026-11-09-01`: documents that exhausted their retries during
   that window stay unindexed until their source changes or they are queued again.
-- `AUDIT-MEMORY-WRITE-GATE-TEXT-CREDIT-01`, `AUDIT-MEMORY-WRITE-CALLER-COVERAGE-01`,
-  `AUDIT-MEMORY-CONTENT-RETURN-SCAN-01`: the memory guards accept text that only names the gate,
+- `AUDIT-MEMORY-WRITE-CALLER-COVERAGE-01`, `AUDIT-MEMORY-CONTENT-RETURN-SCAN-01`: the memory guards
   let one caller exempt every store path, and miss content returned through `select *`.
 
 ## Not verified here
 
-Written from source at this commit. No turn was run to observe a manifest, and the ranking and
+Written from source. No turn was run to observe a manifest, and the ranking and
 budget numbers are left to the code that owns them.

@@ -3,10 +3,10 @@ id: chrome-extension
 title: The Chrome extension
 path: /chrome-extension
 category: surfaces
-tags: chrome, browser extension, browser companion, side panel, capture page, screenshot, tabs, browser automation, computer use
+tags: chrome, browser extension, browser companion, side panel, capture page, screenshot, tabs, browser automation, computer use, auto, ask first, permission mode, approvals
 platforms: chrome
-updated: 2026-12-10
-description: What the Chrome extension does, how it automates the browser and what to use without it.
+updated: 2026-12-26
+description: What the Chrome extension does, when it asks before it acts and what to use without it.
 scope: public
 ---
 
@@ -21,16 +21,45 @@ The Chrome extension, agiworkforce, is {{STATUS.chrome}}. Open the
 It opens AGI in a browser side panel next to the page you are reading, with a
 keyboard command to open the panel and another to capture the current page into
 the conversation. It holds access to every website from the moment you install
-it, and Chrome's site-access setting can still limit it. A site you block is
+it, and Chrome's site-access setting can still limit it. Before it reads or acts
+on a page, the panel asks once for your approval to work on websites. A bank,
+health or similar site asks separately. A site you block is
 never read or acted on.
 
-## Browser automation
+## Auto and Ask first
+
+The setting under the message box decides how often the extension asks while it
+works in your browser.
+
+- **Auto** is the default. It clicks, types and moves between pages without
+  asking, and stops to ask before the steps in the next section.
+- **Ask first** asks before every step that acts on a page. **Allow for this
+  task** on a question stops it asking about ordinary steps of that kind until
+  the task ends.
+
+## What Auto still asks before
+
+- Spending your money, including a cost that repeats each month.
+- Deleting or cancelling something of yours.
+- The final Submit, Send, Apply or Post.
+- Signing in, giving an app access or changing a permission.
+- Downloading a program. An ordinary document downloads without a question.
+- Any step on a bank, health, password manager or similar site.
+
+If your own message already asks for one of these steps, Auto does not ask
+again. "Fill it in and submit it" covers the final Submit. If you tell it to
+work without asking you, that covers every step above except a delete or
+spending money, including steps on a bank or health site. A delete needs you to
+ask for that delete, and spending money always asks. To keep the last step for
+yourself, write "fill it in but do not submit".
+
+The extension never places an order that costs you money, on any setting. It
+leaves that step, passwords, card numbers and one-time codes to you.
+
+## The browser command
 
 The composer's `/browser` command exists only on surfaces whose capabilities
-allow browser automation, which is what the extension provides. Anything that
-drives a page is a write action under the approval rules: on the default
-setting it asks before every action, and even on the read-only-auto setting it
-still asks, because driving a browser is not a read.
+allow browser automation, which is what the extension provides.
 
 ## Managed cloud from the extension
 

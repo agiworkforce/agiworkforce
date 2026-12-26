@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Product marketing
-Last updated: 2026-12-24
+Last updated: 2026-12-26
 
 What public copy, metadata, structured data and third-party listings may say, and the code that
 decides each fact. Read the value from its owner at the time of use. A number typed here would go
@@ -25,8 +25,11 @@ stale, so this page holds none except dates.
 Short description, for a directory or a profile:
 
 > AGI Workforce is an AI workspace for chat, research, projects and code. It runs models from
-> OpenAI, Anthropic, Google and other developers in one place. It is free to start in a browser,
-> and its command line also runs on your own API key or a local model.
+> OpenAI, Anthropic, Google and other developers in one place.
+
+Add "It is free to start in a browser" only after the Free entry gate passes
+([demo-readiness.md](../demo-readiness.md)). Add that the command line runs on a person's own API key or a local model only
+after blocker 14 closes and an answer from a local model is recorded.
 
 ## What a plan includes
 
@@ -43,13 +46,13 @@ The founder removed Basic on 2026-12-24 (D-2026-12-24-05). A list of plans names
 
 ## Where it runs
 
-| Fact                         | Say                                                                  | Owner                                       |
-| ---------------------------- | -------------------------------------------------------------------- | ------------------------------------------- |
-| Released apps                | Read the labels; never list six apps as available                    | `apps/web/lib/surface-status.ts`            |
-| Own API key                  | CLI and VS Code. The web, Chrome, desktop and phone apps take no key | `BYOK_SURFACES`                             |
-| Local models                 | Through Ollama or LM Studio in the CLI. The web app is cloud only    | `CLI_LOCAL_RUNTIMES`                        |
-| Connected apps               | Name only what the running deployment offers                         | `lib/connectors/offered-connector-names.ts` |
-| Single sign-on for a company | Coming soon                                                          | `ENTERPRISE_SSO_COMING_SOON_LABEL`          |
+| Fact                         | Say                                                                                                                                  | Owner                                       |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------- |
+| Released apps                | Read the labels; never list six apps as available                                                                                    | `apps/web/lib/surface-status.ts`            |
+| Own API key                  | CLI and VS Code. The web, Chrome, desktop and phone apps take no key. Not in public copy until blocker 14 closes                     | `BYOK_SURFACES`                             |
+| Local models                 | Through Ollama or LM Studio in the CLI. The web app is cloud only. Not in public copy until an answer from a local model is recorded | `CLI_LOCAL_RUNTIMES`                        |
+| Connected apps               | Name only what the running deployment offers                                                                                         | `lib/connectors/offered-connector-names.ts` |
+| Single sign-on for a company | Coming soon                                                                                                                          | `ENTERPRISE_SSO_COMING_SOON_LABEL`          |
 
 ## Never claim
 

@@ -193,7 +193,7 @@ From reading the code. Not a test result.
 | store | web settings store | `apps/web/shared/stores/web-settings-store.ts` | dictationEnabled setting (default true) |
 | other | desktop voice hotkey | `apps/desktop/electron/voiceDictation.ts` | Global shortcut raises a window, focuses the composer and sends the toggle event |
 | hook | use-desktop-voice-hotkey | `apps/web/features/desktop-host/hooks/use-desktop-voice-hotkey.ts` | Web code receives the shell's shortcut and window-hidden events |
-| other | dictationElsewhere | `apps/desktop/electron/dictationElsewhere.ts` | Dictate into the focused app of another program, with guards |
+| other | dictationElsewhere | apps/desktop/electron/dictationElsewhere.ts (not found) (not found) | Dictate into the focused app of another program, with guards |
 | component | VoiceInputButton (mobile) | `apps/mobile/src/features/voice/components/VoiceInputButton.tsx` | Tap and hold-to-talk mic with state machine, ring animation and intro sheet |
 | service | voiceInput (mobile) | `apps/mobile/src/features/voice/services/voiceInput.ts` | On-device recognition via expo-speech-recognition, 60 s cap, locale checks, errors |
 | component | ChatInput (mobile) | `apps/mobile/src/features/chat/components/ChatInput.tsx` | Composer UI while dictating, merge of transcript, failure alert, cancel |
