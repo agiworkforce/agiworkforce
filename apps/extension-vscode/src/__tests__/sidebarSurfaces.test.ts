@@ -96,7 +96,7 @@ describe('the overflow menu', () => {
 describe('surface rows', () => {
   it('carries the tree item label, description and inline actions into the pick', () => {
     const item = new vscode.TreeItem('Migrate the ledger');
-    item.description = 'Running · updated 2m ago';
+    item.description = 'Running, updated 2m ago';
     item.tooltip = 'Waiting for approval\nrun_command';
     item.iconPath = new vscode.ThemeIcon('cloud');
     item.contextValue = 'cloudRunPendingApproval';
@@ -104,8 +104,8 @@ describe('surface rows', () => {
     const [row] = buildSurfaceRows([item], CLOUD_TASK_ROW_ACTIONS);
 
     expect(row?.label).toBe('$(cloud) Migrate the ledger');
-    expect(row?.description).toBe('Running · updated 2m ago');
-    expect(row?.detail).toBe('Waiting for approval · run_command');
+    expect(row?.description).toBe('Running, updated 2m ago');
+    expect(row?.detail).toBe('Waiting for approval, run_command');
     expect(row?.buttons).toHaveLength(2);
   });
 

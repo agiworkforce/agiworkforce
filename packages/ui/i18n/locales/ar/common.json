@@ -358,8 +358,8 @@
     "notifications": "الإشعارات",
     "helpAndAbout": "المساعدة وحول التطبيق",
     "usageRemaining": "الاستخدام المتبقي",
-    "usageRemainingValue": "الاستخدام المتبقي · {{value}}",
-    "usageRemainingChecking": "الاستخدام المتبقي · جارٍ التحقق…",
-    "usageRemainingUnavailable": "الاستخدام المتبقي · غير متاح"
+    "usageRemainingValue": "الاستخدام المتبقي، {{value}}",
+    "usageRemainingChecking": "الاستخدام المتبقي، جارٍ التحقق…",
+    "usageRemainingUnavailable": "الاستخدام المتبقي، غير متاح"
   }
 }

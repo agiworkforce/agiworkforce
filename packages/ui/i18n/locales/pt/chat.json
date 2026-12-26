@@ -190,7 +190,7 @@
     "noProjectsYet": "Ainda não há projetos",
     "project": "Projeto",
     "projectOrFolder": "Projeto ou pasta",
-    "queueHint": "Mensagem na fila · será enviada quando a resposta atual terminar",
+    "queueHint": "Mensagem na fila, será enviada quando a resposta atual terminar",
     "queueMessage": "Adicionar mensagem à fila",
     "searchProjects": "Buscar projetos",
     "selectModelToStart": "Selecione um modelo para começar",
@@ -661,7 +661,7 @@
     "public": "Qualquer pessoa com o link",
     "workspace": "Todos neste espaço de trabalho ({{count}})",
     "workspaceNotice": "Somente membros do seu espaço de trabalho podem abrir o link, e apenas com a sessão iniciada. Mais ninguém pode, com ou sem o link.",
-    "createWorkspace": "Compartilhar com o espaço de trabalho · {{expiry}}",
+    "createWorkspace": "Compartilhar com o espaço de trabalho, {{expiry}}",
     "publicLinksOff": "Seu espaço de trabalho desativou os links públicos. Você ainda pode compartilhar este chat com seu espaço de trabalho.",
     "createWorkspaceFailed": "Não foi possível compartilhar este chat com seu espaço de trabalho."
   },

@@ -85,7 +85,7 @@ describe('what @ offers in the composer', () => {
         label: expect.stringContaining('resolveTierSync'),
       },
     ]);
-    expect(targets[0]?.label).toContain('src/tier.ts · lines 12-20');
+    expect(targets[0]?.label).toContain('src/tier.ts, lines 12-20');
     expect(vi.mocked(vscode.commands.executeCommand).mock.calls[0]).toEqual([
       'vscode.executeWorkspaceSymbolProvider',
       'resolveTier',
@@ -103,7 +103,7 @@ describe('what @ offers in the composer', () => {
 
     const targets = await searchMentionTargets('comp');
 
-    expect(targets).toEqual([{ path: 'src/components/', label: 'src/components/ · folder' }]);
+    expect(targets).toEqual([{ path: 'src/components/', label: 'src/components/, folder' }]);
   });
 
   it('withholds a folder whose files git ignores', async () => {
@@ -130,7 +130,7 @@ describe('what @ offers in the composer', () => {
         : [],
     );
 
-    expect(await searchMentionTargets('odd')).toEqual([{ path: 'odd/', label: 'odd/ · folder' }]);
+    expect(await searchMentionTargets('odd')).toEqual([{ path: 'odd/', label: 'odd/, folder' }]);
   });
 
   it('matches regardless of case and never reads the query as glob syntax', async () => {

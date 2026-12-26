@@ -2624,7 +2624,7 @@ ${capabilityTabs}
             name.textContent = row.label;
             var description = document.createElement('span');
             description.className = 'setting-description';
-            description.textContent = row.reset ? row.usage + ' · ' + row.reset : row.usage;
+            description.textContent = row.reset ? row.usage + ', ' + row.reset : row.usage;
             copy.appendChild(name);
             copy.appendChild(description);
             var progress = document.createElement('div');
@@ -2653,7 +2653,7 @@ ${capabilityTabs}
           if (!credits) return;
           document.getElementById('planCreditsLabel').textContent = credits.label;
           document.getElementById('planCreditsCopy').textContent =
-            credits.balance + ' · ' + credits.spendability;
+            credits.balance + ', ' + credits.spendability;
           document.getElementById('planCreditsButton').textContent = credits.topUpLabel;
         }
 
@@ -2671,7 +2671,7 @@ ${capabilityTabs}
             label.textContent = row.label;
             var value = document.createElement('span');
             value.className = 'usage-history-value';
-            value.textContent = row.credits ? row.credits + ' · ' + row.requests : row.requests;
+            value.textContent = row.credits ? row.credits + ', ' + row.requests : row.requests;
             item.appendChild(label);
             item.appendChild(value);
             list.appendChild(item);
@@ -2790,7 +2790,7 @@ ${capabilityTabs}
           }
           if (tierSourceEl) {
             tierSourceEl.textContent = connected && identity
-              ? identity.displayName + (identity.email ? ' · ' + identity.email : '')
+              ? identity.displayName + (identity.email ? ', ' + identity.email : '')
               : connected
                 ? 'Your editor session is active, but account details are temporarily unavailable.'
                 : accountAuthStatus === 'expired'
@@ -2809,7 +2809,7 @@ ${capabilityTabs}
           if (planUsageCopy && tierInfo && typeof tierInfo.usagePercentage === 'number') {
             var used = Math.max(0, Math.min(100, Math.round(tierInfo.usagePercentage)));
             var resetCopy = tierInfo.resetsAt
-              ? ' · resets ' + new Date(tierInfo.resetsAt).toLocaleDateString()
+              ? ', resets ' + new Date(tierInfo.resetsAt).toLocaleDateString()
               : '';
             planUsageCopy.textContent = used + '% used' + resetCopy;
             if (planUsageProgress) {
@@ -2901,8 +2901,8 @@ ${capabilityTabs}
             signOutButton.hidden = true;
           } else if (connected) {
             accountStatus.textContent = identity
-              ? identity.displayName + ' · ' + identity.planName + ' plan'
-              : 'Connected to AGI Cloud · account details unavailable';
+              ? identity.displayName + ', ' + identity.planName + ' plan'
+              : 'Connected to AGI Cloud, account details unavailable';
             signInButton.textContent = 'Sign in';
             signInButton.hidden = true;
             signOutButton.hidden = false;
@@ -2962,7 +2962,7 @@ ${capabilityTabs}
               name.textContent = source.fileName || 'Instruction file';
               var detail = document.createElement('span');
               detail.textContent =
-                (source.truncated ? 'Preview truncated · ' : '') + (source.path || '');
+                (source.truncated ? 'Preview truncated, ' : '') + (source.path || '');
               item.appendChild(name);
               item.appendChild(detail);
               instructionSources.appendChild(item);

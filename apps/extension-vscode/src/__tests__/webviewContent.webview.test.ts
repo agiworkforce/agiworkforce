@@ -167,7 +167,7 @@ describe('getWebviewContent, structural smoke', () => {
     expect(doc.querySelector('#effortChip')).toBeNull();
     expect(scriptBody).toContain('function renderModelPill()');
     expect(scriptBody).toContain('function renderControlsSummary()');
-    expect(scriptBody).toContain("currentModelLabel + ' · ' + effortShort");
+    expect(scriptBody).toContain("currentModelLabel + ', ' + effortShort");
     expect(scriptBody).toContain("'Controls: ' + mode + ' mode'");
   });
 
@@ -226,7 +226,7 @@ describe('getWebviewContent, structural smoke', () => {
     expect(scriptBody).toContain('activeAccountIdentity.displayName');
     expect(scriptBody).toContain('activeAccountIdentity.email');
     expect(scriptBody).toContain('activeAccountIdentity.planName');
-    expect(scriptBody).toContain("' · Account: ' + activeAccountIdentity.displayName");
+    expect(scriptBody).toContain("', Account: ' + activeAccountIdentity.displayName");
     expect(scriptBody).toContain("' (not used for provider billing)'");
   });
 

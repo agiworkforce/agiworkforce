@@ -190,7 +190,7 @@
     "noProjectsYet": "Noch keine Projekte",
     "project": "Projekt",
     "projectOrFolder": "Projekt oder Ordner",
-    "queueHint": "Nachricht in Warteschlange · wird nach Abschluss der aktuellen Antwort gesendet",
+    "queueHint": "Nachricht in Warteschlange, wird nach Abschluss der aktuellen Antwort gesendet",
     "queueMessage": "Nachricht zur Warteschlange hinzufügen",
     "searchProjects": "Projekte durchsuchen",
     "selectModelToStart": "Wähle ein Modell, um zu starten",
@@ -661,7 +661,7 @@
     "public": "Alle mit dem Link",
     "workspace": "Alle in diesem Workspace ({{count}})",
     "workspaceNotice": "Nur Mitglieder deines Workspace können den Link öffnen, und nur, wenn sie angemeldet sind. Niemand sonst kann es, ob mit Link oder ohne.",
-    "createWorkspace": "Mit dem Workspace teilen · {{expiry}}",
+    "createWorkspace": "Mit dem Workspace teilen, {{expiry}}",
     "publicLinksOff": "Dein Workspace hat öffentliche Links deaktiviert. Du kannst diesen Chat trotzdem mit deinem Workspace teilen.",
     "createWorkspaceFailed": "Dieser Chat konnte nicht mit deinem Workspace geteilt werden."
   },

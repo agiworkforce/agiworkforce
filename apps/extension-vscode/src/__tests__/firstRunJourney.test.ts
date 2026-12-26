@@ -32,12 +32,12 @@ describe('status-bar picker on-device models', () => {
     expect(items.slice(separator + 1, separator + 3)).toEqual([
       {
         label: '$(home) org/fixture-local-chat',
-        description: 'LM Studio · On device',
+        description: 'LM Studio, On device',
         modelId: 'org/fixture-local-chat',
       },
       {
         label: `$(home) ${SYNTHETIC_LOCAL_MODEL_ID}`,
-        description: 'Ollama · On device',
+        description: 'Ollama, On device',
         modelId: SYNTHETIC_LOCAL_MODEL_ID,
       },
     ]);
@@ -93,7 +93,7 @@ describe('@agi participant boundary line', () => {
 
   it('names Managed Cloud for a managed session, whatever VS Code calls the session', () => {
     expect(describeParticipantBoundary({ model: managedModel.id, trustMode: 'managed' })).toMatch(
-      / · AGI Managed Cloud\. Prompts run on AGI servers under your plan\.$/u,
+      /, AGI Managed Cloud\. Prompts run on AGI servers under your plan\.$/u,
     );
   });
 
@@ -104,7 +104,7 @@ describe('@agi participant boundary line', () => {
         provider: 'lmstudio',
         trustMode: 'local',
       }),
-    ).toBe(`${SYNTHETIC_LOCAL_MODEL_ID} · On this device. Nothing leaves this machine.`);
+    ).toBe(`${SYNTHETIC_LOCAL_MODEL_ID}, On this device. Nothing leaves this machine.`);
   });
 
   it('names the provider whose key a your-key session uses', () => {
@@ -114,7 +114,7 @@ describe('@agi participant boundary line', () => {
         provider: 'anthropic',
         trustMode: 'byok',
       }),
-    ).toMatch(/ · Your Anthropic key\. Prompts go straight to Anthropic\.$/u);
+    ).toMatch(/, Your Anthropic key\. Prompts go straight to Anthropic\.$/u);
   });
 
   it('maps a catalog model to the key-list provider id', () => {

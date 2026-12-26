@@ -83,7 +83,7 @@ suite('AGI Code cloud tasks', () => {
       const item = (await provider.getChildren(group))[0];
       assert.ok(item instanceof CloudRunTreeItem, 'the view must render the run as a tree item');
       assert.strictEqual(item.label, 'Migrate the billing ledger');
-      assert.strictEqual(item.description, 'Running · updated 2m ago · quiet 1m');
+      assert.strictEqual(item.description, 'Running, updated 2m ago, quiet 1m');
       assert.strictEqual(item.contextValue, 'cloudRunPendingApproval');
       assert.deepStrictEqual(item.command?.arguments, [RUN.id]);
 

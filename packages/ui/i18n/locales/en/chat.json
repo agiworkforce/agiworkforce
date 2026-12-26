@@ -190,7 +190,7 @@
     "noProjectsYet": "No projects yet",
     "project": "Project",
     "projectOrFolder": "Project or folder",
-    "queueHint": "Queue message · will send after the current response finishes",
+    "queueHint": "Queue message, will send after the current response finishes",
     "queueMessage": "Add message to queue",
     "searchProjects": "Search projects",
     "selectModelToStart": "Select a model to start",
@@ -661,7 +661,7 @@
     "public": "Anyone with the link",
     "workspace": "Everyone in this workspace ({{count}})",
     "workspaceNotice": "Only members of your workspace can open the link, and only while signed in. Nobody else can, link or not.",
-    "createWorkspace": "Share with workspace · {{expiry}}",
+    "createWorkspace": "Share with workspace, {{expiry}}",
     "publicLinksOff": "Your workspace has turned off public links. You can still share this chat with your workspace.",
     "createWorkspaceFailed": "Could not share this chat with your workspace."
   },

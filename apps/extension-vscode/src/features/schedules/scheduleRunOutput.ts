@@ -30,7 +30,7 @@ export class ScheduleRunOutputProvider
     if (output === undefined) return;
     this.contents.set(
       run.id,
-      `# ${scheduleTitle(task)}\n\n${scheduleRunLabel(run)} · ${scheduleRunDetail(run)}\n\n${output}\n`,
+      `# ${scheduleTitle(task)}\n\n${scheduleRunLabel(run)}, ${scheduleRunDetail(run)}\n\n${output}\n`,
     );
     const name = `${scheduleTitle(task)} ${run.startedAt.slice(0, 10)}`.replace(/[\\/]/gu, '-');
     const document = await vscode.workspace.openTextDocument(

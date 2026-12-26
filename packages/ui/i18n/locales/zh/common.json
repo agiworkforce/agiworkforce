@@ -242,8 +242,8 @@
     "notifications": "通知",
     "helpAndAbout": "帮助与关于",
     "usageRemaining": "剩余用量",
-    "usageRemainingValue": "剩余用量 · {{value}}",
-    "usageRemainingChecking": "剩余用量 · 正在检查…",
-    "usageRemainingUnavailable": "剩余用量 · 不可用"
+    "usageRemainingValue": "剩余用量，{{value}}",
+    "usageRemainingChecking": "剩余用量，正在检查…",
+    "usageRemainingUnavailable": "剩余用量，不可用"
   }
 }

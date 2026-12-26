@@ -157,7 +157,7 @@ describe('header boundary before any key exists', () => {
       payload: { trustMode: 'byok', provider: 'Anthropic', keyStatus: 'checking' },
     });
     deliver({ type: 'sessionKeyStatus', payload: { status: 'configured' } });
-    expect(chip()).toMatchObject({ text: 'Your key · Anthropic', boundary: 'byok', shown: true });
+    expect(chip()).toMatchObject({ text: 'Your key, Anthropic', boundary: 'byok', shown: true });
     const composerSignIn = document.getElementById('composerStatusSignIn') as HTMLButtonElement;
     expect(composerSignIn.hidden).toBe(true);
   });
@@ -191,7 +191,7 @@ describe('account and plan in the header', () => {
     expect(document.getElementById('headerAccountLabel')?.textContent).toBe('Enterprise');
     expect(document.getElementById('headerAccountAvatar')?.textContent).toBe('QR');
     expect(button.getAttribute('aria-label')).toBe(
-      'Signed in as QA Reviewer (qa@example.test) · Enterprise plan. Open account and usage.',
+      'Signed in as QA Reviewer (qa@example.test), Enterprise plan. Open account and usage.',
     );
     button.click();
     expect(post).toHaveBeenCalledWith(

@@ -190,7 +190,7 @@
     "noProjectsYet": "Aucun projet pour l'instant",
     "project": "Projet",
     "projectOrFolder": "Projet ou dossier",
-    "queueHint": "Message mis en file d'attente · sera envoyé une fois la réponse actuelle terminée",
+    "queueHint": "Message mis en file d'attente, sera envoyé une fois la réponse actuelle terminée",
     "queueMessage": "Ajouter le message à la file d'attente",
     "searchProjects": "Rechercher des projets",
     "selectModelToStart": "Sélectionnez un modèle pour commencer",
@@ -661,7 +661,7 @@
     "public": "Toute personne disposant du lien",
     "workspace": "Tout le monde dans cet espace de travail ({{count}})",
     "workspaceNotice": "Seuls les membres de votre espace de travail peuvent ouvrir le lien, et uniquement une fois connectés. Personne d’autre ne le peut, avec ou sans le lien.",
-    "createWorkspace": "Partager avec l’espace de travail · {{expiry}}",
+    "createWorkspace": "Partager avec l’espace de travail, {{expiry}}",
     "publicLinksOff": "Votre espace de travail a désactivé les liens publics. Vous pouvez quand même partager ce chat avec votre espace de travail.",
     "createWorkspaceFailed": "Impossible de partager ce chat avec votre espace de travail."
   },

@@ -188,7 +188,7 @@
     "noProjectsYet": "まだプロジェクトがありません",
     "project": "プロジェクト",
     "projectOrFolder": "プロジェクトまたはフォルダ",
-    "queueHint": "メッセージをキューに追加 · 現在の応答が完了次第送信されます",
+    "queueHint": "メッセージをキューに追加、現在の応答が完了次第送信されます",
     "queueMessage": "メッセージをキューに追加",
     "searchProjects": "プロジェクトを検索",
     "selectModelToStart": "開始するモデルを選択",
@@ -659,7 +659,7 @@
     "public": "リンクを知っている全員",
     "workspace": "このワークスペースの全員 ({{count}})",
     "workspaceNotice": "リンクを開けるのはワークスペースのメンバーのみで、サインインしている場合に限ります。リンクの有無にかかわらず、ほかの人は開けません。",
-    "createWorkspace": "ワークスペースと共有 · {{expiry}}",
+    "createWorkspace": "ワークスペースと共有、{{expiry}}",
     "publicLinksOff": "ワークスペースで公開リンクがオフになっています。このチャットはワークスペースと共有できます。",
     "createWorkspaceFailed": "このチャットをワークスペースと共有できませんでした。"
   },

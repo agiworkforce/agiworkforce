@@ -261,22 +261,24 @@ export function getWebviewContent(
       /* Host theme first; AGI tokens are complete fallbacks for compatible IDEs. */
       ${cssVarsToString(agiVsCodeCssVars)}
       --bg-base: var(--vscode-sideBar-background, var(--agi-vscode-bg));
-      --bg-elevated: var(--vscode-sideBarSectionHeader-background, var(--vscode-editorWidget-background, var(--agi-vscode-surface)));
-      --bg-overlay: var(--vscode-dropdown-background, var(--agi-vscode-overlay));
-      --bg-popover: var(--bg-elevated);
+      /* Boxes are solid steps up from the panel's own ground. The host colours made for section headers
+         are see-through in several themes, so a card or menu painted with them let the chat show through. */
+      --bg-elevated: color-mix(in srgb, var(--vscode-foreground, var(--agi-vscode-text)) 5%, var(--bg-base));
+      --bg-overlay: color-mix(in srgb, var(--vscode-foreground, var(--agi-vscode-text)) 10%, var(--bg-base));
+      --bg-control-hover: color-mix(in srgb, var(--vscode-foreground, var(--agi-vscode-text)) 16%, var(--bg-base));
+      --bg-popover: var(--vscode-editorWidget-background, var(--agi-vscode-surface));
       --accent-teal: var(--vscode-button-background, var(--agi-vscode-button));
       --accent-terra: var(--agi-vscode-terra);
       --accent-terra-foreground: var(--agi-vscode-button-text);
       --text-primary: var(--vscode-foreground, var(--agi-vscode-text));
       --text-secondary: var(--vscode-descriptionForeground, var(--agi-vscode-text-muted));
-      --border: var(--vscode-panel-border, var(--vscode-widget-border, var(--agi-vscode-border)));
-      /* The edge of a control a person can press or type into. --border is a
-         divider: in Dark Modern it sits at 1.3:1 against the sidebar, which made
-         outlined buttons read as disabled. Mixed from the secondary text colour
-         against the sidebar, this clears 3:1 in Dark Modern, Dark 2026 and
-         Light Modern (measured 4.6, 3.8 and 5.9); a high contrast theme's own
-         contrastBorder wins. */
-      --control-border: var(--vscode-contrastBorder, color-mix(in srgb, var(--text-secondary) 80%, var(--bg-base)));
+      /* One soft hairline for boxes and lists. Controls carry their own solid fill and no outline; a high
+         contrast theme's contrastBorder draws every edge. */
+      --edge: var(--vscode-contrastBorder, color-mix(in srgb, var(--text-primary) 12%, var(--bg-base)));
+      --border: var(--edge);
+      --control-border: var(--vscode-contrastBorder, transparent);
+      /* A field being typed in firms up its edge a little; the caret says where the typing goes. */
+      --field-edge-active: var(--vscode-contrastActiveBorder, color-mix(in srgb, var(--text-primary) 24%, var(--bg-base)));
       --button-text: var(--vscode-button-foreground, var(--agi-vscode-button-text));
       --hover: var(--vscode-list-hoverBackground, var(--agi-vscode-hover));
       --success: var(--vscode-testing-iconPassed, var(--agi-vscode-success));
@@ -392,7 +394,7 @@ export function getWebviewContent(
       border-radius: var(--corner-pill);
       color: var(--text-secondary);
       background: var(--bg-overlay);
-      border: 1px solid var(--border);
+      border: 1px solid var(--control-border);
       white-space: nowrap;
       min-width: 0;
       max-width: min(190px, 52vw);
@@ -418,11 +420,6 @@ export function getWebviewContent(
     }
     .session-identity[data-boundary='cloud'] .session-identity-dot {
       background: var(--link);
-    }
-    .session-identity[data-boundary='cloud'] {
-      color: var(--link);
-      border-color: color-mix(in srgb, var(--link) 45%, transparent);
-      background: color-mix(in srgb, var(--link) 12%, transparent);
     }
     .session-identity[data-boundary='none'] .session-identity-dot {
       background: var(--text-secondary);
@@ -457,7 +454,7 @@ export function getWebviewContent(
       padding: 0 8px 0 5px;
       border: 1px solid var(--control-border);
       border-radius: var(--corner-pill);
-      background: transparent;
+      background: var(--bg-overlay);
       color: var(--text-primary);
       cursor: pointer;
       font: inherit;
@@ -468,7 +465,7 @@ export function getWebviewContent(
     }
     .header-account[hidden] { display: none; }
     .header-account:not([data-state='signed-in']) { padding-inline-start: 8px; }
-    .header-account:hover { background: var(--hover); }
+    .header-account:hover { background: var(--bg-control-hover); }
     .header-account:focus-visible {
       outline: 1px solid var(--vscode-focusBorder, var(--accent-teal));
       outline-offset: 1px;
@@ -516,20 +513,20 @@ export function getWebviewContent(
 
     .runtime-status {
       margin: 8px 10px 0;
-      padding: 10px;
+      padding: 12px;
       /* VS Code input-validation tokens are designed for a thin input popup,
        * not a persistent sidebar card. Some host themes pair a saturated
        * yellow foreground with a pale green validation background, which made
        * this first-run blocker both visually loud and difficult to read. Keep
        * the host warning hue, but build the card on the normal sidebar surface
        * and use the regular foreground for explanatory copy. */
-      border: 1px solid color-mix(in srgb, var(--warning) 42%, var(--border));
+      border: 1px solid var(--edge);
       border-radius: var(--corner-field);
-      background: color-mix(in srgb, var(--warning) 10%, var(--bg-elevated));
+      background: var(--bg-elevated);
       color: var(--text-primary);
       display: none;
       flex-direction: column;
-      gap: 5px;
+      gap: 6px;
       font-size: var(--type-caption-size);
       line-height: var(--type-caption-height);
     }
@@ -568,13 +565,13 @@ export function getWebviewContent(
 
     /* The refused-account notice stands where the composer was. */
     .account-notice {
-      padding: 10px;
-      border: 1px solid color-mix(in srgb, var(--warning) 42%, var(--border));
+      padding: 12px;
+      border: 1px solid var(--edge);
       border-radius: var(--corner-field);
-      background: color-mix(in srgb, var(--warning) 10%, var(--bg-elevated));
+      background: var(--bg-elevated);
       color: var(--text-primary);
       flex-direction: column;
-      gap: 5px;
+      gap: 6px;
       font-size: var(--type-caption-size);
       line-height: var(--type-caption-height);
     }
@@ -638,9 +635,9 @@ export function getWebviewContent(
     .empty-state-way {
       min-height: var(--control-lg);
       padding: 0 12px;
-      border: 1px solid var(--border);
+      border: 1px solid var(--control-border);
       border-radius: var(--corner-control);
-      background: transparent;
+      background: var(--bg-overlay);
       color: var(--text-primary);
       cursor: pointer;
       font: inherit;
@@ -827,9 +824,9 @@ export function getWebviewContent(
       max-width: 85%;
       align-self: flex-end;
       color: var(--text-primary);
-      border: 1px solid var(--border);
+      border: 1px solid var(--vscode-contrastBorder, transparent);
+      border-radius: var(--corner-surface);
     }
-    .message.user[data-delivery-state] { border-style: dashed; }
     .message.user[data-delivery-state]::after {
       display: block;
       margin-top: 3px;
@@ -852,12 +849,13 @@ export function getWebviewContent(
       gap: 4px;
       max-width: 100%;
       padding: 1px 6px;
-      border: 1px solid var(--border);
+      border: 1px solid var(--control-border);
       border-radius: var(--corner-pill);
       color: var(--text-secondary);
       font-size: var(--type-caption-size);
       line-height: var(--type-caption-height);
       overflow-wrap: anywhere;
+      background: var(--bg-control-hover);
     }
     .sent-context {
       margin-top: 6px;
@@ -887,9 +885,6 @@ export function getWebviewContent(
     }
     .message.user[data-delivery-state='running']::after { content: 'Running'; }
     .message.user[data-delivery-state='steered']::after { content: 'Steered'; }
-    .message.user[data-delivery-state='failed'] {
-      border-color: var(--error-border);
-    }
     .message.user[data-delivery-state='failed']::after {
       content: 'Not sent';
       color: var(--error);
@@ -1011,15 +1006,14 @@ export function getWebviewContent(
        fill behind a paragraph of prose does not. */
     .message.error {
       background: var(--bg-elevated);
-      border: 1px solid var(--error-border);
+      border: 1px solid var(--edge);
       color: var(--text-primary);
       align-self: stretch;
       display: grid;
       gap: 8px;
+      border-radius: var(--corner-surface);
+      padding: 12px;
     }
-    /* A refusal before anything was sent is information, not a failure. */
-    .message.error.notice { border-color: var(--border); }
-    .message.error.notice .error-retry { border-color: var(--border); }
     .error-headline {
       color: var(--text-primary);
       font-size: var(--type-body-small-size);
@@ -1038,18 +1032,18 @@ export function getWebviewContent(
       align-items: center;
     }
     .error-retry {
-      height: var(--control-sm);
-      padding: 0 10px;
-      border: 1px solid var(--error-border);
-      border-radius: var(--corner-pill);
-      background: transparent;
+      height: var(--control-md);
+      padding: 0 12px;
+      border: 1px solid var(--control-border);
+      border-radius: var(--corner-control);
+      background: var(--bg-overlay);
       color: var(--text-primary);
       cursor: pointer;
       font: inherit;
       font-size: var(--type-label-size);
       line-height: var(--type-label-height);
     }
-    .error-retry:hover { background: var(--hover); }
+    .error-retry:hover { background: var(--bg-control-hover); }
     .error-details {
       flex: 1 1 100%;
       min-width: 0;
@@ -1072,7 +1066,8 @@ export function getWebviewContent(
       text-align: left;
     }
     .error-details-toggle:hover { background: var(--hover); color: var(--text-primary); }
-    .error-details-toggle__chevron { font-size: 9px; }
+    .error-details-toggle__chevron { font-size: 14px; transition: transform var(--duration-quick) var(--curve-standard); }
+    .error-details-toggle[aria-expanded='true'] .error-details-toggle__chevron { transform: rotate(90deg); }
     .error-detail-text {
       margin-top: 6px;
       max-height: 180px;
@@ -1089,10 +1084,10 @@ export function getWebviewContent(
        or in a row depending on how long the message is, so the same prompt did
        not look the same twice. */
     .approval-card {
-      border: 1px solid var(--warning-border);
+      border: 1px solid var(--edge);
       border-radius: var(--corner-surface);
       background: var(--bg-elevated);
-      padding: 12px;
+      padding: 14px;
       margin-bottom: 8px;
       flex-shrink: 0;
     }
@@ -1105,7 +1100,7 @@ export function getWebviewContent(
       line-height: var(--type-label-height);
       font-weight: 600;
     }
-    .approval-card__head .codicon { font-size: 14px; }
+    .approval-card__head .codicon { font-size: 16px; color: var(--warning); }
     .approval-card__summary {
       margin-top: 6px;
       color: var(--text-primary);
@@ -1123,17 +1118,18 @@ export function getWebviewContent(
     }
     .approval-card__risk {
       padding: 1px 8px;
-      border: 1px solid var(--border);
+      border: 1px solid var(--control-border);
       border-radius: var(--corner-pill);
       color: var(--text-secondary);
+      background: var(--bg-overlay);
     }
-    .approval-card__risk--medium { color: var(--warning); border-color: var(--warning-border); }
-    .approval-card__risk--high { color: var(--error); border-color: var(--error-border); }
+    .approval-card__risk--medium { color: var(--warning); }
+    .approval-card__risk--high { color: var(--error); }
     .approval-card__undo { color: var(--text-secondary); }
     .approval-card__detail {
       margin: 8px 0 0;
       padding: 8px 10px;
-      border: 1px solid var(--border);
+      border: 1px solid var(--vscode-contrastBorder, transparent);
       border-radius: var(--corner-control);
       background: var(--bg-overlay);
       color: var(--text-primary);
@@ -1163,7 +1159,7 @@ export function getWebviewContent(
       margin-top: 8px;
       padding: 5px 8px;
       background: var(--vscode-input-background, var(--bg-elevated));
-      border: 1px solid var(--control-border);
+      border: 1px solid var(--edge);
       border-radius: var(--corner-field);
       color: var(--vscode-input-foreground, var(--text-primary));
       font: inherit;
@@ -1174,19 +1170,21 @@ export function getWebviewContent(
       min-height: var(--control-md);
       padding: 0 12px;
       border: 1px solid var(--control-border);
-      border-radius: var(--corner-pill);
-      background: transparent;
+      border-radius: var(--corner-control);
+      background: var(--bg-overlay);
       color: var(--text-primary);
       cursor: pointer;
       font: inherit;
       font-size: var(--type-label-size);
       line-height: var(--type-label-height);
     }
-    .approval-card__action:hover { background: var(--hover); }
+    .approval-card__action:hover { background: var(--bg-control-hover); }
+    .approval-card__action[data-placed-focus]:focus-visible { outline: 1px solid transparent; }
     .approval-card__guidance::placeholder { color: var(--text-secondary); }
     .approval-card__guidance:focus-visible {
-      outline: 1px solid var(--vscode-focusBorder, var(--accent-teal));
+      outline: 1px solid transparent;
       outline-offset: -1px;
+      border-color: var(--field-edge-active);
     }
     .question-options {
       display: grid;
@@ -1197,7 +1195,7 @@ export function getWebviewContent(
     .question-option {
       min-width: 0;
       padding: 8px;
-      border: 1px solid var(--border);
+      border: 1px solid var(--edge);
       border-radius: var(--corner-control);
     }
     .question-option .approval-card__action {
@@ -1233,7 +1231,7 @@ export function getWebviewContent(
       background: var(--accent-teal);
       color: var(--agi-vscode-button-text);
     }
-    .approval-card__action--danger { color: var(--error); border-color: var(--error-border); }
+    .approval-card__action--danger { color: var(--error); }
     .approval-card__not-sent {
       margin-top: 10px;
       color: var(--error);
@@ -1296,8 +1294,8 @@ export function getWebviewContent(
 
     /* Outer rounded composer card */
     .composer-card {
-      background: var(--vscode-input-background, var(--bg-elevated));
-      border: 1px solid var(--vscode-input-border, var(--border));
+      background: var(--vscode-input-background, var(--bg-overlay));
+      border: 1px solid var(--vscode-contrastBorder, var(--edge));
       border-radius: var(--corner-overlay);
       position: relative;
       display: flex;
@@ -1417,8 +1415,8 @@ export function getWebviewContent(
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    /* A flex item drops the leading space of " · medium"; pre keeps it. */
-    .model-pill-effort { flex-shrink: 0; white-space: pre; }
+    /* A flex item drops the leading space of " medium"; pre keeps it. */
+    .model-pill-effort { flex-shrink: 0; white-space: pre; color: var(--text-secondary); }
     .model-pill:hover,
     .model-pill[aria-expanded="true"] { background: var(--hover); color: var(--text-primary); }
 
@@ -1439,14 +1437,15 @@ export function getWebviewContent(
     }
     #sendBtn:hover:not(:disabled) { background: var(--vscode-button-hoverBackground, var(--accent-teal)); }
     #sendBtn:disabled {
-      background: color-mix(in srgb, var(--text-secondary) 28%, transparent);
+      background: var(--bg-control-hover);
       color: var(--text-secondary);
       cursor: not-allowed;
     }
     #sendBtn::before {
-      content: '↑';
-      font-size: 14px;
-      font-weight: 700;
+      content: '\\eaa1';
+      font-size: 16px;
+      font-weight: 400;
+      font-family: codicon;
     }
     #sendBtn.follow-up {
       width: auto;
@@ -1468,7 +1467,7 @@ export function getWebviewContent(
       flex-shrink: 0;
       align-items: center;
       justify-content: center;
-      border: 1px solid var(--border);
+      border: 1px solid var(--control-border);
       border-radius: 50%;
       color: var(--text-primary);
       background: var(--bg-overlay);
@@ -1478,8 +1477,7 @@ export function getWebviewContent(
        control; the DOM follows the same order. A follow-up stays one compact
        icon before it; its worded label lives in the tooltip. */
     #stopBtn.visible { display: inline-flex; background: var(--text-primary); border-color: var(--text-primary); color: var(--bg-base); }
-    #stopBtn::before { content: '■'; font-size: 9px; }
-    #stopBtn:hover { border-color: var(--vscode-focusBorder); }
+    #stopBtn::before { content: '\\ead7'; font-size: 14px; font-family: codicon; }
     .composer-card.is-streaming #sendBtn.follow-up { width: var(--control-md); min-width: 0; padding: 0; }
 
     .context-usage {
@@ -1533,7 +1531,7 @@ export function getWebviewContent(
       bottom: calc(100% + 6px);
       left: 10px;
       background: var(--bg-popover);
-      border: 1px solid var(--border);
+      border: 1px solid var(--vscode-contrastBorder, var(--vscode-widget-border, var(--edge)));
       border-radius: var(--corner-menu);
       box-shadow: var(--elevation-2);
       width: min(300px, calc(100vw - 20px));
@@ -1620,7 +1618,7 @@ export function getWebviewContent(
       max-height: min(360px, calc(100vh - 140px));
       overflow-y: auto;
       background: var(--bg-popover);
-      border: 1px solid var(--border);
+      border: 1px solid var(--vscode-contrastBorder, var(--vscode-widget-border, var(--edge)));
       border-radius: var(--corner-menu);
       box-shadow: var(--elevation-3);
       z-index: var(--z-popover);
@@ -1731,10 +1729,11 @@ export function getWebviewContent(
     }
     .model-sheet__close:hover { background: var(--bg-overlay); color: var(--text-primary); }
     .model-sheet__card {
-      border: 1px solid var(--border);
+      border: 1px solid var(--edge);
       border-radius: var(--corner-field);
       overflow: hidden;
       margin-bottom: 8px;
+      background: var(--bg-elevated);
     }
     .model-sheet__option,
     .model-sheet__row {
@@ -1780,9 +1779,9 @@ export function getWebviewContent(
       padding: 2px 10px 10px;
     }
     .model-sheet__chip {
-      border: 1px solid var(--border);
+      border: 1px solid var(--control-border);
       border-radius: 999px;
-      background: transparent;
+      background: var(--bg-overlay);
       color: var(--text-secondary);
       cursor: pointer;
       font-size: var(--type-caption-size);
@@ -1790,9 +1789,9 @@ export function getWebviewContent(
       padding: 3px 10px;
     }
     .model-sheet__chip.is-on {
-      border-color: var(--vscode-focusBorder);
-      color: var(--text-primary);
-      background: var(--bg-overlay);
+      border-color: var(--text-primary);
+      color: var(--bg-base);
+      background: var(--text-primary);
     }
     .model-sheet__chip:focus-visible { outline: 1px solid var(--vscode-focusBorder); }
     .model-sheet__search {
@@ -1802,11 +1801,12 @@ export function getWebviewContent(
       height: 32px;
       padding: 0 10px;
       margin-bottom: 8px;
-      border: 1px solid var(--border);
+      border: 1px solid var(--edge);
       border-radius: 999px;
       color: var(--text-secondary);
+      background: var(--bg-elevated);
     }
-    .model-sheet__search:focus-within { border-color: var(--vscode-focusBorder); }
+    .model-sheet__search:focus-within { border-color: var(--field-edge-active); }
     .model-sheet__search input {
       flex: 1;
       min-width: 0;
@@ -1886,10 +1886,10 @@ export function getWebviewContent(
       align-items: center;
       justify-content: center;
       border-radius: 4px;
-      border: 1px solid var(--border);
       color: var(--text-secondary);
       font-size: 10px;
       font-weight: 600;
+      background: var(--bg-overlay);
     }
     .model-sheet__chevron,
     .model-sheet__check {
@@ -1907,7 +1907,7 @@ export function getWebviewContent(
     /* ── Code blocks ── */
     /* Code blocks use the same host-derived surface/text aliases as the chat,
        with AGI fallbacks for compatible hosts that omit those colour tokens. */
-    pre { background: var(--bg-overlay); border: 1px solid var(--border); border-radius: var(--corner-control); padding: 12px; overflow-x: auto; margin: 8px 0; }
+    pre { background: var(--bg-elevated); border: 1px solid var(--vscode-contrastBorder, transparent); border-radius: var(--corner-control); padding: 12px; overflow-x: auto; margin: 8px 0; }
     code { font-family: var(--type-code-family); font-size: var(--type-code-size); line-height: var(--type-code-height); }
     pre code { color: var(--text-primary); }
     :not(pre) > code { background: var(--bg-overlay); padding: 2px 5px; border-radius: var(--corner-compact); color: var(--text-primary); }
@@ -1925,20 +1925,24 @@ export function getWebviewContent(
       padding-block: 2px;
       text-align: center;
     }
-    .message-table-scroll { max-width: 100%; margin: 8px 0; overflow-x: auto; }
+    .message.assistant:has(> :is(p, ul, ol, h2, h3, h4, blockquote, pre, .code-block-wrapper, .message-table-scroll)) { white-space: normal; }
+    .message.assistant > p { white-space: pre-line; }
+    .message.assistant > * + :is(p, ul, ol, blockquote, .code-block-wrapper, .message-table-scroll) { margin-top: 10px; }
+    .message.assistant > * + :is(h2, h3, h4) { margin-top: 18px; }
+    .message.assistant li + li { margin-top: 4px; }
+    .message-table-scroll { max-width: 100%; margin: 0; overflow-x: auto; }
     .message-table-scroll:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: -1px; }
     .message table { border-collapse: collapse; white-space: normal; overflow-wrap: normal; word-break: normal; }
-    .message th, .message td { padding: 4px 10px; border: 1px solid var(--border); text-align: left; vertical-align: top; }
-    .message th { background: var(--bg-overlay); font-weight: 600; white-space: nowrap; }
+    .message th, .message td { padding: 6px 16px 6px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--edge); }
+    .message th { font-weight: 500; white-space: nowrap; color: var(--text-secondary); }
     li { margin-left: 16px; list-style: disc; }
     li[data-task-item] { list-style: none; }
     li[data-task-item] [role="checkbox"] { margin-inline-end: 0.4em; }
     ol > li { list-style: decimal; }
-    blockquote { border-left: 2px solid var(--vscode-textBlockQuote-border, var(--border)); padding-left: 8px; color: var(--text-secondary); margin: 6px 0; }
-    .code-block-wrapper { position: relative; margin: 8px 0; }
-    .code-block-wrapper { border: 1px solid var(--border); border-radius: var(--corner-control); background: var(--bg-overlay); overflow: hidden; }
-    .code-block-wrapper pre { margin: 0; border: 0; border-radius: 0; padding-top: 4px; }
-    .code-block-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: var(--control-md); padding: 2px 4px 2px 10px; border-bottom: 1px solid var(--border); }
+    blockquote { border-left: 1px solid var(--edge); padding-left: 8px; color: var(--text-secondary); margin: 6px 0; }
+    .code-block-wrapper { position: relative; border: 1px solid var(--vscode-contrastBorder, transparent); border-radius: var(--corner-field); background: var(--bg-elevated); overflow: hidden; }
+    .code-block-wrapper pre { margin: 0; border: 0; border-radius: 0; padding: 4px 12px 12px; background: transparent; }
+    .code-block-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: var(--control-md); padding: 4px 6px 0 12px; }
     .code-block-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
     .code-lang { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--type-code-family); font-size: var(--type-caption-size); line-height: var(--type-caption-height); color: var(--text-secondary); }
     .explain-btn { background: transparent; border: 0; border-radius: var(--corner-compact); color: var(--text-secondary); font-size: var(--type-label-size); line-height: var(--type-label-height); padding: 2px 8px; cursor: pointer; }
@@ -2202,7 +2206,7 @@ export function getWebviewContent(
       bottom: 100%;
       left: 0;
       right: 0;
-      background: var(--bg-elevated);
+      background: var(--bg-popover);
       border: 1px solid var(--border);
       border-radius: var(--corner-field);
       max-height: 180px;
@@ -2283,7 +2287,7 @@ export function getWebviewContent(
     }
     .activity-group__chevron {
       color: var(--text-secondary);
-      font-size: 10px;
+      font-size: 14px;
       transition: transform var(--duration-quick) var(--curve-standard);
     }
     .activity-group--collapsed .activity-group__chevron { transform: rotate(-90deg); }
@@ -2368,13 +2372,12 @@ export function getWebviewContent(
 
     .tool-call__chevron {
       flex-shrink: 0;
-      width: 12px;
-      height: 12px;
+      width: 14px;
+      height: 14px;
       color: var(--text-secondary);
       margin-left: auto;
       transition: transform var(--duration-quick) var(--curve-standard);
-      font-size: 10px;
-      opacity: 0.6;
+      font-size: 14px;
     }
     .tool-call--open .tool-call__chevron { transform: rotate(90deg); }
 
@@ -2427,7 +2430,7 @@ export function getWebviewContent(
     .tool-call__code {
       margin: 0;
       padding: 8px 10px;
-      border: 1px solid var(--border);
+      border: 1px solid var(--vscode-contrastBorder, transparent);
       border-radius: var(--corner-control);
       background: var(--bg-overlay);
       color: var(--text-primary);
@@ -2465,9 +2468,9 @@ export function getWebviewContent(
       margin-top: 8px;
       min-height: 28px;
       padding: 0 12px;
-      border: 1px solid var(--border);
-      border-radius: var(--corner-pill);
-      background: transparent;
+      border: 1px solid var(--control-border);
+      border-radius: var(--corner-control);
+      background: var(--bg-overlay);
       color: var(--text-primary);
       cursor: pointer;
       font: inherit;
@@ -2656,7 +2659,7 @@ export function getWebviewContent(
     }
 
     .empty-state-copy {
-      max-width: 250px;
+      max-width: 34ch;
       color: var(--text-secondary);
       font-size: var(--type-body-small-size);
       line-height: var(--type-body-small-height);
@@ -2703,7 +2706,7 @@ export function getWebviewContent(
       color: var(--text-secondary);
       font-size: var(--type-label-size);
       line-height: var(--type-label-height);
-      font-weight: 600;
+      font-weight: 500;
       padding: 0 6px 4px;
     }
 
@@ -2719,7 +2722,7 @@ export function getWebviewContent(
       font-size: var(--type-label-size);
       line-height: var(--type-label-height);
       gap: 8px;
-      height: var(--control-md);
+      height: 32px;
       padding: 0 6px;
       text-align: left;
       width: 100%;
@@ -2781,7 +2784,7 @@ export function getWebviewContent(
       max-height: min(72vh, 460px);
       overflow-y: auto;
       padding: 4px;
-      background: var(--bg-overlay);
+      background: var(--bg-popover);
       border: 1px solid var(--border);
       border-radius: var(--corner-field);
       box-shadow: var(--elevation-2);
@@ -3002,9 +3005,9 @@ export function getWebviewContent(
     .sessions-bulk-actions button {
       padding: 4px 8px;
       border-radius: var(--corner-control);
-      border: 1px solid var(--border);
+      border: 1px solid var(--control-border);
       color: var(--text-primary);
-      background: var(--bg-elevated);
+      background: var(--bg-overlay);
       font: inherit;
       cursor: pointer;
     }
@@ -3067,7 +3070,7 @@ export function getWebviewContent(
       overflow: hidden;
       padding: 4px;
       background: var(--bg-popover);
-      border: 1px solid var(--border);
+      border: 1px solid var(--vscode-contrastBorder, var(--vscode-widget-border, var(--edge)));
       border-radius: var(--corner-menu);
       box-shadow: var(--elevation-2);
     }
@@ -3091,8 +3094,8 @@ export function getWebviewContent(
       line-height: var(--type-label-height);
     }
     .slash-menu-filter:focus {
-      border-color: var(--vscode-focusBorder, var(--accent-teal));
-      outline: 1px solid var(--vscode-focusBorder, var(--accent-teal));
+      border-color: var(--field-edge-active);
+      outline: 1px solid transparent;
       outline-offset: -1px;
     }
     .slash-menu-filter[hidden] { display: none; }
@@ -3294,9 +3297,9 @@ export function getWebviewContent(
       min-height: var(--control-md);
       margin-top: 8px;
       padding: 4px 8px;
-      border: 1px solid var(--border);
+      border: 1px solid var(--control-border);
       border-radius: var(--corner-control);
-      background: transparent;
+      background: var(--bg-overlay);
       color: var(--text-secondary);
       font: inherit;
       font-size: var(--type-caption-size);
@@ -3363,8 +3366,8 @@ export function getWebviewContent(
 
     /* ── Composer drag-drop overlay + attachment strip (2026-05-21 P0 #3) ── */
     .composer-card.dragover {
-      border-color: var(--accent-teal);
-      box-shadow: 0 0 0 2px var(--vscode-focusBorder);
+      border-color: var(--field-edge-active);
+      background: var(--bg-control-hover);
     }
 
     .attachment-strip {
@@ -3383,7 +3386,7 @@ export function getWebviewContent(
       padding: 2px 5px 2px 8px;
       border-radius: var(--corner-field);
       background: var(--bg-overlay);
-      border: 1px solid var(--border);
+      border: 1px solid var(--control-border);
       color: var(--text-secondary);
       font-size: var(--type-label-size);
       line-height: var(--type-label-height);
@@ -3395,8 +3398,6 @@ export function getWebviewContent(
     .attachment-chip.queued { opacity: 0.72; border-style: dashed; }
     .attachment-chip.failed {
       color: var(--error);
-      border-color: var(--error-border);
-      background: var(--error-bg);
     }
     .attachment-chip .codicon {
       font-size: 12px;
@@ -3468,7 +3469,7 @@ export function getWebviewContent(
       >
         <span class="session-identity-dot" aria-hidden="true"></span>
         <span class="session-identity-copy">
-          <span id="sessionBoundaryLabel"></span><span id="sessionIdentitySeparator" hidden> · </span><span id="sessionProviderLabel"></span>
+          <span id="sessionBoundaryLabel"></span><span id="sessionIdentitySeparator" hidden>, </span><span id="sessionProviderLabel"></span>
         </span>
       </span>
     </div>
@@ -4006,7 +4007,7 @@ export function getWebviewContent(
           return count > 0 ? count + ' ' + SUBAGENT_STATE_LABELS[state].toLowerCase() : '';
         })
         .filter(Boolean);
-      subagentsSummary.textContent = 'Subagents (' + list.length + ') · ' + counts.join(' · ');
+      subagentsSummary.textContent = 'Subagents (' + list.length + '), ' + counts.join(', ');
       var active = false;
       for (var i = 0; i < list.length; i++) {
         const task = list[i];
@@ -4025,7 +4026,7 @@ export function getWebviewContent(
         if (task.state === 'completed' || task.state === 'failed' || task.state === 'cancelled') {
           const elapsed = Date.parse(task.updatedAt) - Date.parse(task.createdAt);
           if (Number.isFinite(elapsed) && elapsed > 0) {
-            state.textContent += ' · ' + formatElapsedMs(elapsed);
+            state.textContent += ', ' + formatElapsedMs(elapsed);
           }
         }
         row.append(title, state);
@@ -4437,15 +4438,15 @@ export function getWebviewContent(
       // (managed_cloud), which says nothing the label does not.
       if (activeProviderIdentity && activeRuntimeSource !== 'runtime-unavailable' &&
           spec.boundary !== 'cloud') {
-        title += ' · Provider: ' + activeProviderIdentity;
+        title += ', Provider: ' + activeProviderIdentity;
       }
       if (activeAccountIdentity &&
           (activeRuntimeSource === 'managed-plan' || activeRuntimeSource === 'managed-unavailable')) {
-        title += ' · Account: ' + activeAccountIdentity.displayName;
+        title += ', Account: ' + activeAccountIdentity.displayName;
         if (activeAccountIdentity.email) title += ' (' + activeAccountIdentity.email + ')';
-        title += ' · ' + activeAccountIdentity.planName + ' plan';
+        title += ', ' + activeAccountIdentity.planName + ' plan';
       } else if (activeAccountIdentity && activeRuntimeSource === 'user-api-key') {
-        title += ' · AGI Cloud sign-in: ' + activeAccountIdentity.displayName +
+        title += ', AGI Cloud sign-in: ' + activeAccountIdentity.displayName +
           ' (not used for provider billing)';
       }
       sessionIdentity.title = title;
@@ -4716,7 +4717,7 @@ export function getWebviewContent(
         meterText.textContent = exhausted
           ? 'Plan limit reached'
           : 'Usage: ' + (payload.usageLabel || 'Cloud usage unavailable');
-        meterReset.textContent = payload.resetsIn ? '· ' + payload.resetsIn : '';
+        meterReset.textContent = payload.resetsIn || '';
         if (exhausted && meterCollapsedLabel) meterCollapsedLabel.textContent = 'Plan limit reached';
         if (payload.showUpgrade) {
           upgradeBtn.style.display = 'inline-block';
@@ -5021,11 +5022,11 @@ export function getWebviewContent(
       if (activeSupportsEffort && effortShort) {
         var effortEl = document.createElement('span');
         effortEl.className = 'model-pill-effort';
-        effortEl.textContent = ' · ' + effortShort;
+        effortEl.textContent = ' ' + effortShort;
         modelPill.appendChild(effortEl);
       }
       modelPill.title = activeSupportsEffort && effortShort
-        ? currentModelLabel + ' · ' + effortShort + ' effort'
+        ? currentModelLabel + ', ' + effortShort + ' effort'
         : currentModelLabel;
     }
 
@@ -5203,8 +5204,7 @@ export function getWebviewContent(
           toggle.className = 'error-details-toggle';
           toggle.setAttribute('aria-expanded', 'false');
           var chevron = document.createElement('span');
-          chevron.className = 'error-details-toggle__chevron';
-          chevron.textContent = '▸';
+          chevron.className = 'error-details-toggle__chevron codicon codicon-chevron-right';
           chevron.setAttribute('aria-hidden', 'true');
           var toggleLabel = document.createElement('span');
           toggleLabel.textContent = L10N.details;
@@ -5217,7 +5217,6 @@ export function getWebviewContent(
           toggle.addEventListener('click', function () {
             var open = body.hidden;
             body.hidden = !open;
-            chevron.textContent = open ? '▾' : '▸';
             toggle.setAttribute('aria-expanded', String(open));
           });
           details.appendChild(toggle);
@@ -5595,7 +5594,7 @@ export function getWebviewContent(
       if (payload.cacheWriteTokens > 0) {
         parts.push(pluralText(L10N.cacheWrite, payload.cacheWriteTokens));
       }
-      return parts.length ? [L10N.promptCache].concat(parts).join(' · ') : '';
+      return parts.length ? [L10N.promptCache].concat(parts).join(', ') : '';
     }
 
     function appendAnswerMeta(row, meta) {
@@ -5626,6 +5625,16 @@ export function getWebviewContent(
       }
       details.appendChild(body);
       row.appendChild(details);
+    }
+
+    /* Focus the panel moves by itself is not a person tabbing: the control is ready for Enter and draws
+       no keyboard ring until Tab is used. */
+    function placeFocus(control) {
+      control.setAttribute('data-placed-focus', '');
+      control.addEventListener('blur', function () {
+        control.removeAttribute('data-placed-focus');
+      }, { once: true });
+      control.focus({ preventScroll: true });
     }
 
     function addMessage(role, text, deferScroll) {
@@ -5828,7 +5837,7 @@ export function getWebviewContent(
       sendBtn.setAttribute(
         'title',
         value
-          ? actionLabel + ' follow-up (' + keys.send + ') · ' + (followUpBehavior === 'steer' ? 'Queue' : 'Steer') + ' once (' + keys.invert + ')'
+          ? actionLabel + ' follow-up (' + keys.send + '), ' + (followUpBehavior === 'steer' ? 'Queue' : 'Steer') + ' once (' + keys.invert + ')'
           : 'Send (' + keys.send + ')'
       );
       if (stopBtn) stopBtn.classList.toggle('visible', value);
@@ -7402,7 +7411,7 @@ export function getWebviewContent(
           if (group) details.push([group.name, 'sessions-sheet-row-group']);
           if (row.branch) details.push([row.branch, 'sessions-sheet-row-branch']);
           for (var detail of details) {
-            if (metadata.childNodes.length) metadata.append(' · ');
+            if (metadata.childNodes.length) metadata.append(', ');
             var label = document.createElement('span');
             label.className = detail[1];
             label.textContent = detail[0];
@@ -7410,14 +7419,14 @@ export function getWebviewContent(
           }
           if (details.length) {
             button.appendChild(metadata);
-            button.title = row.title + ' · ' + metadata.textContent;
+            button.title = row.title + ', ' + metadata.textContent;
           }
           if (row.snippet) {
             var snippet = document.createElement('span');
             snippet.className = 'sessions-sheet-row-snippet';
             snippet.textContent = row.snippet;
             button.appendChild(snippet);
-            button.title += ' · ' + row.snippet;
+            button.title += ', ' + row.snippet;
           }
           button.addEventListener('click', function () {
             if (selectRow) {
@@ -7960,7 +7969,7 @@ export function getWebviewContent(
         headerAccountLabel.textContent = plan || 'Signed in';
         var who = name ? 'Signed in as ' + name : 'Signed in';
         if (identity && identity.email && identity.email !== name) who += ' (' + identity.email + ')';
-        var described = who + (plan ? ' · ' + plan + ' plan' : '') + '. Open account and usage.';
+        var described = who + (plan ? ', ' + plan + ' plan' : '') + '. Open account and usage.';
         headerAccount.title = described;
         headerAccount.setAttribute('aria-label', described);
         return;
@@ -8341,7 +8350,7 @@ export function getWebviewContent(
       entry.el.insertBefore(note, entry.actions);
       followTranscriptEnd(true);
       var first = entry.actions.querySelector('.approval-card__action');
-      if (first && document.activeElement !== userInput) first.focus({ preventScroll: true });
+      if (first && document.activeElement !== userInput) placeFocus(first);
     }
 
     function renderApprovalCard(payload) {
@@ -8488,7 +8497,7 @@ export function getWebviewContent(
       // scroll back up to the first button.
       followTranscriptEnd(true);
       var first = actions.querySelector('.approval-card__action');
-      if (first && document.activeElement !== userInput) first.focus({ preventScroll: true });
+      if (first && document.activeElement !== userInput) placeFocus(first);
       return card;
     }
 
@@ -9065,7 +9074,7 @@ export function getWebviewContent(
         removeQueuedControls(activeQueuedClientMessageId);
         showFollowUpStatus(
           msg.payload.queueRemaining > 0
-            ? 'Starting queued follow-up · ' + msg.payload.queueRemaining + ' waiting'
+            ? 'Starting queued follow-up, ' + msg.payload.queueRemaining + ' waiting'
             : 'Starting queued follow-up',
           'queued',
           msg.payload.queueRemaining > 0
@@ -9220,7 +9229,7 @@ export function getWebviewContent(
               ? Math.max(0, Date.now() - tcEnd.startedAt)
               : msg.payload.elapsedMs;
           if (typeof elapsedMs === 'number') {
-            tcEnd.summaryEl.textContent += ' · ' + formatElapsedMs(elapsedMs);
+            tcEnd.summaryEl.textContent += ', ' + formatElapsedMs(elapsedMs);
           }
           updateActivitySummary(tcEnd.summaryEl.textContent, false);
         }
@@ -10342,7 +10351,7 @@ export function getWebviewContent(
         if (errors > 0) parts.push(pluralText(L10N.errors, errors));
       }
       if (latestSummary) parts.push(latestSummary);
-      activityMeta.textContent = parts.length ? parts.join(' · ') : L10N.starting;
+      activityMeta.textContent = parts.length ? parts.join(', ') : L10N.starting;
       var status = terminal ? (errors > 0 || toolCallStackHasError ? 'error' : 'done') : 'working';
       toolCallStack.dataset.status = status;
       activityIcon.className = 'activity-group__icon codicon codicon-' +
@@ -10389,8 +10398,7 @@ export function getWebviewContent(
       metaEl.className = 'activity-group__meta';
       metaEl.textContent = L10N.starting;
       var chevronEl = document.createElement('span');
-      chevronEl.className = 'activity-group__chevron';
-      chevronEl.textContent = '▼';
+      chevronEl.className = 'activity-group__chevron codicon codicon-chevron-down';
       chevronEl.setAttribute('aria-hidden', 'true');
       summaryButton.appendChild(iconEl);
       summaryButton.appendChild(titleEl);
@@ -10442,8 +10450,7 @@ export function getWebviewContent(
       summaryEl.textContent = summary || '';
 
       var chevron = document.createElement('span');
-      chevron.className = 'tool-call__chevron';
-      chevron.textContent = '▶';
+      chevron.className = 'tool-call__chevron codicon codicon-chevron-right';
 
       bar.appendChild(iconEl);
       bar.appendChild(labelEl);
@@ -10564,8 +10571,7 @@ export function getWebviewContent(
         labelEl.className = 'tool-call__label';
 
         var chevron = document.createElement('span');
-        chevron.className = 'tool-call__chevron';
-        chevron.textContent = '▶';
+        chevron.className = 'tool-call__chevron codicon codicon-chevron-right';
 
         var bodyEl = document.createElement('div');
         bodyEl.className = 'tool-call__body progress-event__body';
@@ -10618,7 +10624,7 @@ export function getWebviewContent(
     function finalizeToolCallStack() {
       if (!toolCallStack) return;
       // A plain answer ran no actions; its only row is the turn's own status,
-      // and "1 action · Completed" would claim work that did not happen.
+      // and "1 action, Completed" would claim work that did not happen.
       if (
         toolCallList &&
         !toolCallStackHasError &&

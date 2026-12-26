@@ -50,7 +50,7 @@ describe('AGI Cloud account presentation', () => {
       day: 'numeric',
     });
 
-    expect(describeAccountPlan(identity)).toBe(`Premium plan · ends ${endsOn}`);
+    expect(describeAccountPlan(identity)).toBe(`Premium plan, ends ${endsOn}`);
     expect(buildAccountIdentityItems(true, identity)[2]).toMatchObject({
       detail: `Access remains active through ${endsOn}, then the plan ends`,
     });
@@ -68,7 +68,7 @@ describe('AGI Cloud account presentation', () => {
       subscriptionSource: 'stripe' as const,
     };
 
-    expect(describeAccountPlan(identity)).toBe('Ultra plan · Web billing');
+    expect(describeAccountPlan(identity)).toBe('Ultra plan, Web billing');
     expect(buildAccountIdentityItems(true, identity)[2]).toMatchObject({
       detail: 'Who owns this plan',
     });
@@ -97,7 +97,7 @@ describe('AGI Cloud account presentation', () => {
         subscriptionSource: 'none',
         billingOwner: 'organization',
       }),
-    ).toBe('Team plan · Organization-managed');
+    ).toBe('Team plan, Organization-managed');
     // The Team owner pays by card, and the plan is still the organization's.
     expect(
       describeAccountPlan({
@@ -108,7 +108,7 @@ describe('AGI Cloud account presentation', () => {
         subscriptionSource: 'stripe',
         billingOwner: 'organization',
       }),
-    ).toBe('Team plan · Organization-managed');
+    ).toBe('Team plan, Organization-managed');
     // A personal plan on web billing names it.
     expect(
       describeAccountPlan({
@@ -119,7 +119,7 @@ describe('AGI Cloud account presentation', () => {
         subscriptionSource: 'stripe',
         billingOwner: 'personal',
       }),
-    ).toBe('Premium plan · Web billing');
+    ).toBe('Premium plan, Web billing');
   });
 
   it('does not show cloud identity rows while signed out', () => {

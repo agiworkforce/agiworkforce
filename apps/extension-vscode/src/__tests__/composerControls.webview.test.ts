@@ -95,14 +95,14 @@ describe('compact composer controls', () => {
     const controls = document.getElementById('controlsSummary');
     // E44: "Auto" names only the model picker; the approval mode has its own words.
     expect(controls?.textContent).toBe('Edit and run');
-    expect(document.getElementById('modelPill')?.textContent).toBe('Auto · medium');
+    expect(document.getElementById('modelPill')?.textContent).toBe('Auto, medium');
     expect(controls?.getAttribute('aria-label')).toBe('Controls: Edit and run mode, medium effort');
     expect(document.getElementById('plusMenuActions')).toBeNull();
 
     postHostMessage('modeChanged', { mode: 'plan' });
     postHostMessage('effortChanged', { effort: 'high', supportsEffort: true });
     expect(controls?.textContent).toBe('Plan');
-    expect(document.getElementById('modelPill')?.textContent).toBe('Auto · high');
+    expect(document.getElementById('modelPill')?.textContent).toBe('Auto, high');
     expect(controls?.getAttribute('aria-label')).toBe('Controls: Plan mode, high effort');
 
     postHostMessage('effortChanged', { effort: 'low', supportsEffort: false });

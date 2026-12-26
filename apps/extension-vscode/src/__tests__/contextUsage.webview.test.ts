@@ -97,7 +97,7 @@ describe('composer context usage chip', () => {
     const replies = document.querySelectorAll('.message.assistant');
     expect(replies).toHaveLength(2);
     expect(replies[0]?.querySelector('.message-actions .message-cache')?.textContent).toBe(
-      'Prompt cache · 1 token reused · 512 tokens written',
+      'Prompt cache, 1 token reused, 512 tokens written',
     );
     expect(replies[1]?.querySelector('.message-cache')).toBeNull();
   });
@@ -130,7 +130,7 @@ describe('composer context usage chip', () => {
       '1,234 tokens (1,200 in, 34 out)',
     );
     expect(meta?.querySelector('.message-cache')?.textContent).toBe(
-      'Prompt cache · 900 tokens reused',
+      'Prompt cache, 900 tokens reused',
     );
   });
 

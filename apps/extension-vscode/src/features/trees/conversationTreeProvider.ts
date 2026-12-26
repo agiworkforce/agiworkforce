@@ -22,14 +22,14 @@ export class ConversationTreeItem extends vscode.TreeItem {
     const cloud = isCloudThread(thread);
     const updated = formatSessionAge(Date.parse(thread.updatedAt), Date.now());
     this.description = cloud
-      ? `${t('conversationTree.cloudLabel')} · ${updated}`
+      ? `${t('conversationTree.cloudLabel')}, ${updated}`
       : thread.pinned
-        ? `${t('webview.sessionPinned')} · ${updated}`
+        ? `${t('webview.sessionPinned')}, ${updated}`
         : updated;
-    const branch = thread.gitBranch === undefined ? '' : ` · ${thread.gitBranch}`;
+    const branch = thread.gitBranch === undefined ? '' : `, ${thread.gitBranch}`;
     this.tooltip = cloud
       ? `${t('chatNotice.cloudSessionReadOnly')}${branch}`
-      : `${thread.model ?? 'Configured model'} · ${thread.cwd ?? 'workspace'}${branch}`;
+      : `${thread.model ?? 'Configured model'}, ${thread.cwd ?? 'workspace'}${branch}`;
     this.iconPath = new vscode.ThemeIcon(
       thread.status === 'running'
         ? 'loading~spin'

@@ -504,7 +504,7 @@ describe('chips for files with the same name (VSCODE-SAME-NAME-CHIPS-01)', () =>
 
     const labels = resolveEditorContext(new Set()).chips.map((chip) => chip.label);
 
-    expect(labels).toEqual(['format.js · src', 'format.js:1-6 selection · src']);
+    expect(labels).toEqual(['format.js, src', 'format.js:1-6 selection, src']);
   });
 
   it('keeps the plain name when no other open editor shares it', () => {

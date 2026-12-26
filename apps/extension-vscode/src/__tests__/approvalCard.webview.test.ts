@@ -340,7 +340,7 @@ describe('approval card', () => {
     const summary = document.querySelector('.tool-call__summary')?.textContent ?? '';
     expect(summary).toContain('node -p 100/4');
     expect(summary).not.toContain('60.0 s');
-    expect(/· \d+ ms$/u.test(summary)).toBe(true);
+    expect(/, \d+ ms$/u.test(summary)).toBe(true);
   });
 
   it('says so when the turn ended before the card was answered', () => {

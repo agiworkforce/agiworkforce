@@ -1066,7 +1066,7 @@ describe('ChatStateManager local turn lifecycle', () => {
         files: [
           {
             path: 'src/app.ts',
-            label: 'src/app.ts · lines 5-7',
+            label: 'src/app.ts, lines 5-7',
             range: { startLine: 4, startCharacter: 1, endLine: 6, endCharacter: 8 },
           },
         ],
@@ -2574,7 +2574,7 @@ describe('ChatStateManager local turn lifecycle', () => {
               {
                 id: SYNTHETIC_LOCAL_MODEL_ID,
                 label: SYNTHETIC_LOCAL_MODEL_ID,
-                description: 'Ollama · On device',
+                description: 'Ollama, On device',
               },
             ],
           },
@@ -3135,7 +3135,7 @@ describe('ChatStateManager local turn lifecycle', () => {
       payload: expect.objectContaining({ effort: 'high' }),
     });
     const other = buildGroupedQuickPickItems('byok').find(
-      (entry) => entry.label.includes('Auto ·') && !entry.disabled,
+      (entry) => entry.label.includes('Auto,') && !entry.disabled,
     )?.modelId;
     expect(other).toBeTruthy();
     await harness.manager.selectModel(other!);
@@ -4090,7 +4090,7 @@ describe('ChatStateManager local turn lifecycle', () => {
             description: 'Ollama and LM Studio stay inside the local runtime',
           }),
           expect.objectContaining({
-            label: expect.stringMatching(/^Unavailable · /u),
+            label: expect.stringMatching(/^Unavailable, /u),
             boundary: 'unavailable',
             description: 'Sign in or add a provider key to use these models',
             models: expect.arrayContaining([
@@ -4125,18 +4125,18 @@ describe('ChatStateManager local turn lifecycle', () => {
           boundary: 'local',
         }),
         expect.objectContaining({
-          label: expect.stringMatching(/^Your providers · /u),
+          label: expect.stringMatching(/^Your providers, /u),
           boundary: 'byok',
           description: 'Requests go directly to this provider using your key',
         }),
       ]),
     );
     expect(
-      pickerMessage?.payload.groups.filter((group) => group.label.startsWith('Your providers · ')),
+      pickerMessage?.payload.groups.filter((group) => group.label.startsWith('Your providers, ')),
     ).not.toHaveLength(0);
     expect(
       pickerMessage?.payload.groups
-        .filter((group) => group.label.startsWith('Your providers · '))
+        .filter((group) => group.label.startsWith('Your providers, '))
         .every((group) => group.boundary === 'byok'),
     ).toBe(true);
   });
@@ -4164,18 +4164,18 @@ describe('ChatStateManager local turn lifecycle', () => {
           boundary: 'local',
         }),
         expect.objectContaining({
-          label: expect.stringMatching(/^Managed Cloud · /u),
+          label: expect.stringMatching(/^Managed Cloud, /u),
           boundary: 'cloud',
           description: 'Prompts are sent to AGI infrastructure under your plan',
         }),
       ]),
     );
     expect(
-      pickerMessage?.payload.groups.filter((group) => group.label.startsWith('Managed Cloud · ')),
+      pickerMessage?.payload.groups.filter((group) => group.label.startsWith('Managed Cloud, ')),
     ).not.toHaveLength(0);
     expect(
       pickerMessage?.payload.groups
-        .filter((group) => group.label.startsWith('Managed Cloud · '))
+        .filter((group) => group.label.startsWith('Managed Cloud, '))
         .every((group) => group.boundary === 'cloud'),
     ).toBe(true);
   });
@@ -4337,7 +4337,7 @@ describe('ChatStateManager local turn lifecycle', () => {
       const ownKey = groups.find((group) => group.models.some((row) => row.id === model));
       expect(ownKey).toMatchObject({
         boundary: 'byok',
-        label: expect.stringMatching(/^Your providers · /u),
+        label: expect.stringMatching(/^Your providers, /u),
       });
       expect(ownKey?.models.find((row) => row.id === model)?.disabled).not.toBe(true);
       const unavailable = groups.filter((group) => group.boundary === 'unavailable');
@@ -8714,8 +8714,8 @@ describe('ChatStateManager first-run journey', () => {
     await harness.manager.handleMessage({ type: 'openModelPopover' });
 
     const groups = pickerGroups(harness);
-    const anthropic = groups.find((group) => group.label === 'Your providers · Anthropic');
-    const openai = groups.find((group) => group.label === 'Needs your key · OpenAI');
+    const anthropic = groups.find((group) => group.label === 'Your providers, Anthropic');
+    const openai = groups.find((group) => group.label === 'Needs your key, OpenAI');
     expect(anthropic).toMatchObject({
       boundary: 'byok',
       description: 'Requests go directly to this provider using your key',
@@ -8726,7 +8726,7 @@ describe('ChatStateManager first-run journey', () => {
         'Sign in to AGI to use these on your plan, or add your own provider key in Settings',
     });
     expect(openai?.models.every((model) => model.disabled === true)).toBe(true);
-    expect(groups.find((group) => group.label === 'Your providers · OpenAI')).toBeUndefined();
+    expect(groups.find((group) => group.label === 'Your providers, OpenAI')).toBeUndefined();
   });
 
   it('does not tell a user with no keys that Auto uses their providers', async () => {
@@ -8740,7 +8740,7 @@ describe('ChatStateManager first-run journey', () => {
     expect(groups.find((group) => group.label === 'Recommended')?.description).toBe(
       'Sign in to AGI or add a provider key to use Auto',
     );
-    expect(groups.some((group) => group.label.startsWith('Your providers · '))).toBe(false);
+    expect(groups.some((group) => group.label.startsWith('Your providers, '))).toBe(false);
   });
 });
 

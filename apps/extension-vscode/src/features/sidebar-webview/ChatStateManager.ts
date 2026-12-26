@@ -3131,12 +3131,12 @@ export class ChatStateManager {
         group.models = group.models.map((model) => ({ ...model, disabled: true }));
       }
       group.label = keyMissing
-        ? `Needs your key · ${heading}`
+        ? `Needs your key, ${heading}`
         : group.boundary === 'byok'
-          ? `Your providers · ${heading}`
+          ? `Your providers, ${heading}`
           : group.boundary === 'cloud'
-            ? `Managed Cloud · ${heading}`
-            : `Unavailable · ${heading}`;
+            ? `Managed Cloud, ${heading}`
+            : `Unavailable, ${heading}`;
       group.description = keyMissing
         ? // The sheet lists every such provider under one heading; each row names its own.
           'Sign in to AGI to use these on your plan, or add your own provider key in Settings'
@@ -4859,7 +4859,7 @@ export class ChatStateManager {
         : {
             label: '$(comment-discussion) Session',
             description: this._loadedConversation?.title ?? thread.id,
-            detail: `ID ${thread.id} · select to copy`,
+            detail: `ID ${thread.id}, select to copy`,
             run: () => vscode.env.clipboard.writeText(thread.id),
           },
       {

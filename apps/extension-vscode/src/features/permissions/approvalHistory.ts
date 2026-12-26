@@ -54,7 +54,7 @@ function cliItem(entry: CliApprovalEntry): HistoryItem {
   const [icon, word] = CLI_DECISION_LABEL[entry.decision];
   return {
     label: `$(${icon}) ${entry.toolName}`,
-    description: `${word} · ${when(entry.timestamp)}`,
+    description: `${word}, ${when(entry.timestamp)}`,
     detail:
       entry.reason === undefined
         ? readableApprovalTarget(entry.target)
@@ -98,7 +98,7 @@ export async function showApprovalHistory(
     ...(account.kind === 'ok'
       ? account.approvals.map<HistoryItem>((entry) => ({
           label: `$(${entry.decision === 'approved' ? 'check' : 'x'}) ${entry.toolName}`,
-          description: `${entry.decision === 'approved' ? 'Approved' : 'Denied'} · ${when(entry.createdAt)} · your account`,
+          description: `${entry.decision === 'approved' ? 'Approved' : 'Denied'}, ${when(entry.createdAt)}, your account`,
           at: instant(entry.createdAt),
           ...(entry.conversationId === null
             ? {}

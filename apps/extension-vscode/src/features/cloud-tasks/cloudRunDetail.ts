@@ -202,7 +202,7 @@ export function cloudRunDetailPlaceholder(run: CloudAgentRun): string {
     cloudRunQuietLabel(run),
   ]
     .filter((part): part is string => part !== undefined && part !== '')
-    .join(' · ');
+    .join(', ');
 }
 
 export interface CloudRunDetailHost {

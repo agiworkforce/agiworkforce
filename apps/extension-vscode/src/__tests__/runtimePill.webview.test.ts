@@ -182,7 +182,7 @@ describe('header trust-boundary pill', () => {
     postSessionBoundary('byok', 'DeepSeek');
 
     const { root } = pill();
-    expect(root?.textContent).toContain('Your key · DeepSeek');
+    expect(root?.textContent).toContain('Your key, DeepSeek');
     expect(root?.textContent).not.toContain('BYOK');
   });
 

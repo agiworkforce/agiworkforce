@@ -19,8 +19,8 @@ export class AgiHoverProvider implements vscode.HoverProvider {
 
     const md = new vscode.MarkdownString(
       `**${PRODUCT_NAMES.code}**, ` +
-        '[$(info) Explain](command:agi-workforce.explain "Explain this code") · ' +
-        '[$(wrench) Fix](command:agi-workforce.fix "Fix issues in selection") · ' +
+        '[$(info) Explain](command:agi-workforce.explain "Explain this code"), ' +
+        '[$(wrench) Fix](command:agi-workforce.fix "Fix issues in selection"), ' +
         '[$(beaker) Tests](command:agi-workforce.generateTests "Generate tests")',
     );
     md.isTrusted = true;

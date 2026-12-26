@@ -62,18 +62,18 @@ const GROUPS = [
     label: 'On this device',
     description: 'Ollama and LM Studio stay inside the local runtime',
     boundary: 'local',
-    models: [{ id: 'fixture-local', label: 'fixture-local', description: 'Ollama · On device' }],
+    models: [{ id: 'fixture-local', label: 'fixture-local', description: 'Ollama, On device' }],
   },
   {
     kind: 'models',
-    label: 'Managed Cloud · Fixture Labs',
+    label: 'Managed Cloud, Fixture Labs',
     description: 'Prompts are sent to AGI infrastructure under your plan',
     boundary: 'cloud',
     models: [
       {
         id: 'fixture-large',
         label: 'Fixture Large',
-        description: 'Plan · Fast',
+        description: 'Plan, Fast',
         providerKey: 'fixture-labs',
         providerLabel: 'Fixture Labs',
         filters: ['images', 'files'],
@@ -82,7 +82,7 @@ const GROUPS = [
       {
         id: 'fixture-small',
         label: 'Fixture Small',
-        description: 'Plan · Fastest',
+        description: 'Plan, Fastest',
         providerKey: 'fixture-labs',
         providerLabel: 'Fixture Labs',
         filters: ['instant', 'economy'],
@@ -92,14 +92,14 @@ const GROUPS = [
   },
   {
     kind: 'models',
-    label: 'Managed Cloud · Other Lab',
+    label: 'Managed Cloud, Other Lab',
     description: 'Prompts are sent to AGI infrastructure under your plan',
     boundary: 'cloud',
     models: [
       {
         id: 'other-model',
         label: 'Other Model',
-        description: 'Plan · Medium speed',
+        description: 'Plan, Medium speed',
         providerKey: 'other-lab',
         providerLabel: 'Other Lab',
         filters: ['images'],

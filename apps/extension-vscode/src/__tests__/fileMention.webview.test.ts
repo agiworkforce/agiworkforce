@@ -68,7 +68,7 @@ describe('VS Code sidebar file mentions', () => {
             files: [
               {
                 path: 'src/app.ts',
-                label: 'src/app.ts · lines 5-7',
+                label: 'src/app.ts, lines 5-7',
                 range: { startLine: 4, startCharacter: 0, endLine: 6, endCharacter: 8 },
               },
             ],

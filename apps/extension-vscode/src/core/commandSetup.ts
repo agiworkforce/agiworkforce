@@ -2220,7 +2220,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
       ];
       const modePick = await vscode.window.showQuickPick(modeItems, {
         title: `${PRODUCT_NAMES.code}, Modes`,
-        placeHolder: `Current: ${modeLabel(currentMode, currentlyEditOnly)} · choose the authority for future actions`,
+        placeHolder: `Current: ${modeLabel(currentMode, currentlyEditOnly)}, choose the authority for future actions`,
         matchOnDescription: true,
       });
       if (modePick !== undefined) {
@@ -2695,14 +2695,14 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
               : [{ label: 'By product area', kind: vscode.QuickPickItemKind.Separator }]),
             ...summary.byWorkload.map((row) => ({
               label: `$(briefcase) ${row.label}`,
-              description: row.credits === null ? row.requests : `${row.credits} · ${row.requests}`,
+              description: row.credits === null ? row.requests : `${row.credits}, ${row.requests}`,
             })),
             ...(summary.byModel.length === 0
               ? []
               : [{ label: 'By model', kind: vscode.QuickPickItemKind.Separator }]),
             ...summary.byModel.map((row) => ({
               label: `$(symbol-namespace) ${row.label}`,
-              description: row.credits === null ? row.requests : `${row.credits} · ${row.requests}`,
+              description: row.credits === null ? row.requests : `${row.credits}, ${row.requests}`,
             })),
             ...(summary.unsettled === null ? [] : [{ label: `$(sync) ${summary.unsettled}` }]),
           );
@@ -2719,7 +2719,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
         items.push({
           label: '$(verified-filled) AGI Cloud connected',
           description: accountIdentity
-            ? `${accountIdentity.displayName} · ${accountIdentity.planName} plan`
+            ? `${accountIdentity.displayName}, ${accountIdentity.planName} plan`
             : 'Browser-approved device session',
         });
         items.push({
@@ -2775,7 +2775,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
             label: '$(verified-filled) AGI Cloud connected',
             description: [cliAccount.cli?.email ?? 'AGI CLI account', cliPlan]
               .filter((part) => part !== undefined)
-              .join(' · '),
+              .join(', '),
             detail: 'Signed in through the AGI CLI on this machine',
           },
           {

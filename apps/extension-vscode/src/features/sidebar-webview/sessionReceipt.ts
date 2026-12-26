@@ -94,7 +94,7 @@ export function buildSessionReceiptItems(receipt: SessionReceipt): ReceiptItem[]
     const shown = FILE_CHANGE_LABELS[change.kind];
     items.push({
       label: `$(${shown.icon}) ${change.path}`,
-      description: `${shown.verb} by ${change.tool} · ${when(change.changedAt)}`,
+      description: `${shown.verb} by ${change.tool}, ${when(change.changedAt)}`,
       ...(change.reason === undefined ? {} : { detail: change.reason }),
       ...(change.kind === 'deleted'
         ? {}
@@ -110,7 +110,7 @@ export function buildSessionReceiptItems(receipt: SessionReceipt): ReceiptItem[]
   for (const approval of receipt.approvals) {
     items.push({
       label: `$(${approval.outcome === 'deny' ? 'x' : approval.outcome === 'cancel' || approval.outcome === 'timeout' ? 'circle-slash' : 'check'}) ${approval.summary}`,
-      description: `${OUTCOME_LABELS[approval.outcome]} · ${approval.kind} · ${when(approval.decidedAt)}`,
+      description: `${OUTCOME_LABELS[approval.outcome]}, ${approval.kind}, ${when(approval.decidedAt)}`,
     });
   }
   return items;

@@ -46,10 +46,10 @@ function billingOwnerLabel(identity: AccountIdentity): string | undefined {
 export function describeAccountPlan(identity: AccountIdentity): string {
   const endsOn = scheduledCancellationDate(identity);
   if (endsOn !== undefined) {
-    return `${identity.planName} plan · ends ${endsOn}`;
+    return `${identity.planName} plan, ends ${endsOn}`;
   }
   const owner = billingOwnerLabel(identity);
-  return owner === undefined ? `${identity.planName} plan` : `${identity.planName} plan · ${owner}`;
+  return owner === undefined ? `${identity.planName} plan` : `${identity.planName} plan, ${owner}`;
 }
 
 export function buildAccountIdentityItems(

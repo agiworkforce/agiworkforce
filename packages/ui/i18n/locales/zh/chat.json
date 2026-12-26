@@ -188,7 +188,7 @@
     "noProjectsYet": "暂无项目",
     "project": "项目",
     "projectOrFolder": "项目或文件夹",
-    "queueHint": "消息已排队 · 将在当前回复完成后发送",
+    "queueHint": "消息已排队，将在当前回复完成后发送",
     "queueMessage": "将消息加入队列",
     "searchProjects": "搜索项目",
     "selectModelToStart": "选择一个模型以开始",
@@ -659,7 +659,7 @@
     "public": "任何拥有链接的人",
     "workspace": "此工作区中的所有人 ({{count}})",
     "workspaceNotice": "只有你工作区的成员在登录后才能打开此链接。其他人无论是否有链接都无法打开。",
-    "createWorkspace": "与工作区共享 · {{expiry}}",
+    "createWorkspace": "与工作区共享，{{expiry}}",
     "publicLinksOff": "你的工作区已关闭公开链接。你仍然可以将此聊天与工作区共享。",
     "createWorkspaceFailed": "无法将此聊天与你的工作区共享。"
   },

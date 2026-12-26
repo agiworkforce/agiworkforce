@@ -438,7 +438,7 @@ export function fileChipLabel(relativePath: string, suffix = ''): string {
   }
   if (!twins) return `${name}${suffix}`;
   const folder = relativePath.slice(0, relativePath.length - name.length).replace(/[\\/]$/u, '');
-  return folder === '' ? `${name}${suffix}` : `${name}${suffix} · ${folder}`;
+  return folder === '' ? `${name}${suffix}` : `${name}${suffix}, ${folder}`;
 }
 
 function unsavedBuffer(

@@ -29,9 +29,9 @@ const CANDIDATES_PER_RESULT = 4;
 
 function lineLabel(range: WorkspaceFileReference['range']): string {
   if (range === undefined) return '';
-  if (range.startLine === range.endLine) return ` · line ${range.startLine + 1}`;
+  if (range.startLine === range.endLine) return `, line ${range.startLine + 1}`;
   const lastLine = range.endCharacter === 0 ? range.endLine : range.endLine + 1;
-  return ` · lines ${range.startLine + 1}-${lastLine}`;
+  return `, lines ${range.startLine + 1}-${lastLine}`;
 }
 
 function selectionIn(uri: vscode.Uri): WorkspaceFileReference['range'] {
@@ -146,7 +146,7 @@ async function folderMatches(
         const up = segments.length - depth;
         folders.set(folderPath, {
           uri: vscode.Uri.file(nodePath.resolve(uri.fsPath, ...Array<string>(up).fill('..'))),
-          target: { path: folderPath, label: `${folderPath} · folder` },
+          target: { path: folderPath, label: `${folderPath}, folder` },
         });
       }
       break;
@@ -191,7 +191,7 @@ async function symbolMatches(query: string): Promise<MentionCandidate[]> {
       target: {
         path,
         range,
-        label: `${symbol.name} · ${symbolKindLabel(symbol.kind)} · ${path}${lineLabel(range)}`,
+        label: `${symbol.name}, ${symbolKindLabel(symbol.kind)}, ${path}${lineLabel(range)}`,
       },
     });
     if (candidates.length === SYMBOL_RESULT_LIMIT * CANDIDATES_PER_RESULT) break;

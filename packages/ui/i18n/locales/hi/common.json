@@ -242,8 +242,8 @@
     "notifications": "सूचनाएँ",
     "helpAndAbout": "सहायता और जानकारी",
     "usageRemaining": "शेष उपयोग",
-    "usageRemainingValue": "शेष उपयोग · {{value}}",
-    "usageRemainingChecking": "शेष उपयोग · जाँच हो रही है…",
-    "usageRemainingUnavailable": "शेष उपयोग · अनुपलब्ध"
+    "usageRemainingValue": "शेष उपयोग, {{value}}",
+    "usageRemainingChecking": "शेष उपयोग, जाँच हो रही है…",
+    "usageRemainingUnavailable": "शेष उपयोग, अनुपलब्ध"
   }
 }
