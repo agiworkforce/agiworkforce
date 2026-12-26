@@ -37,7 +37,8 @@ They depend on each other in four ways:
   before the code on `main` serves (`docs/runbooks/release-rollback.md`).
 - The policy pages on `main` that say where data lives (such as `/subprocessors`, `/dpa`, `/security`,
   `/sla`, `/data-use` and the help article `apps/web/content/support/enterprise-security.md`, "Data residency"; most dated 2026-12-25 in `POLICY_LAST_UPDATED`, `apps/web/lib/legal-constants.ts`) describe the
-  service on our own server. On the current hosting they would be untrue. So the code on `main` and the
+  service on our own server. On the current hosting they would be untrue, and a production build on Vercel stops while they
+  say so (`apps/web/scripts/check-hosting-disclosure.mjs`). So the code on `main` and the
   move belong together, unless the policy text is held back.
 - The move is one machine without a second. Its own plan asks for two calm weeks before the old hosting
   ends.
@@ -74,7 +75,7 @@ A surface joins the launch when all six are true. One "no" keeps it at "Coming s
 5. Its label in `apps/web/lib/surface-status.ts`, its help article and its store text say the same thing.
 6. `node scripts/check-audit-progress.mjs` shows no release-blocking row for the surface, or each one has
    a reviewed line in `audit/registers/release-classification.csv`. The check reads all surfaces together.
-   On 2026-12-26 it fails, with 362 release-blocking rows and 10 blocker files; the count by app is in
+   On 2026-12-26 it fails, with 363 release-blocking rows and 10 blocker files; the count by app is in
    `docs/standards/qa-governance.md`, section 16. Whether rows of the shared sections and of other apps
    count is not decided; the founder answers.
 

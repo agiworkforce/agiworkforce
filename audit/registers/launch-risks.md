@@ -132,9 +132,10 @@ LR-07, LR-08, LR-11 and LR-13 to LR-16 were read on 2026-12-26, the others on 20
 - Owner: Platform lead.
 - Rests on: a failed turn moves to another route of the same model, and only Auto may change model; no
   drill is recorded (`business-continuity.md`, "Recovery by dependency"). Web search has one declared provider (the same
-  table). The decision of 2026-12-02 lets Free's Auto fall back to the Anthropic everyday family
-  (`docs/decisions/2026-12-01-free-and-plan-limits.md`), but Auto never tries it, so a Free turn fails
-  when both routes of its one model do (`ROUTING-FREE-SINGLE-MODEL-01`, High).
+  table). Free's Auto falls back to the Anthropic everyday family when its first model fails
+  (`tierFallbackSlots` in `routing-policies.json`; decided on 2026-12-02 in
+  `docs/decisions/2026-12-01-free-and-plan-limits.md`). It is seen in tests and not against live providers,
+  and a client that sends the Free model by its id gets no fallback (`WEB-FREE-MODEL-ID-NO-FALLBACK-01`).
   Provider-funded Free models depend on an unverified console switch (`founder-actions.md`, "Verify
   provider-funded Free quota for launch"). The CLI treats an exhausted quota as a temporary rate limit (`CLI-QUOTA-429-AS-RATE-LIMIT-01`,
   `known-flaws.md`).

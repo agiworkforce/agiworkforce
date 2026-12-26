@@ -24,6 +24,9 @@ runs today"). Steps for our own machine are marked "after the move".
 **Not proven:** no vendor outage has been rehearsed. The switches below were read in the code on 2026-12-26 and
 each has tests, but nobody has recorded using one in a real outage.
 
+**Newer than production:** points marked **new** are implemented on main and wait for the next web deployment
+(`docs/architecture/release-architecture.md`, "Current state"). Until then they do not happen in production.
+
 ## The first ten minutes
 
 1. **Write down the time and what you saw.** The first person who sees it leads until somebody else says "I
@@ -41,15 +44,16 @@ Restore service before you look for the cause. That is the usual order in incide
 
 ## How you notice
 
-| Signal                                                                          | What it covers                                                                                             | What it misses                                                                                                                                |
-| ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Mail from `/api/cron/health-probe`, subject `[AGI CRITICAL]` or `[AGI WARNING]` | Database, key-value store, sign-in, Stripe, retrieval, job queues, the default chat and voice routes       | Files, sandboxes, web search, mail and push have no standing check (`liveProbeGap` in `apps/web/lib/config/dependency-readiness.ts` says why) |
-| The probe's line `chat: unhealthy (every route degraded)`                       | Every provider that serves the default chat model was marked as failing                                    | A picked model with only one route. It never calls a provider; it reads what real turns recorded                                              |
-| Mail from `/api/cron/evaluate-slo-burn`                                         | More failed or slow turns than the objective allows. It names the objective, not the provider or the model | Quiet hours: it says nothing below the sample floor in `apps/web/lib/server/slo/attainment.ts`. With no traffic every one of these is silent  |
-| `/admin#models`, Routing health                                                 | Each provider's breaker, its key's state, and "unfunded"                                                   | It is a page. Nobody is told; you have to look                                                                                                |
-| `/admin#operations`, service health                                             | Every dependency: configured, answering, failing or not observed                                           | The same                                                                                                                                      |
-| The log line with `operationsAlert: managed_account_unfunded`                   | A provider refused a turn because our account is empty                                                     | It is only a log line. It pages nobody by itself ("An empty account")                                                                         |
-| A customer or a support case                                                    | Everything the others miss                                                                                 | It is late                                                                                                                                    |
+| Signal                                                                                                                             | What it covers                                                                                                                                                     | What it misses                                                                                                                                                                                                                                                                                                                                     |
+| ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mail from `/api/cron/health-probe`, subject `[AGI CRITICAL]` or `[AGI WARNING]`                                                    | Database, key-value store, sign-in, Stripe, retrieval, job queues, the default chat and voice routes                                                               | Files, sandboxes, web search, mail and push have no standing check (`liveProbeGap` in `apps/web/lib/config/dependency-readiness.ts` says why)                                                                                                                                                                                                      |
+| The probe's line `chat: unhealthy (every route degraded)`                                                                          | Every provider that serves the default chat model was marked as failing                                                                                            | A picked model with only one route. It never calls a provider; it reads what real turns recorded                                                                                                                                                                                                                                                   |
+| Mail from `/api/cron/evaluate-slo-burn`                                                                                            | More failed or slow turns than the objective allows. It names the objective, not the provider or the model. **New:** it also says when an objective cannot be read | Quiet hours: below the sample floor in `apps/web/lib/server/slo/attainment.ts` it says nothing. **New:** there it warns when at least `FEW_SAMPLES_MIN` events of one objective were counted and none worked, or when one payment event or settlement failed. It says nothing there about slow turns. With no traffic every one of these is silent |
+| **New:** mail that starts with `[AGI WARNING]` and says that our account with a provider "has no credit left" or "refuses our key" | Our own account with one model provider or gateway. The refused call sends it, then it repeats once a day (`apps/web/lib/server/incident/provider-account.ts`)     | Everything before the first refused call: no balance is watched. Web search, voice, sandboxes, the database and the key-value store are not covered. A refused key is seen in chat only, not in image jobs                                                                                                                                         |
+| `/admin#models`, Routing health                                                                                                    | Each provider's breaker, its key's state, and "unfunded"                                                                                                           | It is a page: you have to look                                                                                                                                                                                                                                                                                                                     |
+| `/admin#operations`, service health                                                                                                | Every dependency: configured, answering, failing or not observed                                                                                                   | The same                                                                                                                                                                                                                                                                                                                                           |
+| The log line with `operationsAlert: managed_account_unfunded`                                                                      | A provider refused a turn because our account is empty                                                                                                             | It is only a log line. Without the mail above it tells nobody                                                                                                                                                                                                                                                                                      |
+| A customer or a support case                                                                                                       | Everything the others miss                                                                                                                                         | It is late                                                                                                                                                                                                                                                                                                                                         |
 
 No alert mail leaves until mail is configured, and on 2026-12-26 `/api/health` reported it as not configured in
 production. Nothing outside our own deployment watches it either (`INFRA-58`). So today the likeliest first signal
@@ -57,16 +61,16 @@ is a person telling us.
 
 ## Them or us?
 
-| What you see                                                    | Most likely                               | Check                                                                                                |
-| --------------------------------------------------------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Server errors or time-outs from one provider, on several models | Their outage                              | Their status page (list at the end)                                                                  |
-| "Unfunded" in Routing health, or the log line above             | Our account is empty                      | Their billing page. See "An empty account"                                                           |
-| Every call refused as not authorised                            | Our key was removed, expired or changed   | Compare with the last change of settings. A new deployment that lacks one variable does the same     |
-| Too many requests                                               | Our limit there, or a burst               | Their usage page. The router slows that key down by itself                                           |
-| Only one model fails and its neighbours answer                  | The model was retired or renamed          | Their model list; then `docs/runbooks/model-lifecycle.md`                                            |
-| It began within minutes of a deploy or a switch change          | Us                                        | `/admin/releases`, and the recent changes in Kill switches. Then `docs/runbooks/release-rollback.md` |
-| Everything fails, and the database check too                    | The database, or its allowance            | "The database"                                                                                       |
-| Free quota models vanish together                               | A gate lapsed, or the provider is on hold | `docs/runbooks/free-quota-models.md`. It is not an outage                                            |
+| What you see                                                                                 | Most likely                               | Check                                                                                                                                                                                                |
+| -------------------------------------------------------------------------------------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Server errors or time-outs from one provider, on several models                              | Their outage                              | Their status page (list at the end)                                                                                                                                                                  |
+| "Unfunded" in Routing health, the mail "has no credit left" (**new**), or the log line above | Our account is empty                      | Their billing page. See "An empty account"                                                                                                                                                           |
+| Every call refused as not authorised, or the mail "refuses our key" (**new**)                | Our key was removed, expired or changed   | Compare with the last change of settings. A new deployment that lacks one variable does the same. A replaced key goes into the production settings and needs a new deployment, on the founder's word |
+| Too many requests                                                                            | Our limit there, or a burst               | Their usage page. The router slows that key down by itself                                                                                                                                           |
+| Only one model fails and its neighbours answer                                               | The model was retired or renamed          | Their model list; then `docs/runbooks/model-lifecycle.md`                                                                                                                                            |
+| It began within minutes of a deploy or a switch change                                       | Us                                        | `/admin/releases`, and the recent changes in Kill switches. Then `docs/runbooks/release-rollback.md`                                                                                                 |
+| Everything fails, and the database check too                                                 | The database, or its allowance            | "The database"                                                                                                                                                                                       |
+| Free quota models vanish together                                                            | A gate lapsed, or the provider is on hold | `docs/runbooks/free-quota-models.md`. It is not an outage                                                                                                                                            |
 
 ## What the product does by itself
 
@@ -75,10 +79,15 @@ Do not switch anything off before you know what already happened.
 - **It tries again, then takes another route.** A failed route is left for the next one before the first word
   reaches the person. A picked model may change provider, never model. Auto may change model.
   (`apps/web/app/api/llm/v1/chat/completions/lib/managed-failover.ts`)
-- **It does not do this for Free.** A Free turn has no other route while the Free lane is off
-  (`AGI_FREE_LANE_MODE`, off by default; `docs/architecture/provider-routing.md`). If the provider of Free's
-  everyday model fails, every Free answer that uses it fails. If the model has a second healthy route, override
-  the route at once (`docs/architecture/provider-routing.md`, "Changing the route at run time"), and say so in the notice.
+- **On Free it does this for Auto only, and that is new.** When no route of Free's everyday model answers, Auto on
+  Free moves to a second model family from another provider (`tierFallbackSlots` in
+  `packages/ai/model-registry/catalog/routing-policies.json`), and the server reports which model answered. It stays
+  where it is when that call could cost more than the turn may spend, or when an operator paused that provider for
+  Free. A Free turn that names its model has no other route while the Free lane is off (`AGI_FREE_LANE_MODE`, off by
+  default; `docs/architecture/provider-routing.md`), and some apps name it when nobody picked it
+  (`WEB-FREE-MODEL-ID-NO-FALLBACK-01`). So some Free answers fail when that provider fails, and in production today
+  all that use its model do. If the model has a second healthy route, override the route at once
+  (`docs/architecture/provider-routing.md`, "Changing the route at run time"), and say so in the notice.
 - **It remembers.** A provider that keeps failing is skipped for a while, then tried again. The thresholds and
   times are `DEFAULT_BREAKER_PROFILES` in `packages/ai/routing/src/breaker-profiles.ts`.
 - **It never shops around** after a safety refusal, and never leaves a route the person pinned.
@@ -120,10 +129,13 @@ Rules for all of them:
 - Write each switch and its time in the incident record. A forgotten switch is the next incident.
 - The switches live in the database. When it is down you cannot change them, and a copy of the app that starts while
   it is down refuses cloud answers, because it cannot tell what is switched off
-  (`apps/web/lib/feature-flags/inference-kill-switches.ts`).
+  (`apps/web/lib/feature-flags/inference-kill-switches.ts`). **New:** checkout then counts as off
+  (`apps/web/lib/feature-flags/platform-levers.ts`).
 - The console needs sign-in, so during a sign-in outage expect to lose it.
 
-Changing a setting instead (`AGI_...`) needs a deployment, and a deployment needs the founder's word.
+Changing a setting instead (`AGI_...`) needs a deployment, and a deployment needs the founder's word. On Vercel today that
+means deploying again the version that production already serves: a production build of `main` stops
+(`docs/architecture/release-architecture.md`, section 12).
 
 ## By vendor
 
@@ -142,19 +154,22 @@ Changing a setting instead (`AGI_...`) needs a deployment, and a deployment need
 It is our fault and only money fixes it, so it is a case of its own. Every call to that provider is refused until
 somebody pays or raises the limit. Waiting does not help, and the vendor's status page stays green.
 
-- **What people see:** a picked model moves to another route of the same model if it has one. Auto may change model
-  once. Otherwise the turn fails with "temporarily unavailable".
+- **What people see:** a picked model moves to another route of the same model if it has one, but not on Free. Auto may
+  change model once. Otherwise the turn fails with "This model is unavailable right now because of a problem on our side".
 - **What you see:** "unfunded" for that provider in Routing health, and the log line
-  `managed_account_unfunded` with the provider and whether a gateway stands between.
+  `managed_account_unfunded` with the provider and whether a gateway stands between. **New:** a warning mail names the
+  provider and the next step. It goes through the alert dispatcher, so it reaches the same people as the other alerts.
 - **What to do:**
   1. Ask the founder to add credit or raise the limit. It spends money, so no agent and no other role may do it.
   2. A prepaid gateway balance is shared by every model behind it. Treat it as a provider outage meanwhile.
   3. Check the other accounts too. They are filled by the same person on the same day.
   4. After the payment the mark clears by itself when its window has passed. Nothing has to be switched back.
-- **What is missing:** no alert names this. The code writes the log line and stops. At most you get a general
-  mail: the probe's `chat` warning if that account serves every route of the default model, or the error budget mail if
-  enough turns fail. Until that changes, read Routing health and each account's balance once a week, and daily when people pay
-  (`docs/runbooks/post-launch-maintenance.md`, Calendar).
+     The mail forgets the fault when the account serves a turn an hour or more after its last refusal, so the next empty
+     balance is told again.
+- **What is missing:** nobody is warned before the balance is empty, because the mail follows the first refused call. In
+  production today no alert names this at all: at most you get the probe's `chat` warning if that account serves every
+  route of the default model, or the error budget mail if enough turns fail. So read Routing health and each account's
+  balance once a week, and daily when people pay (`docs/runbooks/post-launch-maintenance.md`, Calendar).
 
 The same thing happens with a used-up allowance at the database, the key-value store or the sandbox vendor. The
 first two have already stopped the product.
@@ -172,7 +187,10 @@ first two have already stopped the product.
 
 ### The database (Neon today)
 
-- **People:** everything that needs an account fails. Public pages answer.
+- **People:** everything that needs an account fails. Public pages answer. An appeal or a recovery request that a
+  signed-out person sends meanwhile can be lost (`WEB-SIGNED-OUT-APPEAL-LOST-IN-OUTAGE-01`), so support looks for people
+  who wrote by mail. **New:** both forms, and the error screens of log-in and sign-up, say that we have a problem when
+  they can read the incident notice, and give our address.
 - **Health:** the `database` check, critical.
 - **Do, today:** open the Neon console. A suspended compute, a used-up allowance and a region incident look the same
   from here and need different answers. Then check that `AGI_DATABASE_URL` is still set in Vercel. An allowance ends
@@ -217,9 +235,11 @@ The production database is recorded as paused until about 2027-01-01, so this st
 - **People:** no invitations, codes, notices or replies from support. Mail that is a job (task results, "your export
   is ready") waits and is tried again for hours; other mail is tried twice and then not sent.
 - **It also silences us:** alerts leave by the same vendor. The channels that do not are in
-  `docs/runbooks/incident-communication.md`.
+  `docs/runbooks/incident-communication.md`. The settlement and billed plan reports have no other channel
+  (`BILLING-ALERTS-ONE-CHANNEL-01`).
 - **Do:** when it is back, open `/admin#operations`, background jobs, and retry the dead mail jobs. Tell support
-  which hours are affected, so they can write to people who waited.
+  which hours are affected, so they can write to people who waited. A support mail from a time when no sender was
+  configured is never sent later (`WEB-SUPPORT-EMAIL-BLOCKED-NOT-RESENT-01`).
 
 ### Web search
 
@@ -234,9 +254,13 @@ The production database is recorded as paused until about 2027-01-01, so this st
 - **People:** no checkout, no top-up, no change of card. Plans and credits that people have go on.
 - **Health:** the `stripe` check, a warning.
 - **Do:** first rule out our own catalog (`docs/runbooks/incident-response.md`, `stripe: unhealthy`). Then switch
-  Checkout and top-ups off, so that nobody pays twice. Stripe sends its events again when we or they are back.
+  Checkout and top-ups off, so that nobody pays twice. Stripe sends its events again when we or they are back, and
+  stops after three days.
 - **After:** run `reconcile-credits` and `reconcile-billed-plans`, and look for people who paid and did not
-  receive (`docs/runbooks/billing-support-and-refunds.md`).
+  receive (`docs/runbooks/billing-support-and-refunds.md`). **New:** `replay-stripe-events` applies the events Stripe
+  could not deliver, and `reconcile-credits` also looks for paid plans that no account here holds. What they cannot apply is
+  mailed to us. Neither has run against Stripe's test mode (`BILLING-STRIPE-EVENT-MISSED-01`), and bought credits without any
+  event are not found (`BILLING-CREDIT-PURCHASE-NO-EVENT-01`).
 
 ### Cloudflare
 
@@ -293,21 +317,26 @@ A defect becomes a row in `audit/registers/known-flaws.md`; a gap in answering i
 
 ## How it is tested
 
-| What                                                       | Test                                                                                                                         |
-| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Which failures change route, and which never do            | `apps/web/app/api/llm/v1/chat/completions/lib/managed-failover.test.ts` and the `managed-failover.*.test.ts` files beside it |
-| Breaker thresholds, the unfunded mark                      | `packages/ai/routing/src/__tests__/breaker-profiles.test.ts`                                                                 |
-| A kill switch is read where the feature runs               | `pnpm check:kill-switch-readers`                                                                                             |
-| The health checks and the probe's mail                     | `apps/web/app/api/cron/health-probe/route.test.ts`                                                                           |
-| Every capability has a declared behaviour when it degrades | `apps/web/lib/server/slo/__tests__/degradation.test.ts`                                                                      |
-| Every dependency has a recovery row                        | `pnpm check:dr-recovery-table`                                                                                               |
+| What                                                                   | Test                                                                                                                                                  |
+| ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Which failures change route, and which never do                        | `apps/web/app/api/llm/v1/chat/completions/lib/managed-failover.test.ts` and the `managed-failover.*.test.ts` files beside it                          |
+| Breaker thresholds, the unfunded mark                                  | `packages/ai/routing/src/__tests__/breaker-profiles.test.ts`                                                                                          |
+| An empty account or a refused key tells a person once, then once a day | `apps/web/lib/server/incident/__tests__/provider-account.test.ts`                                                                                     |
+| Auto on Free moves to its second model, and a picked model does not    | `apps/web/app/api/llm/v1/chat/completions/__tests__/route.free-auto-fallback.test.ts`; `packages/ai/routing/src/__tests__/free-auto-fallback.test.ts` |
+| A kill switch is read where the feature runs                           | `pnpm check:kill-switch-readers`                                                                                                                      |
+| The health checks and the probe's mail                                 | `apps/web/app/api/cron/health-probe/route.test.ts`                                                                                                    |
+| Every capability has a declared behaviour when it degrades             | `apps/web/lib/server/slo/__tests__/degradation.test.ts`                                                                                               |
+| Every dependency has a recovery row                                    | `pnpm check:dr-recovery-table`                                                                                                                        |
 
 To rehearse on a local server, remove one provider's key and send a message with a model that has a second
 route, then with one that has none. Do it on local data only. Record the run with `pnpm evidence:record`.
 
 ## Known gaps
 
-- No alert names an empty account. It is a log line and a word on a staff page.
+- Nobody is told that a balance runs low. The mail about an empty account or a refused key follows the first refused call,
+  and it is not deployed yet.
+- Some apps name Free's everyday model when nobody picked it, and that turn has no second model
+  (`WEB-FREE-MODEL-ID-NO-FALLBACK-01`).
 - Files, sandboxes and web search have no standing check. The `email` check says only whether mail is set up, never
   whether it is delivered, and it never pages.
 - No test has shown any of this against a real outage, and no drill is recorded.

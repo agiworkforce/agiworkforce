@@ -59,8 +59,9 @@ worth reading.
 
 Set `AGI_STATUS_MIRROR_WRITE_URL` (and `AGI_STATUS_MIRROR_TOKEN`) to an origin
 this deployment does not serve, such as an object-storage bucket behind its own
-CDN. Every incident that reaches the out-of-band path also PUTs a snapshot
-there. Set `AGI_STATUS_MIRROR_URL` to the public address of the same object;
+CDN. An alert of the health probe that reaches the out-of-band path also PUTs a
+snapshot there; other alerts do not (`publishStatus` in
+`apps/web/lib/server/incident/dispatch.ts`). Set `AGI_STATUS_MIRROR_URL` to the public address of the same object;
 `/status` links to it under "Where to read this when this page is down", and it
 is the address to publish in support replies and release notes.
 

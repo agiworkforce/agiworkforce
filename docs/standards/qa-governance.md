@@ -435,7 +435,7 @@ through this table instead.
 request 742.
 
 **Read the second gate for one app.** `check-audit-progress.mjs` covers all apps at once, has no filter
-by app and prints only the first 20 rows. On 2026-12-26 it fails with 362 release-blocking rows:
+by app and prints only the first 20 rows. On 2026-12-26 it fails with 363 release-blocking rows:
 
 | Section of the register                | Rows |
 | -------------------------------------- | ---- |

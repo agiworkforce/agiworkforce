@@ -52,11 +52,13 @@ Works at any time while the Vercel project and the Neon project exist.
 
 1. **You**, in the AGI Server account: `live.sh move-back`. The product stops, and its data goes to Neon under a new name.
    Claude reads what you paste.
-2. **You:** in Vercel, Production, set `AGI_DATABASE_URL` to the address with that name. Deploy the same commit:
+2. Change what names our home first: the policy pages (`docs/compliance/policy-versions.json`). A production build on Vercel
+   stops while they describe our own server (`apps/web/scripts/check-hosting-disclosure.mjs`).
+   **You:** in Vercel, Production, set `AGI_DATABASE_URL` to the address with that name. Deploy that commit:
    `docs/architecture/release-architecture.md`, section 12.
 3. **You:** in Cloudflare delete the routes of the tunnel, and put the DNS records back as written down.
 4. **You:** Vercel, **Cron Jobs**, enable them again.
-5. The same day, change what names our home: the policy pages (`docs/compliance/policy-versions.json`), the first table of
+5. The same day, change the other pages that name our home: the first table of
    `docs/architecture/infrastructure.md`, the table in `docs/runbooks/break-glass-production-access.md`, and the period of
    the `health-probe` heartbeat (`docs/runbooks/incident-response.md`, "Setup (founder)").
 

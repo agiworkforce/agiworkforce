@@ -2466,7 +2466,7 @@
       "Monitoring covers the web app only in depth. Production emits structured pino logs with trace and request ids, OpenTelemetry metrics and spans, and optional Sentry errors. Vercel crons (on the Mac Studio, its own scheduler) probe health every 10 minutes and burn-rate alerts every 30. Alerts go through one dispatcher by email, pager and channel. Read a request by its x-request-id. Desktop, mobile, CLI and extension have only crash or error reporting."
      ],
      "to": [
-      "Monitoring covers the web app only in depth. Production emits structured pino logs with trace and request ids, OpenTelemetry metrics and spans, and optional Sentry errors. Vercel crons (on the Mac Studio, its own scheduler) probe health every 10 minutes and evaluate burn-rate alerts every hour. Alerts go through one dispatcher by email, pager and channel. Read a request by its x-request-id. Desktop, mobile, CLI and extension have only crash or error reporting."
+      "Monitoring covers the web app only in depth. Production emits structured pino logs with trace and request ids, OpenTelemetry metrics and spans, and optional Sentry errors. Vercel crons (on the Mac Studio, its own scheduler) probe health every 10 minutes and evaluate burn-rate alerts every hour. Most alerts go through one dispatcher by email, pager and channel. Read a request by its x-request-id. Desktop, mobile, CLI and extension have only crash or error reporting."
      ]
     },
     {
@@ -2540,7 +2540,7 @@
       "| vercel.json defines 47 cron jobs; health-probe runs every 10 minutes and evaluate-slo-burn at :05 and :35. | read in the code | `vercel.json crons` |"
      ],
      "to": [
-      "| vercel.json defines 47 cron jobs; health-probe runs every 10 minutes and evaluate-slo-burn once an hour, at :05. | read in the code | `vercel.json crons` |"
+      "| vercel.json defines 48 cron jobs; health-probe runs every 10 minutes and evaluate-slo-burn once an hour, at :05. | read in the code | `vercel.json crons` |"
      ]
     },
     {
@@ -2564,6 +2564,72 @@
      ],
      "to": [
       "- **Detection latency is up to 20 minutes, and up to about 70 with `AGI_DB_LOW_POWER=1`.** The probe runs every 10 minutes and pages only on the second consecutive miss; in low-power mode it runs only at :00 and :10 of each hour [requirement] (incident-response.md) and [code] (apps/web/app/api/cron/health-probe/route.ts:~20-25, `CONSECUTIVE_FAILURES_BEFORE_PAGE = 2`)."
+     ]
+    },
+    {
+     "from": [
+      "**Implementation status vs verification status.** Everything below that is tagged [code] is present in the repository. None of it is recorded as executed against production in any document I read. The incident runbook describes an alert drill but records no result of one [unknown]. Capacity numbers are all marked unmeasured in `docs/runbooks/capacity-and-load-testing.md` [requirement]."
+     ],
+     "to": [
+      "**Implementation status vs verification status.** Everything below that is tagged [code] is present in the repository. None of it is recorded as executed against production in any document I read. What was merged after the last web deployment is not in production yet ([release-architecture.md](../../docs/architecture/release-architecture.md), \"Current state\"). The incident runbook describes an alert drill but records no result of one [unknown]. Capacity numbers are all marked unmeasured in `docs/runbooks/capacity-and-load-testing.md` [requirement]."
+     ]
+    },
+    {
+     "from": [
+      "| Alerts | Probe, SLO burn, security anomaly, credit and quota crons | Email, pager webhook, incident channel webhook | [code] (apps/web/lib/server/incident/dispatch.ts) and [requirement] (docs/runbooks/incident-response.md) |"
+     ],
+     "to": [
+      "| Alerts | Probe, SLO burn, queue health, security anomaly, lost Stripe event, credit and quota crons; provider accounts that refuse our calls | Email, pager webhook, incident channel webhook | [code] (apps/web/lib/server/incident/dispatch.ts) and [requirement] (docs/runbooks/incident-response.md) |"
+     ]
+    },
+    {
+     "from": [
+      "2. Match the subject to the triage section in `docs/runbooks/incident-response.md` (database, cache, search, vector, environment, stripe, probe_failed, credit settlement drift) [requirement]."
+     ],
+     "to": [
+      "2. Match the subject to the triage section in `docs/runbooks/incident-response.md` (database, cache, search, vector, environment, stripe, probe_failed, credit settlement drift, Stripe events or paid plans not applied, service levels that could not be read, security anomaly) [requirement]."
+     ]
+    },
+    {
+     "from": [
+      "- **SLO alerts stay silent under 20 samples.** Fast burn: 1 hour window, rate 14.4, critical. Slow burn: 6 hour window, rate 6, warning [code] (apps/web/lib/server/slo/attainment.ts:211-215). Objectives exist only in `apps/web/lib/server/slo/catalogue.ts`. Some objectives have no source yet and say what instrument is missing [code] (catalogue.ts:SloDefinition.missingInstrument)."
+     ],
+     "to": [
+      "- **Under 20 samples an SLO alert needs more than a burn rate.** Fast burn: 1 hour window, rate 14.4, critical. Slow burn: 6 hour window, rate 6, warning. With fewer than 20 samples the rate is not used: it warns only when at least `FEW_SAMPLES_MIN` requests ran in 6 hours and none worked, or when one Stripe event or credit settlement failed [code] (apps/web/lib/server/slo/attainment.ts:BURN_RATE_THRESHOLDS, fewSampleSeverity). Objectives exist only in `apps/web/lib/server/slo/catalogue.ts`. Authentication, search and notifications have no source yet and say what instrument is missing [code] (catalogue.ts:SloDefinition.missingInstrument).",
+      "- **A service level that cannot be read is an alert.** The evaluator warns through the dispatcher and names it; the reason is in the log of that run [code] (apps/web/app/api/cron/evaluate-slo-burn/route.ts:reportUnread).",
+      "- **An unchanged alert is not sent on every run.** How long it is held back is `repeatAfterMs`; a new or worse condition is sent at once [code] (apps/web/lib/server/incident/dispatch.ts). So the absence of a new mail does not mean that the condition is gone."
+     ]
+    },
+    {
+     "from": [
+      "| Cron schedules (47 entries) | `vercel.json`, key `crons` [code] |"
+     ],
+     "to": [
+      "| Cron schedules (48 entries) | `vercel.json`, key `crons` [code] |"
+     ]
+    },
+    {
+     "from": [
+      "- **The incident runbook table lists five detectors, but more crons exist.** Examples are `drain-background-jobs`, `reap-agent-runs`, `evaluate-model-rollout` and `recover-reservations` in `vercel.json`. They are mentioned in the reconciler table only in part."
+     ],
+     "to": [
+      "- **A scheduled job that fails is only in the scheduler's log.** The incident runbook's detector table lists the jobs that alert a person about what they find. When a job itself fails, listed there or not, usually nobody is told (`INFRA-SCHEDULED-JOB-FAILURE-UNSEEN-01`)."
+     ]
+    },
+    {
+     "from": [
+      "| All alerts go through apps/web/lib/server/incident/dispatch.ts to email (Resend), a pager webhook (PAGER_WEBHOOK_URL) and an incident channel webhook (INCIDENT_CHANNEL_WEBHOOK_URL). | stated requirement | `docs/runbooks/incident-response.md, Where the alert lands` |"
+     ],
+     "to": [
+      "| Most alerts go through apps/web/lib/server/incident/dispatch.ts to email (Resend), a pager webhook (PAGER_WEBHOOK_URL) and an incident channel webhook (INCIDENT_CHANNEL_WEBHOOK_URL). The runbook names those that send their own mail. | stated requirement | `docs/runbooks/incident-response.md, Where the alert lands` |"
+     ]
+    },
+    {
+     "from": [
+      "| SLO burn alerts use a fast window (1 h, rate 14.4, critical) and a slow window (6 h, rate 6, warning) and stay silent under 20 samples. | read in the code | `apps/web/lib/server/slo/attainment.ts:199-215` |"
+     ],
+     "to": [
+      "| SLO burn alerts use a fast window (1 h, rate 14.4, critical) and a slow window (6 h, rate 6, warning). Under 20 samples they warn only when nothing worked, or when one Stripe event or credit settlement failed. | read in the code | `apps/web/lib/server/slo/attainment.ts` (`BURN_RATE_THRESHOLDS`, `fewSampleSeverity`) |"
      ]
     }
    ]
@@ -2638,6 +2704,100 @@
       "**A component listed without an app of its own.** In the code: built, in the CLI (named agents and subagents) and on the web (the hosted Agents page; a hosted run has no subagents). Seen working by a person: not recorded. \"Does not apply\" in the table does not mean that it is missing.",
       "",
       "Two separate questions: is the code there, and has a person seen it work. \"Seen working\" comes only from results of real runs recorded in the project's ledger."
+     ]
+    }
+   ]
+  },
+  "20-features/002-public-website-and-acquisition-screens/F002-07-pricing-plans-and-usage-explanations.md": {
+   "why": "statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Both checkout flags default to on and turn off on 0, false or off (page: localized-pricing.ts:26-30; route.ts:58-62). They must be kept equal by hand (localized-pricing.ts:22-25)."
+     ],
+     "to": [
+      "- The server decides whether checkout is open: the founder console's checkout switch, with STRIPE_CHECKOUT_ENABLED under it, and a Stripe key. With neither set it is closed (apps/web/lib/billing/checkout-switch.ts). NEXT_PUBLIC_CHECKOUT_ENABLED can only hold the page closed; it cannot open what the server refuses (localized-pricing.ts, checkoutState)."
+     ]
+    },
+    {
+     "from": [
+      "- [proposed] Derive the public and server checkout flags from one setting so they cannot diverge."
+     ],
+     "to": [
+      "- The page takes the state of checkout from the server's price answer (`checkoutOpen`), so the two can no longer disagree about being open."
+     ]
+    },
+    {
+     "from": [
+      "  1. Set NEXT_PUBLIC_CHECKOUT_ENABLED and STRIPE_CHECKOUT_ENABLED to 0."
+     ],
+     "to": [
+      "  1. Leave STRIPE_CHECKOUT_ENABLED unset or set it to 0, with the console's checkout switch off."
+     ]
+    },
+    {
+     "from": [
+      "- **Two checkout flags are set by hand and can diverge.** Affects: Operators (web). Evidence: apps/web/features/billing/lib/localized-pricing.ts:20-25. Work needed: Use one source or add a deploy check."
+     ],
+     "to": [
+      "- **Closed on `main`: two checkout flags could diverge.** The page now follows the server, and the build flag can only hold it closed. Evidence: apps/web/features/billing/lib/localized-pricing.ts, checkoutState. Not deployed on 2026-12-26."
+     ]
+    }
+   ]
+  },
+  "20-features/002-public-website-and-acquisition-screens/README.md": {
+   "why": "statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- **NEXT_PUBLIC_CHECKOUT_ENABLED**: Set to 0, false or off to hide and disable checkout in the browser. Must match the server flag per the comment. (apps/web/features/billing/lib/localized-pricing.ts:20-27)",
+      "- **STRIPE_CHECKOUT_ENABLED**: Server-side checkout kill switch. Same off values as the browser flag. (apps/web/app/api/checkout/route.ts:59)"
+     ],
+     "to": [
+      "- **NEXT_PUBLIC_CHECKOUT_ENABLED**: Set to 0, false, off or no to hold checkout closed in the browser. It cannot open checkout; the server's price answer does. (apps/web/features/billing/lib/localized-pricing.ts, checkoutState)",
+      "- **STRIPE_CHECKOUT_ENABLED**: Server-side checkout switch under the founder console's own. Not set means closed. (apps/web/lib/billing/checkout-switch.ts)"
+     ]
+    }
+   ]
+  },
+  "20-features/083-billing-and-subscription-screens/F083-01-compare-plans-and-pick-monthly-or-yearly.md": {
+   "why": "statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Client flag NEXT_PUBLIC_CHECKOUT_ENABLED (default on; 0, false or off turns it off) must equal the server flag STRIPE_CHECKOUT_ENABLED (apps/web/features/billing/lib/localized-pricing.ts:17-30)."
+     ],
+     "to": [
+      "- The page follows the server on whether checkout is open (`checkoutOpen`). The build flag NEXT_PUBLIC_CHECKOUT_ENABLED can only hold it closed: 0, false, off or no (apps/web/features/billing/lib/localized-pricing.ts, checkoutState)."
+     ]
+    },
+    {
+     "from": [
+      "| Feature flags | NEXT_PUBLIC_CHECKOUT_ENABLED (client) and STRIPE_CHECKOUT_ENABLED (server) must agree (apps/web/features/billing/lib/localized-pricing.ts:20-24). AGI_BILLING_WAITLIST_OPEN forces paid upgrades open (apps/web/lib/server/billing-waitlist-access.ts:28-30). Mobile: storePurchases.json nativePurchases and FEATURES.billing (apps/mobile/lib/v1FeatureFlags.ts:8). |"
+     ],
+     "to": [
+      "| Feature flags | STRIPE_CHECKOUT_ENABLED (server) opens checkout; NEXT_PUBLIC_CHECKOUT_ENABLED (client) can only hold it closed (apps/web/features/billing/lib/localized-pricing.ts, checkoutState). AGI_BILLING_WAITLIST_OPEN forces paid upgrades open (apps/web/lib/server/billing-waitlist-access.ts:28-30). Mobile: storePurchases.json nativePurchases and FEATURES.billing (apps/mobile/lib/v1FeatureFlags.ts:8). |"
+     ]
+    },
+    {
+     "from": [
+      "- Env mismatch between NEXT_PUBLIC_CHECKOUT_ENABLED and STRIPE_CHECKOUT_ENABLED."
+     ],
+     "to": [
+      "- NEXT_PUBLIC_CHECKOUT_ENABLED set to off while the server has checkout open: the page stays closed."
+     ]
+    }
+   ]
+  },
+  "20-features/081-free-basic-pro-max-5x-max-20x-planning-structure/F081-01-plan-catalog-and-plan-lineup.md": {
+   "why": "statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Env flag STRIPE_CHECKOUT_ENABLED (server) must equal NEXT_PUBLIC_CHECKOUT_ENABLED (page); both default to on (apps/web/app/api/checkout/route.ts:58; apps/web/features/billing/lib/localized-pricing.ts:20-30)"
+     ],
+     "to": [
+      "- Checkout is closed until the founder console's switch or STRIPE_CHECKOUT_ENABLED opens it on the server (apps/web/lib/billing/checkout-switch.ts). NEXT_PUBLIC_CHECKOUT_ENABLED can only hold the page closed (apps/web/features/billing/lib/localized-pricing.ts, checkoutState)"
      ]
     }
    ]

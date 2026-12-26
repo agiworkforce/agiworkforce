@@ -40,18 +40,18 @@ Not decided: one main measure of success for the company, and a target for any m
 
 Product events are one source of several. Most of the numbers on the staff console come from the others, which record every account.
 
-| Source                                                    | What it holds                                                                              | Covers                                         |
-| --------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ---------------------------------------------- |
-| `product_analytics_events`                                | What a person did: an event name, an app, an outcome and a few fixed labels                | Only accounts that agreed                      |
-| `product_metric_days`                                     | One value per metric per day, with no person in it                                         | All customers                                  |
-| `provider_cost_events`                                    | One row for each priced use of a model, tool, sandbox or shared service                    | All accounts                                   |
-| `routing_decision_traces`                                 | For each routed turn: model, provider, route, first-token time, duration, outcome and cost | All accounts, for a short time                 |
-| `security_audit_logs`                                     | Tool, browser and computer actions, and account changes                                    | All accounts                                   |
-| `profiles`, `subscriptions`, `web_messages`               | Sign-ups, the current plan, messages sent                                                  | All accounts                                   |
-| `support_tickets`, `support_handoff_sessions`, `feedback` | Support work, reports with their app and version, and answer ratings                       | Everyone who wrote to us                       |
-| The `improvement_*` tables                                | What reports were sorted into, and the work on them. Nothing new while the engine is off   | Everyone who reported something                |
-| OpenTelemetry metrics and traces                          | Speed and failures of the running service                                                  | Needs a metrics backend, see "Dashboards"      |
-| Google Analytics                                          | Page views on the website, with the route pattern instead of the real address              | Visitors who agreed, when a tracking id is set |
+| Source                                                    | What it holds                                                                                                              | Covers                                         |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `product_analytics_events`                                | What a person did: an event name, an app, an outcome and a few fixed labels                                                | Only accounts that agreed                      |
+| `product_metric_days`                                     | One value per metric per day, with no person in it                                                                         | All customers                                  |
+| `provider_cost_events`                                    | One row for each priced use of a model, tool, sandbox or shared service                                                    | All accounts                                   |
+| `routing_decision_traces`                                 | For each routed turn: model, provider, route, first-token time, duration, outcome and cost                                 | All accounts, for a short time                 |
+| `security_audit_logs`                                     | Tool, browser and computer actions, and account changes. Service health and the `tool-execution` service objective read it | All accounts                                   |
+| `profiles`, `subscriptions`, `web_messages`               | Sign-ups, the current plan, messages sent                                                                                  | All accounts                                   |
+| `support_tickets`, `support_handoff_sessions`, `feedback` | Support work, reports with their app and version, and answer ratings                                                       | Everyone who wrote to us                       |
+| The `improvement_*` tables                                | What reports were sorted into, and the work on them. Nothing new while the engine is off                                   | Everyone who reported something                |
+| OpenTelemetry metrics and traces                          | Speed and failures of the running service                                                                                  | Needs a metrics backend, see "Dashboards"      |
+| Google Analytics                                          | Page views on the website, with the route pattern instead of the real address                                              | Visitors who agreed, when a tracking id is set |
 
 Local chats and chats that use a person's own key should not create product events. The Chrome, VS Code, mobile and CLI emitters check this before they send. The web emitter does not: in the Desktop window, Stop and Regenerate in a local chat still send the event name, without any chat text, when the person agreed to analytics. That is a gap to close, not a decision.
 
@@ -86,7 +86,7 @@ flowchart LR
 
 **Sending is best effort.** An event is never retried, and a failed event never breaks the action it describes. Lost events are lost. The ingest route answers with how many it accepted and rejected.
 
-**The nightly roll-up** (`/api/cron/roll-up-product-metrics`, time in `vercel.json`) computes every metric for the UTC day that ended, stores it, keeps a snapshot of how many accounts pay, then deletes old events. A night that does not run is not filled in later.
+**The nightly roll-up** (`/api/cron/roll-up-product-metrics`, time in `vercel.json`) computes every metric for the UTC day that ended, stores it, keeps a snapshot of how many accounts pay, then deletes old events. A night that does not run is not filled in later (`INFRA-SCHEDULED-JOB-FAILURE-UNSEEN-01`).
 
 ## The event contract
 
@@ -135,7 +135,7 @@ The public Desktop app shows the hosted web app. Events that the page itself rep
 
 ### Labels
 
-`properties` may hold only the allowed keys, with a short value. Values come from code, not from a person: never put typed text, a file name, an address or an id in one. `attempt` is allowed, but no code sets it. The server adds the device class and operating system from the request, and leaves them empty when it cannot tell or when the event came from the server itself.
+`properties` may hold only the allowed keys, with a short value. Values come from code, not from a person: never put typed text, a file name, an address or an id in one. `attempt` is allowed, but no code sets it (`OBS-TOOL-RETRY-RATE-EMPTY-01`). The server adds the device class and operating system from the request, and leaves them empty when it cannot tell or when the event came from the server itself.
 
 ## Names for a new event
 
@@ -223,6 +223,7 @@ Service dashboards are text until a metrics backend is connected; the answer say
 | `apps/web/features/admin/services/stats-population.test.ts`                             | No product or money statistic counts staff or test accounts. Service health and support numbers count everyone, on purpose |
 | `apps/web/features/admin/services/__tests__/product-metrics.live.test.ts`               | Active accounts and retention against a real local database                                                                |
 | `apps/web/shared/lib/__tests__/posthog-analytics.test.ts`, `posthog-disclosure.test.ts` | PostHog stays off without consent and without a notice                                                                     |
+| `apps/web/lib/server/slo/__tests__/catalogue.test.ts`                                   | Every service objective that has a source reads a table and columns that our code writes                                   |
 | `pnpm check:dashboard-producers`                                                        | Each service chart has a producer. AUDIT-DASHBOARD-PRODUCER-NAME-TEXT-CREDIT-01 limits it                                  |
 
 Nobody checks yet that events arrive in the expected numbers, or how many cost rows lack an app. The control plane plan asks for that share as its first measurement (`docs/specs/ceo-dashboard/control-plane-delivery.md`, section I.10).
@@ -231,6 +232,10 @@ Nobody checks yet that events arrive in the expected numbers, or how many cost r
 
 - Free chat, AGI Code, voice, sandbox and Work starts are missing from events, as the tables say. Read these from cost rows until fixed.
 - The `file-upload` service objective counts only events that carry an outcome, and `file_uploaded` carries none, so it has no sample.
+- The `authentication`, `search` and `notifications` service objectives have no source. No sign-in is recorded with its
+  outcome, search history does not say whether a search failed, and a notification row does not say whether it was
+  delivered. On main, `/status` and `/sla` say "Not measured" for them.
+- Apart from a referral, a new account keeps no record of where it came from: `WEB-SIGNUP-SOURCE-MISSING-01`.
 - `product_analytics_events` cannot say what share of people agreed, and the console does not show it.
 - The consent text names fewer events than we store: `WEB-ANALYTICS-CONSENT-TEXT-NARROWER-01`.
 - No event exists for images, video, artifacts, memory, sharing, scheduled tasks, removing a feature, onboarding steps or session length.

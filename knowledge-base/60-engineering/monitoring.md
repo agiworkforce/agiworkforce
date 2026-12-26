@@ -10,7 +10,7 @@ corrected_on: "2026-12-26"
 ---
 # Monitoring
 
-Monitoring covers the web app only in depth. Production emits structured pino logs with trace and request ids, OpenTelemetry metrics and spans, and optional Sentry errors. Vercel crons (on the Mac Studio, its own scheduler) probe health every 10 minutes and evaluate burn-rate alerts every hour. Alerts go through one dispatcher by email, pager and channel. Read a request by its x-request-id. Desktop, mobile, CLI and extension have only crash or error reporting.
+Monitoring covers the web app only in depth. Production emits structured pino logs with trace and request ids, OpenTelemetry metrics and spans, and optional Sentry errors. Vercel crons (on the Mac Studio, its own scheduler) probe health every 10 minutes and evaluate burn-rate alerts every hour. Most alerts go through one dispatcher by email, pager and channel. Read a request by its x-request-id. Desktop, mobile, CLI and extension have only crash or error reporting.
 
 What detects an outage, who is told and what to do: [incident-response.md](../../docs/runbooks/incident-response.md). Where production runs, and who notices when a part fails: [infrastructure.md](../../docs/architecture/infrastructure.md). This page explains the signals themselves.
 
@@ -18,7 +18,7 @@ What detects an outage, who is told and what to do: [incident-response.md](../..
 
 This page says what the AGI Workforce platform watches, where each signal lands, and how to follow one production request through logs and traces. Almost all of it lives in `surface:web` (the Next.js app in `apps/web`), which also serves the Desktop window and backs the phone, CLI and extensions.
 
-**Implementation status vs verification status.** Everything below that is tagged [code] is present in the repository. None of it is recorded as executed against production in any document I read. The incident runbook describes an alert drill but records no result of one [unknown]. Capacity numbers are all marked unmeasured in `docs/runbooks/capacity-and-load-testing.md` [requirement].
+**Implementation status vs verification status.** Everything below that is tagged [code] is present in the repository. None of it is recorded as executed against production in any document I read. What was merged after the last web deployment is not in production yet ([release-architecture.md](../../docs/architecture/release-architecture.md), "Current state"). The incident runbook describes an alert drill but records no result of one [unknown]. Capacity numbers are all marked unmeasured in `docs/runbooks/capacity-and-load-testing.md` [requirement].
 
 ### The signals at a glance
 
@@ -30,7 +30,7 @@ This page says what the AGI Workforce platform watches, where each signal lands,
 | Traces | Spans bridged to OpenTelemetry, exported to the collector and to Sentry | Collector and Sentry, tail-kept (errors, slow spans, or a sampled ratio) | [code] (apps/web/lib/observability/trace-sampling.ts:25-31; instrumentation.ts) |
 | Errors | Sentry events, with release, environment and organization tag | Sentry, only in a production build with a DSN | [code] (apps/web/lib/sentry-shared.ts:19-25) |
 | Health | `/api/health` and `/status`, same checks | Public, on request | [code] (apps/web/app/api/health/route.ts) |
-| Alerts | Probe, SLO burn, security anomaly, credit and quota crons | Email, pager webhook, incident channel webhook | [code] (apps/web/lib/server/incident/dispatch.ts) and [requirement] (docs/runbooks/incident-response.md) |
+| Alerts | Probe, SLO burn, queue health, security anomaly, lost Stripe event, credit and quota crons; provider accounts that refuse our calls | Email, pager webhook, incident channel webhook | [code] (apps/web/lib/server/incident/dispatch.ts) and [requirement] (docs/runbooks/incident-response.md) |
 | Domain events | Durable, immutable business events (audit log, SIEM feed, read models) | Database audit trail and listed consumers | [requirement] (docs/standards/domain-events.md) |
 | Client failures | Counted failure classes from the browser, no content | `api:POST /api/telemetry/client`, which records a metric | [code] (apps/web/app/api/telemetry/client/route.ts) |
 
@@ -61,7 +61,7 @@ When work is handed to a background job, the trace carrier holds `traceparent` a
 ### C. React to an alert
 
 1. An alert mail, pager call or channel post arrives from `apps/web/lib/server/incident/dispatch.ts` [code].
-2. Match the subject to the triage section in `docs/runbooks/incident-response.md` (database, cache, search, vector, environment, stripe, probe_failed, credit settlement drift) [requirement].
+2. Match the subject to the triage section in `docs/runbooks/incident-response.md` (database, cache, search, vector, environment, stripe, probe_failed, credit settlement drift, Stripe events or paid plans not applied, service levels that could not be read, security anomaly) [requirement].
 3. For a cache fault, read the log line `Cache health check failed`. For Stripe, read `Stripe health check failed` and its `step` field [requirement] (incident-response.md triage sections).
 4. If the cause is the release, roll back first (`docs/runbooks/release-rollback.md`).
 5. Before calling a data incident resolved, run each reconciler cron that applies and require a non-500 answer [requirement] (incident-response.md, Data integrity section).
@@ -113,7 +113,9 @@ A local dev server pretty-prints logs. Set `AGI_DEV_LOG_FORMAT=json` for JSON [c
 - **Escalation level lives in the key-value store** under `agi-incident:<key>` for six hours. With no store, every alert is level 1 [requirement].
 - **Degraded is not unhealthy.** Stripe or retrieval outages are `WARNING`/`degraded`. Database, cache, `probe_failed` are `CRITICAL` [requirement] (incident-response.md, Severity table).
 - **Low-power mode delays crons.** With `AGI_DB_LOW_POWER=1`, crons that run more than once an hour do work only in the first 15 UTC minutes of each hour and otherwise answer `{"skipped":"db_low_power"}`. The health probe calls this skip, so in that mode probing is hourly, not every 10 minutes [code] (apps/web/lib/server/cron-low-power.ts:5-19; health-probe/route.ts:196-197) and [requirement] (capacity-and-load-testing.md). The `.env.example` default is `0` [code] (apps/web/.env.example:31). Whether production has it on is [unknown].
-- **SLO alerts stay silent under 20 samples.** Fast burn: 1 hour window, rate 14.4, critical. Slow burn: 6 hour window, rate 6, warning [code] (apps/web/lib/server/slo/attainment.ts:211-215). Objectives exist only in `apps/web/lib/server/slo/catalogue.ts`. Some objectives have no source yet and say what instrument is missing [code] (catalogue.ts:SloDefinition.missingInstrument).
+- **Under 20 samples an SLO alert needs more than a burn rate.** Fast burn: 1 hour window, rate 14.4, critical. Slow burn: 6 hour window, rate 6, warning. With fewer than 20 samples the rate is not used: it warns only when at least `FEW_SAMPLES_MIN` requests ran in 6 hours and none worked, or when one Stripe event or credit settlement failed [code] (apps/web/lib/server/slo/attainment.ts:BURN_RATE_THRESHOLDS, fewSampleSeverity). Objectives exist only in `apps/web/lib/server/slo/catalogue.ts`. Authentication, search and notifications have no source yet and say what instrument is missing [code] (catalogue.ts:SloDefinition.missingInstrument).
+- **A service level that cannot be read is an alert.** The evaluator warns through the dispatcher and names it; the reason is in the log of that run [code] (apps/web/app/api/cron/evaluate-slo-burn/route.ts:reportUnread).
+- **An unchanged alert is not sent on every run.** How long it is held back is `repeatAfterMs`; a new or worse condition is sent at once [code] (apps/web/lib/server/incident/dispatch.ts). So the absence of a new mail does not mean that the condition is gone.
 - **SLO analytics need consent.** Some indicators read `product_analytics_events`, so accounts that refused the analytics purpose are absent [code] (catalogue.ts:ANALYTICS_COVERAGE). Client failure ingest also needs telemetry consent [code] (apps/web/lib/observability/client-failure-transport.ts:29-31; telemetry/client/route.ts imports readServerTelemetryConsent).
 - **No global backpressure and no database-pool alert.** Saturation first shows as latency [requirement] (capacity-and-load-testing.md).
 
@@ -138,7 +140,7 @@ Local mode (`mode:local`) work stays on the device, so server logs do not see it
 | Service level objectives (the only place an objective may be stated) | `apps/web/lib/server/slo/catalogue.ts` |
 | Burn windows and sample floor | `apps/web/lib/server/slo/attainment.ts` |
 | Where an incident goes | `apps/web/lib/server/incident/dispatch.ts`, `on-call.ts`, `pager.ts` |
-| Cron schedules (47 entries) | `vercel.json`, key `crons` [code] |
+| Cron schedules (48 entries) | `vercel.json`, key `crons` [code] |
 | Log setup and levels | `apps/web/lib/logger.ts` |
 | Which field names are secret | `apps/web/lib/observability/log-field-policy.ts` |
 | Metric names | `apps/web/lib/observability/metrics.ts` (`METRIC_NAME`) |
@@ -155,7 +157,7 @@ Local mode (`mode:local`) work stays on the device, so server logs do not see it
 - **Reading production logs has not been rehearsed.** This page gives the fields and the places; no recorded exercise shows somebody following one request from a report to its log lines.
 - **No document describes the request id contract.** `x-request-id`, how a caller's id is accepted and how it joins logs are only in code (`error-handler.ts`, `trace-context.ts`).
 - **No document lists the `agi.*` metrics or says where they are viewed.** Which backend receives OTLP in production is not in the repository [unknown]. Whether Sentry or a collector is configured in production is [unknown].
-- **The incident runbook table lists five detectors, but more crons exist.** Examples are `drain-background-jobs`, `reap-agent-runs`, `evaluate-model-rollout` and `recover-reservations` in `vercel.json`. They are mentioned in the reconciler table only in part.
+- **A scheduled job that fails is only in the scheduler's log.** The incident runbook's detector table lists the jobs that alert a person about what they find. When a job itself fails, listed there or not, usually nobody is told (`INFRA-SCHEDULED-JOB-FAILURE-UNSEEN-01`).
 - **Mobile and VS Code monitoring are undocumented** and I did not find code for mobile [unknown].
 - **No recorded run of the alert drill, load tests or SLO alert** appears in `docs/research/` that I read [unknown].
 - **Database pool saturation, CPU, memory, object storage and CDN have no alert in the repository** [requirement] (capacity-and-load-testing.md).
@@ -174,11 +176,11 @@ Local mode (`mode:local`) work stays on the device, so server logs do not see it
 | Trace export keeps every errored span and every span at or above the slow threshold (default 1000 ms), and the rest by trace-id ratio. | read in the code | `apps/web/lib/observability/trace-sampling.ts:1,25-31` |
 | Sentry is on only when NODE_ENV is production and a DSN is set; environment tag prefers VERCEL_ENV; release is the commit SHA. | read in the code | `apps/web/lib/sentry-shared.ts:19-63` |
 | Metric instruments are named under agi.*, http.server.request.*, db.client.operation.*; turn metrics include time to first token, duration, cost and retries. | read in the code | `apps/web/lib/observability/metrics.ts:17-62` |
-| vercel.json defines 47 cron jobs; health-probe runs every 10 minutes and evaluate-slo-burn once an hour, at :05. | read in the code | `vercel.json crons` |
+| vercel.json defines 48 cron jobs; health-probe runs every 10 minutes and evaluate-slo-burn once an hour, at :05. | read in the code | `vercel.json crons` |
 | The health probe pages only after 2 consecutive failing runs, runs the same checks directly (no self-HTTP call), times out at 8 seconds, and returns HTTP 500 when no channel reached a human. | read in the code | `apps/web/app/api/cron/health-probe/route.ts:16-35,190-215`; `docs/runbooks/incident-response.md` |
-| All alerts go through apps/web/lib/server/incident/dispatch.ts to email (Resend), a pager webhook (PAGER_WEBHOOK_URL) and an incident channel webhook (INCIDENT_CHANNEL_WEBHOOK_URL). | stated requirement | `docs/runbooks/incident-response.md, Where the alert lands` |
+| Most alerts go through apps/web/lib/server/incident/dispatch.ts to email (Resend), a pager webhook (PAGER_WEBHOOK_URL) and an incident channel webhook (INCIDENT_CHANNEL_WEBHOOK_URL). The runbook names those that send their own mail. | stated requirement | `docs/runbooks/incident-response.md, Where the alert lands` |
 | On-call rotation is configuration: AGI_ONCALL_ROTATION, AGI_ONCALL_ROTATION_START, AGI_ONCALL_SHIFT_HOURS (default 168), AGI_ONCALL_ESCALATE_AFTER_MINUTES (default 15). | stated requirement | `docs/runbooks/incident-response.md, On-call rotation` |
-| SLO burn alerts use a fast window (1 h, rate 14.4, critical) and a slow window (6 h, rate 6, warning) and stay silent under 20 samples. | read in the code | `apps/web/lib/server/slo/attainment.ts:199-215` |
+| SLO burn alerts use a fast window (1 h, rate 14.4, critical) and a slow window (6 h, rate 6, warning). Under 20 samples they warn only when nothing worked, or when one Stripe event or credit settlement failed. | read in the code | `apps/web/lib/server/slo/attainment.ts` (`BURN_RATE_THRESHOLDS`, `fewSampleSeverity`) |
 | Service level objectives are stated only in apps/web/lib/server/slo/catalogue.ts; some have no source and name the missing instrument. | read in the code | `apps/web/lib/server/slo/catalogue.ts:1-80`; `docs/runbooks/capacity-and-load-testing.md` |
 | Public /api/health reduces failed-check text to 'unavailable' and counts dependencies; detail is only in the server log line. | read in the code | `apps/web/app/api/health/route.ts:24-90`; `docs/runbooks/incident-response.md` |
 | AGI_DB_LOW_POWER=1 restricts multi-per-hour crons, including the health probe, to the first 15 UTC minutes of each hour; .env.example default is 0; production value unknown. | read in the code | `apps/web/lib/server/cron-low-power.ts:5-19`; `apps/web/app/api/cron/health-probe/route.ts:196-197`; `apps/web/.env.example:31` |

@@ -48,15 +48,15 @@ A scheduled job is a `GET` route under `apps/web/app/api/cron/<name>/route.ts`. 
 
 What the jobs cover, by the role the registry gives them (the registry has the full list):
 
-| Role             | What it covers                                                                                | For example                                                                  |
-| ---------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `billing`        | Resetting, expiring and settling credits; comparing plans and costs with Stripe and providers | `reset-credits`, `reconcile-credits`, `recover-reservations`                 |
-| `cleanup`        | Deleting what is due under the retention rules; ending runs whose process died                | `purge-deleted-accounts`, `enforce-domain-retention`, `reap-agent-runs`      |
-| `queue-drain`    | Running queued jobs; queueing audit events for customers                                      | `drain-background-jobs`, `drain-audit-streams`                               |
-| `observability`  | Watching health, error budgets, security events and free quotas, and alerting us              | `health-probe`, `evaluate-slo-burn`                                          |
-| `connector-sync` | Renewing mail watches; refreshing directories and live artifacts                              | `renew-gmail-watches`, `refresh-connector-directory`                         |
-| `scheduler`      | Starting the scheduled tasks people created                                                   | `run-schedules`                                                              |
-| One job each     | Search index, unused sandboxes, file backups, daily metrics, model rollout                    | `index-retrieval-documents`, `reclaim-sandboxes`, `replicate-object-backups` |
+| Role             | What it covers                                                                                                             | For example                                                                  |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `billing`        | Resetting, expiring and settling credits; applying lost Stripe events; comparing plans and costs with Stripe and providers | `reset-credits`, `reconcile-credits`, `recover-reservations`                 |
+| `cleanup`        | Deleting what is due under the retention rules; ending runs whose process died                                             | `purge-deleted-accounts`, `enforce-domain-retention`, `reap-agent-runs`      |
+| `queue-drain`    | Running queued jobs; queueing audit events for customers                                                                   | `drain-background-jobs`, `drain-audit-streams`                               |
+| `observability`  | Watching health, error budgets, security events and free quotas, and alerting us                                           | `health-probe`, `evaluate-slo-burn`                                          |
+| `connector-sync` | Renewing mail watches; refreshing directories and live artifacts                                                           | `renew-gmail-watches`, `refresh-connector-directory`                         |
+| `scheduler`      | Starting the scheduled tasks people created                                                                                | `run-schedules`                                                              |
+| One job each     | Search index, unused sandboxes, file backups, daily metrics, model rollout                                                 | `index-retrieval-documents`, `reclaim-sandboxes`, `replicate-object-backups` |
 
 ### Who calls them
 
@@ -235,7 +235,7 @@ Every receiver proves the sender before it acts, and keeps something that tells 
 
 | Route under `apps/web/app/api`    | Sender proof                                                                       | Stopping a replay or repeat                                                                                            | When we cannot finish                                                                                                  | Will the sender try again                                                  |
 | --------------------------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `stripe-webhook`                  | Stripe signature, at most 60 seconds old, and test or live mode must match our key | Event id in `processed_stripe_events`                                                                                  | 503 while another delivery works on it; 500 after a failure                                                            | Yes, for up to three days in live mode [1]                                 |
+| `stripe-webhook`                  | Stripe signature, at most 60 seconds old, and test or live mode must match our key | Event id in `processed_stripe_events`                                                                                  | 503 while another delivery works on it; 500 after a failure                                                            | Yes, for up to three days in live mode [1]. We also fetch it daily (below) |
 | `github/webhook`                  | HMAC signature                                                                     | Delivery id in `github_webhook_deliveries`. If that table cannot be reached, the event goes on without this protection | 500, and the delivery id is released, when a trigger or an uninstall fails. Reviews and coding tasks run after the 200 | No. Someone must press redeliver at GitHub [2]                             |
 | `webhooks/slack`                  | Slack signature, at most 5 minutes old                                             | Event id for each trigger; `slack_assistant_runs` for the assistant                                                    | 503 with `Retry-After` when a trigger could not be queued. The assistant works after the answer                        | Yes, up to three times, and it expects an answer within three seconds [3]  |
 | `webhooks/slack-interactions`     | Slack signature, at most 5 minutes old                                             | An approval counts once, and only from the linked Slack user                                                           | It answers at once and works afterwards                                                                                | Not relied on. The person can press again                                  |
@@ -261,8 +261,16 @@ Points a newcomer misses:
   once (`apps/web/app/api/stripe-webhook/lib/unprocessable-event.ts`).
 - Stripe does not promise order. A subscription change older than the last one applied is ignored. The comparison uses the
   event's time in whole seconds, and Stripe says two events can share one.
-- When production was unreachable for longer than Stripe tries, `reconcile-credits` compares subscriptions with Stripe
-  once a day and repairs differences. A missed one-time purchase needs its event sent again from the Stripe dashboard.
+- `replay-stripe-events` asks Stripe once a day for the events it could not deliver, as far back as
+  `REPLAY_WINDOW_SECONDS`, so it also covers an outage longer than Stripe tries. It applies them through the webhook's
+  own path, plans and bought credits alike (`apps/web/app/api/stripe-webhook/lib/replay-events.ts`). The event id keeps
+  one from being applied twice. A late checkout or subscription is read again at Stripe first, so what applies is what
+  is true now.
+- `reconcile-credits` then compares the subscriptions we hold with Stripe and repairs differences. It also applies a paid
+  subscription that no account holds, when it can prove whose it is
+  (`apps/web/lib/services/paid-subscription-recovery-service.ts`). What neither job can apply is mailed to us.
+- The replay and the search for unheld subscriptions are on main and not deployed. Until they are, a missed one-time
+  purchase needs its event sent again from the Stripe dashboard.
 - The mobile store routes have nothing to receive yet: the current mobile build sells nothing
   (`apps/mobile/src/features/billing/storePurchases.json`).
 - There is no receiver for Clerk webhooks in the code (`docs/compliance/directory-sync.md`).
@@ -302,7 +310,8 @@ destination. A failed delivery keeps its place, so nothing is skipped and the re
 `docs/compliance/siem-event-schema.md`.
 
 **Alerts to us.** `notifyIncident` in `apps/web/lib/server/incident/dispatch.ts` sends mail, pager and channel messages.
-`docs/runbooks/incident-communication.md` owns those paths.
+`docs/runbooks/incident-communication.md` owns those paths. A job may call it on every run: an alert that has not changed is
+held back, and `docs/runbooks/incident-response.md`, "Escalation", says for how long.
 
 ## Trying again without doing it twice
 
@@ -332,16 +341,18 @@ A call can succeed, fail, or end without an answer. The third case is the danger
 
 These jobs exist because a process can die at any moment. Each one finds work nobody finished.
 
-| Left behind                                                                    | Found by                             | What it does                                                  |
-| ------------------------------------------------------------------------------ | ------------------------------------ | ------------------------------------------------------------- |
-| A usage hold of a turn that died                                               | `recover-reservations`               | Gives the held allowance back                                 |
-| An agent run or Code turn that never ended                                     | `reap-agent-runs`, `reap-code-turns` | Ends it, so the person sees a failure and not an endless wait |
-| A large file whose check stopped                                               | `sweep-chat-file-intakes`            | Starts it again, or cancels and removes it                    |
-| A job whose worker died                                                        | `drain-background-jobs`              | Queues it again, or marks it dead on the last attempt         |
-| An engineering task or a deployment whose improvement runner stopped answering | `drain-background-jobs`              | Ends it. A task counts its whole budget as spent              |
-| A sandbox nobody uses                                                          | `reclaim-sandboxes`                  | Deletes it                                                    |
-| Credit work left unsettled, or a subscription that differs from Stripe         | `reconcile-credits`                  | Settles it, or repairs it from Stripe, and warns us           |
-| A plan charged at another price than ours                                      | `reconcile-billed-plans`             | Warns us and repairs nothing: a price is a decision           |
+| Left behind                                                                    | Found by                             | What it does                                                     |
+| ------------------------------------------------------------------------------ | ------------------------------------ | ---------------------------------------------------------------- |
+| A usage hold of a turn that died                                               | `recover-reservations`               | Gives the held allowance back                                    |
+| An agent run or Code turn that never ended                                     | `reap-agent-runs`, `reap-code-turns` | Ends it, so the person sees a failure and not an endless wait    |
+| A large file whose check stopped                                               | `sweep-chat-file-intakes`            | Starts it again, or cancels and removes it                       |
+| A job whose worker died                                                        | `drain-background-jobs`              | Queues it again, or marks it dead on the last attempt            |
+| An engineering task or a deployment whose improvement runner stopped answering | `drain-background-jobs`              | Ends it. A task counts its whole budget as spent                 |
+| A sandbox nobody uses                                                          | `reclaim-sandboxes`                  | Deletes it                                                       |
+| Credit work left unsettled, or a subscription that differs from Stripe         | `reconcile-credits`                  | Settles it, or repairs it from Stripe, and warns us              |
+| A Stripe event that never arrived                                              | `replay-stripe-events`               | Applies it, and warns us about what it could not apply           |
+| A paid subscription that no account holds                                      | `reconcile-credits`                  | Applies it when it can prove whose it is, and warns us otherwise |
+| A plan charged at another price than ours                                      | `reconcile-billed-plans`             | Warns us and repairs nothing: a price is a decision              |
 
 ## When something did not run
 
@@ -358,7 +369,8 @@ These jobs exist because a process can die at any moment. Each one finds work no
    `health-probe` stop with it, and only an outside heartbeat can notice
    (`docs/runbooks/incident-response.md`).
 5. **Is it a webhook?** Look at the sender's delivery log first, then our row: `processed_stripe_events`,
-   `github_webhook_deliveries`, `event_trigger_events` or `developer_webhook_deliveries`.
+   `github_webhook_deliveries`, `event_trigger_events` or `developer_webhook_deliveries`. Stripe goes on listing an event
+   as undelivered after `replay-stripe-events` applied it, so there our row is the answer.
 6. **Can you run it by hand?** Yes, once you know it is safe: the same `GET` with the secret. Locally set `CRON_SECRET`
    and use a local database. Against production this is an outward action that needs the founder's word.
 
@@ -372,6 +384,7 @@ These jobs exist because a process can die at any moment. Each one finds work no
 | Workflows           | `pnpm check:durable-directives`; `apps/web/lib/workflows/__tests__`; `apps/web/lib/server/__tests__/local-workflow-recovery.test.ts`                                                      |
 | Triggers            | `apps/web/lib/triggers/__tests__`                                                                                                                                                         |
 | Webhooks received   | `apps/web/app/api/stripe-webhook/lib/__tests__`; `apps/web/app/api/github/webhook/delivery-dedup.test.ts`; the `route.test.ts` beside the Slack, Gmail, Calendar and connector receivers  |
+| Lost Stripe events  | `apps/web/app/api/cron/replay-stripe-events/route.test.ts`; `apps/web/lib/services/__tests__/lost-stripe-event-recovery.live.test.ts`, which needs a local database                       |
 | Webhooks sent       | `apps/web/lib/services/__tests__/developer-webhook-queue-transaction.test.ts` and its neighbours                                                                                          |
 | Repeats and retries | `pnpm check:idempotency`, `pnpm check:retry-semantics`, `pnpm check:unsafe-retry`                                                                                                         |
 | Domain events       | `pnpm check:domain-event-emitters`; `packages/contracts/cloud-contracts/src/__tests__/domain-events.test.ts`                                                                              |
@@ -387,6 +400,9 @@ These jobs exist because a process can die at any moment. Each one finds work no
 - `WEB-IMPROVEMENT-PULL-REQUEST-UNKNOWN-AFTER-CRASH-01`: when the improvement runner dies right after it opened a
   pull request, nobody follows that pull request. `WEB-IMPROVEMENT-WATCH-HELD-BY-UNREAD-01`: unread reports can hold
   a fix in "monitoring" for longer than the time set.
+- `INFRA-SCHEDULED-JOB-FAILURE-UNSEEN-01`: a scheduled job that fails waits for its next time, and nobody is told.
+- `BILLING-STRIPE-EVENT-MISSED-01`: the repairs for lost Stripe events are not deployed and have not run in Stripe test mode.
+- `BILLING-CREDIT-PURCHASE-NO-EVENT-01`: bought credits for which Stripe never made an event are not found.
 - `WEB-PR-REVIEW-DEBOUNCE-RACE-01`: two deliveries for one pull request at the same moment can start two reviews.
 - No code opens the Google Calendar watch channel that a calendar trigger waits for, so that trigger cannot fire until
   somebody registers the channel.

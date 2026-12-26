@@ -157,6 +157,40 @@ The CLI, and the VS Code and Desktop coding sessions that run it, assemble conte
   Managed Cloud session reads only its own mode's file. A Local session reads all three, because
   nothing leaves the device. What was learned in a project is read only in that project.
 
+### An account project in a coding chat
+
+A coding chat can use a project of the account: the one applied in VS Code, or the one a folder is
+linked to with `agi projects link`. The server adds the project only to a request that names the chat,
+so what reaches the model depends on where the account keeps the chat (`turn_project` and
+`project_conversation` in `apps/cli/src/agent/chat.rs`).
+
+| Turn                                                                              | Instructions                                                                                                                                                                                                                                                                                                                                | Files      |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| Cloud, and the account keeps the chat in that project                             | The server adds them                                                                                                                                                                                                                                                                                                                        | The server |
+| Cloud, and it does not, or the server refuses the chat                            | The CLI adds the ones VS Code sent with the turn (`with_project_instructions` in `apps/cli/src/cloud/mod.rs`)                                                                                                                                                                                                                               | Not used   |
+| Cloud, in a linked folder (terminal, Desktop, or VS Code with no project applied) | In the system prompt, as background (`CLI-PROJECT-INSTRUCTIONS-READ-AS-BACKGROUND-01`), from a copy on this computer that the terminal renews when it starts (`prime_account_memory` in `apps/cli/src/agent/mod.rs`). So a terminal session started after the project was deleted has none. The server adds them too in the first case only | As above   |
+| Local or BYOK, in VS Code                                                         | In the text of the message (`formatActiveProjectPrelude` in `apps/extension-vscode/src/features/projects/activeProject.ts`)                                                                                                                                                                                                                 | Not used   |
+| Local or BYOK, in a linked folder                                                 | Not used                                                                                                                                                                                                                                                                                                                                    | Not used   |
+
+- **What the CLI knows.** It learns that a chat was moved, or that its project was deleted, only when it
+  next saves the chat. The first answer after that can come without the project.
+- **When it is asked again.** A project that is archived, or a chat the server refused, is asked for
+  again when the chat is opened, or with a message sent at least `REFUSAL_STANDS` after the refusal
+  (`apps/cli/src/platform/runtime/account_copy.rs`). So a restored project comes back by itself. A project
+  the account says was deleted is not asked for again.
+- **How new the instructions are.** VS Code reads the applied project from the account again before a
+  turn, at most once in `PROJECT_READ_FRESH_MS`, and goes on with its stored copy when the account does
+  not answer.
+- **What the person sees.** VS Code marks the project "Instructions only" with the reason. The terminal
+  prints the reason once, and again when it changes.
+- **State.** Implemented on main, not released. The published CLI 0.0.1 takes no instructions with a
+  turn, so VS Code puts them in the text of the message (`projectAddedBy` in
+  `apps/extension-vscode/src/features/surfaces/turnAccountContext.ts`). With 0.0.1 a turn in an archived
+  project fails.
+
+What the chat itself does when it is moved, deleted or renamed on the website is in
+[agi-code.md](agi-code.md#where-sessions-live-and-who-can-see-them).
+
 Mobile keeps a separate Local memory (`apps/mobile/src/features/memory/services/localMemoryWriter.ts`).
 
 ## Invariants and their guards
@@ -184,6 +218,10 @@ Mobile keeps a separate Local memory (`apps/mobile/src/features/memory/services/
 - `MEMORY-COMMANDS-CLI-01`: the CLI never treats "Remember that" as a command, so it is passive
   learning there. `MEMORY-COMMANDS-VSCODE-01`: VS Code does run it as a command, but its turns reach
   the server labelled as the CLI, so the server does not know the command was already handled.
+- `CLI-PROJECT-INSTRUCTIONS-READ-AS-BACKGROUND-01`: in a terminal, a model may not treat a linked
+  project's instructions as binding when the server does not add them.
+- `VSCODE-OLDER-CLI-PROJECT-FILES-UNSAID-01`: with the published CLI 0.0.1, VS Code cannot say that a
+  project's files were left out.
 - `CONNECTOR-OUTLOOK-DATA-TRAINING-MEMORY-01`: memory can save from Microsoft mail, file and Teams
   data, which the rule for Google data prevents.
 - `WEB-RETRIEVAL-INDEX-BACKLOG-SINCE-2026-11-09-01`: documents that exhausted their retries during

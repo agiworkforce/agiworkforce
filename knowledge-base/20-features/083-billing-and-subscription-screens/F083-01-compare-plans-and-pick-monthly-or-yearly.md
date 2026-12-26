@@ -99,7 +99,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Settings**
 
-- Client flag NEXT_PUBLIC_CHECKOUT_ENABLED (default on; 0, false or off turns it off) must equal the server flag STRIPE_CHECKOUT_ENABLED (apps/web/features/billing/lib/localized-pricing.ts:17-30).
+- The page follows the server on whether checkout is open (`checkoutOpen`). The build flag NEXT_PUBLIC_CHECKOUT_ENABLED can only hold it closed: 0, false, off or no (apps/web/features/billing/lib/localized-pricing.ts, checkoutState).
 - Stripe price ids per plan, interval and currency are configuration read by getConfiguredPriceId (apps/web/lib/server/localized-pricing-service.ts:109).
 
 ## 3. Current implementation
@@ -217,7 +217,7 @@ From reading the code. Not a test result.
 | Permissions | None found in the code for viewing. Team purchase needs no role check on this page; workspace roles are in SYS-authorization-and-workspaces. |
 | Subscription | The page reads the account's plan and status from the billing store to label buttons (page.tsx:365-372). A user on a store-billed or organization-managed plan gets a link to the owner of billing instead of a buy button (page.tsx:535-545,573-584). |
 | Limits and metering | None found in the code for viewing prices. Usage allowances are shown as text from the shared catalog (apps/web/features/billing/lib/plan-card-copy.ts). |
-| Feature flags | NEXT_PUBLIC_CHECKOUT_ENABLED (client) and STRIPE_CHECKOUT_ENABLED (server) must agree (apps/web/features/billing/lib/localized-pricing.ts:20-24). AGI_BILLING_WAITLIST_OPEN forces paid upgrades open (apps/web/lib/server/billing-waitlist-access.ts:28-30). Mobile: storePurchases.json nativePurchases and FEATURES.billing (apps/mobile/lib/v1FeatureFlags.ts:8). |
+| Feature flags | STRIPE_CHECKOUT_ENABLED (server) opens checkout; NEXT_PUBLIC_CHECKOUT_ENABLED (client) can only hold it closed (apps/web/features/billing/lib/localized-pricing.ts, checkoutState). AGI_BILLING_WAITLIST_OPEN forces paid upgrades open (apps/web/lib/server/billing-waitlist-access.ts:28-30). Mobile: storePurchases.json nativePurchases and FEATURES.billing (apps/mobile/lib/v1FeatureFlags.ts:8). |
 | Model compatibility | None found in the code; plan text lists capabilities, not model names, from the shared catalog. |
 | Provider restrictions | Prices exist only where a Stripe price is configured for the buyer's currency; otherwise the plan shows as unavailable in that region (page.tsx:895-898). |
 | Local mode | Local and own-key use need no plan and no payment. The pricing page footnote names Local and own-key as free (apps/web/app/pricing/page.tsx:1272-1278). Server checkout refuses with 'Paid-plan checkout is not available yet. AGI charges nothing for local models or your own key.' only when checkout is switched off (apps/web/app/api/checkout/route.ts:178-182). Mobile says the plan is read once chat is set to Cloud (cloud-billing/index.tsx:158-162). |
@@ -285,7 +285,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - Server log warning '[localized-pricing] Stripe price lookup failed ... checkout stays closed for this price' (apps/web/lib/server/localized-pricing-service.ts:49).
 - Browser network call to /api/pricing/localized and its checkoutReady fields.
-- Env mismatch between NEXT_PUBLIC_CHECKOUT_ENABLED and STRIPE_CHECKOUT_ENABLED.
+- NEXT_PUBLIC_CHECKOUT_ENABLED set to off while the server has checkout open: the page stays closed.
 
 **Hands-on test plans**
 

@@ -319,7 +319,7 @@ This is what stops one bad provider from failing every chat, and what stops us f
 | The model refused for safety                                        | Never moves                           | Never moves                            |
 | The request itself was refused (400)                                | Moves only when a gateway refused it  | May move, on the first call only       |
 
-Free is the exception. A Free turn, Auto or picked, gets no second route unless the Free lane is on (`AGI_FREE_LANE_MODE`, off by default) or bought credits pay. Only the retries on the same route apply: `failoverRoutes` in `apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts`, and gap 1 in [`model-selection.md`](model-selection.md).
+Free is the exception. A Free turn on a picked model gets no second route unless the Free lane is on (`AGI_FREE_LANE_MODE`, off by default) or bought credits pay; only the retries on the same route apply. A Free turn left to Auto can move once, to the plan's second family (`freeAutoFallbacks`), when what is left of its Free hold covers the call. Both are decided by `failoverRoutes` in `apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts`, and gap 1 in [`model-selection.md`](model-selection.md).
 
 A turn never moves after text has reached the person, or after a provider has started a tool call that needs an answer. A route the person pinned is never left. Every move is checked again against the workspace rules and the switches that hold at that moment. The turn has one reservation, and it is charged for the model that answered.
 
@@ -333,7 +333,7 @@ A turn never moves after text has reached the person, or after a provider has st
 
 A breaker goes from closed to degraded, then to open, then to half open, when one real request tests the route. The numbers for an API key, a signed-in session and a local server are in `DEFAULT_BREAKER_PROFILES`, and the environment names that change them are listed in `packages/ai/routing/README.md`. Two answers are not tested by half open, because only a person can change them: an account with no money, and a route the provider excludes under our own data settings. If every candidate is held open, the first one is still tried, so a breaker never leaves a person with no attempt. State lives in the shared key-value store and ages out on its own; nobody can force a breaker closed from the console.
 
-**What this does not give you.** A model with one allowed managed route has nowhere to go (`ROUTING-SINGLE-MANAGED-ROUTE-NO-FAILOVER-01`), Free's Auto can use only one model (`ROUTING-FREE-SINGLE-MODEL-01`), and all OpenRouter routes share one prepaid account, so they stop together when it is empty.
+**What this does not give you.** A model with one allowed managed route has nowhere to go (`ROUTING-SINGLE-MANAGED-ROUTE-NO-FAILOVER-01`), Free's Auto has one second family to go to (`tierFallbackSlots` in `routing-policies.json`), which a client that sends the Free model by its id does not get (`WEB-FREE-MODEL-ID-NO-FALLBACK-01`), and all OpenRouter routes share one prepaid account, so they stop together when it is empty.
 
 ## Regional rules
 
@@ -378,7 +378,7 @@ To stop something instead of moving it, use the kill switches for a model, a pro
 | What does each route cost us?              | `provider_cost_events`, and `/admin`, section `money`                                                                                                                           |
 | Which call failed, inside one request?     | The span around each provider call (`withProviderSpan` in `packages/ai/provider-runtime/src/tracing.ts`), where the host has tracing installed                                  |
 
-What you will not be told: an empty provider account writes the error log line `managed_account_unfunded` and shows on the health page, but it pages nobody. Two trace gaps are open: after a move, the trace keeps the first route with the answer of the second (`ROUTING-TRACE-SERVED-ROUTE-01`), and a turn the person stopped never closes its trace (`ROUTING-TRACE-STOPPED-TURN-OPEN-01`). The provider's own error type is not logged (`MODELS-PROVIDER-ERROR-TYPE-NOT-CARRIED-01`).
+What you will not be told: an empty provider account sends a warning mail and no page (`apps/web/lib/server/incident/provider-account.ts`), beside the error log line `managed_account_unfunded` and the health page. That mail is on `main` and not deployed. Two trace gaps are open: after a move, the trace keeps the first route with the answer of the second (`ROUTING-TRACE-SERVED-ROUTE-01`), and a turn the person stopped never closes its trace (`ROUTING-TRACE-STOPPED-TURN-OPEN-01`). The provider's own error type is not logged (`MODELS-PROVIDER-ERROR-TYPE-NOT-CARRIED-01`).
 
 ## Rollout: observed health, region, canary, shadow and the decision trace
 

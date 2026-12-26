@@ -12,8 +12,9 @@ compute is open to every signed-in account, with no invitation and no end date
 (D-2026-12-01-01, which replaced the public alpha of 2026-06-27);
 `AGI_MANAGED_COMPUTE_PRIVATE_BETA` is an incident-response kill-switch only. Paid upgrades remain waitlist/access-code
 gated until the founder opens purchasing. The founder said on 2026-11-15 that users cannot buy
-subscriptions until 2027-01-01. The web gate is the upgrade waitlist plus
-`STRIPE_CHECKOUT_ENABLED` (`apps/web/lib/server/billing-waitlist-access.ts`). The ability to meter cost, prevent
+subscriptions until 2027-01-01. The web gate is the upgrade waitlist
+(`apps/web/lib/server/billing-waitlist-access.ts`) plus checkout itself, which on main stays closed until
+`STRIPE_CHECKOUT_ENABLED` or the founder console opens it (`apps/web/lib/billing/checkout-switch.ts`). The ability to meter cost, prevent
 abuse, and survive refunds and disputes must keep pace with Free usage and must
 pass the paid-launch gate before self-serve paid acquisition opens.
 
@@ -31,7 +32,8 @@ pass the paid-launch gate before self-serve paid acquisition opens.
 | Chrome        | Cloud-only. Eligible Managed Cloud chats automatically mirror to the shared signed-in account conversation history; browser-task state remains local.                                                                                                             |
 
 **Coding sessions and account history.** `sync_to_account` in `apps/cli/src/agent/mod.rs` copies a saved CLI
-session that runs on Managed Cloud into the account's chat history after every turn. VS Code and local Desktop
+session that runs on Managed Cloud into the account's chat history after every turn. A chat deleted in the account
+is not made again, and a chat begun in another account is not copied into this one. VS Code and local Desktop
 coding sessions run the same path; Local and BYOK sessions are never sent. CLI-SYNC-001, VS-SYNC-001 and
 DT-CODE-003 require an explicit handoff first, so code and requirement disagree. Which one changes is an open
 founder question (75 in `audit/decisions/open-questions.md`).
@@ -310,7 +312,10 @@ plan with a partial refund. A top-up refund
 calls `handle_top_up_refund`, which retires `top_up_allocated_cents` even after the
 balance was spent. Operators refund from `/admin/refunds`, and customers request refunds
 on `/refund-policy`; both issue the refund in Stripe, and cancel the subscription there when
-the plan is to end. Credits change only when the `charge.refunded` webhook arrives.
+the plan is to end. Credits change only when the `charge.refunded` webhook arrives, with one exception: a plan purchase that
+we handle after its payment went back (`apps/web/app/api/stripe-webhook/lib/payment-standing.ts`). After a full refund or
+a dispute we have not won, no plan starts and no allowance is given. After a part refund the plan starts without the refunded
+share. A refund made to keep the plan does not stop it.
 
 An EU, EEA or UK customer who asks within 14 days of a plan payment or a top-up gets the
 payment back. Both checkouts require the statement in

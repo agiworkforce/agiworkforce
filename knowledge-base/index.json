@@ -1218,7 +1218,7 @@
    "type": "feature",
    "title": "Pricing, plans and usage explanations",
    "path": "20-features/002-public-website-and-acquisition-screens/F002-07-pricing-plans-and-usage-explanations.md",
-   "words": 3989,
+   "words": 4028,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1278,7 +1278,7 @@
    "type": "area",
    "title": "Public website and acquisition screens",
    "path": "20-features/002-public-website-and-acquisition-screens/README.md",
-   "words": 1617,
+   "words": 1620,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10308,7 +10308,7 @@
    "type": "feature",
    "title": "Plan catalog and plan lineup",
    "path": "20-features/081-free-basic-pro-max-5x-max-20x-planning-structure/F081-01-plan-catalog-and-plan-lineup.md",
-   "words": 4129,
+   "words": 4140,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10518,7 +10518,7 @@
    "type": "feature",
    "title": "Compare plans and pick monthly or yearly",
    "path": "20-features/083-billing-and-subscription-screens/F083-01-compare-plans-and-pick-monthly-or-yearly.md",
-   "words": 3843,
+   "words": 3864,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13828,7 +13828,7 @@
    "type": "surface",
    "title": "cli app",
    "path": "30-surfaces/cli.md",
-   "words": 4172,
+   "words": 4498,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "main after PR 742, 2026-12-26"
@@ -13858,7 +13858,7 @@
    "type": "surface",
    "title": "vscode app",
    "path": "30-surfaces/vscode.md",
-   "words": 8399,
+   "words": 8841,
    "has_metadata": true,
    "last_reviewed": "2026-12-25",
    "revision": "main after PR 742, 2026-12-26"
@@ -14018,7 +14018,7 @@
    "type": "system",
    "title": "Observability and operations",
    "path": "40-systems/observability-and-operations.md",
-   "words": 5667,
+   "words": 5967,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14068,7 +14068,7 @@
    "type": "system",
    "title": "Sync, continuity and notifications",
    "path": "40-systems/sync-and-continuity.md",
-   "words": 5971,
+   "words": 6340,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14548,7 +14548,7 @@
    "type": "engineering",
    "title": "Monitoring",
    "path": "60-engineering/monitoring.md",
-   "words": 3480,
+   "words": 3675,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"

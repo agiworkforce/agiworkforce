@@ -139,7 +139,7 @@ for it (`harnessNeedsUserCredential` in `apps/web/lib/e2b/templates.ts`).
 | Web cloud session                      | `cloud_code_sessions` and the tables beside it, in Neon                                       | Every signed-in Code screen; `agi code list`; open ones in the chat History of VS Code |
 | AGI Code window                        | `~/.agi-code`, or `AGI_CODE_HOME`; shared with the AGI Code app                               | That app. A thread its `agi` agent ran is also a CLI session                           |
 
-Three facts to know before you change any of this:
+Four facts to know before you change any of this:
 
 1. **A Cloud session of the CLI is copied to the account after every turn.** `sync_to_account` in
    `apps/cli/src/agent/mod.rs` pushes it to `/api/chat/sync`. VS Code and Desktop local sessions run the
@@ -168,6 +168,21 @@ Three facts to know before you change any of this:
    started in the CLI can be opened in the window, and what is meant to happen to a thread run by
    another company's agent, which is never a CLI session. A run on one computer in both directions,
    and a decision about the second case, would settle it.
+4. **A Cloud chat goes on in one account, and keeps what that account last said of it.** Implemented on
+   main, not released: the published CLI 0.0.1 does not have it. The session file holds the account as a
+   digest, whether the account shows the chat, and in which project (`AccountAnswer` in
+   `apps/cli/src/platform/runtime/account_copy.rs`).
+   - A chat begun in one account is not saved to another one the person signs in to later, even if it
+     never reached the first. The way out is a copy, which belongs to the account that runs it: `/fork`
+     in the terminal, "Continue in a copy" in VS Code.
+   - A chat that somebody moved to another project on the website, or took out of one, stays there. One
+     deleted there is not made again. One renamed there keeps that name, and still goes into its
+     project.
+   - `ThreadSummary.accountStanding` tells a client that opens or reads a thread when the account does not
+     show it, or does not keep it in the project the turn asked for. `thread/list` leaves it out. VS Code
+     shows it and Desktop does not yet (`CLI-ACCOUNT-NOTICES-TERMINAL-ONLY-01`).
+   - What the model then gets of the project is in
+     [memory-and-context.md](memory-and-context.md#an-account-project-in-a-coding-chat).
 
 **Moving work across.** Nothing moves between the computer and the cloud by itself, apart from the
 account copy above. `agi code handoff` continues a local session in a new cloud session, and
@@ -247,6 +262,7 @@ Ask where the person was and what the header said. Then:
 | A thread, a setting or a diff inside that view                                             | AGI Code window, its own project      | The separate project; test steps in `docs/qa/agi-code`                                       |
 | The agent answered wrongly, ran or refused a command, ignored instructions, an MCP server  | The CLI, whichever window showed it   | `apps/cli/src/agent`, `apps/cli/src/safety`, `apps/cli/src/mcp`                              |
 | A VS Code panel, diff, status bar or command                                               | VS Code extension                     | `apps/extension-vscode/src/features/sidebar-webview`                                         |
+| "Instructions only" in VS Code, or a coding chat without the files of its project          | The CLI's account copy                | `apps/cli/src/platform/runtime/account_copy.rs`, then `turnAccountContext.ts`                |
 | It happens in Zed or a JetBrains editor                                                    | The CLI's ACP side                    | `apps/cli/src/app_server/acp.rs`                                                             |
 | "Your plan does not include" on Cloud                                                      | The plan rules above                  | `packages/contracts/types/src/billing-catalog.ts`; check which of the two rules spoke        |
 | A phone shows or steers a session on a computer                                            | Remote Control, which is not released | [remote-control.md](remote-control.md)                                                       |
@@ -259,7 +275,9 @@ quickest way to split the two. VS Code turns reach the server labelled `cli`
 
 - **The CLI is missing or too old.** VS Code and Desktop need at least
   `MINIMUM_SUPPORTED_RUNTIME_VERSION` (`packages/contracts/types/src/developer-session-versioning.ts`).
-  Desktop bundles its own `agi`; VS Code uses the one on the machine.
+  Desktop bundles its own `agi`; VS Code uses the one on the machine. With a CLI that does not offer
+  `cloudProjectInstructions`, such as 0.0.1, VS Code puts the instructions of an account project in the
+  message and cannot say when its files were left out (`VSCODE-OLDER-CLI-PROJECT-FILES-UNSAID-01`).
 - **Two programs own the AGI Code data folder.** Only one server may use `~/.agi-code` at a time. The
   tab then says that the other app has it open.
 - **A request is cut while a cloud turn runs.** The page can offer Retry for a turn that still runs on

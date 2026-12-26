@@ -20,6 +20,8 @@ It does not own the rules. Those are in:
 have these problems yet. The refund and refund review paths have been run in Stripe's test mode on a
 local server (2026-12-13 and 2026-12-19, in `audit/ledger/verification-records.jsonl`), as the platform
 admin. The finance role, its limits, the dispute steps and the store steps have no recorded run.
+The third mail in section 4, and in section 5 "Check again", the daily recovery and its mails, are implemented on main and not
+deployed.
 Nothing here has been seen working in production.
 
 ## 1. Who may do what
@@ -160,9 +162,12 @@ Banks usually show the money in 5 to 10 business days. We do not get Stripe's pr
 5. A charge the customer does not recognise and that is on no account of theirs: do not say whose it is. Tell
    them to ask their bank, and escalate it as possible card misuse.
 
-Two mails to the billing mailbox name a charge that only a person can settle: a payment for a plan that no
+Three mails to the billing mailbox name a charge that only a person can settle. Two are a payment for a plan that no
 longer exists, and credits paid for after the account was erased. The founder cancels and refunds both in the
-Stripe Dashboard (`audit/decisions/founder-actions.md`, the two Billing entries of 2026-12-24).
+Stripe Dashboard (`audit/decisions/founder-actions.md`, the two Billing entries of 2026-12-24). The third says that a
+subscription is active in Stripe without its payment: the payment was refunded in full or disputed before we handled the purchase,
+so no plan was started. The founder cancels that subscription in Stripe, or it bills the customer again
+(`apps/web/app/api/stripe-webhook/lib/payment-standing.ts`).
 
 ## 5. Paid, but the account still shows Free
 
@@ -180,15 +185,34 @@ Stripe Dashboard (`audit/decisions/founder-actions.md`, the two Billing entries 
 | Free, and no payment                         | The payment is waiting or was declined | The assistant tells which. A bank payment can take days                  |
 | Free, and they say a colleague pays          | A Team or Enterprise seat              | Their workspace admin checks the seat                                    |
 
-3. Ask the customer to tell the support assistant, signed in, that they paid and still have Free. It reads
-   Stripe, applies a paid subscription and says what it did
-   (`apps/web/lib/support/actions/resync-subscription.ts`). It never lowers a plan, charges or refunds.
-4. If that does not settle it, or the payment was for credits, the founder finds the event in Stripe and resends
-   it. Resending is safe: an event handled before changes nothing. Steps and time limits are in
+3. Ask the customer to press "Check again" on the page they came to after paying, or to tell the support assistant,
+   signed in, that they paid and still have Free. Both read Stripe, apply a paid subscription and say what they did
+   (`apps/web/lib/support/actions/resync-subscription.ts`). They never lower a plan, charge or refund. The desk has no control
+   that does the same (BILLING-DESK-APPLY-PLAN-01).
+4. If that does not settle it, or the payment was for credits, the daily recovery can. `replay-stripe-events` applies the events
+   Stripe could not deliver, credits included. `reconcile-credits` looks for paid plans that no account holds. Do not promise
+   the customer a time.
+5. What could not be applied reaches us by mail. The replay lists the events by id. The nightly check and "Check again" name
+   the subscription and a reason. The founder opens it in Stripe and settles it:
+
+| Reason in the mail                       | Meaning                                                       | Do                                                                                                  |
+| ---------------------------------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `payment_refunded`                       | The payment went back, in full or in part                     | In full: cancel the subscription in Stripe, or it bills again. In part: settle it with the customer |
+| `payment_on_hold`                        | A dispute, or Stripe does not collect on it                   | Section 6                                                                                           |
+| `duplicate_subscription`                 | The account already has another paid subscription             | Section 4, step 3                                                                                   |
+| `would_lower_access`                     | The account has a higher plan than the one paid for           | Find out which is right before anything is changed                                                  |
+| `billed_by_store`                        | The App Store or Google Play already bills the account        | Agree which one stays. The founder cancels the web one, or the customer cancels the store one       |
+| `customer_mismatch`, `account_not_found` | Stripe's customer is not the account's, or no account is left | Compare the customer in Stripe with the account. Do not guess an owner                              |
+| `payment_processing`                     | The bank has not finished                                     | Wait. The plan starts by itself                                                                     |
+| `payment_incomplete`                     | The current period is not paid                                | Read the invoice in Stripe                                                                          |
+| `apply_failed`                           | Applying it failed, or its price names no plan of ours        | Escalate it with the subscription id. The nightly run tries again                                   |
+
+6. In production until the daily recovery is deployed, and whenever it did not help, the founder finds the event in Stripe and
+   resends it. Resending is safe: an event handled before changes nothing. Steps, time limits and what is still missing are in
    [billing-and-pricing.md](../architecture/billing-and-pricing.md), section 7.6.
-5. If the event was handled and the plan is still wrong, stop and escalate as a defect with the payment id
+7. If the event was handled and the plan is still wrong, stop and escalate as a defect with the payment id
    and the event id. Do not give credits in place of a plan.
-6. If several customers report this on one day, it is an outage: follow [incident-response.md](incident-response.md).
+8. If several customers report this on one day, it is an outage: follow [incident-response.md](incident-response.md).
 
 ## 6. A bank dispute
 
@@ -234,8 +258,9 @@ balance and a win gives it back.
 ## 8. Credits: missing, held or as goodwill
 
 **Bought credits are missing.** Read the credit history in the account. If the payment is complete and no
-purchase is listed, it is a missed event: section 5, step 4. Do not give the same amount as goodwill, because the
-event may still arrive and the person would have both.
+purchase is listed, it is a missed event: section 5, steps 4 and 6. Do not give the same amount as goodwill, because the
+event may still arrive or be replayed and the person would have both. A purchase for which Stripe has no event is found by
+nothing (BILLING-CREDIT-PURCHASE-NO-EVENT-01): take it to the founder.
 
 **Credits are on hold.** `/admin/refunds` lists the payment under "Credits on hold". It holds after a fraud
 warning, a dispute, or a purchase above a new buyer's limit (that one clears by itself after a week). Clear it only
@@ -314,7 +339,7 @@ advice or say what the law owes someone: name the refund policy and escalate the
 Practise in Stripe's test mode on a local server, never on a real customer:
 `docs/qa/billing/cancel-refunds-and-disputes.md`, `docs/qa/admin/console-people-and-money.md`
 (ADMIN-PEOPLE-03) and `docs/qa/support/desk.md`. Automated: `apps/web/e2e/support-desk-refund-review.spec.ts`,
-`apps/web/lib/support/actions/__tests__/resync-subscription.test.ts`,
+`apps/web/lib/support/actions/__tests__/resync-subscription.test.ts`, `apps/web/app/api/billing/resync/route.test.ts`,
 `apps/web/lib/services/__tests__/billing-refund-staff.test.ts` and `billing-refund-service.settlement.test.ts`
 beside it.
 
