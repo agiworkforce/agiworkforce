@@ -491,11 +491,16 @@ pending delete.
   answers the site-class rule and nothing after it: unidentified controls, sign-in paths,
   authorization and permission pages, dropdowns and console and network reads keep asking.
   A one-time grant is not offered there or in YOLO. A one-time grant ("Allow for this task") ends
-  with the task it was given for, and by itself after 30 minutes. While that task still runs or is
-  paused, the worker carries the grant on a minute at a time, so it ends within about a minute of the
-  task ([`oneTimeSiteGrants.ts`](../src/features/computer-use/oneTimeSiteGrants.ts)); a task that runs
-  under another approval, or no task at all, never carries it on, and the user's blocklist and the
-  organization's policy still stop it at once. A run with nobody at the panel (a
+  with the reply or task it was given for, and by itself after 30 minutes. Past that, the worker
+  carries it on a minute at a time while that task is paused or has reported a step within
+  `LONGEST_TASK_SILENCE_MS` (15 minutes), so it ends within about a minute of the task
+  ([`oneTimeSiteGrants.ts`](../src/features/computer-use/oneTimeSiteGrants.ts)). A task that hangs
+  loses the grant and ends with it; a page that stops responding ends its task much sooner, because
+  every debugger command has a time limit (30 seconds, two minutes for a navigation or the page's own
+  asynchronous work, not counting time a page dialog is open). A task that runs under another
+  approval, or no task at all, never carries a grant on. While a task holds a grant it counts for that
+  task alone: another task on the same site, or on its way there, is asked for itself. The user's
+  blocklist and the organization's policy still stop it at once. A run with nobody at the panel (a
   recovered or scheduled task) cannot be prompted and refuses with the options-page
   instructions.
 - The steps Auto asks about are never decided by a page, and a model's summary of the task never
@@ -657,12 +662,26 @@ and Chrome then made a tab with no address of its own that was on its way to the
 one asked for ([`openedTabs.ts`](../src/features/browser-tools/openedTabs.ts)). A
 tab the person opens, a Command-click on the same page included, arrives with its
 address and never joins. Chrome's opener is not used: it names the tab in front.
-A joined tab is only listed: it is not attached to or read until the task switches
-to it. That is decided first, by the address the tab is at then, exactly as
+A joined tab is only listed: it is not attached to or read until the task goes
+to it. Every tab action that moves the task (opening a tab, switching, closing one
+to return to another) is decided first, by the address the tab is at then, exactly as
 `navigate` to that address is: an approved site goes on, a sensitive or local one
-asks for the site and then for the step, anything else is refused. A window of its own does not join.
+asks for the site and then for the step, anything else is refused. It is decided
+again for the address the move was planned with, because a page can move the tab in
+between. A window of its own does not join.
 The addresses are the page's own words, so the model gets them fenced as untrusted,
-at most three, shortened, and withheld when one reads like instructions.
+shortened, and withheld when one reads like instructions: in the result of the
+action that opened them (at most three for one action; one that did not open here is
+given whole, up to 500 characters, so that it can be opened), in the list of the task's
+tabs and in the receipt of a tab action. They are noted only while a browser task runs,
+at most 16, in memory, and dropped when the page's debugger session or the last task ends.
+
+To tell when a page has taken an action, the debugger's network events are read for
+the task's own tab ([`pageSettling.ts`](../src/features/computer-use/pageSettling.ts)):
+each request's number, type, method and time, whether it was answered, and its address
+without query or fragment, at most 200 of them. An observer in the extension's own world
+counts changes of the page. No header or body is read for this, nothing of it reaches the
+model, storage or AGI Cloud, and it is dropped when the debugger session ends.
 
 The agent's own move is told from the user's by the lease: an action in flight,
 or one that ended within `AGENT_NAVIGATION_WINDOW_MS`. A site is the host with

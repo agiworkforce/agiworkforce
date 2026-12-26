@@ -221,7 +221,7 @@ From reading the code. Not a test result.
 | Account | Chrome: signed-in account to start a run; the run stops with 'account_changed' if the account changes (computerUsePanel.ts:814-815). Desktop dialog: none found beyond pairing. |
 | Permissions | Stop is accepted only from a trusted extension page (computer-use-run-ownership.test.ts:138) or the run's own tab and top frame (background.ts:6996-7003). |
 | Subscription | none found in the code for the visibility controls. |
-| Limits and metering | Desktop activity list 200 entries; a Chrome task pauses to ask after 100 steps; approval cards time out (computerUsePanel.ts:949). |
+| Limits and metering | Desktop activity list 200 entries; a Chrome task pauses to ask after 100 steps; it ends when its page answers nothing for 30 seconds (debuggerSession.ts) or it reports no step for 15 minutes (runOwnership.ts); approval cards time out (computerUsePanel.ts:949). |
 | Feature flags | none found in the code |
 | Model compatibility | none found for the controls. |
 | Provider restrictions | none found for the controls. |
