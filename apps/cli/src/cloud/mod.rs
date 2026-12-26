@@ -1469,6 +1469,7 @@ mod tests {
         let project = TurnProject {
             conversation_id: Some("chat".to_string()),
             instructions: Some("Answer in French.".to_string()),
+            is_required: false,
         };
         let messages = [Message::text("user", "hi")];
         let ((outside, named_after), _) = bound_to(Some(project), async {
