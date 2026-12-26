@@ -27,6 +27,7 @@ import { timelineReasoning } from '@/features/chat/lib/timelineReasoning';
 import { useChatStream, saveMessageToDb, reattachRunningTurn } from './useChatStream';
 import { createRequestAuthority } from '@/lib/identity/request-authority';
 import { IN_FLIGHT_TURN_RECHECK_MS } from './inFlightTurnRecovery';
+import { useServerTurns } from '@/features/desktop-host/hooks/use-server-turns';
 
 const NON_REASONING_CHAT_MODEL = (() => {
   const model = listCanonicalModels().find(
@@ -2556,6 +2557,92 @@ describe('useChatStream', () => {
         expect(follows()).toBe(3);
         expect(assistant?.content).not.toBe('y'.repeat(TOTAL));
       }, 20_000);
+    });
+
+    it.each([
+      ['the desktop shell', () => emitAppCommand('stop-running-turns')],
+      ['the Stop button of the chat', (stop: () => void) => stop()],
+    ])('stops the run from %s after the page that sent it is gone', async (_from, press) => {
+      const cancels: string[] = [];
+      vi.mocked(fetch).mockImplementation(async (input, init) => {
+        const url = String(input);
+        if (url === '/api/llm/v1/chat/completions') {
+          const stream = new ReadableStream<Uint8Array>({
+            start(controller) {
+              controller.enqueue(
+                new TextEncoder().encode(
+                  `data: ${JSON.stringify({ choices: [{ delta: { content: 'Working' } }] })}\n\n`,
+                ),
+              );
+              init?.signal?.addEventListener(
+                'abort',
+                () => controller.error(new DOMException('Stopped', 'AbortError')),
+                { once: true },
+              );
+            },
+          });
+          return new Response(stream, { status: 200, headers: managedRunHeaders() });
+        }
+        if (url === MANAGED_RUN_PATH && init?.method === 'POST') cancels.push(url);
+        const state = cancels.length > 0 ? 'cancelled' : 'running';
+        const page = managedRunSnapshot(state, [], -1);
+        return new Response(JSON.stringify(init?.method === 'POST' ? { run: page.run } : page), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      });
+      const shell = renderHook(() => {
+        useServerTurns();
+        return useChatStream({ followActiveConversation: false });
+      });
+      const page = renderHook(() => useChatStream());
+      let send: Promise<boolean> | undefined;
+      act(() => {
+        send = page.result.current.sendMessage('do a long task', {
+          conversationId: TEMP_CONVERSATION.id,
+          workMode: 'agiwork',
+        });
+      });
+      await vi.waitFor(() => {
+        const answer = useChatStore.getState().messages.find((m) => m.role === 'assistant');
+        expect(answer?.metadata?.cloudAgentRun?.runId).toBe(MANAGED_RUN_ID);
+      });
+
+      page.unmount();
+      await act(async () => void (await send?.catch(() => undefined)));
+      expect(cancels).toEqual([]);
+      expect(useChatStore.getState().loadingConversationIds).toEqual([TEMP_CONVERSATION.id]);
+
+      act(() => press(() => shell.result.current.stopGeneration(TEMP_CONVERSATION.id)));
+      await vi.waitFor(() => {
+        const { loadingConversationIds, streamingConversationIds } = useChatStore.getState();
+        expect([...loadingConversationIds, ...streamingConversationIds]).toEqual([]);
+      });
+      await vi.waitFor(() => expect(cancels).toEqual([MANAGED_RUN_PATH]));
+      shell.unmount();
+    });
+
+    it('does not leave a chat showing work where nothing looks after its run', async () => {
+      vi.mocked(fetch).mockImplementation(
+        (_input, init) =>
+          new Promise((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () =>
+              reject(new DOMException('Stopped', 'AbortError')),
+            );
+          }),
+      );
+      const page = renderHook(() => useChatStream());
+      let send: Promise<boolean> | undefined;
+      act(() => {
+        send = page.result.current.sendMessage('hello', { conversationId: TEMP_CONVERSATION.id });
+      });
+      await vi.waitFor(() =>
+        expect(useChatStore.getState().loadingConversationIds).toEqual([TEMP_CONVERSATION.id]),
+      );
+      page.unmount();
+      await act(async () => void (await send?.catch(() => undefined)));
+      const { loadingConversationIds, streamingConversationIds } = useChatStore.getState();
+      expect([...loadingConversationIds, ...streamingConversationIds]).toEqual([]);
     });
 
     it.each([

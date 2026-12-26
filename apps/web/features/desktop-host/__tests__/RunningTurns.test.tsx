@@ -1,9 +1,10 @@
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEVICE_STEP_TOOLS, type HostRunningTurns } from '@agiworkforce/local-runtime-contract';
 import { PHONE_STEP_TOOLS } from '@agiworkforce/types';
 import { useChatStore } from '@shared/stores/web-chat-store';
 import { reportRunningTurns } from '@shared/lib/running-turns';
+import { closeServerTurns, openServerTurns } from '@shared/lib/server-turns';
 import { hostBridgeStub } from '@/test/host-bridge-stub';
 import { useRunningTurns } from '../hooks/use-running-turns';
 
@@ -19,7 +20,10 @@ function reply(conversationId: string, tool: string): ChatMessage {
   } as unknown as ChatMessage;
 }
 
+beforeEach(() => openServerTurns(null));
+
 afterEach(() => {
+  closeServerTurns();
   act(() => {
     useChatStore.setState({
       streamingConversationIds: [],

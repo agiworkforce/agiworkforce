@@ -5,6 +5,7 @@ import type { CloudCodeAgentTurn } from '@agiworkforce/cloud-contracts';
 import type { CloudCodeTurnMode } from '@agiworkforce/types';
 import { onAppCommand } from '@shared/lib/app-commands';
 import { reportRunningTurns } from '@shared/lib/running-turns';
+import { attendServerTurn, leaveServerTurn } from '@shared/lib/server-turns';
 
 export interface CloudCodeBackgroundTurn {
   startedAt: string;
@@ -57,11 +58,13 @@ function update(next: ReadonlyMap<string, CloudCodeBackgroundTurn>) {
 }
 
 function publish(sessionId: string, entry: CloudCodeBackgroundTurn) {
+  if (!entry.queued) attendServerTurn({ kind: 'code', id: sessionId }, entry);
   update(new Map(turns).set(sessionId, entry));
 }
 
 function withdraw(sessionId: string, entry: CloudCodeBackgroundTurn) {
   if (turns.get(sessionId) !== entry) return;
+  leaveServerTurn({ kind: 'code', id: sessionId }, entry, { sawEnd: true });
   const next = new Map(turns);
   next.delete(sessionId);
   update(next);

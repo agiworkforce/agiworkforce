@@ -165,7 +165,8 @@ vi.mock('../browser/bridgeServer', () => ({
   startBrowserBridge: vi.fn(),
   stopBrowserBridge: vi.fn(),
 }));
-vi.mock('../quickAsk', () => ({
+vi.mock('../quickAsk', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   configureQuickAskBridge: vi.fn(),
   destroyQuickAsk: vi.fn(),
   toggleQuickAsk: vi.fn(),

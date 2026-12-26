@@ -97,6 +97,8 @@ import {
 } from '@features/chat/lib/local-turn';
 import { readLocalPersonalContext } from '@features/chat/lib/local-personal-context';
 import { onAppCommand } from '@shared/lib/app-commands';
+import { keepsServerTurn, stopServerTurn } from '@shared/lib/server-turns';
+import { ActiveRuns } from './active-runs';
 import { logger } from '@shared/lib/logger';
 import { trackProductEvent } from '@shared/lib/product-analytics';
 import {
@@ -310,7 +312,11 @@ import {
 import { CHINESE_HQ_PROVIDER_NOT_OPTED_IN_CODE } from '@agiworkforce/compliance';
 import { announceNamedProviderConsentRequired } from '@/features/models/lib/named-provider-consent-client';
 import { beginStreamPhase, endStreamPhase } from '@/features/chat/stores/stream-phase-store';
-import { cancelCloudRunAndConfirm } from '@/features/chat/lib/cancel-cloud-run';
+import {
+  cancelCloudRunAndConfirm,
+  CLOUD_STOP_FAILED_MESSAGE,
+  CLOUD_STOP_UNCONFIRMED_MESSAGE,
+} from '@/features/chat/lib/cancel-cloud-run';
 import {
   reasoningBlockSeconds,
   turnThinkingSeconds,
@@ -420,6 +426,12 @@ const STYLE_SYSTEM_INSTRUCTIONS: Record<string, string> = {
 };
 
 export type ToolApprovalDecision = ToolApprovalDecisionValue;
+
+type ActiveRun = Pick<ManagedCloudAgentRunHandle, 'runId'> & {
+  assistantMessageId?: string;
+  authority?: RequestAuthority;
+  settlement?: ChatRequestSettlement;
+};
 
 export interface UseChatStreamReturn {
   sendMessage: (content: string, options?: SendMessageOptions) => Promise<boolean>;
@@ -4501,16 +4513,8 @@ export function useChatStream(
     }
   });
   const abortControllersRef = useRef<Map<string, AbortController>>(new Map());
-  const activeRunsRef = useRef<
-    Map<
-      string,
-      Pick<ManagedCloudAgentRunHandle, 'runId'> & {
-        assistantMessageId?: string;
-        authority?: RequestAuthority;
-        settlement?: ChatRequestSettlement;
-      }
-    >
-  >(new Map());
+  const activeRunsRef = useRef<ActiveRuns<ActiveRun>>(null!);
+  activeRunsRef.current ??= new ActiveRuns();
   const recoveryVersionsRef = useRef<Map<string, number>>(new Map());
   const reattachedRunsRef = useRef<Set<string>>(new Set());
   const cancellationsRef = useRef<Map<string, 'pending' | 'unconfirmed'>>(new Map());
@@ -4556,7 +4560,10 @@ export function useChatStream(
   );
 
   const endConversationRequest = useCallback(
-    (_conversationId: string, request: ChatRequestSettlement): void => request.finish(),
+    (conversationId: string, request: ChatRequestSettlement): void => {
+      request.finish();
+      activeRunsRef.current.giveUp(conversationId, request);
+    },
     [],
   );
 
@@ -4585,14 +4592,21 @@ export function useChatStream(
     const activeRuns = activeRunsRef.current;
     const cancellations = cancellationsRef.current;
     const recoveryVersions = recoveryVersionsRef.current;
+    const controllers = abortControllersRef.current;
     ownerVersionRef.current += 1;
     return () => {
       ownerVersionRef.current += 1;
+      const left = new Set([...controllers.keys(), ...activeRuns.keys()]);
       activeRuns.clear();
+      for (const id of left) {
+        if (keepsServerTurn({ kind: 'chat', id })) continue;
+        stopStreaming(id);
+        writeLoading(false, id);
+      }
       cancellations.clear();
       recoveryVersions.clear();
     };
-  }, [userId, isSignedIn]);
+  }, [userId, isSignedIn, stopStreaming, writeLoading]);
 
   useEffect(() => {
     if (!followActiveConversation) return undefined;
@@ -5253,6 +5267,7 @@ export function useChatStream(
               ? normalizePromotionalChatHistory(apiMessages)
               : apiMessages;
           latencyTrace?.markFetchIssued();
+          if (!isTemporaryConversation) activeRunsRef.current.expect(conversationId, request);
           const response = await ownerFetch(getAuthToken)(chatCompletionEndpoint(model), {
             method: 'POST',
             headers,
@@ -5763,6 +5778,7 @@ export function useChatStream(
               operationId: continuationOperationId,
             }),
           });
+          if (!isTemporaryConversation) activeRunsRef.current.expect(conversationId, request);
           const response = await ownerFetch(getAuthToken)(chatCompletionEndpoint(model), {
             method: 'POST',
             headers,
@@ -6238,16 +6254,14 @@ export function useChatStream(
             }
             setLoading(!stopped, targetConversationId);
             if (!stopped) {
-              toast.error(
-                'The Cloud task has not confirmed it stopped. Check its activity before retrying.',
-              );
+              toast.error(CLOUD_STOP_UNCONFIRMED_MESSAGE);
             }
           })
           .catch(() => {
             if (!isCurrentRun()) return;
             cancellationsRef.current.set(activeRun.runId, 'unconfirmed');
             setLoading(true, targetConversationId);
-            toast.error('Could not stop the Cloud task. Check its activity before retrying.');
+            toast.error(CLOUD_STOP_FAILED_MESSAGE);
           })
           .finally(() => {
             if (ownsCancellation() && cancellationsRef.current.get(activeRun.runId) === 'pending') {
@@ -6260,6 +6274,8 @@ export function useChatStream(
         return;
       }
       setLoading(false, targetConversationId);
+      activeRunsRef.current.abandon(targetConversationId);
+      stopServerTurn({ kind: 'chat', id: targetConversationId });
     },
     [stopStreaming, setLoading, abortConversation, invalidateRecovery],
   );

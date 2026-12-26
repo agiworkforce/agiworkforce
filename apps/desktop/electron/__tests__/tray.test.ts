@@ -43,7 +43,8 @@ const saveSettings = vi.fn((patch: Partial<GarnishShortcuts>) => {
   return stored;
 });
 
-vi.mock('../settingsStore', () => ({
+vi.mock('../settingsStore', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   getShortcuts: () => stored,
   saveSettings: (patch: Partial<GarnishShortcuts>) => saveSettings(patch),
 }));

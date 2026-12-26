@@ -24,6 +24,7 @@ import {
 } from '@agiworkforce/local-runtime-contract';
 import { emitAppCommand, onAppCommand } from '@shared/lib/app-commands';
 import { reportedRunningTurns } from '@shared/lib/running-turns';
+import { closeServerTurns, openServerTurns, unattendedServerTurns } from '@shared/lib/server-turns';
 import { hostBridgeStub } from '@/test/host-bridge-stub';
 import { LOCAL_MODELS_SETTINGS_SECTION } from '@/features/settings/lib/web-settings-sections';
 import {
@@ -1924,6 +1925,42 @@ describe('CloudCodePage', () => {
     expect(await screen.findByText('Cancelled', undefined, { timeout: 6000 })).toBeVisible();
     expect(screen.queryByRole('button', { name: /Stop(?:ping)? the task/ })).toBeNull();
     expect(api.cancelAgentTurn).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the turn it followed to the rest of the app when the page closes', async () => {
+    await openServerTurns('user_1');
+    const turnId = '33333333-3333-4333-8333-333333333333';
+    const api = createApi({
+      get: vi.fn(async () => ({
+        session: { ...session, state: 'running' as const },
+        terminalEntries: [],
+        turns: [
+          {
+            turnId,
+            goal: 'Continue a task from another window',
+            mode: 'agent' as const,
+            stopReason: null,
+            stepsUsed: 0,
+            inputTokens: 0,
+            outputTokens: 0,
+            cancelRequestedAt: null,
+            finalMessage: '',
+            errorMessage: null,
+            createdAt: '2026-07-30T12:05:00.000Z',
+            steps: [],
+          },
+        ],
+      })),
+    });
+    const view = render(<CloudCodePage api={api} sessionId={session.id} />);
+    await screen.findByRole('button', { name: 'Stop the task' });
+    expect(unattendedServerTurns()).toEqual([]);
+    view.unmount();
+    expect(unattendedServerTurns()).toEqual([
+      expect.objectContaining({ kind: 'code', id: session.id, runId: turnId, running: true }),
+    ]);
+    closeServerTurns();
+    window.localStorage.removeItem('agi.server-turns');
   });
 
   it('follows the first task of a new session across the page change and shows its steps as they land', async () => {

@@ -212,6 +212,15 @@ what was not confirmed, and whether a page never reported (`electron/hostedTurns
 `electron/stopReport.ts`). A page from before the command ignores it, and an older shell has no
 `setRunningTurns` for the page to call.
 
+A chat run or a coding turn goes on when the page that showed it is replaced (New Chat, a reload) or
+closed, so what the servers work on is kept per account in `localStorage`
+(`apps/web/shared/lib/server-turns.ts`). One page looks after each turn nothing shows any more: it holds
+the turn's Web Lock, which passes to another window when that page goes, asks the servers whether the
+turn still runs, reports it to the shell and cancels it on `stop-running-turns`
+(`apps/web/features/desktop-host/hooks/use-server-turns.ts`). A new page reports only once it knows these
+turns, so the shell never takes an unread list for nothing at work. Images are not covered: a picture
+cannot be recalled once its page is gone.
+
 ## AGI Code view
 
 The Code tab of AGI Desktop can open AGI Code, our own app built from the T3 Code source (its
