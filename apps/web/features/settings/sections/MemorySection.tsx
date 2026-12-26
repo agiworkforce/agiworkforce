@@ -11,6 +11,7 @@ import {
   useMemoryView,
 } from '@/features/memory/use-cloud-memory';
 import type { CloudMemoryController } from '@/features/memory/cloud-memory-controller';
+import { CloudMemoryUnavailable } from '@/features/memory/CloudMemoryUnavailable';
 import { Switch, useConfirmAction, translateUiPlural } from '@agiworkforce/ui';
 
 import { MemoryConflicts } from '@/features/settings/components/MemoryConflicts';
@@ -39,6 +40,10 @@ const EXPORT_FAILED_MESSAGE = 'Your memories could not be exported. Try again.';
 const WORKSPACE_MEMBER_MEMORY_OFF_HINT = 'Memory in this workspace is off until you turn it on.';
 const WORKSPACE_MEMORY_OFF_NOTICE =
   'Your workspace has memory off. An owner or admin can turn it on in Workspace → Policy.';
+const MEMORY_POLICY_UNREAD_NOTICE =
+  'Whether memory is allowed here could not be checked, so nothing here can be changed until it can.';
+const MEMORY_POLICY_RELOAD_NOTICE =
+  'Reload this page to confirm your workspace before you change memory.';
 
 const MEMORY_SCOPE_EXPLANATION: ReadonlyArray<{ scope: string; meaning: string }> = [
   {
@@ -96,6 +101,22 @@ function pillButtonStyle(disabled: boolean): CSSProperties {
     flexShrink: 0,
   };
 }
+
+const POLICY_NOTICE_STYLE: CSSProperties = {
+  margin: 0,
+  padding: 'var(--space-3) var(--space-4)',
+  border: '1px solid var(--settings-border)',
+  borderRadius: 'var(--radius-md)',
+  color: 'var(--text-1)',
+  fontSize: 14,
+};
+
+const NOTICE_WITH_ACTION_STYLE: CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  gap: 'var(--space-4)',
+};
 
 interface MemoryRowHint {
   id: string;
@@ -169,6 +190,7 @@ function OwnedMemorySection({
     settings,
     loaded,
     organizationMemoryAllowed,
+    policyFailure,
     inWorkspace,
     saveError,
     retrySave,
@@ -176,7 +198,7 @@ function OwnedMemorySection({
     retry,
     setBoolean,
   } = capabilities;
-  const togglesDisabled = !loaded || loadError !== null || !organizationMemoryAllowed;
+  const togglesDisabled = !loaded || loadError !== null || organizationMemoryAllowed !== true;
   const needsMemory = !togglesDisabled && !settings.memory;
   const workspaceMemoryOff = inWorkspace && needsMemory;
   const importDisabled = !controller || togglesDisabled || !settings.memory;
@@ -264,21 +286,24 @@ function OwnedMemorySection({
           padding: 'var(--space-4)',
         }}
       >
-        {organizationMemoryAllowed ? null : (
-          <p
-            role="status"
-            style={{
-              margin: 0,
-              padding: 'var(--space-3) var(--space-4)',
-              border: '1px solid var(--settings-border)',
-              borderRadius: 'var(--radius-md)',
-              color: 'var(--text-1)',
-              fontSize: 14,
-            }}
-          >
+        {organizationMemoryAllowed === false ? (
+          <p role="status" style={POLICY_NOTICE_STYLE}>
             {WORKSPACE_MEMORY_OFF_NOTICE}
           </p>
-        )}
+        ) : policyFailure === 'reload' ? (
+          <p role="status" style={POLICY_NOTICE_STYLE}>
+            {MEMORY_POLICY_RELOAD_NOTICE}
+          </p>
+        ) : policyFailure === 'unread' ? (
+          <div role="status" style={{ ...POLICY_NOTICE_STYLE, ...NOTICE_WITH_ACTION_STYLE }}>
+            <span>{MEMORY_POLICY_UNREAD_NOTICE}</span>
+            {loadError ? null : (
+              <button type="button" onClick={retry} style={pillButtonStyle(false)}>
+                {SAVE_RETRY_LABEL}
+              </button>
+            )}
+          </div>
+        ) : null}
 
         {loadError ? (
           <div role="alert" className="flex items-center justify-between gap-3 text-sm text-danger">
@@ -309,7 +334,7 @@ function OwnedMemorySection({
             <span>
               {`${SAVE_FAILED_MESSAGE} ${saveError}`} <SignInAgain error={saveError} />
             </span>
-            {retrySave ? (
+            {retrySave && !togglesDisabled ? (
               <button
                 type="button"
                 onClick={retrySave}
@@ -538,9 +563,7 @@ function OwnedMemorySection({
         {controller ? (
           <CloudMemoryEditor controller={controller} />
         ) : (
-          <p role="status">
-            Cloud memory is unavailable until your account and workspace are ready.
-          </p>
+          <CloudMemoryUnavailable className="p-4" onTryAgain={retry} />
         )}
       </section>
 

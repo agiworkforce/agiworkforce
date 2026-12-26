@@ -244,6 +244,23 @@ describe('CapabilitiesSection artifacts and inline visualizations', () => {
     expect(screen.queryByRole('switch', { name: 'Inline visualizations' })).toBeNull();
   });
 
+  it('says when the server could not be asked which switches there are, and asks again', async () => {
+    transport.mockImplementation(async () => new Response('{}', { status: 500 }));
+    render(<CapabilitiesSection />, { wrapper: cloud.wrapper });
+
+    expect(await screen.findByText(/Some of these settings could not be loaded/)).toBeVisible();
+    expect(screen.queryByText('Synced to your account')).toBeNull();
+    expect(
+      screen.getByRole('switch', { name: 'Cloud code execution and file creation' }),
+    ).toBeEnabled();
+
+    reportSwitches(['artifacts']);
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByRole('switch', { name: 'Artifacts' })).toBeInTheDocument();
+    expect(screen.queryByText(/could not be loaded/)).toBeNull();
+  });
+
   it('holds Artifacts on while code execution is on and saves Inline visualizations', async () => {
     reportSwitches(['artifacts', 'inlineVisualizations']);
     render(<CapabilitiesSection />, { wrapper: cloud.wrapper });

@@ -9,6 +9,7 @@ import {
   useMemoryView,
 } from '@/features/memory/use-cloud-memory';
 import type { CloudMemoryController } from '@/features/memory/cloud-memory-controller';
+import { CloudMemoryUnavailable } from '@/features/memory/CloudMemoryUnavailable';
 import { toUserMessage } from '@/lib/user-error-message';
 
 const SAVE_FAILED_MESSAGE = 'Could not save this memory. Try again.';
@@ -28,7 +29,7 @@ export function ProjectMemoryPanel(props: ProjectMemoryPanelProps) {
       controller={controller}
     />
   ) : (
-    <p role="status">Cloud memory is unavailable until your account and workspace are ready.</p>
+    <CloudMemoryUnavailable />
   );
 }
 

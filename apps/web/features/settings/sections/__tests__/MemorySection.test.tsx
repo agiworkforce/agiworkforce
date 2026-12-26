@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import {
   MANAGED_CLOUD_ORGANIZATION_HEADER,
   MANAGED_CLOUD_PERSONAL_WORKSPACE_HEADER_VALUE,
+  MANAGED_CLOUD_WORKSPACES_PATH,
 } from '@agiworkforce/cloud-contracts';
 
 import {
@@ -110,6 +111,117 @@ describe('Unexecuted cloud MemorySection top-level settings entry', () => {
       expect(screen.getByRole('switch', { name: 'Persistent memory' })).toBeEnabled(),
     );
     expect(screen.queryByText('Settings could not be read here.')).not.toBeInTheDocument();
+  });
+
+  describe('while it is unknown whether the workspace allows memory', () => {
+    const CAPABILITIES = '/api/settings/preferences?namespace=capabilities';
+    const PERSONAL = {
+      scope: 'personal',
+      activeWorkspaceId: 'personal',
+      activeOrganizationId: null,
+      workspaces: [],
+    };
+    const refused = () => new Response(JSON.stringify({}), { status: 500 });
+
+    function failing(path: string) {
+      const answers = transport.getMockImplementation()!;
+      const server = { down: true };
+      transport.mockImplementation(async (input, init) => {
+        if (String(input) === path && server.down) return refused();
+        if (String(input) === MANAGED_CLOUD_WORKSPACES_PATH)
+          return new Response(JSON.stringify(PERSONAL));
+        return answers(input, init);
+      });
+      return server;
+    }
+
+    const memorySwitch = () => screen.getByRole('switch', { name: 'Persistent memory' });
+
+    it('does not call it forbidden while the answer is still on its way', async () => {
+      const answers = transport.getMockImplementation()!;
+      transport.mockImplementation((input, init) =>
+        String(input) === CAPABILITIES ? new Promise(() => undefined) : answers(input, init),
+      );
+      render(<MemorySection />, { wrapper: cloud.wrapper });
+
+      await screen.findByText('0 saved memories');
+      expect(screen.queryByText(/workspace has memory off/)).toBeNull();
+      expect(screen.queryByText(/could not be checked/)).toBeNull();
+      expect(memorySwitch()).toBeDisabled();
+    });
+
+    it('says the answer could not be read, saves nothing, and reads it again on a press', async () => {
+      const server = failing(CAPABILITIES);
+      fetchPreferenceNamespace.mockResolvedValue({ memory: true });
+      const user = userEvent.setup();
+      render(<MemorySection />, { wrapper: cloud.wrapper });
+
+      const notice = await screen.findByText(/could not be checked/);
+      expect(screen.queryByText(/workspace has memory off/)).toBeNull();
+      expect(memorySwitch()).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Start import' })).toBeDisabled();
+      expect(savePreferenceNamespace).not.toHaveBeenCalled();
+
+      server.down = false;
+      await user.click(within(notice.parentElement!).getByRole('button', { name: 'Try again' }));
+
+      await waitFor(() => expect(memorySwitch()).toBeEnabled());
+      expect(screen.queryByText(/could not be checked/)).toBeNull();
+    });
+
+    it('comes back on a press after the workspace itself could not be read', async () => {
+      cloud.retire();
+      cloud = createCloudMemoryFixture({ admitted: false });
+      const server = failing(MANAGED_CLOUD_WORKSPACES_PATH);
+      const user = userEvent.setup();
+      render(<MemorySection />, { wrapper: cloud.wrapper });
+
+      const list = (await screen.findByText(/Cloud memory is unavailable/)).parentElement!;
+      const again = await within(list).findByRole('button', { name: 'Try again' });
+      expect(screen.queryByText(/workspace has memory off/)).toBeNull();
+      expect(screen.getByText(/could not be checked/)).toBeInTheDocument();
+
+      server.down = false;
+      await user.click(again);
+
+      await waitFor(() => expect(memorySwitch()).toBeEnabled());
+      expect(await screen.findByRole('textbox', { name: 'Add a new fact' })).toBeInTheDocument();
+      expect(screen.getByText('What AGI knows about you')).toBeInTheDocument();
+      expect(screen.getByText('When memories disagree')).toBeInTheDocument();
+    });
+
+    it('comes back by itself once the server answers again', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      try {
+        cloud.retire();
+        cloud = createCloudMemoryFixture({ admitted: false });
+        const server = failing(MANAGED_CLOUD_WORKSPACES_PATH);
+        fetchPreferenceNamespace.mockRejectedValueOnce(
+          Object.assign(new Error('Settings could not be read here.'), { status: 500 }),
+        );
+        render(<MemorySection />, { wrapper: cloud.wrapper });
+        await screen.findByText('Settings could not be read here.');
+
+        server.down = false;
+        await vi.advanceTimersByTimeAsync(60_000);
+
+        await waitFor(() => expect(memorySwitch()).toBeEnabled());
+        expect(screen.queryByText('Settings could not be read here.')).toBeNull();
+        expect(screen.queryByText(/Cloud memory is unavailable/)).toBeNull();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('asks for a reload, not another try, when the workspace changed elsewhere', async () => {
+      const { admitWorkspace } = await import('@/features/workspaces/lib/workspace-admission');
+      admitWorkspace(cloud.owner, cloud.owner.epoch, 'another workspace');
+      render(<MemorySection />, { wrapper: cloud.wrapper });
+
+      expect((await screen.findAllByText(/Reload this page/)).length).toBeGreaterThan(0);
+      expect(screen.queryByText(/workspace has memory off/)).toBeNull();
+      expect(memorySwitch()).toBeDisabled();
+    });
   });
 
   it('says the session ended when adding a memory is refused for it, with a way in', async () => {

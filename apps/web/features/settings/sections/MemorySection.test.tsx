@@ -126,6 +126,23 @@ describe('Unexecuted cloud MemorySection under a workspace policy', () => {
     }
   });
 
+  it('offers no second save of a refused memory choice while the answer is unknown', () => {
+    mockCapabilities.mockReturnValue({
+      ...capabilities(true),
+      organizationMemoryAllowed: null,
+      policyFailure: 'unread',
+      saveError: 'The server did not answer.',
+      retrySave: vi.fn(),
+    });
+    render(<MemorySection />, { wrapper: cloud.wrapper });
+
+    const refused = screen.getByText(/The server did not answer/).closest('[role="alert"]');
+    expect(refused).toBeInTheDocument();
+    expect(refused!.querySelector('button')).toBeNull();
+    expect(screen.queryByText(/workspace has memory off/i)).toBeNull();
+    for (const label of TOGGLES) expect(screen.getByLabelText(label)).toBeDisabled();
+  });
+
   // The three scopes and the disabled contract are the two questions Settings
   // could not answer before: where a fact applies, and what turning memory off
   // does to the facts already saved.
