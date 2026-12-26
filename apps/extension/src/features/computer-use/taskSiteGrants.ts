@@ -3,7 +3,7 @@ import {
   type ManagedCloudOwner,
 } from '../cloud-bridge/managedCloudAuthority';
 import { normalizeApprovedSiteOrigin } from '../options/site-allowlist';
-import { ONE_TIME_SITE_GRANT_MAX_MS } from './oneTimeSiteGrants';
+import { ONE_TIME_SITE_GRANT_MAX_MS, ONE_TIME_SITE_GRANT_RENEWAL_MS } from './oneTimeSiteGrants';
 
 export interface BrowserTaskGrantContext {
   streamId: string;
@@ -17,6 +17,8 @@ export interface BrowserTaskSiteGrant {
   scope: 'read' | 'act';
   grantId?: string;
   release: () => Promise<void>;
+  /** Whether the worker has kept the grant past its limit, because its task still runs. */
+  goesOn?: () => Promise<boolean>;
 }
 
 interface HeldGrant extends BrowserTaskSiteGrant {
@@ -39,9 +41,10 @@ export class BrowserTaskSiteGrants {
     tabId: number,
     scope: 'read' | 'act',
   ): Promise<BrowserTaskSiteGrant | null> {
+    for (const grant of [...this.held])
+      if (grant.expiresAtMs <= Date.now()) await this.settle(grant);
     await this.releaseWhere(
       (grant) =>
-        grant.expiresAtMs <= Date.now() ||
         grant.context.generation !== context.generation ||
         !sameManagedCloudOwner(grant.context.owner, context.owner),
     );
@@ -61,12 +64,18 @@ export class BrowserTaskSiteGrants {
       ...grant,
       context: { ...context, owner: { ...context.owner } },
       expiresAtMs: Date.now() + ONE_TIME_SITE_GRANT_MAX_MS,
-      timer: setTimeout(
-        () => void this.releaseWhere((entry) => entry === held),
-        ONE_TIME_SITE_GRANT_MAX_MS,
-      ),
+      timer: setTimeout(() => void this.settle(held), ONE_TIME_SITE_GRANT_MAX_MS),
     };
     this.held.add(held);
+  }
+
+  private async settle(held: HeldGrant): Promise<void> {
+    const goesOn = (await held.goesOn?.().catch(() => false)) === true;
+    if (!this.held.has(held)) return;
+    if (!goesOn) return this.releaseWhere((entry) => entry === held);
+    clearTimeout(held.timer);
+    held.expiresAtMs = Date.now() + ONE_TIME_SITE_GRANT_RENEWAL_MS;
+    held.timer = setTimeout(() => void this.settle(held), ONE_TIME_SITE_GRANT_RENEWAL_MS);
   }
 
   releaseTask(streamId?: string): Promise<void> {

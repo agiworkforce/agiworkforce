@@ -363,6 +363,7 @@ function pageNavigations(): string[] {
     .map((call) => String((call[2] as { url?: unknown } | undefined)?.url));
 }
 
+import { describeCancellationReason } from '../src/features/computer-use/browserTaskResult';
 import {
   forgetNavigationEvidence,
   noteAgentNavigation,
@@ -3062,6 +3063,76 @@ describe('background service worker security guards', () => {
 
       expect(options.signal.aborted).toBe(false);
       await dispatch({ type: 'REVOKE_SITE_ONCE', grantId: 'site_once_task-only-run' });
+    });
+
+    describe('past the half hour an "Allow for this task" lasts by itself', () => {
+      const HALF_HOUR = 30 * 60_000;
+      const grantId = 'site_once_long-task';
+      const granted = async () =>
+        (await dispatch({ type: 'CHECK_SITE_ONCE', grantId, origin: SITE_A }))['success'];
+
+      async function allowForTask(): Promise<void> {
+        putStorage(CONSENT_KEY, []);
+        putStorage('agi_cu_all_sites_approval', false);
+        putStorage(SITE_ALLOWLIST_KEY, []);
+        await dispatch({
+          type: 'GRANT_SITE_ONCE',
+          grantId,
+          origin: SITE_A,
+          hostPermissionAdded: false,
+        });
+      }
+
+      beforeEach(() => {
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+      });
+      afterEach(async () => {
+        await dispatch({ type: 'REVOKE_SITE_ONCE', grantId });
+        vi.useRealTimers();
+      });
+
+      it('goes on for the task it was given for, and ends soon after that task', async () => {
+        await allowForTask();
+        const runId = 'cu_run_long_task';
+        const options = await startRun(runId);
+        for (let minute = 0; minute < 95; minute += 1) {
+          await vi.advanceTimersByTimeAsync(60_000);
+          expect(await granted(), `minute ${minute + 1}`).toBe(true);
+        }
+        await options.assertOwnership();
+        expect(options.signal.aborted).toBe(false);
+        await dispatch({ type: 'CANCEL_COMPUTER_USE', runId, reason: 'user_stopped' });
+        await vi.advanceTimersByTimeAsync(66_000);
+        expect(await granted()).toBe(false);
+      });
+
+      it('ends on time when no task runs under it', async () => {
+        await allowForTask();
+        await vi.advanceTimersByTimeAsync(HALF_HOUR - 1_000);
+        expect(await granted()).toBe(true);
+        await vi.advanceTimersByTimeAsync(1_000);
+        expect(await granted()).toBe(false);
+      });
+
+      it('is not kept by a task that runs under another approval', async () => {
+        await allowForTask();
+        putStorage(CONSENT_KEY, [SITE_A]);
+        putStorage(SITE_ALLOWLIST_KEY, [SITE_A]);
+        const options = await startRun('cu_run_under_record');
+        await vi.advanceTimersByTimeAsync(HALF_HOUR);
+        expect(await granted()).toBe(false);
+        expect(options.signal.aborted).toBe(false);
+      });
+
+      it('names itself as the reason when it is taken back under a running task', async () => {
+        await allowForTask();
+        const options = await startRun('cu_run_grant_taken');
+        await dispatch({ type: 'REVOKE_SITE_ONCE', grantId });
+        expect(options.signal.reason).toMatchObject({ reasonCode: 'site_task_approval_ended' });
+        expect(describeCancellationReason('site_task_approval_ended')).toContain(
+          'for one task only',
+        );
+      });
     });
 
     it('keeps a frame card\u2019s yes on its own task: withdrawing the stored record still ends another task there', async () => {

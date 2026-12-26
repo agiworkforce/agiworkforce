@@ -13,6 +13,7 @@ export type ComputerUseCancellationReason =
   | 'site_declined'
   | 'site_local_page'
   | 'site_not_approved'
+  | 'site_task_approval_ended'
   | 'superseded'
   | 'tab_intent_changed'
   | 'tab_removed'

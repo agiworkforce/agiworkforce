@@ -340,6 +340,7 @@ import {
   oneTimeGrantedOrigins,
   removeOneTimeGrantsWhere,
   removeOneTimeSiteGrant,
+  settleOneTimeSiteGrant,
 } from './features/computer-use/oneTimeSiteGrants';
 import {
   forgetTransientHostPermissions,
@@ -1226,7 +1227,25 @@ async function revokeOneTimeSiteGrant(grantId: string): Promise<void> {
       await removeBrowserControlHostPermission(origin);
     }
   }
-  cancelActiveRunUnlessOriginStillApproved(isOriginApprovedForBrowserTasks);
+  cancelActiveRunUnlessOriginStillApproved(
+    isOriginApprovedForBrowserTasks,
+    'site_task_approval_ended',
+  );
+}
+
+/** Ends a grant whose time is up, unless the task it was given for is still running. */
+function watchOneTimeSiteGrant(grantId: string): void {
+  clearTimeout(oneTimeSiteGrantTimers.get(grantId));
+  const inUse = computerUseRuns
+    .all()
+    .some((lease) => leaseStartGrants.get(lease)?.includes(grantId) === true);
+  const next = settleOneTimeSiteGrant(grantId, inUse);
+  if (next.ended) void revokeOneTimeSiteGrant(grantId);
+  else
+    oneTimeSiteGrantTimers.set(
+      grantId,
+      setTimeout(() => watchOneTimeSiteGrant(grantId), next.checkInMs),
+    );
 }
 
 async function revokeAllOneTimeSiteGrants(): Promise<void> {
@@ -1252,7 +1271,7 @@ async function sweepTransientHostPermissions(expiredOnly: boolean): Promise<void
 }
 
 function grantSiteOnce(message: GrantSiteOnceMessage): boolean {
-  for (const expired of expiredOneTimeSiteGrants()) void revokeOneTimeSiteGrant(expired.grantId);
+  for (const expired of expiredOneTimeSiteGrants()) watchOneTimeSiteGrant(expired.grantId);
   if (!isOneTimeSiteGrantId(message.grantId) || typeof message.origin !== 'string') return false;
   const grant = addOneTimeSiteGrant(
     message.grantId,
@@ -1260,10 +1279,7 @@ function grantSiteOnce(message: GrantSiteOnceMessage): boolean {
     message.hostPermissionAdded === true,
   );
   if (!grant) return false;
-  oneTimeSiteGrantTimers.set(
-    grant.grantId,
-    setTimeout(() => void revokeOneTimeSiteGrant(grant.grantId), grant.expiresAtMs - Date.now()),
-  );
+  watchOneTimeSiteGrant(grant.grantId);
   return true;
 }
 const scheduledTaskExecutions = new ScheduledTaskExecutionCoordinator();
@@ -4721,6 +4737,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
 
 function cancelActiveRunUnlessOriginStillApproved(
   isStillApproved: (origin: string, lease: ComputerUseRunLease) => boolean,
+  reason: ComputerUseCancellationReason = 'site_access_withdrawn',
 ): void {
   for (const lease of computerUseRuns.all()) {
     try {
@@ -4728,7 +4745,7 @@ function cancelActiveRunUnlessOriginStillApproved(
     } catch {
       // Invalid stored intent is handled by the same fail-closed cancellation.
     }
-    cancelActiveComputerUseRun('site_access_withdrawn', lease.runId);
+    cancelActiveComputerUseRun(reason, lease.runId);
   }
 }
 

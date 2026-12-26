@@ -3,7 +3,10 @@ import {
   BrowserTaskSiteGrants,
   type BrowserTaskSiteGrant,
 } from '../src/features/computer-use/taskSiteGrants';
-import { ONE_TIME_SITE_GRANT_MAX_MS } from '../src/features/computer-use/oneTimeSiteGrants';
+import {
+  ONE_TIME_SITE_GRANT_MAX_MS,
+  ONE_TIME_SITE_GRANT_RENEWAL_MS,
+} from '../src/features/computer-use/oneTimeSiteGrants';
 
 const context = {
   streamId: 'stream-a',
@@ -44,6 +47,35 @@ describe('browser task site grants', () => {
     expect(await pool.get(context, origin, 7, 'act')).not.toBeNull();
     await vi.advanceTimersByTimeAsync(1);
     expect(await pool.get(context, origin, 7, 'act')).toBeNull();
+    expect(release).toHaveBeenCalledOnce();
+  });
+
+  it('outlives its limit only while the worker says its task still runs', async () => {
+    vi.useFakeTimers();
+    const pool = new BrowserTaskSiteGrants();
+    pools.push(pool);
+    const release = vi.fn(async () => undefined);
+    const goesOn = vi.fn(async () => true);
+    pool.retain(context, { origin, tabId: 7, scope: 'act', release, goesOn });
+    await vi.advanceTimersByTimeAsync(3 * ONE_TIME_SITE_GRANT_MAX_MS);
+    expect(await pool.get(context, origin, 7, 'act')).not.toBeNull();
+    expect(release).not.toHaveBeenCalled();
+    goesOn.mockResolvedValue(false);
+    await vi.advanceTimersByTimeAsync(ONE_TIME_SITE_GRANT_RENEWAL_MS);
+    expect(await pool.get(context, origin, 7, 'act')).toBeNull();
+    expect(release).toHaveBeenCalledOnce();
+  });
+
+  it('ends at its limit when the worker cannot be asked', async () => {
+    vi.useFakeTimers();
+    const pool = new BrowserTaskSiteGrants();
+    pools.push(pool);
+    const release = vi.fn(async () => undefined);
+    const goesOn = async () => {
+      throw new Error('No worker');
+    };
+    pool.retain(context, { origin, tabId: 7, scope: 'act', release, goesOn });
+    await vi.advanceTimersByTimeAsync(ONE_TIME_SITE_GRANT_MAX_MS);
     expect(release).toHaveBeenCalledOnce();
   });
 

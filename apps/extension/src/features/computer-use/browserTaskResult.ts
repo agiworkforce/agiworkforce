@@ -33,6 +33,8 @@ const CANCELLATION_REASON_COPY: Record<string, string> = {
     'The page moved to a local or private-network page that has not been approved, so the run was stopped before acting.',
   site_not_approved:
     'The page moved to a site AGI has not been given access to, so the run was stopped before acting. Turn on “Let AGI work on any website” and start the task again.',
+  site_task_approval_ended:
+    'You allowed AGI to work on this site for one task only, and that permission has ended, so the run was stopped. Start the task again and allow the site to continue.',
   superseded: 'A newer run replaced this one.',
   tab_intent_changed:
     'The tab left the page this run was approved for, so the run was stopped before acting. Go back to that page and start the task again.',

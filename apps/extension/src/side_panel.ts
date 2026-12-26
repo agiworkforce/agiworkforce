@@ -9891,6 +9891,13 @@ function chromeRefusedAccess(origin: string, host: string): BrowserSiteAccess {
 }
 
 const taskSiteGrants = new BrowserTaskSiteGrants();
+
+async function oneTimeGrantHolds(grantId: string | undefined, origin: string): Promise<boolean> {
+  const checked = await chrome.runtime
+    .sendMessage({ type: 'CHECK_SITE_ONCE', grantId, origin })
+    .catch(() => undefined);
+  return checked?.success === true;
+}
 const pendingSiteGrants = new Set<() => void>();
 /** The reply each open card belongs to, so leaving a chat never answers the cards of a reply off screen. */
 const siteCardStreams = new WeakMap<() => void, string>();
@@ -10142,10 +10149,7 @@ async function requestBrowserSiteAccess(
       };
     }
     if (active && cached.scope === 'act') {
-      const checked = await chrome.runtime
-        .sendMessage({ type: 'CHECK_SITE_ONCE', grantId: cached.grantId, origin })
-        .catch(() => undefined);
-      active = checked?.success === true;
+      active = await oneTimeGrantHolds(cached.grantId, origin);
     }
     if (active && (scope === 'read' || cached.scope === 'act') && stillCurrent())
       return { status: 'granted', origin, tabId };
@@ -10340,6 +10344,7 @@ async function requestBrowserSiteAccess(
         scope,
         grantId: access.grantId,
         release: access.release,
+        ...(access.grantId ? { goesOn: () => oneTimeGrantHolds(access.grantId, origin) } : {}),
       });
       delete access.release;
     }

@@ -125,6 +125,7 @@ describe('every way a run can end has something that ends it', () => {
     'site_declined',
     'site_local_page',
     'site_not_approved',
+    'site_task_approval_ended',
     'superseded',
     'tab_intent_changed',
     'tab_removed',
