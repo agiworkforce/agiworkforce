@@ -147,8 +147,20 @@ Three facts to know before you change any of this:
    DT-CODE-003 say no developer session appears in account history without a handoff, so code and
    requirement disagree. Which is right is an open product question, recorded in section 25 of
    `docs/product/requirements.md`. Do not "fix" either side before it is answered.
-2. **A rewind on a Cloud session cuts only the local copy** (`CLI-REWIND-LEAVES-ACCOUNT-COPY-01`).
-   Removing the messages from the account as well is implemented on branch (PR 741).
+2. **A rewind on a Cloud session also removes the messages from the account.** Implemented on main,
+   not released: the published CLI 0.0.1 cuts only the local copy, and VS Code and Desktop already say
+   that the account is cleared, so `MINIMUM_SUPPORTED_RUNTIME_VERSION` has to be raised to the first
+   release with it before either app ships (`audit/blockers/14-desktop-and-vscode-need-unpublished-cli.md`).
+   - A turn is matched to its account message by who said it and in what words, never by its place in
+     the chat (`apps/cli/src/platform/runtime/account_copy.rs`). A message changed on the website since
+     then stays.
+   - What still has to leave is written to `cloud/removals.json` in the CLI's folder, per account: the
+     ids of the messages and a fingerprint, never their text. It goes on after a restart. At most
+     `REMOVALS_PER_SYNC` messages go at a time, because they count against the account's limit on
+     message changes (`apps/cli/src/cloud/removals.rs`).
+   - What a sync has to say, for example that a legal hold kept a message, is printed in the terminal
+     only (`CLI-ACCOUNT-NOTICES-TERMINAL-ONLY-01`). Two cases left by chats that 0.0.1 rewound are in
+     `CLI-FIRST-RELEASE-REWIND-REMAINDERS-01`.
 3. **DT-CODE-002 is not settled for the AGI Code window.** The requirement says that AGI Code sessions
    are the same sessions the CLI and VS Code see. For the hosted Code tab the code does that. For the
    window it is only partly true: the CLI can resume a session it served over ACP by its id, but the
@@ -167,13 +179,13 @@ down (`apps/cli/src/cloud/code_teleport.rs`). VS Code can also continue a chat i
 
 ## Permissions
 
-| Program                | What asks                                                                                                                                                                                                                                             |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Every local session    | The CLI decides. Modes are Plan, Ask first, Edit and run and Bypass permissions (`DEVELOPER_AGENT_MODE_LABELS`). Commands run in the operating system's sandbox on macOS and Linux; Windows has none (`apps/cli/README.md`)                           |
-| VS Code                | The same, plus Edit automatically, which edits by itself and asks before every command. An untrusted workspace starts no runtime                                                                                                                      |
-| Desktop hosted screens | The same, plus the shell: folders are approved in Desktop, and a command is confirmed in a native dialog ([desktop-local-runtime.md](desktop-local-runtime.md))                                                                                       |
-| AGI Code window        | Its own server and its own folder approvals. Folders allowed in Desktop do not count there. Its agent opens an untrusted folder restricted and asks in a form (`apps/cli/src/app_server/acp_trust.rs`)                                                |
-| Web cloud session      | The server sorts each command into safe, needs approval or denied (`CommandRisk` in `apps/web/lib/services/cloud-code-agent-tools.ts`). The person picks a network level, `CLOUD_CODE_NETWORK_ACCESS` in `packages/contracts/types/src/cloud-code.ts` |
+| Program                | What asks                                                                                                                                                                                                                                                                                                                                                                   |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Every local session    | The CLI decides. Modes are Plan, Ask first, Edit and run and Bypass permissions (`DEVELOPER_AGENT_MODE_LABELS`). Commands run in the operating system's sandbox on macOS and Linux; Windows has none (`apps/cli/README.md`)                                                                                                                                                 |
+| VS Code                | The same, plus Edit automatically, which edits by itself and asks before every command. The question shows the change itself. What a reply wrote is then marked in the editor with Keep and Undo (`agentEditMarks.ts`), and the newest reply's changes can be undone as a whole from the checkpoint of that turn (`turnFiles.ts`). An untrusted workspace starts no runtime |
+| Desktop hosted screens | The same, plus the shell: folders are approved in Desktop, and a command is confirmed in a native dialog ([desktop-local-runtime.md](desktop-local-runtime.md))                                                                                                                                                                                                             |
+| AGI Code window        | Its own server and its own folder approvals. Folders allowed in Desktop do not count there. Its agent opens an untrusted folder restricted and asks in a form (`apps/cli/src/app_server/acp_trust.rs`)                                                                                                                                                                      |
+| Web cloud session      | The server sorts each command into safe, needs approval or denied (`CommandRisk` in `apps/web/lib/services/cloud-code-agent-tools.ts`). The person picks a network level, `CLOUD_CODE_NETWORK_ACCESS` in `packages/contracts/types/src/cloud-code.ts`                                                                                                                       |
 
 What each local mode does without asking (`mode_words` in `apps/cli/src/app_server/acp_options.rs`, and
 the descriptions in `packages/contracts/local-runtime/src/developer-session.ts`):

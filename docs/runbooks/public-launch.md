@@ -53,7 +53,7 @@ they have arrived. Until this is decided, no other document should treat 2027-01
 
 - Free is open to every signed-in account with no invitation (D-2026-12-01-01).
 - Production web serves the merge of pull request 732 (2026-12-21) with migrations through 0486. Pull
-  requests 735 to 740 and 742 are on `main` and not deployed.
+  request 735 and every later one are on `main` and not deployed.
 - The deployment workflows `deploy-production.yml`, `deploy-staging.yml` and
   `deploy-signaling-server.yml` are disabled by hand on GitHub. A merge deploys nothing.
 - The only published GitHub release is `v-cli-0.0.1`.

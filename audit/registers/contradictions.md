@@ -499,8 +499,8 @@ only the map from each CR ID to its CX row or its closure.
 - **Impact.** Workspace content of a coding session reaches the chat history on every signed-in app
   without the consent step the requirements promise.
 - **Resolution.** The founder chooses (`audit/decisions/open-questions.md`): the code asks first or
-  stops, or the three requirements change. Known flaw CLI-REWIND-LEAVES-ACCOUNT-COPY-01 covers only
-  the rewind half.
+  stops, or the three requirements change. Since pull request 741 a rewind also removes the messages
+  from the account, which does not settle whether they may be copied there in the first place.
 
 ### CX-038 MiniMax is offered on a person's own key, and the decision says never
 

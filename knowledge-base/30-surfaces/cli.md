@@ -139,7 +139,7 @@ The CLI names its three trust boundaries `PrivacyMode::{Local, Byok, Managed}` (
 | What stays on the computer | Every Local and own-key session | [code] (cloud/mod.rs refuses both modes) |
 | What is copied | A session on AGI Cloud is pushed to the account's chat history after each turn, and a follow-up made on the web is taken in when the session is opened again | [code] (`sync_to_account` in agent/mod.rs; `adopt_account_conversation` in app_server/developer_host.rs) |
 | Is that intended | Open. CLI-SYNC-001 says it must not happen without a handoff | docs/product/requirements.md, section 25 |
-| What a rewind removes | The local messages; the account keeps its copy (CLI-REWIND-LEAVES-ACCOUNT-COPY-01). Removing them there too is implemented on branch (PR 741) | [code] |
+| What a rewind removes | The local messages and, in a Cloud session, their copies in the account. What did not get through waits in `cloud/removals.json` and goes on after a restart. The published CLI 0.0.1 removes only the local ones | [code] (apps/cli/src/cloud/removals.rs; platform/runtime/account_copy.rs) |
 | Cloud Code sessions | `agi code start`, `handoff`, `list`, `show`, `open`, `approvals`; `agi resume --teleport` brings one down | [code] (`CodeSubcommand` in lib.rs; cloud/code_push.rs, cloud/code_teleport.rs) |
 
 ## Permissions and editors

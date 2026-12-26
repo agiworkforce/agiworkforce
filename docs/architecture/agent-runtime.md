@@ -235,8 +235,10 @@ sequenceDiagram
 
    The names people see are in [agi-code.md](agi-code.md). VS Code uses the same modes through the CLI.
 
-6. **Undo.** `apps/cli/src/agent/checkpoints.rs` keeps earlier file versions for rewind. Removing the
-   rewound messages from the account copy as well is Implemented on branch (PR 741).
+6. **Undo.** `apps/cli/src/agent/checkpoints.rs` keeps earlier file versions for rewind. In a Cloud
+   session the messages a person takes back also leave the account copy; how that works is in
+   [agi-code.md](agi-code.md#where-sessions-live-and-who-can-see-them). It needs the first CLI release after 0.0.1.
+   In VS Code a person can also undo what the newest reply changed (`agi-code.md`, Permissions).
 
 Model fallback never leaves the session's privacy mode.
 See [trust-boundaries.md](trust-boundaries.md).

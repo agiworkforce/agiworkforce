@@ -41,6 +41,10 @@ always mean that rows stay for ever:
   deleted chats is switched off until an operator turns it on in the staff console
   or the deployment sets `SOFT_DELETED_RESOURCE_PURGE_ENABLED`, see
   `docs/security/security.md` section 5.4.
+- **Files on a person's own computer are outside the table.** The CLI keeps its sessions there, and for
+  Cloud sessions a list of account messages still to be deleted after a rewind (`cloud/removals.json`:
+  ids and fingerprints, no text). The list empties itself as the account confirms. See
+  [agi-code.md](agi-code.md).
 - **Backups are outside the table.** What an erasure does not reach there, and how a
   restore is kept from bringing a person back, is in the same section and in
   `docs/runbooks/database-backup-restore.md`.

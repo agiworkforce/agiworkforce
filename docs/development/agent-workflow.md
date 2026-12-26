@@ -147,7 +147,7 @@ production serves now. Use it like this:
 ### What to write down
 
 - In a document, use the status words of [`documentation.md`](../standards/documentation.md#status-words)
-  and name the pull request: "Implemented on branch (PR 741)".
+  and name the pull request: "Implemented on branch (PR `<number>`)".
 - Write about a branch only where a reader needs to know that a change is coming. The branch's own pull
   request updates the documents its code makes false.
 - A list of all open work is true for a day. If a program needs one, it goes in `docs/work/` with its date

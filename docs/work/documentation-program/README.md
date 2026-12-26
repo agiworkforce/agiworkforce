@@ -13,8 +13,8 @@ what is still open to `audit/`, then delete the folder.
 - The audit split the company's documentation into 299 subjects in seventeen groups. Before,
   61 had one complete and correct owner. Now 246 do, 49 are partial with the gap
   named, one is missing (the mission sentence, which is the founder's), and three are private by rule.
-- 45 documents are new and 274 were corrected or extended, out of 3861 Markdown files
-  in the repository. 355 of the 514 files under `docs/` needed no change.
+- 45 documents are new and 274 were corrected or extended, out of 3862 Markdown files
+  in the repository. 356 of the 515 files under `docs/` needed no change.
 - The audit found 226 false statements in 107 files. Each was checked against the code before it was
   corrected.
 - Seven readers in the role of new employees put 124 job questions to the documents. At first 74
@@ -48,7 +48,7 @@ what is still open to `audit/`, then delete the folder.
 | 17. Features with incomplete requirements or tests | [Below](#links-missing-from-the-chain)                                                                                                                     |
 | 18. Planned and partial capabilities               | [surface-feature-matrix.md](../../product/surface-feature-matrix.md), [roadmap.md](../../product/roadmap.md)                                               |
 | 19. Security, QA and operations gaps               | [Below](#security-qa-and-operations-gaps)                                                                                                                  |
-| 20. Unresolved decisions                           | `audit/decisions/open-questions.md`, items 43 to 85, and `audit/registers/contradictions.md`                                                               |
+| 20. Unresolved decisions                           | `audit/decisions/open-questions.md`, items 43 to 87, and `audit/registers/contradictions.md`                                                               |
 | 21. Remaining work, in order                       | [Below](#remaining-work-in-order)                                                                                                                          |
 
 ## Coverage by department
@@ -170,7 +170,8 @@ without anybody remembering:
       operations, data, support, marketing and compliance documents written or corrected
 - [x] Each writer's work checked by a second reader against the code
 - [x] New-employee test, repairs and retest
-- [ ] After pull request 741 merges, open the documents listed in the branch report again
+- [x] After pull requests 741, 743 and 745 merged, the documents the branch report lists opened again
+- [ ] After pull requests 744, 746 to 749 and 751 merge, open the documents listed there again
 - [ ] After the next production deployment, and again after the move, refresh the state documents
 - [ ] Move what is still open to `audit/` and delete this folder
 
@@ -278,7 +279,7 @@ Documentation tooling changed with them:
 ## Retained, merged and retired
 
 - **Retained:** the tiers of `docs/`, the knowledge base with its build, the audit registers and
-  every decision record. 355 files under `docs/` are unchanged. The suggested numbered folders were not
+  every decision record. 356 files under `docs/` are unchanged. The suggested numbered folders were not
   used, because the existing tiers already map each kind of knowledge to one home (`AGENTS.md`
   section 11); one tier, `docs/company/`, was added.
 - **Merged:** the 38-row subject table of `docs/README.md` into the documentation map; the glossary of
