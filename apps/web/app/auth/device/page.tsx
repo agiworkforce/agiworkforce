@@ -215,7 +215,7 @@ function DeviceForm() {
             className="s-btn"
             data-kind="line"
             onClick={() => {
-              router.push('/settings#account');
+              router.push('/settings/account');
             }}
           >
             {t('auth:device.approvedManage')}
