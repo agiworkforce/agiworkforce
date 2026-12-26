@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-12
+Last updated: 2026-12-26
 
 The administrative surfaces in `apps/web`, who each one admits, and what can be
 done from it. Read this before granting anyone access to any of them: the
@@ -67,24 +67,40 @@ can land on a control rather than on the overview: `today`, `feedback`,
 `support`, `accounts`, `models`, `plans`, `features`, `safety`, `money`,
 `operations`.
 
-| Section      | Panels                                                                                                                            | What it is for                                                                                                                 |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `today`      | overview cards and growth chart                                                                                                   | the day at a glance                                                                                                            |
-| `feedback`   | `FeedbackInboxPanel`                                                                                                              | feedback triage, and opening a support ticket from a report                                                                    |
-| `support`    | `SupportTicketQueuePanel`                                                                                                         | open, unassigned and overdue case counts, and the link to the support desk at /admin/support                                   |
-| `accounts`   | `AccountLookupPanel`, clear usage for everyone                                                                                    | one account's credits, plan and history, and the incident usage reset                                                          |
-| `models`     | `KillSwitchesPanel`, `MandatoryRestrictionsPanel`, `RoutingHealthPanel`, `ModelRolloutPanel`, `FreeQuotaAttestationPanel`         | model kill switches and restrictions, route health, staged rollout, free quota gates; see `docs/runbooks/free-quota-models.md` |
-| `plans`      | `FreeProgramPanel`, `UpgradeAccessPanel`, `WaitlistPanel`                                                                         | the Free program, paid upgrade access and who joined a waitlist; see the section below                                         |
-| `features`   | `PlatformLeversPanel`, `FeatureFlagsPanel`, `FlagMaintenancePanel`                                                                | platform levers and feature flag state                                                                                         |
-| `safety`     | `SecurityOperationsPanel`, `ContentReportQueuePanel`, `CopyrightNoticeQueuePanel`, `ContentTakedownPanel`, `PrivacyRequestsPanel` | security telemetry and account action, the report and copyright queues, takedown, data subject requests                        |
-| `money`      | link to `/admin/refunds`, `OperatorCostsPanel`, `EconomicsSummaryPanel`, `RouteEconomicsPanel`                                    | refunds and disputes, provider spend, the economic picture, per-route margin                                                   |
-| `operations` | `OperationsControlsPanel`, `BackgroundJobsPanel`, `ServiceHealthPanel`, `ServiceDashboardsPanel`, `ProductMetricsPanel`           | operational controls, background jobs, dependency health, dashboards, product metrics                                          |
+| Section      | Panels                                                                                                                                                                     | What it is for                                                                                                                 |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `today`      | overview cards and growth chart                                                                                                                                            | the day at a glance                                                                                                            |
+| `feedback`   | `FeedbackInboxPanel`                                                                                                                                                       | feedback triage, and opening a support ticket from a report                                                                    |
+| `support`    | `SupportTicketQueuePanel`                                                                                                                                                  | open, unassigned and overdue case counts, and the link to the support desk at /admin/support                                   |
+| `accounts`   | `AccountLookupPanel`, clear usage for everyone                                                                                                                             | one account's credits, plan and history, and the incident usage reset                                                          |
+| `models`     | `KillSwitchesPanel`, `MandatoryRestrictionsPanel`, `RoutingHealthPanel`, `ModelRolloutPanel`, `FreeQuotaAttestationPanel`                                                  | model kill switches and restrictions, route health, staged rollout, free quota gates; see `docs/runbooks/free-quota-models.md` |
+| `plans`      | `FreeProgramPanel`, `UpgradeAccessPanel`, `WaitlistPanel`                                                                                                                  | the Free program, paid upgrade access and who joined a waitlist; see the section below                                         |
+| `features`   | `PlatformLeversPanel`, `FeatureFlagsPanel`, `FlagMaintenancePanel`                                                                                                         | platform levers and feature flag state                                                                                         |
+| `safety`     | `SecurityOperationsPanel`, `ContentReportQueuePanel`, `CopyrightNoticeQueuePanel`, `ContentTakedownPanel`, `PrivacyRequestsPanel`                                          | security telemetry and account action, the report and copyright queues, takedown, data subject requests                        |
+| `money`      | link to `/admin/refunds`, `OperatorCostsPanel`, `EconomicsSummaryPanel`, `RouteEconomicsPanel`                                                                             | refunds and disputes, provider spend, the economic picture, per-route margin                                                   |
+| `operations` | `OperationsControlsPanel`, `SettingsRegistryPanel`, `CouncilOperationsPanel`, `BackgroundJobsPanel`, `ServiceHealthPanel`, `ServiceDashboardsPanel`, `ProductMetricsPanel` | operational controls, platform settings, how Council is doing, background jobs, dependency health, dashboards, product metrics |
 
 Old `/operator` hashes land here: `overview` on `today`, `users` on `accounts`,
 `waitlist` on `plans`, `routing`, `rollout` and `quota` on `models`, `flags` on
 `features`, `content` and `privacy` on `safety`, `costs`, `routes` and
 `economics` on `money`, and `product`, `services`, `dashboards` and `jobs` on
 `operations`.
+
+## Watching and controlling Council
+
+Open `/admin#operations`, or the Operations and Engineering role pages. `CouncilOperationsPanel` reads
+`GET /api/admin/council` (`health.read`): outcomes, working time, tokens, failed calls, limits and reused
+results for customer accounts over a window, and the councils that are stuck now. It never shows a
+question, an answer or an account. Provider cost needs `economics.provider_cost`, and what customers were
+charged needs `economics.read`, so Operations sees no money and Engineering sees no charges. A database
+without migration 0489 answers "Not available yet".
+
+- **Turn it off for everyone:** `KillSwitchesPanel`, capability `can_use_council`.
+- **Narrow who has it:** feature flag `council.release`, in `FeatureFlagsPanel`.
+- **Change its defaults and limits:** `SettingsRegistryPanel`, area Council.
+- **A council is stuck** when a worker should be driving its run and nothing about it has changed for 20
+  minutes. The stall sweep (`cloud-agent-run-reaper.ts`) ends such a run by itself later. A count that
+  keeps rising means workers are being lost: turn Council off, then read `docs/runbooks/incident-response.md`.
 
 ## Seeing who joined a waitlist
 

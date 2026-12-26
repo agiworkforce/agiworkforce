@@ -200,6 +200,7 @@ export const ROUTE_CAPABILITIES: Readonly<Record<string, RouteRequirement>> = {
   'GET /api/admin/copyright-notices': PLATFORM_ADMIN_ONLY,
   'POST /api/admin/copyright-notices': PLATFORM_ADMIN_ONLY,
   'GET /api/admin/cost-operations': 'economics.provider_cost',
+  'GET /api/admin/council': 'health.read',
   'GET /api/admin/data-region': PLATFORM_ADMIN_ONLY,
   'POST /api/admin/data-region': PLATFORM_ADMIN_ONLY,
   'GET /api/admin/directory-sync': ORG_ADMIN,

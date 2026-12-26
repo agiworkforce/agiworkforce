@@ -38,6 +38,7 @@ import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
 import * as costRollups from '@/lib/services/cost-rollups';
 
+import * as councilMetrics from './council-metrics';
 import * as economicsSummary from './economics-summary';
 import * as founderKpis from './founder-kpis';
 import * as operatorMetrics from './operator-metrics';
@@ -59,6 +60,7 @@ const ADMIN_IDS = ['user_ceo', 'user_platform_admin'];
  * by accident.
  */
 const COUNTS_CUSTOMERS = [
+  'council-metrics.ts',
   'economics-summary.ts',
   'founder-kpis.ts',
   'operator-metrics.ts',
@@ -97,7 +99,7 @@ const NOT_YET_EXCLUDED: Record<string, string> = {
 
 /** Tables keyed by an account, whose rows a customer statistic must filter. */
 const ACCOUNT_TABLES =
-  /public\.(profiles|subscriptions|provider_cost_events|product_analytics_events|credit_transactions|cogs_adjustments|web_conversations|token_credits|mobile_iap_transactions)\b/;
+  /public\.(profiles|subscriptions|provider_cost_events|product_analytics_events|credit_transactions|cogs_adjustments|web_conversations|token_credits|mobile_iap_transactions|councils|council_agents|council_tasks)\b/;
 
 /** Queries that read an account table on purpose without the filter, by a phrase they contain. */
 const QUERY_EXEMPTIONS: ReadonlyArray<{ contains: string; reason: string }> = [
@@ -176,6 +178,7 @@ describe('every statistics service is classified', () => {
 /** The modules whose readers count customers, by the name a reader is listed under. */
 const COUNTED_MODULES: Record<string, Record<string, unknown>> = {
   'cost-rollups': costRollups,
+  'council-metrics': councilMetrics,
   'economics-summary': economicsSummary,
   'founder-kpis': founderKpis,
   'operator-metrics': operatorMetrics,
@@ -195,6 +198,8 @@ const READERS: Record<string, () => Promise<unknown>> = {
   },
   'cost-rollups.readCostOperations': () =>
     costRollups.readCostOperations({ ...WINDOW, dimension: 'capability', now: NOW, db }),
+  'council-metrics.readCouncilReport': () =>
+    councilMetrics.readCouncilReport({ ...WINDOW, now: NOW, db }),
   'economics-summary.readEconomicsSummary': async () => {
     for (const groupBy of economicsSummary.ECONOMICS_GROUPINGS) {
       await economicsSummary.readEconomicsSummary({ ...WINDOW, groupBy, db });

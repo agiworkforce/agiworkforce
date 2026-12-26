@@ -1241,6 +1241,7 @@
       "parts": [
         "file:apps/web/features/admin/components/OperatorCosts*",
         "file:apps/web/features/admin/components/CostOperations*",
+        "file:apps/web/features/admin/components/CouncilOperations*",
         "file:apps/web/features/admin/components/Economics*",
         "file:apps/web/features/admin/components/RouteEconomics*",
         "file:apps/web/features/admin/components/PrivacyRequests*",

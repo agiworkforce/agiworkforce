@@ -1340,6 +1340,18 @@ const ALLOWLIST = [
       'response carries counts and rates, never a user id',
   },
   {
+    match: /features\/admin\/services\/council-metrics\.ts$/,
+    tables: ['cloud_agent_runs', 'councils', 'council_agents', 'council_tasks'],
+    reason:
+      'only imported by app/api/admin/council/route.ts, which calls ' +
+      'requireStaffCapability(health.read) before the read and drops the money fields a role may ' +
+      'not see. Every statement is a deliberately platform-wide aggregate over customer accounts: ' +
+      'outcomes, percentiles, averages, failure counts and the councils that stopped moving. ' +
+      'Scoping any of them to one owner would report the viewer their own councils instead of the ' +
+      'product. The run id only joins the tables; the response carries counts, rates and amounts, ' +
+      'never a user id, a run id, a question, an answer, a message or a note',
+  },
+  {
     match: /features\/admin\/services\/broken-rollup\.ts$/,
     tables: ['feedback', 'support_tickets'],
     reason:
