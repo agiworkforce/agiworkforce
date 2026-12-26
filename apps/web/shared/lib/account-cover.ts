@@ -4,7 +4,7 @@ export const ACCOUNT_COVERED_ATTRIBUTE = 'data-account-covered';
 /**
  * Decides before the first paint of a page loaded again whether the account stays hidden. It says
  * what `usedUpSessionId` says, from the same note and the same cookies: a page has no code of its
- * own that early.
+ * own that early. A plain string, so that nothing can ever be written into it.
  */
 export const ACCOUNT_COVER_SCRIPT = `(() => {
   const signedIn = /(?:^|;\\s*)(?:__session(?:_[^=;]*)?=[^;]|__client_uat(?:_[^=;]*)?=0*[1-9])/;
@@ -22,7 +22,7 @@ export const ACCOUNT_COVER_SCRIPT = `(() => {
     if (typeof usedUp !== 'string' || !signedIn.test(document.cookie)) return;
     const current = sessionNamed(document.cookie);
     if (current && current !== usedUp) return;
-    document.documentElement.setAttribute('${ACCOUNT_COVERED_ATTRIBUTE}', '');
+    document.documentElement.setAttribute('data-account-covered', '');
   } catch {
     // Without storage no earlier page could leave word that the limit is up.
   }
