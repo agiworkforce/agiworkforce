@@ -22,11 +22,11 @@ vi.mock('@/lib/client/csrf', async (importOriginal) => ({
 import SupportDesk from '../components/SupportDesk';
 
 const TICKET = '0b4a4c1e-6f3b-4c0a-9f36-6b3e1f2a7c55';
+const REPORT = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
 const VIEWER = {
   userId: 'user_support',
   isPlatformAdmin: false,
-  accountsPath: '/admin/staff/support',
-  accountsHash: '',
+  accounts: { accountsPath: '/admin/staff/support', accountsHash: '' },
 };
 
 const ROW = {
@@ -79,6 +79,7 @@ const INBOX: SupportDeskInboxPage = {
 };
 
 const DETAIL = {
+  report: null,
   case: {
     ...ROW,
     handover: {
@@ -247,9 +248,58 @@ describe('SupportDesk', () => {
     expect(sent).toMatchObject({
       body: 'I can see the duplicate charge.',
       then: 'awaiting_customer',
+      lastSeenSeq: 2,
     });
     expect(String(sent['clientMessageId'])).toMatch(/^[A-Za-z0-9_-]{8,64}$/);
     expect((box as HTMLTextAreaElement).value).toBe('');
+  });
+
+  it('keeps the case open, the text and the newer message when a resolving reply was refused', async () => {
+    const served = fetchMock.getMockImplementation() as (
+      url: string,
+      init?: RequestInit,
+    ) => Promise<Response>;
+    let wroteAgain = false;
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (url.endsWith('/replies')) {
+        wroteAgain = true;
+        return json(
+          { error: { message: 'x', details: { reason: 'unseen_customer_message' } } },
+          409,
+        );
+      }
+      if (wroteAgain && url === `/api/support/staff/tickets/${TICKET}`) {
+        return json({
+          ...DETAIL,
+          messages: [
+            ...DETAIL.messages,
+            { ...DETAIL.messages[0], seq: 3, body: 'Wait, it also deleted my file.' },
+          ],
+          nextAfter: 3,
+        });
+      }
+      return served(url, init);
+    });
+    renderDesk();
+    const thread = await screen.findByRole('log', { name: 'Conversation with the customer' });
+    const box = screen.getByLabelText('Reply to the customer') as HTMLTextAreaElement;
+    fireEvent.change(box, { target: { value: 'All done.' } });
+    fireEvent.change(screen.getByLabelText('After sending'), { target: { value: 'resolved' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send reply' }));
+
+    expect(await within(thread).findByText('Wait, it also deleted my file.')).toBeTruthy();
+    expect((await screen.findByRole('alert')).textContent).toMatch(/customer wrote again/);
+    expect(box.value).toBe('All done.');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Send reply' }));
+    await waitFor(() => {
+      const sends = fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/replies'));
+      expect(sends).toHaveLength(2);
+      expect(JSON.parse(String((sends[1]?.[1] as RequestInit).body))).toMatchObject({
+        then: 'resolved',
+        lastSeenSeq: 3,
+      });
+    });
   });
 
   it('keeps an unsent reply when the desk is opened again', async () => {
@@ -292,5 +342,55 @@ describe('SupportDesk', () => {
     renderDesk();
     const thread = await screen.findByRole('log', { name: 'Conversation with the customer' });
     expect(await within(thread).findByText(/Sent from an email link/)).toBeTruthy();
+  });
+
+  it('shows what the report behind a case carried, with its screenshot and the way back', async () => {
+    fetchMock.mockImplementation(async (url: string) =>
+      url.startsWith('/api/support/staff/tickets?')
+        ? json(INBOX)
+        : json({
+            ...DETAIL,
+            report: {
+              feedbackId: REPORT,
+              sentAt: '2026-12-13T08:00:00.000Z',
+              pagePath: '/chat',
+              screenshotKey: 'feedback/user_c/shot.png',
+              context: { source: 'desktop', type: 'bug', platform: 'macos', version: '1.2.3' },
+            },
+          }),
+    );
+    renderDesk();
+    const report = await screen.findByRole('region', { name: 'Report' });
+    expect(within(report).getByText('Kind').nextSibling?.textContent).toBe('bug');
+    expect(within(report).getByText('Source').nextSibling?.textContent).toBe('desktop');
+    expect(within(report).getByText('Version').nextSibling?.textContent).toBe('1.2.3');
+    expect(within(report).getByRole('img').getAttribute('src')).toBe(
+      '/api/operator?view=feedback-screenshot&key=feedback%2Fuser_c%2Fshot.png',
+    );
+    expect(within(report).getByRole('link', { name: 'Open the report' }).getAttribute('href')).toBe(
+      `/admin/support?pane=feedback&report=${REPORT}`,
+    );
+  });
+
+  it('opens the reports pane on the one report a case links to', async () => {
+    navigation.search = `pane=feedback&report=${REPORT}`;
+    renderDesk();
+    expect(await screen.findByRole('region', { name: 'Reports and feedback' })).toBeTruthy();
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.some(([url]) => String(url).includes(`view=feedback&id=${REPORT}`)),
+      ).toBe(true),
+    );
+  });
+
+  it('offers every pane in the rail and in the narrow-screen view list', async () => {
+    navigation.search = '';
+    renderDesk();
+    const rail = screen.getByRole('navigation', { name: 'Support views' });
+    const select = await screen.findByLabelText('View');
+    for (const name of ['All conversations', 'Reports and feedback', 'Review', 'Metrics']) {
+      expect(within(rail).getByRole('button', { name })).toBeTruthy();
+      expect(within(select).getByRole('option', { name })).toBeTruthy();
+    }
   });
 });

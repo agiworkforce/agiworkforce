@@ -11,7 +11,8 @@ import { revokeHarnessSessions } from './qa-capability-harness';
  * J8, case lifecycle, in two browser contexts on a running dev server: a new case is
  * assigned, unassigned and assigned again, its priority raised, set to wait on the
  * customer, moved back to support by the customer's reply, resolved, reopened by the
- * customer, closed and reopened again. After every step the customer's view of the
+ * customer, closed and reopened again, then resolved while the assistant holds it and reopened
+ * by a message in the messenger. After every step the customer's view of the
  * case (the messenger's API) and the desk's agree.
  *
  * No assistant turns: the conversation starts with a request for a person. Writes only
@@ -268,6 +269,25 @@ test.describe('with signed-in personas', () => {
       );
       await expect(customer.page.getByText('In progress', { exact: true }).first()).toBeVisible();
       await shot(customer.page, 'messenger-after-return-to-assistant');
+
+      // Resolved while the assistant holds it: a message in the messenger still reopens it for a
+      // person, as the resolved email promises, and starts no assistant turn.
+      await patch({ status: 'resolved' });
+      await expectBoth('resolved', 'resolved');
+      await customerSays('J8: it is not fixed.');
+      await expectBoth('in_progress', 'in_progress');
+      const reopened = await deskView();
+      expect(reopened.case).toMatchObject({ waitingOn: 'support', reopenedCount: 3 });
+      expect((await customerView()).conversation.handler).toBe('human_requested');
+
+      // A second message the specialist has not read stops them finishing the case over it.
+      await customerSays('J8: wait, it also deleted my file.');
+      const stale = await call(staff.page, 'PATCH', `/api/support/staff/tickets/${ticketId}`, {
+        expectedVersion: reopened.case.version,
+        status: 'resolved',
+      });
+      expect(stale.status, stale.text).toBe(409);
+      await expectBoth('in_progress', 'in_progress');
     } finally {
       await customer.context.close();
       await staff.context.close();

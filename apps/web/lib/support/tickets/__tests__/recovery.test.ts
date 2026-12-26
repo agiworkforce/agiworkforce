@@ -48,7 +48,8 @@ vi.mock('@/lib/support/handoff/priority', async (importOriginal) => ({
   ...(await importOriginal<PriorityModule>()),
   resolveSupportPriority: mocks.resolveSupportPriority,
 }));
-vi.mock('../intake', () => ({
+vi.mock('../intake', async (importOriginal) => ({
+  ...(await importOriginal<IntakeModule>()),
   openCaseFromIntake: mocks.insertTicket,
 }));
 vi.mock('@/lib/support/handoff/resend-client', async (importOriginal) => ({
@@ -67,6 +68,7 @@ type SessionRevocationModule = typeof import('@/lib/server/session-revocation');
 type SecurityAuditModule = typeof import('@/lib/security-audit');
 type DispatchModule = typeof import('@/lib/server/incident/dispatch');
 type PriorityModule = typeof import('@/lib/support/handoff/priority');
+type IntakeModule = typeof import('../intake');
 type ResendClientModule = typeof import('@/lib/support/handoff/resend-client');
 
 const CONTACT = 'stranger@mail.example';

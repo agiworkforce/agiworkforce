@@ -1359,7 +1359,7 @@ const MessageBubbleComponent = function MessageBubble({
         const body = responseRatingFeedbackBody({
           rating,
           messageId: message.id,
-          surface: 'web',
+          surface: origin.source,
           platform: origin.platform,
           version: origin.version,
           userAgent: origin.userAgent,
@@ -1371,7 +1371,7 @@ const MessageBubbleComponent = function MessageBubble({
         return postFeedback({
           ...body,
           ...(author === null ? {} : { written_by: author }),
-          metadata: { ...body.metadata, source: origin.source, client: origin.client },
+          metadata: { ...body.metadata, client: origin.client },
         });
       }),
     [codeRunConversationId, message.id, queueRatingRequest],

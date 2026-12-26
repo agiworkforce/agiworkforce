@@ -247,7 +247,7 @@ First run: to confirm
 | 9 | Click "File report" | "Describe what looks wrong so support knows what to check." | 3 s |
 | 10 | Click the field "What looks wrong" | The cursor is in it | 2 s |
 | 11 | Type `QA test report` | The words are in the field | 2 s |
-| 12 | Click "File report" | "Filing report…", then "Report filed as “Billing discrepancy: usage from " a date " to " a date "”, with the usage record for that period attached." and "Support has been notified. Replies and status updates appear under Help." | 30 s |
+| 12 | Click "File report" | "Filing report…", then "Report filed as “Billing discrepancy: usage from " a date " to " a date "”, with the usage record for that period attached." and "Support can see it now. Replies and status updates appear under Help." | 30 s |
 | 13 | Look below that sentence | A link "Open Help" and a button "Done" | 3 s |
 | 14 | Click "Done" | The form is gone | 3 s |
 

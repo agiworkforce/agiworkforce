@@ -45,7 +45,9 @@ import {
   usageResetResource,
   spendBankedResetResource,
 } from '@/features/admin/lib/step-up-resources';
+import { FeedbackInboxQuerySchema } from '@/features/admin/lib/feedback-inbox';
 import { isFeedbackTriageStatus } from '@/features/admin/lib/feedback-triage';
+import { readFeedbackInbox } from '@/features/admin/services/feedback-inbox';
 import {
   openTicketFromFeedback,
   setFeedbackTriageStatus,
@@ -63,7 +65,6 @@ import {
 } from '@/features/admin/lib/operator-actions';
 import {
   readOperatorOverview,
-  readRecentFeedback,
   readRecentUsers,
   resetUserUsage,
   previewBulkUsageReset,
@@ -83,6 +84,7 @@ import {
   filterKpis,
   filterOverview,
 } from '@/features/admin/services/operator-field-filters';
+import { dispatchSupportNotificationsAfterResponse } from '@/lib/support/notifications/after-response';
 import {
   ingestBudgetForMaxDuration,
   ingestConnectorDirectory,
@@ -171,13 +173,16 @@ function viewerOf(auth: StaffAuthResult): { role: string; capabilities: Capabili
 }
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
-  const limited = await withRateLimit(request, 'admin-operator');
+  const requested = request.nextUrl.searchParams.get('view') ?? 'overview';
+  const view = isOperatorView(requested) ? requested : 'overview';
+  const limited = await withRateLimit(
+    request,
+    view === 'feedback' || view === 'feedback-screenshot' ? 'admin-feedback' : 'admin-operator',
+  );
   if (limited) return limited;
 
   try {
     rejectBearerOperator(request);
-    const requested = request.nextUrl.searchParams.get('view') ?? 'overview';
-    const view = isOperatorView(requested) ? requested : 'overview';
     const auth = await authorize(request, operatorViewKey(view));
     const actorId = auth.userId;
     const actorRole = actorRoleOf(auth);
@@ -186,15 +191,26 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     // Reading what a user sent, or their account, is staff access to user data:
     // every such read is on the audit trail with who read it and in which role.
     if (view === 'feedback') {
-      const feedback = await readRecentFeedback(100);
+      const { view: _view, ...filters } = Object.fromEntries(request.nextUrl.searchParams);
+      const query = FeedbackInboxQuerySchema.safeParse(filters);
+      if (!query.success) {
+        throw createError.validation('The feedback filters are not valid.', query.error.flatten());
+      }
+      const page = await readFeedbackInbox(query.data);
       await recordAuditEvent({
         userId: actorId,
         eventType: 'data_accessed',
+        required: true,
         request,
         surface: 'operator',
-        detail: { resourceType: 'feedback', count: feedback.length, actorRole },
+        detail: {
+          resourceType: 'feedback',
+          ...(query.data.id ? { resourceId: query.data.id } : {}),
+          count: page.feedback.length,
+          actorRole,
+        },
       });
-      return NextResponse.json({ feedback });
+      return NextResponse.json(page);
     }
     if (view === 'account') {
       const account = await lookupFounderAccount(request.nextUrl.searchParams.get('q') ?? '');
@@ -202,6 +218,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       await recordAuditEvent({
         userId: actorId,
         eventType: 'data_accessed',
+        required: true,
         request,
         surface: 'operator',
         detail: {
@@ -228,6 +245,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       await recordAuditEvent({
         userId: actorId,
         eventType: 'data_accessed',
+        required: true,
         request,
         surface: 'operator',
         detail: { resourceType: 'feedback_screenshot', resourceId: key, actorRole },
@@ -244,6 +262,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       await recordAuditEvent({
         userId: actorId,
         eventType: 'data_accessed',
+        required: true,
         request,
         surface: 'operator',
         detail: { resourceType: 'account_list', count: users.length, actorRole },
@@ -532,6 +551,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       const feedbackId = typeof body.feedbackId === 'string' ? body.feedbackId.trim() : '';
       if (!UUID.test(feedbackId)) throw createError.validation('feedbackId is required.');
       const ticket = await openTicketFromFeedback(feedbackId, actorId);
+      if (ticket.created) dispatchSupportNotificationsAfterResponse();
       await recordAuditEvent({
         userId: actorId,
         eventType: 'admin_policy_changed',

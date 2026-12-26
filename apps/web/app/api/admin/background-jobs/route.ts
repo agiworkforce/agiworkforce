@@ -91,6 +91,7 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
   await recordAuditEvent({
     userId: operatorUserId,
     eventType: 'data_accessed',
+    required: true,
     request,
     severity: servedContent ? 'warning' : 'info',
     detail: {

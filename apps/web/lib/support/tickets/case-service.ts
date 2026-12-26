@@ -21,6 +21,7 @@ import {
 } from '@agiworkforce/cloud-contracts/support';
 
 import { logger } from '@/lib/logger';
+import { sliceWholeCodePoints } from '@/lib/server/chat-file-preparation/text-stream';
 import {
   priorityRank,
   resolveSupportPriority,
@@ -34,6 +35,7 @@ import {
   type SupportResponsePolicy,
 } from '@/lib/support/sla/policy';
 import { loadResponsePolicy } from '@/lib/support/sla/settings';
+import { storable } from '@/lib/support/stored-text';
 
 import {
   appendAgentMessage,
@@ -42,7 +44,9 @@ import {
   lockConversation,
   setConversationHandler,
 } from '@/lib/support/conversation';
+import { UNPROVEN_REQUESTER_REASONS } from './case-words';
 import { listAssignableStaff } from './desk-store';
+import { handoverIssue, readHandover } from './handover';
 
 /**
  * The case service (D-2026-12-13-02): one support case per conversation, its
@@ -77,6 +81,14 @@ export class StaleCaseVersionError extends Error {
   }
 }
 
+/** The customer wrote after the last message the specialist had on screen. */
+export class UnseenCustomerMessageError extends Error {
+  constructor(readonly currentVersion: number) {
+    super('The customer wrote again before this was sent');
+    this.name = 'UnseenCustomerMessageError';
+  }
+}
+
 export class InvalidCaseTransitionError extends Error {
   constructor(
     readonly from: TicketStatus,
@@ -99,9 +111,6 @@ export class AssigneeNotEligibleError extends Error {
  * not be the account holder (they reach the conversation through an emailed link), so
  * the assistant, which acts with the account's tools, never takes such a case back.
  */
-/** Cases that stay with a person: a reopen or a new escalation never replaces these reasons. */
-const PERSON_ONLY_REASONS: ReadonlySet<string> = new Set(['recovery', 'appeal']);
-
 export class PersonOnlyCaseError extends Error {
   constructor() {
     super('Only a person answers this case');
@@ -159,6 +168,7 @@ interface CaseLockRow {
   owner_user_id: string | null;
   contact_email: string | null;
   last_customer_message_at: string | null;
+  last_customer_seq: string | number;
   last_staff_message_at: string | null;
   reopened_count: number;
   created_at: string;
@@ -169,7 +179,7 @@ const LOCK_CASE = `
          t.assigned_to_user_id, t.waiting_on, t.response_due_at, t.first_response_at,
          t.handover, t.tags, t.version, t.escalation_reason, t.created_at,
          t.last_customer_message_at, t.last_staff_message_at, t.reopened_count,
-         s.reference_id, s.handler, s.owner_user_id, s.contact_email
+         s.reference_id, s.handler, s.owner_user_id, s.contact_email, s.last_customer_seq
     from public.support_tickets t
     join public.support_handoff_sessions s on s.id = t.handoff_session_id`;
 
@@ -258,13 +268,14 @@ export async function staffFirstName(tx: Tx, userId: string): Promise<string> {
   return 'Support';
 }
 
+/** Every path that opens a case hands over here, whatever it had cleared or cut before. */
 function mergeHandover(
   current: unknown,
-  next: SupportCaseHandover | undefined,
+  given: SupportCaseHandover | undefined,
 ): SupportCaseHandover {
-  const base = SupportCaseHandoverSchema.safeParse(current ?? {});
-  const prior = base.success ? base.data : SupportCaseHandoverSchema.parse({});
-  if (!next) return prior;
+  const prior = readHandover(current);
+  if (!given) return prior;
+  const next = storable({ ...given, issue: handoverIssue(given.issue) });
   const unique = <T>(items: T[], key: (item: T) => string, max: number): T[] => {
     const seen = new Set<string>();
     return items
@@ -424,7 +435,7 @@ export async function openOrReopenCase(tx: Tx, input: OpenOrReopenCaseInput): Pr
         accountId,
         profile?.display_name?.trim() || 'Customer',
         conversation.contact_email ?? profile?.email ?? '',
-        subject.slice(0, 200),
+        sliceWholeCodePoints(subject, 200),
         handover.issue || subject,
         priority,
         conversation.support_tier,
@@ -435,7 +446,7 @@ export async function openOrReopenCase(tx: Tx, input: OpenOrReopenCaseInput): Pr
         JSON.stringify(handover),
         dueAt,
         conversation.last_customer_message_at,
-        input.diagnostics ? JSON.stringify(input.diagnostics) : null,
+        input.diagnostics ? JSON.stringify(storable(input.diagnostics)) : null,
       ],
     );
     const ticketId = (inserted[0] as { id: string }).id;
@@ -481,7 +492,7 @@ export async function openOrReopenCase(tx: Tx, input: OpenOrReopenCaseInput): Pr
   if (input.diagnostics) {
     await tx.query(`update public.support_tickets set diagnostics = $2::jsonb where id = $1`, [
       existing.id,
-      JSON.stringify(input.diagnostics),
+      JSON.stringify(storable(input.diagnostics)),
     ]);
   }
 
@@ -509,7 +520,7 @@ export async function openOrReopenCase(tx: Tx, input: OpenOrReopenCaseInput): Pr
         input.escalationReason,
         JSON.stringify(handover),
         reopenedCategory,
-        [...PERSON_ONLY_REASONS],
+        [...UNPROVEN_REQUESTER_REASONS],
         reopenedPriority,
       ],
     );
@@ -591,7 +602,7 @@ export async function openOrReopenCase(tx: Tx, input: OpenOrReopenCaseInput): Pr
       dueAt,
       JSON.stringify(handover),
       input.escalationReason,
-      [...PERSON_ONLY_REASONS],
+      [...UNPROVEN_REQUESTER_REASONS],
     ],
   );
   const commitment = commitmentView(existing.priority, now, policy, canEmail);
@@ -656,13 +667,15 @@ async function alertStaffCustomerWaiting(
 
 /**
  * Called by the conversation service in the transaction that stored a customer
- * message. While the assistant holds the conversation the case is left alone (the
- * assistant answers); otherwise the message puts the case back in support's court
- * and a finished case reopens.
+ * message. While the assistant holds the conversation an unfinished case is left alone
+ * (the assistant answers); otherwise the message puts the case back in support's court.
+ * A finished case always reopens for a person, as its email promises. A message written
+ * on the ticket itself starts no assistant turn, so `needsPerson` gives it to support
+ * whoever holds the conversation.
  */
 export async function onCustomerMessage(
   tx: Tx,
-  input: { conversationId: string; messageSeq: number; at: Date },
+  input: { conversationId: string; messageSeq: number; at: Date; needsPerson?: boolean },
 ): Promise<{ reopened: boolean; events: SupportEventMessageView[] }> {
   const existing = await lockCaseByConversation(tx, input.conversationId);
   if (!existing) return { reopened: false, events: [] };
@@ -673,7 +686,17 @@ export async function onCustomerMessage(
       `update public.support_tickets set last_customer_message_at = $2 where id = $1`,
       [existing.id, at],
     );
-    return { reopened: false, events: [] };
+    if (!input.needsPerson && !FINISHED.includes(existing.status)) {
+      return { reopened: false, events: [] };
+    }
+    const prior = existing.escalation_reason as SupportEscalationReason | null;
+    const opened = await openOrReopenCase(tx, {
+      conversationId: input.conversationId,
+      escalationReason: prior && prior !== 'staff_initiated' ? prior : 'user_requested',
+      actor: { kind: 'customer', userId: existing.owner_user_id },
+      now: input.at,
+    });
+    return { reopened: opened.reopened, events: opened.events };
   }
 
   const policy = await loadResponsePolicy();
@@ -725,10 +748,13 @@ export async function onCustomerMessage(
 
   await alertStaffCustomerWaiting(tx, existing, input.conversationId, false);
   if (existing.waiting_on === 'support') {
+    // The version moves with every message, so a change made before a specialist read this
+    // one is refused as stale instead of finishing the case over it.
     await tx.query(
       `update public.support_tickets
           set last_customer_message_at = $2,
-              response_due_at = coalesce(response_due_at, $3), updated_at = $2
+              response_due_at = coalesce(response_due_at, $3), updated_at = $2,
+              version = version + 1
         where id = $1`,
       [existing.id, at, responseDueAt(input.at, existing.priority, policy).toISOString()],
     );
@@ -860,6 +886,10 @@ function statusColumns(to: TicketStatus): string {
  * the conversation from the assistant and, on an unassigned case, assigns it to the
  * specialist. A retried send with the same client id is the same message and changes
  * nothing again.
+ *
+ * `lastSeenSeq` is the last thread row the specialist had. When the customer wrote after
+ * it, a reply that would resolve the case is refused, and one that would wait for the
+ * customer leaves the case with support, which still owes that message an answer.
  */
 export async function replyToCase(
   tx: Tx,
@@ -869,8 +899,9 @@ export async function replyToCase(
     clientMessageId: string;
     body: string;
     then: 'awaiting_customer' | 'in_progress' | 'resolved';
+    lastSeenSeq?: number;
   },
-): Promise<CaseMutationResult> {
+): Promise<CaseMutationResult & { status: TicketStatus }> {
   const row = await lockCaseById(tx, input.ticketId);
   const name = await staffFirstName(tx, input.staffUserId);
   const appended = await appendAgentMessage(tx, {
@@ -881,15 +912,18 @@ export async function replyToCase(
     body: input.body,
   });
   if (appended.replayed) {
-    return { ticketId: row.id, messages: [], replayed: true };
+    return { ticketId: row.id, messages: [], replayed: true, status: row.status };
   }
+  const unseen =
+    input.lastSeenSeq !== undefined && Number(row.last_customer_seq) > input.lastSeenSeq;
+  if (unseen && input.then === 'resolved') throw new UnseenCustomerMessageError(row.version);
   const messages: SupportStaffMessageView[] = [];
   await takeHandler(tx, row, input.staffUserId, messages);
   messages.unshift(appended.message);
   const assigned = await assignToSelfIfUnassigned(tx, row, input.staffUserId, messages);
   const isAssigned = assigned || row.assigned_to_user_id !== null;
 
-  const to = input.then;
+  const to = unseen ? 'in_progress' : input.then;
   const waitingOn = waitingOnFor(to);
   let dueAt: string | null = null;
   if (waitingOn === 'support') {
@@ -926,7 +960,7 @@ export async function replyToCase(
     dedupeKey: `staff_reply:${row.handoff_session_id}:${appended.message.seq}`,
   });
   messages.sort((a, b) => a.seq - b.seq);
-  return { ticketId: row.id, messages, replayed: false };
+  return { ticketId: row.id, messages, replayed: false, status: to };
 }
 
 export async function addCaseNote(
@@ -1162,7 +1196,7 @@ export async function returnCaseToAssistant(
 ): Promise<CaseMutationResult> {
   const row = await lockCaseById(tx, input.ticketId);
   assertVersion(row, input.expectedVersion);
-  if (row.escalation_reason && PERSON_ONLY_REASONS.has(row.escalation_reason)) {
+  if (row.escalation_reason && UNPROVEN_REQUESTER_REASONS.has(row.escalation_reason)) {
     throw new PersonOnlyCaseError();
   }
   if (row.handler === 'ai') return { ticketId: row.id, messages: [], replayed: true };

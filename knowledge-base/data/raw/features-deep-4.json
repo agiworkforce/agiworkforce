@@ -17875,7 +17875,7 @@
             ],
             "summary": "A signed-in user raises a support ticket with a subject and message, can attach build diagnostics, and reads support's replies in a ticket thread. Web has it in Settings, Help. Mobile has a Support screen in Cloud mode. Desktop opens the public Support page. Priority comes from the organisation's contracted support tier.",
             "purpose": {
-              "what_it_does": "Creates and lists support tickets for the signed-in user, shows the thread, lets the user reply or close, and tells the user whether the support team was emailed (staffNotified) (apps/web/app/api/support/tickets/route.ts:45-79, apps/web/features/support/components/SupportTicketsPanel.tsx:235-392).",
+              "what_it_does": "Creates and lists support tickets for the signed-in user, shows the thread, and lets the user reply or close. The case is in the support desk the moment it is stored, and nothing claims an email (apps/web/app/api/support/tickets/route.ts, apps/web/lib/support/tickets/service.ts, openTicket).",
               "why_it_exists": "The brief requires that a signed-in user can reach support, describe a problem and follow the replies (doc: knowledge-base/data/area-briefs/088-support-trust-and-policy-product.md, S88.03).",
               "who_uses_it": "Signed-in people with an account problem, and support staff who work the queue (staff routes exist under apps/web/app/api/support/staff).",
               "problems_solved": [
@@ -17919,7 +17919,7 @@
                 "6. Come back later, open the ticket, read replies marked 'Support' and send a reply, or close the ticket."
               ],
               "feedback_and_outputs": [
-                "'Ticket raised, and the support team has been emailed about it.' or 'Ticket raised and saved, but the email that tells the support team about it was not sent...' (apps/web/features/support/components/SupportTicketsPanel.tsx:43-44).",
+                "Mobile: 'Ticket raised' with 'The support team can see it now. Replies appear here.' (apps/mobile/src/features/support/SupportTicketsScreen.tsx).",
                 "Status text per ticket (TICKET_STATUS_MEANING) and priority shown on the web thread (apps/web/features/support/components/SupportTicketsPanel.tsx:294-298).",
                 "Replies from staff are also emailed to the customer (apps/web/lib/support/tickets/service.ts:129-151)."
               ],
@@ -17933,8 +17933,8 @@
                 "Web: list, open, create, reply, close, paging (50 per page) (apps/web/app/api/support/tickets/route.ts, apps/web/app/api/support/tickets/[ticketId]/route.ts:45-90, packages/contracts/cloud-contracts/src/support.ts:370-372).",
                 "Server: create needs sign-in, anti-forgery token, rate limit 'support-tickets-write', valid body, and a reply email before the ticket is opened (apps/web/app/api/support/tickets/route.ts:46-59).",
                 "Server: priority resolved from the contracted support tier (apps/web/lib/support/tickets/service.ts:159, apps/web/lib/support/handoff/priority.ts:60-98).",
-                "Server: response carries staffNotified; the team is emailed and failures are logged (apps/web/lib/support/tickets/service.ts:109-127).",
-                "Server: reply on a resolved ticket reopens it to 'in_progress'; closed ticket refuses replies (apps/web/lib/support/tickets/service.ts:196-229).",
+                "Server: response carries staffNotified, true only when the alert to the support inbox was accepted for delivery within 4 seconds (apps/web/lib/support/tickets/staff-alert.ts, alertStaffOfCase).",
+                "Server: a reply on a resolved or closed ticket reopens it, to 'in_progress' when someone is assigned and to 'open' when nobody is (apps/web/lib/support/tickets/case-service.ts, openOrReopenCase).",
                 "Mobile: list and ticket screens, create, reply, close, paging, Cloud-only guard (apps/mobile/src/features/support/SupportTicketsScreen.tsx, SupportTicketScreen.tsx, service.ts:77-132).",
                 "Desktop: Help, Support opens the public page (apps/desktop/electron/main.ts:2271-2273)."
               ],
@@ -17975,9 +17975,9 @@
                 "A signed-out request to POST /api/support/tickets is refused.",
                 "A request without a valid anti-forgery token is refused and nothing is written.",
                 "A body with no message is refused with a validation error.",
-                "A new ticket returns HTTP 201 with ticket and staffNotified.",
+                "A new ticket returns HTTP 201 with ticket and staffNotified, which is false when the alert did not go out.",
                 "A user can never read another user's ticket (404).",
-                "A reply to a closed ticket returns the 'This ticket is closed. Raise a new one...' message.",
+                "A reply to a closed ticket is stored and reopens it.",
                 "A reply to a resolved ticket sets it to In progress.",
                 "The 21st create in an hour from one user is rate limited."
               ],
@@ -18129,7 +18129,7 @@
                   "evidence": "apps/web/app/api/support/tickets/route.ts:59, apps/web/lib/support/tickets/service.ts:159-176"
                 },
                 {
-                  "what_happens": "Server emails the support team and returns staffNotified true or false.",
+                  "what_happens": "Server puts the case in the support desk, sends an alert to the support inbox when email is configured, and returns staffNotified as the result.",
                   "runs_on": "outside service",
                   "evidence": "apps/web/lib/support/tickets/service.ts:109-127 (email sender provider is unknown)"
                 },
@@ -18202,14 +18202,14 @@
                 "evidence": "apps/web/lib/auth/email-confirmation.ts:56-66"
               },
               {
-                "state": "Support team not notified",
-                "behaviour": "Ticket kept; warning with fallback address.",
-                "evidence": "apps/web/features/support/components/SupportTicketsPanel.tsx:44"
+                "state": "Support inbox alert not sent",
+                "behaviour": "Ticket kept and in the support desk; the customer is told only that support can see it.",
+                "evidence": "apps/web/lib/support/tickets/service.ts (openTicket)"
               },
               {
                 "state": "Closed ticket",
-                "behaviour": "No reply form; closing needs confirmation and cannot be undone.",
-                "evidence": "apps/web/features/support/components/SupportTicketsPanel.tsx:46-49,340"
+                "behaviour": "Still readable with a reply form; closing asks first, and a reply reopens it.",
+                "evidence": "apps/mobile/src/features/support/SupportTicketScreen.tsx"
               },
               {
                 "state": "Signed out (mobile)",
@@ -18226,7 +18226,7 @@
               "existing_tests": [
                 {
                   "path": "apps/web/app/api/support/tickets/__tests__/routes.test.ts",
-                  "covers": "Own-ticket listing, paging, offset refusal, 201 with staffNotified, reply email rules, CSRF stop, validation, 404, closed ticket."
+                  "covers": "Own-ticket listing, paging, offset refusal, 201 with the app it came from, reply email rules, CSRF stop, validation, 404."
                 },
                 {
                   "path": "apps/web/lib/support/tickets/__tests__/service.test.ts",
@@ -18290,7 +18290,7 @@
               "diagnostics": [
                 "Log lines '[support-ticket] opened', '[support-ticket] support team was not emailed about a new ticket', '[support-ticket] listed', '[support-ticket] read'.",
                 "Tables support_tickets and support_ticket_replies.",
-                "Response field staffNotified."
+                "Response field staffNotified (true only when the alert went out)."
               ]
             },
             "gaps": [
@@ -18409,7 +18409,8 @@
               "Whether the Chrome extension should open tickets.",
               "How staff work the queue in the UI (staff pages not reviewed).",
               "Whether the desktop app window has any entry that opens Settings, Help directly."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F088-03",
@@ -83846,7 +83847,7 @@
                 "A bug report reaches staff with redacted diagnostics.",
                 "Enterprise customers are not queued behind free visitors.",
                 "Customers get an email when staff reply.",
-                "A resolved ticket reopens when the customer answers."
+                "A resolved or closed ticket reopens when the customer answers."
               ],
               "use_cases": [
                 "A user on web opens Settings, Help, fills 'What happened' and presses 'Raise ticket'.",
@@ -83878,13 +83879,13 @@
                 "Person opens Help (web) or Support (mobile).",
                 "Writes subject and message; optionally reviews diagnostics to attach.",
                 "Presses 'Raise ticket'; the client posts with a CSRF token.",
-                "Server checks sign-in, CSRF, rate limit and the reply email, resolves priority, stores the ticket and emails the support team.",
+                "Server checks sign-in, CSRF, rate limit and the reply email, resolves priority, records which app it came from and opens the case in the support desk.",
                 "The list shows the new ticket; opening it shows replies.",
                 "Staff reply; the customer gets an email with 'Re: <subject>' and sees the reply in the thread.",
-                "Customer can reply or close; a reply on a resolved ticket reopens it as in progress."
+                "Customer can reply or close; a reply on a resolved or closed ticket reopens it."
               ],
               "feedback_and_outputs": [
-                "Response includes the ticket and staffNotified flag (apps/web/app/api/support/tickets/route.ts:72-75).",
+                "Response includes the ticket and a staffNotified flag that is true only when the alert went out; no current client claims an email (apps/web/lib/support/tickets/service.ts, openTicket).",
                 "Email to the customer: 'Support replied to your ticket \"<subject>\":' (apps/web/lib/support/tickets/service.ts, emailStaffReply).",
                 "Mobile states: 'Loading your tickets', 'No tickets yet', 'Your tickets could not be loaded' (apps/mobile/src/features/support/SupportTicketsScreen.tsx:239-252).",
                 "Panel states: spinner 'Reading your tickets' (apps/web/features/support/components/SupportTicketsPanel.tsx:507)."
@@ -83899,7 +83900,7 @@
                 "Create with CSRF, rate limits support-tickets-write, reply email check, diagnostics normalising (apps/web/app/api/support/tickets/route.ts:48-75).",
                 "List with rate limit support-tickets-read and offset paging (apps/web/app/api/support/tickets/route.ts:28-46; apps/web/lib/support/tickets/service.ts, listTicketsPage).",
                 "Priority resolution from the contracted support tier (apps/web/lib/support/tickets/service.ts, openTicket; apps/web/lib/support/handoff/priority.ts:65).",
-                "Support team email on open; failure to email is logged and the ticket is still saved with staffNotified false (apps/web/lib/support/tickets/service.ts, notifySupportTeam).",
+                "The case is in the desk at once; an alert to the support inbox is queued when email is configured, and the answer never claims it was sent (apps/web/lib/support/tickets/service.ts, openTicket).",
                 "Staff reply with email to the customer using idempotency key support-ticket-reply-<reply id> (apps/web/lib/support/tickets/service.ts, emailStaffReply).",
                 "Customer reply and close; resolved reopens on reply (apps/web/lib/support/tickets/service.ts, replyToTicket and moveTicket).",
                 "Escalation to engineering with paging for urgent severities (apps/web/lib/support/tickets/service.ts, escalateTicket).",
@@ -83940,9 +83941,9 @@
                 "A signed-in person with a confirmed email can raise a ticket; without a confirmed email the request is refused with a plain message.",
                 "A write without a CSRF token is refused.",
                 "A ticket from an account with a contracted support tier gets the mapped priority; an account with no contract gets normal.",
-                "If the team email fails the ticket still exists and staffNotified is false.",
+                "The case is in the support desk whether or not an email can be sent, and staffNotified says whether one was.",
                 "A staff reply sends exactly one customer email even if retried (same idempotency key).",
-                "A customer reply on a resolved ticket sets it to in progress; a reply on a closed ticket is refused.",
+                "A customer reply on a resolved or closed ticket reopens it: in progress when someone is assigned, open when nobody is.",
                 "On mobile, Local mode shows a prompt to use Cloud instead of calling the account."
               ],
               "inferred": [
@@ -84101,7 +84102,7 @@
                   "evidence": "apps/web/lib/support/tickets/service.ts (openTicket); apps/web/lib/support/handoff/priority.ts:65"
                 },
                 {
-                  "what_happens": "Server emails the support team through the email provider.",
+                  "what_happens": "Server queues an alert to the support inbox, sent through the email provider when one is configured.",
                   "runs_on": "outside service",
                   "evidence": "apps/web/lib/support/handoff/escalation-email.ts; apps/web/lib/support/handoff/resend-client.ts"
                 },
@@ -84172,12 +84173,12 @@
               },
               {
                 "state": "Team email failed",
-                "behaviour": "Ticket kept, staffNotified false, error logged.",
+                "behaviour": "The case is in the desk; the alert row records why it was not sent.",
                 "evidence": "apps/web/lib/support/tickets/service.ts (notifySupportTeam)"
               },
               {
                 "state": "Closed ticket reply",
-                "behaviour": "TicketClosedError.",
+                "behaviour": "The reply is stored and the ticket reopens.",
                 "evidence": "apps/web/lib/support/tickets/service.ts (replyToTicket)"
               },
               {
@@ -84277,7 +84278,7 @@
               ],
               "diagnostics": [
                 "Log lines '[support-ticket] opened', '[support-ticket] support team was not emailed about a new ticket', '[support-ticket] customer was not emailed a staff reply', '[support-ticket] escalated to engineering' (apps/web/lib/support/tickets/service.ts).",
-                "Errors TicketNotFoundError, TicketClosedError, InvalidTicketTransitionError.",
+                "Errors TicketNotFoundError, InvalidTicketTransitionError.",
                 "Tables support_tickets, support_ticket_replies, support_ticket_escalations."
               ]
             },
@@ -84382,7 +84383,8 @@
               "Whether the desktop /support link opens the ticket panel.",
               "Whether any staff screen exists beyond the staff API.",
               "How the mobile service attaches diagnostics."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F100-12",

@@ -11,12 +11,16 @@ import {
   type SupportDeskView,
 } from '@agiworkforce/cloud-contracts/support';
 
+import FeedbackInboxPanel from '@/features/admin/components/FeedbackInboxPanel';
+
 import { DeskCaseView } from './DeskCaseView';
+import { DeskConversations } from './DeskConversations';
 import { DeskInbox } from './DeskInbox';
 import { DeskLiveConversations } from './DeskLiveConversations';
 import { DeskMetrics } from './DeskMetrics';
 import { DeskReview } from './DeskReview';
 import { DeskViewNav } from './DeskViewNav';
+import { DESK_PANES, type DeskPane } from '../lib/desk-panes';
 import { useDeskInbox } from '../lib/use-desk-queries';
 import { toDeskViewer, type DeskViewerProps } from './desk-viewer';
 
@@ -84,41 +88,60 @@ export default function SupportDesk({ viewer: viewerProps }: { viewer: DeskViewe
   const inbox = useDeskInbox(query);
   const counts = inbox.page?.counts ?? null;
 
-  const pane = params.get('pane');
-  const livePane = pane === 'live';
-  const metricsPane = pane === 'metrics';
-  const reviewPane = pane === 'review';
+  const pane = pick(params.get('pane'), DESK_PANES) ?? null;
+  const rawReport = params.get('report');
+  const reportId = rawReport && UUID.test(rawReport) ? rawReport : null;
   const selectView = useCallback(
-    (view: SupportDeskView) => navigate({ view: view === 'all_open' ? null : view, pane: null }),
+    (view: SupportDeskView) =>
+      navigate({ view: view === 'all_open' ? null : view, pane: null, report: null }),
     [navigate],
   );
-  const showLive = useCallback(() => navigate({ pane: 'live' }), [navigate]);
-  const showMetrics = useCallback(() => navigate({ pane: 'metrics', case: null }), [navigate]);
-  const showReview = useCallback(() => navigate({ pane: 'review', case: null }), [navigate]);
+  /** The live list keeps the open case beside it; the other panes take the whole width. */
+  const showPane = useCallback(
+    (next: DeskPane) =>
+      navigate({ pane: next, report: null, ...(next === 'live' ? {} : { case: null }) }),
+    [navigate],
+  );
+  const openCase = useCallback(
+    (ticketId: string) => navigate({ case: ticketId, pane: null, report: null }),
+    [navigate],
+  );
+  const wide =
+    pane === 'conversations' ? (
+      <DeskConversations onOpenCase={openCase} />
+    ) : pane === 'feedback' ? (
+      <section
+        aria-label="Reports and feedback"
+        className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4"
+      >
+        <h2 className="text-base font-semibold">Reports and feedback</h2>
+        <FeedbackInboxPanel
+          accounts={viewer.accounts}
+          reportId={reportId}
+          onShowAll={() => navigate({ report: null })}
+        />
+      </section>
+    ) : pane === 'review' ? (
+      <DeskReview onOpenCase={openCase} />
+    ) : pane === 'metrics' ? (
+      <DeskMetrics />
+    ) : null;
 
   return (
-    <div className="flex h-dvh min-h-[32rem] w-full overflow-hidden">
+    // Positioned, so text for screen readers stays inside it instead of making the page longer.
+    <div className="relative flex h-dvh min-h-[32rem] w-full overflow-hidden">
       <DeskViewNav
-        active={livePane || metricsPane || reviewPane ? null : (query.view ?? 'all_open')}
+        active={pane ? null : (query.view ?? 'all_open')}
         counts={counts}
         onSelect={selectView}
-        liveActive={livePane}
-        onLive={showLive}
-        metricsActive={metricsPane}
-        onMetrics={showMetrics}
-        reviewActive={reviewPane}
-        onReview={showReview}
+        activePane={pane}
+        onPane={showPane}
         refundReviewHref={viewer.isPlatformAdmin ? REFUND_REVIEW_PATH : null}
       />
-      {reviewPane ? (
+      {wide ? (
         <div className="flex min-w-0 flex-1 flex-col">
           <BackToCases onBack={() => selectView(query.view ?? 'all_open')} />
-          <DeskReview onOpenCase={(ticketId) => navigate({ case: ticketId, pane: null })} />
-        </div>
-      ) : metricsPane ? (
-        <div className="flex min-w-0 flex-1 flex-col">
-          <BackToCases onBack={() => selectView(query.view ?? 'all_open')} />
-          <DeskMetrics />
+          {wide}
         </div>
       ) : (
         <>
@@ -127,12 +150,10 @@ export default function SupportDesk({ viewer: viewerProps }: { viewer: DeskViewe
               openCaseId ? 'hidden lg:flex' : 'flex w-full'
             }`}
           >
-            {livePane ? (
+            {pane === 'live' ? (
               <>
                 <BackToCases onBack={() => selectView(query.view ?? 'all_open')} />
-                <DeskLiveConversations
-                  onOpenCase={(ticketId) => navigate({ case: ticketId, pane: null })}
-                />
+                <DeskLiveConversations onOpenCase={openCase} />
               </>
             ) : (
               <DeskInbox
@@ -143,9 +164,7 @@ export default function SupportDesk({ viewer: viewerProps }: { viewer: DeskViewe
                 onSelectView={selectView}
                 onFilter={navigate}
                 onOpenCase={(ticketId) => navigate({ case: ticketId })}
-                onLive={showLive}
-                onMetrics={showMetrics}
-                onReview={showReview}
+                onPane={showPane}
               />
             )}
           </div>
@@ -170,7 +189,7 @@ export default function SupportDesk({ viewer: viewerProps }: { viewer: DeskViewe
   );
 }
 
-/** Below the desktop width the view rail is hidden, so the live, review and metrics panes need a way back. */
+/** Below the desktop width the view rail is hidden, so the panes need a way back. */
 function BackToCases({ onBack }: { onBack: () => void }) {
   return (
     <div className="border-b border-border p-2 lg:hidden">

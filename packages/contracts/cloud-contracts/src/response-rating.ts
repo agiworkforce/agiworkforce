@@ -41,17 +41,24 @@ export type FeedbackSource = (typeof FEEDBACK_SOURCES)[number];
 export const WEB_RESPONSE_RATING_MESSAGE =
   'An answer in web chat. The answer text is not attached.';
 
+export const DESKTOP_RESPONSE_RATING_MESSAGE =
+  'An answer in the Desktop app. The answer text is not attached.';
+
 export const CHROME_RESPONSE_RATING_MESSAGE =
   'An answer in the Chrome extension. The answer text is not attached.';
 
 export const MOBILE_RESPONSE_RATING_MESSAGE =
   'An answer in the mobile app. The answer text is not attached.';
 
-export type ResponseRatingSurface = Extract<FeedbackSource, 'web' | 'chrome' | 'mobile'>;
+export type ResponseRatingSurface = Extract<
+  FeedbackSource,
+  'web' | 'desktop' | 'chrome' | 'mobile'
+>;
 
 export const ANSWERLESS_RESPONSE_RATING_MESSAGES: Readonly<Record<ResponseRatingSurface, string>> =
   {
     web: WEB_RESPONSE_RATING_MESSAGE,
+    desktop: DESKTOP_RESPONSE_RATING_MESSAGE,
     chrome: CHROME_RESPONSE_RATING_MESSAGE,
     mobile: MOBILE_RESPONSE_RATING_MESSAGE,
   };

@@ -7,6 +7,7 @@ import type { RouteBreakerState } from '@agiworkforce/routing';
 import { readJobQueueStats } from '@/lib/jobs/job-service';
 import { logger } from '@/lib/logger';
 import { getNeonDb } from '@/lib/server/neon-db';
+import { FEEDBACK_IS_REPORT_SQL } from '@/lib/support/feedback-report';
 import { SecurityMonitoringService } from '@/lib/services/security-monitoring-service';
 
 import type { Kpi } from './founder-kpis';
@@ -87,7 +88,8 @@ const UNRESOLVED_TICKET_STATUSES = [
 ] as const satisfies readonly TicketStatus[];
 
 const SUPPORT_QUERY = `select
-    (select count(*) from public.feedback where triage_status = 'new') as new_feedback,
+    (select count(*) from public.feedback f
+      where f.triage_status = 'new' and ${FEEDBACK_IS_REPORT_SQL}) as new_feedback,
     (select count(*) from public.support_tickets where status = any($1::text[])) as unresolved_tickets`;
 
 function toCount(value: string | number | null | undefined): number {

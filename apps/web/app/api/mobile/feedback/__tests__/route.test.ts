@@ -138,6 +138,23 @@ describe('POST /api/mobile/feedback', () => {
     expect(claimScope).toHaveBeenCalledWith(fakeDb, { userId: 'user-1', organizationId: null });
   });
 
+  it.each([
+    ['an API key', `sk-proj-${'a1'.repeat(20)}`],
+    ['an AWS key', 'AKIAABCDEFGHIJ123456'],
+    ['a GitHub token', `ghp_${'a1B2'.repeat(9)}`],
+    ['a database address with a password', 'postgres://user:password@db.example.com:5432'],
+  ])('stores and mails a report without %s it holds', async (_what, secret) => {
+    mockOptionalUser.mockResolvedValue({ userId: 'user-1' });
+
+    await POST(makeRequest({ type: 'bug', message: `my key ${secret} fails` }));
+    await runAfterResponse();
+
+    const params = mockNeonQuery.mock.calls.flatMap(([, values]) => values as unknown[]);
+    expect(params).toContainEqual(expect.stringMatching(/^my key .+ fails$/));
+    expect(JSON.stringify(params)).not.toContain(secret);
+    expect(JSON.stringify(mockNotify.mock.calls)).not.toContain(secret);
+  });
+
   it('accepts anonymous feedback with a null user_id when not signed in', async () => {
     mockOptionalUser.mockResolvedValue(null);
 

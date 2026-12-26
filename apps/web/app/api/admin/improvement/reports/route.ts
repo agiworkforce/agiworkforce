@@ -12,7 +12,7 @@ import { withRateLimit } from '@/lib/rate-limit';
 import { readValidatedSearchParams } from '@/lib/read-json-body';
 import { recordAuditEvent } from '@/lib/security-audit';
 import { getNeonDb } from '@/lib/server/neon-db';
-import { shouldRecordListRead } from '@/lib/support/tickets/read-audit';
+import { recordListRead } from '@/lib/support/tickets/read-audit';
 
 import { NO_STORE, consoleViewerOf, translateImprovementError } from '../improvement-http';
 
@@ -33,22 +33,25 @@ async function handleList(request: NextRequest) {
     const page = await listReports(getNeonDb(), query, consoleViewerOf(auth));
     // The list quotes what people wrote, so opening each page of it is staff access to user
     // data. The page is polled; the same page is recorded once in a while, not every time.
-    const list = `improvement:${JSON.stringify(query)}`;
+    // No quoted text goes out unless its reading is on the audit trail.
     const quoted = page.reports.filter((report) => report.source !== null).length;
-    if (quoted > 0 && shouldRecordListRead(auth.userId, list)) {
-      await recordAuditEvent({
-        userId: auth.userId,
-        eventType: 'data_accessed',
-        request,
-        surface: 'operator',
-        detail: {
-          resourceType: 'feedback',
-          resourceId: query.issueId ?? `improvement:${query.group}`,
-          count: quoted,
-          status: 'listed',
-          actorRole: actorRoleOf(auth),
-        },
-      });
+    if (quoted > 0) {
+      await recordListRead({ userId: auth.userId, list: 'improvement', query }, () =>
+        recordAuditEvent({
+          userId: auth.userId,
+          eventType: 'data_accessed',
+          required: true,
+          request,
+          surface: 'operator',
+          detail: {
+            resourceType: 'feedback',
+            resourceId: query.issueId ?? `improvement:${query.group}`,
+            count: quoted,
+            status: 'listed',
+            actorRole: actorRoleOf(auth),
+          },
+        }),
+      );
     }
     return NextResponse.json<{ reports: ImprovementReportView[] }>(page, { headers: NO_STORE });
   } catch (error) {

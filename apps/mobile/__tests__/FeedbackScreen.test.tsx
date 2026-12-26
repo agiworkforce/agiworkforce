@@ -545,7 +545,7 @@ type ImportedReact = typeof import('react');
 
 describe('feedback picture, device model and conversation', () => {
   const CONVERSATION_ID = '01a26f76-53ca-7000-91e4-dc96a868fb07';
-  const CHOICE = { name: 'Let our team open this conversation' };
+  const CHOICE = { name: 'Send this conversation’s ID, not its messages' };
 
   beforeEach(() => {
     jest.clearAllMocks();
