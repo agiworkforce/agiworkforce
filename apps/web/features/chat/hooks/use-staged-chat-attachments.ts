@@ -39,7 +39,7 @@ const IN_FLIGHT_PHASES = new Set<StagedChatAttachmentStatus['phase']>([
  * Uploads each draft file as soon as it is attached, as ChatGPT and Claude do,
  * so a failure shows on its chip before Send. When the draft may no longer
  * leave the device, or the files stop being chat attachments, what was stored
- * for them is deleted.
+ * for them is discarded.
  */
 export function useStagedChatAttachments(
   files: readonly File[],

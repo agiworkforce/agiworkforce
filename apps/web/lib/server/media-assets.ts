@@ -2,6 +2,7 @@ import 'server-only';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { deleteStoredMedia } from '@/lib/server/media-storage';
+import { STAGED_COPY_METADATA_KEY } from '@/lib/server/staged-chat-copies';
 import {
   legalHoldExclusion,
   legalHoldPredicate,
@@ -618,7 +619,8 @@ export async function restoreMediaAsset(
   const organizationId = await resolveActiveOrganizationId(db, userId);
   const rows = await db.query<{ id: string }>(
     `update public.media_assets
-       set deleted_at = null
+       set deleted_at = null,
+           metadata = metadata - '${STAGED_COPY_METADATA_KEY}'
      where id = $1 and user_id = $2
        and organization_id is not distinct from $3::uuid
        and deleted_at is not null
@@ -642,7 +644,8 @@ export async function saveTemporaryChatAssetToLibrary(
   const organizationId = await resolveActiveOrganizationId(db, userId);
   const rows = await db.query<{ id: string }>(
     `update public.media_assets
-       set temporary_chat = false
+       set temporary_chat = false,
+           metadata = metadata - '${STAGED_COPY_METADATA_KEY}'
      where id = $1 and user_id = $2
        and organization_id is not distinct from $3::uuid
        and temporary_chat

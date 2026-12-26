@@ -60,6 +60,11 @@ export interface ManagedCloudChatAttachmentUploadOptions {
   /** The composer is in Temporary Chat, so the upload is not a Library file. */
   temporary?: boolean;
   /**
+   * The draft copy each file is stored as, by index, for a caller that may discard it. A large
+   * file is stored without one.
+   */
+  draftIds?: readonly (string | undefined)[];
+  /**
    * Set only when the server offered large files to this client: a file over
    * the inline limit is then uploaded as a large chat file and checked before
    * it resolves.
@@ -194,6 +199,7 @@ export function createManagedCloudChatAttachmentsClient(
     file: File,
     mimeType: string,
     options: ManagedCloudChatAttachmentUploadOptions,
+    draftId: string | undefined,
     onCompleting: () => void,
   ): Promise<ManagedCloudChatAttachment | null> {
     const { signal, conversationId, temporary } = options;
@@ -210,6 +216,7 @@ export function createManagedCloudChatAttachmentsClient(
         completion: {
           ...(conversationId ? { conversationId } : {}),
           ...(temporary ? { temporary } : {}),
+          ...(draftId ? { draftId } : {}),
         },
         ...(signal ? { signal } : {}),
         onCompleting,
@@ -358,6 +365,7 @@ export function createManagedCloudChatAttachmentsClient(
             );
           }
           const large = takesLargeBranch(file, largeFiles);
+          const draftId = options.draftIds?.[index];
           const sizeRefusal = large
             ? largeFileSizeRefusal(file.name, mimeType, file.size)
             : chatAttachmentSizeRefusal(file.name, mimeType, file.size);
@@ -376,7 +384,7 @@ export function createManagedCloudChatAttachmentsClient(
 
           if (shouldUploadInParts(file.size)) {
             reportStatus(onStatus, { index, fileName: file.name, phase: 'uploading' });
-            const attachment = await uploadInParts(file, mimeType, options, () =>
+            const attachment = await uploadInParts(file, mimeType, options, draftId, () =>
               reportStatus(onStatus, { index, fileName: file.name, phase: 'verifying' }),
             );
             if (attachment) {
@@ -432,6 +440,7 @@ export function createManagedCloudChatAttachmentsClient(
             byteCount: file.size,
             ...(conversationId ? { conversationId } : {}),
             ...(temporary ? { temporary } : {}),
+            ...(draftId ? { draftId } : {}),
           });
           const completionResponse = await post(
             MANAGED_CLOUD_CHAT_ATTACHMENT_COMPLETE_PATH,

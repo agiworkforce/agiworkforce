@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { StatementScanPostgres, type Row } from '@/lib/services/__tests__/statement-scan-postgres';
 import {
@@ -6,6 +6,7 @@ import {
   resolveAnsweredParentId,
   resolveLinearTail,
   resolveSurvivingLeaf,
+  stampLinearParents,
 } from '../message-thread';
 
 const CONVERSATION = '11111111-1111-4111-8111-111111111111';
@@ -50,6 +51,15 @@ describe('the thread reads that resolve a visible turn', () => {
       web_messages: [turn(WITHDRAWN, null, '2026-09-19T00:00:00.000Z'), turn(KEPT, null, null)],
     }) as unknown as DatabaseAdapter;
     expect(await resolveLinearTail(db, CONVERSATION)).toBe(KEPT);
+  });
+
+  it('never chains a turn onto one the page is not sent', async () => {
+    const execute = vi.fn(async (_sql: string, _params?: unknown[]) => 0);
+    await stampLinearParents({ execute } as unknown as DatabaseAdapter, CONVERSATION);
+
+    const [statement] = execute.mock.calls[0] ?? [];
+    const chained = /lag\(id\)[\s\S]*?\) as ordered/.exec(statement ?? '')?.[0];
+    expect(chained).toContain('deleted_at is null');
   });
 
   it('never lands the reader on a deleted sibling after a delete', async () => {

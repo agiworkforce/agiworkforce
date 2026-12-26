@@ -471,6 +471,7 @@ async function handleComplete(request: NextRequest, context: RouteContext): Prom
     byteCount: session.byteCount,
     conversationId: parsed.data.conversationId,
     temporary: parsed.data.temporary,
+    draftId: parsed.data.draftId,
     checksumSha256: session.checksumSha256,
   });
   const response: ManagedCloudResumableUploadCompleteResponse = {

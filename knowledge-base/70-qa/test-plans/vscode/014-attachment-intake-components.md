@@ -45,7 +45,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can attach a code repository (e.g. a GitHub repo) as the context for a task.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:3754; apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:1494
-- **Where to find it:** not found in the code. No repository attachment was found: the + menu (Attach workspace files, Selection, Open editors, Problems, Git changes, Terminal output, Web page, Browse the web) has no repository item, and the file picker is files-only. Searched apps/extension-vscode for repositor, repo and folder near attach.
+- **Where to find it:** not found in the code. No repository attachment was found: the + menu (Attach workspace files, Picture, Selection, Open editors, Problems, Git changes, Terminal output, Web page, Commands, Browse the web) has no repository item, and the file picker is files-only. Searched apps/extension-vscode for repositor, repo and folder near attach.
 - **Needs:** a code repository
 
 ## S14.12 Folder attachment.

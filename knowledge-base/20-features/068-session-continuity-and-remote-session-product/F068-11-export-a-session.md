@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F068-11 Export a session
 
@@ -62,7 +63,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 **Where to find it**
 
 - Command line: slash command '/export' in the full-screen interface and the plain line interface [apps/cli/src/tui/tui_app.rs:6033; apps/cli/src/repl/slash_commands.rs:186,716; command list at tui_app.rs:11379].
-- VS Code: command 'agi-workforce.exportConversation' ('Code, Export Conversation'), also in the surface menu [apps/extension-vscode/src/core/commandSetup.ts:1386; apps/extension-vscode/src/features/surfaces/surfaceMenu.ts:120].
+- VS Code: command 'agi-workforce.exportConversation' ('AGI Code, Export Conversation'), also in the surface menu [apps/extension-vscode/src/core/commandSetup.ts:1386; apps/extension-vscode/src/features/surfaces/surfaceMenu.ts:120].
 - Web, Desktop, phone: none for coding sessions. Phone has a chat export sheet (PDF, text, Markdown, copy) for ordinary chats, not coding sessions [apps/mobile/src/features/chat/components/ConversationExportSheet.tsx:1-40; apps/mobile/app/(app)/chat/[id].tsx].
 
 **Before you start**

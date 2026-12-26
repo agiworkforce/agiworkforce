@@ -2,9 +2,77 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 All notable changes to AGI Workforce. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased, messages and the message box], 2026-12-26
+
+### Changed
+
+- A message that edits a picture, or makes a video from one, shows that picture. The work starts at once, with its progress and Stop, while the picture is still being stored.
+- The model list on the new chat page shows several models instead of one line.
+- After you click Send with the mouse, you can go on typing at once.
+
+### Fixed
+
+- Pressing Send several times quickly sends one message and no longer stops the answer or starts live voice or dictation. On the phone, quick taps on Stop no longer send what you were typing or open live voice.
+- If a new chat cannot be started for a picture or video, or the request is refused, your words and all your files come back to the message box.
+- A text file attached before Create image is no longer dropped: the message box says that it is not used and lets you remove it.
+- Create image and Create video work when you press them while the page is still loading.
+- Words you sent or deleted no longer come back after you are signed out for inactivity.
+- "Stopping…" goes away when a waiting message is sent next, and opening another saved chat tells you when a message is still waiting in the one you left.
+- The editor for a page or document says whether your draft is kept, also in a narrow panel.
+- When your session is ended on another device, the sign-in page says so.
+- An answer from a Google model with web search no longer shrinks to its last few letters.
+- Regenerating after you edit the first message of a chat no longer brings the old version back into the chat or sends it to the model, and deleting an edited first message shows the remaining version with its arrows.
+- A chat open in a second tab keeps its earlier messages after an answer is regenerated or a message is edited in another tab or on another device. Deleting an answer or a version no longer jumps to the version open in another tab.
+- You can pin and unpin a message again. When a message cannot be deleted, pinned or rated, the chat says so and no longer offers to resend your question.
+- The question before you delete a custom style is no longer hidden behind the style menu, and pressing Copy several times shows one notice.
+
+## [Unreleased, files in the message box], 2026-12-26
+
+### Changed
+
+- A chat file you add from your Library is attached as it is instead of being uploaded again.
+
+### Fixed
+
+- Taking a file off the message box, opening another chat or closing the page no longer moves your own file to Recently deleted, and a message already sent with that file keeps its picture.
+- A file you pick from your Library on your phone stays there when you take the same file off a message you were writing on the web.
+- If an upload had to be retried and you then remove the file without sending it, it no longer stays in your Library or counts toward your storage.
+
+## [Unreleased, new look in VS Code], 2026-12-26
+
+### Added
+
+- When AGI Code asks before it changes a file, the question shows the change itself, with old lines in red and new lines in green, and says why it asks when there is a special reason.
+- After a reply changed a file that is open, its new lines are marked green in the editor with Keep and Undo above each change. The setting "Marks on agent edits" turns this off.
+- Allow and Deny are also in the title bar of the comparison, and Alt+F5 goes to the next change.
+- Every reply lists the files it changed, with added and removed lines, and opens the comparison of the one you press. This now also works for patches and for files a command changed.
+- Undo on the list of changed files takes back what the last reply did, and only that. It names every file first, moves files the reply created to the Trash, waits for unsaved changes, and leaves a file alone that changed since.
+- Under the message box you see where the chat runs and how full it is. Press the ring to shorten the chat.
+- Typing @ shows your open files at once, and the plus menu has Picture.
+
+### Changed
+
+- A question offers two answers, Allow and Deny. Allowing for the whole chat or always is behind the small arrow. What you type in the message box while a question waits tells AGI what to do instead.
+- The message box has room for two lines, a clear Send button and one row of tools. Commands moved into the plus menu and open the same list as typing /, with the ones used most first.
+- The grey words in the message box say what happens to a message you send while AGI works, and to an answer you type while a question waits.
+- The mode menu opens over its own button. Reasoning effort is chosen beside the model it belongs to.
+- Fix, Refactor and Write docs show their result in the editor to accept or reject, instead of a yes or no question in the corner.
+- Reading, searching, edits and commands are single lines with the file name and its counts. A finished group says what was done, such as "Edited 2 files, ran 1 command".
+- The commands for the editor's right-click menu are in one submenu, and the More menu keeps connectors, skills, plugins and the like under Customize.
+
+### Fixed
+
+- The command Git Commit takes only changes to files Git already knows, as its question says. Before, it also committed new files.
+- A permission question that waits is shown again when the panel is loaded again.
+- Changed lines are counted exactly. One added line no longer makes every line below it count as changed.
+- Links above a function with several lines of parameters take the whole function, so Refactor no longer leaves the old body behind.
+- A press that was already on its way when a question appears no longer answers it, and a message you were writing at that moment stays a message.
+- In a low panel a waiting question no longer pushes the message box and Stop out of view.
+- A file named probe.txt no longer opens for a moment before you can accept a fix. It still does once when fixes are set to apply by themselves.
 
 ## [Unreleased, VS Code and coding chats], 2026-12-25
 
@@ -14,7 +82,13 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - Summarizing, reverting or rewinding a coding chat first reads what you added to it in a terminal. VS Code shows those messages before it asks, and a copy of the chat is kept when messages it had not read are cut.
 - A coding chat renamed in an earlier version gets that name back.
 - Rewinding, reverting or editing an earlier message of a cloud coding chat no longer brings the removed messages back.
+- Those messages now also leave your account, so the website and your other devices no longer show them. VS Code, the desktop app and the terminal's checkpoint list say so before you rewind. A message you changed on the website since stays.
+- A long cloud coding chat keeps its earlier messages in your account after it is summarized. Later messages used to replace some of them there.
+- A message you delete on the website stays deleted when you go on with the chat in VS Code or a terminal, and going on in both at once keeps the messages of both.
+- Messages you take back leave your account even if you close the app right after, or are offline: the next time it starts, it goes on.
+- A terminal no longer rewinds, or sends to your account, an older copy of a chat that went on in VS Code. It shows the saved version and asks you to choose the point again.
 - In VS Code you can choose any reasoning effort for the first message of a new chat, not only from the second one.
+- VS Code no longer says that a chat continued in another app after you summarize it, and the line that says what was summarized stays.
 - VS Code says in plain words when a plan limit is reached, and no longer asks for an OpenAI key above models of other providers.
 
 ## [Unreleased, attaching tabs in Chrome], 2026-12-25

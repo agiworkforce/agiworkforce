@@ -8,6 +8,7 @@ import { cn } from '@shared/lib/utils';
 import DOMPurify from 'dompurify';
 import katex from 'katex';
 import { toast } from 'sonner';
+import { toastCopied } from '../../lib/copied-toast';
 import { CardExtraSections } from './CardExtras';
 import { parseCalculation } from '@agiworkforce/unified-chat/message-format-cards';
 import 'katex/dist/katex.min.css';
@@ -85,7 +86,7 @@ export function CalculationCard({ content }: CalculationCardProps) {
       return;
     }
     setCopied(true);
-    toast.success('Result copied');
+    toastCopied('Result copied');
     setTimeout(() => setCopied(false), 2000);
   }, [calc.result]);
 

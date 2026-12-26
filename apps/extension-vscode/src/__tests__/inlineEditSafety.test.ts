@@ -2,10 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as vscode from 'vscode';
 import { runInlineCommand } from '../core/runInlineCommand';
 import { Config } from '../platform/config';
+import { PRODUCT_NAMES } from '@agiworkforce/types';
 import * as api from '../utils/api';
 import * as analytics from '../features/analytics/productAnalytics';
 import * as recovery from '../core/cloudUtilityErrorActions';
 import { t } from '../l10n';
+import { setEditReview } from '../platform/applyEdit';
+import { supportsVersionedEditorEdits } from '../platform/versionedEditorEdits';
+import { DiffDecorationProvider } from '../providers/diffDecorationProvider';
 import { ExtensionContext } from './__mocks__/vscode';
 import { setEditorUtilityChat } from '../features/editor-utilities';
 import { SYNTHETIC_LOCAL_MODEL_ID } from './catalogModelFixtures';
@@ -61,6 +65,11 @@ function editorFixture(file = '/workspace/a.ts') {
     get isClosed() {
       return isClosed;
     },
+    get lineCount() {
+      return text.split('\n').length;
+    },
+    lineAt: (line: number) => ({ text: text.split('\n')[line] ?? '' }),
+    offsetAt: offset,
     getText: (range?: vscode.Range) =>
       range ? text.slice(offset(range.start), offset(range.end)) : text,
   } as unknown as vscode.TextDocument;
@@ -78,7 +87,12 @@ function editorFixture(file = '/workspace/a.ts') {
     applyTextEdits([{ range: replacement.range, newText: replacement.text }]);
     return true;
   });
-  const editor = { document, selection: range, edit } as unknown as vscode.TextEditor;
+  const editor = {
+    document,
+    selection: range,
+    edit,
+    setDecorations: vi.fn(),
+  } as unknown as vscode.TextEditor;
   return {
     editor,
     edit,
@@ -210,9 +224,6 @@ describe('inline edit ownership across asynchronous work', () => {
   it.each(['tests', 'docs'] as const)(
     'opens the %s result beside the code and never replaces the selection, even with auto-apply on',
     async (command) => {
-      vi.mocked(vscode.window.showInformationMessage).mockResolvedValue(
-        t('applyEdit.applyInline') as never,
-      );
       vi.spyOn(api, 'chatCompletion').mockResolvedValue(
         '```typescript\nit("works", () => expect(x).toBe(0));\n```',
       );
@@ -309,54 +320,230 @@ describe('inline edit ownership across asynchronous work', () => {
     expect(vscode.workspace.openTextDocument).not.toHaveBeenCalled();
   });
 
-  it('rechecks the buffer after the user waits on Apply Inline', async () => {
-    vi.mocked(Config.autoApplyFixes).mockReturnValue(false);
-    const review = deferred<string | undefined>();
-    vi.mocked(vscode.window.showInformationMessage).mockReturnValue(review.promise as never);
-    const run = start();
-    run.reply();
-    await vi.waitFor(() => expect(vscode.window.showInformationMessage).toHaveBeenCalledOnce());
-    run.target.change('const x = 9;');
-    review.resolve(t('applyEdit.applyInline'));
+  describe('a result shown for review', () => {
+    const showDiff = vi.fn();
+    let review: vscode.Disposable;
 
-    await run.running;
+    beforeEach(() => {
+      vi.mocked(Config.autoApplyFixes).mockReturnValue(false);
+      showDiff.mockReset();
+      review = setEditReview({ showDiff });
+    });
 
-    expectNoWrite(run.target);
-    expect(run.target.text()).toBe('const x = 9;');
-    expect(vscode.workspace.openTextDocument).toHaveBeenCalledOnce();
+    afterEach(() => {
+      review.dispose();
+    });
+
+    async function finish(
+      command: 'fix' | 'refactor' | 'docs',
+      answer: string,
+      target = editorFixture(),
+    ) {
+      vi.spyOn(api, 'chatCompletion').mockResolvedValue(answer);
+      (vscode.window as { activeTextEditor: unknown }).activeTextEditor = target.editor;
+      await runInlineCommand(new ExtensionContext() as never, command);
+      return target;
+    }
+
+    it.each(['fix', 'refactor'] as const)(
+      'puts a finished %s in the editor and writes nothing before it is accepted',
+      async (command) => {
+        const target = await finish(command, '```typescript\nconst x = 1;\n```');
+
+        expect(showDiff).toHaveBeenCalledOnce();
+        const [editor, original, proposed, range] = showDiff.mock.calls[0]!;
+        expect(editor).toBe(target.editor);
+        expect(original).toBe('const x = 0;');
+        expect(proposed).toBe('const x = 1;');
+        expect(range).toMatchObject({ start: { line: 0, character: 0 } });
+        expectNoWrite(target);
+        expect(vscode.workspace.openTextDocument).not.toHaveBeenCalled();
+        expect(vscode.window.showInformationMessage).toHaveBeenCalledExactlyOnceWith(
+          t('editAction.ready', { product: PRODUCT_NAMES.code, file: 'a.ts' }),
+        );
+      },
+    );
+
+    it('keeps the explanation one click away without waiting for that click', async () => {
+      vi.mocked(vscode.window.showInformationMessage).mockReturnValue(
+        new Promise<never>(() => undefined),
+      );
+      await finish('fix', 'The value was wrong.\n\n```typescript\nconst x = 1;\n```');
+
+      expect(vscode.window.showInformationMessage).toHaveBeenCalledWith(
+        expect.stringContaining('a.ts'),
+        t('editAction.readExplanation'),
+      );
+    });
+
+    it('keeps the line break a whole-line selection ends with', async () => {
+      const target = editorFixture();
+      target.change('const x = 0;\nconst y = 0;');
+      target.editor.selection = new vscode.Selection(0, 0, 1, 0);
+
+      await finish('fix', '```typescript\nconst x = 1;\n```', target);
+
+      expect(showDiff.mock.calls[0]?.[1]).toBe('const x = 0;\n');
+      expect(showDiff.mock.calls[0]?.[2]).toBe('const x = 1;\n');
+    });
+
+    it('answers in the line endings of the file, so unchanged lines stay unchanged', async () => {
+      const target = editorFixture();
+      target.change('const x = 0;\r\nconst y = 0;');
+      target.editor.selection = new vscode.Selection(0, 0, 1, 12);
+
+      await finish('fix', '```typescript\nconst x = 1;\nconst y = 0;\n```', target);
+
+      expect(showDiff.mock.calls[0]?.[2]).toBe('const x = 1;\r\nconst y = 0;');
+    });
+
+    it('shows documentation in the editor when every line of the code is kept', async () => {
+      const target = await finish('docs', '```typescript\n/** The start. */\nconst x = 0;\n```');
+
+      expect(showDiff.mock.calls[0]?.[2]).toBe('/** The start. */\nconst x = 0;');
+      expectNoWrite(target);
+    });
+
+    it('opens documentation as text when it would drop a line of the code', async () => {
+      await finish('docs', '```typescript\n/** The start. */\n```');
+
+      expect(showDiff).not.toHaveBeenCalled();
+      expect(vscode.workspace.openTextDocument).toHaveBeenCalledOnce();
+    });
+
+    it('says so when the answer leaves the code as it is', async () => {
+      await finish('fix', 'Nothing is wrong.\n```typescript\nconst x = 0;\n```');
+
+      expect(showDiff).not.toHaveBeenCalled();
+      expect(vscode.window.showInformationMessage).toHaveBeenCalledExactlyOnceWith(
+        t('editAction.nothingToChange', { product: PRODUCT_NAMES.code }),
+      );
+      expect(vscode.workspace.openTextDocument).toHaveBeenCalledOnce();
+    });
+
+    it.each(['no review surface', 'read-only scheme', 'read-only file', 'missing file'] as const)(
+      'opens the answer as text, never a bare question, with %s',
+      async (reason) => {
+        if (reason === 'no review surface') review.dispose();
+        if (reason === 'read-only scheme') {
+          vi.mocked(vscode.workspace.fs.isWritableFileSystem).mockReturnValueOnce(false);
+        }
+        if (reason === 'read-only file') {
+          vi.mocked(vscode.workspace.fs.stat).mockResolvedValueOnce({
+            type: vscode.FileType.File,
+            ctime: 0,
+            mtime: 0,
+            size: 0,
+            permissions: vscode.FilePermission.Readonly,
+          });
+        }
+        if (reason === 'missing file') {
+          vi.mocked(vscode.workspace.fs.stat).mockRejectedValueOnce(new Error('ENOENT'));
+        }
+
+        const target = await finish('refactor', '```typescript\nconst x = 1;\n```');
+
+        expect(showDiff).not.toHaveBeenCalled();
+        expectNoWrite(target);
+        expect(vscode.window.showInformationMessage).not.toHaveBeenCalled();
+        expect(vscode.workspace.openTextDocument).toHaveBeenCalledExactlyOnceWith(
+          expect.objectContaining({ content: expect.stringContaining('const x = 1;') }),
+        );
+      },
+    );
+
+    it('shows a fix for review when the editor does not guard its writes, auto-apply or not', async () => {
+      vi.mocked(Config.autoApplyFixes).mockReturnValue(true);
+      vi.mocked(supportsVersionedEditorEdits).mockResolvedValueOnce(false);
+
+      const target = await finish('fix', '```typescript\nconst x = 1;\n```');
+
+      expect(showDiff).toHaveBeenCalledOnce();
+      expectNoWrite(target);
+    });
+
+    it('looks at the editor only when a fix would be written without asking', async () => {
+      vi.mocked(Config.autoApplyFixes).mockReturnValue(false);
+
+      await finish('fix', '```typescript\nconst x = 1;\n```');
+
+      expect(supportsVersionedEditorEdits).not.toHaveBeenCalled();
+    });
+
+    it.each(['changed', 'closed', 'untrusted'] as const)(
+      'proposes nothing when the file was %s during the model wait',
+      async (reason) => {
+        const run = start();
+        if (reason === 'changed') run.target.change('const x = 9;');
+        if (reason === 'closed') run.target.close();
+        if (reason === 'untrusted') (vscode.workspace as { isTrusted: boolean }).isTrusted = false;
+        run.reply();
+
+        await run.running;
+
+        expect(showDiff).not.toHaveBeenCalled();
+        expectNoWrite(run.target);
+        expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(t('applyEdit.applyFailed'));
+        expect(vscode.workspace.openTextDocument).toHaveBeenCalledOnce();
+      },
+    );
+
+    it.each(['changed', 'closed', 'cancelled'] as const)(
+      'rechecks before it proposes: %s while the file was being looked up',
+      async (reason) => {
+        const stat = deferred<vscode.FileStat>();
+        vi.mocked(vscode.workspace.fs.stat).mockReturnValueOnce(stat.promise);
+        const run = start();
+        run.reply();
+        await vi.waitFor(() => expect(vscode.workspace.fs.stat).toHaveBeenCalledOnce());
+        if (reason === 'changed') run.target.change('const x = 9;');
+        if (reason === 'closed') run.target.close();
+        if (reason === 'cancelled') progress.cancel();
+        stat.resolve({ type: vscode.FileType.File, ctime: 0, mtime: 0, size: 0 });
+
+        await run.running;
+
+        expect(showDiff).not.toHaveBeenCalled();
+        expectNoWrite(run.target);
+        expect(vscode.workspace.openTextDocument).toHaveBeenCalledTimes(
+          reason === 'cancelled' ? 0 : 1,
+        );
+      },
+    );
+
+    it.each(['accepted', 'refused after an edit'] as const)(
+      'leaves the decision to the review in the editor: %s',
+      async (outcome) => {
+        const provider = new DiffDecorationProvider();
+        const real = setEditReview(provider);
+        try {
+          const target = editorFixture();
+          vi.mocked(vscode.workspace.openTextDocument).mockResolvedValue(target.editor.document);
+          await finish('fix', '```typescript\nconst x = 1;\n```', target);
+          const [session] = provider.sessionsForUri(target.editor.document.uri);
+          expect(target.text()).toBe('const x = 0;');
+          if (outcome !== 'accepted') target.change('const x = 9;');
+
+          expect(await provider.acceptDiff(session!.id)).toBe(outcome === 'accepted');
+
+          expect(target.text()).toBe(outcome === 'accepted' ? 'const x = 1;' : 'const x = 9;');
+        } finally {
+          real.dispose();
+          provider.dispose();
+        }
+      },
+    );
   });
 
-  it('does not apply or preview after cancellation while the review is open', async () => {
-    vi.mocked(Config.autoApplyFixes).mockReturnValue(false);
-    const review = deferred<string | undefined>();
-    vi.mocked(vscode.window.showInformationMessage).mockReturnValue(review.promise as never);
+  it('learns whether the editor guards its writes without opening a file', async () => {
     const run = start();
     run.reply();
-    await vi.waitFor(() => expect(vscode.window.showInformationMessage).toHaveBeenCalledOnce());
-    progress.cancel();
-    review.resolve(t('applyEdit.applyInline'));
 
     await run.running;
 
-    expectNoWrite(run.target);
+    expect(run.target.text()).toBe('const x = 1;');
+    expect(vscode.window.showTextDocument).not.toHaveBeenCalled();
     expect(vscode.workspace.openTextDocument).not.toHaveBeenCalled();
-    expect(vscode.window.showWarningMessage).not.toHaveBeenCalled();
-  });
-
-  it('rejects a target closed while the review is open', async () => {
-    vi.mocked(Config.autoApplyFixes).mockReturnValue(false);
-    const review = deferred<string | undefined>();
-    vi.mocked(vscode.window.showInformationMessage).mockReturnValue(review.promise as never);
-    const run = start();
-    run.reply();
-    await vi.waitFor(() => expect(vscode.window.showInformationMessage).toHaveBeenCalledOnce());
-    run.target.close();
-    review.resolve(t('applyEdit.applyInline'));
-
-    await run.running;
-
-    expectNoWrite(run.target);
-    expect(vscode.workspace.openTextDocument).toHaveBeenCalledOnce();
   });
 
   it('uses the editor transaction to reject a change before the host commits it', async () => {

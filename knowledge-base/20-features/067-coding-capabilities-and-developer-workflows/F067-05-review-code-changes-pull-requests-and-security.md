@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F067-05 Review code changes, pull requests and security
 
@@ -63,7 +64,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - CLI: 'agi review' with --base, --commit, --pr, --post, a prompt and --model (apps/cli/src/lib.rs:782-797); slash commands /security-review, /pr-comments, /autofix-pr, /ultrareview (apps/cli/src/claude_parity.rs:301-314).
 - Web: GitHub app comments on pull requests; the install link on the Code page (apps/web/features/code/code-surface.ts:30-31).
 - Desktop: the 'Review code' button in the changes panel (apps/web/features/code/components/LocalChangesPanel.tsx:259) and per-turn review pane 'Review changes' (apps/web/features/code/local-code.ts:1519).
-- VS Code: 'Code: Review a Pull Request' and 'Code: Security Review of Pending Changes' (apps/extension-vscode/package.json:572, 577).
+- VS Code: 'AGI Code: Review a Pull Request' and 'AGI Code: Security Review of Pending Changes' (apps/extension-vscode/package.json:572, 577).
 - Mobile: read findings in a Desktop session view; mobile pull request review is missing in the brief (doc: knowledge-base/data/area-briefs/067-coding-capabilities-and-developer-workflows.md S67.21).
 
 **Before you start**

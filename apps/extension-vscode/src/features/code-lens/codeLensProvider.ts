@@ -1,7 +1,8 @@
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 import * as vscode from 'vscode';
 
-import { declarationSpan, type DeclarationSpan } from './declarationSpan';
+import { t } from '../../l10n';
+import { declarationSpan, indentOf, type DeclarationSpan } from './declarationSpan';
 
 interface CachedLensesEntry {
   version: number;
@@ -48,19 +49,20 @@ export class AgiCodeLensProvider implements vscode.CodeLensProvider, vscode.Disp
 function computeLenses(document: vscode.TextDocument): vscode.CodeLens[] {
   const lenses: vscode.CodeLens[] = [];
   const text = document.getText();
-  const lines = text.split('\n');
+  const lines = text.split(/\r?\n/u);
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]!;
     if (isFunctionOrClassLine(line, document.languageId)) {
+      const span = declarationSpan(lines, i, document.languageId);
+      if (span === undefined) continue;
       const lensRange = new vscode.Range(i, 0, i, line.length);
-      const span = declarationSpan(lines, i);
       const targetRange = new vscode.Range(span.startLine, 0, span.endLine, span.endCharacter);
 
       lenses.push(
         new vscode.CodeLens(lensRange, {
-          title: '$(hubot) Ask AI',
-          tooltip: `Explain this with ${PRODUCT_NAMES.code}`,
+          title: t('editAction.ask'),
+          tooltip: t('editAction.askTip', { product: PRODUCT_NAMES.code }),
           command: 'agi-workforce.explain',
           arguments: [targetRange],
         }),
@@ -68,8 +70,8 @@ function computeLenses(document: vscode.TextDocument): vscode.CodeLens[] {
 
       lenses.push(
         new vscode.CodeLens(lensRange, {
-          title: '$(beaker) Tests',
-          tooltip: `Generate tests with ${PRODUCT_NAMES.code}`,
+          title: t('editAction.writeTests'),
+          tooltip: t('editAction.writeTestsTip', { product: PRODUCT_NAMES.code }),
           command: 'agi-workforce.generateTests',
           arguments: [targetRange],
         }),
@@ -77,8 +79,8 @@ function computeLenses(document: vscode.TextDocument): vscode.CodeLens[] {
 
       lenses.push(
         new vscode.CodeLens(lensRange, {
-          title: '$(edit) Refactor',
-          tooltip: `Refactor this with ${PRODUCT_NAMES.code}`,
+          title: t('editAction.refactor'),
+          tooltip: t('editAction.refactorTip', { product: PRODUCT_NAMES.code }),
           command: 'agi-workforce.refactor',
           arguments: [targetRange],
         }),
@@ -86,8 +88,8 @@ function computeLenses(document: vscode.TextDocument): vscode.CodeLens[] {
 
       lenses.push(
         new vscode.CodeLens(lensRange, {
-          title: '$(book) Docs',
-          tooltip: `Generate documentation with ${PRODUCT_NAMES.code}`,
+          title: t('editAction.writeDocs'),
+          tooltip: t('editAction.writeDocsTip', { product: PRODUCT_NAMES.code }),
           command: 'agi-workforce.docs',
           arguments: [targetRange],
         }),
@@ -95,7 +97,7 @@ function computeLenses(document: vscode.TextDocument): vscode.CodeLens[] {
     }
   }
 
-  for (const note of commentNoteLenses(lines)) {
+  for (const note of commentNoteLenses(lines, document.languageId)) {
     const anchor = lines[note.anchorLine]!;
     const lensRange = new vscode.Range(note.anchorLine, 0, note.anchorLine, anchor.length);
     const noteRange = new vscode.Range(
@@ -143,13 +145,13 @@ function noteActions(keyword: string): ReadonlyArray<{
 }> {
   return [
     {
-      title: `$(wrench) Resolve ${keyword}`,
-      tooltip: `Have ${PRODUCT_NAMES.code} carry out this ${keyword}`,
+      title: t('editAction.resolveNote', { keyword }),
+      tooltip: t('editAction.resolveNoteTip', { product: PRODUCT_NAMES.code, keyword }),
       command: 'agi-workforce.fix',
     },
     {
-      title: '$(hubot) Ask AI',
-      tooltip: 'Explain this note and the code it annotates',
+      title: t('editAction.ask'),
+      tooltip: t('editAction.askNoteTip'),
       command: 'agi-workforce.explain',
     },
   ];
@@ -159,16 +161,18 @@ function noteTarget(
   lines: readonly string[],
   blockStart: number,
   blockEnd: number,
-): DeclarationSpan {
+  languageId: string | undefined,
+): DeclarationSpan | undefined {
   const annotated = lines[blockEnd + 1];
   if (annotated !== undefined && annotated.trim() !== '' && !isCommentLine(annotated)) {
-    const span = declarationSpan(lines, blockEnd + 1);
+    const span = declarationSpan(lines, blockEnd + 1, languageId);
+    if (span === undefined) return undefined;
     return { startLine: blockStart, endLine: span.endLine, endCharacter: span.endCharacter };
   }
   return { startLine: blockStart, endLine: blockEnd, endCharacter: (lines[blockEnd] ?? '').length };
 }
 
-export function commentNoteLenses(lines: readonly string[]): CommentNote[] {
+export function commentNoteLenses(lines: readonly string[], languageId?: string): CommentNote[] {
   const notes: CommentNote[] = [];
 
   for (let i = 0; i < lines.length; i++) {
@@ -180,11 +184,8 @@ export function commentNoteLenses(lines: readonly string[]): CommentNote[] {
     for (let j = i; j <= blockEnd; j++) {
       const match = NOTE_KEYWORD.exec(lines[j] ?? '');
       if (match === null) continue;
-      notes.push({
-        keyword: match[1]!,
-        anchorLine: j,
-        target: noteTarget(lines, i, blockEnd),
-      });
+      const target = noteTarget(lines, i, blockEnd, languageId);
+      if (target !== undefined) notes.push({ keyword: match[1]!, anchorLine: j, target });
       break;
     }
 
@@ -192,6 +193,33 @@ export function commentNoteLenses(lines: readonly string[]): CommentNote[] {
   }
 
   return notes;
+}
+
+const MAX_LINES_LOOKED_BACK = 1_000;
+
+/**
+ * The innermost declaration whose text covers `line`, by the same reading the links above use.
+ * "unclear" where one starts above that may reach `line` but whose end cannot be told.
+ */
+export function enclosingDeclaration(
+  lines: readonly string[],
+  line: number,
+  languageId: string,
+): DeclarationSpan | 'unclear' | undefined {
+  const last = Math.max(0, line - MAX_LINES_LOOKED_BACK);
+  let leastIndent = Number.POSITIVE_INFINITY;
+  for (let i = line; i >= last; i--) {
+    const text = lines[i] ?? '';
+    if (isFunctionOrClassLine(text, languageId)) {
+      const span = declarationSpan(lines, i, languageId);
+      if (span === undefined) {
+        if (leastIndent > indentOf(text)) return 'unclear';
+      } else if (span.endLine >= line) return span;
+    }
+    // A statement no deeper than a declaration above it stands after that declaration.
+    if (/^\s*[^\s{}\])]/u.test(text)) leastIndent = Math.min(leastIndent, indentOf(text));
+  }
+  return undefined;
 }
 
 function isFunctionOrClassLine(line: string, languageId: string): boolean {
