@@ -29,6 +29,8 @@
   "taxIncluded": "{{tax}} comprise",
   "perYear": "/an",
   "currentPlan": "Plan actuel",
+  "accountCheckFailed": "Nous n'avons pas pu vérifier votre compte. Aucun plan ne peut être acheté pour le moment. Rien n'a été débité.",
+  "accountCheckRetry": "Réessayer",
   "upgrade": "Mettre à niveau",
   "downgrade": "Rétrograder",
   "cancel": "Annuler l'abonnement",

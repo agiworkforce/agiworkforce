@@ -29,6 +29,8 @@
   "taxIncluded": "{{tax}}込み",
   "perYear": "/年",
   "currentPlan": "現在のプラン",
+  "accountCheckFailed": "アカウントを確認できなかったため、現在プランを購入できません。請求は発生していません。",
+  "accountCheckRetry": "もう一度試す",
   "upgrade": "アップグレード",
   "downgrade": "ダウングレード",
   "cancel": "サブスクリプションをキャンセル",

@@ -69,6 +69,7 @@ import {
 } from '@agiworkforce/types';
 import { freeMediaPlanIncludes } from '@/features/models/lib/free-media';
 import { useAuthStore } from '@shared/stores/authentication-store';
+import { sessionStanding } from '@shared/stores/session-standing';
 import { useMounted } from '@shared/hooks/useMounted';
 import { formatBytes } from '@shared/utils/format';
 import {
@@ -93,6 +94,8 @@ import {
   type UpgradeWaitlistRequest,
 } from '@features/billing/services/upgrade-waitlist';
 import { useBillingData } from '@features/billing/hooks/use-billing-queries';
+import { useRecheckWhile } from '@features/billing/hooks/use-recheck-while';
+import { heldPlanOf } from '@features/billing/lib/held-plan';
 import {
   useUpgradeWaitlistStatus,
   resolveUpgradeWaitlistStatus,
@@ -298,10 +301,23 @@ export default function PricingPage() {
   const { t } = useTranslation('pricing');
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
-  const authInitialized = useAuthStore((s) => s.initialized);
+  const session = useAuthStore(sessionStanding);
+  const retrySession = useAuthStore((s) => s.retrySession);
   const { data: billing, isLoading: billingLoading, refetch: refetchBilling } = useBillingData();
   const accountSubscription = useBillingStore((s) => s.subscription);
   const billingPolicyReady = useBillingStore(isBillingPolicyReady);
+  const accountError = useBillingStore((s) => s.error);
+  const refreshAccount = useBillingStore((s) => s.refreshUser);
+  const held = heldPlanOf(billing, accountSubscription);
+  const planUnknown =
+    session === 'signed-in' && held === null && !billingLoading && !billingPolicyReady;
+  const accountKnown = (session === 'signed-in' || session === 'signed-out') && !planUnknown;
+  const accountCheckFailed = session === 'unavailable' || (planUnknown && Boolean(accountError));
+  const [recheckingAccount, setRecheckingAccount] = useState(false);
+  const recheckAccount = useCallback(async () => {
+    await Promise.all([retrySession(), refreshAccount(), refetchBilling()]);
+  }, [refetchBilling, refreshAccount, retrySession]);
+  useRecheckWhile(accountCheckFailed && session === 'signed-in', () => void recheckAccount());
   /**
    * /api/upgrade returns before the subscription webhook writes plan_tier, so
    * poll a bounded number of times until the plan moves.
@@ -316,7 +332,8 @@ export default function PricingPage() {
   }, [billing?.plan, refetchBilling]);
 
   const { localizedPricing, pricingStatus } = useLocalizedPricing();
-  const priceLocale = useMounted() ? undefined : SERVER_RENDER_PRICE_LOCALE;
+  const mounted = useMounted();
+  const priceLocale = mounted ? undefined : SERVER_RENDER_PRICE_LOCALE;
   const [pendingPlan, setPendingPlan] = useState<CheckoutPlan | null>(null);
   const [portalPending, setPortalPending] = useState(false);
   const [checkoutFailure, setCheckoutFailure] = useState<{
@@ -383,15 +400,15 @@ export default function PricingPage() {
     teamSeats,
   );
   const hasActivePaidPlan =
-    billing != null &&
-    !isFreeBillingPlanTier(billing.plan) &&
-    ['active', 'trialing'].includes(billing.status ?? '');
+    held !== null &&
+    !isFreeBillingPlanTier(held.plan) &&
+    ['active', 'trialing'].includes(held.status);
   const stripeSubscriber =
     hasActivePaidPlan && accountSubscription?.subscription_source === 'stripe';
   const paymentOverdue =
-    billing != null &&
-    !isFreeBillingPlanTier(billing.plan) &&
-    ['past_due', 'unpaid'].includes(billing.status ?? '');
+    held !== null &&
+    !isFreeBillingPlanTier(held.plan) &&
+    ['past_due', 'unpaid'].includes(held.status);
 
   useEffect(() => {
     if (!stripeSubscriber) return;
@@ -464,10 +481,10 @@ export default function PricingPage() {
       paymentOverdue ||
       (upgradeAccess !== null && !upgradeNeedsWaitlist(upgradeAccess)));
   const waitlistSelectionDisabled =
-    pendingPlan !== null || !authInitialized || (Boolean(user) && billingLoading);
+    pendingPlan !== null || !accountKnown || (Boolean(user) && billingLoading);
   const paidPlanSelectionDisabled =
     pendingPlan !== null ||
-    !authInitialized ||
+    !accountKnown ||
     (Boolean(user) && billingLoading) ||
     (Boolean(user) && hasActivePaidPlan && !billingPolicyReady) ||
     !CHECKOUT_ENABLED ||
@@ -490,21 +507,21 @@ export default function PricingPage() {
       : [];
 
   function planRelationship(plan: CheckoutPlan): 'upgrade' | 'current' | 'lower' {
-    if (!hasActivePaidPlan || !billing) return 'upgrade';
+    if (!hasActivePaidPlan || !held) return 'upgrade';
 
     // An owned per-seat plan still offers more seats through the upgrade path.
-    if (isPerSeatBillingPlan(plan) && isPerSeatBillingPlan(billing.plan)) return 'upgrade';
-    if (billing.plan === plan) return 'current';
+    if (isPerSeatBillingPlan(plan) && isPerSeatBillingPlan(held.plan)) return 'upgrade';
+    if (held.plan === plan) return 'current';
 
     // Leaving a per-seat plan for an individual one would strand the other seats.
-    if (isPerSeatBillingPlan(billing.plan)) return 'lower';
+    if (isPerSeatBillingPlan(held.plan)) return 'lower';
 
     // Team has no rank on the individual ladder, but it IS reachable from any
     // individual plan: the upgrade route accepts premium/max/ultra -> team.
     if (isPerSeatBillingPlan(plan)) return 'upgrade';
 
     const currentIndex = SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER.indexOf(
-      billing.plan as SelfServeIndividualPlanTier,
+      held.plan as SelfServeIndividualPlanTier,
     );
     const targetIndex = SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER.indexOf(
       plan as SelfServeIndividualPlanTier,
@@ -524,10 +541,17 @@ export default function PricingPage() {
   }
 
   function renderPlanAction(plan: CheckoutPlan, upgradeLabel: string) {
-    if (!authInitialized) {
+    if (session === 'checking') {
       return (
         <button type="button" className="s-btn" data-kind="dark" disabled>
           Checking account…
+        </button>
+      );
+    }
+    if (!accountKnown) {
+      return (
+        <button type="button" className="s-btn" data-kind="dark" disabled>
+          {upgradeLabel}
         </button>
       );
     }
@@ -558,11 +582,7 @@ export default function PricingPage() {
           </Link>
         );
       }
-      if (
-        billing &&
-        isSelfServeIndividualPlanTier(billing.plan) &&
-        isSelfServeIndividualPlanTier(plan)
-      ) {
+      if (held && isSelfServeIndividualPlanTier(held.plan) && isSelfServeIndividualPlanTier(plan)) {
         return (
           <button
             type="button"
@@ -637,6 +657,7 @@ export default function PricingPage() {
   }
 
   async function handleUpgrade(plan: CheckoutPlan, joinWaitlist = false) {
+    if (!accountKnown) return;
     if (!user) {
       const returnTo = isPerSeatBillingPlan(plan)
         ? `/pricing?seats=${teamSeats}#pricing-team-title`
@@ -655,7 +676,12 @@ export default function PricingPage() {
       setPendingPlan(plan);
       let needsWaitlist: boolean;
       try {
-        needsWaitlist = upgradeNeedsWaitlist(await resolveUpgradeWaitlistStatus(user.id));
+        const access = (await resolveUpgradeWaitlistStatus(user.id)) ?? upgradeAccess;
+        if (access === null) {
+          setCheckoutFailure({ plan, message: CHECKOUT_AVAILABILITY_ERROR_NOTICE });
+          return;
+        }
+        needsWaitlist = upgradeNeedsWaitlist(access);
       } catch (error) {
         setCheckoutFailure({ plan, message: checkoutFailureMessage(error) });
         return;
@@ -699,7 +725,7 @@ export default function PricingPage() {
         plan,
         billingInterval: teamInterval,
         ...(isPerSeatBillingPlan(plan) ? { seats: teamSeats } : {}),
-        ...(isPerSeatBillingPlan(billing?.plan) ? { seatChange: true } : {}),
+        ...(isPerSeatBillingPlan(held?.plan) ? { seatChange: true } : {}),
       });
       return;
     }
@@ -808,7 +834,7 @@ export default function PricingPage() {
   function comparisonAction(plan: ComparedPlan): PlanComparisonPlan['action'] {
     if (isEnterprisePlanTier(plan)) return { href: '/contact-sales', label: t('contactSalesCta') };
     if (isFreeBillingPlanTier(plan)) return freePlanLink() ?? undefined;
-    if (!authInitialized || paymentOverdue || !CHECKOUT_ENABLED) return undefined;
+    if (!accountKnown || paymentOverdue || !CHECKOUT_ENABLED) return undefined;
     if (planRelationship(plan) !== 'upgrade' || upgradesWaitlisted) return undefined;
     if (hasActivePaidPlan && accountSubscription?.subscription_source !== 'stripe')
       return undefined;
@@ -1023,8 +1049,10 @@ export default function PricingPage() {
 
   // A paying account does not "start" Free: it leaves a paid plan, which happens in billing
   // (cancel at period end for Stripe, or the store or administrator that owns the plan).
-  // Null for an account already on Free. The Free card and the comparison table both use it.
+  // Null for an account already on Free, and while whose account this is stays unknown.
+  // The Free card and the comparison table both use it.
   function freePlanLink(): { href: string; label: string } | null {
+    if (mounted && !accountKnown) return null;
     if (user && (hasActivePaidPlan || paymentOverdue)) {
       const stripeOwned =
         !billingPolicyReady || accountSubscription?.subscription_source === 'stripe';
@@ -1033,7 +1061,7 @@ export default function PricingPage() {
         label: stripeOwned ? t('freeCtaPaid') : billingOwnerPlanActionLabel(accountSubscription),
       };
     }
-    if (user && billing && isFreeBillingPlanTier(billing.plan)) return null;
+    if (user && held && isFreeBillingPlanTier(held.plan)) return null;
     return { href: freeHref, label: t('freeCta') };
   }
 
@@ -1042,7 +1070,7 @@ export default function PricingPage() {
     if (!link) {
       return (
         <button type="button" className="s-btn" data-kind="dark" disabled>
-          {t('currentPlan')}
+          {accountKnown ? t('currentPlan') : t('freeCta')}
         </button>
       );
     }
@@ -1158,6 +1186,23 @@ export default function PricingPage() {
                 <p role="status" className={styles['notice']}>
                   {CHECKOUT_DISABLED_NOTICE}
                 </p>
+              ) : null}
+              {accountCheckFailed || recheckingAccount ? (
+                <div className={styles['notice']}>
+                  <p role="alert">{t('accountCheckFailed')}</p>
+                  <button
+                    type="button"
+                    className="s-btn"
+                    data-kind="line"
+                    disabled={recheckingAccount}
+                    onClick={() => {
+                      setRecheckingAccount(true);
+                      void recheckAccount().finally(() => setRecheckingAccount(false));
+                    }}
+                  >
+                    {recheckingAccount ? 'Checking account…' : t('accountCheckRetry')}
+                  </button>
+                </div>
               ) : null}
               {planActionsReachBilling ? (
                 <div className={styles['serviceNotices']}>
@@ -1332,7 +1377,7 @@ export default function PricingPage() {
                   <div className={styles['act']} data-part="plan-action">
                     {renderPlanAction(
                       'team',
-                      isPerSeatBillingPlan(billing?.plan)
+                      isPerSeatBillingPlan(held?.plan)
                         ? t('changeSeatsCta')
                         : planCtaLabel('team', t),
                     )}

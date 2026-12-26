@@ -29,6 +29,8 @@
   "taxIncluded": "شامل {{tax}}",
   "perYear": "/سنة",
   "currentPlan": "الخطة الحالية",
+  "accountCheckFailed": "تعذّر التحقق من حسابك، لذلك لا يمكن شراء أي خطة الآن. لم يتم خصم أي مبلغ.",
+  "accountCheckRetry": "حاول مرة أخرى",
   "upgrade": "ترقية",
   "downgrade": "تخفيض",
   "cancel": "إلغاء الاشتراك",

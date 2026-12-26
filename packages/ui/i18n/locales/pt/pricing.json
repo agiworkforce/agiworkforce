@@ -29,6 +29,8 @@
   "taxIncluded": "{{tax}} incluído",
   "perYear": "/ano",
   "currentPlan": "Plano Atual",
+  "accountCheckFailed": "Não foi possível verificar sua conta, por isso nenhum plano pode ser comprado agora. Nada foi cobrado.",
+  "accountCheckRetry": "Tentar novamente",
   "upgrade": "Upgrade",
   "downgrade": "Downgrade",
   "cancel": "Cancelar Assinatura",

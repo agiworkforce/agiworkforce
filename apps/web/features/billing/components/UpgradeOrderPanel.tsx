@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Button } from '@agiworkforce/ui';
 import { useAuthStore } from '@shared/stores/authentication-store';
+import { sessionStanding, type SessionStanding } from '@shared/stores/session-standing';
 import { useBillingStore, type SubscriptionPlan } from '@shared/stores/web-auth-store';
 import { isBillingPolicyReady } from '@shared/stores/billing-policy';
 import {
@@ -39,7 +40,11 @@ import type { LocalizedPriceEntry } from '@agiworkforce/cloud-contracts';
 import { readLocalizedPricing } from '../services/localized-pricing';
 import { toUserMessage } from '@/lib/user-error-message';
 import { ServiceNotices } from '@shared/components/ServiceNotices';
-import { useUpgradeWaitlistStatus } from '../hooks/use-upgrade-waitlist';
+import { useRecheckWhile } from '../hooks/use-recheck-while';
+import {
+  resolveUpgradeWaitlistStatus,
+  useUpgradeWaitlistStatus,
+} from '../hooks/use-upgrade-waitlist';
 import { upgradeNeedsWaitlist, type UpgradeWaitlistStatus } from '../services/upgrade-waitlist';
 import { UpgradeWaitlistPanel } from './UpgradeWaitlistDialog';
 
@@ -47,7 +52,7 @@ type OrderAccess =
   'checking' | 'unavailable' | 'signed-out' | 'current-plan' | 'waitlist' | 'order';
 
 interface OrderAccessInputs {
-  sessionReady: boolean;
+  session: SessionStanding;
   billingReady: boolean;
   billingSettled: boolean;
   billingSignedOut: boolean;
@@ -67,7 +72,7 @@ function holdsActivePaidPlan(subscription: SubscriptionPlan | null): boolean {
 }
 
 function resolveOrderAccess(inputs: OrderAccessInputs): OrderAccess {
-  if (!inputs.sessionReady) return 'checking';
+  if (inputs.session !== 'signed-in') return inputs.session;
   if (!inputs.billingReady) {
     if (!inputs.billingSettled) return 'checking';
     return inputs.billingSignedOut ? 'signed-out' : 'unavailable';
@@ -77,7 +82,7 @@ function resolveOrderAccess(inputs: OrderAccessInputs): OrderAccess {
   if (inputs.waitlistStatus) {
     return upgradeNeedsWaitlist(inputs.waitlistStatus) ? 'waitlist' : 'order';
   }
-  return inputs.checkingAccess ? 'checking' : 'waitlist';
+  return inputs.checkingAccess ? 'checking' : 'unavailable';
 }
 
 export interface UpgradeOrderPanelProps {
@@ -160,14 +165,14 @@ export function UpgradeOrderPanel({ plan, returnPath, onUpgraded }: UpgradeOrder
   const [promotionError, setPromotionError] = useState<string | null>(null);
 
   /**
-   * Returning from the Stripe portal is a fresh page load, and Clerk has not
-   * rehydrated the session on the first render. Firing the preview then makes
-   * getAuthToken() return null, and the screen greets the user with
-   * "User not authenticated" and an empty order box for an account that is
-   * signed in perfectly well.
+   * Returning from the Stripe portal is a fresh page load, and the session is
+   * not known on the first render. Firing the preview then makes getAuthToken()
+   * return null, and the screen greets the user with "User not authenticated"
+   * and an empty order box for an account that is signed in perfectly well.
    */
-  const authInitialized = useAuthStore((s) => s.initialized);
-  const signedIn = useAuthStore((s) => s.isAuthenticated);
+  const session = useAuthStore(sessionStanding);
+  const userId = useAuthStore((s) => s.user?.id ?? null);
+  const retrySession = useAuthStore((s) => s.retrySession);
   const billingReady = useBillingStore(isBillingPolicyReady);
   const billingSettled = useBillingStore((s) => s.initialized && !s.isLoading);
   const billingSignedOut = useBillingStore((s) => s.unauthenticated);
@@ -183,7 +188,7 @@ export function UpgradeOrderPanel({ plan, returnPath, onUpgraded }: UpgradeOrder
   const [waitlistPrice, setWaitlistPrice] = useState<LocalizedPriceEntry | null>(null);
 
   const access = resolveOrderAccess({
-    sessionReady: authInitialized,
+    session,
     billingReady,
     billingSettled,
     billingSignedOut,
@@ -193,7 +198,27 @@ export function UpgradeOrderPanel({ plan, returnPath, onUpgraded }: UpgradeOrder
     waitlistStatus,
     checkingAccess,
   });
-  const ordering = access === 'order' && signedIn;
+  const ordering = access === 'order';
+
+  const [gaveUp, setGaveUp] = useState(false);
+  useEffect(() => {
+    if (access === 'unavailable') setGaveUp(true);
+    else if (access !== 'checking') setGaveUp(false);
+  }, [access]);
+  // A check the page repeats by itself does not take back what it said until it has an answer.
+  const shownAccess = gaveUp && access === 'checking' ? 'unavailable' : access;
+
+  const recheckBilling = () => {
+    if (!billingReady) void refreshBillingAccount();
+    else if (userId) void resolveUpgradeWaitlistStatus(userId);
+  };
+  useRecheckWhile(shownAccess === 'unavailable' && session === 'signed-in', recheckBilling);
+
+  const checkAgain = () => {
+    setGaveUp(false);
+    if (session !== 'signed-in') void retrySession();
+    recheckBilling();
+  };
 
   const display = getBillingPlanDisplay(plan);
   const planLabel = display.pricing.label;
@@ -378,7 +403,6 @@ export function UpgradeOrderPanel({ plan, returnPath, onUpgraded }: UpgradeOrder
   const renewalPrice = amountDue
     ? formatRenewalTerms(amountDue.recurring, 'monthly')
     : `${formatCatalogPrice(recurringUsd)}/month + tax`;
-  const waitingForSession = !authInitialized;
   const staleNotice = staleQuote?.plan === plan ? staleQuote.message : null;
 
   return (
@@ -386,15 +410,15 @@ export function UpgradeOrderPanel({ plan, returnPath, onUpgraded }: UpgradeOrder
       {access === 'order' ? <ServiceNotices scope="billing" /> : null}
       <section
         aria-label="Order details"
-        aria-busy={access === 'checking' || (access === 'order' && previewing)}
+        aria-busy={shownAccess === 'checking' || (access === 'order' && previewing)}
         aria-live="polite"
         className="rounded-2xl border border-border bg-card p-5 text-sm"
       >
         <h2 className="mb-4 text-h4">Order details</h2>
 
-        {access === 'checking' ? (
+        {shownAccess === 'checking' ? (
           <p className="text-muted-foreground">Loading your account…</p>
-        ) : access === 'signed-out' ? (
+        ) : shownAccess === 'signed-out' ? (
           <div className="flex flex-col items-start gap-3">
             <p role="alert" className="text-danger-text">
               Your session expired before we could read your plan. Nothing has been charged.
@@ -406,16 +430,16 @@ export function UpgradeOrderPanel({ plan, returnPath, onUpgraded }: UpgradeOrder
               Sign in again
             </Link>
           </div>
-        ) : access === 'unavailable' ? (
+        ) : shownAccess === 'unavailable' ? (
           <div className="flex flex-col items-start gap-3">
             <p role="alert" className="text-danger-text">
               We couldn’t load your billing account. Nothing has been charged.
             </p>
-            <Button variant="outline" size="sm" onClick={() => void refreshBillingAccount()}>
+            <Button variant="outline" size="sm" onClick={checkAgain}>
               Try again
             </Button>
           </div>
-        ) : access === 'current-plan' ? (
+        ) : shownAccess === 'current-plan' ? (
           <div className="flex flex-col items-start gap-3">
             <p className="font-semibold">You are already on {planLabel}.</p>
             <p className="text-muted-foreground">
@@ -671,7 +695,7 @@ export function UpgradeOrderPanel({ plan, returnPath, onUpgraded }: UpgradeOrder
           <Button
             size="lg"
             onClick={() => void handleSubscribe()}
-            disabled={waitingForSession || previewing || confirming || promotionPending || !agreed}
+            disabled={previewing || confirming || promotionPending || !agreed}
           >
             {confirming
               ? 'Subscribing…'
