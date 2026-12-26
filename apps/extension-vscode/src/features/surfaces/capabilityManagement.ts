@@ -1264,6 +1264,11 @@ const SESSION_TOOLS: readonly { label: string; detail: string; specs: readonly s
       'browser_network',
     ],
   },
+  {
+    label: 'Editor',
+    detail: 'Read problems, open tabs and recent terminal commands of this window',
+    specs: ['editor_problems', 'editor_tabs', 'editor_terminal'],
+  },
 ];
 
 function disabledToolLabels(disallowed: readonly string[]): string[] {

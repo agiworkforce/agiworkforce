@@ -572,3 +572,19 @@ describe('active file from another workspace folder (VSCODE-CROSS-ROOT-ACTIVE-FI
     await fs.rm(base, { recursive: true, force: true });
   });
 });
+
+describe('attached terminal output', () => {
+  afterEach(() => setTerminalOutputSource(undefined));
+
+  it('loses recognized keys before it is attached', async () => {
+    const key = `sk-${'a1B2'.repeat(10)}`;
+    setTerminalOutputSource({
+      latestOutput: () => ({ terminalName: 'zsh', transcript: `$ env\nOPENAI=${key}\ndone` }),
+    });
+
+    const attachment = await buildContextAttachment('terminal');
+
+    expect(attachment?.text).toContain('done');
+    expect(attachment?.text).not.toContain(key);
+  });
+});

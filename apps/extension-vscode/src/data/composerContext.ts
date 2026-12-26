@@ -5,6 +5,7 @@ import { resolveContained } from '@agiworkforce/utils/path-containment';
 import { getContextBuilder, type EditorContextSource } from './contextBuilder';
 import { CONTEXT_ATTACHMENT_KINDS, type ContextAttachmentKind } from '../protocol/webviewMessages';
 import { Config } from '../platform/config';
+import { redactTelemetryText } from '../core/telemetry';
 import { tPlural } from '../l10n';
 import { MAX_TOTAL_REFERENCE_CHARS } from '../features/chat-participant/promptReferences';
 import { isPrivateDeveloperOutput } from '../features/sidebar-webview/developerOutput';
@@ -181,10 +182,11 @@ function gitDetail(trusted: boolean, changes: { name: string } | undefined): str
 function terminalOutput(): ContextAttachment | undefined {
   const latest = latestTerminalOutput();
   if (latest === undefined) return undefined;
+  const cleaned = redactTelemetryText(latest.transcript);
   const transcript =
-    latest.transcript.length > MAX_TOTAL_REFERENCE_CHARS
-      ? `... (earlier output left out)\n${latest.transcript.slice(-MAX_TOTAL_REFERENCE_CHARS)}`
-      : latest.transcript;
+    cleaned.length > MAX_TOTAL_REFERENCE_CHARS
+      ? `... (earlier output left out)\n${cleaned.slice(-MAX_TOTAL_REFERENCE_CHARS)}`
+      : cleaned;
   return {
     name: `Terminal: ${latest.terminalName}`,
     text: `The last command in the "${latest.terminalName}" terminal and its output:\n${transcript}`,

@@ -2752,6 +2752,20 @@ impl TurnHostAdapter<'_> {
                     output: format!("tool error: {:#}", e),
                 },
             }
+        } else if crate::editor_context::is_editor_tool(&call.name) {
+            let read = crate::editor_context::run(
+                &call.name,
+                &legacy.args,
+                self.session.on_editor.as_ref().map(|sink| sink.0.clone()),
+                self.session.workspace_root(),
+                crate::editor_context::TerminalConsent {
+                    granted: self.session.skips_approval() || self.session.editor_terminal_allowed,
+                    approval_callback: self.session.recorded_approval_callback(),
+                },
+            )
+            .await;
+            self.session.editor_terminal_allowed |= read.terminal_allowed_for_session;
+            read.result
         } else if call.name.starts_with("mcp_") && !self.session.mcp_server_permitted(&call.name) {
             crate::tools::ToolResult {
                 tool_name: call.name.clone(),
@@ -5883,6 +5897,85 @@ mod tests {
         assert_eq!(
             session.messages.last().map(|m| m.role.as_str()),
             Some("assistant")
+        );
+    }
+
+    #[tokio::test]
+    async fn live_turn_reads_the_editor_in_plan_mode_and_asks_once_for_its_terminals() {
+        use agiworkforce_protocol::developer_session::{EditorAnswer, EditorTerminalCommand};
+        let mut session = live_session();
+        session.skip_permissions = false;
+        session.permission_mode = crate::cli_options::PermissionMode::Plan;
+        session.plan_approved = false;
+        session.on_editor = Some(crate::editor_context::EditorSink(std::sync::Arc::new(
+            |_| {
+                Box::pin(async {
+                    Some(EditorAnswer::TerminalCommands {
+                        commands: vec![EditorTerminalCommand {
+                            terminal: "zsh".to_string(),
+                            command: Some("npm test".to_string()),
+                            output: "2 failed".to_string(),
+                            truncated: false,
+                            running: false,
+                            exit_code: Some(1),
+                        }],
+                    })
+                })
+            },
+        )));
+        let asked = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let count = asked.clone();
+        session.on_tool_approval = Some(crate::agent::ToolApprovalSink(std::sync::Arc::new(
+            move |_| {
+                count.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                Box::pin(async { crate::tui::approval_broker::ApprovalDecision::AllowSession })
+            },
+        )));
+        let plan_mode_mutating: Vec<String> =
+            crate::runtime::tool_catalog::editor_tool_definitions(None)
+                .iter()
+                .filter(|tool| {
+                    crate::runtime::tool_catalog::is_plan_mode_mutating_tool_definition(tool)
+                })
+                .map(|tool| tool.name.clone())
+                .collect();
+        let read = |id: &str| {
+            live_completion(
+                "reading",
+                vec![live_call(
+                    id,
+                    "editor_terminal",
+                    serde_json::json!({"limit": 2}),
+                )],
+            )
+        };
+        run_live_turn(
+            &mut session,
+            LiveTurnTools {
+                available: &["editor_terminal"],
+                concurrency_safe: &[],
+                plan_mode_mutating: &plan_mode_mutating
+                    .iter()
+                    .map(String::as_str)
+                    .collect::<Vec<_>>(),
+            },
+            vec![
+                read("first"),
+                read("second"),
+                live_completion("done", vec![]),
+            ],
+        )
+        .await;
+
+        for id in ["first", "second"] {
+            let (content, is_error) = committed_result(&session, id);
+            assert!(!is_error, "{content}");
+            assert!(content.contains("2 failed"), "{content}");
+        }
+        assert_eq!(
+            asked.load(std::sync::atomic::Ordering::SeqCst),
+            1,
+            "an answer for the session covers the next read"
         );
     }
 

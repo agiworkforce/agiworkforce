@@ -2486,3 +2486,63 @@ describe('session handoff responses', () => {
     await bare.dispose();
   });
 });
+
+describe('questions a turn asks the editor', () => {
+  const asked = (query: unknown) =>
+    `${JSON.stringify({
+      jsonrpc: '2.0',
+      method: 'editor/requested',
+      params: { threadId: 'thread-1', turnId: 'turn-1', requestId: 'request-1', query },
+    })}\n`;
+  const answers = (runtime: ReturnType<typeof fakeRuntime>) =>
+    runtime.requests.filter((request) => request.method === 'editor/respond');
+  const client = (
+    runtime: ReturnType<typeof fakeRuntime>,
+    answerEditor?: ConstructorParameters<typeof LocalRuntimeClient>[0]['answerEditor'],
+  ) =>
+    new LocalRuntimeClient({
+      workspaceTrusted: () => true,
+      cliPath: 'agi',
+      cwd: '/workspace',
+      clientVersion: '0.3.0',
+      spawn: runtime.spawn,
+      ...(answerEditor === undefined ? {} : { answerEditor }),
+    });
+
+  it('answers them for its own folder, whichever part of the extension runs the turn', async () => {
+    const runtime = fakeRuntime(8, { replies: { 'editor/respond': { result: {} } } });
+    const answerEditor = vi
+      .fn()
+      .mockResolvedValueOnce({ kind: 'openTabs', tabs: [], omitted: 0 })
+      .mockRejectedValueOnce(new Error('tab groups are gone'));
+    const editor = client(runtime, answerEditor);
+    const heard = vi.fn();
+    editor.onNotification(heard);
+    await editor.initialize();
+    expect(runtime.requests[0]?.params).toMatchObject({ editorContext: true });
+
+    runtime.stdout.write(asked({ kind: 'openTabs' }));
+    await vi.waitFor(() => expect(answers(runtime)).toHaveLength(1));
+    expect(answerEditor).toHaveBeenCalledWith({ kind: 'openTabs' }, '/workspace');
+    expect(answers(runtime)[0]?.params).toEqual({
+      threadId: 'thread-1',
+      turnId: 'turn-1',
+      requestId: 'request-1',
+      answer: { kind: 'openTabs', tabs: [], omitted: 0 },
+    });
+
+    runtime.stdout.write(asked({ kind: 'problems' }));
+    await vi.waitFor(() => expect(answers(runtime)).toHaveLength(2));
+    expect(answers(runtime)[1]?.params).toMatchObject({ answer: { kind: 'unavailable' } });
+    expect(heard).not.toHaveBeenCalled();
+    await editor.dispose();
+  });
+
+  it('does not say it answers when nothing here can', async () => {
+    const runtime = fakeRuntime();
+    const editor = client(runtime);
+    await editor.initialize();
+    expect(runtime.requests[0]?.params).not.toHaveProperty('editorContext');
+    await editor.dispose();
+  });
+});

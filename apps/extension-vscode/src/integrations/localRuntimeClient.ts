@@ -6,6 +6,8 @@ import { parseAgentEventDelta } from '@agiworkforce/cloud-contracts';
 import { cliEnvironment } from './serviceEnvironment';
 import { DEVELOPER_SESSION_TABLE } from '@agiworkforce/types/protocol';
 import type {
+  EditorAnswer,
+  EditorQuery,
   AgentEventApprovalRiskLevel,
   AgentEventEnvelope,
   BackgroundCommandListResponse,
@@ -268,6 +270,18 @@ const capabilitiesSchema = z.object({
   requireShellApproval: z.boolean().optional(),
   reasoningEffortLadder: z.boolean().optional(),
   mcpSetEnabled: z.boolean().optional(),
+  editorContext: z.boolean().optional(),
+});
+
+const editorRequestSchema = z.object({
+  threadId: z.string().min(1),
+  turnId: z.string().min(1),
+  requestId: z.string().min(1),
+  query: z.discriminatedUnion('kind', [
+    z.object({ kind: z.literal('problems'), path: z.string().optional() }),
+    z.object({ kind: z.literal('openTabs') }),
+    z.object({ kind: z.literal('terminalCommands'), limit: z.number().int().positive() }),
+  ]),
 });
 
 const worktreeSummarySchema = z.object({
@@ -1713,6 +1727,11 @@ export interface LocalRuntimeClientOptions {
   cwd: string;
   clientVersion: string;
   environmentLabel?: string;
+  /**
+   * Answers what a turn asks about this window. Given here and not to one chat,
+   * so every turn of this runtime has it, whoever started it.
+   */
+  answerEditor?: (query: EditorQuery, cwd: string) => Promise<EditorAnswer>;
   /** The AGI service the editor is signed in to; the CLI is pointed at the same one. */
   serviceOrigin?: () => string;
   spawn?: SpawnLocalRuntime;
@@ -2674,6 +2693,7 @@ export class LocalRuntimeClient {
           title: PRODUCT_NAMES.code,
           version: this.options.clientVersion,
         },
+        ...(this.options.answerEditor === undefined ? {} : { editorContext: true }),
         protocolVersion: SUPPORTED_PROTOCOL_VERSION,
       })
       .catch((error: unknown) => {
@@ -2721,6 +2741,23 @@ export class LocalRuntimeClient {
       throw new Error('Installed AGI CLI does not support the required developer-session protocol');
     }
     return result;
+  }
+
+  private async answerEditorRequest(connection: JsonlConnection, params: unknown): Promise<void> {
+    const parsed = editorRequestSchema.safeParse(params);
+    const answerEditor = this.options.answerEditor;
+    if (!parsed.success || answerEditor === undefined) return;
+    const { query, ...request } = parsed.data;
+    const answer = await answerEditor(query as EditorQuery, this.options.cwd).catch(
+      (): EditorAnswer => ({
+        kind: 'unavailable',
+        reason: 'This window could not read what was asked for.',
+      }),
+    );
+    // The turn may have ended or stopped waiting; it then goes on without this.
+    await connection
+      .request(DEVELOPER_SESSION_TABLE.methods.EDITOR_RESPOND, { ...request, answer })
+      .catch(() => undefined);
   }
 
   private async readyConnection(): Promise<JsonlConnection> {
@@ -2810,6 +2847,10 @@ export class LocalRuntimeClient {
     );
     this.connection = connection;
     connection.onNotification((notification) => {
+      if (notification.method === DEVELOPER_SESSION_TABLE.notifications.EDITOR_REQUESTED) {
+        void this.answerEditorRequest(connection, notification.params);
+        return;
+      }
       for (const listener of this.notificationListeners) listener(notification);
       const event = parseRuntimeEvent(notification);
       if (event !== undefined) {

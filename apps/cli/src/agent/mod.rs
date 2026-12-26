@@ -367,6 +367,10 @@ pub struct AgentSession {
     pub on_tool_approval: Option<ToolApprovalSink>,
     /// Where `ask_user` sends its question when a surface can answer it.
     pub on_user_input: Option<UserInputSink>,
+    /// Where the tools that read the editor send their question, when the
+    /// client that started the turn is an editor that answers.
+    pub on_editor: Option<crate::editor_context::EditorSink>,
+    pub(crate) editor_terminal_allowed: bool,
     pub on_tool_event: Option<ToolEventSink>,
     pub(crate) on_child_task: Option<ChildTaskSink>,
     pub on_steer: Option<SteerSource>,
@@ -1002,6 +1006,8 @@ impl AgentSession {
             require_shell_approval: false,
             on_tool_approval: None::<ToolApprovalSink>,
             on_user_input: None::<UserInputSink>,
+            on_editor: None,
+            editor_terminal_allowed: false,
             on_tool_event: None::<ToolEventSink>,
             on_child_task: None,
             on_steer: None::<SteerSource>,
@@ -1194,6 +1200,12 @@ impl AgentSession {
 
         if self.on_user_input.is_some() {
             tool_definitions.extend(crate::runtime::tool_catalog::offered_ask_user_definition(
+                self.allowed_tools.as_deref(),
+            ));
+        }
+
+        if self.on_editor.is_some() {
+            tool_definitions.extend(crate::runtime::tool_catalog::editor_tool_definitions(
                 self.allowed_tools.as_deref(),
             ));
         }
@@ -2156,6 +2168,7 @@ impl AgentSession {
         self.recent_tool_calls.clear();
         self.loop_strike_count = 0;
         self.reset_plan_state();
+        self.editor_terminal_allowed = false;
         self.attached_context_files.clear();
         self.attached_context_digests.clear();
         self.delivered_instruction_files.clear();
@@ -6447,6 +6460,43 @@ mod tests {
 
         session.apply_tool_filters(&[], &["ask_user".to_string()]);
         assert_eq!(offers(&session), 0);
+    }
+
+    #[test]
+    fn the_editor_tools_are_offered_only_where_an_editor_can_answer() {
+        let ctx = test_context();
+        let mut session = AgentSession::new("test-model", &ctx, None);
+        let offered = |session: &AgentSession| {
+            let mut names: Vec<String> = session
+                .effective_tool_definitions()
+                .into_iter()
+                .map(|tool| tool.name)
+                .filter(|name| crate::editor_context::is_editor_tool(name))
+                .collect();
+            names.sort();
+            names
+        };
+        assert!(offered(&session).is_empty());
+
+        session.on_editor = Some(crate::editor_context::EditorSink(std::sync::Arc::new(
+            |_| Box::pin(async { None }),
+        )));
+        let all = ["editor_problems", "editor_tabs", "editor_terminal"];
+        assert_eq!(offered(&session), all);
+        session.plan_mode = true;
+        assert_eq!(offered(&session), all, "a plan is made by looking");
+        assert!(session
+            .effective_tool_definitions()
+            .iter()
+            .filter(|tool| crate::editor_context::is_editor_tool(&tool.name))
+            .all(|tool| {
+                tool.is_read_only
+                    && !tool.is_concurrency_safe
+                    && !crate::runtime::tool_catalog::is_plan_mode_mutating_tool_definition(tool)
+            }));
+
+        session.apply_tool_filters(&[], &["editor_terminal".to_string()]);
+        assert_eq!(offered(&session), ["editor_problems", "editor_tabs"]);
     }
 
     #[test]

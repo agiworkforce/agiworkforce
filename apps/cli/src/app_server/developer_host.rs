@@ -20,18 +20,18 @@ use agiworkforce_protocol::developer_session::{
     DeveloperAgentMode, DeveloperApprovalOutcome, DeveloperChildTaskState, DeveloperMessage,
     DeveloperReasoningEffort, DeveloperRoutingProfile, DeveloperRoutingTaskType,
     DeveloperSessionApproval, DeveloperSessionHandoff, DeveloperSessionSource,
-    DeveloperSessionTrustMode, DeveloperSessionWriter, DeveloperSessionWriterChange,
-    GitPullRequestParams, GitPullRequestPlanParams, GitPullRequestPlanResponse,
-    GitPullRequestResponse, HandoffAdmission, HandoffAdmissionContext, HandoffEnvironment,
-    HandoffLastTurn, HandoffLocalResource, HandoffRefusal, HandoffTurnState, HookAddParams,
-    HookListResponse, HookRemoveParams, HostModelSummary, LocalModelListResponse,
-    LocalModelProvider, LocalModelSummary, ManagedWorktreeCreateParams,
-    ManagedWorktreeListResponse, ManagedWorktreeSummary, McpAddParams, McpApprovalGrantParams,
-    McpApprovalReadParams, McpApprovalRequest, McpAuthRequiredNotification, McpLoginParams,
-    McpLoginResponse, McpServerConfiguredStatus, McpServerInspectResponse, McpServerListResponse,
-    McpServerParams, McpServerScope, McpServerTestResponse, McpServerToolsResponse,
-    McpSetEnabledParams, MemoryAddParams, MemoryAddResponse, ModelListParams,
-    PendingApprovalSnapshot, PendingUserInputSnapshot, PermissionRulesResponse,
+    DeveloperSessionTrustMode, DeveloperSessionWriter, DeveloperSessionWriterChange, EditorAnswer,
+    EditorQuery, EditorRequestedParams, EditorRespondParams, GitPullRequestParams,
+    GitPullRequestPlanParams, GitPullRequestPlanResponse, GitPullRequestResponse, HandoffAdmission,
+    HandoffAdmissionContext, HandoffEnvironment, HandoffLastTurn, HandoffLocalResource,
+    HandoffRefusal, HandoffTurnState, HookAddParams, HookListResponse, HookRemoveParams,
+    HostModelSummary, LocalModelListResponse, LocalModelProvider, LocalModelSummary,
+    ManagedWorktreeCreateParams, ManagedWorktreeListResponse, ManagedWorktreeSummary, McpAddParams,
+    McpApprovalGrantParams, McpApprovalReadParams, McpApprovalRequest, McpAuthRequiredNotification,
+    McpLoginParams, McpLoginResponse, McpServerConfiguredStatus, McpServerInspectResponse,
+    McpServerListResponse, McpServerParams, McpServerScope, McpServerTestResponse,
+    McpServerToolsResponse, McpSetEnabledParams, MemoryAddParams, MemoryAddResponse,
+    ModelListParams, PendingApprovalSnapshot, PendingUserInputSnapshot, PermissionRulesResponse,
     PermissionsAddParams, PermissionsListResponse, PermissionsRemoveParams, PlanDecideParams,
     PlanDecision, PluginInstallParams, PluginListResponse, PluginRemoveParams,
     PluginSetEnabledParams, PluginSettingSetParams, PluginSettingsReadParams,
@@ -590,6 +590,16 @@ struct PendingUserInput {
 
 type PendingUserInputs = Arc<Mutex<HashMap<String, PendingUserInput>>>;
 
+/// A question waiting on `editor/respond`. Dropping it tells the tool that the
+/// editor did not answer.
+struct PendingEditorRequest {
+    thread_id: String,
+    turn_id: String,
+    responder: oneshot::Sender<EditorAnswer>,
+}
+
+type PendingEditorRequests = Arc<Mutex<HashMap<String, PendingEditorRequest>>>;
+
 /// Canonical local developer runtime shared by the CLI and VS Code.
 pub struct CliDeveloperSessionHost {
     config: Arc<CliConfig>,
@@ -607,6 +617,7 @@ pub struct CliDeveloperSessionHost {
     steering: Arc<Mutex<HashMap<String, Vec<PreparedInput>>>>,
     pending_approvals: Arc<Mutex<HashMap<String, PendingApproval>>>,
     pending_user_inputs: PendingUserInputs,
+    pending_editor_requests: PendingEditorRequests,
     notifications: broadcast::Sender<AppServerNotification>,
     shutdown_started: Arc<AtomicBool>,
     lifecycle: Arc<RwLock<()>>,
@@ -858,6 +869,7 @@ impl CliDeveloperSessionHost {
             steering: Arc::new(Mutex::new(HashMap::new())),
             pending_approvals: Arc::new(Mutex::new(HashMap::new())),
             pending_user_inputs: Arc::new(Mutex::new(HashMap::new())),
+            pending_editor_requests: Arc::default(),
             notifications,
             shutdown_started: Arc::new(AtomicBool::new(false)),
             lifecycle: Arc::new(RwLock::new(())),
@@ -1272,6 +1284,7 @@ impl CliDeveloperSessionHost {
             require_shell_approval: true,
             reasoning_effort_ladder: true,
             mcp_set_enabled: true,
+            editor_context: true,
         }
     }
 
@@ -2116,6 +2129,7 @@ impl CliDeveloperSessionHost {
 
     async fn cancel_pending_approvals(&self, turn_id: &str) {
         drop_pending_user_inputs(&self.pending_user_inputs, Some(turn_id)).await;
+        drop_pending_editor_requests(&self.pending_editor_requests, Some(turn_id)).await;
         let mut pending = self.pending_approvals.lock().await;
         let ids: Vec<_> = pending
             .iter()
@@ -4669,6 +4683,8 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
         let task_pending = self.pending_approvals.clone();
         let task_user_inputs = self.pending_user_inputs.clone();
         let task_answers_user_input = client.answers_user_input;
+        let task_editor_requests = self.pending_editor_requests.clone();
+        let task_answers_editor = client.answers_editor;
         let task_partial = partial.clone();
         let task_thread_id = thread_id.clone();
         let task_turn_id = turn_id.clone();
@@ -4891,6 +4907,15 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                         task_notifications.clone(),
                     ))
                 });
+                agent.on_editor = task_answers_editor.then(|| {
+                    crate::editor_context::EditorSink(editor_callback(
+                        task_thread_id.clone(),
+                        task_turn_id.clone(),
+                        task_editor_requests.clone(),
+                        task_notifications.clone(),
+                        crate::editor_context::ANSWER_TIMEOUT,
+                    ))
+                });
                 agent.on_tool_event = Some(ToolEventSink(mcp_sign_in_tracking(
                     plan_tracking(
                         tool_event_callback(
@@ -4959,6 +4984,7 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                 agent.on_continuation_chunk = None;
                 agent.on_fallback = None;
                 agent.on_steer = None;
+                agent.on_editor = None;
 
                 match result {
                     Ok(turn) => {
@@ -5061,6 +5087,7 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
             }
             drop(pending);
             drop_pending_user_inputs(&task_user_inputs, Some(task_turn_id.as_str())).await;
+            drop_pending_editor_requests(&task_editor_requests, Some(task_turn_id.as_str())).await;
 
             // A turn may resolve credentials more than once. Its failure does
             // not identify the rejected token, so do not mutate the current login.
@@ -5614,6 +5641,28 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                     "Approval request ended before the response was delivered",
                 )
             })
+    }
+
+    async fn respond_to_editor_request(
+        &self,
+        params: EditorRespondParams,
+    ) -> Result<(), DeveloperSessionHostError> {
+        let _admission = self.admit_request().await?;
+        let mut requests = self.pending_editor_requests.lock().await;
+        let gone = || {
+            DeveloperSessionHostError::not_found(
+                "The agent is no longer waiting for this from the editor",
+            )
+        };
+        let pending = requests.get(&params.request_id).ok_or_else(gone)?;
+        if pending.thread_id != params.thread_id || pending.turn_id != params.turn_id {
+            return Err(DeveloperSessionHostError::invalid_request(
+                "Answer thread or turn does not match what the editor was asked",
+            ));
+        }
+        let pending = requests.remove(&params.request_id).ok_or_else(gone)?;
+        drop(requests);
+        pending.responder.send(params.answer).map_err(|_| gone())
     }
 
     async fn respond_to_user_input(
@@ -6845,6 +6894,7 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                 .send(ApprovalReply::decided(ApprovalDecision::Cancel));
         }
         drop_pending_user_inputs(&self.pending_user_inputs, None).await;
+        drop_pending_editor_requests(&self.pending_editor_requests, None).await;
 
         let setup_runs = std::mem::take(&mut *self.setup_runs.lock().await);
         let process_owners = running_turns
@@ -7792,6 +7842,62 @@ fn user_input_callback(
             answer
         })
     })
+}
+
+/// Ask the client's editor and wait for `editor/respond`, but never longer than
+/// `wait`: a window that reloads or closes must not hold the turn.
+fn editor_callback(
+    thread_id: String,
+    turn_id: String,
+    pending: PendingEditorRequests,
+    notifications: broadcast::Sender<AppServerNotification>,
+    wait: std::time::Duration,
+) -> crate::editor_context::EditorCallback {
+    Arc::new(move |query: EditorQuery| {
+        let thread_id = thread_id.clone();
+        let turn_id = turn_id.clone();
+        let pending = pending.clone();
+        let notifications = notifications.clone();
+        Box::pin(async move {
+            let request_id = Uuid::new_v4().to_string();
+            let (responder, answer) = oneshot::channel();
+            pending.lock().await.insert(
+                request_id.clone(),
+                PendingEditorRequest {
+                    thread_id: thread_id.clone(),
+                    turn_id: turn_id.clone(),
+                    responder,
+                },
+            );
+            let asked = AppServerNotification::new(
+                method::EDITOR_REQUESTED,
+                &EditorRequestedParams {
+                    thread_id,
+                    turn_id,
+                    request_id: request_id.clone(),
+                    query,
+                },
+            )
+            .is_ok_and(|notification| notifications.send(notification).is_ok());
+            let answered = if asked {
+                tokio::time::timeout(wait, answer)
+                    .await
+                    .ok()
+                    .and_then(Result::ok)
+            } else {
+                None
+            };
+            pending.lock().await.remove(&request_id);
+            answered
+        })
+    })
+}
+
+async fn drop_pending_editor_requests(pending: &PendingEditorRequests, turn_id: Option<&str>) {
+    pending
+        .lock()
+        .await
+        .retain(|_, request| turn_id.is_some_and(|turn_id| request.turn_id != turn_id));
 }
 
 async fn drop_pending_user_inputs(pending: &PendingUserInputs, turn_id: Option<&str>) {
@@ -12794,6 +12900,84 @@ mod tests {
             Some(UserInputReply::Text("main".to_string()))
         );
         assert_eq!(announced.questions, Some(branch_question()));
+    }
+
+    #[tokio::test]
+    async fn the_editor_is_asked_by_a_notification_and_resumes_the_tool_with_its_answer() {
+        let workspace = tempdir().expect("workspace");
+        let store = tempdir().expect("store");
+        let host = boundary_host(workspace.path(), store.path());
+        let mut receiver = host.notifications.subscribe();
+        let callback = editor_callback(
+            "thread-1".to_string(),
+            "turn-1".to_string(),
+            host.pending_editor_requests.clone(),
+            host.notifications.clone(),
+            std::time::Duration::from_secs(30),
+        );
+        let waiter = tokio::spawn(async move { callback(EditorQuery::OpenTabs).await });
+        let notification = receiver.recv().await.expect("editor notification");
+        assert_eq!(notification.method, "editor/requested");
+        let asked: EditorRequestedParams =
+            serde_json::from_value(notification.params).expect("typed request");
+        assert_eq!(asked.query, EditorQuery::OpenTabs);
+
+        let answer = EditorAnswer::Unavailable {
+            reason: "busy".to_string(),
+        };
+        let respond = |turn_id: &str| EditorRespondParams {
+            thread_id: "thread-1".to_string(),
+            turn_id: turn_id.to_string(),
+            request_id: asked.request_id.clone(),
+            answer: answer.clone(),
+        };
+        assert!(
+            host.respond_to_editor_request(respond("turn-2"))
+                .await
+                .is_err(),
+            "an answer for another turn is refused"
+        );
+        host.respond_to_editor_request(respond("turn-1"))
+            .await
+            .expect("the answer of the asked turn");
+        assert_eq!(waiter.await.expect("waiter"), Some(answer.clone()));
+        assert!(host
+            .respond_to_editor_request(respond("turn-1"))
+            .await
+            .is_err());
+    }
+
+    #[tokio::test]
+    async fn an_editor_that_never_answers_or_goes_away_does_not_hold_the_turn() {
+        let pending: PendingEditorRequests = Arc::default();
+        let (notifications, mut receiver) = broadcast::channel(8);
+        let ask = |wait| {
+            editor_callback(
+                "thread-1".to_string(),
+                "turn-1".to_string(),
+                pending.clone(),
+                notifications.clone(),
+                wait,
+            )(EditorQuery::OpenTabs)
+        };
+        let silent = tokio::time::timeout(
+            std::time::Duration::from_secs(20),
+            ask(std::time::Duration::from_millis(20)),
+        )
+        .await
+        .expect("a silent editor is given up on");
+        assert_eq!(silent, None);
+        assert!(pending.lock().await.is_empty());
+        let _ = receiver.recv().await;
+
+        let waiter = tokio::spawn(ask(std::time::Duration::from_secs(600)));
+        let _ = receiver.recv().await;
+        drop_pending_editor_requests(&pending, Some("turn-1")).await;
+        let stopped = tokio::time::timeout(std::time::Duration::from_secs(20), waiter)
+            .await
+            .expect("a stopped turn lets go at once")
+            .expect("waiter");
+        assert_eq!(stopped, None);
     }
 
     #[tokio::test]

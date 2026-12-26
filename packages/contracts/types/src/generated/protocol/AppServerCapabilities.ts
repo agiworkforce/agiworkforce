@@ -140,4 +140,9 @@ export type AppServerCapabilities = {
    * servers it loads, so a client shows no switch.
    */
   mcpSetEnabled?: boolean;
+  /**
+   * The host asks a client that declares `editorContext` about its editor
+   * through `editor/requested`, and takes the answer by `editor/respond`.
+   */
+  editorContext?: boolean;
 };

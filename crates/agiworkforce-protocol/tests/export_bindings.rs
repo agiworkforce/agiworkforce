@@ -293,6 +293,10 @@ fn export_typescript_bindings() {
         .expect("export developer-session user input request graph");
     agiworkforce_protocol::developer_session::UserInputResponseParams::export_all_to(dir)
         .expect("export developer-session user input response graph");
+    agiworkforce_protocol::developer_session::EditorRequestedParams::export_all_to(dir)
+        .expect("export developer-session editor request graph");
+    agiworkforce_protocol::developer_session::EditorRespondParams::export_all_to(dir)
+        .expect("export developer-session editor response graph");
     agiworkforce_protocol::developer_session::AcknowledgedResponse::export_all_to(dir)
         .expect("export developer-session acknowledgement graph");
     // Session lifecycle and concurrency: `thread/reconnect`, the writer lease

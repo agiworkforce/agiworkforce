@@ -533,6 +533,7 @@ fn initialize_at(protocol_version: Option<u32>) -> AppServerRequest {
             client_info: test_client_info(),
             experimental_api: false,
             user_input: false,
+            editor_context: false,
             protocol_version,
         },
     )
@@ -621,17 +622,21 @@ fn capabilities() -> AppServerCapabilities {
         require_shell_approval: false,
         reasoning_effort_ladder: false,
         mcp_set_enabled: false,
+        editor_context: false,
     }
 }
 
 #[tokio::test]
-async fn a_turn_carries_whether_its_client_said_it_answers_questions() {
-    for declared in [false, true] {
+async fn a_turn_carries_what_its_client_said_it_answers() {
+    for (declared, editor) in [(false, false), (true, false), (false, true)] {
         let host = Arc::new(FakeHost::new());
         let mut processor = DeveloperSessionProcessor::new(host.clone(), capabilities());
         let mut handshake = serde_json::to_value(initialize()).expect("initialize json");
         if declared {
             handshake["params"]["userInput"] = serde_json::Value::Bool(true);
+        }
+        if editor {
+            handshake["params"]["editorContext"] = serde_json::Value::Bool(true);
         }
         processor
             .process(serde_json::from_value(handshake).expect("initialize request"))
@@ -651,7 +656,8 @@ async fn a_turn_carries_whether_its_client_said_it_answers_questions() {
         assert_eq!(
             *host.turn_clients.lock().await,
             vec![TurnClient {
-                answers_user_input: declared
+                answers_user_input: declared,
+                answers_editor: editor,
             }]
         );
     }

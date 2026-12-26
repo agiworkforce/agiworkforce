@@ -258,4 +258,60 @@ describe('terminal shell-integration capture (SIX-15)', () => {
     });
     expect(vscode.window.showInputBox).not.toHaveBeenCalled();
   });
+
+  it('keeps the newest commands of every open terminal for the agent, with how each ended', async () => {
+    const provider = new TerminalProvider({} as vscode.SecretStorage);
+    const { start, end } = listeners();
+    const first = makeTerminal(true);
+    const second = makeTerminal(true);
+    const run = async (
+      terminal: vscode.Terminal,
+      command: string,
+      output: string[],
+      exitCode?: number,
+      cwd?: string,
+    ) => {
+      const execution = {
+        ...makeExecution(command, output),
+        cwd: cwd === undefined ? undefined : vscode.Uri.file(cwd),
+      } as vscode.TerminalShellExecution;
+      start({ terminal, execution });
+      await flush();
+      if (exitCode !== undefined) end({ terminal, execution, exitCode });
+    };
+    await run(first, 'pnpm build', ['built'], 0, '/workspace');
+    await run(second, 'cat notes', ['private'], 0, '/elsewhere');
+    await run(first, 'pnpm test', ['1 failing'], 1, '/workspace/app');
+    await run(second, 'pnpm dev', ['listening'], undefined, '/workspace');
+
+    expect(provider.recentCommands('/workspace', 10)).toEqual([
+      { terminal: 'zsh', command: 'pnpm build', output: 'built', running: false, exitCode: 0 },
+      { terminal: 'zsh', command: 'pnpm test', output: '1 failing', running: false, exitCode: 1 },
+      { terminal: 'zsh', command: 'pnpm dev', output: 'listening', running: true },
+    ]);
+    expect(provider.recentCommands('/workspace', 1).map(({ command }) => command)).toEqual([
+      'pnpm dev',
+    ]);
+
+    const closed = vi.mocked(vscode.window.onDidCloseTerminal).mock.calls[0]?.[0];
+    closed?.(first);
+    expect(provider.recentCommands('/workspace', 10)).toHaveLength(1);
+  });
+
+  it('keeps the end of a long output in whole lines, so no half of a key is left', async () => {
+    const provider = new TerminalProvider({} as vscode.SecretStorage);
+    const { start } = listeners();
+    const line = `token=${'k'.repeat(90)}\n`;
+    start({
+      terminal: makeTerminal(true),
+      execution: makeExecution('pnpm verbose', [...Array<string>(200).fill(line), 'the end']),
+    });
+    for (let round = 0; round < 60; round += 1) await flush();
+
+    const [recent] = provider.recentCommands('/workspace', 1);
+    expect(recent?.truncated).toBe(true);
+    expect(recent?.output.endsWith('the end')).toBe(true);
+    expect(recent?.output.startsWith('token=')).toBe(true);
+    expect(recent?.output.length).toBeLessThanOrEqual(8_000);
+  });
 });

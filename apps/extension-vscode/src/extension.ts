@@ -52,6 +52,7 @@ import { announceExtensionUpdate, announceMissingNativeChat } from './core/hostN
 import { markInUse, whenInUse } from './core/startupWork';
 import { registerSessionAutoArchive } from './features/trees/sessionAutoArchive';
 import { trackLastTextEditor } from './platform/lastTextEditor';
+import { answerEditorQuery } from './data/editorAnswers';
 import { activateProductAnalytics } from './features/analytics/productAnalytics';
 import { LocalRuntimeClient } from './integrations/localRuntimeClient';
 import { LocalRuntimePool } from './integrations/localRuntimePool';
@@ -136,6 +137,7 @@ export function activate(context: vscode.ExtensionContext): void {
         workspaceConsentAtMs: () => workspaceConsent.consentAtMs(cwd),
         serviceOrigin: getCloudWebOrigin,
         cwd,
+        answerEditor: answerEditorQuery,
         clientVersion: getExtensionVersion(),
         ...(remoteEnvironment.kind === 'local'
           ? {}

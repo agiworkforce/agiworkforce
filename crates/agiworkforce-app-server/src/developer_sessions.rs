@@ -28,15 +28,15 @@ use agiworkforce_protocol::developer_session::{
     CheckpointFileResponse, CheckpointListResponse, CheckpointSectionsParams,
     CheckpointSectionsResponse, CheckpointTurnParams, ChildTaskStopParams, ChildTaskStopResponse,
     ChildTaskTranscriptParams, ChildTaskTranscriptResponse, ContextInstructionsParams,
-    ContextInstructionsResponse, DeveloperSessionHandoff, GitPullRequestParams,
-    GitPullRequestPlanParams, GitPullRequestPlanResponse, GitPullRequestResponse, HandoffAdmission,
-    HookAddParams, HookListResponse, HookRemoveParams, InitializeParams, InitializeResponse,
-    LocalModelListResponse, ManagedWorktreeCreateParams, ManagedWorktreeListResponse,
-    ManagedWorktreeSummary, McpAddParams, McpApprovalGrantParams, McpApprovalReadParams,
-    McpApprovalRequest, McpLoginParams, McpLoginResponse, McpServerInspectResponse,
-    McpServerListResponse, McpServerParams, McpServerTestResponse, McpServerToolsResponse,
-    McpSetEnabledParams, MemoryAddParams, MemoryAddResponse, ModelListParams,
-    PermissionRulesResponse, PermissionsAddParams, PermissionsListResponse,
+    ContextInstructionsResponse, DeveloperSessionHandoff, EditorRespondParams,
+    GitPullRequestParams, GitPullRequestPlanParams, GitPullRequestPlanResponse,
+    GitPullRequestResponse, HandoffAdmission, HookAddParams, HookListResponse, HookRemoveParams,
+    InitializeParams, InitializeResponse, LocalModelListResponse, ManagedWorktreeCreateParams,
+    ManagedWorktreeListResponse, ManagedWorktreeSummary, McpAddParams, McpApprovalGrantParams,
+    McpApprovalReadParams, McpApprovalRequest, McpLoginParams, McpLoginResponse,
+    McpServerInspectResponse, McpServerListResponse, McpServerParams, McpServerTestResponse,
+    McpServerToolsResponse, McpSetEnabledParams, MemoryAddParams, MemoryAddResponse,
+    ModelListParams, PermissionRulesResponse, PermissionsAddParams, PermissionsListResponse,
     PermissionsRemoveParams, PlanDecideParams, PluginInstallParams, PluginListResponse,
     PluginRemoveParams, PluginSetEnabledParams, PluginSettingSetParams, PluginSettingsReadParams,
     PluginSettingsResponse, PluginUpdateResponse, ProtocolVersionUnsupportedData, ProviderParams,
@@ -744,6 +744,14 @@ pub trait DeveloperSessionHost: Send + Sync {
         Err(unsupported(method::USER_INPUT_RESPOND))
     }
 
+    /// Take what the editor answered to a question a tool asked it mid-turn.
+    async fn respond_to_editor_request(
+        &self,
+        _params: EditorRespondParams,
+    ) -> Result<(), DeveloperSessionHostError> {
+        Err(unsupported(method::EDITOR_RESPOND))
+    }
+
     /// Report the signed-in account from the runtime's own credential store.
     ///
     /// Defaults exist for every v8 surface so an embedder that owns none of
@@ -1345,6 +1353,8 @@ pub const METHOD_EFFECTS: &[(&str, MethodEffect)] = &[
     (method::APPROVAL_RESPOND, MethodEffect::GrantsTrust),
     (method::USER_INPUT_REQUESTED, MethodEffect::Notification),
     (method::USER_INPUT_RESPOND, MethodEffect::ChangesState),
+    (method::EDITOR_REQUESTED, MethodEffect::Notification),
+    (method::EDITOR_RESPOND, MethodEffect::ChangesState),
     (method::TASK_STATE_CHANGED, MethodEffect::Notification),
     (method::SHUTDOWN, MethodEffect::ChangesState),
     (method::ACCOUNT_STATUS, MethodEffect::ReadOnly),
@@ -1912,6 +1922,8 @@ pub struct DeveloperSessionProcessor {
 pub struct TurnClient {
     /// The client answers `userInput/requested`; see `InitializeParams::user_input`.
     pub answers_user_input: bool,
+    /// The client answers `editor/requested`; see `InitializeParams::editor_context`.
+    pub answers_editor: bool,
 }
 
 impl DeveloperSessionProcessor {
@@ -2560,6 +2572,16 @@ impl DeveloperSessionProcessor {
                 };
                 self.host
                     .respond_to_user_input(params)
+                    .await
+                    .map(|()| serde_json::to_value(AcknowledgedResponse { acknowledged: true }))
+            }
+            method::EDITOR_RESPOND => {
+                let params = match parse_params::<EditorRespondParams>(&request) {
+                    Ok(params) => params,
+                    Err(response) => return *response,
+                };
+                self.host
+                    .respond_to_editor_request(params)
                     .await
                     .map(|()| serde_json::to_value(AcknowledgedResponse { acknowledged: true }))
             }
@@ -3709,6 +3731,7 @@ impl DeveloperSessionProcessor {
         self.negotiated_version = negotiated;
         self.turn_client = TurnClient {
             answers_user_input: params.user_input,
+            answers_editor: params.editor_context,
         };
         self.client = Some(params.client_info);
         response_from_serializable(

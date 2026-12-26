@@ -36,6 +36,7 @@ pub mod diagnostics_bundle;
 pub mod diff_model;
 pub mod doctor;
 pub mod documents;
+pub mod editor_context;
 pub mod errors;
 pub mod hex;
 mod session_browser;
