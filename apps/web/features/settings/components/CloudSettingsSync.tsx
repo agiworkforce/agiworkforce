@@ -84,6 +84,8 @@ const SETTING_NAMES: Readonly<Record<string, string>> = {
   dictationEnabled: 'Dictation',
   voiceSpeed: 'Read-aloud speed',
   hiddenNavIds: 'Sidebar items',
+  shortcutBindings: 'Shortcut keys',
+  disabledShortcutIds: 'Shortcuts turned off',
 };
 
 function withCommand(
@@ -121,6 +123,8 @@ function appearanceOf(
     dictationEnabled: settings.dictationEnabled,
     voiceSpeed: settings.voiceSpeed ?? 'normal',
     hiddenNavIds: settings.hiddenNavIds ?? [],
+    shortcutBindings: settings.shortcutBindings ?? {},
+    disabledShortcutIds: settings.disabledShortcutIds ?? [],
   };
 }
 type AppearanceRevisions = Partial<Record<AppearanceField, number>>;
@@ -172,6 +176,8 @@ export function CloudSettingsSync() {
   const dictationEnabled = useSettingsStore((state) => state.dictationEnabled);
   const voiceSpeed = useSettingsStore((state) => state.voiceSpeed);
   const hiddenNavIds = useSettingsStore((state) => state.hiddenNavIds);
+  const shortcutBindings = useSettingsStore((state) => state.shortcutBindings);
+  const disabledShortcutIds = useSettingsStore((state) => state.disabledShortcutIds);
   const customCommands = useSettingsStore((state) => state.customCommands);
   const appearanceOwner = useSettingsStore((state) => state.appearanceOwner);
   const customCommandsOwner = useSettingsStore((state) => state.customCommandsOwner);
@@ -245,6 +251,8 @@ export function CloudSettingsSync() {
         dictationEnabled,
         voiceSpeed,
         hiddenNavIds,
+        shortcutBindings,
+        disabledShortcutIds,
       },
       theme,
     ),
@@ -321,6 +329,8 @@ export function CloudSettingsSync() {
       dictationEnabled,
       voiceSpeed,
       hiddenNavIds,
+      shortcutBindings,
+      disabledShortcutIds,
     };
     const previous = renderedAppearance.current;
     renderedAppearance.current = current;
@@ -341,6 +351,8 @@ export function CloudSettingsSync() {
     followUpSuggestionsEnabled,
     showModelName,
     hiddenNavIds,
+    shortcutBindings,
+    disabledShortcutIds,
     highContrast,
     motion,
     theme,
@@ -690,6 +702,8 @@ export function CloudSettingsSync() {
     followUpSuggestionsEnabled,
     showModelName,
     hiddenNavIds,
+    shortcutBindings,
+    disabledShortcutIds,
     highContrast,
     hydrations,
     isSignedIn,

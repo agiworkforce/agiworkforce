@@ -28,6 +28,7 @@ import {
 import { useSettingsStore } from '@shared/stores/web-settings-store';
 import { memoWhenClosed } from '@shared/lib/memo-when-closed';
 import { useHostShortcuts } from '@/features/desktop-host';
+import { PreferenceSyncNotice } from '@/features/settings/components/SettingsPreferenceRow';
 import {
   COMMAND_PALETTE_SHORTCUT,
   COMMAND_PALETTE_SHORTCUT_DESCRIPTION,
@@ -274,6 +275,9 @@ export function KeyboardShortcutsPane({
     <div className="flex flex-col">
       {showHeading ? <h1 className="text-2xl font-medium text-foreground">Keyboard</h1> : null}
       <p className={`text-sm text-muted-foreground ${showHeading ? 'mt-2' : ''}`}>{INSTRUCTION}</p>
+      <div className="mt-2 empty:hidden">
+        <PreferenceSyncNotice />
+      </div>
 
       <div className={SEARCH_BAR_CLASS}>
         <SearchInput

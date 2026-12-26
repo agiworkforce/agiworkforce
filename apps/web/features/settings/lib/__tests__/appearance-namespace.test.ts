@@ -25,7 +25,11 @@ const WEB_DEFAULTS: AppearanceSettings = {
   dictationEnabled: true,
   voiceSpeed: 'normal',
   hiddenNavIds: [],
+  shortcutBindings: {},
+  disabledShortcutIds: [],
 };
+
+const RECORDED = { key: 'E', ctrl: true, meta: true, shift: true, alt: false };
 
 describe('the appearance namespace web and mobile share', () => {
   it('writes the three keys mobile already reads, under mobile spellings', () => {
@@ -82,6 +86,8 @@ describe('the appearance namespace web and mobile share', () => {
       dictationEnabled: false,
       voiceSpeed: 'fast',
       hiddenNavIds: ['projects'],
+      shortcutBindings: { 'copy-last-message': RECORDED },
+      disabledShortcutIds: ['toggle-sidebar'],
     };
 
     expect(fromAppearanceNamespace(toAppearanceNamespace(settings))).toEqual(settings);
@@ -126,6 +132,46 @@ describe('the appearance namespace web and mobile share', () => {
     const next = toAppearanceNamespace({ ...WEB_DEFAULTS, hiddenNavIds: ['schedules'] });
 
     expect(appearanceDelta(acknowledged, next)).toEqual({ hiddenNavIds: ['schedules'] });
+  });
+
+  it('sees no change in recorded keys that the database gives back in another order', () => {
+    const next = toAppearanceNamespace({
+      ...WEB_DEFAULTS,
+      shortcutBindings: { 'copy-last-message': RECORDED, 'focus-composer': RECORDED },
+    });
+    const { key, ctrl, meta, shift, alt } = RECORDED;
+    const reordered = { alt, key, ctrl, meta, shift };
+    const stored = {
+      ...next,
+      shortcutBindings: { 'focus-composer': reordered, 'copy-last-message': reordered },
+    };
+
+    expect(appearanceDelta(stored, next)).toBeNull();
+    expect(
+      appearanceDelta(stored, toAppearanceNamespace({ ...WEB_DEFAULTS, shortcutBindings: {} })),
+    ).toEqual({ shortcutBindings: {} });
+  });
+
+  it('does not write an empty list over an account that has never held one', () => {
+    const {
+      shortcutBindings: _keys,
+      disabledShortcutIds: _off,
+      ...older
+    } = toAppearanceNamespace(WEB_DEFAULTS);
+
+    expect(appearanceDelta(older, toAppearanceNamespace(WEB_DEFAULTS))).toBeNull();
+  });
+
+  it('ignores recorded keys it cannot read', () => {
+    for (const shortcutBindings of [
+      [],
+      'E',
+      { 'copy-last-message': null },
+      { 'copy-last-message': { key: '' } },
+      { 'copy-last-message': { key: 'E', shift: 'yes' } },
+    ]) {
+      expect(fromAppearanceNamespace({ shortcutBindings })).toEqual({});
+    }
   });
 
   it('seeds the whole projection into an account that has none', () => {

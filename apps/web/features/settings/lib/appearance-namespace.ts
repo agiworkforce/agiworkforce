@@ -1,4 +1,5 @@
 import { SHOW_MODEL_NAME_KEY } from '@agiworkforce/types';
+import type { ShortcutChord } from '@agiworkforce/unified-chat';
 import { isCodeThemeId, type CodeThemeId } from '@agiworkforce/unified-chat/shiki-highlighter';
 import type {
   AccentColor,
@@ -8,6 +9,7 @@ import type {
   MotionPreference,
   VoiceSpeed,
 } from '@shared/stores/web-settings-store';
+import { sameSetting } from './unsent-settings';
 
 export const APPEARANCE_NAMESPACE = 'appearance';
 export const LANGUAGE_NAMESPACE = 'language';
@@ -30,6 +32,8 @@ export interface AppearanceSettings {
   dictationEnabled: boolean;
   voiceSpeed: VoiceSpeed;
   hiddenNavIds: string[];
+  shortcutBindings: Record<string, ShortcutChord>;
+  disabledShortcutIds: string[];
 }
 
 export interface AppearanceNamespace {
@@ -48,6 +52,8 @@ export interface AppearanceNamespace {
   dictationEnabled?: boolean;
   voiceSpeed?: VoiceSpeed;
   hiddenNavIds?: string[];
+  shortcutBindings?: Record<string, ShortcutChord>;
+  disabledShortcutIds?: string[];
 }
 
 // Mobile's vocabulary (cloudSettingsMapping.ts), so the two surfaces share one
@@ -88,6 +94,10 @@ const THEMES: readonly SyncedTheme[] = ['light', 'dark', 'system'];
 const TEXT_SIZES: readonly ChatTextSize[] = ['small', 'default', 'large'];
 const MOTIONS: readonly MotionPreference[] = ['system', 'reduced'];
 const VOICE_SPEEDS: readonly VoiceSpeed[] = ['slow', 'normal', 'fast'];
+// Browsers recorded shortcuts before accounts kept them. A browser without any must not send its
+// empty list first, or it replaces the keys another browser still has to send.
+const UNSAID_WHEN_EMPTY: ReadonlySet<string> = new Set(['shortcutBindings', 'disabledShortcutIds']);
+const CHORD_MODIFIERS = ['ctrl', 'meta', 'control', 'shift', 'alt'] as const;
 const FOLLOW_UP_BEHAVIORS: readonly FollowUpBehavior[] = ['queue', 'steer'];
 
 function oneOf<T extends string>(options: readonly T[], value: unknown): T | undefined {
@@ -104,6 +114,31 @@ function stringList(value: unknown): string[] | undefined {
   return Array.isArray(value) && value.every((entry) => typeof entry === 'string')
     ? (value as string[])
     : undefined;
+}
+
+function isChord(value: unknown): value is ShortcutChord {
+  if (!value || typeof value !== 'object') return false;
+  const { key, ...held } = value as Record<string, unknown>;
+  return (
+    typeof key === 'string' &&
+    key !== '' &&
+    CHORD_MODIFIERS.every(
+      (modifier) => held[modifier] === undefined || typeof held[modifier] === 'boolean',
+    )
+  );
+}
+
+function isChordRecord(value: unknown): value is Record<string, ShortcutChord> {
+  return (
+    !!value &&
+    typeof value === 'object' &&
+    !Array.isArray(value) &&
+    Object.values(value).every(isChord)
+  );
+}
+
+function isEmptyCollection(value: unknown): boolean {
+  return !!value && typeof value === 'object' && Object.keys(value).length === 0;
 }
 
 export function toAppearanceNamespace(settings: AppearanceSettings): Required<AppearanceNamespace> {
@@ -123,6 +158,8 @@ export function toAppearanceNamespace(settings: AppearanceSettings): Required<Ap
     dictationEnabled: settings.dictationEnabled,
     voiceSpeed: settings.voiceSpeed,
     hiddenNavIds: settings.hiddenNavIds,
+    shortcutBindings: settings.shortcutBindings,
+    disabledShortcutIds: settings.disabledShortcutIds,
   };
 }
 
@@ -175,6 +212,13 @@ export function fromAppearanceNamespace(stored: unknown): Partial<AppearanceSett
   const hiddenNavIds = stringList(source['hiddenNavIds']);
   if (hiddenNavIds) patch.hiddenNavIds = hiddenNavIds;
 
+  if (isChordRecord(source['shortcutBindings'])) {
+    patch.shortcutBindings = source['shortcutBindings'];
+  }
+
+  const disabledShortcutIds = stringList(source['disabledShortcutIds']);
+  if (disabledShortcutIds) patch.disabledShortcutIds = disabledShortcutIds;
+
   return patch;
 }
 
@@ -186,10 +230,8 @@ export function appearanceDelta(
   const delta: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(next)) {
     const previous = (acknowledged as Record<string, unknown>)[key];
-    const changed = Array.isArray(value)
-      ? JSON.stringify(previous) !== JSON.stringify(value)
-      : previous !== value;
-    if (changed) delta[key] = value;
+    if (previous === undefined && UNSAID_WHEN_EMPTY.has(key) && isEmptyCollection(value)) continue;
+    if (!sameSetting(previous, value)) delta[key] = value;
   }
   return Object.keys(delta).length > 0 ? (delta as AppearanceNamespace) : null;
 }

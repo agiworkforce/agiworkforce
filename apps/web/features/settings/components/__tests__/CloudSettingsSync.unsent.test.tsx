@@ -222,3 +222,80 @@ describe('the notice under a setting', () => {
     expect(view.getByRole('link', { name: 'Sign in again' })).toBeTruthy();
   });
 });
+
+describe('recorded shortcuts', () => {
+  const recorded = { key: 'E', ctrl: true, meta: true, shift: true, alt: false };
+
+  it('come back from the account after a sign-out has cleared this browser', async () => {
+    const view = await loadPage();
+    act(() => {
+      useSettingsStore.getState().setShortcutBinding('copy-last-message', recorded);
+      useSettingsStore.getState().setShortcutEnabled('toggle-sidebar', false);
+    });
+    await settle();
+    expect(account['appearance']).toMatchObject({
+      shortcutBindings: { 'copy-last-message': recorded },
+      disabledShortcutIds: ['toggle-sidebar'],
+    });
+
+    reloadWith(view);
+    window.localStorage.clear();
+    useSettingsStore.getState().reset();
+    expect(useSettingsStore.getState().shortcutBindings).toEqual({});
+    await loadPage();
+
+    expect(useSettingsStore.getState()).toMatchObject({
+      shortcutBindings: { 'copy-last-message': recorded },
+      disabledShortcutIds: ['toggle-sidebar'],
+    });
+  });
+
+  it('recorded in this browser before the account kept any are sent, not lost', async () => {
+    useSettingsStore.setState({
+      appearanceOwner: 'user-1',
+      shortcutBindings: { 'copy-last-message': recorded },
+    });
+    await loadPage();
+
+    expect(useSettingsStore.getState().shortcutBindings).toEqual({
+      'copy-last-message': recorded,
+    });
+    expect(account['appearance']).toMatchObject({
+      shortcutBindings: { 'copy-last-message': recorded },
+    });
+  });
+
+  it('put back to their defaults stay at their defaults', async () => {
+    account['appearance'] = {
+      ...account['appearance'],
+      shortcutBindings: { 'copy-last-message': recorded },
+      disabledShortcutIds: ['toggle-sidebar'],
+    };
+    const view = await loadPage();
+    act(() => useSettingsStore.getState().restoreShortcutDefaults());
+    await settle();
+    reloadWith(view);
+    await loadPage();
+
+    expect(useSettingsStore.getState()).toMatchObject({
+      shortcutBindings: {},
+      disabledShortcutIds: [],
+    });
+  });
+
+  it('made without a connection are kept here and sent by the next load', async () => {
+    const view = await loadPage();
+    await changeWhileOffline(() =>
+      useSettingsStore.getState().setShortcutBinding('copy-last-message', recorded),
+    );
+    reloadWith(view);
+    const stored = { ...account['appearance'] };
+    expect(stored).not.toHaveProperty('shortcutBindings.copy-last-message');
+    await loadPage();
+
+    expect(account['appearance']).toMatchObject({
+      shortcutBindings: { 'copy-last-message': recorded },
+    });
+    expect(notices).not.toHaveBeenCalled();
+  });
+});
