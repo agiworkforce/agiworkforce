@@ -1,4 +1,5 @@
 import type { BrowserWindow } from 'electron';
+import { showsTrustedPage } from './permissionPolicy';
 
 /**
  * Hands the focused composer a picture as the paste it already takes, without
@@ -15,9 +16,9 @@ function pastePictureScript(png: Buffer): string {
 })()`;
 }
 
-/** Whether the composer took the picture. Focus it and check the page first. */
+/** Whether the composer took the picture. Focus it first. A page of another site gets nothing. */
 export async function pastePicture(win: BrowserWindow, png: Buffer): Promise<boolean> {
-  if (win.isDestroyed()) return false;
+  if (win.isDestroyed() || !showsTrustedPage(win.webContents)) return false;
   try {
     return (await win.webContents.executeJavaScript(pastePictureScript(png), true)) === true;
   } catch (error) {

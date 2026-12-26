@@ -11,8 +11,10 @@ const { deliverBrowserHandoff } = await import('../browserHandoff');
 
 const PAGE_PICTURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2, 3, 4]);
 
-function chatWindow(takesPictures = true) {
+function chatWindow(takesPictures = true, url = 'https://agiworkforce.com/chat') {
   const webContents = {
+    isDestroyed: () => false,
+    getURL: () => url,
     focus: vi.fn(),
     executeJavaScript: vi.fn(async (_script: string) => takesPictures),
     insertText: vi.fn(async () => undefined),
@@ -32,7 +34,7 @@ function chatWindow(takesPictures = true) {
 }
 
 beforeEach(() => {
-  composerFocused.mockResolvedValue(true);
+  composerFocused.mockReset().mockResolvedValue(true);
 });
 
 describe('a page picture handed over from the browser', () => {
@@ -79,5 +81,38 @@ describe('a selection handed over from the browser', () => {
     expect(webContents.insertText).toHaveBeenCalledWith(
       '> first line\n> second line\n\nSource: https://example.com/article\n\n',
     );
+  });
+});
+
+describe('a window that shows another site', () => {
+  const COMMENT_BOX = 'https://github.com/agiworkforce/app/issues/1';
+
+  it.each([
+    { kind: 'page-capture', png: PAGE_PICTURE },
+    { kind: 'selection', text: 'private words', url: 'https://mail.example.com/' },
+  ] as const)('is handed no $kind, and no script runs in it', async (handoff) => {
+    const { window, webContents } = chatWindow(true, COMMENT_BOX);
+
+    await expect(deliverBrowserHandoff(window, handoff)).rejects.toThrow(/No chat is open/);
+
+    expect(composerFocused).not.toHaveBeenCalled();
+    expect(webContents.executeJavaScript).not.toHaveBeenCalled();
+    expect(webContents.insertText).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { kind: 'page-capture', png: PAGE_PICTURE },
+    { kind: 'selection', text: 'private words', url: 'https://mail.example.com/' },
+  ] as const)('is handed no $kind when it went there meanwhile', async (handoff) => {
+    const { window, webContents } = chatWindow();
+    composerFocused.mockImplementation(async () => {
+      webContents.getURL = () => COMMENT_BOX;
+      return true;
+    });
+
+    await expect(deliverBrowserHandoff(window, handoff)).rejects.toThrow();
+
+    expect(webContents.executeJavaScript).not.toHaveBeenCalled();
+    expect(webContents.insertText).not.toHaveBeenCalled();
   });
 });
