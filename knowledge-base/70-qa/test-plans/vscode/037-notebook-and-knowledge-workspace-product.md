@@ -17,14 +17,14 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user sees a list of their notebooks (knowledge workspaces) and can open one.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/projects/projectsTree.ts:87; apps/extension-vscode/src/features/projects/projectActions.ts:182
-- **Where to find it:** AGI Code sidebar > More > Projects (or Command Palette > Code: Show Projects) (labels found in the code)
+- **Where to find it:** AGI Code sidebar > More > Projects (or Command Palette > AGI Code: Show Projects) (labels found in the code)
 - **Needs:** a signed-in AGI Cloud account with at least one project
 
 ## S37.02 Notebook creation.
 
 - **Expected:** The user can create a new notebook that is saved to the account.
 - **Code:** done. Evidence present: apps/extension-vscode/src/core/commandSetup.ts:2606; apps/extension-vscode/src/features/projects/projectActions.ts:460
-- **Where to find it:** AGI Code sidebar > More > Projects > New project (or Command Palette > Code: New Project) (labels found in the code)
+- **Where to find it:** AGI Code sidebar > More > Projects > New project (or Command Palette > AGI Code: New Project) (labels found in the code)
 - **Needs:** a signed-in AGI Cloud account
 
 ## S37.03 Notebook title and description.

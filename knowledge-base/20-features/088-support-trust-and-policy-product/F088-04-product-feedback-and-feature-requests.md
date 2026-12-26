@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F088-04 Product feedback and feature requests
 
@@ -63,7 +64,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Desktop: Help menu, 'Send Feedback' sends the host command that opens the same dialog (apps/desktop/electron/appMenu.ts:557, apps/web/features/desktop-host/hooks/use-host-commands.ts:65-67).
 - Mobile: Settings, Support, 'Report App Issue' (also in About) (apps/mobile/src/features/settings/index.tsx:875-885, apps/mobile/app/(app)/about.tsx:283-310).
 - CLI: slash commands /feedback, /feedback feature, /bug (apps/cli/src/claude_parity.rs:194-212).
-- VS Code: command 'Code: Send Feedback' (agi-workforce.sendFeedback) and Help menu '$(feedback) Send feedback' (apps/extension-vscode/package.json:320-323, apps/extension-vscode/src/features/help/helpMenu.ts:37).
+- VS Code: command 'AGI Code: Send Feedback' (agi-workforce.sendFeedback) and Help menu '$(feedback) Send feedback' (apps/extension-vscode/package.json:320-323, apps/extension-vscode/src/features/help/helpMenu.ts:37).
 - Chrome extension: none found.
 
 **Before you start**

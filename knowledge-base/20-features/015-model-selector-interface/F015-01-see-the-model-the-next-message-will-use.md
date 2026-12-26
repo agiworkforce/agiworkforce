@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F015-01 See the model the next message will use
 
@@ -63,7 +64,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web and Desktop: the model trigger button in the composer footer; its accessible name is '<model name> [Local|Free], change model' (apps/web/features/chat/components/Composer/ComposerFooter.tsx:1459-1483). Desktop shows the hosted web app (doc: AGENTS.md section 5).
 - Mobile: the button above the chat input with accessibility label 'Model: <name>' and hint 'Opens the model picker' (apps/mobile/src/features/chat/components/ModelSelectorButton.tsx:54-56, used at apps/mobile/src/features/chat/components/ChatInput.tsx:2236).
 - CLI: the model name in bold in the header bar, with the context window in brackets (apps/cli/src/tui/tui_app.rs:2460-2470); the start panel line 'Model' with the access mode (apps/cli/src/tui/tui_app.rs:2783-2791).
-- VS Code: the pill button titled 'Model' in the chat view, first text 'Auto' (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:3361); the Select Model quick pick shows 'Current: <name>' (apps/extension-vscode/src/core/commandSetup.ts:1323).
+- VS Code: the model button in the message box, first text 'Auto', which also shows the reasoning effort when the model takes one (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts, renderModelPill); the Select Model quick pick shows 'Current: <name>' (apps/extension-vscode/src/core/commandSetup.ts:1323).
 - Chrome: the model selector button in the side panel with a model badge and an effort badge (apps/extension/src/side_panel.ts:11376-11395).
 
 **Before you start**

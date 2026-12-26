@@ -286,14 +286,14 @@ export function describeParticipantBoundary(authority: {
 }): string {
   const model = modelDisplayLabel(authority.model);
   if (authority.trustMode === 'local') {
-    return `${model} · On this device. Nothing leaves this machine.`;
+    return `${model}, On this device. Nothing leaves this machine.`;
   }
   if (authority.trustMode === 'byok') {
     const provider =
       authority.provider === undefined ? 'the provider' : providerDisplayLabel(authority.provider);
-    return `${model} · Your ${provider} key. Prompts go straight to ${provider}.`;
+    return `${model}, Your ${provider} key. Prompts go straight to ${provider}.`;
   }
-  return `${model} · AGI Managed Cloud. Prompts run on AGI servers under your plan.`;
+  return `${model}, AGI Managed Cloud. Prompts run on AGI servers under your plan.`;
 }
 
 function threadResultMetadata(

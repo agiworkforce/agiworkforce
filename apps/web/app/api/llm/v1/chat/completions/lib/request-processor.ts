@@ -317,7 +317,11 @@ import {
   type ModelAccessPolicy,
 } from '@/lib/services/model-policy-evaluator';
 import { canAccessModel } from '@/lib/model-tiers';
-import { validateEgressUrl, validateUserImageUrl, EgressPolicyError } from '@/lib/egress-policy';
+import {
+  validateProviderBaseUrl,
+  validateUserImageUrl,
+  EgressPolicyError,
+} from '@/lib/egress-policy';
 import {
   CLARIFY_TOOL_NAME,
   createClarifyToolDefinition,
@@ -7326,7 +7330,7 @@ async function processAdmittedRequest(
 
   if (customBaseUrl) {
     try {
-      validateEgressUrl(customBaseUrl);
+      validateProviderBaseUrl(customBaseUrl);
     } catch (err) {
       if (err instanceof EgressPolicyError) {
         logger.warn(

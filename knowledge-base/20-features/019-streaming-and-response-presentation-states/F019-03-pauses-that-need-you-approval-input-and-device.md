@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F019-03 Pauses that need you: approval, input and device
 
@@ -63,7 +64,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web and Desktop: the tool step card in the activity timeline (ToolCallCard) and interactive cards in the message.
 - Mobile: approval controls in the activity timeline and a notice under the bubble.
 - CLI: a modal over the transcript for approvals and questions.
-- VS Code: an inline card titled 'Approval needed' or 'AGI asks'.
+- VS Code: a question above the message box, such as 'Edit README.md?', 'Run this command?' or the question AGI asks.
 - Chrome: step rows with Approve and Decline, and a connector input form.
 
 **Before you start**
@@ -77,7 +78,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web device wait text: 'Waiting for <device or your desktop>. Open the desktop app to continue.' with a Cancel button, or 'Running on this device. Approve it if your desktop asks.' (ToolCallCard.tsx:340-346).
 - Web expired text: 'This approval request expired or is no longer active.' (ToolCallCard.tsx:371).
 - Chrome: Approve, Decline, optional 'Allow for this chat' and guidance field (bubbles.ts:959-1042; messages.json spApprovalApprove, spApprovalDecline).
-- VS Code: card title 'Approval needed' with risk label and 'Deny and tell AGI what to do instead'; question card 'AGI asks' (webviewContent.ts:7117-7140,7241,7262-7290).
+- VS Code: the question with the change or command, 'Allow' (an arrow beside it holds the wider choices) and 'Deny'; the message box says 'Or tell AGI what to do instead'. A question from AGI has its choices and 'Skip', and the message box says 'Or type your answer' (webviewContent.ts, renderApprovalCard and renderQuestionCard).
 - CLI: approval and question modals (tui_app.rs:1651,1729); request kinds include Question, AskUser and McpElicitation (approval_broker.rs:23-60).
 
 **Journey**
@@ -85,14 +86,14 @@ The first column was derived from this page's text by a second, cheaper pass and
 1. 1. A step reaches a gate; the run status becomes awaiting approval, paused with an input request, or awaiting device.
 2. 2. The turn summary changes: web 'Needs approval · <step>' or 'Waiting for your input · <step>' (AgentActivityTimeline.tsx:337-343); mobile 'Needs approval' and 'Waiting for <device>' (AgentActivityTimeline.tsx:249-255); Chrome 'Needs your approval · t', 'Needs your input · t', 'Waiting for your desktop · t' (messages.json).
 3. 3. The screen reader hears 'Response paused, waiting for your approval' (web, ChatMessageList.tsx:1753-1757) or 'Approval needed: <step>' (AgentActivityTimeline.tsx:375-377).
-4. 4. The person chooses; the card shows the recorded outcome (VS Code: 'Approved once.', 'Turn aborted.'; Chrome: recorded Approved or Declined).
+4. 4. The person chooses, and the outcome is recorded (VS Code: a line in the chat, 'Allowed once', 'Allowed for this chat', 'Denied' or 'Stopped'; Chrome: the card shows Approved or Declined).
 5. 5. The run resumes through the server (resume endpoints) or ends if denied.
 
 **What the person sees and gets**
 
 - Web announcement strings: 'Response paused, waiting for your approval', 'Generating response', then 'Response complete' (ChatMessageList.tsx:1144-1169,1750-1759).
 - Mobile notice: 'Waiting for approval. This response is partial; review the tool request to continue.' or 'This response is partial. The approval request can no longer be resumed; send a new message to try again.' (MessageBubble.tsx:2776-2782).
-- VS Code outcome texts: 'The turn ended before this was answered.' (webviewContent.ts:7045).
+- VS Code outcome texts: 'The turn ended before this was answered.' (webviewContent.ts:8406).
 - Web interactive cards: send buttons disabled with 'Available when the reply finishes.' while streaming, and 'Buttons that send a message work in saved chats.' in temporary chats (InteractiveCardBlock.tsx:60-61).
 
 **Settings**
@@ -113,7 +114,7 @@ From reading the code. Not a test result.
 - Server routes exist for approving and resuming: approve, resume-input, resume-device under /api/llm/v1/chat/completions (apps/web/app/api/llm/v1/chat/completions/*/route.ts).
 - Mobile: Needs approval, Waiting for <device> labels, approval controls, approval expired notice (AgentActivityTimeline.tsx:249-255,409; MessageBubble.tsx:2776-2782).
 - CLI: approval broker with kinds including Question and McpElicitation and modals (approval_broker.rs:23-60; tui_app.rs:1651,1729).
-- VS Code: approval card and question card with answer via respondToApproval (webviewContent.ts:7117-7290,7397-7415). The brief marks input missing for VS Code; the code has a question card.
+- VS Code: permission question and question from AGI, both above the message box, answered via respondToApproval (webviewContent.ts). The brief marks input missing for VS Code; the code has a question card.
 - Chrome: approval step actions, input and device labels, connector input form (bubbles.ts:959-1042,1150-1165; connectorInputForm.ts).
 
 **Incomplete**
@@ -148,7 +149,7 @@ From reading the code. Not a test result.
 4. Take the only desktop offline and trigger a desktop step: the step card says Waiting for your desktop with Cancel.
 5. On mobile, leave an approval unanswered and reopen after it expires: the expired notice shows.
 6. In the CLI, a file write shows a modal; Esc or No denies and the turn continues.
-7. In VS Code, an approval card takes keyboard focus on its first action when the transcript is followed.
+7. In VS Code, a permission question takes the keyboard focus only when the keyboard is nowhere or already in the question: on Allow, or on the question itself when the request is serious. A person who types or reads elsewhere keeps the focus there.
 
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
 
@@ -217,12 +218,12 @@ From reading the code. Not a test result.
 
 | State | Behaviour | Source |
 |---|---|---|
-| Approval expired | Web shows 'This approval request expired or is no longer active.'; mobile shows send-a-new-message notice; VS Code shows 'The turn ended before this was answered.' | ToolCallCard.tsx:371; MessageBubble.tsx:2776-2780; webviewContent.ts:7045 |
+| Approval expired | Web shows 'This approval request expired or is no longer active.'; mobile shows send-a-new-message notice; VS Code shows 'The turn ended before this was answered.' | ToolCallCard.tsx:371; MessageBubble.tsx:2776-2780; webviewContent.ts:8406 |
 | Approval overwritten by paused | Open approval still reads as awaiting approval. | activity-status.ts:21-41,57-64 |
 | Device offline | Wait text with Cancel on web; mobile 'Waiting for <device>'; Chrome 'Waiting for your desktop'. | ToolCallCard.tsx:340-355; AgentActivityTimeline.tsx:251-254; messages.json spActivityWaitingForDesktop |
 | Card send while streaming | Buttons that send a message are held back. | InteractiveCardBlock.tsx:60-67 |
 | Retry after a failed turn with a pending pause | Chrome keeps the pause and shows an error text instead of marking the turn failed. | side_panel.ts:9794-9808 |
-| Accessibility | VS Code approval card has role group and an aria-label; first action focused when following; Chrome buttons have named aria labels. | webviewContent.ts:7122-7132,7255-7258; bubbles.ts:1002,1031 |
+| Accessibility | VS Code: the question is a named group whose reason is read with it; when the keyboard is nowhere or already in the question, the focus goes to Allow, or to the question itself when the request is serious, and otherwise it stays where it is; Chrome buttons have named aria labels. | webviewContent.ts:8587-8592,8605-8612,8977; bubbles.ts:1002,1031 |
 
 ## 9. Verification
 
@@ -230,7 +231,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 **Existing tests**
 
-- `apps/extension-vscode/src/__tests__/approvalCard.webview.test.ts`: VS Code approval card [inferred from file name].
+- `apps/extension-vscode/src/__tests__/approvalCard.webview.test.ts`: VS Code permission question [inferred from file name].
 - `apps/web/app/api/llm/v1/chat/completions/approve/route.test.ts`: Approve endpoint [inferred from file name].
 - `apps/web/app/api/llm/v1/chat/completions/resume-input/route.test.ts`: Resume-input endpoint [inferred].
 - `apps/web/app/api/llm/v1/chat/completions/resume-device/route.test.ts`: Resume-device endpoint [inferred].
@@ -278,7 +279,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Web summary line omits awaiting-device.** Affects: Web, Desktop. Evidence: AgentActivityTimeline.tsx:330-366. Work needed: Add a branch like the mobile summary (mobile AgentActivityTimeline.tsx:251-254).
 - **Web button says Allow not Approve.** Affects: Documentation, testers. Evidence: tool-approval-policy.ts:23. Work needed: Update any test script that expects Approve on web.
 - **VS Code has no device-wait display.** Affects: VS Code. Evidence: Search of apps/extension-vscode/src found nothing. Work needed: Confirm whether VS Code can be sent device steps; if yes, add the label.
-- **Brief says VS Code input answering is missing.** Affects: Brief accuracy. Evidence: renderQuestionCard at webviewContent.ts:7262. Work needed: Correct the brief.
+- **Brief says VS Code input answering is missing.** Affects: Brief accuracy. Evidence: renderQuestionCard at webviewContent.ts:8982. Work needed: Correct the brief.
 - **CLI device wait unknown.** Affects: CLI. Evidence: Not found in tui_app.rs. Work needed: Decide whether it applies.
 
 **Depends on**

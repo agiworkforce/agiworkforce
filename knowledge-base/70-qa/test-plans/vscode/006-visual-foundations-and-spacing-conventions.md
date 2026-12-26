@@ -41,7 +41,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Accent and selection colours have separate fill, text and on-fill roles that each meet contrast on the backgrounds they are drawn on.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:196; apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:211; apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:1295
-- **Where to find it:** no screen of its own. The highlight is set by the arrow keys in the slash menu code.
+- **Where to find it:** no screen of its own. The first command is highlighted when the list opens; the arrow keys move it.
 
 ## S6.06 Success, warning, error, and information colors.
 
@@ -59,7 +59,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Headings use one defined heading scale (named levels pairing size, weight and line-height) applied across the surface.
 - **Code:** done. Evidence moved: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:1079 (quoted code not found in the file now); apps/extension-vscode/src/features/sidebar-webview/sidebarProvider.ts:80
-- **Where to find it:** Settings button at the top of the AGI Code panel > General (labels found in the code)
+- **Where to find it:** Open Settings (gear) in the title bar of the AGI Code view > General (labels found in the code)
 
 ## S6.09 Body-text scale.
 
@@ -77,7 +77,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Code and technical text use a declared monospace family and size distinct from body text.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:244; apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:1418
-- **Where to find it:** Message box (Describe a task…) > send a request that gets a code reply (labels found in the code)
+- **Where to find it:** Message box > send a request that gets a code reply (labels found in the code)
 - **Needs:** a signed-in AGI Cloud account or an API key (the reply needs one)
 
 ## S6.12 Line-height rules.
@@ -91,35 +91,35 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Rendered paragraphs in responses are separated by a defined vertical gap set in one rule.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:613; apps/extension-vscode/src/features/sidebar-webview/sidebarProvider.ts:80
-- **Where to find it:** Message box (Describe a task…) > send a message that gets a reply with two paragraphs (labels found in the code)
+- **Where to find it:** Message box > send a message that gets a reply with two paragraphs (labels found in the code)
 - **Needs:** a signed-in AGI Cloud account or an API key (the reply needs one)
 
 ## S6.14 List indentation.
 
 - **Expected:** Lists in rendered content use a defined indentation (and nesting step).
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:1438; apps/extension-vscode/src/features/sidebar-webview/sidebarProvider.ts:80
-- **Where to find it:** Message box (Describe a task…) > send a message that gets a bulleted list reply (labels found in the code)
+- **Where to find it:** Message box > send a message that gets a bulleted list reply (labels found in the code)
 - **Needs:** a signed-in AGI Cloud account or an API key (the reply needs one)
 
 ## S6.15 Code-block padding.
 
 - **Expected:** Code blocks have defined internal padding set in one shared rule.
 - **Code:** done. Evidence moved: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:1072 (quoted code not found in the file now); apps/extension-vscode/src/features/sidebar-webview/sidebarProvider.ts:80
-- **Where to find it:** Message box (Describe a task…) > send a message that gets a code block reply (labels found in the code)
+- **Where to find it:** Message box > send a message that gets a code block reply (labels found in the code)
 - **Needs:** a signed-in AGI Cloud account or an API key (the reply needs one)
 
 ## S6.16 Table-cell padding.
 
 - **Expected:** Table cells (in rendered content and data tables) have defined, consistent padding.
 - **Code:** done. Evidence moved: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:1180 (quoted code not found in the file now); apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:1436
-- **Where to find it:** Message box (Describe a task…) > send a message that gets a table reply (labels found in the code)
+- **Where to find it:** Message box > send a message that gets a table reply (labels found in the code)
 - **Needs:** a signed-in AGI Cloud account or an API key (the reply needs one)
 
 ## S6.17 Conversation-turn spacing.
 
 - **Expected:** Consecutive conversation turns are separated by one defined vertical spacing value.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:598; apps/extension-vscode/src/features/sidebar-webview/sidebarProvider.ts:80
-- **Where to find it:** Message box (Describe a task…) > send two messages in a row (labels found in the code)
+- **Where to find it:** Message box > send two messages in a row (labels found in the code)
 - **Needs:** a signed-in AGI Cloud account or an API key (the reply needs one)
 
 ## S6.18 Message-to-toolbar spacing.
@@ -145,14 +145,14 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Sidebar/history list rows have one defined row height.
 - **Code:** done. Evidence moved: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:1884 (quoted code not found in the file now); apps/extension-vscode/src/features/sidebar-webview/sidebarProvider.ts:80
-- **Where to find it:** Sessions button at the top of the AGI Code panel > session list (labels found in the code)
+- **Where to find it:** Chats button at the top of the AGI Code panel > session list (labels found in the code)
 - **Needs:** at least two saved sessions
 
 ## S6.22 Menu-item height.
 
 - **Expected:** Menu items share one defined item height/padding across menus.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:945; apps/extension-vscode/src/features/sidebar-webview/sidebarProvider.ts:80
-- **Where to find it:** + button (Attach or use tools) > menu items; also / button (Commands) (labels found in the code)
+- **Where to find it:** + button (Attach or use tools) > menu items; then Commands in the same menu (labels found in the code)
 
 ## S6.23 Dialog padding.
 
@@ -164,19 +164,19 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Form fields share a defined label-to-input and field-to-field spacing.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/settings/settingsWebviewContent.ts:143
-- **Where to find it:** Settings button at the top of the AGI Code panel > Runtime (labels found in the code)
+- **Where to find it:** Open Settings (gear) in the title bar of the AGI Code view > Runtime (labels found in the code)
 
 ## S6.25 Icon sizes and stroke conventions.
 
 - **Expected:** Icons come from one family with a fixed grid and stroke width, sized from a small set.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:187; apps/extension-vscode/src/features/sidebar-webview/sidebarProvider.ts:80
-- **Where to find it:** Header icon buttons at the top of the AGI Code panel: Sessions, Settings, New chat (labels found in the code)
+- **Where to find it:** Header icon buttons at the top of the AGI Code panel: Chats, New chat, More (labels found in the code)
 
 ## S6.26 Button sizes and density variants.
 
 - **Expected:** Buttons come in a defined set of sizes/densities from one component.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:225; apps/extension-vscode/src/features/settings/settingsWebviewContent.ts:140
-- **Where to find it:** AGI Code side panel > header buttons Sessions, Settings, New chat (28px squares); then Sessions > hover a session row for its small icon buttons (labels found in the code)
+- **Where to find it:** AGI Code side panel > header buttons Chats, New chat, More (28px squares); then Chats > hover a session row for its small icon buttons (labels found in the code)
 - **Needs:** a signed-in account with at least one session
 
 ## S6.27 Border-radius scale.
@@ -231,7 +231,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Interactive controls show distinct selected, focused, hovered, pressed and disabled states.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:553; apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:213
-- **Where to find it:** AGI Code side panel > header button Settings (hover, press), and the composer Send button (disabled when empty) (labels found in the code)
+- **Where to find it:** AGI Code side panel > header button New chat (hover, press), and the Send button of the message box (disabled when empty) (labels found in the code)
 - **Needs:** a signed-in account
 
 ## S6.35 Brand assets and application icons.

@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F025-09 Ask about a selected passage or the whole file
 
@@ -60,7 +61,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 **Where to find it**
 
 - Web and public Desktop: Library, open a file, the bar at the bottom of the viewer with placeholder 'Ask about this file' and a send button labelled 'Ask' (packages/ui/unified-chat/src/components/library/LibraryView.tsx:1328-1377). Shown only when the host passes askAboutFile (LibraryView.tsx:1328; apps/web/features/library/components/LibraryView.tsx:209).
-- VS Code: command 'Code: Send Selection to a New Chat' in the Command Palette and in the editor context menu when text is selected (apps/extension-vscode/package.json:812-814, 1024-1027).
+- VS Code: command 'AGI Code: Send Selection to a New Chat' in the Command Palette and in the submenu 'AGI Code' of the editor right-click menu when text is selected (apps/extension-vscode/package.json).
 - Tauri desktop build: no ask bar (DesktopLibrary.tsx passes no askAboutFile, lines 157-207).
 - Mobile, CLI, Chrome: not available.
 
@@ -166,7 +167,7 @@ From reading the code. Not a test result.
 | store | chat store draft and composer toggles | `apps/web/features/library/lib/library-chat-handoff.ts` | useChatStore draft for the pending conversation (lines 35-40, 62-64). |
 | command | agi-workforce.sendSelectionToNewSession | `apps/extension-vscode/src/core/commandSetup.ts` | VS Code handler (lines 880-906). |
 | service | buildSidebarReferenceDraft | `apps/extension-vscode/src/core/commandSetup.ts` | Builds @path#Lx-Ly text and range reference (lines 274-310). |
-| config | VS Code command and menu | `apps/extension-vscode/package.json` | Title and editor context menu when editorHasSelection (lines 812-814, 1024-1027). |
+| config | VS Code command and menu | `apps/extension-vscode/package.json` | Title and editor submenu entry when editorHasSelection. |
 | component | FilePreviewModal page prop | `apps/web/features/projects/components/FilePreviewModal.tsx` | Opens PDFs at a cited page. |
 | component | SourcesPanel citation open | `apps/web/features/projects/components/SourcesPanel.tsx` | Reads ?page= and passes page (lines 84, 167-170, 846). |
 | component | FileViewerScreen page | `apps/mobile/src/features/chat/components/artifact-viewers/FileViewerScreen.tsx` | Shows 'Page N' for a cited page (lines 98-104). |
@@ -241,7 +242,7 @@ What has actually been seen by a person is in the Status table above. This secti
   - Expected: Toast telling you to download and attach it.
 - **VS Code selection**
   1. Select lines 10 to 20 in a file.
-  2. Run 'Code: Send Selection to a New Chat'.
+  2. Run 'AGI Code: Send Selection to a New Chat'.
   - Expected: New chat, composer shows @path#L11-L21 style reference.
 - **VS Code reply in flight**
   1. Start a long reply.

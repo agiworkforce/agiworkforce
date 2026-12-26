@@ -278,7 +278,8 @@ function searchable(text) {
 
 /**
  * Whether a spec names a control, letter for letter. A run-time value in the
- * label stands for any words, so "Remove {…}" is named by "Remove notes.pdf".
+ * label stands for any words, so "Remove {…}" is named by "Remove notes.pdf". Only a word has to
+ * stand alone: a sign may touch what follows it, so "+{…}" is named by "+2".
  */
 export function namesLabel(words, label) {
   const pieces = label
@@ -293,6 +294,8 @@ export function namesLabel(words, label) {
     )
     .filter(Boolean);
   if (pieces.length === 0) return true;
-  const whole = (piece) => `(?<![\\p{L}\\p{N}])${piece}(?![\\p{L}\\p{N}])`;
+  const edge = /[\p{L}\p{N}]/u;
+  const whole = (piece) =>
+    `${edge.test(piece[0]) ? '(?<![\\p{L}\\p{N}])' : ''}${piece}${edge.test(piece.at(-1)) ? '(?![\\p{L}\\p{N}])' : ''}`;
   return new RegExp(pieces.map(whole).join('.{0,80}?'), 'u').test(words);
 }
