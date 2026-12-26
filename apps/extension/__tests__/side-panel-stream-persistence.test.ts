@@ -159,7 +159,10 @@ function harness() {
     updateStreamingBubble: vi.fn(),
     updateSendButton: vi.fn(),
     stopManagedChatKeepalive: vi.fn(),
-    taskSiteGrants: { releaseTask: vi.fn(async () => undefined) },
+    taskSiteGrants: {
+      releaseTask: vi.fn(async () => undefined),
+      releaseOnScreen: vi.fn(async () => undefined),
+    },
     confirmedIdentifiersByStream: new Map<string, Set<string>>(),
     approveToolsAllowedForChat: vi.fn(),
     sendNextFollowUp: vi.fn(),

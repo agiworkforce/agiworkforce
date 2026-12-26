@@ -28,6 +28,9 @@ interface HeldGrant extends BrowserTaskSiteGrant {
 }
 
 export class BrowserTaskSiteGrants {
+  /** `runsOffScreen` names a reply that goes on while the panel shows another chat: it keeps its grants. */
+  constructor(private readonly runsOffScreen: (streamId: string) => boolean = () => false) {}
+
   private held = new Set<HeldGrant>();
   private cleanup: Promise<void> = Promise.resolve();
 
@@ -45,8 +48,9 @@ export class BrowserTaskSiteGrants {
       if (grant.expiresAtMs <= Date.now()) await this.settle(grant);
     await this.releaseWhere(
       (grant) =>
-        grant.context.generation !== context.generation ||
-        !sameManagedCloudOwner(grant.context.owner, context.owner),
+        !sameManagedCloudOwner(grant.context.owner, context.owner) ||
+        (grant.context.generation !== context.generation &&
+          !this.runsOffScreen(grant.context.streamId)),
     );
     return (
       [...this.held].find(
@@ -76,6 +80,11 @@ export class BrowserTaskSiteGrants {
     clearTimeout(held.timer);
     held.expiresAtMs = Date.now() + ONE_TIME_SITE_GRANT_RENEWAL_MS;
     held.timer = setTimeout(() => void this.settle(held), ONE_TIME_SITE_GRANT_RENEWAL_MS);
+  }
+
+  /** The chat on screen changes: what its own replies were allowed ends with them. */
+  releaseOnScreen(): Promise<void> {
+    return this.releaseWhere((grant) => !this.runsOffScreen(grant.context.streamId));
   }
 
   releaseTask(streamId?: string): Promise<void> {

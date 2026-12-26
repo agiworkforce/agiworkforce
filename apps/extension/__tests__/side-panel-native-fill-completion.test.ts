@@ -112,7 +112,10 @@ function harness() {
     applyCanonicalAgentEvent,
     composerBrowserRunForMessage: () => null,
     openComposerBrowserRun: () => null,
-    taskSiteGrants: { releaseTask: vi.fn(async () => undefined) },
+    taskSiteGrants: {
+      releaseTask: vi.fn(async () => undefined),
+      releaseOnScreen: vi.fn(async () => undefined),
+    },
     confirmedIdentifiersByStream: new Map<string, Set<string>>(),
     quotaWarnedStreamIds: new Set<string>(),
     refreshCloudAccountUI: vi.fn(),

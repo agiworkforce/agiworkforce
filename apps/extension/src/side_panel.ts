@@ -2144,7 +2144,7 @@ function advanceConversationGeneration(): void {
   composerVoiceInput?.reset();
   resetReadAloud();
   clearVoiceInputComposerNotice();
-  void taskSiteGrants.releaseTask();
+  void taskSiteGrants.releaseOnScreen();
   cancelComposerImageIntake();
   dismissReadQuestion?.();
   renderMemoryNotice(null);
@@ -8621,7 +8621,7 @@ function beginManagedStream(quickMode: boolean): string {
   const owner = _ctx.managedCloudOwner;
   if (!owner) throw new Error('Managed Cloud authority is unavailable.');
   const streamId = `stream-${crypto.randomUUID()}`;
-  void taskSiteGrants.releaseTask();
+  void taskSiteGrants.releaseOnScreen();
   ownerByStreamId.set(streamId, { ...owner });
   pendingManagedAdmissions.add(streamId);
   quickModeByStreamId.set(streamId, quickMode);
@@ -10100,7 +10100,7 @@ function cancelCurrentManagedStream(preservePartialOutput: boolean): void {
   dismissPendingSiteGrants();
   // Grants of a reply whose chat is off screen stay with that reply.
   if (_ctx.currentStreamId) void taskSiteGrants.releaseTask(_ctx.currentStreamId);
-  else if (detachedChatStreams.size === 0) void taskSiteGrants.releaseTask();
+  else void taskSiteGrants.releaseOnScreen();
   const browserRun =
     openComposerBrowserRun() ??
     (_ctx.currentStreamId ? composerBrowserRunForMessage(_ctx.currentStreamId) : null);
@@ -10282,7 +10282,10 @@ function chromeRefusedAccess(origin: string, host: string): BrowserSiteAccess {
   };
 }
 
-const taskSiteGrants = new BrowserTaskSiteGrants();
+const taskSiteGrants = new BrowserTaskSiteGrants(
+  (streamId) =>
+    detachedChatStreams.has(streamId) || composerBrowserRunForMessage(streamId)?.offScreen === true,
+);
 
 async function oneTimeGrantHolds(grantId: string | undefined, origin: string): Promise<boolean> {
   const checked = await chrome.runtime

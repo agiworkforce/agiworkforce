@@ -264,7 +264,10 @@ function harness(activePersistenceEntry?: {
     removeThinking: vi.fn(),
     dismissPendingSiteGrants: vi.fn(),
     replyNeedsUser: vi.fn(() => false),
-    taskSiteGrants: { releaseTask: vi.fn(async () => undefined) },
+    taskSiteGrants: {
+      releaseTask: vi.fn(async () => undefined),
+      releaseOnScreen: vi.fn(async () => undefined),
+    },
     serializeMessageForHistory: (message: SidePanelChatMessage) => ({
       role: message.role,
       content: message.content,

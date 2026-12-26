@@ -66,6 +66,23 @@ describe('browser task site grants', () => {
     expect(release).toHaveBeenCalledOnce();
   });
 
+  it('stays with a reply that goes on off screen, whatever the next chat asks for', async () => {
+    const offScreen = new Set<string>();
+    const pool = new BrowserTaskSiteGrants((streamId) => offScreen.has(streamId));
+    pools.push(pool);
+    const release = vi.fn(async () => undefined);
+    pool.retain(context, { origin, tabId: 7, scope: 'act', release });
+    offScreen.add('stream-a');
+    await pool.releaseOnScreen();
+    const next = { ...context, streamId: 'stream-b', generation: 2 };
+    expect(await pool.get(next, 'https://other.example', 8, 'act')).toBeNull();
+    expect(await pool.get({ ...context, generation: 2 }, origin, 7, 'act')).not.toBeNull();
+    expect(release).not.toHaveBeenCalled();
+    offScreen.clear();
+    await pool.releaseOnScreen();
+    expect(release).toHaveBeenCalledOnce();
+  });
+
   it('ends at its limit when the worker cannot be asked', async () => {
     vi.useFakeTimers();
     const pool = new BrowserTaskSiteGrants();
