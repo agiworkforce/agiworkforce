@@ -1,4 +1,4 @@
-import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 
 const dnsMocks = vi.hoisted(() => ({
   lookup: vi.fn(),
@@ -18,6 +18,7 @@ import {
   pinnedAddressesFor,
   pinnedLookup,
   validateEgressUrl,
+  validateProviderBaseUrl,
   validateUserImageUrl,
   isInternalHostname,
   isDataUrl,
@@ -363,5 +364,55 @@ describe('validateEgressUrl · search provider hosts are derived, not typed in',
       unregisterWebSearchProvider(provider.id);
     }
     expect(() => validateEgressUrl('https://search.test/q')).toThrow(EgressPolicyError);
+  });
+});
+
+describe('validateProviderBaseUrl', () => {
+  const LOCAL_MODEL = 'http://127.0.0.1:4010/v1';
+
+  afterEach(() => vi.unstubAllEnvs());
+
+  it.each(['http://localhost:3000', 'http://127.0.0.1:3000', 'http://[::1]:3000'])(
+    'lets a site at %s use a model on this machine',
+    (site) => {
+      vi.stubEnv('NEXT_PUBLIC_APP_URL', site);
+      expect(() => validateProviderBaseUrl(LOCAL_MODEL)).not.toThrow();
+      expect(() => validateProviderBaseUrl('http://localhost:1234')).not.toThrow();
+    },
+  );
+
+  it.each([
+    'https://agiworkforce.com',
+    'https://localhost.example.com',
+    'https://localhost@example.com',
+    'not an address',
+    '',
+  ])('refuses it to a site at "%s"', (site) => {
+    vi.stubEnv('NEXT_PUBLIC_APP_URL', site);
+    expect(() => validateProviderBaseUrl(LOCAL_MODEL)).toThrow(EgressPolicyError);
+  });
+
+  it('refuses it to a production deployment whose own address says localhost', () => {
+    vi.stubEnv('NEXT_PUBLIC_APP_URL', 'https://localhost');
+    vi.stubEnv('AGI_DEPLOY_ENV', 'production');
+    expect(() => validateProviderBaseUrl(LOCAL_MODEL)).toThrow(EgressPolicyError);
+  });
+
+  it.each([
+    // The runtime refuses this one and falls back to the vendor's address.
+    'http://[::1]:4010/v1',
+    'http://192.168.1.10:4010/v1',
+    'http://169.254.169.254/latest/meta-data',
+    'http://localhost.example.com/v1',
+    'file:///etc/passwd',
+    'not an address',
+  ])('refuses %s to a site on this machine', (address) => {
+    vi.stubEnv('NEXT_PUBLIC_APP_URL', 'http://localhost:3000');
+    expect(() => validateProviderBaseUrl(address)).toThrow(EgressPolicyError);
+  });
+
+  it('keeps accepting a vendor address everywhere', () => {
+    vi.stubEnv('NEXT_PUBLIC_APP_URL', 'https://agiworkforce.com');
+    expect(() => validateProviderBaseUrl('https://api.openai.com/v1')).not.toThrow();
   });
 });
