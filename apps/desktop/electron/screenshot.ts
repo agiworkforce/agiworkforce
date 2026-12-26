@@ -114,13 +114,13 @@ async function attachToChat(
 }
 
 export async function captureWindowToChat(
-  mainWindow: BrowserWindow | null,
+  chatWindow: BrowserWindow | null,
   frontWindowId: () => Promise<number | null>,
 ): Promise<void> {
   if (capturing) return;
   capturing = true;
 
-  const chat = isQuickAskVisible() ? quickAskPanel() : mainWindow;
+  const chat = isQuickAskVisible() ? quickAskPanel() : chatWindow;
   const destination = pasteDestinationOf(chat);
 
   try {
@@ -170,34 +170,50 @@ async function captureDisplay(): Promise<Buffer | null> {
 }
 
 /**
+ * Shows the window again without taking the person out of the app they are in.
+ * macOS shows an inactive window over that app, and `blur` is what puts it at
+ * the back.
+ */
+function giveWindowBack(win: BrowserWindow, wasInFront: boolean): void {
+  if (wasInFront) {
+    win.show();
+    return;
+  }
+  win.showInactive();
+  if (process.platform === 'darwin') win.blur();
+}
+
+/**
  * Takes the area, window or display the person picks and attaches it where they
- * were: Quick Ask when it was open, the main window otherwise.
+ * were: Quick Ask when it was open, the given window otherwise.
  */
 export async function captureToChat(
-  mainWindow: BrowserWindow | null,
+  chatWindow: BrowserWindow | null,
   pick: () => Promise<PickedArea> = pickScreenArea,
 ): Promise<void> {
   if (capturing) return;
   capturing = true;
 
   const fromQuickAsk = isQuickAskVisible();
-  const destination = pasteDestinationOf(fromQuickAsk ? quickAskPanel() : mainWindow);
+  const destination = pasteDestinationOf(fromQuickAsk ? quickAskPanel() : chatWindow);
   let quickAskIsBack = false;
   const backTo = (): BrowserWindow | null => {
-    if (!fromQuickAsk) return mainWindow;
+    if (!fromQuickAsk) return chatWindow;
     quickAskIsBack = true;
     return surfaceQuickAsk();
   };
-  const hidMain = Boolean(
-    !fromQuickAsk && mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible(),
+  const hidChat = Boolean(
+    !fromQuickAsk && chatWindow && !chatWindow.isDestroyed() && chatWindow.isVisible(),
   );
+
+  const wasInFront = BrowserWindow.getFocusedWindow() !== null;
 
   try {
     // Without the permission the picker would show the wallpaper alone; asking
     // for the display is what makes macOS ask the person.
     const blocked = warnIfScreenCaptureBlocked();
     if (fromQuickAsk) hideQuickAsk();
-    if (hidMain) mainWindow?.hide();
+    if (hidChat) chatWindow?.hide();
     await delay(HIDE_SETTLE_MS);
 
     const picked: PickedArea = blocked ? { kind: 'whole-display' } : await pick();
@@ -211,12 +227,18 @@ export async function captureToChat(
     if (png !== null) {
       await attachToChat(backTo(), destination, png);
     }
+    if (picked.kind === 'picture' && picked.replacedCopy) {
+      notify(
+        'What you had copied was replaced',
+        'With Control held, macOS puts the picture on the clipboard, and what was there could not be put back.',
+      );
+    }
   } catch (error) {
     console.error('[screenshot] capture failed:', error);
     notify('Screenshot failed', 'The screen could not be captured.');
   } finally {
-    if (hidMain && mainWindow && !mainWindow.isDestroyed() && !mainWindow.isVisible()) {
-      mainWindow.show();
+    if (hidChat && chatWindow && !chatWindow.isDestroyed() && !chatWindow.isVisible()) {
+      giveWindowBack(chatWindow, wasInFront);
     }
     if (fromQuickAsk && !quickAskIsBack) surfaceQuickAsk();
     capturing = false;

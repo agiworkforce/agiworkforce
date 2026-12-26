@@ -16,7 +16,7 @@ revision: "f51d16e747"
 ---
 # F109-02 Screen and window capture to chat (desktop shortcuts)
 
-On AGI Desktop, one global key lets the person drag an area, click a window or take the whole display, and another captures the app window in front. The picture is attached to the main chat composer, or to Quick Ask when that was open, and the clipboard is left alone. In Chrome, a separate key sends the visible tab to Desktop's chat.
+On AGI Desktop, one global key lets the person drag an area, click a window or take the whole display, and another captures the app window in front. The picture is attached to the chat in the window the person used last, or to Quick Ask when that was open, and the clipboard keeps what they had copied. In Chrome, a separate key sends the visible tab to Desktop's chat.
 
 Area: [109. Optional native and ambient extensions](README.md). Requirement items: [S109.09](../../10-requirements/capabilities/109-optional-native-and-ambient-extensions.md#s10909), [S109.10](../../10-requirements/capabilities/109-optional-native-and-ambient-extensions.md#s10910).
 
@@ -81,9 +81,9 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Journey**
 
 1. Press the key.
-2. Desktop hides Quick Ask or the main window (screen capture only) and waits 300 ms. On macOS the system's own picker opens: drag an area, press Space and click a window, press Return for the whole display, or Escape to cancel (areaPicker.ts). Windows and Linux take the display under the cursor.
+2. Desktop hides Quick Ask or the window used last (screen capture only) and waits 300 ms. On macOS the system's own picker opens: drag an area, press Space and click a window, press Return for the whole display, or Escape to cancel (areaPicker.ts). Windows and Linux take the display under the cursor.
 3. The window the capture began in is shown and focused, the composer is focused and receives the picture as a paste event (screenshot.ts, composerPicture.ts).
-4. The main window is shown again if it was visible before (screenshot.ts:239-241).
+4. After Escape a window that was visible is shown again, behind the other app when that was in front (giveWindowBack in screenshot.ts).
 
 **What the person sees and gets**
 
@@ -106,7 +106,7 @@ From reading the code. Not a test result.
 - Whole-display capture picks the display under the cursor and its matching source (apps/desktop/electron/screenshot.ts:209-215; garnishCore.ts:226-236).
 - A second press during a capture is ignored by a shared 'capturing' flag (screenshot.ts:25,146,191).
 - The paste target is the chat page that was open at press time; if the page changed or is not the trusted product page nothing is pasted (screenshot.ts:59-72,126-134).
-- The clipboard is not used unless the picture could not be attached (screenshot.ts).
+- The clipboard is not used unless the picture could not be attached (screenshot.ts). With Control held, macOS puts the picture there itself; it is attached and what was copied before is put back, or a notification says that it could not be (areaPicker.ts).
 - Chrome path validates a PNG signature on Desktop and hands it to the composer the same way (apps/desktop/electron/browser/bridgeServer.ts; browserHandoff.ts).
 
 **Incomplete**

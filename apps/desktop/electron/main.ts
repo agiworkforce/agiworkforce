@@ -1251,6 +1251,10 @@ function createShellWindow(options: { primary: boolean; route?: string | null })
     if (!win.isDestroyed()) applyZoomLevelToPage(win.webContents, getPreferences().zoomLevel);
   });
 
+  win.on('focus', () => {
+    lastUsedWindowId = win.id;
+  });
+
   win.on('closed', () => {
     screenRetry.release(win.id);
     shellWindows.delete(win.id);
@@ -1560,6 +1564,19 @@ function openFocusedConversationInNewWindow(): void {
 function frontShellWindow(): BrowserWindow | null {
   const focused = BrowserWindow.getFocusedWindow();
   return focused && shellWindows.has(focused.id) ? focused : null;
+}
+
+let lastUsedWindowId: number | null = null;
+
+/**
+ * The window whose chat a capture belongs to: the one in front, and with
+ * another app in front the one the person was in last.
+ */
+function windowInUse(): BrowserWindow | null {
+  const front = frontShellWindow();
+  if (front) return front;
+  const last = lastUsedWindowId === null ? undefined : shellWindows.get(lastUsedWindowId)?.win;
+  return last && !last.isDestroyed() && last.isVisible() ? last : mainWindow;
 }
 
 function setFrontWindowOnTop(onTop: boolean): void {
@@ -2096,8 +2113,9 @@ const garnishHandlers = {
   onNewChat: openNewChat,
   onNewChatWindow: () => void newChatFromShortcut(),
   onQuickAsk: () => toggleQuickAsk(),
-  onScreenshot: () => void captureToChat(mainWindow),
-  onWindowShot: () => void captureWindowToChat(mainWindow, () => frontWindowIdOutside(process.pid)),
+  onScreenshot: () => void captureToChat(windowInUse()),
+  onWindowShot: () =>
+    void captureWindowToChat(windowInUse(), () => frontWindowIdOutside(process.pid)),
   onVoice: () => void dictateFromShortcut(),
   onStopAgents: () => void stopAgentsFromShortcut(),
   onStopAll: () => void confirmStopAll(),

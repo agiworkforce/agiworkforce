@@ -4,9 +4,17 @@ import { mkdtemp, readFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { app, globalShortcut } from 'electron';
+import { keepClipboard, readImagePng } from './runtime/clipboardService';
 
 export type PickedArea =
-  { kind: 'picture'; png: Buffer } | { kind: 'whole-display' } | { kind: 'cancelled' };
+  | {
+      kind: 'picture';
+      png: Buffer;
+      /** The system put the picture where the person's copy was, and that copy is gone. */
+      replacedCopy?: true;
+    }
+  | { kind: 'whole-display' }
+  | { kind: 'cancelled' };
 
 const SCREENCAPTURE = '/usr/sbin/screencapture';
 const WHOLE_DISPLAY_KEY = 'Return';
@@ -20,6 +28,34 @@ async function pictureIn(file: string): Promise<Buffer | null> {
   }
 }
 
+interface Copied {
+  png: Buffer | null;
+  putBack: (() => Promise<void>) | null;
+}
+
+async function copiedBefore(): Promise<Copied> {
+  try {
+    return { png: await readImagePng(), putBack: await keepClipboard() };
+  } catch (error) {
+    console.warn('[screenshot] the clipboard could not be kept:', error);
+    return { png: null, putBack: null };
+  }
+}
+
+/** With Control held, macOS sends the picture to the clipboard and writes no file. */
+async function pictureOnClipboard(before: Copied): Promise<PickedArea> {
+  const png = await readImagePng().catch(() => null);
+  if (png === null || before.png?.equals(png)) return { kind: 'cancelled' };
+  try {
+    if (before.putBack === null) return { kind: 'picture', png, replacedCopy: true };
+    await before.putBack();
+    return { kind: 'picture', png };
+  } catch (error) {
+    console.warn('[screenshot] the clipboard could not be put back:', error);
+    return { kind: 'picture', png, replacedCopy: true };
+  }
+}
+
 /**
  * Lets the person drag an area or, after Space, click a window, with the picker
  * macOS has for it. That picker knows Escape but no key for the whole display,
@@ -29,6 +65,7 @@ async function pictureIn(file: string): Promise<Buffer | null> {
 export async function pickScreenArea(): Promise<PickedArea> {
   if (process.platform !== 'darwin') return { kind: 'whole-display' };
 
+  const before = await copiedBefore();
   const folder = await mkdtemp(path.join(os.tmpdir(), 'agi-capture-'));
   const file = path.join(folder, 'capture.png');
   const picker = spawn(SCREENCAPTURE, ['-i', '-x', file], { stdio: 'ignore' });
@@ -56,7 +93,7 @@ export async function pickScreenArea(): Promise<PickedArea> {
     if (held) globalShortcut.unregister(WHOLE_DISPLAY_KEY);
     if (wholeDisplay || !started) return { kind: 'whole-display' };
     const png = await pictureIn(file);
-    return png === null ? { kind: 'cancelled' } : { kind: 'picture', png };
+    return png === null ? await pictureOnClipboard(before) : { kind: 'picture', png };
   } finally {
     app.off('will-quit', leaveNothing);
     rmSync(folder, { recursive: true, force: true });

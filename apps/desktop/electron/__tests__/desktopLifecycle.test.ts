@@ -326,6 +326,7 @@ vi.mock('../quickAsk', async (importOriginal) => ({
 vi.mock('../screenshot', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   captureToChat: vi.fn(),
+  captureWindowToChat: vi.fn(),
 }));
 vi.mock('../voiceDictation', async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -357,6 +358,7 @@ const startupMoveCalls = [...vi.mocked(electron.app.moveToApplicationsFolder).mo
 const showMessageBox = vi.mocked(electron.dialog.showMessageBox);
 const quit = vi.mocked(electron.app.quit);
 const { installAppMenu } = await import('../appMenu');
+const { captureToChat, captureWindowToChat } = await import('../screenshot');
 
 function emit(event: DeveloperSessionEvent, rootId = 'root-1'): void {
   if (!emitSessionEvent) throw new Error('developer sessions were never configured');
@@ -1570,5 +1572,38 @@ describe('Help > Troubleshooting > Clear Cache and Restart', () => {
     });
     expect(electron.app.relaunch).toHaveBeenCalledTimes(1);
     expect(quit).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the window a capture goes to', () => {
+  it('is the one the person was in, also after they left it for the app to capture', () => {
+    const focusOf = (count: number): void => windowOwnHandlers.get('focus')?.at(count)?.();
+    appHandlers.get('browser-window-focus')?.();
+    const actions = vi.mocked(installAppMenu).mock.calls.at(-1)?.[0];
+    const capture = trayHandlers?.['onScreenshot'] as () => void;
+    const captureWindow = trayHandlers?.['onWindowShot'] as () => void;
+    const first = createdWindows[0];
+
+    const closedBefore = windowOwnHandlers.get('closed')?.length ?? 0;
+    actions?.newWindow();
+    const second = createdWindows.at(-1);
+    expect(second).not.toBe(first);
+    try {
+      focusOf(-1);
+      capture();
+      captureWindow();
+      expect(vi.mocked(captureToChat).mock.calls.at(-1)?.[0]).toBe(second);
+      expect(vi.mocked(captureWindowToChat).mock.calls.at(-1)?.[0]).toBe(second);
+
+      focusOf(0);
+      capture();
+      expect(vi.mocked(captureToChat).mock.calls.at(-1)?.[0]).toBe(first);
+
+      focusOf(-1);
+    } finally {
+      for (const close of windowOwnHandlers.get('closed')?.slice(closedBefore) ?? []) close();
+    }
+    capture();
+    expect(vi.mocked(captureToChat).mock.calls.at(-1)?.[0]).toBe(first);
   });
 });

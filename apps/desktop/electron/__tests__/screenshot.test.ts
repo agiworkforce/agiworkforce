@@ -21,7 +21,10 @@ const surfaceQuickAsk = vi.fn(() => {
   return quickAsk;
 });
 
+let focusedWindow: unknown = null;
+
 vi.mock('electron', () => ({
+  BrowserWindow: { getFocusedWindow: () => focusedWindow },
   clipboard: {
     clear: () => clipboardWrites.push('cleared'),
     writeText: async () => clipboardWrites.push('text'),
@@ -86,9 +89,14 @@ function chatWindow(page: { url: string; id?: number; takes?: boolean } = { url:
     show: vi.fn(() => {
       visible = true;
     }),
+    showInactive: vi.fn(() => {
+      visible = true;
+    }),
+    blur: vi.fn(),
     focus: vi.fn(),
     hide: vi.fn(() => {
       visible = false;
+      if (focusedWindow === win) focusedWindow = null;
     }),
     webContents: {
       id: page.id ?? 1,
@@ -104,7 +112,8 @@ function chatWindow(page: { url: string; id?: number; takes?: boolean } = { url:
       },
     },
   };
-  return { win: win as unknown as BrowserWindow, pictures, hide: win.hide, show: win.show };
+  const { hide, show, showInactive, blur } = win;
+  return { win: win as unknown as BrowserWindow, pictures, hide, show, showInactive, blur };
 }
 
 const pick = (picked: PickedArea) => async () => picked;
@@ -117,6 +126,7 @@ beforeEach(() => {
   surfaceQuickAsk.mockClear();
   screenAvailable = true;
   permission = 'granted';
+  focusedWindow = null;
   quickAsk = null;
   quickAskVisible = false;
   composerFocused.mockReset().mockResolvedValue(true);
@@ -138,12 +148,22 @@ describe('what is captured', () => {
 
   it('attaches nothing and says nothing after Escape, and brings the window back', async () => {
     const { win, pictures, hide, show } = chatWindow();
+    focusedWindow = win;
     await captureToChat(win, pick({ kind: 'cancelled' }));
     expect(pictures).toEqual([]);
     expect(notifications).toEqual([]);
     expect(clipboardWrites).toEqual([]);
     expect(hide).toHaveBeenCalled();
     expect(show).toHaveBeenCalled();
+  });
+
+  it('gives the window back behind the app the person was in after Escape', async () => {
+    const { win, show, showInactive, blur } = chatWindow();
+    await captureToChat(win, pick({ kind: 'cancelled' }));
+    expect(win.isVisible()).toBe(true);
+    expect(show).not.toHaveBeenCalled();
+    expect(showInactive).toHaveBeenCalledTimes(1);
+    expect(blur).toHaveBeenCalledTimes(process.platform === 'darwin' ? 1 : 0);
   });
 
   it.runIf(process.platform === 'darwin')(
@@ -224,6 +244,15 @@ describe('what the person had copied', () => {
     await captureToChat(chatWindow({ url: CHAT_URL, takes: false }).win, area);
     expect(clipboardWrites).toEqual([AREA.toString()]);
     expect(notifications.at(-1)?.title).toMatch(/copied to clipboard/i);
+  });
+
+  it('is not lost without a word', async () => {
+    const { win, pictures } = chatWindow();
+    await captureToChat(win, pick({ kind: 'picture', png: AREA, replacedCopy: true }));
+    expect(pictures).toEqual([AREA.toString()]);
+    expect(notifications).toEqual([
+      expect.objectContaining({ title: 'What you had copied was replaced' }),
+    ]);
   });
 
   it('is left alone when there was no screen to capture or the capture failed', async () => {

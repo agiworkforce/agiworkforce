@@ -193,9 +193,10 @@ picture saved from the pane goes through the same save question as a download a 
 Screenshot to Chat runs the area picker of macOS (`electron/areaPicker.ts`): drag an area, Space for a
 window, Escape to cancel, and Return, which the shell holds only while the picker is open, for the
 whole display. Other systems take the display under the pointer. The picture goes to Quick Ask when
-the capture began there, otherwise to the main window, as a paste event the composer handles
-(`electron/composerPicture.ts`), so the clipboard keeps what the person copied. Only a picture that
-could not be attached goes to the clipboard, and a notification says so.
+the capture began there, otherwise to the window the person used last, as a paste event the composer
+handles (`electron/composerPicture.ts`), so the clipboard keeps what the person copied. With Control
+held, macOS puts the picture on the clipboard itself; the shell attaches it and puts the earlier copy
+back. Only a picture that could not be attached stays on the clipboard, and a notification says so.
 
 The chats and tasks of the hosted page run on our servers, so only the page can stop them. Each page
 tells the shell which it has working, and which of those use this computer (`setRunningTurns`), when

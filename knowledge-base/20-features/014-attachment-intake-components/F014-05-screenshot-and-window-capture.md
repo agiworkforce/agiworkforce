@@ -100,10 +100,10 @@ From reading the code. Not a test result.
 
 **Working in the code**
 
-- Desktop screen capture: hides Quick Ask or the main window, waits 300 ms, and attaches only into the same trusted page and conversation. On macOS the system's own picker opens: drag an area, press Space and click a window, press Return for the whole display, or Escape to cancel (areaPicker.ts). Windows and Linux take the display under the cursor.
+- Desktop screen capture: hides Quick Ask or the window used last, waits 300 ms, and attaches only into the same trusted page and conversation. On macOS the system's own picker opens: drag an area, press Space and click a window, press Return for the whole display, or Escape to cancel (areaPicker.ts). Windows and Linux take the display under the cursor.
 - Desktop window capture: front window of another app via desktopCapturer type window (screenshot.ts:142-188; main.ts:1938).
 - One capture at a time (screenshot.ts:146).
-- The clipboard is written only when the picture could not be attached, and a notification says so (screenshot.ts).
+- The clipboard is written only when the picture could not be attached, and a notification says so (screenshot.ts). With Control held, macOS writes the picture there itself; it is attached and the earlier copy is put back, or a notification says that it could not be (areaPicker.ts).
 - Chrome: CAPTURE_SCREENSHOT message to the background, captureVisibleTab, tab-change checks, then admitted as 'Screenshot' (background.ts:5610-5670; side_panel.ts:14640-14660).
 
 **Incomplete**
@@ -172,7 +172,7 @@ From reading the code. Not a test result.
 
 | Step | Runs on | Source |
 |---|---|---|
-| Shortcut, menu or tray fires captureToChat; it records the destination (the trusted product page of Quick Ask when open, else of the main window). | device | screenshot.ts |
+| Shortcut, menu or tray fires captureToChat; it records the destination (the trusted product page of Quick Ask when open, else of the window used last). | device | screenshot.ts |
 | App windows hide, 300 ms pass, the person picks an area, a window or the whole display on macOS; elsewhere the display near the cursor is captured. | device | areaPicker.ts; screenshot.ts |
 | The window is shown and focused; the composer is focused and receives a paste event that carries the PNG, which runs normal attachment admission. | device | composerPicture.ts; ChatComposerNew.tsx |
 | When the composer did not take it, the PNG goes to the clipboard and a notification says so. | device | screenshot.ts |

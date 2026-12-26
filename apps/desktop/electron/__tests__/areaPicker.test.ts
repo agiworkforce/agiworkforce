@@ -25,8 +25,40 @@ vi.mock('node:child_process', async (importOriginal) => ({
 
 const held = new Map<string, () => void>();
 const app = new EventEmitter();
+/** What the clipboard holds, by type; the system's picker writes here when Control is held. */
+let copied: Record<string, string> = {};
+let copiedCanBeRead = true;
+const written = vi.fn();
 vi.mock('electron', () => ({
   app,
+  clipboard: {
+    read: async () => {
+      if (!copiedCanBeRead) throw new Error('the clipboard is busy');
+      const held = { ...copied };
+      return Object.keys(held).length === 0
+        ? []
+        : [
+            {
+              types: Object.keys(held),
+              getType: async (type: string) => new Blob([copied[type] ?? 'gone'], { type }),
+            },
+          ];
+    },
+    clear: () => {
+      copied = {};
+    },
+    write: async (items: { parts: Record<string, Blob> }[]) => {
+      written();
+      copied = {};
+      for (const [type, blob] of Object.entries(items[0]?.parts ?? {})) {
+        copied[type] = await blob.text();
+      }
+    },
+  },
+  ClipboardItem: class {
+    constructor(readonly parts: Record<string, Blob>) {}
+  },
+  nativeImage: {},
   globalShortcut: {
     register: (key: string, run: () => void) => {
       held.set(key, run);
@@ -52,6 +84,9 @@ beforeEach(() => {
   spawn.mockClear();
   held.clear();
   file = '';
+  copied = {};
+  copiedCanBeRead = true;
+  written.mockClear();
   runOn('darwin');
 });
 
@@ -77,6 +112,46 @@ describe('picking what to capture', () => {
     await opened();
     picker.emit('close', 1);
     await expect(picked).resolves.toEqual({ kind: 'cancelled' });
+  });
+
+  it.each([
+    ['text and a picture', { 'text/plain': 'my words', 'image/png': 'my picture' }],
+    ['files', { 'text/uri-list': 'file:///tmp/report.pdf' }],
+    ['nothing', {}],
+  ])(
+    'attaches what Control sent to the clipboard, and puts back a copy of %s',
+    async (_name, before) => {
+      copied = { ...before };
+      const picked = pickScreenArea();
+      await opened();
+      copied = { 'image/png': 'area' };
+      picker.emit('close', 0);
+      await expect(picked).resolves.toEqual({ kind: 'picture', png: Buffer.from('area') });
+      expect(copied).toEqual(before);
+    },
+  );
+
+  it('says when what the person had copied could not be put back', async () => {
+    copiedCanBeRead = false;
+    const picked = pickScreenArea();
+    await opened();
+    copiedCanBeRead = true;
+    copied = { 'image/png': 'area' };
+    picker.emit('close', 0);
+    await expect(picked).resolves.toEqual({
+      kind: 'picture',
+      png: Buffer.from('area'),
+      replacedCopy: true,
+    });
+  });
+
+  it('leaves a copied picture alone after Escape', async () => {
+    copied = { 'image/png': 'my picture' };
+    const picked = pickScreenArea();
+    await opened();
+    picker.emit('close', 1);
+    await expect(picked).resolves.toEqual({ kind: 'cancelled' });
+    expect(written).not.toHaveBeenCalled();
   });
 
   it('ends the picker for the whole display on Return', async () => {
