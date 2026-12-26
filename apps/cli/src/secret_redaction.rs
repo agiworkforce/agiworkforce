@@ -16,6 +16,11 @@ use std::sync::OnceLock;
 enum Value {
     Assigned(usize),
     FlagArgument(usize),
+    /// A field whose name says what it holds, such as `DB_PASSWORD`: the groups
+    /// of its name, of what stands between the two, and of the value.
+    Compound(usize, usize, usize),
+    /// Lines that may be a key that was cut.
+    KeyLines,
 }
 
 struct Rule {
@@ -24,8 +29,18 @@ struct Rule {
     value: Option<Value>,
 }
 
-const PRIVATE_KEY_MARKER: &str = r"(?:(?:RSA|EC|DSA|OPENSSH|ENCRYPTED) )?PRIVATE KEY-----";
-const KEY_LINE: &str = r"[^\n]*[A-Za-z0-9+/]{40}[^\n]*";
+const PRIVATE_KEY_MARKER: &str =
+    r"(?:(?:RSA|EC|DSA|OPENSSH|ENCRYPTED|PGP) )?PRIVATE KEY(?: BLOCK)?-----";
+/// What a diff, a log, a search or a numbered listing puts in front of a line.
+const LINE_PREFIX: &str = r#"(?:[^\n=]{0,60}[ \t|:>\]-])?[-+]?["'`]?"#;
+/// How a line ends when it is a string in source code, or nothing.
+const LINE_SUFFIX: &str = r#"(?:\\[nr])*["'`]?,?(?:[ \t]*[+\\])?[ \t\r]*"#;
+/// What stands between the marker and the first line of a key.
+const KEY_HEADER_LINE: &str = r"(?:[^\n]{0,60}(?:Proc-Type|DEK-Info|Version|Comment):[^\n]*|(?:[^\n=]{0,60}[|:>]|[ \t]*[0-9]{1,6}\t)?[ \t\r]*)";
+/// A key with its line breaks written out, as in a JSON file, or lost.
+const KEY_ON_ONE_LINE: &str = r"[A-Za-z0-9+/]{40}(?:\\+[nr]|[A-Za-z0-9+/= \t])*";
+const KEY_HEADERS_ON_ONE_LINE: &str =
+    r"(?:\\+[nr]|[ \t])*(?:(?:Proc-Type|DEK-Info):[^\\\n]{0,200}(?:\\+[nr])+){0,2}";
 
 fn rule(pattern: &str, replacement: &'static str, value: Option<Value>) -> Rule {
     Rule {
@@ -38,6 +53,8 @@ fn rule(pattern: &str, replacement: &'static str, value: Option<Value>) -> Rule 
 fn value_patterns() -> &'static Vec<Rule> {
     static PATTERNS: OnceLock<Vec<Rule>> = OnceLock::new();
     PATTERNS.get_or_init(|| {
+        let key_line = format!("{LINE_PREFIX}[A-Za-z0-9+/]{{40,}}={{0,2}}{LINE_SUFFIX}");
+        let short_key_line = format!("[A-Za-z0-9+/]{{1,80}}={{0,2}}{LINE_SUFFIX}");
         vec![
             // Specific vendor formats must run before generic named/bearer rules.
             rule(
@@ -119,6 +136,22 @@ fn value_patterns() -> &'static Vec<Rule> {
                 "$1=[REDACTED]",
                 Some(Value::Assigned(2)),
             ),
+            rule(
+                r#"(?i)(^|[^a-z0-9_-])([a-z0-9]+(?:[_-][a-z0-9]+)*[_-](?:password|passwd|pwd|passphrase|credential|secret|token|key)s?)(["']?[ \t]*[=:][ \t]*["']?)([^\s,'"}]{8,})"#,
+                "$1$2$3[REDACTED]",
+                Some(Value::Compound(2, 3, 4)),
+            ),
+            rule(r"\bnpm_[A-Za-z0-9]{30,}", "[REDACTED_NPM_TOKEN]", None),
+            rule(
+                r"\bglpat-[A-Za-z0-9_.-]{20,}",
+                "[REDACTED_GITLAB_TOKEN]",
+                None,
+            ),
+            rule(
+                r"\bwhsec_[A-Za-z0-9+/=_-]{16,}",
+                "[REDACTED_WEBHOOK_SECRET]",
+                None,
+            ),
             // Any scheme, so a `git remote`/`git push` URL carrying userinfo is
             // redacted the same way a database URL is.
             rule(
@@ -139,17 +172,17 @@ fn value_patterns() -> &'static Vec<Rule> {
             // it is code that names one, and stays.
             rule(
                 &format!(
-                    r"(?m)(?:(?:^{KEY_LINE}\n)+(?:^[^\n]*\n)?[^\n]*|^[ \t]*[A-Za-z0-9+/=]+[ \t\r]*\n[ \t]*|^{KEY_LINE})-----END {PRIVATE_KEY_MARKER}"
+                    r"(?m)(?:(?:^{key_line}\n)+(?:^{LINE_PREFIX}{short_key_line}\n)?{LINE_PREFIX}|^[ \t]*[A-Za-z0-9+/=]+[ \t\r]*\n[ \t]*|(?:[A-Za-z0-9+/=]{{1,39}}\\+n)?{KEY_ON_ONE_LINE})-----END {PRIVATE_KEY_MARKER}"
                 ),
                 "[REDACTED_PRIVATE_KEY]",
-                None,
+                Some(Value::KeyLines),
             ),
             rule(
                 &format!(
-                    r"(?m)-----BEGIN {PRIVATE_KEY_MARKER}(?:{KEY_LINE}|[^\n]*(?:\n(?:(?:Proc-Type|DEK-Info):[^\n]*|[ \t\r]*))*\n{KEY_LINE})(?:\n{KEY_LINE})*(?:\n[ \t]*[A-Za-z0-9+/=]+[ \t\r]*$)?"
+                    r#"(?m)-----BEGIN {PRIVATE_KEY_MARKER}(?:{KEY_HEADERS_ON_ONE_LINE}{KEY_ON_ONE_LINE}|{LINE_SUFFIX}(?:\n{KEY_HEADER_LINE}){{0,6}}\n{key_line}$)(?:\n{key_line}$)*(?:\n[ \t]*(?:[0-9]{{1,6}}\t)?[-+]?["'`]?{short_key_line}$)?"#
                 ),
                 "[REDACTED_PRIVATE_KEY]",
-                None,
+                Some(Value::KeyLines),
             ),
         ]
     })
@@ -174,9 +207,10 @@ fn is_code_reference(value: &str) -> bool {
         && value.split('.').all(|segment| {
             !segment.is_empty() && segment.chars().all(|c| c.is_ascii_alphabetic() || c == '_')
         });
-    let constant_name = value.contains('_')
-        && value.starts_with(|c: char| c.is_ascii_uppercase())
-        && value
+    let constant = value.strip_suffix('=').unwrap_or(value);
+    let constant_name = constant.contains('_')
+        && constant.starts_with(|c: char| c.is_ascii_uppercase())
+        && constant
             .chars()
             .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_');
     value.starts_with('$')
@@ -185,6 +219,95 @@ fn is_code_reference(value: &str) -> bool {
         || value.contains("->")
         || identifier_path
         || constant_name
+}
+
+/// Names of keys that open nothing.
+const HARMLESS_KEYS: &[&str] = &[
+    "public",
+    "publishable",
+    "idempotency",
+    "partition",
+    "primary",
+    "foreign",
+    "composite",
+    "sort",
+    "row",
+    "object",
+    "cache",
+    "shard",
+    "group",
+    "index",
+    "locale",
+    "translation",
+    "column",
+    "query",
+    "search",
+    "route",
+    "storage",
+    "bucket",
+    "blob",
+    "map",
+    "dedup",
+    "dedupe",
+];
+
+const KNOWN_CREDENTIAL_NAMES: &[&str] = &[
+    "api_key",
+    "apikey",
+    "secret_key",
+    "access_key",
+    "access_token",
+    "auth_token",
+    "session_token",
+];
+
+fn is_plain_words(value: &str) -> bool {
+    let value = value.strip_prefix(&['*', '&'][..]).unwrap_or(value);
+    value.split(&['-', '_', '.', ':', '/'][..]).all(|word| {
+        let digits = word.strip_prefix('v').unwrap_or(word);
+        word.chars().all(|c| c.is_ascii_alphabetic())
+            || ((1..=3).contains(&digits.len()) && digits.chars().all(|c| c.is_ascii_digit()))
+    })
+}
+
+/// Whether `value` under a compound name is no secret: the key opens nothing,
+/// the value is a count, or it is plain words where the line is code, as in
+/// `refresh_token = current_token` or `const DRAFT_KEY = "agi-draft:v1"`. In the
+/// way a shell lists its environment, `DB_PASSWORD=correcthorse` is a secret.
+fn is_ordinary_under_compound_name(name: &str, between: &str, value: &str) -> bool {
+    let is_shell_name = !name.contains(|c: char| c.is_ascii_lowercase());
+    let name = name.to_ascii_lowercase().replace('-', "_");
+    let is_plural = name.ends_with('s');
+    let singular = name.strip_suffix('s').unwrap_or(&name);
+    let of_key = singular.strip_suffix("_key");
+    if of_key.is_some_and(|of| HARMLESS_KEYS.contains(&of.rsplit('_').next().unwrap_or(of))) {
+        return true;
+    }
+    if KNOWN_CREDENTIAL_NAMES
+        .iter()
+        .any(|known| name.ends_with(known))
+    {
+        return false;
+    }
+    if value.chars().all(|c| c.is_ascii_digit() || c == '_') {
+        return is_plural;
+    }
+    let is_shell_variable = is_shell_name && (between == "=" || of_key.is_none());
+    !is_shell_variable && is_plain_words(value)
+}
+
+/// The lines of a key hold capitals, small letters and digits together. A path
+/// or a checksum of the same length does not.
+fn are_key_lines(text: &str) -> bool {
+    let long: Vec<&str> = text
+        .split(|c: char| !(c.is_ascii_alphanumeric() || c == '+' || c == '/'))
+        .filter(|run| run.len() >= 40)
+        .collect();
+    let any = |is: fn(&char) -> bool| long.iter().any(|run| run.chars().any(|c| is(&c)));
+    long.is_empty()
+        || (any(char::is_ascii_uppercase)
+            && any(char::is_ascii_lowercase)
+            && any(char::is_ascii_digit))
 }
 
 fn kept_as_written(value: Value, captures: &regex::Captures<'_>) -> bool {
@@ -201,12 +324,23 @@ fn kept_as_written(value: Value, captures: &regex::Captures<'_>) -> bool {
                     .chars()
                     .all(|c| c.is_ascii_digit() || c == ':' || c == '.')
         }),
+        Value::Compound(name, between, value) => {
+            let found = captures[value].trim_end_matches(';');
+            found.len() < 8
+                || found.starts_with(':')
+                || is_code_reference(found)
+                || is_ordinary_under_compound_name(&captures[name], &captures[between], found)
+        }
+        Value::KeyLines => !are_key_lines(&captures[0]),
     }
 }
 
 fn apply(input: &str, rules: &[Rule]) -> String {
     let mut redacted = input.to_string();
     for rule in rules {
+        if matches!(rule.value, Some(Value::KeyLines)) && !redacted.contains("PRIVATE KEY") {
+            continue;
+        }
         redacted = match rule.value {
             None => rule
                 .pattern
@@ -403,12 +537,71 @@ mod tests {
         }
     }
 
+    /// The samples the extension's own redaction is tested with too, so what the
+    /// agent reads and what a person attaches lose the same secrets.
+    fn shared_samples(of: &str) -> Vec<(String, String, Vec<String>)> {
+        let samples: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../packages/platform/utils/src/__fixtures__/secret-samples.json"
+        ))
+        .expect("shared samples");
+        let joined = |parts: &serde_json::Value| {
+            parts
+                .as_array()
+                .expect("parts")
+                .iter()
+                .map(|part| part.as_str().expect("part"))
+                .collect::<String>()
+        };
+        samples[of]
+            .as_array()
+            .expect("samples")
+            .iter()
+            .map(|sample| {
+                (
+                    sample["name"].as_str().expect("name").to_string(),
+                    joined(&sample["text"]),
+                    sample["secrets"]
+                        .as_array()
+                        .map(|secrets| secrets.iter().map(joined).collect())
+                        .unwrap_or_default(),
+                )
+            })
+            .collect()
+    }
+
+    #[test]
+    fn shared_secret_samples_lose_their_secrets() {
+        let survived: Vec<String> = shared_samples("removed")
+            .into_iter()
+            .filter_map(|(name, text, secrets)| {
+                let redacted = redact_tool_output(&text);
+                secrets
+                    .iter()
+                    .any(|secret| redacted.contains(secret))
+                    .then(|| format!("{name}: {redacted}"))
+            })
+            .collect();
+        assert!(survived.is_empty(), "{survived:#?}");
+    }
+
+    #[test]
+    fn shared_ordinary_samples_stay_as_they_are() {
+        let changed: Vec<String> = shared_samples("kept")
+            .into_iter()
+            .filter_map(|(name, text, _)| {
+                let redacted = redact_tool_output(&text);
+                (redacted != text).then(|| format!("{name}: {redacted}"))
+            })
+            .collect();
+        assert!(changed.is_empty(), "{changed:#?}");
+    }
+
     fn marker(side: &str, kind: &str) -> String {
         format!("-----{side} {kind}PRIVATE KEY-----")
     }
 
     fn key_lines(count: usize, last: &str) -> String {
-        let mut lines: Vec<String> = (0..count).map(|n| format!("{n:04}").repeat(16)).collect();
+        let mut lines: Vec<String> = (0..count).map(|n| format!("{n}aB+").repeat(16)).collect();
         lines.push(last.to_string());
         lines.join("\n")
     }

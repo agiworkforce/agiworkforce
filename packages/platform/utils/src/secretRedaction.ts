@@ -449,9 +449,11 @@ function namesCredential(name: string): boolean {
     .toLowerCase()
     .split(/[_-]+/)
     .filter((word) => word !== '');
-  const last = words.at(-1) ?? '';
+  const last = words[words.length - 1] ?? '';
   if (CREDENTIAL_WORDS.test(last) || last === 'apikey') return true;
-  return /^keys?$/.test(last) && words.length > 1 && !HARMLESS_KEYS.test(words.at(-2) ?? '');
+  return (
+    /^keys?$/.test(last) && words.length > 1 && !HARMLESS_KEYS.test(words[words.length - 2] ?? '')
+  );
 }
 
 /** The value is an expression of source code or a shell, not the secret itself. */
