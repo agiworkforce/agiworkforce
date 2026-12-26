@@ -1271,6 +1271,7 @@ impl CliDeveloperSessionHost {
             require_shell_approval: true,
             reasoning_effort_ladder: true,
             mcp_set_enabled: true,
+            cloud_project_instructions: true,
         }
     }
 
@@ -11465,6 +11466,7 @@ mod tests {
         let host = boundary_host(workspace.path(), store.path());
         assert!(host.capabilities().reasoning_effort_ladder);
         assert!(host.capabilities().mcp_set_enabled);
+        assert!(host.capabilities().cloud_project_instructions);
     }
 
     #[test]

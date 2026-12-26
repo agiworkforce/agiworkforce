@@ -621,6 +621,7 @@ fn capabilities() -> AppServerCapabilities {
         require_shell_approval: false,
         reasoning_effort_ladder: false,
         mcp_set_enabled: false,
+        cloud_project_instructions: false,
     }
 }
 
