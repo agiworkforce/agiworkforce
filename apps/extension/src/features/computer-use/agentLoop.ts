@@ -219,8 +219,8 @@ export interface AgentLoopOptions {
    * approvals other runs or the in-page assistant read.
    */
   frameApprovedForRun?: (origin: string) => boolean;
-  /** The one-time site grants this run holds: another run's never let this one onto a site. */
-  heldSiteGrants?: () => readonly string[] | undefined;
+  /** The task this run belongs to: a site allowed for another task never lets this one onto it. */
+  siteTask?: string;
   /** The hand-back the user asked for between steps, when there is one. */
   pendingTakeover?: () => Promise<void> | null;
   isTakenOver?: () => boolean;
@@ -1313,9 +1313,7 @@ async function executeTool(
       const actualUrl = await runOwnedOperation(options, () => getTabUrl(tabId));
       if (actualUrl) {
         try {
-          await assertDestinationAllowlisted(actualUrl, {
-            heldGrants: options.heldSiteGrants?.(),
-          });
+          await assertDestinationAllowlisted(actualUrl, { task: options.siteTask });
         } catch {
           throw new NavigationOffAllowlistError(
             `Post-navigate check: tab landed on "${actualUrl}" which is not on the site allowlist. ` +
@@ -1386,7 +1384,7 @@ async function executeTool(
           ...(options.askAboutDownload ? { ask: options.askAboutDownload } : {}),
           signal: options.signal,
           assertCurrent: () => assertRunOwnership(options),
-          run: { heldGrants: options.heldSiteGrants?.() },
+          run: { task: options.siteTask },
         }),
       );
       const record = await runOwnedOperation(options, () =>
@@ -1737,7 +1735,7 @@ export async function runAgentLoop(
         : undefined,
       options.admitFrame,
       options.frameApprovedForRun,
-      options.heldSiteGrants,
+      options.siteTask,
     );
   let registration = registerTab(drivenTabId);
   let releaseBetweenSteps = setPageDialogResponder(

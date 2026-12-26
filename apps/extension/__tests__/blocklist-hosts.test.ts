@@ -324,27 +324,27 @@ describe('MEDIUM 2: a block reaches the allowlist-only gate', () => {
     expect(question).toContain('urlBlockedBy(origin, userBlocklistCache)');
     expect(question.indexOf('urlBlockedBy')).toBeLessThan(question.indexOf('evaluateSitePolicy'));
     const changed = worker.slice(worker.indexOf('USER_SITE_BLOCKLIST_STORAGE_KEY]) return;'));
-    expect(changed).toContain('removeOneTimeGrantsWhere');
+    expect(changed).toContain('taskSiteGrants.endSites(');
   });
 
   it('drops a live one-time grant under a blocked host', async () => {
-    const { addOneTimeSiteGrant, hasOneTimeSiteGrant, removeOneTimeGrantsWhere } =
-      await import('../src/features/computer-use/oneTimeSiteGrants');
-    const granted = addOneTimeSiteGrant(
-      `site_once_${crypto.randomUUID()}`,
-      'http://www.blocked.com:8765',
-      false,
-    );
-    const other = addOneTimeSiteGrant(
-      `site_once_${crypto.randomUUID()}`,
-      'https://fine.example',
-      false,
-    );
-    removeOneTimeGrantsWhere((origin) => urlBlockedBy(origin, ['blocked.com']));
-    expect(hasOneTimeSiteGrant('http://www.blocked.com:8765')).toBe(false);
-    expect(hasOneTimeSiteGrant('https://fine.example')).toBe(true);
-    expect(granted).not.toBeNull();
-    expect(other).not.toBeNull();
+    const { TaskSiteGrants } = await import('../src/features/computer-use/taskSiteGrants');
+    const grants = new TaskSiteGrants();
+    const give = (origin: string) =>
+      grants.give({
+        grantId: `site_once_${crypto.randomUUID()}`,
+        task: 'reply-a',
+        panelId: 'panel-a',
+        origin,
+        tabId: 1,
+        use: 'act',
+      });
+    expect(give('http://www.blocked.com:8765')).not.toBeNull();
+    expect(give('https://fine.example')).not.toBeNull();
+    await grants.endSites((origin) => urlBlockedBy(origin, ['blocked.com']));
+    expect(grants.covers('reply-a', 'http://www.blocked.com:8765')).toBe(false);
+    expect(grants.covers('reply-a', 'https://fine.example')).toBe(true);
+    await grants.endAll();
   });
 });
 

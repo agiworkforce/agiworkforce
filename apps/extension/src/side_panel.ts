@@ -104,7 +104,6 @@ import {
   shouldOfferOtherTabs,
   type OtherTabCandidate,
 } from './features/side-panel/otherTabs';
-import { BrowserTaskSiteGrants } from './features/computer-use/taskSiteGrants';
 import { EditableRewriteController } from './features/side-panel/editableRewrite';
 import {
   parseEditableSelectionTarget,
@@ -2144,7 +2143,7 @@ function advanceConversationGeneration(): void {
   composerVoiceInput?.reset();
   resetReadAloud();
   clearVoiceInputComposerNotice();
-  void taskSiteGrants.releaseOnScreen();
+  endSitesOfEndedReplies();
   cancelComposerImageIntake();
   dismissReadQuestion?.();
   renderMemoryNotice(null);
@@ -8070,11 +8069,7 @@ async function capturePageContextWithSiteAccess(
   if (access.status !== 'granted') {
     return { ok: false, reason: access.reason ?? PAGE_CONTEXT_DENIED_REASON };
   }
-  try {
-    return await capturePageContext(undefined, MAX_PAGE_TEXT_CHARACTERS, gate);
-  } finally {
-    await access.release?.();
-  }
+  return capturePageContext(undefined, MAX_PAGE_TEXT_CHARACTERS, gate);
 }
 
 async function readTabText(
@@ -8621,13 +8616,13 @@ function beginManagedStream(quickMode: boolean): string {
   const owner = _ctx.managedCloudOwner;
   if (!owner) throw new Error('Managed Cloud authority is unavailable.');
   const streamId = `stream-${crypto.randomUUID()}`;
-  void taskSiteGrants.releaseOnScreen();
   ownerByStreamId.set(streamId, { ...owner });
   pendingManagedAdmissions.add(streamId);
   quickModeByStreamId.set(streamId, quickMode);
   assistantCloudIdByStreamId.set(streamId, crypto.randomUUID());
   streamStartedAtById.set(streamId, Date.now());
   _ctx.currentStreamId = streamId;
+  endSitesOfEndedReplies();
   _ctx.isStreaming = true;
   startManagedChatKeepalive();
   updateSendButton();
@@ -9400,7 +9395,7 @@ function finishDetachedChatStream(streamId: string): void {
   if (!detached) return;
   detachedChatStreams.delete(streamId);
   dismissPendingSiteGrants(streamId);
-  void taskSiteGrants.releaseTask(streamId);
+  endTaskSites(streamId);
   browserTaskStatusChanged();
 }
 
@@ -9597,12 +9592,18 @@ function noteComposerBrowserActivity(run: ComposerBrowserRun): void {
 /** Stops one task by its own run id; every other task keeps going. */
 function cancelComposerBrowserTask(
   run: ComposerBrowserRun,
-  reason: 'user_stopped' | 'user_cleared' = 'user_stopped',
+  reason: 'user_stopped' | 'user_cleared' | 'task_silent' = 'user_stopped',
 ): void {
   if (!liveComposerBrowserRun(run) || run.cancelling) return;
   run.cancelling = true;
+  const silent = reason === 'task_silent' ? describeCancellationReason(reason) : null;
   if (!run.startSent) {
-    finishComposerBrowserTask(run, 'Browser task stopped before it started.', false, 'stopped');
+    finishComposerBrowserTask(
+      run,
+      silent ?? 'Browser task stopped before it started.',
+      false,
+      'stopped',
+    );
     return;
   }
   void (async () => {
@@ -9621,7 +9622,7 @@ function cancelComposerBrowserTask(
     }
     if (!liveComposerBrowserRun(run)) return;
     if (response?.success === true && response.running !== true) {
-      finishComposerBrowserTask(run, 'Browser task stopped.', false, 'stopped');
+      finishComposerBrowserTask(run, silent ?? 'Browser task stopped.', false, 'stopped');
     } else {
       run.cancelling = false;
       run.controls.setError(
@@ -9976,6 +9977,7 @@ function noteComposerRunQueued(run: ComposerBrowserRun, position: number): void 
 function noteComposerRunLeftQueue(run: ComposerBrowserRun): void {
   if (run.queuePosition === null) return;
   run.queuePosition = null;
+  run.reportedAt = Date.now();
   browserTaskStatusChanged();
   run.controls.setQueued(null);
   recordComposerRunActivity(run, [
@@ -10098,9 +10100,6 @@ function applyComposerBrowserMessage(message: Record<string, unknown>): void {
 
 function cancelCurrentManagedStream(preservePartialOutput: boolean): void {
   dismissPendingSiteGrants();
-  // Grants of a reply whose chat is off screen stay with that reply.
-  if (_ctx.currentStreamId) void taskSiteGrants.releaseTask(_ctx.currentStreamId);
-  else void taskSiteGrants.releaseOnScreen();
   const browserRun =
     openComposerBrowserRun() ??
     (_ctx.currentStreamId ? composerBrowserRunForMessage(_ctx.currentStreamId) : null);
@@ -10121,6 +10120,8 @@ function cancelCurrentManagedStream(preservePartialOutput: boolean): void {
   }
   const streamId = _ctx.currentStreamId;
   if (!streamId) return;
+  // After its browser task, so the task says it was stopped and not that its permission ended.
+  endTaskSites(streamId);
   const stopped = _ctx.messages.find((message) => message.id === streamId);
   const owner = _ctx.managedCloudOwner;
   const generation = _ctx.conversationGeneration;
@@ -10267,8 +10268,6 @@ interface BrowserSiteAccess {
   reason?: string;
   /** The short line for the activity list, when `reason` is too long for a row. */
   summary?: string;
-  release?: () => Promise<void>;
-  grantId?: string;
   /** Unavailable only for want of the one approval to work on websites, or Chrome limiting it. */
   gap?: 'not-approved' | 'chrome-limited';
 }
@@ -10282,16 +10281,35 @@ function chromeRefusedAccess(origin: string, host: string): BrowserSiteAccess {
   };
 }
 
-const taskSiteGrants = new BrowserTaskSiteGrants(
-  (streamId) =>
-    detachedChatStreams.has(streamId) || composerBrowserRunForMessage(streamId)?.offScreen === true,
-);
+/**
+ * The replies a site was allowed for in this panel. The worker holds the grants and their rules
+ * (`taskSiteGrants`); the panel's part is to name the reply when it asks and to say when it ended.
+ */
+const repliesWithSites = new Set<string>();
 
-async function oneTimeGrantHolds(grantId: string | undefined, origin: string): Promise<boolean> {
+/** Whether the person already allowed this site for this reply. */
+async function siteAllowedForReply(
+  streamId: string,
+  origin: string,
+  use: SiteGrantScope,
+): Promise<boolean> {
   const checked = await chrome.runtime
-    .sendMessage({ type: 'CHECK_SITE_ONCE', grantId, origin })
+    .sendMessage({ type: 'CHECK_SITE_ONCE', taskId: streamId, origin, use })
     .catch(() => undefined);
   return checked?.success === true;
+}
+
+function endTaskSites(streamId: string): void {
+  if (!repliesWithSites.delete(streamId)) return;
+  void chrome.runtime
+    .sendMessage({ type: 'REVOKE_SITE_ONCE', taskId: streamId })
+    .catch(() => undefined);
+}
+
+/** Another chat or reply comes on screen: only a reply this panel no longer serves gives its sites back. */
+function endSitesOfEndedReplies(): void {
+  for (const streamId of [...repliesWithSites])
+    if (!chatStreamIsLive(streamId, _ctx.managedCloudOwner)) endTaskSites(streamId);
 }
 const pendingSiteGrants = new Set<() => void>();
 /** The reply each open card belongs to, so leaving a chat never answers the cards of a reply off screen. */
@@ -10454,11 +10472,9 @@ async function requestBrowserSiteAccess(
   scope: SiteGrantScope,
 ): Promise<BrowserSiteAccess> {
   const owner = _ctx.managedCloudOwner;
-  const context = { streamId, generation: _ctx.conversationGeneration, owner: owner! };
   const stillCurrent = (): boolean => chatStreamIsLive(streamId, owner);
   if (!owner || !stillCurrent())
     return { status: 'unavailable', reason: 'The browser task is no longer active.' };
-  await taskSiteGrants.settled();
   let tab: chrome.tabs.Tab | undefined;
   try {
     [tab] = await boundTurnTabs(streamId);
@@ -10531,11 +10547,9 @@ async function requestBrowserSiteAccess(
       plan.gap === 'chrome-limited' ? t('spAllSitesLimitedNext') : t('spAllSitesNeededNext');
     return { status: 'unavailable', origin, reason, summary: reason, gap: plan.gap };
   }
-  const cached = await taskSiteGrants.get(context, origin, tabId, 'read');
-  if (cached) {
-    let active = await originHasHostPermission(origin);
-    if (!active) {
-      await taskSiteGrants.releaseGrant(cached);
+  if (await siteAllowedForReply(streamId, origin, scope)) {
+    if (!(await originHasHostPermission(origin))) {
+      endTaskSites(streamId);
       return {
         status: 'unavailable',
         origin,
@@ -10543,12 +10557,7 @@ async function requestBrowserSiteAccess(
         summary: t('spSiteAccessRevokedStep', [host]),
       };
     }
-    if (active && cached.scope === 'act') {
-      active = await oneTimeGrantHolds(cached.grantId, origin);
-    }
-    if (active && (scope === 'read' || cached.scope === 'act') && stillCurrent())
-      return { status: 'granted', origin, tabId };
-    await taskSiteGrants.releaseGrant(cached);
+    if (stillCurrent()) return { status: 'granted', origin, tabId };
   }
   if (!stillCurrent())
     return { status: 'unavailable', reason: 'The browser task is no longer active.' };
@@ -10591,7 +10600,7 @@ async function requestBrowserSiteAccess(
         summary: t('spSiteAccessDismissedStep', [host]),
       });
     pendingSiteGrants.add(dismiss);
-    siteCardStreams.set(dismiss, context.streamId);
+    siteCardStreams.set(dismiss, streamId);
     card = buildSiteGrantCard({
       host,
       scope,
@@ -10631,11 +10640,9 @@ async function requestBrowserSiteAccess(
               if (ruled) finish({ status: 'unavailable', origin, reason: ruled, summary: ruled });
               else dismiss();
             }
-            await taskSiteGrants.discard(async () => {
-              if (granted && !hadHostPermission && !(await originApprovedForBrowserControl(origin)))
-                await removeBrowserControlHostPermission(origin);
-              await forgetTransientHostPermissions([transientId]).catch(() => []);
-            });
+            if (granted && !hadHostPermission && !(await originApprovedForBrowserControl(origin)))
+              await removeBrowserControlHostPermission(origin);
+            await forgetTransientHostPermissions([transientId]).catch(() => []);
             return;
           }
           if (!granted) {
@@ -10666,40 +10673,23 @@ async function requestBrowserSiteAccess(
               });
               return;
             }
-            const hostPermissionAdded = !hadHostPermission;
-            if (scope === 'read') {
-              finish({
-                status: 'granted',
-                origin,
-                tabId,
-                reason: t('spBrowserAccessAllowedOnce', [host]),
-                release: async () => {
-                  if (hostPermissionAdded && !(await originApprovedForBrowserControl(origin)))
-                    await removeBrowserControlHostPermission(origin);
-                  await forgetTransientHostPermissions([transientId]).catch(() => []);
-                },
-              });
-              return;
-            }
-            const grantId = transientId;
+            repliesWithSites.add(streamId);
             const response = (await chrome.runtime.sendMessage({
               type: 'GRANT_SITE_ONCE',
-              grantId,
+              grantId: transientId,
+              taskId: streamId,
+              clientInstanceId: SIDE_PANEL_CLIENT_INSTANCE_ID,
               origin,
-              hostPermissionAdded,
+              tabId,
+              use: scope,
+              hostPermissionAdded: !hadHostPermission,
             })) as { success?: boolean } | undefined;
             if (response?.success !== true) throw new Error('grant refused');
             finish({
               status: 'granted',
               origin,
               tabId,
-              grantId,
               reason: t('spBrowserAccessAllowedOnce', [host]),
-              release: async () => {
-                await chrome.runtime
-                  .sendMessage({ type: 'REVOKE_SITE_ONCE', grantId })
-                  .catch(() => undefined);
-              },
             });
           } catch {
             if (choice === 'once' && !hadHostPermission) {
@@ -10722,27 +10712,16 @@ async function requestBrowserSiteAccess(
       armManagedStreamInactivityWatchdog(streamId);
   }
   releaseBrowserTurnControls(streamId);
-  if (access.status === 'granted') {
-    if (!stillCurrent()) {
-      if (access.release) await taskSiteGrants.discard(access.release);
-      return {
-        status: 'dismissed',
-        origin,
-        reason: t('spSiteAccessDismissedNext', [host]),
-        summary: t('spSiteAccessDismissedStep', [host]),
-      };
-    }
-    if (access.release) {
-      taskSiteGrants.retain(context, {
-        origin,
-        tabId,
-        scope,
-        grantId: access.grantId,
-        release: access.release,
-        ...(access.grantId ? { goesOn: () => oneTimeGrantHolds(access.grantId, origin) } : {}),
-      });
-      delete access.release;
-    }
+  if (access.status === 'granted' && !stillCurrent()) {
+    // The reply ended while the answer was on its way: nothing may stay allowed for it.
+    repliesWithSites.add(streamId);
+    endTaskSites(streamId);
+    return {
+      status: 'dismissed',
+      origin,
+      reason: t('spSiteAccessDismissedNext', [host]),
+      summary: t('spSiteAccessDismissedStep', [host]),
+    };
   }
   recordBrowserActivity(streamId, [
     {
@@ -10966,8 +10945,6 @@ async function runReadPageTool(
   } catch (error) {
     finish('The page could not be read.', true);
     throw error;
-  } finally {
-    await access.release?.();
   }
 }
 
@@ -11148,35 +11125,31 @@ async function runBrowserTaskTool(
     return t('spBrowserTaskStartDeclined');
   const access = await requestBrowserSiteAccess(streamId, 'act');
   if (access.status !== 'granted') return siteAccessRefusal(access);
-  try {
-    const outcome = await startComposerBrowserTask(taskGoal, {
-      messageId: streamId,
-      startedByModel: true,
-      // The user's own words, as their own field: the task's goal carries the model's summary, and an
-      // approval rests on the user's words only. A message with none authorizes nothing.
-      userRequest: typeof userRequest === 'string' ? userRequest.trim().slice(0, 4000) : '',
-      ...(callerHandoff ? { callerHandoff } : {}),
-    });
+  const outcome = await startComposerBrowserTask(taskGoal, {
+    messageId: streamId,
+    startedByModel: true,
+    // The user's own words, as their own field: the task's goal carries the model's summary, and an
+    // approval rests on the user's words only. A message with none authorizes nothing.
+    userRequest: typeof userRequest === 'string' ? userRequest.trim().slice(0, 4000) : '',
+    ...(callerHandoff ? { callerHandoff } : {}),
+  });
+  assertCurrent();
+  if (outcome.status === 'completed' && outcome.browserContext) {
+    const context = await readCallerBrowserContext(outcome.browserContext, assertCurrent);
     assertCurrent();
-    if (outcome.status === 'completed' && outcome.browserContext) {
-      const context = await readCallerBrowserContext(outcome.browserContext, assertCurrent);
-      assertCurrent();
-      if (!context.documentId)
-        throw new Error('The completed browser task has no document identity.');
-      const assistant = browserTurnMessage(streamId);
-      if (!assistant) throw new Error('The browser task conversation changed.');
-      assistant.browserContext = context;
-      assistant.browserSource = {
-        tabId: context.tabId,
-        windowId: context.windowId,
-        url: context.url,
-      };
-      delete assistant.browserObservation;
-    }
-    return buildBrowserTaskToolResult(outcome);
-  } finally {
-    await access.release?.();
+    if (!context.documentId)
+      throw new Error('The completed browser task has no document identity.');
+    const assistant = browserTurnMessage(streamId);
+    if (!assistant) throw new Error('The browser task conversation changed.');
+    assistant.browserContext = context;
+    assistant.browserSource = {
+      tabId: context.tabId,
+      windowId: context.windowId,
+      url: context.url,
+    };
+    delete assistant.browserObservation;
   }
+  return buildBrowserTaskToolResult(outcome);
 }
 
 /** The identifier fields the person confirmed in each turn, by site and field, so one answer is enough. */
@@ -11302,6 +11275,7 @@ async function runFormFillTool(
         formSnapshotId: observation!.formSnapshotId,
         plan: fieldPlan,
         describeOnly: true,
+        taskId: streamId,
         owner,
       })) as
         { described?: Array<{ key?: unknown; label?: unknown; identifier?: unknown }> } | undefined;
@@ -11357,6 +11331,7 @@ async function runFormFillTool(
           formSnapshotId: observation!.formSnapshotId,
           plan: fieldPlan,
           ...(confirmedIdentifiers.length > 0 ? { confirmedIdentifiers } : {}),
+          taskId: streamId,
           owner,
         }
       : {
@@ -11366,6 +11341,7 @@ async function runFormFillTool(
           ...(documentId ? { documentId } : {}),
           profile,
           ...(replaceExisting !== undefined ? { replaceExisting } : {}),
+          taskId: streamId,
           owner,
         };
     if (fieldPlan) delete browserTurnMessage(streamId)?.browserObservation;
@@ -11412,8 +11388,6 @@ async function runFormFillTool(
       },
     ]);
     throw error;
-  } finally {
-    await access.release?.();
   }
 }
 
@@ -11548,19 +11522,22 @@ async function runChatToolHandoff(message: ChatToolHandoffMessage): Promise<void
   ensureStreamingAssistant(streamId, quickModeByStreamId.get(streamId) === true);
   const results: ChatToolResult[] = [];
   localToolHandoffs.add(streamId);
-  // A task at work ends by its own bounds, not by how long this step has been open.
+  // A task at work ends by its own bounds, not by how long this step has been open. One that is paused
+  // or waits in line for a free slot has nothing to report, so its silence is not counted.
   const expire = (): void => {
     const run = composerBrowserRunForMessage(streamId);
     if (
       run?.nested &&
-      (run.reportedAt === null || Date.now() - run.reportedAt < CHAT_TOOL_HANDOFF_TIMEOUT_MS)
+      (run.reportedAt === null ||
+        run.queuePosition !== null ||
+        Date.now() - run.reportedAt < CHAT_TOOL_HANDOFF_TIMEOUT_MS)
     ) {
       deadline = setTimeout(expire, CHAT_TOOL_HANDOFF_TIMEOUT_MS);
       return;
     }
     dismissPendingSiteGrants(streamId);
-    void taskSiteGrants.releaseTask(streamId);
-    if (run?.nested) cancelComposerBrowserTask(run);
+    if (run?.nested) cancelComposerBrowserTask(run, 'task_silent');
+    endTaskSites(streamId);
   };
   let deadline = setTimeout(expire, CHAT_TOOL_HANDOFF_TIMEOUT_MS);
   for (const [index, call] of message.calls.entries()) {
@@ -13033,7 +13010,7 @@ function finishVisibleChatTurn(streamId: string): void {
     return;
   pendingManagedAdmissions.delete(streamId);
   confirmedIdentifiersByStream.delete(streamId);
-  void taskSiteGrants.releaseTask(streamId);
+  endTaskSites(streamId);
   if (quotaWarnedStreamIds.has(streamId)) {
     quotaWarnedStreamIds.delete(streamId);
     void refreshCloudAccountUI();
@@ -13133,7 +13110,7 @@ function handleStreamError(
   if (_ctx.currentStreamId !== id) return;
   pendingManagedAdmissions.delete(id);
   dismissPendingSiteGrants();
-  void taskSiteGrants.releaseTask(id);
+  endTaskSites(id);
   const quotaPresentation = classifyManagedQuotaErrorCode(quota?.code);
   const resetLabel =
     quota && quotaPresentation?.showResetTime
@@ -20766,7 +20743,14 @@ setInterval(refreshAccountWhileOpen, ACCOUNT_REFRESH_WHILE_OPEN_MS);
 setInterval(() => refreshAgentActivityClocks(document), 1000);
 subscribeBrowserActivity(refreshAccountOnReturn);
 window.addEventListener('pagehide', () => void flushProductEvents());
-window.addEventListener('pagehide', () => void taskSiteGrants.releaseTask());
+window.addEventListener('pagehide', () => {
+  void chrome.runtime
+    .sendMessage({
+      type: 'REVOKE_SITE_ONCE',
+      clientInstanceId: SIDE_PANEL_CLIENT_INSTANCE_ID,
+    })
+    .catch(() => undefined);
+});
 
 function attachedPageUsesTab(tabId: number): boolean {
   return (
@@ -20778,7 +20762,6 @@ function attachedPageUsesTab(tabId: number): boolean {
 chrome.tabs.onUpdated?.addListener((_tabId, changeInfo) => {
   if (changeInfo.url !== undefined || changeInfo.status === 'loading')
     editableRewrites.invalidateTab(_tabId);
-  if (changeInfo.url !== undefined) void taskSiteGrants.releaseTab(_tabId, changeInfo.url);
   if (
     attachedPageUsesTab(_tabId) &&
     (changeInfo.url !== undefined || changeInfo.status === 'loading')
@@ -20804,7 +20787,6 @@ chrome.tabs.onUpdated?.addListener((_tabId, changeInfo) => {
 });
 chrome.tabs.onRemoved?.addListener((tabId) => {
   editableRewrites.invalidateTab(tabId);
-  void taskSiteGrants.releaseTab(tabId);
   if (!attachedPageUsesTab(tabId)) return;
   if (!removeBrowserTabSnapshot(tabId)) clearPendingPageContext();
   composerContextNotice = t('spAttachedTabClosed');

@@ -8,7 +8,7 @@ type ManagedChatHandlerModule = typeof import('../src/features/cloud-bridge/mana
 
 interface CapturedAgentLoopOptions extends Pick<
   import('../src/features/computer-use/agentLoop').AgentLoopOptions,
-  'taskTabs' | 'resolveDestination' | 'onStepLimit' | 'heldSiteGrants'
+  'taskTabs' | 'resolveDestination' | 'onStepLimit' | 'siteTask'
 > {
   model: string;
   signal: AbortSignal;
@@ -341,6 +341,34 @@ function dispatch(
   });
 }
 
+const PANEL = 'panel-under-test';
+let allowances = 0;
+
+/** The person presses "Allow for this task" on the card of the task named. */
+async function allowForTask(taskId: string, origin = SITE_A, tabId = RUN_TAB_ID): Promise<void> {
+  allowances += 1;
+  expect(
+    await dispatch({
+      type: 'GRANT_SITE_ONCE',
+      grantId: `site_once_allowance-${allowances}`,
+      taskId,
+      clientInstanceId: PANEL,
+      origin,
+      tabId,
+      use: 'act',
+      hostPermissionAdded: false,
+    }),
+  ).toMatchObject({ success: true });
+}
+
+async function allowedFor(taskId: string, origin = SITE_A): Promise<boolean> {
+  const answer = await dispatch({ type: 'CHECK_SITE_ONCE', taskId, origin, use: 'act' });
+  return answer['success'] === true;
+}
+
+const endTask = (taskId: string): Promise<unknown> =>
+  dispatch({ type: 'REVOKE_SITE_ONCE', taskId });
+
 async function startRun(runId: string): Promise<CapturedAgentLoopOptions> {
   harness.captured.options = null;
   const response = await dispatch({
@@ -406,6 +434,7 @@ describe('background service worker security guards', () => {
     // Tasks run side by side, one per tab: a run left by the previous case still holds the tab, so
     // it is stopped the way a person stops every task.
     await dispatch({ type: 'CANCEL_COMPUTER_USE', reason: 'user_cleared' });
+    await dispatch({ type: 'REVOKE_SITE_ONCE', clientInstanceId: PANEL });
     harness.withoutAgentEvidence = false;
     forgetNavigationEvidence(RUN_TAB_ID);
     harness.runAgentLoop.mockClear();
@@ -661,29 +690,14 @@ describe('background service worker security guards', () => {
     });
   });
 
-  it('checks a retained grant against the exact origin and revocation state', async () => {
-    const grantId = 'site_once_background-check';
-    expect(await dispatch({ type: 'CHECK_SITE_ONCE', grantId, origin: SITE_A })).toMatchObject({
-      success: false,
-    });
-    expect(
-      await dispatch({
-        type: 'GRANT_SITE_ONCE',
-        grantId,
-        origin: SITE_A,
-        hostPermissionAdded: false,
-      }),
-    ).toMatchObject({ success: true });
-    expect(await dispatch({ type: 'CHECK_SITE_ONCE', grantId, origin: SITE_A })).toMatchObject({
-      success: true,
-    });
-    expect(await dispatch({ type: 'CHECK_SITE_ONCE', grantId, origin: SITE_B })).toMatchObject({
-      success: false,
-    });
-    await dispatch({ type: 'REVOKE_SITE_ONCE', grantId });
-    expect(await dispatch({ type: 'CHECK_SITE_ONCE', grantId, origin: SITE_A })).toMatchObject({
-      success: false,
-    });
+  it('answers for the exact site and the task named, until that task ends', async () => {
+    expect(await allowedFor('reply-check')).toBe(false);
+    await allowForTask('reply-check');
+    expect(await allowedFor('reply-check')).toBe(true);
+    expect(await allowedFor('reply-check', SITE_B)).toBe(false);
+    expect(await allowedFor('reply-of-another-chat')).toBe(false);
+    await endTask('reply-check');
+    expect(await allowedFor('reply-check')).toBe(false);
   });
 
   describe('a side panel closing in one window', () => {
@@ -711,20 +725,8 @@ describe('background service worker security guards', () => {
       return () => onDisconnect();
     }
 
-    async function grantOnce(grantId: string): Promise<void> {
-      expect(
-        await dispatch({
-          type: 'GRANT_SITE_ONCE',
-          grantId,
-          origin: SITE_A,
-          hostPermissionAdded: false,
-        }),
-      ).toMatchObject({ success: true });
-    }
-
     it('keeps one-time access while a panel the restarted worker never heard from is still open', async () => {
-      const grantId = 'site_once_panel-elsewhere';
-      await grantOnce(grantId);
+      await allowForTask('reply-elsewhere');
       harness.chromeMock.runtime.getContexts.mockResolvedValueOnce([
         { windowId: 7, documentId: 'panel-unregistered' },
         { windowId: 9, documentId: 'panel-closing' },
@@ -732,25 +734,17 @@ describe('background service worker security guards', () => {
       connectPanel(9, 'panel-closing')();
       await new Promise((resolve) => setTimeout(resolve, 20));
 
-      expect(await dispatch({ type: 'CHECK_SITE_ONCE', grantId, origin: SITE_A })).toMatchObject({
-        success: true,
-      });
-      await dispatch({ type: 'REVOKE_SITE_ONCE', grantId });
+      expect(await allowedFor('reply-elsewhere')).toBe(true);
     });
 
     it('withdraws one-time access when the last panel anywhere closes', async () => {
-      const grantId = 'site_once_last-panel';
-      await grantOnce(grantId);
+      await allowForTask('reply-last-panel');
       harness.chromeMock.runtime.getContexts.mockResolvedValueOnce([
         { windowId: 9, documentId: 'panel-last' },
       ]);
       connectPanel(9, 'panel-last')();
 
-      await vi.waitFor(async () =>
-        expect(await dispatch({ type: 'CHECK_SITE_ONCE', grantId, origin: SITE_A })).toMatchObject({
-          success: false,
-        }),
-      );
+      await vi.waitFor(async () => expect(await allowedFor('reply-last-panel')).toBe(false));
     });
   });
 
@@ -1506,7 +1500,7 @@ describe('background service worker security guards', () => {
   it('does not expose retained grant checks to a content script', async () => {
     expect(
       await dispatch(
-        { type: 'CHECK_SITE_ONCE', grantId: 'site_once_background-check', origin: SITE_A },
+        { type: 'CHECK_SITE_ONCE', taskId: 'reply-check', origin: SITE_A, use: 'act' },
         {
           id: EXTENSION_ID,
           url: `${SITE_A}/start`,
@@ -3062,36 +3056,25 @@ describe('background service worker security guards', () => {
       // the record and must not read as this run's approval being withdrawn.
       putStorage(CONSENT_KEY, []);
       putStorage('agi_cu_all_sites_approval', false);
-      await dispatch({
-        type: 'GRANT_SITE_ONCE',
-        grantId: 'site_once_task-only-run',
-        origin: SITE_A,
-        hostPermissionAdded: false,
-      });
+      await allowForTask('cu_run_task_only');
       const options = await startRun('cu_run_task_only');
 
       putStorage(CONSENT_KEY, [SITE_B]);
 
       expect(options.signal.aborted).toBe(false);
-      await dispatch({ type: 'REVOKE_SITE_ONCE', grantId: 'site_once_task-only-run' });
     });
 
     describe('past the half hour an "Allow for this task" lasts by itself', () => {
       const HALF_HOUR = 30 * 60_000;
-      const grantId = 'site_once_long-task';
-      const granted = async (origin = SITE_A) =>
-        (await dispatch({ type: 'CHECK_SITE_ONCE', grantId, origin }))['success'];
+      let task = '';
+      const granted = (origin = SITE_A) => allowedFor(task, origin);
 
-      async function allowForTask(origin = SITE_A): Promise<void> {
+      async function allow(taskId: string, origin = SITE_A): Promise<void> {
+        task = taskId;
         putStorage(CONSENT_KEY, []);
         putStorage('agi_cu_all_sites_approval', false);
         putStorage(SITE_ALLOWLIST_KEY, []);
-        await dispatch({
-          type: 'GRANT_SITE_ONCE',
-          grantId,
-          origin,
-          hostPermissionAdded: false,
-        });
+        await allowForTask(taskId, origin);
       }
 
       beforeEach(() => {
@@ -3100,13 +3083,13 @@ describe('background service worker security guards', () => {
         });
       });
       afterEach(async () => {
-        await dispatch({ type: 'REVOKE_SITE_ONCE', grantId });
+        await endTask(task);
         vi.useRealTimers();
       });
 
       it('goes on for the task it was given for, and ends soon after that task', async () => {
-        await allowForTask();
         const runId = 'cu_run_long_task';
+        await allow(runId);
         const options = await startRun(runId);
         for (let minute = 0; minute < 95; minute += 1) {
           if (minute % 10 === 0) options.onProgress({ kind: 'tool_call', toolName: 'click' });
@@ -3121,7 +3104,7 @@ describe('background service worker security guards', () => {
       });
 
       it('ends, with its task, when the task has reported nothing for a quarter of an hour', async () => {
-        await allowForTask();
+        await allow('cu_run_silent');
         const options = await startRun('cu_run_silent');
         await vi.advanceTimersByTimeAsync(25 * 60_000);
         options.onProgress({ kind: 'tool_call', toolName: 'click' });
@@ -3135,9 +3118,9 @@ describe('background service worker security guards', () => {
 
       it('goes on while the task is paused, and asks nothing again when it is handed back', async () => {
         const LOCAL = 'http://localhost:8123';
-        await allowForTask(LOCAL);
-        harness.tab.url = `${LOCAL}/start`;
         const runId = 'cu_run_paused_long';
+        await allow(runId, LOCAL);
+        harness.tab.url = `${LOCAL}/start`;
         const options = await startRun(runId);
         await vi.advanceTimersByTimeAsync(20 * 60_000);
         options.onProgress({ kind: 'tool_call', toolName: 'click' });
@@ -3157,7 +3140,7 @@ describe('background service worker security guards', () => {
       });
 
       it('ends soon after a task whose page stopped answering during a wait', async () => {
-        await allowForTask();
+        await allow('cu_run_frozen_page');
         const { runAgentLoop } = harness;
         const waited = vi.fn();
         runAgentLoop.mockImplementationOnce((_goal, tabId, options) => {
@@ -3174,7 +3157,7 @@ describe('background service worker security guards', () => {
         try {
           await startRun('cu_run_frozen_page');
           await vi.advanceTimersByTimeAsync(60_000);
-          expect(waited).toHaveBeenCalledWith(expect.stringContaining('stopped responding'));
+          expect(waited).toHaveBeenCalledWith('cuPageNotResponding');
           const state = await dispatch({ type: 'GET_COMPUTER_USE_STATE' });
           expect(state['runs'] ?? []).toEqual([]);
           await vi.advanceTimersByTimeAsync(HALF_HOUR);
@@ -3185,15 +3168,15 @@ describe('background service worker security guards', () => {
       });
 
       it('ends on time when no task runs under it', async () => {
-        await allowForTask();
+        await allow('reply-without-a-run');
         await vi.advanceTimersByTimeAsync(HALF_HOUR - 1_000);
         expect(await granted()).toBe(true);
         await vi.advanceTimersByTimeAsync(1_000);
         expect(await granted()).toBe(false);
       });
 
-      it('is not kept by a task that runs under another approval', async () => {
-        await allowForTask();
+      it('is not kept by a task of another chat', async () => {
+        await allow('reply-of-another-chat');
         putStorage(CONSENT_KEY, [SITE_A]);
         putStorage(SITE_ALLOWLIST_KEY, [SITE_A]);
         const options = await startRun('cu_run_under_record');
@@ -3203,9 +3186,9 @@ describe('background service worker security guards', () => {
       });
 
       it('names itself as the reason when it is taken back under a running task', async () => {
-        await allowForTask();
+        await allow('cu_run_grant_taken');
         const options = await startRun('cu_run_grant_taken');
-        await dispatch({ type: 'REVOKE_SITE_ONCE', grantId });
+        await endTask(task);
         expect(options.signal.reason).toMatchObject({ reasonCode: 'site_task_approval_ended' });
         expect(describeCancellationReason('site_task_approval_ended')).toContain(
           'for one task only',
@@ -3244,12 +3227,7 @@ describe('background service worker security guards', () => {
       async function twoTasks(): Promise<CapturedAgentLoopOptions> {
         putStorage(SITE_ALLOWLIST_KEY, [SITE_A]);
         putStorage(CONSENT_KEY, [SITE_A]);
-        await dispatch({
-          type: 'GRANT_SITE_ONCE',
-          grantId: 'site_once_first-task',
-          origin: LOCAL,
-          hostPermissionAdded: false,
-        });
+        await allowForTask('cu_run_holds_grant', LOCAL, OTHER_TAB);
         pages.clear();
         for (const [id, url] of [
           [RUN_TAB_ID, `${SITE_A}/start`],
@@ -3297,7 +3275,6 @@ describe('background service worker security guards', () => {
 
       afterEach(async () => {
         await dispatch({ type: 'CANCEL_COMPUTER_USE', reason: 'user_cleared' });
-        await dispatch({ type: 'REVOKE_SITE_ONCE', grantId: 'site_once_first-task' });
         harness.chromeMock.tabs.get.mockImplementation((tabId: number) =>
           tabId === harness.tab.id
             ? Promise.resolve({ ...harness.tab })
@@ -3354,12 +3331,181 @@ describe('background service worker security guards', () => {
         pages.set(WORKED_IN, `${LOCAL}/reports`);
         const { authorizeBrowserToolTab } =
           await import('../src/features/browser-tools/tabAuthority');
-        const heldGrants = second.heldSiteGrants!();
-        expect(heldGrants).toEqual([]);
-        await expect(authorizeBrowserToolTab(WORKED_IN, { heldGrants })).rejects.toThrow();
+        expect(second.siteTask).toBe('cu_run_beside');
+        for (const task of [second.siteTask, undefined])
+          await expect(authorizeBrowserToolTab(WORKED_IN, { task })).rejects.toThrow();
         await expect(
-          authorizeBrowserToolTab(WORKED_IN, { heldGrants: ['site_once_first-task'] }),
+          authorizeBrowserToolTab(WORKED_IN, { task: 'cu_run_holds_grant' }),
         ).resolves.toMatchObject({ origin: LOCAL });
+      });
+    });
+
+    describe('several chats allowed the same site, each for its own task', () => {
+      const LOCAL = 'http://localhost:8123';
+      const chats = ['A', 'B', 'C', 'D'] as const;
+      type Chat = (typeof chats)[number];
+      const tabOf = (chat: Chat): number => 60 + chats.indexOf(chat);
+      const taskOf = (chat: Chat): string => `cu_run_chat_${chat}`;
+      const tasks = new Map<Chat, CapturedAgentLoopOptions>();
+      let cases = 0;
+
+      beforeEach(() => {
+        vi.useFakeTimers({
+          toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'],
+        });
+        // The worker answers one message so many times a minute, so no case shares its minutes with
+        // another, hour-long ones included.
+        cases += 1;
+        vi.setSystemTime(Date.now() + cases * 12 * 60 * 60_000);
+        tasks.clear();
+        putStorage(CONSENT_KEY, []);
+        putStorage('agi_cu_all_sites_approval', false);
+        putStorage(SITE_ALLOWLIST_KEY, []);
+        harness.chromeMock.tabs.get.mockImplementation(async (id: number) => ({
+          id,
+          url: `${LOCAL}/page-${id}`,
+          windowId: harness.tab.windowId,
+          active: false,
+        }));
+      });
+      afterEach(async () => {
+        await dispatch({ type: 'CANCEL_COMPUTER_USE', reason: 'user_cleared' });
+        await dispatch({ type: 'REVOKE_SITE_ONCE', clientInstanceId: PANEL });
+        vi.useRealTimers();
+        harness.chromeMock.tabs.get.mockImplementation((tabId: number) =>
+          tabId === harness.tab.id
+            ? Promise.resolve({ ...harness.tab })
+            : Promise.reject(new Error('no such tab')),
+        );
+      });
+
+      const askToStart = (chat: Chat) =>
+        dispatch({
+          type: 'AGI_START_COMPUTER_USE',
+          goal: 'read the page',
+          tabId: tabOf(chat),
+          runId: taskOf(chat),
+        });
+
+      async function start(chat: Chat): Promise<void> {
+        harness.captured.options = null;
+        const answer = await askToStart(chat);
+        expect(answer['success'], String(answer['error'])).toBe(true);
+        tasks.set(chat, harness.captured.options!);
+      }
+
+      const wait = async (minutes: number, ...reporting: Chat[]): Promise<void> => {
+        for (let passed = 0; passed < minutes; passed += 10) {
+          for (const chat of reporting)
+            tasks.get(chat)!.onProgress({ kind: 'tool_call', toolName: 'click' });
+          await vi.advanceTimersByTimeAsync(10 * 60_000);
+        }
+      };
+
+      const allowedChats = async (): Promise<string> => {
+        const allowed: string[] = [];
+        for (const chat of chats) if (await allowedFor(taskOf(chat), LOCAL)) allowed.push(chat);
+        return allowed.join('');
+      };
+      const working = (): string =>
+        [...tasks]
+          .filter(([, task]) => !task.signal.aborted)
+          .map(([chat]) => chat)
+          .sort()
+          .join('');
+
+      const moved = (tabId: number, url: string): void => {
+        for (const [listener] of harness.chromeMock.tabs.onUpdated.addListener.mock
+          .calls as unknown as Array<[(id: number, change: { url: string }) => void]>)
+          listener(tabId, { url });
+      };
+
+      /** [what happens, who is still allowed, who still works] for A, B and C at work on one site. */
+      const EVENTS: ReadonlyArray<
+        readonly [string, () => Promise<unknown> | void, string, string]
+      > = [
+        ['the reply of B ends', () => endTask(taskOf('B')), 'AC', 'AC'],
+        ['the reply of A ends', () => endTask(taskOf('A')), 'BC', 'BC'],
+        [
+          'the person stops the task of B',
+          () => dispatch({ type: 'CANCEL_COMPUTER_USE', runId: taskOf('B') }),
+          'ABC',
+          'AC',
+        ],
+        [
+          'A is paused and handed back',
+          async () => {
+            const back = tasks.get('A')!.requestTakeover('Enter the code.');
+            await wait(10, 'B', 'C');
+            await dispatch({ type: 'RESUME_COMPUTER_USE', runId: taskOf('A') });
+            await back;
+          },
+          'ABC',
+          'ABC',
+        ],
+        ['B clicks through to another site', () => moved(tabOf('B'), `${SITE_B}/x`), 'ABC', 'ABC'],
+        [
+          'the tab of B leaves the site after its task was stopped',
+          async () => {
+            await dispatch({ type: 'CANCEL_COMPUTER_USE', runId: taskOf('B') });
+            moved(tabOf('B'), `${SITE_B}/x`);
+          },
+          'AC',
+          'AC',
+        ],
+        ['an hour passes and only A reports steps', () => wait(60, 'A'), 'A', 'A'],
+        [
+          'the person blocks the site',
+          () => putStorage(USER_SITE_BLOCKLIST_STORAGE_KEY, ['localhost']),
+          '',
+          '',
+        ],
+        [
+          'the panel closes',
+          () => dispatch({ type: 'REVOKE_SITE_ONCE', clientInstanceId: PANEL }),
+          '',
+          '',
+        ],
+      ];
+
+      describe.each([
+        ['A, B, C', ['A', 'B', 'C']],
+        ['C, B, A', ['C', 'B', 'A']],
+        ['B, C, A', ['B', 'C', 'A']],
+      ] as ReadonlyArray<readonly [string, readonly Chat[]]>)(
+        'allowed as A, B, C and started as %s',
+        (_name, order) => {
+          it.each(EVENTS)('%s', async (_event, act, allowed, works) => {
+            for (const chat of ['A', 'B', 'C'] as const)
+              await allowForTask(taskOf(chat), LOCAL, tabOf(chat));
+            for (const chat of order) await start(chat);
+            expect(await allowedChats()).toBe('ABC');
+            await act();
+            expect(await allowedChats()).toBe(allowed);
+            expect(working()).toBe(works);
+          });
+        },
+      );
+
+      it('refuses to start a task on what another chat was allowed', async () => {
+        await allowForTask(taskOf('B'), LOCAL, tabOf('B'));
+        const answer = await askToStart('A');
+        expect(answer['success']).toBe(false);
+        await start('B');
+        expect(working()).toBe('B');
+      });
+
+      it('keeps what a task waiting in line was allowed, and starts it when its turn comes', async () => {
+        for (const chat of chats) await allowForTask(taskOf(chat), LOCAL, tabOf(chat));
+        for (const chat of ['A', 'B', 'C'] as const) await start(chat);
+        harness.captured.options = null;
+        const waiting = askToStart('D');
+        await wait(60, 'A', 'B', 'C');
+        expect(harness.captured.options).toBeNull();
+        expect(await allowedChats()).toBe('ABCD');
+        await dispatch({ type: 'CANCEL_COMPUTER_USE', runId: taskOf('A') });
+        expect(await waiting).toMatchObject({ success: true });
+        expect(harness.captured.options).not.toBeNull();
       });
     });
 
@@ -3386,9 +3532,8 @@ describe('background service worker security guards', () => {
       await admitted;
       // The yes belongs to that task alone: no shared grant that other tasks or the assistant read.
       expect(first.frameApprovedForRun(SITE_A)).toBe(true);
-      const { hasOneTimeSiteGrant } =
-        await import('../src/features/computer-use/oneTimeSiteGrants');
-      expect(hasOneTimeSiteGrant(SITE_A)).toBe(false);
+      const { taskSiteGrants } = await import('../src/features/computer-use/taskSiteGrants');
+      expect(taskSiteGrants.sitesHeld()).not.toContain(SITE_A);
       // The first task ends (its own site withdrawn), and its approval ends with it.
       putStorage(CONSENT_KEY, [SITE_A]);
       expect(first.frameApprovedForRun(SITE_A)).toBe(false);
@@ -3403,34 +3548,22 @@ describe('background service worker security guards', () => {
       putStorage(CONSENT_KEY, [SITE_A]);
       putStorage('agi_cu_all_sites_approval', false);
       const options = await startRun('cu_run_parallel_grant');
-      await dispatch({
-        type: 'GRANT_SITE_ONCE',
-        grantId: 'site_once_parallel-panel',
-        origin: SITE_A,
-        hostPermissionAdded: false,
-      });
+      await allowForTask('reply-of-another-chat');
 
       putStorage(CONSENT_KEY, []);
 
       expect(options.signal.aborted).toBe(true);
-      await dispatch({ type: 'REVOKE_SITE_ONCE', grantId: 'site_once_parallel-panel' });
     });
 
     it('does not adopt a parallel task\u2019s earlier grant for a run started under the stored record (E)', async () => {
       putStorage('agi_cu_all_sites_approval', false);
-      await dispatch({
-        type: 'GRANT_SITE_ONCE',
-        grantId: 'site_once_earlier-parallel',
-        origin: SITE_A,
-        hostPermissionAdded: false,
-      });
+      await allowForTask('reply-of-another-chat');
       putStorage(CONSENT_KEY, [SITE_A]);
       const options = await startRun('cu_run_stored_start');
 
       putStorage(CONSENT_KEY, []);
 
       expect(options.signal.aborted).toBe(true);
-      await dispatch({ type: 'REVOKE_SITE_ONCE', grantId: 'site_once_earlier-parallel' });
     });
 
     it('still cancels a run whose own stored approval is withdrawn while a grant covers another site', async () => {

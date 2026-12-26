@@ -1,7 +1,8 @@
 import { fenceUntrustedContent } from '@agiworkforce/utils/fence';
 import { CHAT_TOOL_FENCE_RESERVE_CHARS, MAX_CHAT_TOOL_RESULT_CHARS } from './chatBrowserTools';
 import { WORKER_RESTARTED_REASON } from './runMarker';
-import { USER_TAKEOVER_MAX_MINUTES } from './runOwnership';
+import { LONGEST_TASK_SILENCE_MS, USER_TAKEOVER_MAX_MINUTES } from './runOwnership';
+import { t } from '../../i18n';
 
 /**
  * The words a chat model and the user get for a browser task that a chat started. The side panel
@@ -47,6 +48,8 @@ const CANCELLATION_REASON_COPY: Record<string, string> = {
 };
 
 export function describeCancellationReason(reason: unknown): string | null {
+  if (reason === 'task_silent')
+    return t('cuTaskSilent', [String(LONGEST_TASK_SILENCE_MS / 60_000)]);
   return typeof reason === 'string' ? (CANCELLATION_REASON_COPY[reason] ?? null) : null;
 }
 

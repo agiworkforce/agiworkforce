@@ -2,6 +2,7 @@ import { JSDOM } from 'jsdom';
 import { vi } from 'vitest';
 import { createCdpInspectionFixture } from './cdp-inspection';
 import { packagedManifest } from './packaged-manifest';
+import messages from '../../_locales/en/messages.json';
 
 export interface ModelTurn {
   text?: string;
@@ -200,6 +201,10 @@ export function createScriptedAgentRun() {
     },
     tabs: { get: async (tabId: number) => ({ id: tabId, url: PAGE_URL }) },
     permissions: { contains: async () => true },
+    i18n: {
+      getMessage: (key: string) =>
+        (messages as Record<string, { message: string }>)[key]?.message ?? '',
+    },
     runtime: {
       lastError: null,
       getManifest: packagedManifest,

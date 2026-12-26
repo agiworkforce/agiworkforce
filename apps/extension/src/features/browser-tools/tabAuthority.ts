@@ -15,7 +15,7 @@ import {
   BrowserSitePermissionRequired,
   readAdminSitePolicy,
 } from '../site-policy/store';
-import { hasOneTimeSiteGrant } from '../computer-use/oneTimeSiteGrants';
+import { taskSiteGrants } from '../computer-use/taskSiteGrants';
 import { isUserBlockedSite } from '../site-policy/userBlocklist';
 import {
   ACCOUNT_ORIGIN_REFUSAL,
@@ -110,7 +110,7 @@ export async function authorizeBrowserToolUrl(
     // site access must still hold for it.
     granted = approvedByRun(run, authorized.origin)
       ? await hasBrowserControlHostPermission(authorized.origin)
-      : await hasBrowserControlConsent(authorized.origin, undefined, undefined, run.heldGrants);
+      : await hasBrowserControlConsent(authorized.origin, undefined, undefined, run.task);
   } catch {
     granted = false;
   }
@@ -129,8 +129,8 @@ export async function authorizeBrowserToolUrl(
  */
 export interface RunSiteApproval {
   readonly runApproved?: (origin: string) => boolean;
-  /** The one-time grants the task holds. With it no other task's grant counts; without it any does. */
-  readonly heldGrants?: readonly string[] | undefined;
+  /** The task that asks. Only a site allowed for this task counts, and with no task named, none. */
+  readonly task?: string | undefined;
 }
 
 function approvedByRun(run: RunSiteApproval, origin: string): boolean {
@@ -160,7 +160,7 @@ export async function authorizeBrowserToolCapability(
   // acting there, so the same approvals cover it (the organisation's policy still decides).
   if (
     (capability === 'automation' || capability === 'download') &&
-    (hasOneTimeSiteGrant(origin, Date.now(), run.heldGrants) ||
+    (taskSiteGrants.covers(run.task, origin) ||
       // Uploads never: only acting and the downloads acting starts take a task's own approval.
       approvedByRun(run, origin) ||
       (await allSitesApprovalCovers(origin)))

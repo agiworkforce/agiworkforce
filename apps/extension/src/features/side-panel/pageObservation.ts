@@ -7,6 +7,7 @@ import {
 import { MAX_PAGE_TEXT_CHARACTERS } from '../content/in-page-panel/pageActions';
 import type { SidePanelChatMessage } from './chat-state';
 import { isChromeScriptingRefusal } from './surface-policy';
+import { t } from '../../i18n';
 
 export function formObservationReference(capture: {
   source: { tabId?: number; url: string };
@@ -80,7 +81,8 @@ export async function readTabObservation(
 export function isRetryableReadFailure(message: string): boolean {
   return (
     !isChromeScriptingRefusal(message) &&
-    !/page changed|stopped responding|no tab with id|cannot access|host permission|must request permission/i.test(
+    message !== t('spPageNotResponding') &&
+    !/page changed|no tab with id|cannot access|host permission|must request permission/i.test(
       message,
     )
   );

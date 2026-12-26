@@ -228,7 +228,9 @@ describe('computer-use start refuses an unconfirmed origin', () => {
   );
 
   it('checks browser control consent before a lease is ever created', () => {
-    expect(startHandler).toContain('await hasBrowserControlConsent(cuOrigin)');
+    expect(startHandler).toMatch(
+      /await hasBrowserControlConsent\(\s*cuOrigin,\s*undefined,\s*undefined,\s*siteTask,/,
+    );
     expect(startHandler).toMatch(
       /if \(!cuBrowserControlGranted\) \{[\s\S]*browserControlConsentRequiredMessage\(cuOrigin\)/,
     );

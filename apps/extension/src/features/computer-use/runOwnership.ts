@@ -17,6 +17,7 @@ export type ComputerUseCancellationReason =
   | 'superseded'
   | 'tab_intent_changed'
   | 'tab_removed'
+  | 'task_silent'
   | 'takeover_expired'
   | 'user_cleared'
   | 'user_stopped';
@@ -37,6 +38,8 @@ export interface ComputerUseRunLease {
   readonly windowId?: number;
   readonly authOwner: ManagedCloudOwner;
   readonly initialCredential: string;
+  /** The task this run belongs to, as the owner of a site allowed for one task (`siteTaskOf`). */
+  readonly siteTask: string;
   readonly controller: AbortController;
   tabIntentUrl: string;
   /** The origins (scheme, host and port) the person allowed during this task: asked once each. */
@@ -60,6 +63,7 @@ export interface ComputerUseTakeover {
 export interface ComputerUseStartIntent {
   readonly runId: string;
   readonly generation: number;
+  readonly siteTask: string;
 }
 
 export class ComputerUseRunCancelledError extends Error {
@@ -98,10 +102,15 @@ export class ComputerUseStartCoordinator {
     ComputerUseStartIntent & { readonly tabId?: number }
   >();
 
-  begin(runId: string, generation: number, tabId?: number): ComputerUseStartIntent {
+  begin(
+    runId: string,
+    generation: number,
+    tabId?: number,
+    siteTask = runId,
+  ): ComputerUseStartIntent {
     if (tabId !== undefined && this.holdsTab(tabId, runId))
       throw new ComputerUseTabBusyError(tabId);
-    const intent = { runId, generation, ...(tabId === undefined ? {} : { tabId }) };
+    const intent = { runId, generation, siteTask, ...(tabId === undefined ? {} : { tabId }) };
     this.pending.set(runId, intent);
     return intent;
   }
@@ -159,6 +168,7 @@ export class ComputerUseRunCoordinator {
     tabIntentUrl: string;
     authOwner: ManagedCloudOwner;
     credential: string;
+    siteTask?: string;
   }): ComputerUseRunLease {
     if (this.forTab(input.tabId)) throw new ComputerUseTabBusyError(input.tabId);
     this.cancel('superseded', input.runId);
@@ -174,6 +184,7 @@ export class ComputerUseRunCoordinator {
       approvedSites: new Set<string>(),
       authOwner: input.authOwner,
       initialCredential: input.credential,
+      siteTask: input.siteTask ?? input.runId,
       controller: new AbortController(),
       actionInFlight: false,
       actionStartedAt: 0,

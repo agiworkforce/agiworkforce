@@ -1,123 +1,221 @@
-import {
-  sameManagedCloudOwner,
-  type ManagedCloudOwner,
-} from '../cloud-bridge/managedCloudAuthority';
 import { normalizeApprovedSiteOrigin } from '../options/site-allowlist';
-import { ONE_TIME_SITE_GRANT_MAX_MS, ONE_TIME_SITE_GRANT_RENEWAL_MS } from './oneTimeSiteGrants';
 
-export interface BrowserTaskGrantContext {
-  streamId: string;
-  generation: number;
-  owner: ManagedCloudOwner;
-}
+/**
+ * The one owner of "Allow for this task". The service worker holds every such grant here; the side
+ * panel keeps none and asks by message. No other module decides who holds one.
+ *
+ * Owner. A grant belongs to one task and is never passed on. A task's name is the id of the chat
+ * reply that asked, or the run's own id when the person started the run from the composer
+ * (`siteTaskOf`). An id is made once, for one chat of one account, and never used again, so the name
+ * says which run of which chat. A run that a reply starts is part of that reply's task.
+ *
+ * - Create: only the person's press on the site card, for the task that asked, one site at a time.
+ * - Use: only a caller that names the owner. Another task on the same site is asked for itself, and a
+ *   caller with no task (the in-page assistant, a shortcut, a schedule, the paired desktop) never
+ *   counts a grant.
+ * - Renew: only the owner's own run, while it is at work, paused for the person or waiting in line.
+ *   Without one a grant ends 30 minutes after it was given.
+ * - End: the reply ends or is stopped; its tab closes or leaves the site while none of its runs is
+ *   going; the person blocks the site; its panel or the last panel closes; the account changes; the
+ *   worker restarts (nothing here is stored). Only the owner's runs lose it.
+ * - Nothing else touches it: opening another chat, coming back, starting, queueing, pausing or
+ *   resuming a task, or the end of another task on the same site.
+ */
 
-export interface BrowserTaskSiteGrant {
-  origin: string;
-  tabId: number;
-  scope: 'read' | 'act';
-  grantId?: string;
-  release: () => Promise<void>;
-  /** Whether the worker has kept the grant past its limit, because its task still runs. */
-  goesOn?: () => Promise<boolean>;
-}
+export const TASK_SITE_GRANT_MAX_MS = 30 * 60_000;
+/** How long a grant goes on at a time once it is past its limit and its own task still runs. */
+export const TASK_SITE_GRANT_RENEWAL_MS = 60_000;
+/** The renewal is decided this long before the grant would end, so it never lapses under the task. */
+const RENEWAL_LEAD_MS = 5_000;
+const GRANT_ID_PATTERN = /^site_once_[A-Za-z0-9_-]{8,128}$/;
+const MAX_NAME_LENGTH = 200;
 
-interface HeldGrant extends BrowserTaskSiteGrant {
-  context: BrowserTaskGrantContext;
+export type SiteUse = 'read' | 'act';
+
+export interface TaskSiteGrant {
+  readonly grantId: string;
+  /** The task that owns the grant, as `siteTaskOf` names it. */
+  readonly task: string;
+  /** The side panel the person answered in. */
+  readonly panelId: string;
+  readonly origin: string;
+  /** The tab the person was asked about. */
+  readonly tabId: number;
+  readonly use: SiteUse;
+  /** Chrome's access to the site came with this grant, so it goes when the last grant for it ends. */
+  hostPermissionAdded: boolean;
   expiresAtMs: number;
-  timer: ReturnType<typeof setTimeout>;
 }
 
-export class BrowserTaskSiteGrants {
-  /** `runsOffScreen` names a reply that goes on while the panel shows another chat: it keeps its grants. */
-  constructor(private readonly runsOffScreen: (streamId: string) => boolean = () => false) {}
+export interface TaskSiteGrantHost {
+  /** Whether a run of this task is at work, paused for the person or waiting in line. */
+  goesOn(task: string): boolean;
+  /** Called once a grant no longer counts; `heir` is another live grant for the same site. */
+  ended(grant: TaskSiteGrant, heir: TaskSiteGrant | null): Promise<void> | void;
+}
 
-  private held = new Set<HeldGrant>();
+/** A run's name as the owner of a grant: the reply that started it, or the run itself. */
+export function siteTaskOf(run: {
+  runId: string;
+  callerHandoff?: { streamId: string } | undefined;
+}): string {
+  return run.callerHandoff?.streamId ?? run.runId;
+}
+
+function isName(value: unknown): value is string {
+  return typeof value === 'string' && value.length > 0 && value.length <= MAX_NAME_LENGTH;
+}
+
+export class TaskSiteGrants {
+  private readonly grants = new Map<string, TaskSiteGrant>();
+  private readonly timers = new Map<string, ReturnType<typeof setTimeout>>();
   private cleanup: Promise<void> = Promise.resolve();
+  private host: TaskSiteGrantHost = { goesOn: () => false, ended: () => undefined };
 
+  connect(host: TaskSiteGrantHost): void {
+    this.host = host;
+  }
+
+  /** Records the person's answer; null when the request does not name a task, a site and a tab. */
+  give(input: {
+    grantId: unknown;
+    task: unknown;
+    panelId: unknown;
+    origin: unknown;
+    tabId: unknown;
+    use: unknown;
+    hostPermissionAdded?: unknown;
+  }): TaskSiteGrant | null {
+    const { grantId, task, panelId, tabId, use } = input;
+    const origin =
+      typeof input.origin === 'string' ? normalizeApprovedSiteOrigin(input.origin) : null;
+    if (
+      typeof grantId !== 'string' ||
+      !GRANT_ID_PATTERN.test(grantId) ||
+      this.grants.has(grantId) ||
+      !isName(task) ||
+      !isName(panelId) ||
+      !origin ||
+      typeof tabId !== 'number' ||
+      !Number.isSafeInteger(tabId) ||
+      tabId < 0 ||
+      (use !== 'read' && use !== 'act')
+    )
+      return null;
+    const grant: TaskSiteGrant = {
+      grantId,
+      task,
+      panelId,
+      origin,
+      tabId,
+      use,
+      hostPermissionAdded: input.hostPermissionAdded === true,
+      expiresAtMs: Date.now() + TASK_SITE_GRANT_MAX_MS,
+    };
+    this.grants.set(grantId, grant);
+    this.watch(grant);
+    return grant;
+  }
+
+  /** Whether the task named holds a live grant for the site. No name, no grant. */
+  covers(task: string | undefined, origin: string, use: SiteUse = 'act'): boolean {
+    const site = normalizeApprovedSiteOrigin(origin);
+    return (
+      site !== null &&
+      this.live(task).some(
+        (grant) => grant.origin === site && (use === 'read' || grant.use === use),
+      )
+    );
+  }
+
+  /** The sites the task named may act on. */
+  sitesOf(task: string | undefined): string[] {
+    return [
+      ...new Set(
+        this.live(task)
+          .filter((grant) => grant.use === 'act')
+          .map((grant) => grant.origin),
+      ),
+    ];
+  }
+
+  /** Every site under a live grant, whoever owns it: Chrome's own access to it stays until then. */
+  sitesHeld(): string[] {
+    return [...new Set([...this.grants.values()].map((grant) => grant.origin))];
+  }
+
+  endGrant(grantId: string): Promise<void> {
+    return this.end((grant) => grant.grantId === grantId);
+  }
+
+  endTask(task: string): Promise<void> {
+    return this.end((grant) => grant.task === task);
+  }
+
+  endPanel(panelId: string): Promise<void> {
+    return this.end((grant) => grant.panelId === panelId);
+  }
+
+  /** The tab closed (no address) or shows another page. A task with a run going judges that itself. */
+  tabMoved(tabId: number, url?: string): Promise<void> {
+    const origin = url === undefined ? null : normalizeApprovedSiteOrigin(url);
+    return this.end(
+      (grant) => grant.tabId === tabId && grant.origin !== origin && !this.host.goesOn(grant.task),
+    );
+  }
+
+  endSites(matches: (origin: string) => boolean): Promise<void> {
+    return this.end((grant) => matches(grant.origin));
+  }
+
+  endAll(): Promise<void> {
+    return this.end(() => true);
+  }
+
+  /** Waits for ended grants to be cleaned up, so a new answer is never undone by an old ending. */
   settled(): Promise<void> {
     return this.cleanup;
   }
 
-  async get(
-    context: BrowserTaskGrantContext,
-    origin: string,
-    tabId: number,
-    scope: 'read' | 'act',
-  ): Promise<BrowserTaskSiteGrant | null> {
-    for (const grant of [...this.held])
-      if (grant.expiresAtMs <= Date.now()) await this.settle(grant);
-    await this.releaseWhere(
-      (grant) =>
-        !sameManagedCloudOwner(grant.context.owner, context.owner) ||
-        (grant.context.generation !== context.generation &&
-          !this.runsOffScreen(grant.context.streamId)),
-    );
-    return (
-      [...this.held].find(
-        (grant) =>
-          grant.context.streamId === context.streamId &&
-          grant.origin === origin &&
-          grant.tabId === tabId &&
-          (scope === 'read' || grant.scope === 'act'),
-      ) ?? null
+  private live(task: string | undefined): TaskSiteGrant[] {
+    if (task === undefined) return [];
+    const now = Date.now();
+    return [...this.grants.values()].filter(
+      (grant) => grant.task === task && grant.expiresAtMs > now,
     );
   }
 
-  retain(context: BrowserTaskGrantContext, grant: BrowserTaskSiteGrant): void {
-    const held: HeldGrant = {
-      ...grant,
-      context: { ...context, owner: { ...context.owner } },
-      expiresAtMs: Date.now() + ONE_TIME_SITE_GRANT_MAX_MS,
-      timer: setTimeout(() => void this.settle(held), ONE_TIME_SITE_GRANT_MAX_MS),
-    };
-    this.held.add(held);
-  }
-
-  private async settle(held: HeldGrant): Promise<void> {
-    const goesOn = (await held.goesOn?.().catch(() => false)) === true;
-    if (!this.held.has(held)) return;
-    if (!goesOn) return this.releaseWhere((entry) => entry === held);
-    clearTimeout(held.timer);
-    held.expiresAtMs = Date.now() + ONE_TIME_SITE_GRANT_RENEWAL_MS;
-    held.timer = setTimeout(() => void this.settle(held), ONE_TIME_SITE_GRANT_RENEWAL_MS);
-  }
-
-  /** The chat on screen changes: what its own replies were allowed ends with them. */
-  releaseOnScreen(): Promise<void> {
-    return this.releaseWhere((grant) => !this.runsOffScreen(grant.context.streamId));
-  }
-
-  releaseTask(streamId?: string): Promise<void> {
-    return this.releaseWhere(
-      (grant) => streamId === undefined || grant.context.streamId === streamId,
+  private watch(grant: TaskSiteGrant): void {
+    clearTimeout(this.timers.get(grant.grantId));
+    const now = Date.now();
+    if (grant.expiresAtMs - now <= RENEWAL_LEAD_MS && this.host.goesOn(grant.task))
+      grant.expiresAtMs = now + TASK_SITE_GRANT_RENEWAL_MS + RENEWAL_LEAD_MS;
+    const left = grant.expiresAtMs - now;
+    if (left <= 0) {
+      void this.endGrant(grant.grantId);
+      return;
+    }
+    this.timers.set(
+      grant.grantId,
+      setTimeout(() => this.watch(grant), left > RENEWAL_LEAD_MS ? left - RENEWAL_LEAD_MS : left),
     );
   }
 
-  releaseTab(tabId: number, url?: string): Promise<void> {
-    const origin = url === undefined ? null : normalizeApprovedSiteOrigin(url);
-    return this.releaseWhere((grant) => grant.tabId === tabId && grant.origin !== origin);
-  }
-
-  releaseGrant(grant: BrowserTaskSiteGrant): Promise<void> {
-    return this.releaseWhere((held) => held === grant);
-  }
-
-  discard(release: () => Promise<void>): Promise<void> {
-    this.cleanup = this.cleanup.then(async () => {
-      await Promise.allSettled([Promise.resolve().then(release)]);
-    });
+  private end(matches: (grant: TaskSiteGrant) => boolean): Promise<void> {
+    const ended = [...this.grants.values()].filter(matches);
+    for (const grant of ended) {
+      this.grants.delete(grant.grantId);
+      clearTimeout(this.timers.get(grant.grantId));
+      this.timers.delete(grant.grantId);
+    }
+    for (const grant of ended) {
+      const heir = [...this.grants.values()].find((other) => other.origin === grant.origin) ?? null;
+      if (heir && grant.hostPermissionAdded) heir.hostPermissionAdded = true;
+      const done = Promise.resolve(this.host.ended(grant, heir)).catch(() => undefined);
+      this.cleanup = this.cleanup.then(() => done);
+    }
     return this.cleanup;
   }
-
-  private releaseWhere(matches: (grant: HeldGrant) => boolean): Promise<void> {
-    const removed = [...this.held].filter(matches);
-    for (const grant of removed) {
-      this.held.delete(grant);
-      clearTimeout(grant.timer);
-    }
-    if (removed.length === 0) return this.cleanup;
-    return this.discard(async () => {
-      await Promise.allSettled(removed.map(async (grant) => grant.release()));
-    });
-  }
 }
+
+export const taskSiteGrants = new TaskSiteGrants();

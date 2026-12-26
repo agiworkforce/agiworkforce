@@ -1,5 +1,5 @@
 import { normalizeApprovedSiteOrigin } from '../options/site-allowlist';
-import { hasOneTimeSiteGrant } from './oneTimeSiteGrants';
+import { taskSiteGrants } from './taskSiteGrants';
 import { readUserSiteAllowlist } from '../site-policy/store';
 import {
   ACCOUNT_ORIGIN_REFUSAL,
@@ -132,12 +132,12 @@ export async function hasBrowserControlConsent(
   origin: string,
   storage: BrowserControlConsentStorage = chromeStorage(),
   permissions: BrowserControlPermissions = chromePermissions(),
-  /** The one-time grants the asking task holds; without it any live grant counts. */
-  heldGrants?: readonly string[],
+  /** The task that asks: a site allowed for it counts, and one allowed for another task never does. */
+  task?: string,
 ): Promise<boolean> {
   const normalized = normalizeApprovedSiteOrigin(origin);
   if (!normalized || isExtensionAccountOrigin(normalized)) return false;
-  if (!hasOneTimeSiteGrant(normalized, Date.now(), heldGrants)) {
+  if (!taskSiteGrants.covers(task, normalized)) {
     const granted = await readBrowserControlConsent(storage);
     if (!granted.includes(normalized) && !(await allSitesApprovalCovers(normalized, storage)))
       return false;
@@ -284,16 +284,16 @@ export async function originApprovedForBrowserControl(
   return (allowlist.includes(origin) || everywhere) && controlled;
 }
 
-/** The same question for one browser task, which only the one-time grants it holds can answer. */
+/** The same question for one task, which a site allowed for that task alone can answer too. */
 export function originApprovedForTask(
   origin: string,
-  heldGrants: readonly string[] | undefined,
+  task: string | undefined,
   allSites?: (origin: string) => Promise<boolean>,
 ): Promise<boolean> {
   return originApprovedForBrowserControl(
     origin,
     readUserSiteAllowlist,
-    (site) => hasBrowserControlConsent(site, undefined, undefined, heldGrants),
+    (site) => hasBrowserControlConsent(site, undefined, undefined, task),
     allSites,
   );
 }

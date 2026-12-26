@@ -11,8 +11,8 @@ import {
   originApprovedForSensitiveRead,
   readAllSitesApproval,
 } from './browserControlConsent';
-import { hasOneTimeSiteGrant } from './oneTimeSiteGrants';
 import { planSiteAccess, type SiteAccessPlan, type SiteAccessScope } from './siteAccess';
+import { taskSiteGrants } from './taskSiteGrants';
 
 /**
  * The site access plan for an address, read from the stores at the moment of the call. The
@@ -24,8 +24,8 @@ export async function planSiteAccessForUrl(
   scope: SiteAccessScope = 'act',
   options: {
     servedFromLocalAddress?: boolean;
-    /** The one-time grants of the task that asks; another task's never answer for it. */
-    heldGrants?: readonly string[] | undefined;
+    /** The task that asks: a site allowed for another task never answers for it. */
+    task?: string | undefined;
   } = {},
 ): Promise<SiteAccessPlan> {
   let origin: string | null;
@@ -64,11 +64,10 @@ export async function planSiteAccessForUrl(
     // came from a private address is a local page: only this site's own approval covers it.
     // A site the person allowed for this task is approved for it, wherever its pages are served from.
     approvedForControl:
-      (options.heldGrants !== undefined &&
-        hasOneTimeSiteGrant(origin, Date.now(), options.heldGrants)) ||
+      taskSiteGrants.covers(options.task, origin) ||
       (await originApprovedForTask(
         origin,
-        options.heldGrants,
+        options.task,
         servedLocally ? async () => false : undefined,
       )),
     hostPermission: await hasBrowserControlHostPermission(origin).catch(() => false),

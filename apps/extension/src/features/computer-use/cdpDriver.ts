@@ -500,11 +500,11 @@ const frameAdmissions = new Map<number, FrameAdmission>();
 // The sites the run driving each tab approved for itself (its frames' cards), asked synchronously.
 const frameRunApprovals = new Map<number, (origin: string) => boolean>();
 
-const runSiteGrants = new Map<number, () => readonly string[] | undefined>();
+const runSiteTasks = new Map<number, string>();
 
-/** What the running task holds for a destination reached from its page; any live grant without a run. */
+/** The task whose run drives the tab, for a destination reached from its page. */
 function pageApprovalFor(tabId: number): RunSiteApproval {
-  return { heldGrants: runSiteGrants.get(tabId)?.() };
+  return { task: runSiteTasks.get(tabId) };
 }
 
 /** The same from a frame, where the task's own approval of the frame's site counts too. */
@@ -723,7 +723,7 @@ export function registerActiveTab(
   assertInputCleanupOwnership?: () => Promise<void> | void,
   frameAdmission?: FrameAdmission,
   frameApprovedForRun?: (origin: string) => boolean,
-  heldSiteGrants?: () => readonly string[] | undefined,
+  siteTask?: string,
 ): ActiveTabRegistration {
   activeDebuggerTabs.set(tabId, onDetachedByUser);
   if (assertOwnership) commandGuards.set(tabId, assertOwnership);
@@ -731,8 +731,8 @@ export function registerActiveTab(
   else frameAdmissions.delete(tabId);
   if (frameApprovedForRun) frameRunApprovals.set(tabId, frameApprovedForRun);
   else frameRunApprovals.delete(tabId);
-  if (heldSiteGrants) runSiteGrants.set(tabId, heldSiteGrants);
-  else runSiteGrants.delete(tabId);
+  if (siteTask) runSiteTasks.set(tabId, siteTask);
+  else runSiteTasks.delete(tabId);
   const registration = {
     tabId,
     identity: Symbol('active-tab-registration'),
@@ -749,7 +749,7 @@ export function unregisterActiveTab(tabId: number, registration?: ActiveTabRegis
   commandGuards.delete(tabId);
   frameAdmissions.delete(tabId);
   frameRunApprovals.delete(tabId);
-  runSiteGrants.delete(tabId);
+  runSiteTasks.delete(tabId);
   readScanText.delete(tabId);
   inputCleanupAuthorities.delete(tabId);
   elementIndexMaps.delete(tabId);
@@ -4858,7 +4858,7 @@ export async function assertNavigationOriginConsented(tabId: number, url: string
       destination,
       undefined,
       undefined,
-      pageApprovalFor(tabId).heldGrants,
+      pageApprovalFor(tabId).task,
     );
   } catch {
     browserControlGranted = false;
@@ -4972,7 +4972,7 @@ export async function reload(tabId: number, signal?: AbortSignal): Promise<void>
   if (!tab.url) throw new Error('The current tab URL could not be verified for reload.');
   const run = pageApprovalFor(tabId);
   await assertDestinationAllowlisted(tab.url, run);
-  if (!(await hasBrowserControlConsent(getOrigin(tab.url), undefined, undefined, run.heldGrants)))
+  if (!(await hasBrowserControlConsent(getOrigin(tab.url), undefined, undefined, run.task)))
     throw new Error(browserControlConsentRequiredMessage(getOrigin(tab.url)));
   return withDebugger(
     tabId,

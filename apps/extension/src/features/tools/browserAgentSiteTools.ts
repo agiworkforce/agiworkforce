@@ -22,6 +22,8 @@ export interface BrowserSiteToolPlan {
 export interface BrowserAgentSiteToolsContext {
   readonly signal: AbortSignal;
   readonly currentTabId: () => number;
+  /** The task that runs the tools: only a site allowed for it, or approved for good, is used. */
+  readonly siteTask: string;
   readonly navigationGeneration: (tabId: number) => number;
   readonly assertCurrent: () => Promise<void>;
   readonly send: (tabId: number, message: ExtensionMessage) => Promise<ExtensionResponse>;
@@ -46,12 +48,12 @@ export class BrowserAgentSiteTools {
   private async discoverCurrent() {
     const tabId = this.context.currentTabId();
     await this.assertCurrent(tabId);
-    const authorized = await authorizeBrowserToolTab(tabId);
+    const authorized = await authorizeBrowserToolTab(tabId, { task: this.context.siteTask });
     await this.assertCurrent(tabId);
     const navigationGeneration = this.context.navigationGeneration(tabId);
     const response = await this.context.send(tabId, { type: 'WEBMCP_DISCOVER_TOOLS' });
     await this.assertCurrent(tabId);
-    const current = await authorizeBrowserToolTab(tabId);
+    const current = await authorizeBrowserToolTab(tabId, { task: this.context.siteTask });
     await this.assertCurrent(tabId);
     if (
       current.url !== authorized.url ||
@@ -185,7 +187,7 @@ export class BrowserAgentSiteTools {
       if (this.context.signal.aborted) abort();
     });
     await this.assertCurrent(plan.tabId);
-    const after = await authorizeBrowserToolTab(plan.tabId);
+    const after = await authorizeBrowserToolTab(plan.tabId, { task: this.context.siteTask });
     await this.assertCurrent(plan.tabId);
     if (
       after.url !== plan.binding.url ||

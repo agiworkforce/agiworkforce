@@ -1,3 +1,5 @@
+import { t } from '../../i18n';
+
 const CDP_PROTOCOL_VERSION = '1.3';
 const DETACH_REASON_USER_CANCELED = 'canceled_by_user';
 
@@ -91,9 +93,7 @@ export class PageDialogOpenError extends Error {
 /** The page's script does not end, so the page takes no command and runs nothing else. */
 export class PageNotRespondingError extends Error {
   constructor() {
-    super(
-      'The page stopped responding, so the task could not go on. Its last step may have been done: reload the page and check it before you start the task again.',
-    );
+    super(t('cuPageNotResponding'));
     this.name = 'PageNotRespondingError';
   }
 }

@@ -4406,6 +4406,10 @@
     "message": "Allow for this task",
     "description": "Button that grants site access for the current task, until completion, Stop, expiry or a source or account change"
   },
+  "spBrowserAccessOnceLasts": {
+    "message": "“Allow for this task” ends when this answer is finished, when you stop it or when you close this panel.",
+    "description": "Sentence on the site access card that says how long Allow for this task lasts; the quoted words are that button's label"
+  },
   "spBrowserAccessAlways": {
     "message": "Always allow on this site",
     "description": "Button that adds the site to approved sites"
@@ -4662,14 +4666,32 @@
     }
   },
   "cuNavigationSiteAsk": {
-    "message": "Allow AGI to work on $SITE$? It is a sensitive or private-network site, so AGI asks once.",
-    "description": "Approval card text when a task moved onto a sensitive-class or local site that has no remembered approval",
+    "message": "$SITE$ is a sensitive site or is on a private network, so AGI needs your approval. If you allow it, AGI will not ask again for this site. You can remove it in Extension settings.",
+    "description": "Approval card text when a task moved onto a sensitive-class or local site that has no remembered approval; its button reads Always allow on this site",
     "placeholders": {
       "site": {
         "content": "$1",
         "example": "bank.example.com"
       }
     }
+  },
+  "cuTaskSilent": {
+    "message": "The task did nothing for $MINUTES$ minutes, so AGI stopped it. Its last step may still have been done: check the page, then start the task again.",
+    "description": "Why a browser task ended when it reported no step for a long time; the person did not stop it",
+    "placeholders": {
+      "minutes": {
+        "content": "$1",
+        "example": "15"
+      }
+    }
+  },
+  "cuPageNotResponding": {
+    "message": "The page stopped responding, so AGI stopped the task. Its last step may still have been done: reload the page and check it, then start the task again.",
+    "description": "Why a browser task ended when the page's script never finished; nothing on the page answers any more"
+  },
+  "spPageNotResponding": {
+    "message": "The page stopped responding. Reload it, then ask again.",
+    "description": "Why AGI could not read the open page: the page's script never finished"
   },
   "spBrowserContinueOnSite": {
     "message": "Continue on $SITE$?",

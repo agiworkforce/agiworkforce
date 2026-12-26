@@ -257,7 +257,7 @@ import {
   browserControlConsentRequiredMessage,
   hasBrowserControlConsent,
   grantBrowserControlConsent,
-  originApprovedForBrowserControl,
+  originApprovedForSensitiveRead,
   originApprovedForTask,
   readBrowserControlConsent,
   removeBrowserControlHostPermission,
@@ -338,17 +338,13 @@ import {
 } from './features/computer-use/chatBrowserTools';
 import type { ToolCall } from './features/computer-use/toolHandoff';
 import {
-  addOneTimeSiteGrant,
-  expiredOneTimeSiteGrants,
-  isOneTimeSiteGrantId,
-  listOneTimeSiteGrants,
-  oneTimeGrantedOrigins,
-  removeOneTimeGrantsWhere,
-  removeOneTimeSiteGrant,
-  settleOneTimeSiteGrant,
-} from './features/computer-use/oneTimeSiteGrants';
+  siteTaskOf,
+  taskSiteGrants,
+  type TaskSiteGrant,
+} from './features/computer-use/taskSiteGrants';
 import {
   forgetTransientHostPermissions,
+  recordTransientHostPermission,
   listTransientHostPermissions,
   planTransientSweep,
 } from './features/computer-use/transientHostPermissions';
@@ -706,7 +702,7 @@ interface PendingChatToolHandoff {
     outcome?: LinkedBrowserRunOutcome;
     /** The run's steps as the turn shows them, for a panel that was closed while they happened. */
     events: AgentEvent[];
-    cancel?: () => void;
+    cancel?: (reason?: ComputerUseCancellationReason) => void;
   };
   callerCheckpoint?: ChatToolCursor;
   finish: (outcome: ChromeManagedToolHandoffOutcome) => void;
@@ -833,7 +829,7 @@ function bindCallerBrowserTask(value: unknown, owner: ManagedCloudOwner, runId: 
       if (!tab || tab.windowId !== page.windowId)
         throw new Error('The native task does not match its owned caller page.');
     },
-    attachCancellation(cancel: () => void) {
+    attachCancellation(cancel: (reason?: ComputerUseCancellationReason) => void) {
       if (!isCurrent()) {
         cancel();
         return;
@@ -952,11 +948,11 @@ const DURABLE_RUN_UNSETTLED_FAILURES: ReadonlySet<string> = new Set([
 const MAX_LINKED_RUN_EVENTS = 200;
 
 /** Whether the user agreed to AGI working on websites: the one approval, or this site's own. */
-async function sitesApprovedForTools(pageUrl?: string): Promise<boolean> {
+async function sitesApprovedForTools(task: string, pageUrl?: string): Promise<boolean> {
   if (await readAllSitesApproval().catch(() => false)) return true;
   if (!pageUrl) return false;
   try {
-    return await originApprovedForBrowserControl(new URL(pageUrl).origin);
+    return await originApprovedForTask(new URL(pageUrl).origin, task);
   } catch {
     return false;
   }
@@ -991,14 +987,17 @@ function requestChatToolHandoff(
   }
   return new Promise((resolve) => {
     let settled = false;
-    const finish = (outcome: ChromeManagedToolHandoffOutcome): void => {
+    const finish = (
+      outcome: ChromeManagedToolHandoffOutcome,
+      reason?: ComputerUseCancellationReason,
+    ): void => {
       if (settled) return;
       settled = true;
       clearTimeout(timeout);
       signal.removeEventListener('abort', onAbort);
       const pendingTask = pendingChatToolHandoffs.get(handoffId)?.nativeTask;
       pendingChatToolHandoffs.delete(handoffId);
-      if (!pendingTask?.terminal) pendingTask?.cancel?.();
+      if (!pendingTask?.terminal) pendingTask?.cancel?.(reason);
       syncBrowserStepWaitingBadge();
       resolve(outcome);
     };
@@ -1007,7 +1006,8 @@ function requestChatToolHandoff(
     // pause nobody answers), so the wait for an answer starts again while one is getting on.
     const expire = (): void => {
       const task = pendingChatToolHandoffs.get(handoffId)?.nativeTask;
-      if (task && !task.terminal && computerUseRuns.isAtWork(task.runId)) {
+      const silent = task !== undefined && !task.terminal;
+      if (silent && browserTaskGoesOn(task.runId)) {
         timeout = setTimeout(expire, CHAT_TOOL_HANDOFF_TIMEOUT_MS);
         return;
       }
@@ -1016,8 +1016,14 @@ function requestChatToolHandoff(
           ? { status: 'cancelled' }
           : {
               status: 'resolved',
-              results: unansweredToolResults(calls, 'The browser tool did not answer in time.'),
+              results: unansweredToolResults(
+                calls,
+                silent
+                  ? browserTaskOutcomeText({ status: 'stopped', reason: 'task_silent' })
+                  : 'The browser tool did not answer in time.',
+              ),
             },
+        'task_silent',
       );
     };
     let timeout = setTimeout(expire, CHAT_TOOL_HANDOFF_TIMEOUT_MS);
@@ -1209,8 +1215,6 @@ function resolveChatToolHandoff(message: ResolveChatToolsMessage): boolean {
   return true;
 }
 
-const oneTimeSiteGrantTimers = new Map<string, ReturnType<typeof setTimeout>>();
-
 async function isHostPermissionKeptForever(origin: string): Promise<boolean> {
   await siteAllowlistReady;
   return (
@@ -1219,46 +1223,36 @@ async function isHostPermissionKeptForever(origin: string): Promise<boolean> {
   );
 }
 
-async function revokeOneTimeSiteGrant(grantId: string): Promise<void> {
-  clearTimeout(oneTimeSiteGrantTimers.get(grantId));
-  oneTimeSiteGrantTimers.delete(grantId);
-  const grant = removeOneTimeSiteGrant(grantId);
-  const [recorded] = await forgetTransientHostPermissions([grantId]).catch(() => []);
-  const origin = grant?.origin ?? recorded?.origin;
-  if (!origin) return;
-  const hostPermissionAdded = grant ? grant.hostPermissionAdded : true;
-  if (hostPermissionAdded && !oneTimeGrantedOrigins().includes(origin)) {
-    if (!(await isHostPermissionKeptForever(origin))) {
-      await removeBrowserControlHostPermission(origin);
-    }
-  }
+/** A run gets on: it is at work, paused for the person, or waiting in line for a free slot. */
+function browserTaskGoesOn(runId: string): boolean {
+  return computerUseRuns.isAtWork(runId) || computerUseSlots.position(runId) > 0;
+}
+
+/**
+ * A grant ended (`taskSiteGrants` holds the rules). Only its owner's runs lose it, and Chrome's own
+ * access to the site goes when it came with a grant and no other grant or lasting approval needs it.
+ */
+async function siteGrantEnded(grant: TaskSiteGrant, heir: TaskSiteGrant | null): Promise<void> {
   cancelActiveRunUnlessOriginStillApproved(
-    isOriginApprovedForBrowserTasks,
+    (origin, lease) =>
+      lease.siteTask !== grant.task || isOriginApprovedForBrowserTasks(origin, lease.siteTask),
     'site_task_approval_ended',
   );
+  if (heir && grant.hostPermissionAdded)
+    await recordTransientHostPermission(heir.grantId, heir.origin).catch(() => undefined);
+  await forgetTransientHostPermissions([grant.grantId]).catch(() => []);
+  if (!grant.hostPermissionAdded || heir) return;
+  if (
+    (await isHostPermissionKeptForever(grant.origin)) ||
+    (await originApprovedForSensitiveRead(grant.origin).catch(() => false)) ||
+    taskSiteGrants.sitesHeld().includes(grant.origin)
+  )
+    return;
+  await removeBrowserControlHostPermission(grant.origin);
 }
 
-/** Ends a grant whose time is up, unless the task it was given for is still getting on. */
-function watchOneTimeSiteGrant(grantId: string): void {
-  clearTimeout(oneTimeSiteGrantTimers.get(grantId));
-  const inUse = computerUseRuns
-    .all()
-    .some(
-      (lease) =>
-        leaseStartGrants.get(lease)?.includes(grantId) === true &&
-        computerUseRuns.isAtWork(lease.runId),
-    );
-  const next = settleOneTimeSiteGrant(grantId, inUse);
-  if (next.ended) void revokeOneTimeSiteGrant(grantId);
-  else
-    oneTimeSiteGrantTimers.set(
-      grantId,
-      setTimeout(() => watchOneTimeSiteGrant(grantId), next.checkInMs),
-    );
-}
-
-async function revokeAllOneTimeSiteGrants(): Promise<void> {
-  for (const grant of listOneTimeSiteGrants()) await revokeOneTimeSiteGrant(grant.grantId);
+async function endAllTaskSiteGrants(): Promise<void> {
+  await taskSiteGrants.endAll();
   await sweepTransientHostPermissions(false);
 }
 
@@ -1271,7 +1265,7 @@ async function sweepTransientHostPermissions(expiredOnly: boolean): Promise<void
     keptOrigins: new Set(
       entries.map((entry) => entry.origin).filter((origin) => siteAllowlistCache.has(origin)),
     ),
-    heldOrigins: new Set(oneTimeGrantedOrigins()),
+    heldOrigins: new Set(taskSiteGrants.sitesHeld()),
     nowMs: Date.now(),
     expiredOnly,
   });
@@ -1279,18 +1273,6 @@ async function sweepTransientHostPermissions(expiredOnly: boolean): Promise<void
   for (const origin of plan.removeOrigins) await removeBrowserControlHostPermission(origin);
 }
 
-function grantSiteOnce(message: GrantSiteOnceMessage): boolean {
-  for (const expired of expiredOneTimeSiteGrants()) watchOneTimeSiteGrant(expired.grantId);
-  if (!isOneTimeSiteGrantId(message.grantId) || typeof message.origin !== 'string') return false;
-  const grant = addOneTimeSiteGrant(
-    message.grantId,
-    message.origin,
-    message.hostPermissionAdded === true,
-  );
-  if (!grant) return false;
-  watchOneTimeSiteGrant(grant.grantId);
-  return true;
-}
 const scheduledTaskExecutions = new ScheduledTaskExecutionCoordinator();
 interface ActiveScheduledRecovery {
   taskId: string;
@@ -1344,6 +1326,14 @@ function applyTaskSlotLimit(planTier: string | null | undefined): void {
 }
 
 const computerUseSlots = new ComputerUseSlotQueue(() => currentTaskSlotLimit);
+
+taskSiteGrants.connect({
+  goesOn: (task) =>
+    [...computerUseRuns.all(), ...computerUseStarts.all()].some(
+      (run) => run.siteTask === task && browserTaskGoesOn(run.runId),
+    ),
+  ended: siteGrantEnded,
+});
 
 /** Releases a run's slot and tells each run that was waiting for one that it is starting. */
 function releaseComputerUseSlot(runId: string): void {
@@ -2278,7 +2268,7 @@ async function settleClosedSidePanel(
     windowId,
     openSidePanelWindows.has(windowId) || remaining.some((panel) => panel.windowId === windowId),
   );
-  if (remaining.length === 0 && openSidePanelWindows.size === 0) await revokeAllOneTimeSiteGrants();
+  if (remaining.length === 0 && openSidePanelWindows.size === 0) await endAllTaskSiteGrants();
 }
 
 function handleManagedChatKeepalivePort(port: chrome.runtime.Port): void {
@@ -3201,13 +3191,7 @@ async function assertScheduledTaskSourceAuthority(
   } catch {
     throw new ScheduledTaskSourceUnavailableError('The scheduled shortcut could not be read.');
   }
-  const storedPolicy = await loadScheduledSitePolicyInput();
-  const policy = storedPolicy
-    ? {
-        ...storedPolicy,
-        userAllowlist: [...storedPolicy.userAllowlist, ...oneTimeGrantedOrigins()],
-      }
-    : null;
+  const policy = await loadScheduledSitePolicyInput();
   const taskAuthority = scheduledSourceAuthority([task.createdByOrigin], policy);
   const authority = scheduledSourceAuthority(
     [task.createdByOrigin, shortcut?.createdByOrigin],
@@ -4439,7 +4423,6 @@ async function executeScheduledTask(
           (await chrome.tabs.query({ active: true, currentWindow: true }))[0],
         getTab: (tabId) => chrome.tabs.get(tabId),
         loadPolicy: loadScheduledSitePolicyInput,
-        liveGrantedOrigins: oneTimeGrantedOrigins,
         forward: async (tabId, message) => {
           if ((await shortcutAccount()) !== accountId)
             throw new ScheduledShortcutReplayCancelledError();
@@ -4669,7 +4652,7 @@ function refreshUserBlocklistCache(): void {
     });
 }
 
-function isOriginApprovedForAutomation(origin: string, lease?: ComputerUseRunLease): boolean {
+function isOriginApprovedForAutomation(origin: string, task?: string): boolean {
   // The user's block outranks every approval, on every path that asks this question: the in-page
   // assistant, page access, the autofill profile and shortcut replay among them. Until the list has
   // been read nothing is approved.
@@ -4681,10 +4664,7 @@ function isOriginApprovedForAutomation(origin: string, lease?: ComputerUseRunLea
   return evaluateSitePolicy(
     {
       admin: adminSitePolicyCache,
-      userAllowlist: [
-        ...siteAllowlistCache,
-        ...oneTimeGrantedOrigins(Date.now(), lease && leaseStartGrants.get(lease)),
-      ],
+      userAllowlist: [...siteAllowlistCache, ...taskSiteGrants.sitesOf(task)],
     },
     origin,
     'automation',
@@ -4697,16 +4677,16 @@ function isOriginApprovedForAutomation(origin: string, lease?: ComputerUseRunLea
  * site (banking, health, sign-in, password manager), a page served from a private, loopback or
  * link-local address, an AGI account page, a site the user blocked or one the organization denies;
  * each of those needs its own approval or none applies. Recorded shortcuts replay without anyone
- * watching, so they keep asking the allowlist alone. Asked for a task, only the one-time grants that
- * task holds count.
+ * watching, so they keep asking the allowlist alone. A site the person allowed for one task counts
+ * only when that task is named.
  */
-function isOriginApprovedForBrowserTasks(origin: string, lease?: ComputerUseRunLease): boolean {
+function isOriginApprovedForBrowserTasks(origin: string, task?: string): boolean {
   // Until the blocklist has been read, nothing is approved: it outranks every approval.
   const normalized = normalizeApprovedSiteOrigin(origin);
   if (userBlocklistCache === null) refreshUserBlocklistCache();
   if (!normalized || userBlocklistCache === null || urlBlockedBy(normalized, userBlocklistCache))
     return false;
-  if (isOriginApprovedForAutomation(origin, lease)) return true;
+  if (isOriginApprovedForAutomation(origin, task)) return true;
   if (
     !allSitesApprovalCache ||
     !isOrdinaryWebsite(origin) ||
@@ -4723,10 +4703,10 @@ function isOriginApprovedForBrowserTasks(origin: string, lease?: ComputerUseRunL
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== 'local' || !changes[USER_SITE_BLOCKLIST_STORAGE_KEY]) return;
   userBlocklistCache = parseBlocklistStrict(changes[USER_SITE_BLOCKLIST_STORAGE_KEY].newValue);
-  // A grant for this task only, held in memory, does not outlive a block on its host.
-  removeOneTimeGrantsWhere((origin) => urlBlockedBy(origin, userBlocklistCache ?? []));
   // A site blocked while a task runs on it ends that task, and its in-page assistant goes.
-  cancelActiveRunUnlessOriginStillApproved(isOriginApprovedForBrowserTasks);
+  cancelRunsOnUnapprovedOrigins();
+  // A site allowed for one task does not outlive a block on its host.
+  void taskSiteGrants.endSites((origin) => urlBlockedBy(origin, userBlocklistCache ?? []));
   cancelInPagePromptsOnUnapprovedOrigins();
   void notifyPageAccessChanged(() => true);
 });
@@ -4742,7 +4722,7 @@ chrome.permissions?.onRemoved?.addListener((removed) => {
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== 'local' || !changes[ALL_SITES_APPROVAL_STORAGE_KEY]) return;
   allSitesApprovalCache = changes[ALL_SITES_APPROVAL_STORAGE_KEY].newValue === true;
-  cancelActiveRunUnlessOriginStillApproved(isOriginApprovedForBrowserTasks);
+  cancelRunsOnUnapprovedOrigins();
   // The approval also decides where the in-page assistant shows.
   cancelInPagePromptsOnUnapprovedOrigins();
   void notifyPageAccessChanged(() => true);
@@ -4762,13 +4742,19 @@ function cancelActiveRunUnlessOriginStillApproved(
   }
 }
 
+function cancelRunsOnUnapprovedOrigins(): void {
+  cancelActiveRunUnlessOriginStillApproved((origin, lease) =>
+    isOriginApprovedForBrowserTasks(origin, lease.siteTask),
+  );
+}
+
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== 'local' || !changes[SITE_ALLOWLIST_STORAGE_KEY]) return;
   siteAllowlistPublication.claim();
   const next = changes[SITE_ALLOWLIST_STORAGE_KEY].newValue;
   const previous = changes[SITE_ALLOWLIST_STORAGE_KEY].oldValue;
   siteAllowlistCache = new Set(Array.isArray(next) ? (next as string[]) : []);
-  cancelActiveRunUnlessOriginStillApproved(isOriginApprovedForBrowserTasks);
+  cancelRunsOnUnapprovedOrigins();
   const changed = changedOrigins(
     new Set(Array.isArray(previous) ? (previous as string[]) : []),
     siteAllowlistCache,
@@ -4792,7 +4778,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
     .then((policy) => {
       adminSitePolicyPublication.publish(owner, () => {
         adminSitePolicyCache = policy;
-        cancelActiveRunUnlessOriginStillApproved(isOriginApprovedForBrowserTasks);
+        cancelRunsOnUnapprovedOrigins();
         cancelInPagePromptsOnUnapprovedOrigins();
         void notifyPageAccessChanged(() => true);
       });
@@ -4805,7 +4791,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
     sanitizeBrowserControlConsent(changes[BROWSER_CONTROL_CONSENT_STORAGE_KEY].newValue),
   );
   // A run's site stays approved by the record, by the one approval to work on ordinary sites, or by
-  // the person's "Allow for this task" (a one-time grant held in memory, never in this record). So a
+  // the person's "Allow for this task" (held in memory, never in this record). So a
   // record written for another site (a navigation's card, "Always allow") does not end a run whose
   // site was approved for this task only; a record that lost the run's own site does.
   cancelActiveRunUnlessOriginStillApproved((origin, lease) => {
@@ -4813,7 +4799,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
     if (site === null) return false;
     return (
       consented.has(site) ||
-      leaseHoldsOneTimeGrant(lease, site) ||
+      taskSiteGrants.covers(lease.siteTask, site) ||
       (allSitesApprovalCache &&
         isOrdinaryWebsite(site) &&
         !servedAddresses.originServedLocallyNow(site))
@@ -4879,9 +4865,14 @@ const NAVIGATION_STOP_REASON: Record<NavigationStopRule, ComputerUseCancellation
 async function askLeaseSiteApproval(
   lease: ComputerUseRunLease,
   url: string,
-  wording: { readonly title: string; readonly description: string } = {
+  wording: {
+    readonly title: string;
+    readonly description: string;
+    readonly allowLabel?: string;
+  } = {
     title: t('cuNavigationSiteTitle', [hostOfUrl(url)]),
     description: t('cuNavigationSiteAsk', [hostOfUrl(url)]),
+    allowLabel: t('spBrowserAccessAlways'),
   },
 ): Promise<boolean> {
   const signal = lease.controller.signal;
@@ -4892,6 +4883,7 @@ async function askLeaseSiteApproval(
     toolName: 'site_access',
     title: wording.title,
     description: wording.description,
+    ...(wording.allowLabel ? { allowLabel: wording.allowLabel } : {}),
     canAllowForTask: false,
   });
   return new Promise<boolean>((resolve, reject) => {
@@ -4989,7 +4981,7 @@ function originKeyOf(url: string): string | null {
 
 async function resolveLeaseDestination(lease: ComputerUseRunLease, url: string): Promise<void> {
   computerUseRuns.assertCurrent(lease);
-  const plan = await planSiteAccessForUrl(url, 'act', { heldGrants: leaseStartGrants.get(lease) });
+  const plan = await planSiteAccessForUrl(url, 'act', { task: lease.siteTask });
   computerUseRuns.assertCurrent(lease);
   const verdict = classifyNavigation({
     from: lease.tabIntentUrl,
@@ -5049,7 +5041,7 @@ async function admitLeaseFrame(
   const host = hostOfUrl(url);
   if (!site) throw new Error(BLOCKED_FRAME_MESSAGE);
   if (await isUserBlockedSite(url)) throw new Error(BLOCKED_FRAME_MESSAGE);
-  const plan = await planSiteAccessForUrl(url, 'act', { heldGrants: leaseStartGrants.get(lease) });
+  const plan = await planSiteAccessForUrl(url, 'act', { task: lease.siteTask });
   computerUseRuns.assertCurrent(lease);
   if (plan.action === 'deny')
     throw new Error(
@@ -5087,19 +5079,6 @@ async function admitLeaseFrame(
 }
 
 const leaseFrameDeclines = new WeakMap<ComputerUseRunLease, Map<string, string>>();
-const leaseStartGrants = new WeakMap<ComputerUseRunLease, readonly string[]>();
-
-/**
- * Whether a one-time grant this task started under still covers `site`. A grant another task or
- * panel made later is not this task's approval.
- */
-function leaseHoldsOneTimeGrant(lease: ComputerUseRunLease, site: string): boolean {
-  const own = new Set(leaseStartGrants.get(lease) ?? []);
-  return listOneTimeSiteGrants().some(
-    (grant) => own.has(grant.grantId) && grant.origin === site && grant.expiresAtMs > Date.now(),
-  );
-}
-
 /** Whether this task approved a site for itself; false once the task is no longer current. */
 function leaseApprovedSite(lease: ComputerUseRunLease, origin: string): boolean {
   if (!computerUseRuns.isCurrent(lease)) return false;
@@ -5167,7 +5146,7 @@ async function resolveLeaseNavigationOnce(lease: ComputerUseRunLease): Promise<v
       served === 'unseen' && cause === 'agent' && !sameSite(lease.tabIntentUrl, url);
     const plan = await planSiteAccessForUrl(url, 'act', {
       servedFromLocalAddress: served === 'local' || unverified,
-      heldGrants: leaseStartGrants.get(lease),
+      task: lease.siteTask,
     });
     computerUseRuns.assertCurrent(lease);
     const verdict = classifyNavigation({ from: lease.tabIntentUrl, to: url, cause, plan });
@@ -5231,7 +5210,7 @@ async function assertComputerUseOwnership(lease: ComputerUseRunLease): Promise<s
         context = await readComputerUseAuthContext(lease);
         return true;
       },
-      run: { heldGrants: leaseStartGrants.get(lease) },
+      run: { task: lease.siteTask },
     });
     tab = snapshot.tab;
   } catch {
@@ -5250,7 +5229,7 @@ async function assertComputerUseOwnership(lease: ComputerUseRunLease): Promise<s
     rejectComputerUseOwnership(lease, 'tab_intent_changed');
   }
   await siteAllowlistReady;
-  if (!isOriginApprovedForBrowserTasks(origin, lease)) {
+  if (!isOriginApprovedForBrowserTasks(origin, lease.siteTask)) {
     rejectComputerUseOwnership(lease, 'tab_intent_changed');
   }
 
@@ -5262,7 +5241,7 @@ async function assertComputerUseOwnership(lease: ComputerUseRunLease): Promise<s
       origin,
       undefined,
       undefined,
-      leaseStartGrants.get(lease),
+      lease.siteTask,
     );
   } catch {
     browserControlGranted = false;
@@ -5327,8 +5306,7 @@ async function assertComputerUseInputCleanupOwnership(lease: ComputerUseRunLease
     (lease.windowId !== undefined && tab.windowId !== lease.windowId)
   )
     throw new Error('The original browser page changed before input cleanup.');
-  const heldGrants = leaseStartGrants.get(lease);
-  const authorized = await authorizeBrowserToolTab(lease.tabId, { heldGrants });
+  const authorized = await authorizeBrowserToolTab(lease.tabId, { task: lease.siteTask });
   assertGeneration();
   const currentTab = await chrome.tabs.get(lease.tabId);
   assertGeneration();
@@ -5341,8 +5319,8 @@ async function assertComputerUseInputCleanupOwnership(lease: ComputerUseRunLease
   const origin = new URL(tab.url).origin;
   await siteAllowlistReady;
   if (
-    !isOriginApprovedForBrowserTasks(origin, lease) ||
-    !(await hasBrowserControlConsent(origin, undefined, undefined, heldGrants))
+    !isOriginApprovedForBrowserTasks(origin, lease.siteTask) ||
+    !(await hasBrowserControlConsent(origin, undefined, undefined, lease.siteTask))
   )
     throw new Error('Browser input cleanup no longer has site and control consent.');
   assertGeneration();
@@ -5408,10 +5386,16 @@ function isAllowlistedSender(
     return false;
   }
   // The in-page assistant shows wherever the page may be worked on, the one approval to work on
-  // websites included; the page's own commands still need the allowlist.
+  // websites included; the page's own commands still need the allowlist. The page a run drives also
+  // answers for that run (the person's input there, its site tools) under what that run was allowed.
   if (messageType && IN_PAGE_ASSISTANT_MESSAGE_TYPES.has(messageType))
     return isOriginApprovedForBrowserTasks(origin);
-  return isOriginApprovedForAutomation(origin);
+  return isOriginApprovedForAutomation(origin, siteTaskDriving(sender.tab.id));
+}
+
+/** The task whose run drives this tab now, if any. */
+function siteTaskDriving(tabId: number | undefined): string | undefined {
+  return tabId === undefined ? undefined : computerUseRuns.forTab(tabId)?.siteTask;
 }
 
 /** What the in-page launcher and panel send: open the side panel or settings, and ask about the page. */
@@ -5899,6 +5883,7 @@ const UNLIMITED_STOP_MESSAGE_TYPES: ReadonlySet<string> = new Set([
   'CANCEL_COMPUTER_USE',
   'CANCEL_STREAM',
   'CANCEL_CONTEXT_HANDOFF',
+  'REVOKE_SITE_ONCE',
   'STOP_RECORDING',
 ]);
 
@@ -5987,7 +5972,7 @@ async function handleMessageAsync(
         isRetiredManagedCloudOwner(owner)
       )
         return { success: false, error: 'The application autofill account changed.' };
-      const target = await authorizeBrowserToolTab(message.tabId);
+      const target = await authorizeBrowserToolTab(message.tabId, { task: message.taskId });
       if (target.url !== message.pageUrl)
         return { success: false, error: 'The application page changed before autofill.' };
       if (isRetiredManagedCloudOwner(owner))
@@ -6012,9 +5997,10 @@ async function handleMessageAsync(
           return { success: false, error: 'The form document changed. Read the page again.' };
         if (isRetiredManagedCloudOwner(owner))
           return { success: false, error: 'The form filling account changed.' };
+        const { taskId: _task, ...fill } = message;
         return chrome.tabs.sendMessage(
           target.tabId,
-          { ...message, plan, pageUrl: target.url },
+          { ...fill, plan, pageUrl: target.url },
           { documentId: document.documentId },
         );
       }
@@ -6065,7 +6051,7 @@ async function handleMessageAsync(
       if (sameManagedCloudOwner(maintenanceObservedOwner, previousOwner)) {
         observeMaintenanceOwner(null);
       }
-      await revokeAllOneTimeSiteGrants();
+      await endAllTaskSiteGrants();
       // The approval to work on websites belongs to the person who gave it: signing out or
       // switching accounts ends it, and the next account is asked.
       await writeAllSitesApproval(false).catch(() => undefined);
@@ -6449,17 +6435,23 @@ async function handleMessageAsync(
     }
 
     case 'GRANT_SITE_ONCE': {
-      const granted = grantSiteOnce(message as GrantSiteOnceMessage);
+      const answer = message as GrantSiteOnceMessage;
+      const granted = taskSiteGrants.give({
+        ...answer,
+        task: answer.taskId,
+        panelId: answer.clientInstanceId,
+      });
       return (
         granted ? { success: true } : { success: false, error: 'Invalid one-time site grant.' }
       ) as ExtensionResponse;
     }
 
     case 'REVOKE_SITE_ONCE': {
-      const revokeMsg = message as RevokeSiteOnceMessage;
-      if (!isOneTimeSiteGrantId(revokeMsg.grantId))
-        return { success: false, error: 'Invalid one-time site grant.' } as ExtensionResponse;
-      await revokeOneTimeSiteGrant(revokeMsg.grantId);
+      const ending = message as RevokeSiteOnceMessage;
+      if (typeof ending.taskId === 'string') await taskSiteGrants.endTask(ending.taskId);
+      else if (typeof ending.clientInstanceId === 'string')
+        await taskSiteGrants.endPanel(ending.clientInstanceId);
+      else return { success: false, error: 'Invalid one-time site grant.' } as ExtensionResponse;
       return { success: true } as ExtensionResponse;
     }
 
@@ -6488,13 +6480,8 @@ async function handleMessageAsync(
     }
 
     case 'CHECK_SITE_ONCE': {
-      const grant = listOneTimeSiteGrants().find(
-        (entry) =>
-          entry.grantId === message.grantId &&
-          entry.origin === message.origin &&
-          entry.expiresAtMs > Date.now(),
-      );
-      return grant
+      await taskSiteGrants.settled();
+      return taskSiteGrants.covers(message.taskId, message.origin, message.use)
         ? { success: true }
         : { success: false, error: 'The task site grant is no longer active.' };
     }
@@ -6647,8 +6634,13 @@ async function handleMessageAsync(
       await siteAllowlistReady;
       // `approved` is the site's own approval, which the page's own features (form fill, page tools)
       // need; the in-page assistant also shows under the one approval to work on websites.
-      const approved = isOriginApprovedForAutomation(new URL(pageUrl).origin);
-      const assistant = approved || (await inPageAssistantAllowed(sender.tab?.id, pageUrl));
+      // A site allowed for one task counts here only for the run that drives this tab, whose site
+      // tools ask; it never shows the assistant.
+      const approved = isOriginApprovedForAutomation(
+        new URL(pageUrl).origin,
+        siteTaskDriving(sender.tab?.id),
+      );
+      const assistant = await inPageAssistantAllowed(sender.tab?.id, pageUrl);
       const preference = assistant
         ? await chrome.storage.local.get(IN_PAGE_PANEL_ENABLED_STORAGE_KEY)
         : {};
@@ -6684,8 +6676,9 @@ async function handleMessageAsync(
       if (!pageUrl || typeof senderTabId !== 'number' || typeof destination !== 'string')
         return { success: false, error: CONTENT_SENDER_REFUSAL } as ExtensionResponse;
       try {
-        await authorizeBrowserToolTab(senderTabId);
-        await authorizeBrowserToolUrl(destination);
+        const run = { task: siteTaskDriving(senderTabId) };
+        await authorizeBrowserToolTab(senderTabId, run);
+        await authorizeBrowserToolUrl(destination, run);
         return { success: true } as ExtensionResponse;
       } catch (error) {
         return { success: false, error: errorText(error) } as ExtensionResponse;
@@ -7393,6 +7386,7 @@ async function handleMessageAsync(
         } as ExtensionResponse;
 
       const startGeneration = ++computerUseStartGeneration;
+      const siteTask = siteTaskOf(cuMsg);
       // One task per tab: a start on a tab that a task or another start already holds is refused; it
       // never stops the task that is there. Tasks on other tabs run alongside.
       const busyTab = computerUseRuns.forTab(cuTabId);
@@ -7403,7 +7397,7 @@ async function handleMessageAsync(
           error: new ComputerUseTabBusyError(cuTabId).message,
         } as ExtensionResponse;
       try {
-        computerUseStarts.begin(cuRunId, startGeneration, cuTabId);
+        computerUseStarts.begin(cuRunId, startGeneration, cuTabId, siteTask);
       } catch (error) {
         return {
           success: false,
@@ -7452,7 +7446,10 @@ async function handleMessageAsync(
       }
       // Covered only by the one approval to work on websites: where the page was loaded from decides
       // whether that approval reaches it, before the task's first action.
-      if (!isOriginApprovedForAutomation(cuOrigin) && isOriginApprovedForBrowserTasks(cuOrigin)) {
+      if (
+        !isOriginApprovedForAutomation(cuOrigin, siteTask) &&
+        isOriginApprovedForBrowserTasks(cuOrigin, siteTask)
+      ) {
         const address = await taskSiteAddressOf(cuTabId, cuTab.url);
         if (startWasCancelled()) {
           return failStart('This task was stopped or replaced before it started.');
@@ -7466,7 +7463,7 @@ async function handleMessageAsync(
           );
         }
       }
-      if (!isOriginApprovedForBrowserTasks(cuOrigin)) {
+      if (!isOriginApprovedForBrowserTasks(cuOrigin, siteTask)) {
         return failStart(
           `${cuOrigin} is not on the site allowlist. ` +
             `${SITE_NOT_APPROVED_MESSAGE} Then start the task again.`,
@@ -7475,7 +7472,12 @@ async function handleMessageAsync(
 
       let cuBrowserControlGranted: boolean;
       try {
-        cuBrowserControlGranted = await hasBrowserControlConsent(cuOrigin);
+        cuBrowserControlGranted = await hasBrowserControlConsent(
+          cuOrigin,
+          undefined,
+          undefined,
+          siteTask,
+        );
       } catch {
         return failStart('Browser control consent could not be verified. Please try again.');
       }
@@ -7558,7 +7560,7 @@ async function handleMessageAsync(
         )
           throw new Error('The account changed during browser task admission.');
         await callerTask?.assertPage(cuTabId);
-        const currentTarget = await authorizeBrowserToolTab(cuTabId);
+        const currentTarget = await authorizeBrowserToolTab(cuTabId, { task: siteTask });
         if (startWasCancelled()) throw new Error('The browser task start was cancelled.');
         // The task stays bound to its own tab whether or not the person moved to another one; it is
         // never brought forward.
@@ -7577,6 +7579,7 @@ async function handleMessageAsync(
           cuMsg.selectedTabs,
           cuTab.windowId,
           assertStartCurrent,
+          { task: siteTask },
         );
         restoredTaskTabs = await callerTask?.readTaskTabs();
         await assertStartCurrent();
@@ -7635,6 +7638,7 @@ async function handleMessageAsync(
           tabIntentUrl: cuTab.url,
           authOwner: authContext.owner,
           credential: authContext.token,
+          siteTask,
         });
       } catch (error) {
         return failStart(
@@ -7644,25 +7648,8 @@ async function handleMessageAsync(
       // The person already answered for the start page's site (its own approval or a grant for this
       // task): the task's later pages on the same origin do not ask about it again.
       const startSite = originKeyOf(cuTab.url);
-      if (startSite && isOriginApprovedForAutomation(cuOrigin)) lease.approvedSites.add(startSite);
-      // The one "Allow for this task" grant this task started under, and only when its site needed it:
-      // a site the stored record or the one approval to work on websites already covers started under
-      // those, so no grant is this task's own, and a grant a running task holds never becomes it.
-      if (startSite) {
-        const storedCovers =
-          (siteAllowlistCache.has(startSite) &&
-            (await readBrowserControlConsent().catch(() => [] as string[])).includes(startSite)) ||
-          (await allSitesApprovalCovers(startSite).catch(() => false));
-        const taken = new Set(
-          computerUseRuns.all().flatMap((running) => leaseStartGrants.get(running) ?? []),
-        );
-        const own = storedCovers
-          ? undefined
-          : listOneTimeSiteGrants()
-              .filter((grant) => grant.origin === startSite && !taken.has(grant.grantId))
-              .slice(-1)[0]?.grantId;
-        leaseStartGrants.set(lease, own ? [own] : []);
-      }
+      if (startSite && isOriginApprovedForAutomation(cuOrigin, siteTask))
+        lease.approvedSites.add(startSite);
       if (callerTask) chatLinkedRunIds.add(lease.runId);
       if (notificationTarget)
         runConversationIds.set(lease.runId, notificationTarget.conversationId);
@@ -7673,8 +7660,10 @@ async function handleMessageAsync(
         tabIds: [cuTabId],
       }).catch(() => undefined);
 
-      const onCallerAbort = () => cancelActiveComputerUseRun('user_stopped', lease.runId);
-      callerTask?.attachCancellation(onCallerAbort);
+      const cancelRun = (reason: ComputerUseCancellationReason = 'user_stopped') =>
+        void cancelActiveComputerUseRun(reason, lease.runId);
+      const onCallerAbort = () => cancelRun();
+      callerTask?.attachCancellation(cancelRun);
       callerTask?.signal.addEventListener('abort', onCallerAbort, { once: true });
       if (callerTask?.signal.aborted) onCallerAbort();
 
@@ -7713,7 +7702,7 @@ async function handleMessageAsync(
           allowedForTask: allowedForTask.has(toolName),
           siteApproved: async () => {
             const origin = normalizeApprovedSiteOrigin((await chrome.tabs.get(lease.tabId)).url);
-            return origin !== null && originApprovedForTask(origin, leaseStartGrants.get(lease));
+            return origin !== null && originApprovedForTask(origin, lease.siteTask);
           },
           askOnCard: async ({ identifierEntry }) => {
             const requestId = `cu_approve_${crypto.randomUUID()}`;
@@ -8029,7 +8018,7 @@ async function handleMessageAsync(
               restoredTabs: restoredTaskTabs,
               windowId: lease.windowId,
               signal: lease.controller.signal,
-              run: { heldGrants: leaseStartGrants.get(lease) },
+              run: { task: lease.siteTask },
               currentTabId: () => lease.tabId,
               assertCurrent: () => assertComputerUseOwnership(lease).then(() => undefined),
               beginTransition: (targetTabId) =>
@@ -8113,6 +8102,7 @@ async function handleMessageAsync(
         browserSiteTools: new BrowserAgentSiteTools({
           signal: lease.controller.signal,
           currentTabId: () => lease.tabId,
+          siteTask: lease.siteTask,
           navigationGeneration: watchWebMCPNavigation,
           assertCurrent: () => assertComputerUseOwnership(lease).then(() => undefined),
           send: forwardToContentScript,
@@ -8122,7 +8112,7 @@ async function handleMessageAsync(
           const origin = normalizeApprovedSiteOrigin(pageUrl);
           return origin === null
             ? Promise.resolve(false)
-            : originApprovedForTask(origin, leaseStartGrants.get(lease));
+            : originApprovedForTask(origin, lease.siteTask);
         },
         onDebuggerDetachedByUser: () => {
           cancelActiveComputerUseRun('debugger_detached', lease.runId);
@@ -8170,7 +8160,7 @@ async function handleMessageAsync(
         resolveDestination: (url) => resolveLeaseDestination(lease, url),
         admitFrame: (url, use) => admitLeaseFrame(lease, url, use),
         frameApprovedForRun: (origin) => leaseApprovedSite(lease, origin),
-        heldSiteGrants: () => leaseStartGrants.get(lease),
+        siteTask: lease.siteTask,
         onProgress: (step) => {
           // Noted even once the run is no longer current: a step that ran belongs in the stop report.
           progressReport.note(step);
@@ -8612,7 +8602,7 @@ async function handleMessageAsync(
         ? await planSiteAccessForUrl(handedBackUrl, 'act', {
             servedFromLocalAddress:
               (await servedAddressOfMainDocument(lease.tabId, handedBackUrl)) === 'local',
-            heldGrants: leaseStartGrants.get(lease),
+            task: lease.siteTask,
           }).catch(() => null)
         : null;
       if (!computerUseRuns.isCurrent(lease)) {
@@ -8687,6 +8677,7 @@ async function handleMessageAsync(
       const reason: ComputerUseCancellationReason =
         requestedReason === 'account_changed' ||
         requestedReason === 'panel_closed' ||
+        requestedReason === 'task_silent' ||
         requestedReason === 'user_cleared'
           ? requestedReason
           : 'user_stopped';
@@ -9222,6 +9213,7 @@ chrome.tabs.onRemoved.addListener((tabId) => {
   void discardRecordingSession(tabId);
   const lease = computerUseRuns.forTab(tabId);
   if (lease) cancelActiveComputerUseRun('tab_removed', lease.runId);
+  void taskSiteGrants.tabMoved(tabId);
   state.rateLimiter.reset(tabId);
   forgetPageWatchTab(tabId);
   webmcpToolsByTab.delete(tabId);
@@ -9248,6 +9240,10 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
   }
   if (changeInfo.url === undefined && changeInfo.status !== 'loading') return;
   invalidateWebMCPToolsForNavigation(tabId);
+});
+
+chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
+  if (changeInfo.url !== undefined) void taskSiteGrants.tabMoved(tabId, changeInfo.url);
 });
 
 chrome.commands.onCommand.addListener((command, tab) => {
@@ -9751,7 +9747,7 @@ async function handleChatMessage(
               return { status: 'cancelled' };
             // Whatever path a call took to get here, nothing reaches the page before the user has
             // agreed to AGI working on websites. The custody gate asks the same on its own path.
-            if (!(await sitesApprovedForTools(browserContext?.url)))
+            if (!(await sitesApprovedForTools(id, browserContext?.url)))
               return {
                 status: 'resolved',
                 results: unansweredToolResults(calls, t('spAllSitesNeededNext')),
@@ -10062,7 +10058,7 @@ async function assertOwnedCallerBrowserAction(
   const authorize = () =>
     reading
       ? authorizeBrowserReadTab(browserContext.tabId)
-      : authorizeBrowserToolTab(browserContext.tabId);
+      : authorizeBrowserToolTab(browserContext.tabId, { task: active.streamId });
   await readPage();
   let authorized;
   try {

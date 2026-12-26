@@ -37,12 +37,13 @@ describe('reading a page whose script never ends', () => {
     vi.stubGlobal('chrome', {
       scripting: { executeScript: vi.fn(script) },
       tabs: { sendMessage: () => new Promise(() => undefined) },
+      i18n: { getMessage: (key: string) => key },
     });
     const failed = vi.fn();
     void readTabObservation(3, 'https://a.example/').catch((error: Error) => failed(error.message));
     await vi.advanceTimersByTimeAsync(31_000);
-    expect(failed).toHaveBeenCalledWith('The page stopped responding.');
-    expect(isRetryableReadFailure('The page stopped responding.')).toBe(false);
+    expect(failed).toHaveBeenCalledWith('spPageNotResponding');
+    expect(isRetryableReadFailure('spPageNotResponding')).toBe(false);
   });
 });
 

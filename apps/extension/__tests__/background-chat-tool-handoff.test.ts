@@ -36,7 +36,7 @@ const source = readFileSync(
   'utf8',
 );
 const start = source.indexOf('interface PendingChatToolHandoff');
-const end = source.indexOf('const oneTimeSiteGrantTimers', start);
+const end = source.indexOf('async function isHostPermissionKeptForever', start);
 if (start < 0 || end < start) throw new Error('Background tool handoff bridge was not found');
 
 const OWNER = { accountId: 'user-a', authIncarnation: 'session-a' };
@@ -105,7 +105,7 @@ function bridge(
     browserTaskOutcomeText,
     BrowserRunActivityTranslator,
     appendDetachedBrowserRunEvents,
-    computerUseRuns: { isAtWork },
+    browserTaskGoesOn: isAtWork,
     logger: { warn: vi.fn() },
   };
   // llm-guardrail-allow: executes repository-owned extension code inside this isolated test fixture.
@@ -281,6 +281,8 @@ describe('a browser task a reply started, when its side panel closes', () => {
   it('gives up on a task that hangs, and stops it', async () => {
     vi.useFakeTimers();
     onTestFinished(() => vi.useRealTimers());
+    vi.stubGlobal('chrome', { i18n: { getMessage: (key: string) => key } });
+    onTestFinished(() => vi.unstubAllGlobals());
     const reporting = new Set(['cu_run_linked']);
     const { outcome, task } = linkedTask(new Map(), (runId) => reporting.has(runId));
     const stop = vi.fn();
@@ -291,8 +293,12 @@ describe('a browser task a reply started, when its side panel closes', () => {
     expect(answered).not.toHaveBeenCalled();
     reporting.clear();
     await vi.advanceTimersByTimeAsync(CHAT_TOOL_HANDOFF_TIMEOUT_MS);
-    expect(answered).toHaveBeenCalledWith(expect.objectContaining({ status: 'resolved' }));
-    expect(stop).toHaveBeenCalled();
+    // Neither the reply nor the task may say that the person stopped it.
+    expect(answered).toHaveBeenCalledWith({
+      status: 'resolved',
+      results: [{ toolCallId: 'call_task', content: expect.stringContaining('cuTaskSilent') }],
+    });
+    expect(stop).toHaveBeenCalledWith('task_silent');
   });
 
   it('says why a stopped task ended and what it had done', async () => {

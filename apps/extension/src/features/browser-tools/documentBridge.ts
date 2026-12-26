@@ -1,5 +1,6 @@
 import { UUID_PATTERN } from '../../lib/uuid';
 import { TOOL_CALL_ID_MAX_LENGTH, WEB_PAGE_URL_MAX_LENGTH } from '@agiworkforce/cloud-contracts';
+import { t } from '../../i18n';
 export interface PageDocumentReference {
   tabId: number;
   url: string;
@@ -61,10 +62,7 @@ export async function whilePageResponds<T>(answer: Promise<T>): Promise<T> {
     return await Promise.race([
       answer,
       new Promise<never>((_resolve, reject) => {
-        timer = setTimeout(
-          () => reject(new Error('The page stopped responding.')),
-          PAGE_ANSWER_LIMIT_MS,
-        );
+        timer = setTimeout(() => reject(new Error(t('spPageNotResponding'))), PAGE_ANSWER_LIMIT_MS);
       }),
     ]);
   } finally {
