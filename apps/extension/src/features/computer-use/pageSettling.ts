@@ -13,9 +13,10 @@ const SETTLING_TYPES: ReadonlySet<string> = new Set([
 ]);
 /** A request still open after this long is one the page keeps open. */
 const LONGEST_SETTLING_REQUEST_MS = 1_500;
-/** The same for an address the page asked for before the input: often a page that keeps asking. */
+/** The same for a read of an address the page asked for before the input: often a page that keeps asking. */
 const REPEATED_REQUEST_MS = 500;
 const MAX_KNOWN_ADDRESSES = 200;
+const READS: ReadonlySet<unknown> = new Set(['GET', 'HEAD']);
 
 interface TabActivity {
   input: number;
@@ -54,7 +55,8 @@ export function noteRequestEvent(
   if (method === 'Network.requestWillBeSent') {
     if (!SETTLING_TYPES.has(String(params['type']))) return;
     const activity = activityOf(tabId);
-    const url = (params['request'] as { url?: unknown } | undefined)?.url;
+    const request = params['request'] as { url?: unknown; method?: unknown } | undefined;
+    const url = request?.url;
     const address = typeof url === 'string' ? url.split(/[?#]/u, 1)[0]! : '';
     const askedBefore = (activity.known.get(address) ?? Infinity) < activity.inputAt;
     if (!activity.known.has(address)) activity.known.set(address, now);
@@ -63,7 +65,10 @@ export function noteRequestEvent(
     if (now >= activity.inputAt)
       activity.open.set(
         id,
-        now + (askedBefore ? REPEATED_REQUEST_MS : LONGEST_SETTLING_REQUEST_MS),
+        now +
+          (askedBefore && READS.has(request?.method)
+            ? REPEATED_REQUEST_MS
+            : LONGEST_SETTLING_REQUEST_MS),
       );
   } else if (method === 'Network.loadingFinished' || method === 'Network.loadingFailed') {
     const activity = activityByTab.get(tabId);

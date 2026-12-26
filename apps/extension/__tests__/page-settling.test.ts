@@ -132,8 +132,14 @@ describe('the requests a page is waited for', () => {
     type: string,
     at: number,
     url = `https://example.com/${requestId}`,
+    method: string | undefined = 'GET',
   ) =>
-    noteRequestEvent(TAB, 'Network.requestWillBeSent', { requestId, type, request: { url } }, at);
+    noteRequestEvent(
+      TAB,
+      'Network.requestWillBeSent',
+      { requestId, type, request: { url, method } },
+      at,
+    );
 
   it('are the ones that can change it, until they are answered', () => {
     notePageInput(TAB, START);
@@ -159,4 +165,18 @@ describe('the requests a page is waited for', () => {
     expect(requestState(TAB, START + 2_300)).toBeNull();
     expect(requestState(TAB, START + 2_700)).not.toBeNull();
   });
+
+  it.each(['POST', 'PUT', 'DELETE', ''])(
+    'hold the task for a save (%s) to an address the page has already used',
+    (method) => {
+      const contacts = 'https://example.com/api/contacts';
+      sent('list', 'Fetch', START, contacts);
+      noteRequestEvent(TAB, 'Network.loadingFinished', { requestId: 'list' }, START + 50);
+      notePageInput(TAB, START + 1_000);
+      sent('save', 'Fetch', START + 1_010, contacts, method);
+      expect(requestState(TAB, START + 2_010)).toBeNull();
+      noteRequestEvent(TAB, 'Network.loadingFinished', { requestId: 'save' }, START + 2_100);
+      expect(requestState(TAB, START + 2_110)).not.toBeNull();
+    },
+  );
 });
