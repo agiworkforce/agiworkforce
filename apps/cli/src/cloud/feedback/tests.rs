@@ -140,6 +140,23 @@ fn a_command_says_what_kind_of_report_it_is() {
 }
 
 #[test]
+fn the_usage_says_what_a_report_of_a_bug_carries() {
+    for named in [
+        "this CLI's version",
+        "your operating system",
+        "this CLI's language",
+        "`agi doctor` check that did not pass",
+        "`~` for your home folder",
+        "`<project>` for this project",
+        "nothing in the file is sent",
+        "/bug --no-diagnostics",
+    ] {
+        assert!(USAGE.contains(named), "{named} is not in: {USAGE}");
+    }
+    assert!(DIAGNOSTICS_ATTACHED.contains("file locations shortened"));
+}
+
+#[test]
 fn message_at_the_limit_is_sent_whole() {
     let body = format!("  {}  ", "a".repeat(MESSAGE_LIMIT));
     assert_eq!(admitted_message(&body).unwrap(), "a".repeat(MESSAGE_LIMIT));
@@ -196,7 +213,7 @@ fn the_bundle_keeps_to_what_the_server_reads() {
     use crate::doctor::{DoctorCheck, DoctorReport, DoctorStatus, DoctorSummary};
     let report = DoctorReport {
         version: "1.2.3".to_string(),
-        generated_at: "2026-12-26T09:30:00.123456789+00:00".to_string(),
+        generated_at: "2026-12-26T09:30:00.250Z".to_string(),
         cwd: "/home/someone/private-project".to_string(),
         summary: DoctorSummary {
             overall: DoctorStatus::Fail,
@@ -211,9 +228,10 @@ fn the_bundle_keeps_to_what_the_server_reads() {
             status: DoctorStatus::Fail,
             message: "\u{1F600} not reachable ".repeat(400),
             details: Vec::new(),
+            shared_message: None,
         }],
     };
-    let bundle = bundle(report, "2026-12-26T09:30:00.250Z").unwrap();
+    let bundle = bundle(&report).unwrap();
     assert_eq!(bundle["collectedAt"], "2026-12-26T09:30:00.250Z");
     assert_eq!(bundle["recentEvents"][0]["at"], "2026-12-26T09:30:00.250Z");
     let message = bundle["recentEvents"][0]["message"].as_str().unwrap();
@@ -260,6 +278,11 @@ async fn a_report_the_server_could_not_take_is_saved_and_the_person_is_told() {
         (429, json!({ "error": { "message": "Too many requests" } })),
         (403, json!({ "error": { "message": "Sign in again" } })),
         (426, json!({ "error": { "message": "Update the CLI" } })),
+        (404, json!({ "error": { "message": "Not found" } })),
+        (408, json!({ "error": { "message": "Too slow" } })),
+        (409, json!({ "error": { "message": "Try again" } })),
+        (425, json!({ "error": { "message": "Too early" } })),
+        (451, json!({ "error": { "message": "Blocked by a proxy" } })),
         (200, json!({ "success": false })),
         (200, json!("not the inbox")),
     ];
@@ -292,7 +315,7 @@ async fn an_unreachable_server_saves_the_report() {
 
 #[tokio::test]
 async fn a_refused_report_is_never_saved() {
-    for status in [400, 404, 413, 422] {
+    for status in [400, 413, 415, 422] {
         let refusal = json!({ "error": { "message": "Invalid feedback payload" } });
         let (base, received) = inbox(vec![(status, refusal)]).await;
         let client = client_for("account-a", &base);
@@ -325,6 +348,85 @@ async fn a_report_with_no_room_left_is_not_said_to_be_saved() {
         saved_files(queue.path()).len(),
         feedback_queue::MAX_SAVED_REPORTS
     );
+}
+
+/// The answer to the first try is lost although the server may hold the report,
+/// and this machine has no room for it, so the person sends it again.
+#[tokio::test]
+async fn the_same_words_sent_again_after_no_answer_keep_their_report_id() {
+    let (base, received) = inbox(vec![
+        (503, json!({})),
+        (503, json!({})),
+        (200, json!({ "success": true })),
+        (200, json!({ "success": true })),
+    ])
+    .await;
+    let client = client_for("account-a", &base);
+    let queue = tempfile::tempdir().unwrap();
+    for index in 0..feedback_queue::MAX_SAVED_REPORTS {
+        let report = report_written_at(Utc::now(), &format!("report {index}"));
+        feedback_queue::save(queue.path(), &client, &report).unwrap();
+    }
+    for message in ["it hangs", "it crashes", "it hangs", "it hangs"] {
+        let report = report_written_at(Utc::now(), message);
+        send_or_save(&client, queue.path(), report).await;
+    }
+    let received = received.lock().unwrap();
+    let id = |index: usize| &received[index]["report_id"];
+    assert_ne!(id(0), id(1), "other words are another report");
+    assert_eq!(
+        id(0),
+        id(2),
+        "the same words sent again are the same report"
+    );
+    assert_ne!(id(2), id(3), "a delivered report is over");
+}
+
+#[tokio::test]
+async fn sending_a_waiting_report_again_sends_that_report_and_not_a_second_one() {
+    let (base, received) = inbox(vec![
+        (503, json!({})),
+        (503, json!({})),
+        (200, json!({ "success": true })),
+    ])
+    .await;
+    let client = client_for("account-a", &base);
+    let queue = tempfile::tempdir().unwrap();
+    for left in [1, 1, 0] {
+        let report = report_written_at(Utc::now(), "it hangs");
+        send_or_save(&client, queue.path(), report).await;
+        assert_eq!(saved_files(queue.path()).len(), left);
+    }
+    let received = received.lock().unwrap();
+    assert_eq!(received[0]["report_id"], received[1]["report_id"]);
+    assert_eq!(received[0]["report_id"], received[2]["report_id"]);
+}
+
+#[tokio::test]
+async fn a_waiting_report_refused_when_sent_again_keeps_its_words() {
+    let (base, _) = inbox(vec![
+        (503, json!({})),
+        (400, json!({ "error": { "message": "refused here" } })),
+    ])
+    .await;
+    let client = client_for("account-a", &base);
+    let queue = tempfile::tempdir().unwrap();
+    let mut told = String::new();
+    for _ in 0..2 {
+        let report = report_written_at(Utc::now(), "it hangs");
+        told = send_or_save(&client, queue.path(), report).await;
+    }
+    let files = saved_files(queue.path());
+    assert_eq!(files.len(), 1);
+    assert!(std::fs::read_to_string(&files[0])
+        .unwrap()
+        .contains("it hangs"));
+    assert!(
+        told.starts_with("Bug report was not sent: refused here"),
+        "{told}"
+    );
+    assert!(told.contains("It will not be sent again"), "{told}");
+    assert!(told.contains(&files[0].display().to_string()), "{told}");
 }
 
 /// `/bug` from the command to the wire, with the real `agi doctor` bundle.

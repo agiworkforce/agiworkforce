@@ -7,14 +7,17 @@ use anyhow::{Context, Result};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
-use crate::cloud::feedback::{post, refuses_the_report, FeedbackReport};
+use crate::cloud::feedback::{post, refuses_the_report, sent_time, FeedbackReport};
 use crate::cloud::CloudClient;
 use crate::config::CliConfig;
 use crate::platform::runtime::session::PrivacyMode;
 
 const QUEUE_DIR: &str = "unsent-feedback";
 const SEND_LOCK_FILE: &str = ".send.lock";
-const REPORT_EXTENSION: &str = "json";
+const WAITING_SUFFIX: &str = ".json";
+/// Ends the name of a report the server refused for good. It is kept for the
+/// person to read and is never sent again.
+const REFUSED_SUFFIX: &str = ".refused.json";
 pub(crate) const MAX_SAVED_REPORTS: usize = 20;
 pub(crate) const MAX_AGE_DAYS: i64 = 14;
 /// What a client reports as its account when the token names none. Two such
@@ -22,10 +25,32 @@ pub(crate) const MAX_AGE_DAYS: i64 = 14;
 const UNNAMED_ACCOUNT: &str = "unknown";
 
 #[derive(Debug, Serialize, Deserialize)]
-struct SavedReport {
+pub(crate) struct SavedReport {
     account: String,
     deployment: String,
-    report: FeedbackReport,
+    pub(crate) report: FeedbackReport,
+}
+
+impl SavedReport {
+    pub(crate) fn of(client: &CloudClient, report: &FeedbackReport) -> Self {
+        Self {
+            account: client.owner().to_string(),
+            deployment: client.base().to_string(),
+            report: report.clone(),
+        }
+    }
+
+    fn read(path: &Path) -> Option<Self> {
+        serde_json::from_slice(&std::fs::read(path).ok()?).ok()
+    }
+
+    fn belongs_to(&self, client: &CloudClient) -> bool {
+        self.account == client.owner() && self.deployment == client.base()
+    }
+
+    pub(crate) fn repeats(&self, client: &CloudClient, report: &FeedbackReport) -> bool {
+        self.belongs_to(client) && self.report.says_the_same_as(report)
+    }
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -38,40 +63,104 @@ pub(crate) fn queue_dir(config_root: &Path) -> PathBuf {
     config_root.join(QUEUE_DIR)
 }
 
-/// When the report in `path` was written, by the name [`save`] gave the file.
-fn written_at_ms(path: &Path) -> Option<i64> {
-    if path.extension()?.to_str()? != REPORT_EXTENSION {
-        return None;
-    }
-    let (written, id) = path.file_stem()?.to_str()?.split_once('-')?;
-    uuid::Uuid::parse_str(id).ok()?;
-    written.parse().ok()
+fn file_name(dated: i64, id: &str, suffix: &str) -> String {
+    format!("{dated}-{id}{suffix}")
 }
 
-/// Every saved report file, oldest first.
-fn report_files(dir: &Path) -> Vec<(i64, PathBuf)> {
+/// The time and the report id in a name [`file_name`] made with `suffix`.
+fn named(path: &Path, suffix: &str) -> Option<(i64, String)> {
+    let stem = path.file_name()?.to_str()?.strip_suffix(suffix)?;
+    let (dated, id) = stem.split_once('-')?;
+    uuid::Uuid::parse_str(id).ok()?;
+    Some((dated.parse().ok()?, id.to_string()))
+}
+
+fn dated_files(dir: &Path, suffix: &str) -> Vec<(i64, PathBuf)> {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return Vec::new();
     };
     let mut files: Vec<(i64, PathBuf)> = entries
         .filter_map(|entry| {
             let path = entry.ok()?.path();
-            Some((written_at_ms(&path)?, path))
+            Some((named(&path, suffix)?.0, path))
         })
         .collect();
     files.sort();
     files
 }
 
-fn remove_expired(dir: &Path, now: DateTime<Utc>) -> usize {
-    let oldest = (now - chrono::Duration::days(MAX_AGE_DAYS)).timestamp_millis();
-    report_files(dir)
-        .into_iter()
-        .filter(|(written, path)| *written < oldest && std::fs::remove_file(path).is_ok())
-        .count()
+/// Every report file that waits to be sent, oldest first.
+fn report_files(dir: &Path) -> Vec<(i64, PathBuf)> {
+    dated_files(dir, WAITING_SUFFIX)
 }
 
-/// Keep `report` for the account and deployment `client` is signed in to.
+fn oldest_kept(now: DateTime<Utc>) -> i64 {
+    (now - chrono::Duration::days(MAX_AGE_DAYS)).timestamp_millis()
+}
+
+fn waiting_file(dir: &Path, report_id: &str) -> Option<PathBuf> {
+    report_files(dir)
+        .into_iter()
+        .map(|(_, path)| path)
+        .find(|path| named(path, WAITING_SUFFIX).is_some_and(|(_, id)| id == report_id))
+}
+
+/// A report dated ahead of now was written while the clock was wrong. It takes
+/// today's date once, so that it ages from here and not from that day.
+fn date_reports_from_the_future(dir: &Path, now: DateTime<Utc>) {
+    let now = now.timestamp_millis();
+    for suffix in [WAITING_SUFFIX, REFUSED_SUFFIX] {
+        for (dated, path) in dated_files(dir, suffix) {
+            if dated <= now {
+                continue;
+            }
+            if let Some((_, id)) = named(&path, suffix) {
+                let _ = std::fs::rename(&path, dir.join(file_name(now, &id, suffix)));
+            }
+        }
+    }
+}
+
+/// Remove what was kept for its full time, and say so. `signed_in` is asked
+/// for only when something is removed.
+fn remove_expired(
+    dir: &Path,
+    now: DateTime<Utc>,
+    signed_in: impl Fn() -> Option<String>,
+) -> Vec<String> {
+    let oldest = oldest_kept(now);
+    let mut notices = Vec::new();
+    for (suffix, what_happened) in [
+        (
+            WAITING_SUFFIX,
+            format!("A saved report could not be sent within {MAX_AGE_DAYS} days and was removed."),
+        ),
+        (
+            REFUSED_SUFFIX,
+            format!("A refused report was kept for {MAX_AGE_DAYS} days and was removed."),
+        ),
+    ] {
+        for (dated, path) in dated_files(dir, suffix) {
+            if dated >= oldest {
+                continue;
+            }
+            let saved = SavedReport::read(&path);
+            if std::fs::remove_file(&path).is_err() {
+                continue;
+            }
+            // Someone else signed in on this machine does not get to read it.
+            let words = saved
+                .filter(|saved| signed_in().is_none_or(|account| account == saved.account))
+                .map(|saved| format!(" \"{}\"", saved.report.subject))
+                .unwrap_or_default();
+            notices.push(format!("{what_happened}{words}"));
+        }
+    }
+    notices
+}
+
+/// Keep `report` for the account and deployment `client` is signed in to. A
+/// report that already waits is written over and takes no second place.
 pub(crate) fn save(
     dir: &Path,
     client: &CloudClient,
@@ -81,23 +170,82 @@ pub(crate) fn save(
         client.owner() != UNNAMED_ACCOUNT,
         "the signed-in account could not be identified"
     );
-    remove_expired(dir, Utc::now());
-    if report_files(dir).len() >= MAX_SAVED_REPORTS {
-        return Ok(SaveOutcome::Full);
-    }
-    let written = DateTime::parse_from_rfc3339(&report.occurred_at)
-        .context("the report's time is unreadable")?
-        .timestamp_millis();
-    let body = serde_json::to_vec(&SavedReport {
-        account: client.owner().to_string(),
-        deployment: client.base().to_string(),
-        report: report.clone(),
-    })?;
-    crate::secure_store::write_owner_only(
-        &dir.join(format!("{written}-{}.{REPORT_EXTENSION}", report.report_id)),
-        &body,
-    )?;
+    let path = match waiting_file(dir, &report.report_id) {
+        Some(path) => path,
+        None => {
+            let oldest = oldest_kept(Utc::now());
+            let waiting = report_files(dir)
+                .iter()
+                .filter(|(dated, _)| *dated >= oldest)
+                .count();
+            if waiting >= MAX_SAVED_REPORTS {
+                return Ok(SaveOutcome::Full);
+            }
+            let written = DateTime::parse_from_rfc3339(&report.occurred_at)
+                .context("the report's time is unreadable")?
+                .timestamp_millis();
+            dir.join(file_name(written, &report.report_id, WAITING_SUFFIX))
+        }
+    };
+    let body = serde_json::to_vec_pretty(&SavedReport::of(client, report))?;
+    crate::secure_store::write_owner_only(&path, &body)?;
     Ok(SaveOutcome::Saved)
+}
+
+/// The waiting report of `client`'s account that says what `report` says.
+pub(crate) fn waiting_repeat(
+    dir: &Path,
+    client: &CloudClient,
+    report: &FeedbackReport,
+) -> Option<SavedReport> {
+    let oldest = oldest_kept(Utc::now());
+    report_files(dir)
+        .into_iter()
+        .filter(|(dated, _)| *dated >= oldest)
+        .filter_map(|(_, path)| SavedReport::read(&path))
+        .find(|saved| saved.repeats(client, report))
+}
+
+/// Drop the copy of a report that reached the team another way.
+pub(crate) fn drop_sent(dir: &Path, report_id: &str) {
+    if let Some(path) = waiting_file(dir, report_id) {
+        let _ = std::fs::remove_file(path);
+    }
+}
+
+/// Stop sending the waiting report `report_id` and keep its words. Returns the
+/// file they are in, or `None` when that report was never saved.
+pub(crate) fn keep_refused(dir: &Path, report_id: &str) -> Option<PathBuf> {
+    let waiting = waiting_file(dir, report_id)?;
+    let refused = dir.join(file_name(
+        Utc::now().timestamp_millis(),
+        report_id,
+        REFUSED_SUFFIX,
+    ));
+    match std::fs::rename(&waiting, &refused) {
+        Ok(()) => Some(refused),
+        Err(_) => Some(waiting),
+    }
+}
+
+/// Where the words of a refused report are, for the person who wrote them.
+pub(crate) fn kept_words_notice(path: &Path) -> String {
+    format!(
+        "It will not be sent again. Your text is kept for {MAX_AGE_DAYS} days in {}",
+        path.display()
+    )
+}
+
+/// Erase every report `account` left on this machine, and say how many.
+pub(crate) fn erase_account(dir: &Path, account: &str) -> usize {
+    [WAITING_SUFFIX, REFUSED_SUFFIX]
+        .into_iter()
+        .flat_map(|suffix| dated_files(dir, suffix))
+        .filter(|(_, path)| {
+            SavedReport::read(path).is_some_and(|saved| saved.account == account)
+                && std::fs::remove_file(path).is_ok()
+        })
+        .count()
 }
 
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -107,8 +255,9 @@ struct Delivery {
 }
 
 /// Send what `client`'s own account saved. A file is removed once its report
-/// is stored or refused for good, and any other failure leaves the rest for
-/// the next start, because the next request would meet it too.
+/// is stored and set aside once it is refused for good. Any other failure
+/// leaves the rest for the next start, because the next request would meet it
+/// too.
 async fn deliver(dir: &Path, client: &CloudClient) -> Delivery {
     let mut delivery = Delivery::default();
     if client.owner() == UNNAMED_ACCOUNT {
@@ -126,34 +275,46 @@ async fn deliver(dir: &Path, client: &CloudClient) -> Delivery {
     if lock.try_lock().is_err() {
         return delivery;
     }
-    for (_, path) in report_files(dir) {
-        let saved = std::fs::read(&path)
-            .ok()
-            .and_then(|bytes| serde_json::from_slice::<SavedReport>(&bytes).ok());
-        let Some(saved) = saved else { continue };
-        if saved.account != client.owner() || saved.deployment != client.base() {
+    for (dated, path) in report_files(dir) {
+        let Some(mut saved) = SavedReport::read(&path) else {
+            continue;
+        };
+        if !saved.belongs_to(client) {
             continue;
         }
+        if let Some(written) = DateTime::from_timestamp_millis(dated) {
+            saved.report.occurred_at = sent_time(written);
+        }
         match post(client, &saved.report).await {
-            Ok(()) => delivery.sent += 1,
-            Err(error) if refuses_the_report(&error) => delivery
-                .refused
-                .push(format!("\"{}\": {error}", saved.report.subject)),
+            Ok(()) => {
+                delivery.sent += 1;
+                let _ = std::fs::remove_file(path);
+            }
+            Err(error) if refuses_the_report(&error) => {
+                let kept = keep_refused(dir, &saved.report.report_id).unwrap_or(path);
+                delivery.refused.push(format!(
+                    "\"{}\": {error}. {}",
+                    saved.report.subject,
+                    kept_words_notice(&kept)
+                ));
+            }
             Err(_) => break,
         }
-        let _ = std::fs::remove_file(path);
     }
+    // A process started meanwhile holds a copy of the file for a moment, and
+    // closing this one alone would leave the lock with that copy.
+    let _ = lock.unlock();
     delivery
 }
 
-fn counted(count: usize) -> String {
+pub(crate) fn counted(count: usize) -> String {
     match count {
         1 => "1 saved report".to_string(),
         count => format!("{count} saved reports"),
     }
 }
 
-fn was_or_were(count: usize) -> &'static str {
+pub(crate) fn was_or_were(count: usize) -> &'static str {
     if count == 1 {
         "was"
     } else {
@@ -171,23 +332,15 @@ fn delivery_notices(delivery: &Delivery) -> Vec<String> {
         ));
     }
     for refused in &delivery.refused {
-        notices.push(format!(
-            "A saved report was refused and is no longer kept. {refused}"
-        ));
+        notices.push(format!("A saved report was refused. {refused}"));
     }
     notices
 }
 
 async fn send_saved_in(dir: &Path, privacy: PrivacyMode) -> Vec<String> {
-    let mut notices = Vec::new();
-    let expired = remove_expired(dir, Utc::now());
-    if expired > 0 {
-        notices.push(format!(
-            "{} could not be sent within {MAX_AGE_DAYS} days and {} removed.",
-            counted(expired),
-            was_or_were(expired)
-        ));
-    }
+    let now = Utc::now();
+    date_reports_from_the_future(dir, now);
+    let mut notices = remove_expired(dir, now, crate::cloud::signed_in_owner);
     if report_files(dir).is_empty() {
         return notices;
     }
@@ -297,7 +450,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_failure_keeps_every_report_that_was_not_sent() {
-        for status in [403, 426, 429, 500, 503] {
+        for status in [401, 403, 404, 408, 409, 425, 426, 429, 500, 503] {
             let (base, received) = inbox(vec![accepted(), failing(status), accepted()]).await;
             let client = client_for("account-a", &base);
             let queue = tempfile::tempdir().unwrap();
@@ -319,24 +472,36 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_refused_report_is_dropped_and_named_and_the_next_one_is_sent() {
-        let (base, received) = inbox(vec![failing(400), accepted()]).await;
-        let client = client_for("account-a", &base);
-        let queue = tempfile::tempdir().unwrap();
-        let written = Utc::now() - chrono::Duration::minutes(5);
-        save(queue.path(), &client, &report_written_at(written, "bad")).unwrap();
-        save_now(queue.path(), &client, "good");
+    async fn a_refused_report_keeps_its_words_and_is_never_sent_again() {
+        for status in [400, 413, 415, 422] {
+            let (base, received) = inbox(vec![failing(status), accepted()]).await;
+            let client = client_for("account-a", &base);
+            let queue = tempfile::tempdir().unwrap();
+            let written = Utc::now() - chrono::Duration::minutes(5);
+            let refused = report_written_at(written, "bad\nand every line of it");
+            save(queue.path(), &client, &refused).unwrap();
+            save_now(queue.path(), &client, "good");
 
-        let delivery = deliver(queue.path(), &client).await;
-        assert_eq!(
-            delivery_notices(&delivery),
-            [
-                "1 saved report was sent to the AGI Workforce team. Thank you.",
-                "A saved report was refused and is no longer kept. \"Bug report: bad\": refused here (HTTP 400)",
-            ]
-        );
-        assert!(report_files(queue.path()).is_empty());
-        assert_eq!(received.lock().unwrap().len(), 2);
+            let delivery = deliver(queue.path(), &client).await;
+            let kept = dated_files(queue.path(), REFUSED_SUFFIX);
+            assert_eq!(kept.len(), 1, "{status}");
+            assert_eq!(
+                delivery_notices(&delivery),
+                [
+                    "1 saved report was sent to the AGI Workforce team. Thank you.".to_string(),
+                    format!(
+                        "A saved report was refused. \"Bug report: bad\": refused here (HTTP {status}). It will not be sent again. Your text is kept for 14 days in {}",
+                        kept[0].1.display()
+                    ),
+                ]
+            );
+            let words = SavedReport::read(&kept[0].1).unwrap();
+            assert!(words.report.says_the_same_as(&refused));
+
+            assert!(report_files(queue.path()).is_empty(), "{status}");
+            assert_eq!(deliver(queue.path(), &client).await, Delivery::default());
+            assert_eq!(received.lock().unwrap().len(), 2, "{status}");
+        }
     }
 
     #[tokio::test]
@@ -370,13 +535,75 @@ mod tests {
         let notices = send_saved_in(queue.path(), PrivacyMode::Local).await;
         assert_eq!(
             notices,
-            ["1 saved report could not be sent within 14 days and was removed."]
+            ["A saved report could not be sent within 14 days and was removed. \"Bug report: too old\""]
         );
+        assert!(send_saved_in(queue.path(), PrivacyMode::Local)
+            .await
+            .is_empty());
         let left = report_files(queue.path());
         assert_eq!(left.len(), 1);
         assert!(std::fs::read_to_string(&left[0].1)
             .unwrap()
             .contains("still fresh"));
+    }
+
+    #[test]
+    fn an_expired_report_is_told_to_its_writer_and_kept_from_another_account() {
+        let client = client_for("account-a", "http://127.0.0.1:9");
+        for (signed_in, told) in [
+            (Some("account-a"), true),
+            (None, true),
+            (Some("account-b"), false),
+        ] {
+            let queue = tempfile::tempdir().unwrap();
+            save_now(queue.path(), &client, "it hangs");
+            let later = Utc::now() + chrono::Duration::days(MAX_AGE_DAYS + 1);
+            let notices = remove_expired(queue.path(), later, || signed_in.map(str::to_string));
+            assert_eq!(notices.len(), 1, "{signed_in:?}");
+            assert_eq!(notices[0].contains("it hangs"), told, "{notices:?}");
+            assert!(report_files(queue.path()).is_empty());
+        }
+    }
+
+    /// Only the next start tells the person, so nothing else may remove it.
+    #[test]
+    fn saving_a_report_takes_no_expired_one_away_unsaid_and_is_not_held_up_by_it() {
+        let queue = tempfile::tempdir().unwrap();
+        let client = client_for("account-a", "http://127.0.0.1:9");
+        let long_ago = Utc::now() - chrono::Duration::days(MAX_AGE_DAYS + 1);
+        for index in 0..MAX_SAVED_REPORTS {
+            let report = report_written_at(long_ago, &format!("old {index}"));
+            save(queue.path(), &client, &report).unwrap();
+        }
+        save_now(queue.path(), &client, "new");
+        assert_eq!(report_files(queue.path()).len(), MAX_SAVED_REPORTS + 1);
+        let notices = remove_expired(queue.path(), Utc::now(), || None);
+        assert_eq!(notices.len(), MAX_SAVED_REPORTS);
+    }
+
+    #[tokio::test]
+    async fn a_report_dated_ahead_of_now_counts_as_written_now() {
+        let (base, received) = inbox(vec![accepted()]).await;
+        let client = client_for("account-a", &base);
+        let queue = tempfile::tempdir().unwrap();
+        let ahead = Utc::now() + chrono::Duration::days(30);
+        let report = report_written_at(ahead, "it hangs");
+        save(queue.path(), &client, &report).unwrap();
+
+        let start = Utc::now();
+        send_saved_in(queue.path(), PrivacyMode::Local).await;
+        let after = Utc::now();
+        let dated = report_files(queue.path())[0].0;
+        let now = start.timestamp_millis()..=after.timestamp_millis();
+        assert!(now.contains(&dated), "{dated} is not in {now:?}");
+
+        assert_eq!(deliver(queue.path(), &client).await.sent, 1);
+        let received = received.lock().unwrap();
+        assert_eq!(received[0]["report_id"], report.report_id);
+        assert_eq!(
+            received[0]["occurred_at"],
+            sent_time(DateTime::from_timestamp_millis(dated).unwrap())
+        );
     }
 
     #[test]
@@ -405,6 +632,7 @@ mod tests {
             format!("1-{id}.json"),
             "notes.json".to_string(),
             format!("later-{id}.json"),
+            format!("1-{id}.refused.json"),
             format!("{}-..json", Utc::now().timestamp_millis()),
         ] {
             std::fs::write(queue.path().join(name), "{\"account\":\"account-a\"}").unwrap();

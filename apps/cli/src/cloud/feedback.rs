@@ -1,11 +1,12 @@
 use std::path::Path;
+use std::sync::{Mutex, PoisonError};
 
 use chrono::{DateTime, SecondsFormat, Utc};
 use serde::{Deserialize, Serialize};
 
 use super::{CloudClient, CloudError};
 use crate::config::CliConfig;
-use crate::feedback_queue::{self, SaveOutcome};
+use crate::feedback_queue::{self, SaveOutcome, SavedReport};
 
 const FEEDBACK_PATH: &str = "/api/feedback";
 const SUBJECT_LIMIT: usize = 200;
@@ -15,9 +16,9 @@ const DIAGNOSTIC_MESSAGE_LIMIT: usize = 500;
 const FEATURE_WORD: &str = "feature";
 const NO_DIAGNOSTICS_FLAG: &str = "--no-diagnostics";
 
-pub const USAGE: &str = "Describe it after the command, for example `/bug the diff view hangs on large files` or `/feedback I would like a dark theme`; start with `/feedback feature` for a feature request. It goes to the AGI Workforce team with this CLI's version and your operating system. `/bug` also attaches this CLI's language and any `agi doctor` check that did not pass; `/bug --no-diagnostics` leaves them out.";
+pub const USAGE: &str = "Describe it after the command, for example `/bug the diff view hangs on large files` or `/feedback I would like a dark theme`; start with `/feedback feature` for a feature request. It goes to the AGI Workforce team with this CLI's version and your operating system. `/bug` also attaches this CLI's language and any `agi doctor` check that did not pass. A check can name a file: its location starts at `~` for your home folder or `<project>` for this project, any other location is cut to its last part, and nothing in the file is sent. `/bug --no-diagnostics` leaves all of this out.";
 
-const DIAGNOSTICS_ATTACHED: &str = "Diagnostics were attached: this CLI's version, platform and language, and any `agi doctor` check that did not pass. To leave them out of a report, start it with `/bug --no-diagnostics`.";
+const DIAGNOSTICS_ATTACHED: &str = "Diagnostics were attached: this CLI's version, platform and language, and any `agi doctor` check that did not pass, with file locations shortened. To leave them out of a report, start it with `/bug --no-diagnostics`.";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FeedbackKind {
@@ -121,6 +122,46 @@ impl FeedbackReport {
             diagnostics,
         }
     }
+
+    /// The same words of the same kind, whatever else the two carry.
+    pub(crate) fn says_the_same_as(&self, other: &Self) -> bool {
+        self.metadata.report_type == other.metadata.report_type && self.message == other.message
+    }
+}
+
+/// Reports that went out unanswered and could not be saved. The server may
+/// hold one all the same, so the same words sent again keep their report id.
+static UNKEPT: Mutex<Vec<SavedReport>> = Mutex::new(Vec::new());
+
+fn with_unkept<T>(read: impl FnOnce(&mut Vec<SavedReport>) -> T) -> T {
+    read(&mut UNKEPT.lock().unwrap_or_else(PoisonError::into_inner))
+}
+
+fn remember_unkept(client: &CloudClient, report: &FeedbackReport) {
+    with_unkept(|unkept| {
+        if unkept.len() >= feedback_queue::MAX_SAVED_REPORTS {
+            unkept.remove(0);
+        }
+        unkept.push(SavedReport::of(client, report));
+    });
+}
+
+/// `report` under the identity its words were first sent with, if they were.
+fn as_first_sent(client: &CloudClient, queue: &Path, report: FeedbackReport) -> FeedbackReport {
+    let unkept = with_unkept(|unkept| {
+        let at = unkept
+            .iter()
+            .position(|sent| sent.repeats(client, &report))?;
+        Some(unkept.remove(at))
+    });
+    match unkept.or_else(|| feedback_queue::waiting_repeat(queue, client, &report)) {
+        Some(SavedReport { report: first, .. }) => FeedbackReport {
+            report_id: first.report_id,
+            occurred_at: first.occurred_at,
+            ..report
+        },
+        None => report,
+    }
 }
 
 /// The kind and description `/bug` or `/feedback` was given, or `None` when
@@ -217,24 +258,20 @@ fn collect_diagnostics() -> Option<serde_json::Value> {
     let config = CliConfig::load_merged()
         .or_else(|_| CliConfig::load_without_project())
         .unwrap_or_default();
-    bundle(
-        crate::doctor::collect_doctor_report(&config),
-        &sent_time(Utc::now()),
-    )
+    bundle(&crate::doctor::collect_doctor_report(&config))
 }
 
-/// The bundle in the form `supportDiagnosticsSchema` takes: a time with an
-/// offset or an overlong message makes the server drop the whole bundle.
-fn bundle(mut report: crate::doctor::DoctorReport, at: &str) -> Option<serde_json::Value> {
-    report.generated_at = at.to_string();
-    let mut diagnostics = crate::diagnostics_bundle::diagnostics_from_report(&report);
+/// The bundle in the form `supportDiagnosticsSchema` takes: an overlong message
+/// makes the server drop the whole bundle.
+fn bundle(report: &crate::doctor::DoctorReport) -> Option<serde_json::Value> {
+    let mut diagnostics = crate::diagnostics_bundle::diagnostics_from_report(report);
     for event in &mut diagnostics.recent_events {
         event.message = clipped(&event.message, DIAGNOSTIC_MESSAGE_LIMIT);
     }
     serde_json::to_value(diagnostics).ok()
 }
 
-fn sent_time(at: DateTime<Utc>) -> String {
+pub(crate) fn sent_time(at: DateTime<Utc>) -> String {
     at.to_rfc3339_opts(SecondsFormat::Millis, true)
 }
 
@@ -263,10 +300,18 @@ pub async fn submit(client: &CloudClient, kind: FeedbackKind, message: &str) -> 
 
 async fn send_or_save(client: &CloudClient, queue: &Path, report: FeedbackReport) -> String {
     let name = report.metadata.report_type.name();
+    let report = as_first_sent(client, queue, report);
     let told = match post(client, &report).await {
-        Ok(()) => format!("{name} sent to the AGI Workforce team. Thank you."),
+        Ok(()) => {
+            feedback_queue::drop_sent(queue, &report.report_id);
+            format!("{name} sent to the AGI Workforce team. Thank you.")
+        }
         Err(error) if refuses_the_report(&error) => {
-            return format!("{name} was not sent: {error}");
+            let told = format!("{name} was not sent: {error}");
+            return match feedback_queue::keep_refused(queue, &report.report_id) {
+                Some(kept) => format!("{told}\n{}", feedback_queue::kept_words_notice(&kept)),
+                None => told,
+            };
         }
         Err(error) => match feedback_queue::save(queue, client, &report) {
             Ok(SaveOutcome::Saved) => format!(
@@ -274,12 +319,14 @@ async fn send_or_save(client: &CloudClient, queue: &Path, report: FeedbackReport
                 feedback_queue::MAX_AGE_DAYS
             ),
             Ok(SaveOutcome::Full) => {
+                remember_unkept(client, &report);
                 return format!(
                     "{name} was not sent: {error}\nIt was not saved either, because this machine already keeps {} unsent reports. Press Up to bring it back and send it again later.",
                     feedback_queue::MAX_SAVED_REPORTS
                 );
             }
             Err(unsaved) => {
+                remember_unkept(client, &report);
                 return format!(
                     "{name} was not sent: {error}\nIt could not be saved on this machine either ({unsaved:#}). Press Up to bring it back and send it again later."
                 );
@@ -305,14 +352,16 @@ pub(crate) async fn post(client: &CloudClient, report: &FeedbackReport) -> Resul
 }
 
 /// True when the server refused what the report says, so the same body can
-/// never be accepted. 401 and 403 are about the sign-in (a session that could
-/// not be renewed arrives here as a 403), 429 is about the pace, and an update
-/// request is about this build: each leaves the report good to send later.
+/// never be accepted. Every other status is about the sign-in, the pace, this
+/// build or whatever stands between here and the server: the report is still
+/// good to send later.
 pub(crate) fn refuses_the_report(error: &CloudError) -> bool {
     matches!(
         error,
-        CloudError::Api { status, .. }
-            if (400..500).contains(status) && !matches!(status, 401 | 403 | 429)
+        CloudError::Api {
+            status: 400 | 413 | 415 | 422,
+            ..
+        }
     )
 }
 
