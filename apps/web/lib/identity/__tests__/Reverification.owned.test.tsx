@@ -80,6 +80,19 @@ describe('native session bound reverification', () => {
     authority.retire();
   });
 
+  it('keeps the request when starting a verification rebuilds the same session', async () => {
+    const original = fixture.sdk.session;
+    original.startVerification.mockImplementationOnce(async () => {
+      fixture.sdk.session = fixture.native('session-a');
+      for (const listener of fixture.listeners) listener();
+      return { status: 'complete' };
+    });
+    const { authority, result } = owned();
+    await expect(result.current.start('first_factor')).resolves.toEqual({ kind: 'complete' });
+    expect(authority.signal.aborted).toBe(false);
+    authority.retire();
+  });
+
   it('retires the request immediately on native session observation', () => {
     const { authority } = owned();
     fixture.sdk.session = fixture.native('session-b');
