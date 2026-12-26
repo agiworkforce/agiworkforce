@@ -26,6 +26,7 @@ fn thread(id: &str, title: &str) -> ThreadSummary {
         repository: None,
         writer: None,
         location: None,
+        account_standing: None,
     }
 }
 
