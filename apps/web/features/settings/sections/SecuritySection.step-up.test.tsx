@@ -64,6 +64,8 @@ vi.mock('@clerk/nextjs', () => ({
 }));
 vi.mock('@shared/lib/get-auth-token', () => ({ getAuthToken: async () => 'token' }));
 vi.mock('@shared/stores/authentication-store', () => ({
+  applyCacheScope: vi.fn(),
+  cleanupAllStores: vi.fn(),
   useAuthStore: (selector: (state: unknown) => unknown) =>
     selector({ user: { id: 'user-1' }, logout: mocks.logout }),
 }));

@@ -22,6 +22,8 @@ const authState = vi.hoisted(() => ({
 }));
 
 vi.mock('@shared/stores/authentication-store', () => ({
+  applyCacheScope: vi.fn(),
+  cleanupAllStores: vi.fn(),
   useAuthStore: (select: (state: unknown) => unknown) => select(authState),
 }));
 

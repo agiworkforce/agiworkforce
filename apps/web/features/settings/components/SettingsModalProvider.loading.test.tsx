@@ -15,6 +15,7 @@ vi.mock('./WebSettingsModal', async () => {
   await chunk.arrived;
   const { SettingsModal } = await import('@agiworkforce/ui');
   return {
+    SETTINGS_CONNECTORS: {},
     WebSettingsModal: ({ open, onClose }: { open: boolean; onClose: () => void }) => (
       <SettingsModal
         open={open}
