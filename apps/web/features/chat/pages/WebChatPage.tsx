@@ -178,6 +178,7 @@ import { mailScopeConversationId } from '@features/chat/lib/mail-scope-conversat
 import { CHATS_AND_TASKS_ROUTE } from '@features/chat/components/ChatsAndTasksList';
 import {
   EMPTY_VARIANT_INFO,
+  isUnbranchedThread,
   resolveLeafForSibling,
   resolveSurvivingLeaf,
   sameVariantInfoMap,
@@ -602,6 +603,7 @@ type SendMeta = {
 type ReplacingTurn = {
   onTurnCommitted: (replacedOnServer: boolean) => void;
   replacesMessageIds: string[];
+  userMessageParentId?: string | null;
 };
 
 type AttachmentUploadAttempt = ComposerAttachmentUploadAttempt & {
@@ -3081,6 +3083,9 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
             conversationId: convId,
             ensureConversationId,
             ...(replacing ? { replacesMessageIds: replacing.replacesMessageIds } : {}),
+            ...(replacing?.userMessageParentId === undefined
+              ? {}
+              : { userMessageParentId: replacing.userMessageParentId }),
             onTurnCommitted: (replacedOnServer) => {
               if (authority && !authority.isCurrent()) return;
               replacing?.onTurnCommitted(replacedOnServer);
@@ -5719,6 +5724,17 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         toast.error('Wait for this image turn to finish saving before replacing it.');
         return false;
       }
+      const rowsBefore = selectConversationAllRows(conversationId)(useChatStore.getState());
+      const leafBefore = selectActiveLeafId(conversationId)(useChatStore.getState());
+      // The new question takes the place of the one it replaces. Read before the
+      // rows go: afterwards the reader stands on another version, and a question
+      // hung off that would send the version it belongs to along with it.
+      const place = isUnbranchedThread(rowsBefore, leafBefore)
+        ? {}
+        : {
+            userMessageParentId:
+              rowsBefore.find((row) => row.id === mutationIds[0])?.parentId ?? null,
+          };
       // Fire the durable delete at commit, not at stream end, so a reload
       // mid-regeneration never shows the old rows next to the new user row.
       // Idempotent, because runReplacingSend also calls deleteServer on commit.
@@ -5734,9 +5750,12 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
           {
             // Snapshot and restore this conversation's transcript only, so a
             // restore-on-failure cannot write over another conversation.
-            snapshot: () => selectConversationMessages(conversationId)(useChatStore.getState()),
+            snapshot: () => rowsBefore,
             removeLocal: (id) => deleteMessage(id, conversationId),
-            restore: (messages) => useChatStore.getState().setMessages(messages, conversationId),
+            restore: (messages) => {
+              useChatStore.getState().setMessages(messages, conversationId);
+              useChatStore.getState().setActiveLeaf(conversationId, leafBefore);
+            },
             deleteServer: () => deleteReplacedServerRows(),
           },
           mutationIds,
@@ -5747,6 +5766,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                 deleteReplacedServerRows();
               },
               replacesMessageIds: mutationIds,
+              ...place,
             }),
         );
         await serverDeletePromise;

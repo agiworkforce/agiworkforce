@@ -2,6 +2,7 @@ export {
   EMPTY_VARIANT_INFO,
   compareThreadOrder,
   deepestDescendant,
+  isUnbranchedThread,
   linearTail,
   resolveLeafForSibling,
   resolveSurvivingLeaf,

@@ -1785,7 +1785,10 @@ export const useChatStore = create<ChatState>()(
             (state) => {
               const key = conversationKey(conversationId ?? state.activeConversationId);
               const current = readConversationMessages(state, key);
-              const stamped = stampLinearParents(current);
+              const stamped = stampLinearParents(
+                current,
+                state.activeLeafByConversation[key] ?? null,
+              );
               if (stamped === current) return {};
               return writeConversationMessages(state, key, stamped);
             },
