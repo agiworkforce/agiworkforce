@@ -59,7 +59,12 @@ import type {
   ResearchStep,
   ReasoningReplayBlock,
 } from '@agiworkforce/types';
-import { DEFAULT_RESEARCH_DELIVERABLE, RESEARCH_PAUSED_REASON } from '@agiworkforce/types';
+import {
+  DEFAULT_RESEARCH_DELIVERABLE,
+  RESEARCH_PAUSED_REASON,
+  RESEARCH_STATUS_PROGRESS_ID,
+  researchStepProgressId,
+} from '@agiworkforce/types';
 import { cloudAgentRunSteerProgressId } from '@agiworkforce/cloud-contracts';
 import { executeClarifyTool } from '@/lib/services/clarify-tool-service';
 import {
@@ -341,6 +346,8 @@ export interface ResearchLoopOptions {
    * holds no server-side session.
    */
   requirePlanApproval?: boolean;
+  /** Told the plan a run stops on, so the reply can be stored with it. */
+  onPlanProposed?: (plan: ProposedResearchPlan) => void;
   /**
    * §24 Domain restrictions: the sites this run may read. Applied to every
    * source the aggregator would keep and to url_fetch before it makes a
@@ -371,6 +378,16 @@ export interface ResearchLoopOptions {
   resumeFrom?: ResearchLoopCheckpoint;
   invocation?: ResearchInvocationLimits;
   reloadConnectorPermissions?: () => Promise<ConnectorToolPermissions>;
+}
+
+/** The plan a run stopped on for the person's Start or Cancel. */
+export interface ProposedResearchPlan {
+  steps: ResearchStep[];
+  runConfig: ResearchRunConfig;
+  questions: readonly string[];
+  clarify: readonly ClarifyQuestion[];
+  title?: string;
+  runId?: string;
 }
 
 export interface ResearchLoopCheckpoint {
@@ -468,9 +485,6 @@ function threadShape(messages: ProcessedRequest['llmRequest']['messages']): unkn
 function contextDigest(value: unknown): string {
   return createHash('sha256').update(JSON.stringify(value)).digest('hex');
 }
-
-export const RESEARCH_STATUS_PROGRESS_ID = 'research';
-export const RESEARCH_STEP_PROGRESS_PREFIX = 'research-step:';
 
 // ─── SSE helpers ──────────────────────────────────────────────────────────────
 
@@ -2112,7 +2126,7 @@ export async function* runResearchLoop(
       emittedStepProgress.set(step.id, signature);
       events += eventStream.emit({
         type: 'progress-update',
-        progressId: `${RESEARCH_STEP_PROGRESS_PREFIX}${step.id}`,
+        progressId: researchStepProgressId(step),
         summary: step.description,
         ...(step.note ? { detail: step.note } : {}),
         status: progress,
@@ -3264,6 +3278,11 @@ export async function* runResearchLoop(
       return;
     }
 
+    // The journal has no event for a step that leaves the plan, so this one ends there first.
+    const answered = reads.some((read) => read.outcome === 'read' || read.outcome === 'partial');
+    markPlanSteps([placeholderId], answered || reads.length === 0 ? 'completed' : 'failed');
+    yield encoder.encode(planProgress());
+
     const completedAt = new Date(now()).toISOString();
     const placeholder = plan.findIndex((step) => step.id === placeholderId);
     const startedAt = plan[placeholder]?.startedAt ?? completedAt;
@@ -3557,6 +3576,14 @@ export async function* runResearchLoop(
           });
         }
         awaitingApproval = true;
+        options.onPlanProposed?.({
+          steps: plan.map((step) => ({ ...step })),
+          runConfig: { sources: sourceSelection, deliverable },
+          questions: planQuestions,
+          clarify: planClarify,
+          ...(planTitle ? { title: planTitle } : {}),
+          ...(processed.researchRunId ? { runId: processed.researchRunId } : {}),
+        });
         yield encoder.encode(
           researchPlanEvent(
             plan,

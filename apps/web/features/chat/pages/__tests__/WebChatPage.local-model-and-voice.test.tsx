@@ -7,6 +7,8 @@ type ScanModule1 = typeof import('@/app/settings/_lib/preferences-client');
 type ScanModule2 = typeof import('@/lib/hooks/useMediaGeneration');
 type ScanModule5 = typeof import('@agiworkforce/ui');
 type ScanModule6 = typeof import('@agiworkforce/unified-chat');
+type ResearchFollowUpHandler =
+  import('../../components/research/ResearchReportView').ResearchFollowUpHandler;
 type ScanModule7 = typeof import('../../components/ConversationTitleMenu');
 
 const mocks = vi.hoisted(() => ({
@@ -17,6 +19,8 @@ const mocks = vi.hoisted(() => ({
   openUpgradeDialog: vi.fn(),
   continueGeneration: vi.fn(async () => undefined),
   updateConversation: vi.fn(async () => true),
+  sendMessage: vi.fn(async () => true),
+  askAboutReport: null as null | ResearchFollowUpHandler,
 }));
 
 const CONVERSATION_ID = '00000000-0000-4000-8000-000000000921';
@@ -143,7 +147,7 @@ vi.mock('../../components/GreetingBanner/GreetingBanner', () => ({
 vi.mock('../../components/ChatStreamRuntimeProvider', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useChatStreamRuntime: () => ({
-    sendMessage: vi.fn(),
+    sendMessage: mocks.sendMessage,
     stopGeneration: vi.fn(),
     continueGeneration: mocks.continueGeneration,
     resolveToolApproval: vi.fn(),
@@ -250,7 +254,16 @@ vi.mock('../../components/artifacts/ArtifactsPanel', async (importOriginal) => (
 }));
 vi.mock('../../components/research/ResearchPanel', async (importOriginal) => ({
   ...(await importOriginal()),
-  ResearchPanel: ({ children }: { children?: ReactNode }) => <>{children}</>,
+  ResearchPanel: ({
+    children,
+    onAskFollowUp,
+  }: {
+    children?: ReactNode;
+    onAskFollowUp?: ResearchFollowUpHandler;
+  }) => {
+    mocks.askAboutReport = onAskFollowUp ?? null;
+    return <>{children}</>;
+  },
   ResearchToggleButton: () => null,
 }));
 vi.mock('@shared/components/agi/SidebarWordmark', () => ({ SidebarWordmark: () => null }));
@@ -278,6 +291,7 @@ import { getProviderModeForModel } from '@shared/lib/provider-mode-for-model';
 import { freeQuotaSelection } from '../../lib/free-quota-selection';
 import { useFreeTrialStore } from '../../stores/freeTrialStore';
 import { useVoiceSessionStore } from '../../stores/voice-session-store';
+import { useResearchPanelStore } from '../../stores/research-panel-store';
 
 const workspaceFixture = createWebChatWorkspaceFixture();
 
@@ -382,6 +396,8 @@ beforeEach(() => {
   mocks.openUpgradeDialog.mockClear();
   mocks.continueGeneration.mockClear();
   mocks.updateConversation.mockClear();
+  mocks.sendMessage.mockClear();
+  mocks.askAboutReport = null;
   useModelStore.getState().setRoutingProfile('auto');
   vi.stubGlobal(
     'fetch',
@@ -590,5 +606,37 @@ describe('the chat intelligence control in voice settings', () => {
     await renderVoiceSurface();
 
     expect(chatIntelligence()).toBeUndefined();
+  });
+});
+
+describe('a question about a report from another chat', () => {
+  afterEach(() => {
+    act(() => useResearchPanelStore.getState().closePanel());
+  });
+
+  it('gives a model on this device the text of the report and uploads no file', async () => {
+    signIn('premium');
+    useLocalModelSelection.getState().select(LOCAL_MODEL);
+    await renderPage();
+    act(() => useResearchPanelStore.getState().togglePanel());
+    await waitFor(() => expect(mocks.askAboutReport).not.toBeNull());
+
+    await act(async () =>
+      mocks.askAboutReport!('Which line is current?', {
+        title: 'Node.js release status',
+        summary: '',
+        content: 'Node 24 is LTS.',
+        citations: [],
+      }),
+    );
+
+    await waitFor(() => expect(mocks.sendMessage).toHaveBeenCalledTimes(1));
+    const [content, options] = mocks.sendMessage.mock.calls[0] as unknown as [
+      string,
+      { attachments?: unknown; localReference?: string },
+    ];
+    expect(content).toBe('Which line is current?');
+    expect(options.attachments).toBeUndefined();
+    expect(options.localReference).toContain('Node 24 is LTS.');
   });
 });

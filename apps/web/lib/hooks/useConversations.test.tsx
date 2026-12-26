@@ -5,7 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useChatProjectStore } from '@agiworkforce/unified-chat';
 import { offlineErrorMessage } from '@/lib/user-error-message';
 import { managedCloudConversationPath } from '@agiworkforce/cloud-contracts';
-import { getModelsForTierAndSurface } from '@agiworkforce/types';
+import { DEFAULT_RESEARCH_DELIVERABLE, getModelsForTierAndSurface } from '@agiworkforce/types';
+import { buildProposedTurnResearch } from '@/app/api/llm/v1/chat/completions/lib/assistant-turn-research';
+import type { ProposedResearchPlan } from '@/app/api/llm/v1/chat/completions/lib/research-loop';
 import { useSettingsStore } from '@shared/stores/web-settings-store';
 import { useChatStore, type Conversation } from '@shared/stores/web-chat-store';
 import { useThinkingStore } from '@shared/stores/thinking-store';
@@ -22,6 +24,7 @@ import {
   useConversations,
   useProjectConversations,
 } from './useConversations';
+import { __resetSavedCopiesForTests } from '@/features/chat/lib/cached-transcript';
 
 const authMocks = vi.hoisted(() => ({
   getToken: vi.fn(),
@@ -161,6 +164,7 @@ function findPostBody(): Record<string, unknown> {
 describe('useConversations.createConversation', () => {
   beforeEach(() => {
     __resetConversationListLoadForTests();
+    __resetSavedCopiesForTests();
     clearObservedConversationDraftRevisions();
     useChatStore.getState().reset();
     useSettingsStore.getState().setNewChatsTemporary(false);
@@ -480,6 +484,7 @@ describe('useConversations.createConversation', () => {
 describe('useConversations.updateConversation', () => {
   beforeEach(() => {
     __resetConversationListLoadForTests();
+    __resetSavedCopiesForTests();
     useChatStore.getState().reset();
     useSettingsStore.getState().setNewChatsTemporary(false);
     useChatProjectStore.setState({
@@ -637,6 +642,7 @@ describe('useConversations.updateConversation', () => {
 describe('useConversations.loadConversation pagination races', () => {
   beforeEach(() => {
     __resetConversationListLoadForTests();
+    __resetSavedCopiesForTests();
     useChatStore.getState().reset();
     useSettingsStore.getState().setNewChatsTemporary(false);
     authMocks.getToken.mockResolvedValue('session-token');
@@ -1250,6 +1256,116 @@ describe('useConversations.loadConversation pagination races', () => {
       });
     });
 
+    it.each([
+      ['takes the saved reply over one followed after a reload', { phase: 'complete', sources: 4 }],
+      ['keeps a followed reply until the saved one has its research', undefined],
+    ] as const)('%s', async (_name, savedResearch) => {
+      const [cached] = useChatStore.getState().messagesByConversation[DEEP_LINK_CONVERSATION.id]!;
+      useChatStore.getState().setActiveConversation(DEEP_LINK_CONVERSATION.id);
+      useChatStore.getState().updateMessage(
+        cached!.id,
+        {
+          role: 'assistant',
+          followedAfterReload: true,
+          metadata: { thinkingContent: 'kept', research: { phase: 'complete', steps: [] } },
+        },
+        DEEP_LINK_CONVERSATION.id,
+      );
+      const fetchBefore = vi.mocked(fetch).getMockImplementation()!;
+      vi.mocked(fetch).mockImplementation(async (input, init) => {
+        const response = await fetchBefore(input, init);
+        if (!String(input).includes(DEEP_LINK_CONVERSATION.id)) return response;
+        const body = (await response.json()) as {
+          messages: Array<{ id: string; metadata?: unknown }>;
+          total: number;
+        };
+        const messages = body.messages
+          .filter((message) => message.id === cached!.id)
+          .map((message) => ({
+            ...message,
+            role: 'assistant',
+            metadata: savedResearch ? { research: savedResearch } : {},
+          }));
+        return new Response(JSON.stringify({ ...body, messages, total: messages.length }));
+      });
+      const { result } = renderHook(() => useConversations());
+
+      await act(async () => {
+        await result.current.refreshOpenConversation(DEEP_LINK_CONVERSATION.id);
+      });
+
+      const [shown] = useChatStore.getState().messagesByConversation[DEEP_LINK_CONVERSATION.id]!;
+      expect(shown?.metadata?.thinkingContent).toBe('kept');
+      expect(shown?.metadata?.research?.sources).toBe(savedResearch?.sources);
+      expect(shown?.followedAfterReload).toBe(savedResearch ? undefined : true);
+    });
+
+    it('brings back the plan the server stored for a research run cut off by a reload', async () => {
+      const plan: ProposedResearchPlan = {
+        steps: [{ id: 'plan-1', type: 'search', description: 'Compare both', status: 'pending' }],
+        runConfig: {
+          sources: { files: false, allowDomains: [], denyDomains: [], connectors: [] },
+          deliverable: DEFAULT_RESEARCH_DELIVERABLE,
+        },
+        questions: ['Which region?'],
+        clarify: [
+          {
+            id: 'region',
+            header: 'Region',
+            question: 'Which region?',
+            multiSelect: false,
+            isOther: true,
+            isSecret: false,
+            options: [{ id: 'europe', label: 'Europe', description: 'EU and UK' }],
+          },
+        ],
+        title: 'Solar and wind',
+        runId: 'counted-run-1',
+      };
+      const [cached] = useChatStore.getState().messagesByConversation[DEEP_LINK_CONVERSATION.id]!;
+      useChatStore.getState().setActiveConversation(DEEP_LINK_CONVERSATION.id);
+      useChatStore.getState().updateMessage(
+        cached!.id,
+        {
+          role: 'assistant',
+          followedAfterReload: true,
+          metadata: { research: { phase: 'interrupted' } },
+        },
+        DEEP_LINK_CONVERSATION.id,
+      );
+      const fetchBefore = vi.mocked(fetch).getMockImplementation()!;
+      vi.mocked(fetch).mockImplementation(async (input, init) => {
+        const response = await fetchBefore(input, init);
+        if (!String(input).includes(DEEP_LINK_CONVERSATION.id)) return response;
+        const body = (await response.json()) as { messages: Array<{ id: string }> };
+        const messages = body.messages
+          .filter((message) => message.id === cached!.id)
+          .map((message) => ({
+            ...message,
+            role: 'assistant',
+            metadata: { research: buildProposedTurnResearch(plan) },
+          }));
+        return new Response(JSON.stringify({ ...body, messages, total: messages.length }));
+      });
+      const { result } = renderHook(() => useConversations());
+
+      await act(async () => {
+        await result.current.refreshOpenConversation(DEEP_LINK_CONVERSATION.id);
+      });
+
+      const [shown] = useChatStore.getState().messagesByConversation[DEEP_LINK_CONVERSATION.id]!;
+      expect(shown?.metadata?.research).toEqual({
+        phase: 'awaiting_approval',
+        sources: 0,
+        steps: plan.steps,
+        runConfig: plan.runConfig,
+        questions: plan.questions,
+        clarify: plan.clarify,
+        planTitle: 'Solar and wind',
+        runId: 'counted-run-1',
+      });
+    });
+
     it('keeps the cached transcript while a turn is streaming in it', async () => {
       useChatStore.setState({ streamingConversationIds: [DEEP_LINK_CONVERSATION.id] });
       const { result } = renderHook(() => useConversations());
@@ -1367,6 +1483,7 @@ describe('useConversations.loadConversation pagination races', () => {
 describe('useConversations offline error', () => {
   beforeEach(() => {
     __resetConversationListLoadForTests();
+    __resetSavedCopiesForTests();
     useChatStore.getState().reset();
     useChatProjectStore.setState({ projects: [], activeProjectId: null });
     authMocks.getToken.mockResolvedValue('session-token');
@@ -1414,6 +1531,7 @@ describe('WEB-WEB-CHAT-PAGE-SIDEBAR-RECENTS-LIST-HARD-01', () => {
 
   beforeEach(() => {
     __resetConversationListLoadForTests();
+    __resetSavedCopiesForTests();
     useChatStore.getState().reset();
     useSettingsStore.getState().setNewChatsTemporary(false);
     useChatProjectStore.setState({ projects: [], activeProjectId: null });
@@ -1469,6 +1587,7 @@ describe('WEB-WEB-CHAT-PAGE-SIDEBAR-RECENTS-LIST-HARD-01', () => {
 describe('useProjectConversations', () => {
   beforeEach(() => {
     __resetConversationListLoadForTests();
+    __resetSavedCopiesForTests();
     useChatStore.getState().reset();
     useSettingsStore.getState().setNewChatsTemporary(false);
     authMocks.getToken.mockResolvedValue('session-token');
@@ -1582,6 +1701,7 @@ describe('useConversations list rate limiting', () => {
   beforeEach(() => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     __resetConversationListLoadForTests();
+    __resetSavedCopiesForTests();
     useChatStore.setState({ conversations: [], activeConversationId: null, error: null });
     authMocks.getToken.mockResolvedValue('token');
   });
@@ -1667,6 +1787,7 @@ describe('useConversations list rate limiting', () => {
 describe('useConversations list request coalescing', () => {
   beforeEach(() => {
     __resetConversationListLoadForTests();
+    __resetSavedCopiesForTests();
     useChatStore.getState().reset();
     useSettingsStore.getState().setNewChatsTemporary(false);
     useChatProjectStore.setState({ projects: [], activeProjectId: null });
@@ -1790,6 +1911,7 @@ describe('useConversations list request coalescing', () => {
 describe('useConversations session-owned reads', () => {
   beforeEach(() => {
     __resetConversationListLoadForTests();
+    __resetSavedCopiesForTests();
     useChatStore.getState().reset();
     authMocks.getToken.mockResolvedValue('token-a');
   });
@@ -2087,6 +2209,7 @@ describe('useConversations session-owned reads', () => {
       expect(hook.result.current.listError).toBeNull();
     } finally {
       __resetConversationListLoadForTests();
+      __resetSavedCopiesForTests();
       vi.useRealTimers();
     }
   });
@@ -2131,6 +2254,7 @@ describe('useConversations session-owned reads', () => {
       expect(settled).toBe(true);
     } finally {
       __resetConversationListLoadForTests();
+      __resetSavedCopiesForTests();
       vi.useRealTimers();
     }
   });

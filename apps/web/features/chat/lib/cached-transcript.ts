@@ -53,6 +53,11 @@ export function noteServerRows(rows: readonly Message[]): void {
   }
 }
 
+export function __resetSavedCopiesForTests(): void {
+  savedCopies.clear();
+  unsentQuestions.clear();
+}
+
 /** What was on screen and known to be saved when a read of the chat was sent. */
 export interface TranscriptBeforeRead {
   ids: ReadonlySet<string>;
@@ -88,11 +93,30 @@ function withParent(row: Message, parentId: string | null): Message {
 }
 
 /**
+ * A reply this page only followed after a reload has no research, sources or plan of its own, so
+ * the server's finished copy takes its place. The page's own save can land before the server's and
+ * says nothing of the research; until the server has it, the followed reply stays.
+ */
+function withSavedReply(followed: Message, saved: Message): Message {
+  if (followed.metadata?.research && !saved.metadata?.research) {
+    return withParent(followed, saved.parentId ?? null);
+  }
+  const { error: _failedHere, followedAfterReload: _followed, ...rest } = followed;
+  return {
+    ...rest,
+    ...saved,
+    content: saved.content.length >= followed.content.length ? saved.content : followed.content,
+    metadata: { ...followed.metadata, ...saved.metadata },
+  };
+}
+
+/**
  * The row to show where this tab and the server both have one. This tab's copy
  * holds what a read cannot return, so it stays until the server's copy is seen to
  * have changed somewhere else, and always while it is being written here.
  */
 function currentRow(kept: Message, loaded: Message, before: TranscriptBeforeRead): Message {
+  if (kept.followedAfterReload && !kept.isStreaming) return withSavedReply(kept, loaded);
   const copy = before.saved.get(kept.id);
   const changedElsewhere =
     !kept.isStreaming &&

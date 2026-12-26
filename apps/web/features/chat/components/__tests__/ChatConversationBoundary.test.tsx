@@ -51,6 +51,21 @@ describe('ChatConversationBoundary', () => {
     expect(screen.getByRole('link', { name: 'Back to chat' })).toHaveAttribute('href', '/chat');
   });
 
+  it('leads back to the address of the surface it is on', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    render(
+      <ChatConversationBoundary homeHref="/quick-ask">
+        <Boom shouldThrow />
+      </ChatConversationBoundary>,
+    );
+
+    expect(screen.getByRole('link', { name: 'Back to chat' })).toHaveAttribute(
+      'href',
+      '/quick-ask',
+    );
+  });
+
   it('re-renders the column rather than the page when the retry succeeds', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
 

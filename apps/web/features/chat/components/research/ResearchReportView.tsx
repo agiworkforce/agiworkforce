@@ -54,12 +54,14 @@ import { toUserMessage } from '@/lib/user-error-message';
 import { extractMarkdownHeadings } from '@agiworkforce/unified-chat/markdown-headings';
 import {
   researchReportFilename,
-  researchReportFollowUpPrompt,
   researchReportToArtifact,
   researchReportBodyMarkdown,
   researchReportToMarkdown,
   type ReportArtifactInput,
+  type ResearchReportDocument,
 } from '@agiworkforce/unified-chat/research-report';
+
+export type ResearchFollowUpHandler = (question: string, report: ResearchReportDocument) => void;
 
 function citationDateLabel(citation: Citation): string | null {
   const published = formatSourceDate(citation.publishedDate);
@@ -171,11 +173,12 @@ interface ResearchReportViewProps {
    */
   onCreateArtifact?: (artifact: ReportArtifactInput) => void;
   /**
-   * Host-injected send for a grounded follow-up question. Supplied by hosts
-   * that can start a chat turn; absent elsewhere, where a composer would
-   * collect a question nothing could answer.
+   * Host-injected send for a follow-up question, with the report it is about:
+   * the question is the person's message and nothing else is put in it.
+   * Supplied by hosts that can start a chat turn; absent elsewhere, where a
+   * composer would collect a question nothing could answer.
    */
-  onAskFollowUp?: (prompt: string) => void;
+  onAskFollowUp?: ResearchFollowUpHandler;
   /**
    * Host-injected start of a new Deep Research run on the same question, so a
    * finished report can be refreshed. Supplied only by hosts that can start a
@@ -186,9 +189,9 @@ interface ResearchReportViewProps {
    * Host-injected save into the account's library, which is a different place
    * from the artifacts panel and from a project's sources: the report becomes
    * a file of its own that outlives this conversation. Supplied only by hosts
-   * that can write to the library.
+   * that can write to the library, which keeps one file for each report id.
    */
-  onSaveToLibrary?: (file: File) => Promise<void>;
+  onSaveToLibrary?: (file: File, reportId: string) => Promise<void>;
   /**
    * Injected in tests; defaults to the project-sources upload the Library and
    * the artifact panel already use, so a report saved into a project becomes
@@ -332,6 +335,7 @@ export function ResearchReportView({
     try {
       await onSaveToLibrary(
         new File([markdown], `${researchReportFilename(report)}.md`, { type: 'text/markdown' }),
+        report.id,
       );
       setSavedToLibrary(true);
     } catch (error) {
@@ -344,11 +348,12 @@ export function ResearchReportView({
   const askFollowUp = useCallback(() => {
     const question = followUp.trim();
     if (!question || !onAskFollowUp) return;
-    onAskFollowUp(researchReportFollowUpPrompt(report, question));
+    onAskFollowUp(question, report);
     setFollowUp('');
   }, [followUp, onAskFollowUp, report]);
 
   const incomplete = report.status !== 'completed';
+  const inLibrary = savedToLibrary || report.inLibrary === true;
   const readingColumn = reading ? 'mx-auto w-full max-w-3xl' : undefined;
 
   const view = (
@@ -411,9 +416,9 @@ export function ResearchReportView({
               disabled={savingToLibrary}
               onClick={() => void handleSaveToLibrary()}
               data-testid="research-report-save-to-library"
-              aria-label="Save this report to your library"
+              aria-label={inLibrary ? 'In your library' : 'Save this report to your library'}
               title={
-                savingToLibrary ? 'Saving…' : savedToLibrary ? 'In your library' : 'Save to library'
+                savingToLibrary ? 'Saving…' : inLibrary ? 'In your library' : 'Save to library'
               }
             >
               <Library className="h-3.5 w-3.5" aria-hidden="true" />

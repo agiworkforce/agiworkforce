@@ -236,13 +236,14 @@ import type {
   ResearchStep,
 } from '@agiworkforce/types';
 import {
-  RESEARCH_STOPPED_STEP_NOTE,
   elapsedAtStop,
+  interruptedResearch,
   parseResearchPlanClarify,
   parseResearchPlanEvent,
   parseResearchPlanTitle,
   rendersResearchPlan,
-  stoppedResearchSteps,
+  researchAfterRunEnded,
+  researchFromRunEvent,
 } from '@/features/chat/utils/research-plan';
 import {
   parseResearchPlanQuestions,
@@ -357,6 +358,8 @@ interface SendMessageOptions {
   styleInstruction?: string;
   artifactInstruction?: string;
   attachmentRefusalNote?: string;
+  /** Kept with the question for a model on this device; a cloud turn has no use for it. */
+  localReference?: string;
   skillName?: string;
   mcpContext?: McpContextSelection;
   /** Connector ids switched off for this conversation; their tools are not offered to the model. */
@@ -1755,6 +1758,7 @@ export async function reattachRunningTurn(
       store.setActiveLeaf(conversationId, run.assistantMessageId);
     }
   }
+  store.updateMessage(run.assistantMessageId, { followedAfterReload: true }, conversationId);
   onAttached();
   await continueRemotelyAnsweredTurn(
     run.assistantMessageId,
@@ -2421,6 +2425,9 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
   let currentResearch: MessageResearchState | undefined = seedMetadata?.research
     ? { ...seedMetadata.research }
     : undefined;
+  // Research known only from the run's journal is less than the server keeps with the reply, so it
+  // is shown and never saved over that.
+  let researchFromJournal = false;
   let currentAgiWorkPlan: MessageMetadata['agiWorkPlan'] = seedMetadata?.agiWorkPlan;
   let currentAgiWorkPlanReview: AgiWorkPlanReview | undefined = seedMetadata?.agiWorkPlanReview;
   let currentGeneratedFiles: MessageMetadata['generatedFiles'] = seedMetadata?.generatedFiles;
@@ -3277,7 +3284,7 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
             role: 'assistant',
             content: fullContent || EMPTY_KEPT_ASSISTANT_CONTENT,
             model,
-            metadata,
+            metadata: researchFromJournal ? { ...metadata, research: undefined } : metadata,
             ...(ctx.assistantParentId ? { parentId: ctx.assistantParentId } : {}),
           },
           getAuthToken,
@@ -3661,6 +3668,12 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
             sawRealAgentEvent = true;
             applyTurnEvidence(envelope);
             patchMessageMeta({ agentActivity: currentAgentActivity });
+            const followedResearch = researchFromRunEvent(currentResearch, envelope);
+            if (followedResearch && followedResearch !== currentResearch) {
+              researchFromJournal ||= currentResearch === undefined;
+              currentResearch = followedResearch;
+              setResearchState(assistantMessageId, followedResearch, conversationId);
+            }
             if (envelope.event.type === 'artifact-produced') {
               currentGeneratedFiles = mergeProducedFile(
                 currentGeneratedFiles,
@@ -3713,6 +3726,13 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
       runState = 'failed';
     }
 
+    if (runState !== 'awaiting_input') {
+      const endedResearch = researchAfterRunEnded(currentResearch);
+      if (endedResearch && endedResearch !== currentResearch) {
+        currentResearch = endedResearch;
+        setResearchState(assistantMessageId, endedResearch, conversationId);
+      }
+    }
     coalescedAppends.flush();
     publishCloudRunReference({
       lastSequence: lastKnownSequence,
@@ -4474,12 +4494,10 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
     }
 
     if (researchActive && isAbort) {
-      currentResearch = {
-        ...currentResearch!,
-        phase: 'interrupted',
-        steps: stoppedResearchSteps(currentResearch!.steps, RESEARCH_STOPPED_STEP_NOTE),
-        elapsedMs: elapsedAtStop(currentResearch!, Date.now()),
-      };
+      currentResearch = interruptedResearch(
+        currentResearch!,
+        elapsedAtStop(currentResearch!, Date.now()),
+      );
       setResearchState(assistantMessageId, { ...currentResearch }, conversationId);
       finishRunningTools();
       persistAssistant(fullAssistantContent);
@@ -4709,6 +4727,7 @@ export function useChatStream(
     let adopted = false;
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let savedReplyTimer: ReturnType<typeof setTimeout> | undefined;
     let stopped = false;
     let announcedSettled = false;
 
@@ -4828,6 +4847,18 @@ export function useChatStream(
             if (current?.runId === runId && !cancellationsRef.current.has(runId)) {
               activeRunsRef.current.delete(reattachedConversationId);
             }
+            // The saved reply holds what the journal does not (sources, the whole plan). The server
+            // writes it just after the run's last event, so it is read again if that was too soon.
+            const readSavedReply = () => {
+              if (stopped) return;
+              const reply = findConversationMessage(
+                reattachedConversationId,
+                recovery.assistantMessageId as string,
+              );
+              if (reply?.followedAfterReload) announceInFlightTurnSettled(reattachedConversationId);
+            };
+            readSavedReply();
+            savedReplyTimer = setTimeout(readSavedReply, IN_FLIGHT_TURN_RECHECK_MS);
           });
         }
         timer = setTimeout(() => void ask(), IN_FLIGHT_TURN_RECHECK_MS);
@@ -4858,6 +4889,7 @@ export function useChatStream(
       controller.abort();
       if (!adopted) authority.retire();
       if (timer) clearTimeout(timer);
+      if (savedReplyTimer) clearTimeout(savedReplyTimer);
     };
   }, [
     activeConversationId,
@@ -4956,13 +4988,19 @@ export function useChatStream(
       });
       const persistedAttachments = durableAttachmentDescriptors(options.attachments);
       const mcpContext = summarizeMcpContext(options.mcpContext);
+      const localReference = localModel ? options.localReference : undefined;
       const userMetadata: MessageMetadata | undefined =
-        sendReplay || persistedAttachments || mcpContext || turnRoute.handoffReason
+        sendReplay ||
+        persistedAttachments ||
+        mcpContext ||
+        turnRoute.handoffReason ||
+        localReference
           ? {
               ...(sendReplay ? { sendReplay } : {}),
               ...(persistedAttachments ? { attachments: persistedAttachments } : {}),
               ...(mcpContext ? { mcpContext } : {}),
               ...(turnRoute.handoffReason ? { freeModelHandoff: turnRoute.handoffReason } : {}),
+              ...(localReference ? { localReference } : {}),
             }
           : undefined;
       let getAuthToken: AuthTokenProvider = authority

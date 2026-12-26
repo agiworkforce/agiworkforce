@@ -11,7 +11,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { flushSync } from 'react-dom';
-import dynamic from 'next/dynamic';
+import { onDemand } from '@shared/components/OnDemand';
 import { useHealthSpaceAvailable } from '@/features/health/hooks/use-health-space-available';
 import { StudyModeIndicator } from '@/features/study/components/StudyModeIndicator';
 import { isStudySessionActive } from '@/features/study/lib/study-session';
@@ -87,7 +87,10 @@ import {
 } from '@/lib/hooks/useChatStream';
 import { interactiveCardNeedsResume } from '@agiworkforce/cloud-contracts';
 import { useChatStreamRuntime } from '../components/ChatStreamRuntimeProvider';
-import { conversationUnavailableToastOptions } from '@/lib/conversation-load-error';
+import {
+  CONVERSATION_NOT_FOUND_MESSAGE,
+  conversationUnavailableToastOptions,
+} from '@/lib/conversation-load-error';
 import { useConversations } from '@/lib/hooks/useConversations';
 import {
   MAX_CHAT_ATTACHMENT_BYTES,
@@ -422,6 +425,7 @@ import { hasWorkSession, taskDockRunKey } from '../components/work-session/taskD
 import { ArtifactsPanel, ArtifactsToggleButton } from '../components/artifacts/ArtifactsPanel';
 import { ArtifactPanelMemory } from '../components/artifacts/ArtifactPanelMemory';
 import { ResearchPanel, ResearchToggleButton } from '../components/research/ResearchPanel';
+import type { ResearchFollowUpHandler } from '../components/research/ResearchReportView';
 import { useResearchPanelStore } from '../stores/research-panel-store';
 import {
   CLOSED_SECONDARY_PANELS,
@@ -434,6 +438,7 @@ import {
 } from './web-chat-layout';
 import { useSidePanelWidth } from '../components/SidePanelResizeHandle';
 import { ChatConversationBoundary } from '../components/ChatConversationBoundary';
+import { ChatFailureNotice } from '../components/ChatFailureNotice';
 import type {
   ResearchPlanDecision,
   ResearchPlanOptions,
@@ -472,6 +477,7 @@ import {
   researchReplayConfirmation,
   researchResumeSources,
 } from '../utils/research-plan';
+import { researchFollowUp } from '../utils/research-follow-up';
 import {
   notifyJobComplete,
   PanelWindowPortal,
@@ -595,6 +601,8 @@ type SendMeta = {
   artifactInstruction?: string;
   /** Model-only note naming files the draft refused; never part of the message text. */
   attachmentRefusalNote?: string;
+  /** The report a question to a model on this device is about, as text it reads. */
+  localReference?: string;
   /** Exact server-catalog skill name. */
   skillName?: string;
   mcpContext?: McpContextSelection;
@@ -1231,9 +1239,8 @@ function findHighlightableMessageElement(messageId: string): HTMLElement | null 
   );
 }
 
-const AgentThreadPanel = dynamic(
-  () => import('@/features/agents/components/AgentThreadPanel').then((m) => m.AgentThreadPanel),
-  { ssr: false },
+const AgentThreadPanel = onDemand(() =>
+  import('@/features/agents/components/AgentThreadPanel').then((m) => m.AgentThreadPanel),
 );
 
 interface WebChatPageProps {
@@ -2677,10 +2684,19 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
   // the empty new-chat surface and create persistence only when the user sends.
   const routeInitializedRef = useRef(false);
   const openedConversationRefreshRef = useRef<string | null>(null);
+  // Clearing the active chat renders before the failure below reaches state; without this the
+  // effect would read that render as a chat still to be loaded and ask again.
+  const failedConversationLoadRef = useRef<string | null>(null);
+  const retryConversationLoad = useCallback(() => {
+    failedConversationLoadRef.current = null;
+    setConversationLoadFailure(null);
+  }, []);
+  useEffect(() => retryConversationLoad, [retryConversationLoad, urlConversationId]);
   useEffect(() => {
     if (!authLoaded) return;
     if (routeInitializedRef.current && !urlConversationId) return;
     routeInitializedRef.current = true;
+    if (urlConversationId && failedConversationLoadRef.current === urlConversationId) return;
 
     if (urlConversationId) {
       if (urlConversationId !== activeConversationId) {
@@ -2694,20 +2710,20 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
           void refreshOpenConversation(urlConversationId);
         } else {
           void loadConversation(urlConversationId).then((ok) => {
-            if (!ok) {
+            // A failure can arrive after the person has gone on to another chat.
+            if (!ok && openedConversationRefreshRef.current === urlConversationId) {
               const message =
                 getConversationLoadError() ||
                 "Couldn't load this conversation. Check your connection and try again.";
-              setConversationLoadFailure({ conversationId: urlConversationId, message });
+              if (message !== CONVERSATION_NOT_FOUND_MESSAGE) {
+                failedConversationLoadRef.current = urlConversationId;
+                setConversationLoadFailure({ conversationId: urlConversationId, message });
+              }
               setBareChatSessionId(null);
               setActiveConversation(null);
+              if (message !== CONVERSATION_NOT_FOUND_MESSAGE) return;
               router.replace(surfaceRootHref);
-              toast.error(
-                message,
-                conversationUnavailableToastOptions(message, urlConversationId, () =>
-                  router.push(surfaceConversationHref(urlConversationId)),
-                ),
-              );
+              toast.error(message, conversationUnavailableToastOptions(urlConversationId));
             }
           });
         }
@@ -2719,12 +2735,12 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
   }, [
     activeConversationId,
     authLoaded,
+    conversationLoadFailure,
     getConversationLoadError,
     loadConversation,
     refreshOpenConversation,
     router,
     setActiveConversation,
-    surfaceConversationHref,
     surfaceRootHref,
     urlConversationId,
   ]);
@@ -3120,6 +3136,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
             styleInstruction: options.meta?.styleInstruction,
             artifactInstruction: options.meta?.artifactInstruction,
             attachmentRefusalNote: options.meta?.attachmentRefusalNote,
+            localReference: options.meta?.localReference,
             skillName: options.meta?.skillName,
             mcpContext: options.meta?.mcpContext,
             disabledConnectorIds: options.meta?.disabledConnectorIds,
@@ -6288,6 +6305,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         ...replayToSendOptions(replayDecision.replay),
         workMode: replayDecision.replay?.workMode ?? CLOUD_WORK_MODE_AUTO,
         ...freeModelHandoffReplay(planned.message.metadata),
+        localReference: planned.message.metadata?.localReference,
         ...(mcpReplay.mcpContext ? { mcpContext: mcpReplay.mcpContext } : {}),
       };
 
@@ -6491,6 +6509,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         ...replayToSendOptions(replayDecision.replay),
         workMode: replayDecision.replay?.workMode ?? CLOUD_WORK_MODE_AUTO,
         ...freeModelHandoffReplay(userMsg.metadata),
+        localReference: userMsg.metadata?.localReference,
         ...(mcpReplay.mcpContext ? { mcpContext: mcpReplay.mcpContext } : {}),
       };
 
@@ -6995,14 +7014,24 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
 
   /**
    * Send a follow-up question about a saved research report as an ordinary
-   * turn: same send path, same metering, with the report carried in the
-   * question so the answer is grounded in the run the user is reading.
+   * turn: same send path, same metering. The question alone is the person's
+   * message; a report from another chat travels with it, as a file or, for a
+   * model on this device, as text it reads.
    */
-  const handleResearchFollowUp = useCallback(
-    (prompt: string) => {
-      handleSend(prompt);
+  const handleResearchFollowUp = useCallback<ResearchFollowUpHandler>(
+    (question, report) => {
+      const { attachments, localReference } = researchFollowUp(report, displayedMessages, {
+        localModel: localModelSelection !== null,
+      });
+      const outcome = handleSend(
+        question,
+        attachments,
+        undefined,
+        localReference ? { localReference } : undefined,
+      );
+      if (outcome === false || outcome === SEND_GUARD_BLOCKED) setComposerPrefill(question);
     },
-    [handleSend],
+    [displayedMessages, handleSend, localModelSelection],
   );
 
   const handleResearchRunAgain = useCallback(
@@ -7497,6 +7526,11 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     authLoaded,
     isConversationLoading,
   });
+  const failedConversationLoad =
+    isConversationTranscriptPending &&
+    conversationLoadFailure?.conversationId === displayedConversationId
+      ? conversationLoadFailure
+      : null;
   const isConversationSidebarPending = isConversationListPending({
     authLoaded,
     isConversationLoading,
@@ -8360,7 +8394,8 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                   !threadAgent &&
                   !temporaryChatActive &&
                   !hasMessages &&
-                  isConversationTranscriptPending && <ConversationTitlePlaceholder />}
+                  isConversationTranscriptPending &&
+                  !failedConversationLoad && <ConversationTitlePlaceholder />}
                 {!voiceModeActive &&
                   !threadAgent &&
                   hasMessages &&
@@ -8564,7 +8599,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
               conversation column, and the same two recovery actions stay in
               reach. A throw from this page's own hooks still reaches
               app/chat/error.tsx, which renders the identical notice. */}
-          <ChatConversationBoundary>
+          <ChatConversationBoundary homeHref={surfaceRootHref}>
             {turnFailureNotice.placement === 'banner' && (
               <div
                 role="alert"
@@ -8655,7 +8690,13 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                   'max-md:pb-[env(safe-area-inset-bottom,0px)] max-md:[&>*]:mt-auto',
               )}
             >
-              {isConversationTranscriptPending ? (
+              {failedConversationLoad ? (
+                <ChatFailureNotice
+                  error={new Error(failedConversationLoad.message)}
+                  onRetry={retryConversationLoad}
+                  homeHref={surfaceRootHref}
+                />
+              ) : isConversationTranscriptPending ? (
                 <div className="min-h-0 flex-1 overflow-hidden">
                   <ChatLoadingState className="w-full" />
                 </div>
@@ -8918,11 +8959,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         onOpenChange={setShareDialogOpen}
         conversationTitle={activeConversationTitle}
         conversationId={displayedConversationId}
-        conversationLoadError={
-          conversationLoadFailure?.conversationId === displayedConversationId
-            ? conversationLoadFailure.message
-            : null
-        }
+        conversationLoadError={failedConversationLoad?.message ?? null}
       />
       <ConversationInstructionsDialog
         open={instructionsDialogOpen}
