@@ -2,6 +2,7 @@
 import React from 'react';
 import { Alert } from 'react-native';
 import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native';
+import { SURFACE_TOKEN_HEADER } from '@agiworkforce/types';
 
 const mockPush = jest.fn();
 let mockSettingsParams: { view?: string } = {};
@@ -20,7 +21,7 @@ interface FakeSession {
     primaryEmailAddress: { emailAddress: string } | null;
   };
   publicUserData: { identifier: string; userId: string; firstName: null; lastName: null };
-  getToken: () => Promise<string>;
+  getToken: (options?: { template?: string }) => Promise<string>;
 }
 
 function fakeSession(id: string, userId: string, name: string, email: string): FakeSession {
@@ -34,7 +35,8 @@ function fakeSession(id: string, userId: string, name: string, email: string): F
       primaryEmailAddress: { emailAddress: email },
     },
     publicUserData: { identifier: email, userId, firstName: null, lastName: null },
-    getToken: async () => `token-for-${id}`,
+    getToken: async (options?: { template?: string }) =>
+      options?.template ? `proof-for-${id}` : `token-for-${id}`,
   };
 }
 
@@ -43,14 +45,12 @@ const mockClerk: {
   session: FakeSession | null;
   client: { signedInSessions: FakeSession[] };
   setActive: jest.Mock;
-  signOut: jest.Mock;
   addListener: jest.Mock;
 } = {
   __internal_environment: { authConfig: { singleSessionMode: false } },
   session: null,
   client: { signedInSessions: [] },
   setActive: jest.fn(),
-  signOut: jest.fn(),
   addListener: jest.fn(() => () => undefined),
 };
 
@@ -156,7 +156,9 @@ jest.mock('@/src/features/siri/askIntentToken', () => ({
   revokeAskIntentForSignOut: jest.fn(async () => undefined),
 }));
 
+import { withSignInService } from '@/test-utils/clerkDouble';
 import SettingsTabScreen from '@/app/(app)/settings/index';
+import { IdleAccountGate } from '@/src/features/auth/components/IdleAccountCover';
 import { useAuthStore } from '@/src/features/auth/store';
 import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
 import { useWaitlistStore } from '@/src/features/waitlist/store';
@@ -192,6 +194,7 @@ const mmkvValues = (require('@/lib/mmkv') as { __values: Map<string, unknown> })
 const FIRST = fakeSession('sess_a', 'user_a', 'First Person', 'first@example.com');
 const SECOND = fakeSession('sess_b', 'user_b', 'Second Person', 'second@example.com');
 const FIRST_CLOUD = { scope: 'cloud', ownerId: 'user_a' } as const;
+let signInService: ReturnType<typeof withSignInService>;
 const NETWORK_FAILURE = Object.assign(new TypeError('Network request failed'), {
   code: 'network_error',
 });
@@ -261,6 +264,10 @@ function pushTokenRequests() {
     .filter(({ url }) => url.pathname === '/api/mobile/push-token');
 }
 
+function sessionReleases() {
+  return pushTokenRequests().filter(({ url }) => url.searchParams.get('release') === 'session');
+}
+
 function authorizationOf(init: RequestInit): string {
   return (init.headers as Record<string, string>).Authorization;
 }
@@ -306,17 +313,7 @@ describe('accounts signed in on this phone', () => {
     mockClerk.setActive.mockImplementation(async ({ session }: { session: string }) => {
       mockClerk.session = sessionById(session);
     });
-    mockClerk.signOut.mockImplementation(async (options?: { sessionId?: string }) => {
-      if (!options?.sessionId) {
-        mockClerk.client.signedInSessions = [];
-        mockClerk.session = null;
-        return;
-      }
-      mockClerk.client.signedInSessions = mockClerk.client.signedInSessions.filter(
-        (entry) => entry.id !== options.sessionId,
-      );
-      if (mockClerk.session?.id === options.sessionId) mockClerk.session = null;
-    });
+    signInService = withSignInService(mockClerk);
   });
 
   afterEach(() => jest.restoreAllMocks());
@@ -346,6 +343,24 @@ describe('accounts signed in on this phone', () => {
     expect(queryByTestId('device-accounts-card')).toBeNull();
     fireEvent.press(getByLabelText('Switch account. first@example.com'));
     expect(mockPush).toHaveBeenCalledWith(ACCOUNT_PICKER_ROUTE);
+  });
+
+  it('names no account in Local while the inactivity limit hides it', () => {
+    signInFirstAccount({ multiSession: true });
+    useChatAppModeStore.setState({ appMode: 'local' });
+    const settings = (hidden: 'failed' | null) => (
+      <IdleAccountGate hidden={hidden} onRetry={jest.fn()}>
+        <SettingsTabScreen />
+      </IdleAccountGate>
+    );
+
+    const { getByText, queryByText, queryByLabelText, rerender } = render(settings(null));
+    expect(getByText('first@example.com')).toBeTruthy();
+
+    rerender(settings('failed'));
+    expect(getByText('General')).toBeTruthy();
+    expect(queryByText(/first@example\.com/)).toBeNull();
+    expect(queryByLabelText(/Log out/)).toBeNull();
   });
 
   it('shows nothing new on an instance that allows one session', () => {
@@ -385,14 +400,14 @@ describe('accounts signed in on this phone', () => {
 
     const screen = render(<SettingsTabScreen />);
     expect(screen.queryByTestId('device-accounts-card')).toBeNull();
-    expect(mockClerk.signOut).not.toHaveBeenCalled();
+    expect(signInService.ended).toEqual([]);
     fireEvent.press(screen.getByLabelText('Log out'));
     expect(alert).toHaveBeenCalledWith(
       'Log out',
       'Log out of first@example.com on this device?',
       expect.any(Array),
     );
-    expect(mockClerk.signOut).not.toHaveBeenCalled();
+    expect(signInService.ended).toEqual([]);
   });
 
   it('opens account confirmation if the chosen account still needs to confirm its age', async () => {
@@ -683,33 +698,26 @@ describe('accounts signed in on this phone', () => {
       confirm.onPress?.();
     });
 
-    await waitFor(() => expect(mockClerk.signOut).toHaveBeenCalledWith({ sessionId: 'sess_a' }));
-    expect(mockClerk.setActive).toHaveBeenCalledWith({ session: 'sess_b' });
-    expect(mockClerk.setActive.mock.invocationCallOrder[0]).toBeLessThan(
-      mockClerk.signOut.mock.invocationCallOrder[0]!,
-    );
-    const [release] = pushTokenRequests();
-    expect(release!.url.searchParams.get('release')).toBe('session');
+    await waitFor(() => expect(mockClerk.setActive).toHaveBeenCalledWith({ session: 'sess_b' }));
+    expect(signInService.ended).toEqual(['sess_a']);
+    await waitFor(() => expect(sessionReleases()).toHaveLength(1));
+    const [release] = sessionReleases();
     expect(authorizationOf(release!.init)).toBe('Bearer token-for-sess_a');
-    expect(mockSecureFetch.mock.invocationCallOrder[0]).toBeLessThan(
-      mockClerk.setActive.mock.invocationCallOrder[0]!,
+    expect((release!.init.headers as Record<string, string>)[SURFACE_TOKEN_HEADER]).toBe(
+      'proof-for-sess_a',
     );
     expect(mockClerk.client.signedInSessions.map((entry) => entry.id)).toEqual(['sess_b']);
     expect(mockClerk.session?.id).toBe('sess_b');
   });
 
-  it('ends every session when the hand-over to the other account fails', async () => {
+  it('leaves the other account signed in when it cannot be opened right away', async () => {
     signInFirstAccount({ multiSession: true });
     mockClerk.setActive.mockRejectedValue(NETWORK_FAILURE);
 
     await useAuthStore.getState().signOut();
 
-    expect(mockClerk.signOut.mock.calls).toEqual([
-      [{ sessionId: 'sess_a' }],
-      [{ sessionId: 'sess_b' }],
-    ]);
-    expect(mockClerk.client.signedInSessions).toEqual([]);
-    expect(mockClerk.session).toBeNull();
+    expect(signInService.ended).toEqual(['sess_a']);
+    expect(mockClerk.client.signedInSessions).toEqual([SECOND]);
     expect(captureCloudAccountEpoch()).toBeNull();
     expect(useAuthStore.getState()).toEqual(
       expect.objectContaining({ clerkUserId: null, isClerkSignedIn: false }),
@@ -726,28 +734,16 @@ describe('accounts signed in on this phone', () => {
       'the account credential is unavailable',
       () => jest.spyOn(FIRST, 'getToken').mockRejectedValue(NETWORK_FAILURE),
     ],
-  ])(
-    'ends every session instead of continuing on the other account when %s',
-    async (_case, failRelease) => {
-      signInFirstAccount({ multiSession: true });
-      failRelease();
+  ])('continues on the other account also when %s', async (_case, failRelease) => {
+    signInFirstAccount({ multiSession: true });
+    failRelease();
 
-      await useAuthStore.getState().signOut();
+    await useAuthStore.getState().signOut();
 
-      expect(mockClerk.setActive).not.toHaveBeenCalled();
-      expect(mockClerk.signOut.mock.calls).toEqual([
-        [{ sessionId: 'sess_a' }],
-        [{ sessionId: 'sess_b' }],
-      ]);
-      expect(mockClerk.client.signedInSessions).toEqual([]);
-      expect(mockClerk.session).toBeNull();
-      expect(captureCloudAccountEpoch()).toBeNull();
-      expect(useAuthStore.getState()).toEqual(
-        expect.objectContaining({ clerkUserId: null, isClerkSignedIn: false }),
-      );
-      expect(peekPostAuthIntent()).toBeNull();
-    },
-  );
+    expect(signInService.ended).toEqual(['sess_a']);
+    expect(mockClerk.setActive).toHaveBeenCalledWith({ session: 'sess_b' });
+    expect(mockClerk.session).toBe(SECOND);
+  });
 
   it('ends every account on the phone when asked to, without handing over', async () => {
     signInFirstAccount({ multiSession: true });
@@ -756,14 +752,11 @@ describe('accounts signed in on this phone', () => {
     await useAuthStore.getState().signOutAllAccounts();
 
     expect(mockClerk.setActive).not.toHaveBeenCalled();
-    expect(mockClerk.signOut.mock.calls).toEqual([
-      [{ sessionId: 'sess_a' }],
-      [{ sessionId: 'sess_b' }],
-    ]);
+    expect(signInService.ended).toEqual(['sess_a', 'sess_b']);
     expect(mockClerk.client.signedInSessions).toEqual([]);
     expect(peekPostAuthIntent()).toBeNull();
-    const [unregister] = pushTokenRequests();
-    expect(unregister!.url.searchParams.get('release')).toBe('session');
+    await waitFor(() => expect(sessionReleases()).toHaveLength(1));
+    const [unregister] = sessionReleases();
     expect(authorizationOf(unregister!.init)).toBe('Bearer token-for-sess_a');
     expect(queuedCloudSends()).toEqual([]);
     expect(storedCloudDrafts()).toEqual([]);
@@ -775,26 +768,23 @@ describe('accounts signed in on this phone', () => {
     await useAuthStore.getState().signOut();
 
     expect(mockClerk.setActive).not.toHaveBeenCalled();
-    expect(mockClerk.signOut.mock.calls).toEqual([[{ sessionId: 'sess_a' }]]);
-    const [unregister] = pushTokenRequests();
-    expect(unregister!.init.method).toBe('DELETE');
-    expect(unregister!.url.searchParams.get('release')).toBe('session');
-    expect(mockSecureFetch.mock.invocationCallOrder[0]).toBeLessThan(
-      mockClerk.signOut.mock.invocationCallOrder[0]!,
-    );
+    expect(signInService.ended).toEqual(['sess_a']);
+    expect(mockClerk.session).toBeNull();
+    await waitFor(() => expect(sessionReleases()).toHaveLength(1));
+    expect(sessionReleases()[0]!.init.method).toBe('DELETE');
   });
 
-  it('leaves a replacement session active when an earlier sign-out resumes', async () => {
+  it('leaves the account that signed in while our own server is still being told', async () => {
     signInFirstAccount({ multiSession: false });
     let completePushCleanup!: () => void;
-    const pushCleanup = new Promise((resolve) => {
-      completePushCleanup = () => resolve({ ok: true, status: 200 });
-    });
-    mockSecureFetch.mockReturnValueOnce(pushCleanup);
+    mockSecureFetch.mockReturnValueOnce(
+      new Promise((resolve) => {
+        completePushCleanup = () => resolve({ ok: true, status: 200 });
+      }),
+    );
 
     const ending = useAuthStore.getState().signOutAllAccounts();
-    await waitFor(() => expect(pushTokenRequests()).toHaveLength(1));
-    await useAuthStore.getState().signOutAllAccounts();
+    await waitFor(() => expect(sessionReleases()).toHaveLength(1));
     expect(mockClerk.session).toBeNull();
 
     mockClerk.client.signedInSessions = [SECOND];
@@ -804,7 +794,7 @@ describe('accounts signed in on this phone', () => {
     completePushCleanup();
     await ending;
 
-    expect(mockClerk.signOut.mock.calls).toEqual([[{ sessionId: 'sess_a' }]]);
+    expect(signInService.ended).toEqual(['sess_a']);
     expect(mockClerk.session).toBe(SECOND);
     expect(useAuthStore.getState().clerkUserId).toBe(SECOND.user.id);
   });

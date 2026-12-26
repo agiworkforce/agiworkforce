@@ -1,313 +1,576 @@
 /**
- * MOBILE-LOGOUT-SESSION-LIFETIME-01: a log-out started for one Clerk session
- * must never end a session that replaced it while the log-out was waiting.
- *
- * The Clerk fake follows clerk-js 6.39.0 `signOut` (the version @clerk/expo
- * 4.10.1 resolves to): with no session id, or when the client holds exactly
- * one signed-in session, it removes every session on the client whatever id
- * was passed; otherwise it removes only the named session. A guard that let a
- * stale id reach Clerk while a replacement is the only session would therefore
- * end the replacement here, as it would on a phone.
+ * MOBILE-LOGOUT-SESSION-LIFETIME-01, and what a log out may change. A log out on the phone, run on the installed Clerk SDK against a sign-in service held in memory:
+ * what stays and what goes with no connection, without our own server, with a lost or a late answer,
+ * with several accounts, and when the app was closed in the middle.
  */
+import { act, renderHook } from '@testing-library/react-native';
+import {
+  fakeSignInService,
+  loadInstalledClerk,
+  type InstalledClerk,
+  type SignInService,
+} from '@/test-utils/installedClerk';
 
-interface FakeSession {
-  id: string;
-  status: 'active';
-  user: { id: string; primaryEmailAddress: { emailAddress: string } };
-}
+const mockStorage = new Map<string, string>();
+const mockSdk: { clerk: InstalledClerk | null } = { clerk: null };
+const mockOurServer = jest.fn();
+const mockStopPush = jest.fn(async () => undefined);
+const mockRegisterPush = jest.fn(async (_account: unknown) => 'expo-push-token');
+const mockClearAccount = jest.fn();
+const mockRevokeSiri = jest.fn(async (..._args: unknown[]) => undefined);
 
-function session(id: string, userId: string): FakeSession {
-  return {
-    id,
-    status: 'active',
-    user: { id: userId, primaryEmailAddress: { emailAddress: `${userId}@example.com` } },
-  };
-}
-
-const mockClerk = {
-  session: null as FakeSession | null,
-  client: { signedInSessions: [] as FakeSession[] },
-  __internal_environment: { authConfig: { singleSessionMode: true } },
-  setActive: jest.fn(async ({ session: id }: { session: string }) => {
-    mockClerk.session = mockClerk.client.signedInSessions.find((entry) => entry.id === id) ?? null;
-  }),
-  signOut: jest.fn(async (options?: { sessionId?: string }) => {
-    if (!options?.sessionId || mockClerk.client.signedInSessions.length === 1) {
-      mockClerk.client.signedInSessions = [];
-      mockClerk.session = null;
-      return;
-    }
-    mockClerk.client.signedInSessions = mockClerk.client.signedInSessions.filter(
-      (entry) => entry.id !== options.sessionId,
-    );
-    if (mockClerk.session?.id === options.sessionId) mockClerk.session = null;
-  }),
-};
-
-/**
- * A log-out whose request never arrives, as clerk-js 6.39.0 behaves with `resourceCache`: for the
- * last session it swallows the failure and resolves, for one of several it rejects. Either way no
- * session is active afterwards, and the client still holds every one of them.
- */
-async function lostSignOut(options?: { sessionId?: string }) {
-  const last = !options?.sessionId || mockClerk.client.signedInSessions.length === 1;
-  mockClerk.session = null;
-  if (!last) throw Object.assign(new Error('Network request failed'), { code: 'network_error' });
-}
-
-const mockGetAuthToken = jest.fn<Promise<string | null>, []>();
-const mockReleasePush = jest.fn<Promise<void>, [string, string?]>();
-const mockRevokeSiri = jest.fn<Promise<void>, [string, unknown]>();
-
-jest.mock('@clerk/expo', () => ({ getClerkInstance: () => mockClerk }));
-jest.mock('@/src/integrations/clerk', () => ({ CLERK_PUBLISHABLE_KEY: 'pk_test_fixture' }));
-jest.mock('@/services/authSession', () => ({ getAuthToken: () => mockGetAuthToken() }));
-jest.mock('@/src/features/auth/services/pushTokenAccountLifecycle', () => ({
-  markPushSessionEnding: () => ({ binding: null }),
-  releasePushDeviceForAccountChange: jest.fn(async () => undefined),
-  releasePushDeviceForSignOut: async (token: string | null) => {
-    if (!token) throw new Error('no credential to release with');
-    return mockReleasePush(token, 'session');
+jest.mock('@clerk/expo', () => ({ getClerkInstance: () => mockSdk.clerk }));
+jest.mock('@/lib/mmkv', () => ({
+  storage: {
+    getString: (key: string) => mockStorage.get(key),
+    set: (key: string, value: string) => mockStorage.set(key, value),
+    delete: (key: string) => mockStorage.delete(key),
   },
-  requestPushReregistration: jest.fn(),
 }));
-const mockSiriTarget = { publishedTokenId: 'siri-a', pendingTokenId: undefined, hadToken: true };
-const mockCaptureSiri = jest.fn(() => mockSiriTarget);
-jest.mock('@/src/features/siri/askIntentToken', () => ({
-  captureAskIntentForSignOut: () => mockCaptureSiri(),
-  restoreAskIntentAfterCapture: jest.fn(),
-  revokeAskIntentForSignOut: (token: string, target: unknown) => mockRevokeSiri(token, target),
+jest.mock('@/lib/deviceId', () => ({ getDeviceId: async () => 'device-1' }));
+jest.mock('@/services/secureFetch', () => ({
+  secureFetch: (...args: unknown[]) => mockOurServer(...args),
+}));
+jest.mock('@/services/notifications', () => ({
+  stopPushDeliveryToThisDevice: () => mockStopPush(),
+  registerForPushNotifications: (account: unknown) => mockRegisterPush(account),
+  setPushAccountContext: jest.fn(),
 }));
 jest.mock('@/src/features/auth/services/cloudAccountTeardown', () => ({
-  clearLocalCloudAccountState: jest.fn(),
+  clearLocalCloudAccountState: (...args: unknown[]) => mockClearAccount(...args),
   clearUnsentCloudWork: jest.fn(),
 }));
-jest.mock('@/src/features/auth/services/cloudAccountSession', () => ({
-  activateCloudAccount: jest.fn(),
-  captureCloudAccountEpoch: jest.fn(() => null),
-  invalidateCloudAccount: jest.fn(),
-  recordedCloudAccountOwnerId: jest.fn(() => null),
-}));
-jest.mock('@/src/features/auth/services/postAuthIntent', () => ({
-  CLOUD_CHAT_POST_AUTH_INTENT: 'cloud-chat',
-  clearPostAuthIntent: jest.fn(),
-  stagePostAuthIntent: jest.fn(),
+jest.mock('@/src/features/siri/askIntentToken', () => ({
+  captureAskIntentForSignOut: () => ({ hadToken: false }),
+  restoreAskIntentAfterCapture: jest.fn(),
+  revokeAskIntentForSignOut: (...args: unknown[]) => mockRevokeSiri(...args),
 }));
 jest.mock('@/src/features/chat/store/appModeStore', () => ({
   useChatAppModeStore: { getState: () => ({ appMode: 'cloud' }) },
 }));
 
+import {
+  __resetCloudAccountSessionForTests,
+  activateCloudAccount,
+  recordedCloudAccountOwnerId,
+} from '@/src/features/auth/services/cloudAccountSession';
+import {
+  __resetPushTokenAccountLifecycleForTests,
+  beginPushTokenAccountSession,
+  pendingPushDeviceReleases,
+  usePushRegistrationRequestStore,
+} from '@/src/features/auth/services/pushTokenAccountLifecycle';
+import {
+  __resetPendingSignOutForTests,
+  forgetSessions,
+  isForgottenSession,
+  readPendingSignOut,
+  settlePendingSignOutOf,
+} from '@/src/features/auth/services/pendingSignOut';
+import {
+  idleLimitHasPassed,
+  noteIdleLimit,
+  noteIdleLimitPassed,
+} from '@/src/features/auth/services/sessionIdleLimit';
+import { usePushTokenAccountRegistration } from '@/src/features/auth/hooks/usePushTokenAccountRegistration';
 import { useAuthStore } from '@/src/features/auth/store';
 
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>((settle) => {
-    resolve = settle;
-  });
-  return { promise, resolve };
+const A = { id: 'sess_a', userId: 'user_a' };
+const B = { id: 'sess_b', userId: 'user_b' };
+const LONG_AFTER_EVERY_DEADLINE_MS = 60_000;
+
+let service: SignInService;
+
+const clerk = () => mockSdk.clerk!;
+const registrationsAsked = () => usePushRegistrationRequestStore.getState().generation;
+
+async function signedIn(...accounts: Parameters<SignInService['signIn']>) {
+  service = fakeSignInService();
+  service.signIn(...accounts);
+  mockSdk.clerk = await loadInstalledClerk(service);
+  jest.useFakeTimers();
+  service.requests.length = 0;
+  await appShows(accounts[0]!);
 }
 
-const ENDING = session('sess_a1', 'user_a');
-const REPLACEMENT = session('sess_b1', 'user_b');
-const SAME_ACCOUNT_AGAIN = session('sess_a2', 'user_a');
-
-function signedInAs(current: FakeSession | null) {
-  mockClerk.client.signedInSessions = current ? [current] : [];
-  mockClerk.session = current;
+/** What the root layout does once the SDK shows somebody. */
+async function appShows({ userId }: { userId: string }) {
+  activateCloudAccount(userId);
+  useAuthStore.setState({ isClerkSignedIn: true, clerkUserId: userId, isClerkLoaded: true });
+  await beginPushTokenAccountSession(userId, async () => `push-token-of-${userId}`);
 }
 
-/** Another log-out finished the first session and `next` signed in, all while this one waited. */
-function replacedBy(next: FakeSession) {
-  signedInAs(next);
+/** Runs a log out to its end, however long it waits. */
+async function outcomeOf(leaving: Promise<void>): Promise<'done' | Error> {
+  const outcome = leaving.then(
+    () => 'done' as const,
+    (error: Error) => error,
+  );
+  await jest.advanceTimersByTimeAsync(LONG_AFTER_EVERY_DEADLINE_MS);
+  return outcome;
 }
 
-async function flush() {
-  for (let turn = 0; turn < 5; turn += 1) await Promise.resolve();
+function expectNothingChangedFor({ id, userId }: typeof A) {
+  expect(mockClearAccount).not.toHaveBeenCalled();
+  expect(useAuthStore.getState()).toMatchObject({ isClerkSignedIn: true, clerkUserId: userId });
+  expect(recordedCloudAccountOwnerId()).toBe(userId);
+  expect(clerk().session?.id).toBe(id);
+}
+
+function expectGone({ id }: typeof A) {
+  expect(service.alive()).not.toContain(id);
+  expect(clerk().client.signedInSessions.map((session) => session.id)).not.toContain(id);
+  expect(clerk().session?.id).not.toBe(id);
+  expect(mockClearAccount).toHaveBeenCalledTimes(1);
 }
 
 beforeEach(() => {
   jest.clearAllMocks();
-  signedInAs(ENDING);
-  mockGetAuthToken.mockResolvedValue('token-for-sess_a1');
-  mockReleasePush.mockResolvedValue(undefined);
-  mockRevokeSiri.mockResolvedValue(undefined);
+  mockStorage.clear();
+  __resetPendingSignOutForTests();
+  __resetCloudAccountSessionForTests();
+  __resetPushTokenAccountLifecycleForTests();
+  mockOurServer.mockResolvedValue({ ok: true, status: 200 });
+  jest.spyOn(console, 'warn').mockImplementation(() => undefined);
 });
 
-describe('a log-out keeps to the session it was started for', () => {
-  it('ends the captured session and releases its push registration as a sign-out', async () => {
-    await useAuthStore.getState().signOut();
+afterEach(async () => {
+  service.be('answers');
+  service.answerNow();
+  await jest.advanceTimersByTimeAsync(LONG_AFTER_EVERY_DEADLINE_MS);
+  jest.useRealTimers();
+  jest.restoreAllMocks();
+});
 
-    expect(mockReleasePush).toHaveBeenCalledWith('token-for-sess_a1', 'session');
-    expect(mockRevokeSiri).toHaveBeenCalledWith('token-for-sess_a1', mockSiriTarget);
-    expect(mockClerk.signOut.mock.calls).toEqual([[{ sessionId: 'sess_a1' }]]);
-    expect(mockClerk.session).toBeNull();
+describe('a log out of the only account', () => {
+  it('ends the session, clears the account and gives the push registration back', async () => {
+    await signedIn(A);
+
+    expect(await outcomeOf(useAuthStore.getState().signOut())).toBe('done');
+
+    expectGone(A);
+    expect(clerk().session).toBeNull();
+    expect(useAuthStore.getState()).toMatchObject({ isClerkSignedIn: false, clerkUserId: null });
+    const releases = mockOurServer.mock.calls.map(([url]) => new URL(String(url)).searchParams);
+    expect(releases.at(-1)?.get('release')).toBe('session');
+    expect(pendingPushDeviceReleases()).toEqual([]);
   });
 
   it.each([
-    ['its credential', 'token'],
-    ['the push release', 'push'],
-    ['the Ask from Siri revoke', 'siri'],
-  ] as const)(
-    'leaves another account that signed in while it waited for %s',
-    async (_label, step) => {
-      const gate = deferred<void>();
-      if (step === 'token') {
-        mockGetAuthToken.mockImplementationOnce(async () => {
-          await gate.promise;
-          return 'token-for-sess_a1';
-        });
-      } else if (step === 'push') {
-        mockReleasePush.mockImplementationOnce(() => gate.promise);
-      } else {
-        mockRevokeSiri.mockImplementationOnce(() => gate.promise);
-      }
+    ['refuses', () => mockOurServer.mockResolvedValue({ ok: false, status: 503 })],
+    ['never answers', () => mockOurServer.mockReturnValue(new Promise(() => undefined))],
+  ])('works when our own server %s, and leaves no notifications on', async (_case, arrange) => {
+    await signedIn(A);
+    arrange();
+    let settled = false;
+    const leaving = useAuthStore
+      .getState()
+      .signOut()
+      .finally(() => {
+        settled = true;
+      });
 
-      const ending = useAuthStore.getState().signOut();
-      await flush();
-      replacedBy(REPLACEMENT);
-      gate.resolve(undefined);
-      await ending;
+    await jest.advanceTimersByTimeAsync(1_000);
 
-      expect(mockClerk.signOut).not.toHaveBeenCalled();
-      expect(mockClerk.session).toBe(REPLACEMENT);
-      expect(mockClerk.client.signedInSessions).toEqual([REPLACEMENT]);
-    },
-  );
-
-  it('fixes the Ask from Siri target when the log-out starts, before anything can replace it', async () => {
-    const gate = deferred<void>();
-    mockReleasePush.mockImplementationOnce(() => gate.promise);
-
-    const ending = useAuthStore.getState().signOut();
-    expect(mockCaptureSiri).toHaveBeenCalledTimes(1);
-    await flush();
-    replacedBy(REPLACEMENT);
-    gate.resolve(undefined);
-    await ending;
-
-    expect(mockRevokeSiri).toHaveBeenCalledWith('token-for-sess_a1', mockSiriTarget);
+    expect(settled).toBe(true);
+    await leaving;
+    expectGone(A);
+    expect(mockStopPush).toHaveBeenCalled();
+    await jest.advanceTimersByTimeAsync(LONG_AFTER_EVERY_DEADLINE_MS);
+    expect(pendingPushDeviceReleases()).toEqual([A.userId]);
   });
 
-  it('leaves a new session of the same account that signed in while it waited', async () => {
-    const gate = deferred<void>();
-    mockReleasePush.mockImplementationOnce(() => gate.promise);
+  it('changes nothing without a connection, says so, and brings notifications back once it is known to be alive', async () => {
+    await signedIn(A);
+    service.be('offline');
 
-    const ending = useAuthStore.getState().signOut();
-    await flush();
-    replacedBy(SAME_ACCOUNT_AGAIN);
-    gate.resolve(undefined);
-    await ending;
+    expect(await outcomeOf(useAuthStore.getState().signOut())).toBeInstanceOf(Error);
 
-    expect(mockClerk.signOut).not.toHaveBeenCalled();
-    expect(mockClerk.session).toBe(SAME_ACCOUNT_AGAIN);
+    expect(service.alive()).toEqual([A.id]);
+    expectNothingChangedFor(A);
+    expect(mockStopPush).toHaveBeenCalled();
+    expect(registrationsAsked()).toBe(0);
+
+    service.be('answers');
+    await jest.advanceTimersByTimeAsync(LONG_AFTER_EVERY_DEADLINE_MS);
+    expectNothingChangedFor(A);
+    expect(registrationsAsked()).toBe(1);
   });
 
-  it('ends nothing that appears later when it started with no session at all', async () => {
-    signedInAs(null);
-    const gate = deferred<void>();
-    mockGetAuthToken.mockResolvedValueOnce(null);
-    mockRevokeSiri.mockImplementationOnce(() => gate.promise);
+  it('changes nothing when the sign-in service refuses, and can be tried again', async () => {
+    await signedIn(A);
+    service.be('fails');
 
-    const ending = useAuthStore.getState().signOut();
-    await flush();
-    replacedBy(REPLACEMENT);
-    gate.resolve(undefined);
-    await ending;
+    expect(await outcomeOf(useAuthStore.getState().signOut())).toBeInstanceOf(Error);
+    expectNothingChangedFor(A);
+    expect(registrationsAsked()).toBe(1);
 
-    expect(mockReleasePush).not.toHaveBeenCalled();
-    expect(mockClerk.signOut).not.toHaveBeenCalled();
-    expect(mockClerk.session).toBe(REPLACEMENT);
+    service.be('answers');
+    expect(await outcomeOf(useAuthStore.getState().finishSignOut())).toBe('done');
+    expectGone(A);
   });
 
-  it('lets a second log-out of the same session finish while the first still waits, and the first then ends nothing', async () => {
-    const gate = deferred<void>();
-    mockReleasePush.mockImplementationOnce(() => gate.promise);
+  it('is done when only the answer was lost', async () => {
+    await signedIn(A);
+    service.be('loses-one-answer');
+
+    expect(await outcomeOf(useAuthStore.getState().signOut())).toBe('done');
+
+    expectGone(A);
+  });
+
+  it('clears nothing while nobody can say, and follows by itself when the session turns out to be over', async () => {
+    await signedIn(A);
+    service.be('loses-answers');
+
+    expect(await outcomeOf(useAuthStore.getState().signOut())).toBeInstanceOf(Error);
+    expect(service.alive()).toEqual([]);
+    expectNothingChangedFor(A);
+    expect(registrationsAsked()).toBe(0);
+
+    service.be('answers');
+    await jest.advanceTimersByTimeAsync(LONG_AFTER_EVERY_DEADLINE_MS);
+    expectGone(A);
+    expect(useAuthStore.getState().isClerkSignedIn).toBe(false);
+    expect(registrationsAsked()).toBe(0);
+  });
+
+  it('never lets a late answer touch the account that signed in meanwhile', async () => {
+    await signedIn(A);
+    service.be('answers-late');
+    const leaving = useAuthStore.getState().signOut();
+    await jest.advanceTimersByTimeAsync(500);
+
+    service.signIn(B);
+    await clerk().client.reload();
+    await clerk().setActive({ session: B.id });
+    await appShows(B);
+    mockClearAccount.mockClear();
+    service.answerNow();
+
+    await outcomeOf(leaving);
+    expectNothingChangedFor(B);
+    expect(service.alive()).toEqual([B.id]);
+    expect(clerk().client.signedInSessions.map(({ id }) => id)).toEqual([B.id]);
+  });
+
+  it('ends only the session it started for when another account signs in before the request leaves', async () => {
+    await signedIn(A);
+    let giveToken!: (token: string) => void;
+    jest
+      .spyOn(clerk().session as never, 'getToken')
+      .mockImplementation(() => new Promise((resolve) => (giveToken = resolve)) as never);
+    const leaving = useAuthStore.getState().signOut();
+    service.signIn(A, B);
+    await clerk().client.reload();
+    await clerk().setActive({ session: B.id });
+    await appShows(B);
+    giveToken('token-of-a');
+
+    expect(await outcomeOf(leaving)).toBe('done');
+
+    expect(service.alive()).toEqual([B.id]);
+    expectNothingChangedFor(B);
+    expect(clerk().client.signedInSessions.map(({ id }) => id)).toEqual([B.id]);
+  });
+
+  it('gives up on an answer that takes too long, and the late one changes nothing by itself', async () => {
+    await signedIn(A);
+    service.be('answers-late');
+
+    expect(await outcomeOf(useAuthStore.getState().signOut())).toBe('done');
+    expectGone(A);
+  });
+
+  it('is over by the word of our own server when the sign-in service cannot be asked', async () => {
+    await signedIn(A, B);
+    service.be('offline');
+
+    expect(await outcomeOf(useAuthStore.getState().signOut({ endedByServer: true }))).toBe('done');
+
+    expect(clerk().client.signedInSessions.map(({ id }) => id)).toEqual([B.id]);
+    expect(clerk().session?.id).not.toBe(A.id);
+    expect(mockClearAccount).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not take our own server at its word when the sign-in service says the session is alive', async () => {
+    await signedIn(A);
+    service.be('fails');
+
+    expect(
+      await outcomeOf(useAuthStore.getState().signOut({ endedByServer: true })),
+    ).toBeInstanceOf(Error);
+    expectNothingChangedFor(A);
+  });
+
+  it('joins a second press to the first', async () => {
+    await signedIn(A);
 
     const first = useAuthStore.getState().signOut();
-    await flush();
-    await useAuthStore.getState().signOut();
-    expect(mockClerk.signOut.mock.calls).toEqual([[{ sessionId: 'sess_a1' }]]);
+    const second = useAuthStore.getState().signOut();
+    expect(await outcomeOf(Promise.all([first, second]).then(() => undefined))).toBe('done');
 
-    replacedBy(REPLACEMENT);
-    gate.resolve(undefined);
-    await first;
-
-    expect(mockClerk.signOut).toHaveBeenCalledTimes(1);
-    expect(mockClerk.session).toBe(REPLACEMENT);
-  });
-
-  it('ends every captured session for a whole-phone log-out, and none that replaced them', async () => {
-    const SECOND = session('sess_c1', 'user_c');
-    mockClerk.client.signedInSessions = [ENDING, SECOND];
-    mockClerk.session = ENDING;
-
-    await useAuthStore.getState().signOutAllAccounts();
-    expect(mockClerk.signOut.mock.calls).toEqual([
-      [{ sessionId: 'sess_a1' }],
-      [{ sessionId: 'sess_c1' }],
+    expect(service.requests.filter((request) => /sessions/.test(request))).toEqual([
+      'POST /v1/client/sessions/sess_a/remove',
     ]);
-
-    jest.clearAllMocks();
-    mockClerk.client.signedInSessions = [ENDING, SECOND];
-    mockClerk.session = ENDING;
-    const gate = deferred<void>();
-    mockReleasePush.mockImplementationOnce(() => gate.promise);
-    const ending = useAuthStore.getState().signOutAllAccounts();
-    await flush();
-    replacedBy(REPLACEMENT);
-    gate.resolve(undefined);
-    await ending;
-
-    expect(mockClerk.signOut).not.toHaveBeenCalled();
-    expect(mockClerk.session).toBe(REPLACEMENT);
+    expect(mockClearAccount).toHaveBeenCalledTimes(1);
   });
 });
 
-describe('a log-out whose request never reaches the server', () => {
-  const UNREACHED = 'Could not reach the server. Check your connection and try again.';
-  const SECOND = session('sess_c1', 'user_c');
+describe('several accounts on one phone', () => {
+  it('ends the active one only and goes on as the other', async () => {
+    await signedIn(A, B);
 
-  it.each([
-    ['the last session', [ENDING]],
-    ['one of several sessions', [ENDING, SECOND]],
-  ])('is not reported as done for %s, and can be finished later', async (_label, sessions) => {
-    mockClerk.client.signedInSessions = sessions;
-    mockClerk.session = ENDING;
-    for (let call = 0; call < sessions.length + 1; call += 1) {
-      mockClerk.signOut.mockImplementationOnce(lostSignOut);
-    }
+    expect(await outcomeOf(useAuthStore.getState().signOut())).toBe('done');
 
-    await expect(useAuthStore.getState().signOut()).rejects.toThrow(UNREACHED);
-    expect(mockClerk.client.signedInSessions).toEqual(sessions);
-    await expect(useAuthStore.getState().finishSignOut()).rejects.toThrow(UNREACHED);
+    expectGone(A);
+    expect(service.alive()).toEqual([B.id]);
+    expect(clerk().session?.id).toBe(B.id);
+  });
 
-    mockClerk.signOut.mockReset().mockImplementation(async (options) => {
-      mockClerk.client.signedInSessions = mockClerk.client.signedInSessions.filter(
-        (entry) => entry.id !== options?.sessionId,
-      );
+  it('keeps the other one when our own server cannot release the push registration', async () => {
+    await signedIn(A, B);
+    mockOurServer.mockResolvedValue({ ok: false, status: 503 });
+
+    expect(await outcomeOf(useAuthStore.getState().signOut())).toBe('done');
+
+    expect(service.alive()).toEqual([B.id]);
+    expect(clerk().session?.id).toBe(B.id);
+  });
+
+  it('keeps the other one when it cannot be opened right away', async () => {
+    await signedIn(A, B);
+    jest.spyOn(clerk(), 'setActive').mockRejectedValue(new TypeError('Network request failed'));
+
+    expect(await outcomeOf(useAuthStore.getState().signOut())).toBe('done');
+
+    expectGone(A);
+    expect(service.alive()).toEqual([B.id]);
+  });
+
+  it('keeps one that still has a step to finish', async () => {
+    await signedIn(A, { ...B, status: 'pending' });
+
+    expect(await outcomeOf(useAuthStore.getState().signOut())).toBe('done');
+
+    expect(service.alive()).toEqual([B.id]);
+  });
+
+  it('changes nothing for either without a connection', async () => {
+    await signedIn(A, B);
+    service.be('offline');
+
+    expect(await outcomeOf(useAuthStore.getState().signOut())).toBeInstanceOf(Error);
+
+    expectNothingChangedFor(A);
+    expect(service.alive()).toEqual([A.id, B.id]);
+  });
+
+  it('ends them all when that was asked', async () => {
+    await signedIn(A, B);
+
+    expect(await outcomeOf(useAuthStore.getState().signOutAllAccounts())).toBe('done');
+
+    expect(service.alive()).toEqual([]);
+    expect(clerk().session).toBeNull();
+  });
+});
+
+describe('an app closed in the middle of a log out', () => {
+  async function closedWhileAsking(mode: Parameters<SignInService['be']>[0]) {
+    await signedIn(A);
+    service.be(mode);
+    void useAuthStore
+      .getState()
+      .signOut()
+      .catch(() => undefined);
+    await jest.advanceTimersByTimeAsync(100);
+    return { ...readPendingSignOut()! };
+  }
+
+  it('has written down what was asked, and that the phone must stay off the account', async () => {
+    expect(await closedWhileAsking('answers-late')).toEqual({
+      sessionIds: [A.id],
+      ownerId: A.userId,
+      keepUnsentWork: false,
     });
-    await useAuthStore.getState().finishSignOut();
-    expect(mockClerk.client.signedInSessions).toEqual([]);
-
-    mockClerk.signOut.mockClear();
-    await useAuthStore.getState().finishSignOut();
-    expect(mockClerk.signOut).not.toHaveBeenCalled();
+    expect(pendingPushDeviceReleases()).toEqual([A.userId]);
   });
 
-  it('is not finished once somebody has signed in on this device', async () => {
-    mockClerk.signOut.mockImplementationOnce(lostSignOut);
-    await expect(useAuthStore.getState().signOut()).rejects.toThrow(UNREACHED);
+  it('knows a session that is gone at the next start as the log out the person asked for', async () => {
+    await closedWhileAsking('answers-late');
 
-    mockClerk.signOut.mockClear();
-    useAuthStore.setState({ isClerkSignedIn: true });
-    await useAuthStore.getState().finishSignOut();
-
-    expect(mockClerk.signOut).not.toHaveBeenCalled();
-    useAuthStore.setState({ isClerkSignedIn: false });
+    expect(settlePendingSignOutOf(A.userId)).toBe(true);
+    expect(settlePendingSignOutOf(A.userId)).toBe(false);
   });
 
-  it('is not reported as done for a whole-phone log-out either', async () => {
-    mockClerk.signOut.mockImplementationOnce(lostSignOut);
-    await expect(useAuthStore.getState().signOutAllAccounts()).rejects.toThrow(UNREACHED);
+  it('asks again at the next start: a session that is alive stays, one that is over goes', async () => {
+    const record = JSON.stringify({ sessionIds: [A.id], ownerId: A.userId, keepUnsentWork: false });
+    await signedIn(A);
+    mockStorage.set('sign-out.pending:v1', record);
+
+    useAuthStore.getState().settleInterruptedSignOut();
+    await jest.advanceTimersByTimeAsync(1_000);
+    expectNothingChangedFor(A);
+    expect(readPendingSignOut()).toBeNull();
+
+    mockStorage.set('sign-out.pending:v1', record);
+    service.revoke(A.id);
+    useAuthStore.getState().settleInterruptedSignOut();
+    await jest.advanceTimersByTimeAsync(1_000);
+    expectGone(A);
+  });
+});
+
+describe('notifications of the account, with the registration the root layout runs', () => {
+  const PENDING_KEY = 'sign-out.pending:v1';
+  const pendingOf = ({ id, userId }: typeof A) =>
+    JSON.stringify({ sessionIds: [id], ownerId: userId, keepUnsentWork: false });
+
+  function rootLayoutRegistration() {
+    return renderHook(
+      ({ isCloud }: { isCloud: boolean }) => {
+        const isClerkSignedIn = useAuthStore((state) => state.isClerkSignedIn);
+        const clerkUserId = useAuthStore((state) => state.clerkUserId);
+        usePushTokenAccountRegistration({
+          isClerkSignedIn,
+          clerkUserId,
+          isCloud,
+          isInitialized: true,
+        });
+      },
+      { initialProps: { isCloud: true } },
+    );
+  }
+
+  const later = (ms: number) => act(async () => void (await jest.advanceTimersByTimeAsync(ms)));
+
+  it('stay off while nobody can say, also after a switch to Local and back', async () => {
+    await signedIn(A);
+    const layout = rootLayoutRegistration();
+    await later(1_000);
+    expect(mockRegisterPush).toHaveBeenCalledTimes(1);
+    mockRegisterPush.mockClear();
+
+    service.be('loses-answers');
+    const leaving = useAuthStore
+      .getState()
+      .signOut()
+      .catch((error: Error) => error);
+    await later(20_000);
+    expect(await leaving).toBeInstanceOf(Error);
+
+    layout.rerender({ isCloud: false });
+    await later(1_000);
+    layout.rerender({ isCloud: true });
+    usePushRegistrationRequestStore.setState(({ generation }) => ({ generation: generation + 1 }));
+    await later(1_000);
+    expect(mockRegisterPush).not.toHaveBeenCalled();
+    expect(pendingPushDeviceReleases()).toEqual([A.userId]);
+  });
+
+  it('come back by themselves after a switch to Local and back once the session is known to be alive', async () => {
+    await signedIn(A);
+    const layout = rootLayoutRegistration();
+    await later(1_000);
+    mockRegisterPush.mockClear();
+    service.be('offline');
+    void useAuthStore
+      .getState()
+      .signOut()
+      .catch(() => undefined);
+    await later(20_000);
+    layout.rerender({ isCloud: false });
+    await later(1_000);
+    layout.rerender({ isCloud: true });
+    await later(1_000);
+    expect(mockRegisterPush).not.toHaveBeenCalled();
+
+    service.be('answers');
+    await later(LONG_AFTER_EVERY_DEADLINE_MS);
+    expect(mockRegisterPush).toHaveBeenCalledTimes(1);
+    expect(pendingPushDeviceReleases()).toEqual([]);
+  });
+
+  it('come back when the app was closed during the log out and opened again offline for long', async () => {
+    await signedIn(A);
+    __resetPushTokenAccountLifecycleForTests();
+    mockStorage.set(PENDING_KEY, pendingOf(A));
+    service.be('offline');
+    rootLayoutRegistration();
+    useAuthStore.getState().settleInterruptedSignOut();
+    await later(10 * 60_000);
+    expect(mockRegisterPush).not.toHaveBeenCalled();
+
+    service.be('answers');
+    await later(2 * LONG_AFTER_EVERY_DEADLINE_MS);
+    expect(readPendingSignOut()).toBeNull();
+    expect(mockRegisterPush).toHaveBeenCalledTimes(1);
+  });
+
+  it('come back when the same account signed in anew before the old session was looked up', async () => {
+    const anew = { id: 'sess_a2', userId: A.userId };
+    await signedIn(anew);
+    __resetPushTokenAccountLifecycleForTests();
+    mockStorage.set(PENDING_KEY, pendingOf(A));
+    rootLayoutRegistration();
+    await later(1_000);
+    expect(mockRegisterPush).not.toHaveBeenCalled();
+
+    useAuthStore.getState().settleInterruptedSignOut();
+    await later(1_000);
+    expect(mockRegisterPush).toHaveBeenCalledTimes(1);
+    expectNothingChangedFor(anew);
+  });
+});
+
+describe('the inactivity limit of the account', () => {
+  const isUp = () => idleLimitHasPassed(A.userId, A.id, Date.now());
+
+  it('stays up while the session may be alive, and goes with the session', async () => {
+    await signedIn(A);
+    noteIdleLimit(A.userId, A.id, 15);
+    noteIdleLimitPassed(A.userId, A.id);
+    service.be('offline');
+
+    expect(await outcomeOf(useAuthStore.getState().signOut())).toBeInstanceOf(Error);
+    expect(isUp()).toBe(true);
+
+    service.be('answers');
+    expect(await outcomeOf(useAuthStore.getState().signOut())).toBe('done');
+    expect(isUp()).toBe(false);
+  });
+});
+
+describe('an erase of this device', () => {
+  it('forgets every account without a connection, and ends a session the SDK brings back', async () => {
+    await signedIn(A, B);
+    service.be('offline');
+
+    expect(await outcomeOf(useAuthStore.getState().signOutAllAccounts({ regardless: true }))).toBe(
+      'done',
+    );
+    expect(clerk().session).toBeNull();
+    expect(clerk().client.signedInSessions).toEqual([]);
+    expect(isForgottenSession(A.id) && isForgottenSession(B.id)).toBe(true);
+
+    service.be('answers');
+    await clerk().client.reload();
+    await clerk().setActive({ session: A.id });
+    await useAuthStore.getState().endForgottenSessions();
+
+    expect(service.alive()).toEqual([]);
+    expect(clerk().session).toBeNull();
+    expect(isForgottenSession(A.id)).toBe(false);
+  });
+
+  it('leaves a session that was not forgotten alone', async () => {
+    await signedIn(A, B);
+    forgetSessions([B.id]);
+
+    await useAuthStore.getState().endForgottenSessions();
+
+    expect(service.alive()).toEqual([A.id]);
+    expect(clerk().session?.id).toBe(A.id);
   });
 });

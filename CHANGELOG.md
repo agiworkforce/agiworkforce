@@ -6,6 +6,34 @@ Last updated: 2026-12-26
 
 All notable changes to AGI Workforce. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased, logging out, limits and busy providers], 2026-12-26
+
+### Changed
+
+- Logging out, on the web and on the phone, either ends your session or changes nothing. When the sign-in service cannot be reached you stay where you are with your words, and you can try again. It works when only our own server is down, and leaves no notifications switched on for the account you left. After a log out that failed they come back by themselves once it is clear that you are still signed in.
+- Once your inactivity limit is up, your account is hidden until you are logged out: on every page that shows it, after a reload, without a connection, and on the phone after you reopen the app. Menus, find, printing and notifications no longer reach it, and a voice call or dictation stops. What you had not sent is kept. Talking in a voice call counts as using the page.
+- "Log out everywhere" says when your other devices could not be confirmed as logged out, and the message stays until you close it.
+- When Free is paused for everyone for the day, the web app, the phone app and agi usage say so and say when it returns, instead of pointing at your own limit.
+- When a model provider is busy, the chat waits for it once and otherwise tells you at once how long to wait. Coding turns, scheduled runs, code reviews and research do the same instead of stopping at the first refusal. A request that a provider took and never answered is stopped and not sent a second time.
+- Workspace usage counts one request for one message. Naming a chat, suggesting follow-ups, saving memories and shortening a long chat are no longer counted; what they cost is still included.
+- Approval history, tool steps, shared chats, Slack approvals and notifications name tools in plain words, such as "Save a memory".
+- The Keyboard list says when two shortcuts have the same keys and which one they run.
+
+### Fixed
+
+- Logging out of one account on the phone no longer signs out the others, and removing Sign in with Apple logs out only the account that used it.
+- Resetting App Lock on the phone signs you out before the lock opens, also right after opening the app. When that is not possible the lock stays on, and your unsent messages and drafts stay.
+- App Lock stays above the inactivity screen, and "Continue in Local" opens a fresh Local chat.
+- Connecting Google or GitHub, and adding or removing a passkey, asks you to confirm it is you when you signed in a while ago, and then goes on.
+- A chat whose last message hit a usage limit no longer keeps the message box closed after you add credits, or while some usage is left. The limit and its reset time still show after a reload.
+- You can clear the seat counts on the pricing and teams pages and type a new number.
+- The memory summary is not written while memory is off for you or your workspace, and can be tried again right after a failure. Settings says so when the workspace's memory policy could not be read.
+- Archived projects no longer appear in the sidebar or in any project picker, and a project change that could not be saved no longer moves the project up the list.
+- Hidden sidebar items and custom commands changed in two open pages are both kept, and a removed command is fully removed from your account.
+- Closing a window that was opened from a menu puts the keyboard back on the menu's button. Escape and Command F act only on the window that is open.
+- Uploading a document while the search index provider is briefly busy no longer leaves it with keyword search only.
+- "Change password" works on the first click, and the code field of "Confirm it is you" is ready for typing.
+
 ## [Unreleased, chat history, research and artifacts], 2026-12-26
 
 ### Changed
@@ -46,12 +74,6 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 
 ### Fixed
 
-- Logging out either ends your session or changes nothing. When the sign-in service cannot be reached you stay where you are with your words, and a notice offers to try again. It works when only our own server is down, no longer hangs offline, and says "Logging you out…" when it takes longer than a second.
-- Logging out leaves no notifications switched on for the account you left, also when the answer is slow, our server hangs or you press twice. A slow log out no longer touches the account that signed in after it.
-- Once your inactivity limit is up, your account is hidden until you are logged out, even when the connection is down, and moving the mouse no longer brings it back. "Signed out due to inactivity" stays until you have read it.
-- "Log out everywhere" says when your other devices could not be confirmed as logged out.
-- Connecting Google or GitHub, and adding or removing a passkey, asks you to confirm it is you when you signed in a while ago, and then goes on.
-- "Change password" works on the first click, and the code field of "Confirm it is you" is ready for typing.
 - Logging out from Settings takes you to the sign-in page, as Settings says.
 - "Log out everywhere" and other account changes that ask you to confirm it is you no longer close that question on their own.
 - Signing in without a connection says that the server could not be reached, and no longer says that a code was sent. A wrong authenticator, text message or backup code is described as such.

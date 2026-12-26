@@ -8,7 +8,12 @@ import {
   CLERK_PUBLISHABLE_KEY,
 } from '@/src/integrations/clerk';
 import { forgetStoredSignIn } from '@/src/features/auth/services/storedSignIn';
-import { endClerkSession, isClerkLoaded } from './endClerkSession';
+import {
+  clerkSessionIds,
+  endClerkSessions,
+  forgetClerkSessions,
+  isClerkLoaded,
+} from './endClerkSession';
 
 export async function getAuthToken(): Promise<string | null> {
   return getClerkToken();
@@ -37,17 +42,24 @@ export async function refreshAuthSession(): Promise<boolean> {
 }
 
 /**
- * Signs this device out, and rejects when a session on it is still alive afterwards. Behind the App
- * Lock of a cold start the SDK has not loaded and cannot end anything, so the stored sign-in itself
- * is removed. `restartNeeded` is true then: an SDK that is still loading must not write it back.
+ * Signs this device out of every account, and rejects with nothing changed when a session on it is
+ * alive or nobody can say. Behind the App Lock of a cold start the SDK has not loaded and cannot end
+ * anything, so the stored sign-in itself is removed. `restartNeeded` is true then: an SDK that is
+ * still loading must not write it back. `onLeaving` runs once it is certain, before the SDK shows it.
  */
-export async function clearAuthSession(): Promise<{ restartNeeded: boolean }> {
+export async function clearAuthSession(
+  onLeaving: () => void = () => undefined,
+): Promise<{ restartNeeded: boolean }> {
   const clerk = getClerkInstance({ publishableKey: CLERK_PUBLISHABLE_KEY });
   if (isClerkLoaded(clerk)) {
-    await endClerkSession(clerk);
+    const sessionIds = clerkSessionIds(clerk);
+    const client = await endClerkSessions(clerk, sessionIds);
+    onLeaving();
+    await forgetClerkSessions(clerk, client, sessionIds);
     return { restartNeeded: false };
   }
   await forgetStoredSignIn();
+  onLeaving();
   return { restartNeeded: true };
 }
 

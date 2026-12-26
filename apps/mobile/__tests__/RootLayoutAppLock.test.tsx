@@ -1,6 +1,6 @@
 import React from 'react';
 import { Alert, Modal } from 'react-native';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 
 jest.mock('../global.css', () => ({}));
 jest.mock('../app/error', () => ({ default: () => null }));
@@ -432,7 +432,7 @@ describe('RootLayout app lock reset', () => {
 
   async function pressReset() {
     await act(async () => {
-      fireEvent.press(screen.getByTestId('app-lock-reset'));
+      fireEvent.press(within(screen.getByTestId('app-lock-in-app')).getByTestId('app-lock-reset'));
     });
     await settle();
   }
@@ -459,7 +459,9 @@ describe('RootLayout app lock reset', () => {
     mockAuthState.isInitialized = true;
     await renderRootLayout();
     expect(mockRenderSlot).toHaveBeenCalled();
-    expect(screen.getByTestId('app-lock-overlay')).toBeOnTheScreen();
+    expect(
+      within(screen.getByTestId('app-lock-in-app')).getByTestId('app-lock-overlay'),
+    ).toBeOnTheScreen();
 
     await pressReset();
     await pressAlertButton(alert, 'Erase AGI data on this device?', 'Erase and reset');
@@ -532,7 +534,7 @@ describe('RootLayout app lock reset', () => {
 
     expect(mockClearBiometricFlag).not.toHaveBeenCalled();
     expect(mockClearUnsentCloudWork).not.toHaveBeenCalled();
-    expect(mockActivateCloudAccount).toHaveBeenCalledWith('account-a');
+    expect(mockInvalidateCloudAccount).not.toHaveBeenCalled();
     expect(alert).toHaveBeenLastCalledWith(
       'App lock was not reset',
       'Could not reach the server. Check your connection and try again.',

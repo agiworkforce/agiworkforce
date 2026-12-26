@@ -8,7 +8,7 @@ Last updated: 2026-12-26
 
 Written by `node scripts/qa/write-index.mjs` from `scripts/qa/modules.json` and the code. Change those, not this file. How to run a file is in [README.md](README.md), how to write one in [TEMPLATE.md](TEMPLATE.md).
 
-158 files cover 3063 parts: pages, dialogs, menus, panels, settings, shortcuts, commands and messages. `node scripts/qa/inventory.mjs --module <file>` lists the parts of one, with their words and their source.
+158 files cover 3064 parts: pages, dialogs, menus, panels, settings, shortcuts, commands and messages. `node scripts/qa/inventory.mjs --module <file>` lists the parts of one, with their words and their source.
 
 ## Smoke path, 20 minutes
 
@@ -184,11 +184,11 @@ The first run on the Mac goes through every "to confirm" flow, corrects words an
 | [cli/commands-projects-artifacts-and-images.md](cli/commands-projects-artifacts-and-images.md) | CLI: projects, artifacts and pictures | second | `lane-cli` | Mac | 19 | 31 | `apps/cli/src` | 3 flows, 0 confirmed |
 | [cli/commands-schedules-marketplaces-and-code.md](cli/commands-schedules-marketplaces-and-code.md) | CLI: schedules, marketplaces and cloud Code | second | `lane-cli` | Mac | 36 | 27 | `apps/cli/src` | 3 flows, 0 confirmed |
 
-## Writer 7: 10 files, 218 parts, 995 labels
+## Writer 7: 10 files, 219 parts, 996 labels
 
 | File | What it covers | Risk | Accounts | Seen | Parts | Labels | Source | State |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [mobile/first-run-sign-in-and-age.md](mobile/first-run-sign-in-and-age.md) | First run, age, sign in, sign up, reset, app lock | first | `none`, `lane-mobile` | simulator | 26 | 89 | `apps/mobile/src/features/auth/components`, `apps/mobile/app/(auth)` and 8 more | 5 flows, 0 confirmed |
+| [mobile/first-run-sign-in-and-age.md](mobile/first-run-sign-in-and-age.md) | First run, age, sign in, sign up, reset, app lock | first | `none`, `lane-mobile` | simulator | 27 | 90 | `apps/mobile/src/features/auth/components`, `apps/mobile/app/(auth)` and 8 more | 5 flows, 0 confirmed |
 | [mobile/chat-composer.md](mobile/chat-composer.md) | Phone chat: composer, attach, modes, model, effort | first | `lane-mobile`, `free` | simulator | 29 | 136 | `apps/mobile/src/features/chat/components`, `apps/mobile/src/features/model-picker/components` and 4 more | 5 flows, 0 confirmed |
 | [mobile/chat-messages.md](mobile/chat-messages.md) | Phone chat: messages, actions, edit, retry, share, export | first | `lane-mobile` | simulator | 24 | 143 | `apps/mobile/src/features/chat/components`, `apps/mobile/app/(app)/chat` and 3 more | 5 flows, 0 confirmed |
 | [mobile/drawer-lists-and-search.md](mobile/drawer-lists-and-search.md) | Phone: drawer, tabs, chats list, search, library, notifications | first | `lane-mobile` | simulator | 19 | 101 | `apps/mobile/src/shared/components`, `apps/mobile/src/features/library` and 10 more | 5 flows, 0 confirmed |

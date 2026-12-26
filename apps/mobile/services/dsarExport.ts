@@ -427,15 +427,8 @@ export async function wipeAllLocalData(options: WipeAllLocalDataOptions = {}): P
     await import('@/src/features/settings/cloud-privacy/CloudProviderSharingGroup');
   await withdrawSharingWithProviders('this-device');
   const { useAuthStore } = await import('@/src/features/auth/store');
-  const { DeviceAccountError } = await import('@/src/features/accounts/deviceAccounts');
   // A session the server never heard about ending does not keep this device from being erased.
-  await useAuthStore
-    .getState()
-    .signOutAllAccounts()
-    .catch((error: unknown) => {
-      if (!(error instanceof DeviceAccountError)) throw error;
-      console.warn('[wipe] a session could not be ended on the server:', error);
-    });
+  await useAuthStore.getState().signOutAllAccounts({ regardless: true });
   // Without a server, or before the identity SDK has loaded, the sign-in is still stored here.
   const { forgetStoredSignIn } = await import('@/src/features/auth/services/storedSignIn');
   await forgetStoredSignIn();
@@ -490,6 +483,8 @@ export async function wipeAllLocalData(options: WipeAllLocalDataOptions = {}): P
   const { deleteSetAsideStores, storage } = await import('@/lib/mmkv');
   storage.clearAll();
   await deleteSetAsideStores();
+  const { rememberForgottenSessions } = await import('@/src/features/auth/services/pendingSignOut');
+  rememberForgottenSessions();
 
   await options.afterPersistentWipe?.();
 

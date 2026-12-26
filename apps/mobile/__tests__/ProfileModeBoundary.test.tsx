@@ -73,9 +73,9 @@ jest.mock('../services/authSession', () => ({
   getCurrentUserId: jest.fn(async () => null),
 }));
 
+import { withSignInService } from '../test-utils/clerkDouble';
 import ProfileScreen from '../app/(app)/profile';
 import { useAuthStore } from '../src/features/auth/store';
-import * as pushTokenAccountLifecycle from '../src/features/auth/services/pushTokenAccountLifecycle';
 import { useChatAppModeStore } from '../src/features/chat/store/appModeStore';
 import { useChatStore } from '../stores/chatStore';
 import { useChatCloudMessageStore } from '../stores/chat/chatCloudMessageStore';
@@ -272,18 +272,14 @@ describe('Profile mode boundary', () => {
       setActive: jest.fn(async ({ session }: { session: string }) => {
         clerk.session = session === second.id ? second : first;
       }),
-      signOut: jest.fn(async () => {
-        throw new Error('session removal failed');
-      }),
       addListener: () => () => undefined,
     };
+    const service = withSignInService(clerk);
+    service.reachable = false;
     mockClerkInstance = clerk;
     useChatAppModeStore.setState({ appMode: 'cloud' });
     useAuthStore.setState({ isClerkSignedIn: true, clerkUserId: 'user_a' });
     const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
-    const releaseSpy = jest
-      .spyOn(pushTokenAccountLifecycle, 'releasePushDeviceForSignOut')
-      .mockResolvedValue(undefined);
 
     try {
       const { getByText } = render(<ProfileScreen />);
@@ -300,16 +296,19 @@ describe('Profile mode boundary', () => {
 
       await waitFor(() =>
         expect(alertSpy).toHaveBeenCalledWith(
-          'Log out failed',
+          'We could not confirm that you are logged out',
           expect.stringMatching(/try again/i),
           expect.any(Array),
         ),
       );
-      expect(clerk.setActive).toHaveBeenCalledWith({ session: 'sess_b' });
-      expect(clerk.signOut).toHaveBeenCalledWith({ sessionId: 'sess_a' });
+      expect(clerk.setActive).not.toHaveBeenCalled();
+      expect(clerk.session).toBe(first);
+      expect(useAuthStore.getState()).toMatchObject({
+        isClerkSignedIn: true,
+        clerkUserId: 'user_a',
+      });
     } finally {
       alertSpy.mockRestore();
-      releaseSpy.mockRestore();
     }
   });
 

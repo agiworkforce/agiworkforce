@@ -41,9 +41,10 @@ import {
   useEndedSessionNotice,
 } from '@/src/features/auth/services/endedSession';
 import { KEPT_UNSENT_WORK_DAYS } from '@/src/features/auth/services/keptUnsentWork';
-import { reportLogOutFailure } from '@/src/features/accounts/confirmSignOut';
+import { logOutOrReport } from '@/src/features/accounts/confirmSignOut';
 import {
   activeDeviceAccount,
+  activeDeviceSessionId,
   getDeviceAccountsClerk,
   readDeviceAccounts,
 } from '@/src/features/accounts/deviceAccounts';
@@ -197,11 +198,13 @@ export default function LoginScreen() {
   };
 
   const handleSignOut = () => {
-    handleDismiss();
-    void useAuthStore
-      .getState()
-      .signOut()
-      .catch((error: unknown) => reportLogOutFailure(error));
+    void logOutOrReport(useAuthStore.getState().signOut()).then((left) => {
+      if (!left) return;
+      // Another account of this device may have taken over, with its own way on staged.
+      const clerk = getDeviceAccountsClerk();
+      if (clerk && activeDeviceSessionId(clerk)) router.replace('/(app)');
+      else handleDismiss();
+    });
   };
 
   if (!FEATURES.auth) return <Redirect href="/(app)" />;

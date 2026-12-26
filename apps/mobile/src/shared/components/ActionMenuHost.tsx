@@ -31,6 +31,10 @@ export function showActionMenu(request: ActionMenuRequest): void {
   useActionMenuHostStore.getState().show(request);
 }
 
+export function closeActionMenu(): void {
+  useActionMenuHostStore.getState().close();
+}
+
 export function ActionMenuHost() {
   const visible = useActionMenuHostStore((s) => s.visible);
   const title = useActionMenuHostStore((s) => s.title);

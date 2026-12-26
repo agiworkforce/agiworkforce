@@ -9,6 +9,7 @@ jest.mock('../src/features/auth/store', () => ({
 }));
 
 jest.mock('../src/features/accounts/deviceAccounts', () => ({
+  DeviceAccountError: class DeviceAccountError extends Error {},
   deviceAccountErrorMessage: () => 'Could not log out. Try again.',
 }));
 
