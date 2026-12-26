@@ -1,7 +1,9 @@
 import * as SecureStore from 'expo-secure-store';
 
 const RECORD_KEY = 'agi.clerk-sessions.v1';
-const KEYCHAIN_OPTIONS = { keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK };
+const KEYCHAIN_OPTIONS = {
+  keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY,
+};
 
 /** Clerk's native SDK holds one client token, so only the latest log-outs can come back. */
 const LOGGED_OUT_LIMIT = 20;
@@ -11,6 +13,7 @@ const LOGGED_OUT_LIMIT = 20;
  * which `@clerk/expo` signs the phone in from when its own copy is gone. A log-out the server did
  * not confirm therefore has to be remembered by session. The record sits in the keychain because it
  * must last as long as that copy: through an erase of app storage and, on iOS, a reinstall.
+ * Like that copy, it does not move to another phone with a backup.
  */
 let held = new Set<string>();
 const loggedOut = new Set<string>();
