@@ -5911,7 +5911,7 @@ fn mode_description(mode: InteractionMode) -> &'static str {
             "read-only tools only, no file edits. The model plans before acting."
         }
         InteractionMode::AcceptEdits => {
-            "file edits, read-only tools and commands known to be safe run. A second model checks other commands and lets them run, stops them or asks you. It can be wrong. /auto-mode-setup reviews this repository."
+            "file edits, read-only tools and commands known to be safe run. A second model checks other commands and lets them run, stops them or asks you. With a local model you are asked instead. It can be wrong. /auto-mode-setup reviews this repository."
         }
         InteractionMode::BypassPermissions => "all tool prompts skipped. Use with caution!",
         InteractionMode::FullAuto => "no prompts, no confirmations. Extreme caution required!",
@@ -8716,6 +8716,9 @@ async fn send_message_with_prompt(
             Box::pin(async move { broker.request(req).await })
         });
         app.session.on_tool_approval = Some(crate::agent::ToolApprovalSink(callback));
+        app.session
+            .auto_review
+            .set_standing_answer(Some(broker.standing_answer()));
     }
     release_unbound_remote_control(app);
     let remote_host = app.remote.as_ref().map(|link| Arc::clone(&link.host));
@@ -9105,6 +9108,7 @@ async fn send_message_with_prompt(
     // a broker whose drain loop has ended. Any straggling request (none expected
     // once the turn future resolved) is cancelled defensively.
     app.session.on_tool_approval = None;
+    app.session.auto_review.set_standing_answer(None);
     broker.cancel_all().await;
 
     // Drain any tool events still buffered in the channel, then surface the
@@ -10082,7 +10086,7 @@ mod tests {
                 InteractionMode::AcceptEdits.label(),
                 mode_description(InteractionMode::AcceptEdits)
             ),
-            "Auto, file edits, read-only tools and commands known to be safe run. A second model checks other commands and lets them run, stops them or asks you. It can be wrong. /auto-mode-setup reviews this repository."
+            "Auto, file edits, read-only tools and commands known to be safe run. A second model checks other commands and lets them run, stops them or asks you. With a local model you are asked instead. It can be wrong. /auto-mode-setup reviews this repository."
         );
     }
 

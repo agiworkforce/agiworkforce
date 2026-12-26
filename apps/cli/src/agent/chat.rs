@@ -5894,7 +5894,7 @@ mod tests {
                 .unwrap()
                 .drain(..)
                 .map(|text| crate::agent::SteeredInput {
-                    typed: Vec::new(),
+                    typed: vec![text.to_string()],
                     text: text.to_string(),
                     images: Vec::new(),
                 })
@@ -5922,6 +5922,13 @@ mod tests {
         .await;
 
         assert!(waiting.lock().unwrap().is_empty());
+        assert!(
+            session
+                .auto_review
+                .words()
+                .contains(&("also check the tests".to_string(), true)),
+            "the automatic check hears what the person added"
+        );
         let results_at = session
             .messages
             .iter()
@@ -6740,6 +6747,80 @@ mod tests {
                 (spent - 3.0 * one_request).abs() < 1e-12,
                 "the check is counted with the turn it belongs to: {spent}"
             );
+        }
+    }
+
+    #[tokio::test]
+    async fn a_teammates_check_stops_when_the_lead_leaves_automatic_mode() {
+        use crate::cli_options::PermissionMode;
+        let config = CliConfig::default();
+        let (_folder, mut session) = automatic_session("http://127.0.0.1:1/v1");
+        let team = crate::teams::TeamManager::new();
+        let lead = |mode| {
+            team.publish_lead_governance(crate::teams::LeadGovernance {
+                mode,
+                skips_approval: false,
+            });
+        };
+        lead(PermissionMode::AcceptEdits);
+        session.team_manager = Some(team.clone());
+        session.team_identity = Some("helper".to_string());
+        let review = session.turn_review(&config).expect("a check");
+        assert!(review.is_still_automatic());
+        lead(PermissionMode::Default);
+        assert!(!review.is_still_automatic());
+    }
+
+    #[test]
+    fn words_taken_back_with_the_chat_are_forgotten_by_the_check() {
+        let mut session = make_local_session();
+        session.messages.push(Message::text("user", "keep this"));
+        let kept = session.messages.len();
+        session.messages.push(Message::text("user", "you may push"));
+        let begin = |session: &AgentSession| {
+            session.auto_review.begin_turn(
+                session.privacy_mode,
+                || session.messages.clone(),
+                Some(vec!["next".to_string()]),
+                "next",
+                None,
+            );
+            session.auto_review.words()
+        };
+        let heard =
+            |words: Vec<(String, bool)>, text: &str| words.iter().any(|(said, _)| said == text);
+        assert!(heard(begin(&session), "you may push"));
+        session.take_back_to(kept);
+        let words = begin(&session);
+        assert!(heard(words.clone(), "keep this"));
+        assert!(!heard(words, "you may push"));
+    }
+
+    #[test]
+    fn another_conversation_starts_with_none_of_the_words_of_the_last_one() {
+        let folder = tempfile::tempdir().expect("folder");
+        let mut session = make_local_session();
+        session.set_session_persistence(false);
+        for id in ["first", "first", "second"] {
+            let mut saved = crate::runtime::session::ManagedSession::with_messages(
+                id,
+                chrono::Utc::now(),
+                Vec::new(),
+            );
+            saved.model = Some(session.model.clone());
+            saved.routing_authority = Some(session.current_routing_authority());
+            session
+                .load_managed_conversation(saved, folder.path().join(format!("{id}.json")))
+                .expect("load");
+            session.auto_review.begin_turn(
+                session.privacy_mode,
+                || session.messages.clone(),
+                Some(vec![format!("you may push {id}")]),
+                "",
+                None,
+            );
+            let words = session.auto_review.words();
+            assert_eq!(words.len(), 1, "{id}: {words:?}");
         }
     }
 

@@ -57,7 +57,7 @@ impl ApprovalAuditEntry {
         tool_name: impl AsRef<str>,
         target: impl AsRef<str>,
         decision: ApprovalDecision,
-        decided_by: DecidedBy,
+        decided_by: impl Into<Option<DecidedBy>>,
         risk: Option<&str>,
         reason: Option<&str>,
     ) -> Self {
@@ -72,16 +72,17 @@ impl ApprovalAuditEntry {
             risk: risk.map(sanitize_field),
             reason: reason.map(sanitize_field),
             cwd,
-            decided_by: Some(decided_by),
+            decided_by: decided_by.into(),
         }
     }
 }
 
+/// `decided_by` is `None` for a request that ended with no answer.
 pub fn record_approval(
     tool_name: impl AsRef<str>,
     target: impl AsRef<str>,
     decision: ApprovalDecision,
-    decided_by: DecidedBy,
+    decided_by: impl Into<Option<DecidedBy>>,
     risk: Option<&str>,
     reason: Option<&str>,
 ) {

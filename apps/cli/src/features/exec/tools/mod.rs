@@ -18,9 +18,12 @@ use crate::agent::ToolCall;
 use crate::tui::approval_broker::ApprovalRequestKind;
 
 mod bash;
-pub(crate) use bash::command_names_a_credential_file;
 #[cfg(test)]
 pub(crate) use bash::NO_SANDBOX_HERE;
+pub(crate) use bash::{
+    command_names_a_credential_file, lands_in_a_system_folder, paths_named_in, place_named_by,
+    reaches_outside_the_workspace,
+};
 mod common;
 mod dir_ops;
 mod file_ops;
@@ -1978,7 +1981,17 @@ async fn untrusted_shell_refusal(
 
 pub(crate) async fn request_approval(
     approval_callback: Option<&ApprovalCallback>,
+    request: ApprovalRequest,
+) -> Option<ApprovalDecision> {
+    let can_prompt = crate::interactive::can_prompt();
+    Box::pin(request_approval_in(approval_callback, request, can_prompt)).await
+}
+
+/// `can_prompt` says whether a caller given `None` has a terminal to ask in.
+pub(crate) async fn request_approval_in(
+    approval_callback: Option<&ApprovalCallback>,
     mut request: ApprovalRequest,
+    can_prompt: bool,
 ) -> Option<ApprovalDecision> {
     use crate::approval_audit::DecidedBy;
     use crate::safety::auto_review::{self, Outcome};
@@ -2034,7 +2047,22 @@ pub(crate) async fn request_approval(
             return Some(ApprovalDecision::Deny);
         }
         Outcome::LeftToPerson(line) => {
-            if approval_callback.is_none() && crate::interactive::can_prompt() {
+            if approval_callback.is_none() && !can_prompt {
+                let (tool_name, arguments) = approval_audit_subject(&request);
+                crate::approval_audit::record_approval(
+                    tool_name,
+                    arguments.to_string(),
+                    crate::approval_audit::ApprovalDecision::Denied,
+                    None,
+                    None,
+                    Some("nobody could answer"),
+                );
+                let note = auto_review::nobody_to_ask(&request, &line);
+                let _ =
+                    APPROVAL_REPLIES.try_with(|replies| replies.borrow_mut().stopped.push(note));
+                return Some(ApprovalDecision::Deny);
+            }
+            if approval_callback.is_none() {
                 crate::output::print_info(&line);
             }
             request.detail.push(line);
@@ -2044,35 +2072,37 @@ pub(crate) async fn request_approval(
     let (tool_name, arguments) = approval_audit_subject(&request);
     let decision = callback(request).await;
     auto_review::person_answered(approval_allows(decision));
-    let (recorded, reason) = match decision {
-        ApprovalDecision::AllowOnce => (crate::approval_audit::ApprovalDecision::Approved, None),
-        ApprovalDecision::AllowSession => (
-            crate::approval_audit::ApprovalDecision::Approved,
-            Some("allowed for this session"),
-        ),
-        ApprovalDecision::AlwaysAllow => (
-            crate::approval_audit::ApprovalDecision::Approved,
-            Some("always allowed"),
-        ),
-        ApprovalDecision::Deny => (crate::approval_audit::ApprovalDecision::Denied, None),
-        ApprovalDecision::Cancel => (
-            crate::approval_audit::ApprovalDecision::Denied,
-            Some("cancelled"),
-        ),
-        ApprovalDecision::Timeout => (
-            crate::approval_audit::ApprovalDecision::Denied,
-            Some("timed out"),
-        ),
-    };
+    let (recorded, decided_by, reason) = recorded_answer(decision);
     crate::approval_audit::record_approval(
         tool_name,
         arguments.to_string(),
         recorded,
-        DecidedBy::Person,
+        decided_by,
         None,
         reason,
     );
     Some(decision)
+}
+
+/// How the approval log keeps an answer. A turn that ends or a client that
+/// leaves cancels a request as a person does, so a cancelled one names nobody.
+fn recorded_answer(
+    decision: ApprovalDecision,
+) -> (
+    crate::approval_audit::ApprovalDecision,
+    Option<crate::approval_audit::DecidedBy>,
+    Option<&'static str>,
+) {
+    use crate::approval_audit::ApprovalDecision::{Approved, Denied};
+    let person = Some(crate::approval_audit::DecidedBy::Person);
+    match decision {
+        ApprovalDecision::AllowOnce => (Approved, person, None),
+        ApprovalDecision::AllowSession => (Approved, person, Some("allowed for this session")),
+        ApprovalDecision::AlwaysAllow => (Approved, person, Some("always allowed")),
+        ApprovalDecision::Deny => (Denied, person, None),
+        ApprovalDecision::Cancel => (Denied, None, Some("cancelled")),
+        ApprovalDecision::Timeout => (Denied, None, Some("nobody answered in time")),
+    }
 }
 
 fn approval_request_tool(kind: &ApprovalRequestKind) -> (&'static str, serde_json::Value) {
@@ -3232,6 +3262,21 @@ mod tests {
                     }]
                 );
             }
+        }
+    }
+
+    #[test]
+    fn the_approval_log_names_the_person_only_for_an_answer_they_gave() {
+        use crate::approval_audit::DecidedBy;
+        for (decision, by) in [
+            (ApprovalDecision::AllowOnce, Some(DecidedBy::Person)),
+            (ApprovalDecision::AllowSession, Some(DecidedBy::Person)),
+            (ApprovalDecision::AlwaysAllow, Some(DecidedBy::Person)),
+            (ApprovalDecision::Deny, Some(DecidedBy::Person)),
+            (ApprovalDecision::Cancel, None),
+            (ApprovalDecision::Timeout, None),
+        ] {
+            assert_eq!(recorded_answer(decision).1, by, "{decision:?}");
         }
     }
 

@@ -259,9 +259,143 @@ pub(crate) fn walk_command_units(command: &str) -> (Vec<CommandUnit>, bool) {
     (walk.units, complete)
 }
 
+/// One word of a line, wherever it stands: an assignment, a keyword, an
+/// operand or the file a redirection opens.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct LineWord {
+    /// As written, quotes and all.
+    pub(crate) raw: String,
+    /// After quote removal. Expansions are kept as written.
+    pub(crate) text: String,
+    /// It follows a redirection operator, so the shell itself opens it. The
+    /// lexer does not tell `<` from `>`, so it may be read or written.
+    pub(crate) opened: bool,
+}
+
+/// One command of a line with every word it was written with, where
+/// [`CommandUnit::argvs`] keeps only those the program receives.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct LineCommand {
+    pub(crate) words: Vec<LineWord>,
+    /// The program word and the words the program receives, unquoted.
+    /// Empty for a redirection or an assignment on its own.
+    pub(crate) argv: Vec<String>,
+    /// The program is handed code this walk does not read, such as
+    /// `python3 -c`.
+    pub(crate) runs_unread_code: bool,
+}
+
+impl LineCommand {
+    fn read(slice: &[Token]) -> Self {
+        let mut words = Vec::new();
+        let mut opened = false;
+        for token in slice {
+            match token {
+                Token::Word(raw) => {
+                    words.push(LineWord {
+                        raw: raw.clone(),
+                        text: dequote(raw).text,
+                        opened,
+                    });
+                    opened = false;
+                }
+                Token::Redirect => opened = true,
+                Token::Separator => opened = false,
+            }
+        }
+        let argv = command_words(slice)
+            .map(|words| {
+                without_redirections(&words)
+                    .into_iter()
+                    .map(|word| dequote(word).text)
+                    .collect()
+            })
+            .unwrap_or_default();
+        Self {
+            words,
+            argv,
+            runs_unread_code: false,
+        }
+    }
+}
+
+/// Every command of a line, nested ones included, and whether the walk read
+/// all of them. When it did not, the line may run more than is listed.
+pub(crate) fn line_commands(command: &str) -> (Vec<LineCommand>, bool) {
+    let mut walk = Walk::default();
+    let complete = walk.collect(command, 0, false, false);
+    walk.drain_speculative();
+    let read = complete
+        && !walk.dropped_speculative
+        && shlex::split(command).is_some()
+        && !walk
+            .units
+            .iter()
+            .any(|unit| unit.is_unread() && !unit.is_speculative());
+    (walk.commands, read)
+}
+
+/// True for a word whose value the shell decides as the line runs: a variable
+/// other than `$HOME` and `$PWD`, a substitution, a `$'...'` string or a brace
+/// expansion. `$?`, `$#`, `$$` and `$!` are only ever a number.
+pub(crate) fn is_built_as_it_runs(raw: &str) -> bool {
+    if dequote(raw).brace_expansion {
+        return true;
+    }
+    let chars: Vec<char> = raw.chars().collect();
+    let mut double_quoted = false;
+    let mut index = 0;
+    while index < chars.len() {
+        match chars[index] {
+            '\\' => index += 1,
+            '"' => double_quoted = !double_quoted,
+            '\'' if !double_quoted => {
+                index += 1;
+                while chars.get(index).is_some_and(|c| *c != '\'') {
+                    index += 1;
+                }
+            }
+            '`' => return true,
+            '$' => {
+                let rest = &chars[index + 1..];
+                let names = |name: &str| {
+                    let braced = format!("{{{name}}}");
+                    rest.starts_with(&braced.chars().collect::<Vec<_>>())
+                        || (rest.starts_with(&name.chars().collect::<Vec<_>>())
+                            && !rest
+                                .get(name.len())
+                                .is_some_and(|c| c.is_ascii_alphanumeric() || *c == '_'))
+                };
+                match rest.first() {
+                    Some('?' | '#' | '$' | '!') => index += 1,
+                    Some('"') if double_quoted => {}
+                    Some(c)
+                        if (c.is_ascii_alphanumeric() || "_{([@*-'\"".contains(*c))
+                            && !names("HOME")
+                            && !names("PWD") =>
+                    {
+                        return true
+                    }
+                    _ => {}
+                }
+            }
+            _ => {}
+        }
+        index += 1;
+    }
+    false
+}
+
+/// True for an unquoted glob, which stands for file names nothing here lists.
+pub(crate) fn holds_an_unquoted_glob(raw: &str) -> bool {
+    let read = dequote(raw);
+    read.dynamic && read.text.contains(['*', '?', '['])
+}
+
 #[derive(Default)]
 struct Walk {
     units: Vec<CommandUnit>,
+    commands: Vec<LineCommand>,
     seen: HashSet<String>,
     pending: Vec<(String, usize)>,
     /// A guess the unit budget left unwalked, so the walk is not complete.
@@ -349,6 +483,12 @@ impl Walk {
         if self.units.len() >= MAX_UNITS {
             return false;
         }
+        let written = LineCommand::read(slice);
+        if written.words.is_empty() {
+            return true;
+        }
+        let listed = self.commands.len();
+        self.commands.push(written);
         // `a[x]=1 cmd` evaluates the subscript as arithmetic, and a name in it
         // may hold `a[$(rm -rf y)]`. The assignment is dropped from the words
         // below, so it is checked here, where it can still make the line
@@ -403,6 +543,7 @@ impl Walk {
                 execution_plan(program, rest, &raw)
             });
         let unread = words_are_unread(program.as_deref(), &words, &plan);
+        self.commands[listed].runs_unread_code = plan.hidden;
 
         self.units.push(CommandUnit {
             spellings,

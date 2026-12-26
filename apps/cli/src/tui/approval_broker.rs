@@ -442,6 +442,21 @@ impl ApprovalBroker {
         decision
     }
 
+    /// Whether [`Self::request`] would settle this one by an answer the person
+    /// already gave for the rest of the turn.
+    pub(crate) async fn answers_without_asking(&self, request: &ApprovalRequest) -> bool {
+        let state = self.state.lock().await;
+        state.deny_all || (state.allow_all && request.covered_by_turn_grant())
+    }
+
+    pub(crate) fn standing_answer(&self) -> crate::safety::auto_review::StandingAnswer {
+        let broker = self.clone();
+        crate::safety::auto_review::StandingAnswer(Arc::new(move |request| {
+            let broker = broker.clone();
+            Box::pin(async move { broker.answers_without_asking(&request).await })
+        }))
+    }
+
     /// TUI-side: park until a request may be pending. Pairs with `drain_pending`
     /// in a `tokio::select!` against the agent turn future.
     pub async fn notified(&self) {
